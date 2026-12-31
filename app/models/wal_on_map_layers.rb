@@ -102,7 +102,7 @@ class WalOnMapLayers
   # À OPACITÉ 0 — rien ne change à l'écran (0 = éteint), et le calque est là, à
   # un clic d'œil.
   #
-  # L'ordre des opérandes de `||` n'est pas décoratif : `ajout || existant` laisse
+  # L'ordre des opérandes de `||` n'est pas décoratif : `addition || existant` laisse
   # gagner l'EXISTANT, si bien qu'un hub qui aurait déjà réglé la clé (rejeu de la
   # passe, réglage posé entre-temps) garde SON opacité. Dans l'autre sens, on la
   # remettrait à zéro. Un hub sans réglage stocké n'est pas touché : il reste sur
@@ -116,12 +116,12 @@ class WalOnMapLayers
 
     # `jsonb_exists(...)` et non l'opérateur `?` : `sanitize_sql_array` prend un
     # `?` pour un paramètre lié et la requête se briserait à la première clé.
-    sql = ActiveRecord::Base.sanitize_sql_array([ <<~SQL.squish, { cle: SETTINGS_KEY, ajout: retained.index_with { 0 }.to_json } ])
+    sql = ActiveRecord::Base.sanitize_sql_array([ <<~SQL.squish, { key: SETTINGS_KEY, addition: retained.index_with { 0 }.to_json } ])
       UPDATE hubs
-         SET settings = jsonb_set(settings, ARRAY[:cle], :ajout::jsonb || (settings -> :cle))
-       WHERE jsonb_exists(settings, :cle)
-         AND jsonb_typeof(settings -> :cle) = 'object'
-         AND settings -> :cle <> '{}'::jsonb
+         SET settings = jsonb_set(settings, ARRAY[:key], :addition::jsonb || (settings -> :key))
+       WHERE jsonb_exists(settings, :key)
+         AND jsonb_typeof(settings -> :key) = 'object'
+         AND settings -> :key <> '{}'::jsonb
     SQL
     Hub.connection.update(sql)
   end

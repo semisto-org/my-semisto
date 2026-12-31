@@ -1313,9 +1313,9 @@
        et parfois se recopie : il tient 8 s et porte une croix. Une
        confirmation, elle, n'a rien à faire attendre — 4 s suffisent. %>
 <% flash.each do |type, message| %>
-  <% alerte = type.to_s == "alert" %>
-  <div class="fixed bottom-24 left-1/2 z-50 flex max-w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-white shadow-xl <%= alerte ? "bg-red-700" : "bg-loam-900" %>"
-       data-controller="auto-dismiss" data-auto-dismiss-delay-value="<%= alerte ? 8000 : 4000 %>" data-testid="editor-toast">
+  <% alert = type.to_s == "alert" %>
+  <div class="fixed bottom-24 left-1/2 z-50 flex max-w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-white shadow-xl <%= alert ? "bg-red-700" : "bg-loam-900" %>"
+       data-controller="auto-dismiss" data-auto-dismiss-delay-value="<%= alert ? 8000 : 4000 %>" data-testid="editor-toast">
     <span><%= message %></span>
     <button type="button" data-action="auto-dismiss#close" data-testid="editor-toast-close"
             aria-label="<%= t("conceptio.editor.toasts.dismiss") %>"

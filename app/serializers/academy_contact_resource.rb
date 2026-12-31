@@ -16,7 +16,7 @@ class AcademyContactResource
 
     # in_scope : ids => Set des ids que la fiche Academy peut ouvrir
     # (une organisation liée hors de l'annuaire n'a pas de fiche ici).
-    def fiche(contact, participations:, facilitations:, in_scope:)
+    def record_sheet(contact, participations:, facilitations:, in_scope:)
       person = contact.person?
       linked = person ? contact.linked_organisations.order(:organisation_name).to_a : contact.linked_people.order(:last_name, :first_name).to_a
       working = in_scope.call(linked.map(&:id))
@@ -24,53 +24,53 @@ class AcademyContactResource
 
       {
         academy_contact: {
-          onglets: AcademyActivitiesResource.onglets,
+          tabs: AcademyActivitiesResource.tabs,
           contact: {
             id: contact.id,
-            nom: contact.display_name,
-            initiales: initiales(contact),
+            name: contact.display_name,
+            initials: initials(contact),
             organisation: contact.organisation?,
             email: contact.email.presence,
-            telephone: contact.phone.presence,
-            tva: contact.vat_number.presence,
+            phone: contact.phone.presence,
+            vat: contact.vat_number.presence,
             linkedin: person ? UrlWeb.sure(contact.linkedin_url) : nil, # durcissement : http(s) seulement, l'écran en fait un lien
             region: person ? contact.region.presence : nil,
-            derniere_visite: person ? derniere_visite(contact) : nil,
+            last_visit: person ? last_visit(contact) : nil,
             stage: stage(contact),
             membership_declined: membership_declined(contact),
             labels: contact.tags.map(&:name).sort_by(&:downcase),
-            liees: {
-              titre: I18n.t(person ? "ui.organisations_liees" : "ui.personnes_liees"),
-              contacts: linked.map { |c| { id: c.id, nom: c.display_name, url: working.include?(c.id) ? "/app/academy/contacts/#{c.id}" : nil } }
+            linked: {
+              title: I18n.t(person ? "ui.organisations_liees" : "ui.personnes_liees"),
+              contacts: linked.map { |c| { id: c.id, name: c.display_name, url: working.include?(c.id) ? "/app/academy/contacts/#{c.id}" : nil } }
             },
             notes_html: html(contact.notes, "h1" => "h3", "h2" => "h3"),
             edit_url: "/app/academy/contacts/#{contact.id}/edit"
           },
-          historique: {
+          history: {
             followed: participations.map { |pa| participation(pa) },
             led: facilitations.map do |project|
-              { id: project.id, nom: project.name, url: AcademyActivitiesResource.session_link(project),
-                du: project.academy_first_day&.iso8601, au: project.academy_last_day&.iso8601 }
+              { id: project.id, name: project.name, url: AcademyActivitiesResource.session_link(project),
+                from: project.academy_first_day&.iso8601, until: project.academy_last_day&.iso8601 }
             end
           },
           bookmarked: recording ? recording.bookmarked?(Current.user) : false,
           commentable: recording.present?,
-          commentaires: recording ? recording.comments.includes(:creator, :recordable).map { |c| commentaire(c) } : [],
-          activite: recording ? recording.events.recent.includes(:actor).limit(20).map { |e| evenement(e) } : []
+          comments: recording ? recording.comments.includes(:creator, :recordable).map { |c| comment(c) } : [],
+          activity: recording ? recording.events.recent.includes(:actor).limit(20).map { |e| event(e) } : []
         }
       }
     end
 
-    def formulaire(contact, formateur:, labels:, hub_labels:)
+    def form(contact, trainer:, labels:, hub_labels:)
       {
         academy_contact_form: {
-          onglets: AcademyActivitiesResource.onglets,
-          titre: I18n.t(formateur ? "academio.people.new_facilitator" : "academio.contacts.new"),
-          role: formateur ? "facilitator" : nil,
-          help: I18n.t(formateur ? "academio.people.new_facilitator_hint" : "academio.contacts.new_hint"),
-          retour: formateur ? { libelle: I18n.t("academio.subtabs.facilitators"), url: "/app/academy/directory/trainers" }
-                            : { libelle: I18n.t("academio.subtabs.directory"), url: "/app/academy/directory/network" },
-          valeurs: {
+          tabs: AcademyActivitiesResource.tabs,
+          title: I18n.t(trainer ? "academio.people.new_facilitator" : "academio.contacts.new"),
+          role: trainer ? "facilitator" : nil,
+          help: I18n.t(trainer ? "academio.people.new_facilitator_hint" : "academio.contacts.new_hint"),
+          return_to: trainer ? { label: I18n.t("academio.subtabs.facilitators"), url: "/app/academy/directory/trainers" }
+                            : { label: I18n.t("academio.subtabs.directory"), url: "/app/academy/directory/network" },
+          field_values: {
             kind: contact.kind,
             organisation_name: contact.organisation_name.to_s,
             first_name: contact.first_name.to_s,
@@ -91,13 +91,13 @@ class AcademyContactResource
       person = contact.person?
       {
         academy_contact_form: {
-          onglets: AcademyActivitiesResource.onglets,
-          titre: I18n.t("ui.modifier_le_contact"),
+          tabs: AcademyActivitiesResource.tabs,
+          title: I18n.t("ui.modifier_le_contact"),
           role: nil,
           help: "",
-          retour: { libelle: contact.display_name, url: "/app/academy/contacts/#{contact.id}" },
+          return_to: { label: contact.display_name, url: "/app/academy/contacts/#{contact.id}" },
           contact_id: contact.id,
-          valeurs: {
+          field_values: {
             kind: contact.kind,
             organisation_name: contact.organisation_name.to_s,
             first_name: contact.first_name.to_s,
@@ -122,17 +122,17 @@ class AcademyContactResource
           # les notes se modifient en v1.
           notes_editable: RichEditor.readable_back_with_attachments?(contact.notes),
           notes_source_html: (RichBodyWithAttachments.source_html(contact.notes) if RichEditor.readable_back_with_attachments?(contact.notes)),
-          organisations: person ? organisations.map { |o| { id: o.id, nom: o.display_name } } : [],
+          organisations: person ? organisations.map { |o| { id: o.id, name: o.display_name } } : [],
           linked_organisations: person ? contact.linked_organisations.pluck(:id) : [],
           hub_labels: hub_labels
         }
       }
     end
 
-    def commentaire(rec)
+    def comment(rec)
       {
         id: rec.id,
-        author: rec.creator && { id: rec.creator.id, nom: rec.creator.display_name },
+        author: rec.creator && { id: rec.creator.id, name: rec.creator.display_name },
         created_on: rec.created_at.iso8601,
         body_html: html(rec.recordable.body, "h1" => "h3", "h2" => "h3")
       }
@@ -144,57 +144,57 @@ class AcademyContactResource
     def participation(pa)
       plan = pa.payment_plan
       {
-        session: { id: pa.project.id, nom: pa.project.name, url: AcademyActivitiesResource.session_link(pa.project) },
-        du: pa.project.academy_first_day&.iso8601,
-        au: pa.project.academy_last_day&.iso8601,
-        statut: pa.status,
+        session: { id: pa.project.id, name: pa.project.name, url: AcademyActivitiesResource.session_link(pa.project) },
+        from: pa.project.academy_first_day&.iso8601,
+        until: pa.project.academy_last_day&.iso8601,
+        status: pa.status,
         status_label: I18n.t("academio.people.history.status.#{pa.status}", default: pa.status),
-        retours: pa.feedbacks,
+        feedbacks: pa.feedbacks,
         paid_cents: pa.paid_cents,
         remainder_cents: pa.due_cents,
-        echeancier: plan && plan.payment_installments.map { |inst| echeance(inst) },
+        schedule: plan && plan.payment_installments.map { |inst| due_date(inst) },
         # « Gérer dans la formation » (un échéancier existe) ou « Proposer un
         # échéancier » (il reste dû) : la ligne de l'inscription, « Encaisser »
         # déplié, dans l'écran v2 de la session (`academio_collect_path`).
-        encaisser_url: (plan || pa.due_cents.positive?) ? encaisser_url(pa) : nil
+        collect_url: (plan || pa.due_cents.positive?) ? collect_url(pa) : nil
       }
     end
 
-    def echeance(inst)
+    def due_date(inst)
       state = inst.state(Date.current)
       {
         id: inst.id,
         amount_cents: inst.amount_cents,
-        echeance: inst.due_on&.iso8601,
-        libelle: inst.label.presence,
-        etat: state.to_s,
+        due_date: inst.due_on&.iso8601,
+        label: inst.label.presence,
+        state: state.to_s,
         state_label: state == :partial ? I18n.t("echeancier.state.partial", amount: euros(inst.remaining_cents)) : I18n.t("echeancier.state.#{state}")
       }
     end
 
     # `AcademioHelper#academio_collect_path`.
-    def encaisser_url(pa)
+    def collect_url(pa)
       root = pa.project.training_root
-      return Academio::ReactLinks.projet(pa.project.id) unless root
+      return Academio::ReactLinks.project(pa.project.id) unless root
 
       Academio::ReactLinks.session(root.id) + "?collect=#{pa.recording.id}"
     end
 
-    def evenement(e)
+    def event(e)
       { id: e.id, actor: e.actor&.display_name, action: I18n.t("ui.action_#{e.action}", default: e.action), le: e.created_at.iso8601 }
     end
 
     # `contacts/_last_seen` : la plus récente des deux traces, « Jamais » pour
     # qui a un accès sans être jamais venu ; rien du tout sans accès.
-    def derniere_visite(contact)
+    def last_visit(contact)
       member = full_member(contact)
       return nil unless member
 
       seen = [ member.last_seen_at, member.user&.last_seen_at ].compact.max
       if seen
-        { le: seen.iso8601, libelle: I18n.t("ui.contacts_last_seen_ago", time: time_ago_in_words(seen)) }
+        { le: seen.iso8601, label: I18n.t("ui.contacts_last_seen_ago", time: time_ago_in_words(seen)) }
       elsif member.user.present? || member.portal_reachable?
-        { le: nil, libelle: I18n.t("ui.contacts_last_seen_never") }
+        { le: nil, label: I18n.t("ui.contacts_last_seen_never") }
       end
     end
 
@@ -223,7 +223,7 @@ class AcademyContactResource
       contact.member || (contact.email.present? ? Member.find_by_any_email(contact.email.downcase) : nil)
     end
 
-    def initiales(contact)
+    def initials(contact)
       parts = contact.display_name.to_s.split(/[\s.@]+/).reject(&:blank?)
       (parts.first(2).map { |p| p[0] }.join.presence || "?").upcase
     end
@@ -239,6 +239,6 @@ class AcademyContactResource
       fragment.to_html
     end
 
-    private :echeance, :encaisser_url, :full_member, :euros
+    private :due_date, :collect_url, :full_member, :euros
   end
 end

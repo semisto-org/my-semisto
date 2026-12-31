@@ -24,7 +24,7 @@ class MyDrafts
     drafts = user.drafts.where(hub_id: hubs.map(&:id)).with_rich_text_body
                  .includes(message_board_recording: :bucket, vault_recording: :bucket)
                  .order(updated_at: :desc, id: :desc).to_a
-    { hubs: hubs.map { |h| { id: h.id, name: h.name } }, brouillons: drafts.map { |d| ligne(d) } }
+    { hubs: hubs.map { |h| { id: h.id, name: h.name } }, drafts: drafts.map { |d| row(d) } }
   end
 
   # L'adresse React qui rouvre ce brouillon (sans `/app`), ou nil s'il reste en
@@ -53,7 +53,7 @@ class MyDrafts
     url_v2(draft, project, target)
   end
 
-  def ligne(draft)
+  def row(draft)
     target = draft.destination
     project = target&.bucket
     address = v2_address(draft)

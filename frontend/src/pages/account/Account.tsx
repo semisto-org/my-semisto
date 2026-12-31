@@ -35,12 +35,12 @@ import { useFocusToArrival } from "../project/arrivalAnnouncement";
 
 export type Section = "profile" | "password" | "preferences" | "notifications" | "api_tokens";
 
-const SECTIONS: { cle: Section; libelle: string; url: string }[] = [
-  { cle: "profile", libelle: "Profil", url: "/app/account" },
-  { cle: "password", libelle: "Mot de passe", url: "/app/account/password" },
-  { cle: "preferences", libelle: "Préférences", url: "/app/account/preferences" },
-  { cle: "notifications", libelle: "Notifications", url: "/app/account/notifications" },
-  { cle: "api_tokens", libelle: "Jetons API", url: "/app/account/api_tokens" },
+const SECTIONS: { key: Section; label: string; url: string }[] = [
+  { key: "profile", label: "Profil", url: "/app/account" },
+  { key: "password", label: "Mot de passe", url: "/app/account/password" },
+  { key: "preferences", label: "Préférences", url: "/app/account/preferences" },
+  { key: "notifications", label: "Notifications", url: "/app/account/notifications" },
+  { key: "api_tokens", label: "Jetons API", url: "/app/account/api_tokens" },
 ];
 
 const SHORTCUTS: [string, string][] = [
@@ -65,7 +65,7 @@ export function AccountFrame({ section, children }: { section: Section; children
     previousSection = pathname;
     if (sectionCome) h1.current?.focus();
   }, [pathname]);
-  const label = SECTIONS.find((s) => s.cle === section)?.libelle ?? "";
+  const label = SECTIONS.find((s) => s.key === section)?.label ?? "";
   // Une arrivée directe (adresse tapée, lien d'ailleurs) ne laisse pas le focus
   // sur BODY : le titre le prend dès que le compte est là.
   useFocusToArrival(query.data ? "compte" : null, h1);
@@ -75,8 +75,8 @@ export function AccountFrame({ section, children }: { section: Section; children
       <div className="flex min-w-0 flex-col gap-1">
         <Breadcrumb
           items={[
-            { libelle: "Compte et réglages", to: section === "profile" ? undefined : "/account" },
-            { libelle: label },
+            { label: "Compte et réglages", to: section === "profile" ? undefined : "/account" },
+            { label: label },
           ]}
         />
         <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
@@ -87,14 +87,14 @@ export function AccountFrame({ section, children }: { section: Section; children
       <nav aria-label="Sections du compte">
         <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
           {SECTIONS.map((s) => (
-            <li key={s.cle}>
+            <li key={s.key}>
               <AppLink
                 url={s.url}
-                aria-current={s.cle === section ? "page" : undefined}
-                data-testid={`compte-onglet-${s.cle}`}
-                className={`${buttonClass} ${s.cle === section ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste"}`}
+                aria-current={s.key === section ? "page" : undefined}
+                data-testid={`compte-onglet-${s.key}`}
+                className={`${buttonClass} ${s.key === section ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste"}`}
               >
-                {s.libelle}
+                {s.label}
               </AppLink>
             </li>
           ))}
@@ -136,7 +136,7 @@ export function AccountFrame({ section, children }: { section: Section; children
   );
 }
 
-export function Block({ titre: title, intro, testId, children, id }: { titre: string; intro?: ReactNode; testId?: string; id?: string; children: ReactNode }) {
+export function Block({ title: title, intro, testId, children, id }: { title: string; intro?: ReactNode; testId?: string; id?: string; children: ReactNode }) {
   const titleId = useId();
   return (
     <section id={id} aria-labelledby={titleId} className={`${cardClass} flex min-w-0 flex-col gap-4 p-5 sm:p-6`} data-testid={testId}>
@@ -185,8 +185,8 @@ function ProfileRatio({ r }: { r: TimesheetRatio }) {
   return (
     <RatioHours
       r={r}
-      niveau={3}
-      titre="Facturé vs bénévole"
+      level={3}
+      title="Facturé vs bénévole"
       intro={`Tes heures depuis le 1er janvier ${r.from.slice(0, 4)}.`}
       testId="compte-ratio"
       footer={
@@ -241,7 +241,7 @@ function AvatarBlock({ a }: { a: Account }) {
   };
 
   return (
-    <Block titre="Avatar" intro="PNG, JPEG, WebP ou GIF, 5 Mo maximum. Sans avatar, tes initiales s'affichent." testId="compte-avatar">
+    <Block title="Avatar" intro="PNG, JPEG, WebP ou GIF, 5 Mo maximum. Sans avatar, tes initiales s'affichent." testId="compte-avatar">
       <div className="flex min-w-0 flex-wrap items-center gap-4">
         {a.avatar_url ? (
           <img src={a.avatar_url} alt="Ton avatar" className="h-16 w-16 flex-none rounded-full object-cover" data-testid="compte-avatar-image" />
@@ -317,10 +317,10 @@ function FormProfile({ a, c }: { a: Account; c: AccountChoices }) {
       },
     );
   };
-  const timezones = [{ valeur: "", libelle: "Choisis un fuseau" }, ...c.timezones.map((z) => ({ valeur: z.key, libelle: z.label }))];
+  const timezones = [{ value: "", label: "Choisis un fuseau" }, ...c.timezones.map((z) => ({ value: z.key, label: z.label }))];
 
   return (
-    <Block titre="Profil" testId="compte-profil">
+    <Block title="Profil" testId="compte-profil">
       <form onSubmit={submit} className="flex min-w-0 flex-col gap-5" noValidate>
         <div className="grid min-w-0 gap-5 sm:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-1">
@@ -358,7 +358,7 @@ function FormProfile({ a, c }: { a: Account; c: AccountChoices }) {
           <SearchableList
             label="Fuseau horaire"
             options={timezones}
-            valeur={v.timezone}
+            value={v.timezone}
             onChoose={(timezone) => setV({ ...v, timezone })}
             describedBy={`${id}-fuseau-aide`}
             testId="compte-fuseau"
@@ -412,7 +412,7 @@ function FormLanguage({ a, c }: { a: Account; c: AccountChoices }) {
     });
   };
   return (
-    <Block titre="Langue" testId="compte-langue">
+    <Block title="Langue" testId="compte-langue">
       <form onSubmit={submit} className="flex min-w-0 flex-col gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <label htmlFor={`${id}-locale`} className={labelClass}>
@@ -474,7 +474,7 @@ function FormatHour({ a, c }: { a: Account; c: AccountChoices }) {
     });
   };
   return (
-    <Block titre="Format de l'heure" intro="Comment les heures s'affichent dans toute l'application." testId="compte-format-heure">
+    <Block title="Format de l'heure" intro="Comment les heures s'affichent dans toute l'application." testId="compte-format-heure">
       <form onSubmit={submit} className="flex min-w-0 flex-col gap-4">
         <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
           <legend className="sr-only">Format de l'heure</legend>
@@ -508,21 +508,21 @@ function FormatHour({ a, c }: { a: Account; c: AccountChoices }) {
 // keyé par un compteur pour qu'une même erreur répétée se redise. Toucher au
 // champ l'efface.
 export function useFieldError() {
-  const [error, setError] = useState<{ champ: string; texte: string; n: number } | null>(null);
+  const [error, setError] = useState<{ field: string; text: string; n: number } | null>(null);
   const tour = error?.n;
   useEffect(() => {
-    if (tour !== undefined && error) document.getElementById(error.champ)?.focus();
+    if (tour !== undefined && error) document.getElementById(error.field)?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tour]);
-  const set = (field: string, text: string) => setError((e) => ({ champ: field, texte: text, n: (e?.n ?? 0) + 1 }));
-  const clear = (field: string) => setError((e) => (e?.champ === field ? null : e));
+  const set = (field: string, text: string) => setError((e) => ({ field: field, text: text, n: (e?.n ?? 0) + 1 }));
+  const clear = (field: string) => setError((e) => (e?.field === field ? null : e));
   const mark = (field: string) =>
-    error?.champ === field ? { "aria-invalid": true as const, "aria-describedby": `${field}-erreur` } : { "aria-invalid": undefined, "aria-describedby": undefined };
+    error?.field === field ? { "aria-invalid": true as const, "aria-describedby": `${field}-erreur` } : { "aria-invalid": undefined, "aria-describedby": undefined };
   const message = (field: string) =>
-    error?.champ === field ? (
+    error?.field === field ? (
       // role=alert et une clé par erreur : redite même quand le focus est déjà dans le champ (Entrée dans Du ou À).
       <p key={error.n} id={`${field}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte" data-testid="compte-erreur-champ">
-        {error.texte}
+        {error.text}
       </p>
     ) : null;
   return { set, clear, mark, message };
@@ -549,16 +549,16 @@ function Absence({ a }: { a: Account }) {
     title?.scrollIntoView?.({ block: "start" });
     title?.focus({ preventScroll: true });
   }, [hash]);
-  const du = `${id}-du`;
+  const from = `${id}-du`;
   const to = `${id}-au`;
   // Ce que le serveur refuserait, dit sur le bon champ avant l'envoi ; son alerte reste le repli.
   const check = () => {
-    if (unreadable(du)) return error.set(du, "Cette date est incomplète : choisis le premier jour d'absence."), false;
+    if (unreadable(from)) return error.set(from, "Cette date est incomplète : choisis le premier jour d'absence."), false;
     if (unreadable(to)) return error.set(to, "Cette date est incomplète : choisis le dernier jour d'absence."), false;
-    if (!v.from && v.until) return error.set(du, "Choisis aussi le premier jour d'absence."), false;
+    if (!v.from && v.until) return error.set(from, "Choisis aussi le premier jour d'absence."), false;
     if (v.from && !v.until) return error.set(to, "Choisis aussi le dernier jour d'absence."), false;
     if (v.from && v.until && v.until < v.from) return error.set(to, "Le dernier jour ne peut pas précéder le premier."), false;
-    if (!v.from && !v.until) return error.set(du, "Choisis le premier et le dernier jour d'absence."), false;
+    if (!v.from && !v.until) return error.set(from, "Choisis le premier et le dernier jour d'absence."), false;
     return true;
   };
   const submit = (e: FormEvent) => {
@@ -579,9 +579,9 @@ function Absence({ a }: { a: Account }) {
         setV({ from: "", until: "", message: "" });
         announce("Bon retour ! Ton absence est effacée.");
         // Le bouton disparaît : le focus revient au premier champ.
-        error.clear(du);
+        error.clear(from);
         error.clear(to);
-        focusAfter(du);
+        focusAfter(from);
       },
       onError: (x) => announce(reason(x, "L'absence n'a pas pu être effacée. Réessaie dans un instant."), true),
     });
@@ -589,7 +589,7 @@ function Absence({ a }: { a: Account }) {
   return (
     <Block
       id="absence"
-      titre="Absence"
+      title="Absence"
       intro="Dis à l'équipe que tu ne seras pas là. Ton avatar portera la mention, et qui t'assigne une tâche pendant cette période en sera prévenu : rien n'est bloqué, et tes notifications ne changent pas."
       testId="compte-absence"
     >
@@ -601,19 +601,19 @@ function Absence({ a }: { a: Account }) {
       <form onSubmit={submit} className="flex min-w-0 flex-col gap-4" noValidate>
         <div className="flex flex-wrap items-start gap-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor={du} className={labelClass}>
+            <label htmlFor={from} className={labelClass}>
               Du
             </label>
             <input
-              id={du}
+              id={from}
               type="date"
               value={v.from}
-              onChange={(e) => (setV({ ...v, from: e.target.value }), error.clear(du))}
-              {...error.mark(du)}
+              onChange={(e) => (setV({ ...v, from: e.target.value }), error.clear(from))}
+              {...error.mark(from)}
               className={`${fieldClass} w-auto`}
               data-testid="compte-absence-du"
             />
-            {error.message(du)}
+            {error.message(from)}
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor={to} className={labelClass}>
@@ -676,7 +676,7 @@ export function Notifications() {
           <p className="m-0 text-encre-douce">Choisis ce qui te notifie, par quel canal, et quand le travail peut attendre.</p>
           <Silence a={a} />
           <Block
-            titre="Sur cet appareil"
+            title="Sur cet appareil"
             intro="Les notifications arrivent sur chaque appareil où tu les as activées, même quand My Semisto est fermé."
             testId="compte-appareil"
           >
@@ -730,7 +730,7 @@ function Silence({ a }: { a: Account }) {
   );
 }
 
-function Group({ titre: title, textHelp, children, testId }: { titre: string; textHelp: string; children: ReactNode; testId?: string }) {
+function Group({ title: title, textHelp, children, testId }: { title: string; textHelp: string; children: ReactNode; testId?: string }) {
   const helpId = useId();
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={helpId} data-testid={testId}>
@@ -799,7 +799,7 @@ function NotificationsForm({ a, c }: { a: Account; c: AccountChoices }) {
   return (
     <section aria-label="Préférences de notification" className={`${cardClass} flex min-w-0 flex-col gap-4 p-5 sm:p-6`} data-testid="compte-notifications">
       <form onSubmit={submit} className="flex min-w-0 flex-col gap-8" noValidate>
-        <Group titre="Portée des notifications" textHelp="L'ampleur de ce qui te parvient, tous fils confondus." testId="compte-portee">
+        <Group title="Portée des notifications" textHelp="L'ampleur de ce qui te parvient, tous fils confondus." testId="compte-portee">
           {c.notification_scopes.map((s) => (
             <label key={s.key} className={choiceRow}>
               <input
@@ -815,7 +815,7 @@ function NotificationsForm({ a, c }: { a: Account; c: AccountChoices }) {
           ))}
         </Group>
 
-        <Group titre="Ce qui me notifie" textHelp="Décoche ce dont tu ne veux plus être notifié·e." testId="compte-quoi">
+        <Group title="Ce qui me notifie" textHelp="Décoche ce dont tu ne veux plus être notifié·e." testId="compte-quoi">
           {c.notification_kinds.map((k) => (
             <Checkbox key={k.key} checked={v.notify_kinds.includes(k.key)} onChange={(on) => setV({ ...v, notify_kinds: toggle(v.notify_kinds, k.key, on) })} testId={`compte-type-${k.key}`}>
               {k.label}
@@ -823,7 +823,7 @@ function NotificationsForm({ a, c }: { a: Account; c: AccountChoices }) {
           ))}
         </Group>
 
-        <Group titre="Rappels" textHelp="Reçois un rappel avant les événements et les échéances datées." testId="compte-rappels">
+        <Group title="Rappels" textHelp="Reçois un rappel avant les événements et les échéances datées." testId="compte-rappels">
           <Checkbox checked={v.event_reminders} onChange={(on) => setV({ ...v, event_reminders: on })} testId="compte-rappel-evenements">
             Rappels d'événements à venir
           </Checkbox>
@@ -832,7 +832,7 @@ function NotificationsForm({ a, c }: { a: Account; c: AccountChoices }) {
           </Checkbox>
         </Group>
 
-        <Group titre="Par quel canal" textHelp="Les notifications restent toujours consultables dans l'application." testId="compte-canal">
+        <Group title="Par quel canal" textHelp="Les notifications restent toujours consultables dans l'application." testId="compte-canal">
           <Checkbox checked={v.web_push_enabled} onChange={(on) => setV({ ...v, web_push_enabled: on })} testId="compte-canal-push">
             Notifications push du navigateur
           </Checkbox>
@@ -841,7 +841,7 @@ function NotificationsForm({ a, c }: { a: Account; c: AccountChoices }) {
           </Checkbox>
         </Group>
 
-        <Group titre="Quand ?" textHelp="Choisis si le travail peut attendre en dehors de tes heures actives." testId="compte-quand">
+        <Group title="Quand ?" textHelp="Choisis si le travail peut attendre en dehors de tes heures actives." testId="compte-quand">
           <label className={choiceRow}>
             <input
               type="radio"

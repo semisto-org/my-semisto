@@ -191,7 +191,7 @@ class MailCommentsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not_includes response.body, "La cour"
 
-    home = -> { get("/api/v1/home").then { json.dig("home", "agir") || json["home"] } }
+    home = -> { get("/api/v1/home").then { json.dig("home", "can_act") || json["home"] } }
     assert_includes home.call.to_s, "La cour"
     assert_equal 1, Notification.unread_count_for(@me, @hub)
 

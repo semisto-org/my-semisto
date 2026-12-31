@@ -22,7 +22,7 @@ class ApiMyHubSettingsProjectsTest < ActionDispatch::IntegrationTest
     @template = Project.create_template!(hub: @hub, name: "Plantation type", creator: @admin)
   end
 
-  def corps = JSON.parse(response.body)
+  def body = JSON.parse(response.body)
 
   test "un membre non admin : 403 sur chaque lecture et chaque geste" do
     sign_in_as users(:two)
@@ -38,7 +38,7 @@ class ApiMyHubSettingsProjectsTest < ActionDispatch::IntegrationTest
 
   test "la navigation mène aux écrans v2 des projets et des modèles" do
     get "#{BASE}/projects"
-    entries = corps["hub_reglages_projets"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    entries = body["hub_settings_projects"]["navigation"].flat_map { |g| g["entries"] }.to_h { |e| [ e["key"], e["url"] ] }
     assert_equal "/app/hub/settings/projects", entries["projets"]
     assert_equal "/app/hub/settings/templates", entries["modeles"]
     assert_equal "/app/hub/settings/list-templates", entries["modeles_listes"]
@@ -48,8 +48,8 @@ class ApiMyHubSettingsProjectsTest < ActionDispatch::IntegrationTest
     elsewhere = @other_hub.projects.create!(name: "Ailleurs", kind: "circle", creator: @admin, status: "active")
     get "#{BASE}/projects"
     assert_response :success
-    p = corps["hub_reglages_projets"]
-    open = p["ouverts"].map { |x| x["id"] }
+    p = body["hub_settings_projects"]
+    open = p["opened"].map { |x| x["id"] }
     invitation = p["invitation"].map { |x| x["id"] }
     archives = p["archives"].map { |x| x["id"] }
     assert_includes open, @open.id
@@ -58,8 +58,8 @@ class ApiMyHubSettingsProjectsTest < ActionDispatch::IntegrationTest
     all = open + invitation + archives
     assert_not_includes all, @template.id
     assert_not_includes all, elsewhere.id
-    row = p["ouverts"].find { |x| x["id"] == @open.id }
-    assert_equal [ @admin.display_name ], row["membres"].map { |m| m["nom"] }
+    row = p["opened"].find { |x| x["id"] == @open.id }
+    assert_equal [ @admin.display_name ], row["members"].map { |m| m["name"] }
     assert row["archivable"]
     assert_equal "/app/projects/#{@open.id}/settings", row["settings_url"]
   end
@@ -72,7 +72,7 @@ class ApiMyHubSettingsProjectsTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/hub_settings/projects/#{@guest.id}", params: { status: "trashed" }, headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert_equal "nothing_to_update", corps["error"]["code"]
+    assert_equal "nothing_to_update", body["error"]["code"]
 
     post "/api/v1/hub_settings/projects/#{@guest.id}/archive", headers: SAME_ORIGIN
     assert_response :success
@@ -86,7 +86,7 @@ class ApiMyHubSettingsProjectsTest < ActionDispatch::IntegrationTest
     qg = @hub.projects.find_by(kind: "hq") || @hub.projects.create!(name: "QG", kind: "hq", creator: @admin, status: "active")
     post "/api/v1/hub_settings/projects/#{qg.id}/archive", headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert_equal "hq_protected", corps["error"]["code"]
+    assert_equal "hq_protected", body["error"]["code"]
     patch "/api/v1/hub_settings/projects/#{qg.id}", params: { featured: true }, headers: SAME_ORIGIN
     assert_response :unprocessable_content
     assert_equal "active", qg.reload.status
@@ -112,9 +112,9 @@ class ApiMyHubSettingsProjectsTest < ActionDispatch::IntegrationTest
     range.archive!
     get "#{BASE}/templates"
     assert_response :success
-    m = corps["hub_reglages_modeles"]
-    assert_includes m["modeles"].map { |x| x["nom"] }, "Plantation type"
-    assert_includes m["archives"].map { |x| x["nom"] }, "Formation type"
+    m = body["hub_settings_templates"]
+    assert_includes m["templates"].map { |x| x["name"] }, "Plantation type"
+    assert_includes m["archives"].map { |x| x["name"] }, "Formation type"
 
     delete "/api/v1/hub_settings/templates/#{@template.id}", headers: SAME_ORIGIN
     assert_response :no_content
@@ -135,22 +135,22 @@ class ApiMyHubSettingsProjectsTest < ActionDispatch::IntegrationTest
     @other_hub.todolist_templates.create!(name: "Ailleurs", creator: @admin)
     get "#{BASE}/list-templates"
     assert_response :success
-    templates = corps["hub_reglages_modeles_listes"]["modeles"]
-    assert_equal [ "Plantation" ], templates.map { |x| x["nom"] }
-    assert_equal 2, templates.first["taches"]
-    assert_equal "Commander les plants | J-7\nPlanter | J", templates.first["lignes"]
+    templates = body["hub_settings_list_templates"]["templates"]
+    assert_equal [ "Plantation" ], templates.map { |x| x["name"] }
+    assert_equal 2, templates.first["tasks"]
+    assert_equal "Commander les plants | J-7\nPlanter | J", templates.first["rows"]
   end
 
   test "les liens des projets mènent aux pages React : réglages du projet et type de réunion, jamais la v1" do
     type = @hub.meeting_types.create!(name: "Comité (essai)")
     get "#{BASE}/projects"
     assert_response :success
-    rows = corps.dig("hub_reglages_projets", "ouverts") + corps.dig("hub_reglages_projets", "invitation")
+    rows = body.dig("hub_settings_projects", "opened") + body.dig("hub_settings_projects", "invitation")
     assert_equal "/app/projects/#{@open.id}/settings", rows.find { |x| x["id"] == @open.id }["settings_url"]
     assert_equal "/app/projects/#{@guest.id}", rows.find { |x| x["id"] == @guest.id }["page"]
 
     get "#{BASE}/meeting-types"
     assert_response :success
-    assert_equal "/app/meetings/types/#{type.id}", corps.dig("hub_reglages_types_reunion", "types").find { |x| x["id"] == type.id }["page"]
+    assert_equal "/app/meetings/types/#{type.id}", body.dig("hub_settings_meeting_types", "types").find { |x| x["id"] == type.id }["page"]
   end
 end

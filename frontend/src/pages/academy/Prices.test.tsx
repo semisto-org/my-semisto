@@ -17,37 +17,37 @@ const ME = {
 
 const PAGE: PricePage = {
   id: 3,
-  projet_id: 11,
-  entete: {
+  project_id: 11,
+  header: {
     session: {
-      projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "preparing", libelle: "En préparation" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: null, animateurs: [], annulee: false, day_of: null,
+      project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "preparing", label: "En préparation" }, type: null,
+      from: "2027-01-09", until: "2027-01-10", location: null, facilitators: [], canceled: false, day_of: null,
     },
-    onglets: [{ cle: "inscrits", libelle: "Inscrit·es", url: "/app/academy/sessions/3", compte: null, balance_cents: null }],
-    reglages: "/app/academy/sessions/3/settings",
+    tabs: [{ key: "inscrits", label: "Inscrit·es", url: "/app/academy/sessions/3", account: null, balance_cents: null }],
+    settings: "/app/academy/sessions/3/settings",
   },
-  base: { id: 40, libelle: "Adulte", price_cents: 25000, deposit_cents: 5000 },
-  tva: 21,
+  base: { id: 40, label: "Adulte", price_cents: 25000, deposit_cents: 5000 },
+  vat: 21,
   spread: false,
   default_label: "Participation",
   other_rates: [
-    { id: 41, libelle: "Enfant", price_cents: 12050, deposit_cents: 0, quota: 4, suppression: null },
-    { id: 42, libelle: "Bourse", price_cents: 0, deposit_cents: 0, quota: null, suppression: "Utilisé par 2 inscriptions : impossible à supprimer." },
+    { id: 41, label: "Enfant", price_cents: 12050, deposit_cents: 0, quota: 4, deletion: null },
+    { id: 42, label: "Bourse", price_cents: 0, deposit_cents: 0, quota: null, deletion: "Utilisé par 2 inscriptions : impossible à supprimer." },
   ],
   pack_rates: [
-    { category_id: 140, libelle: "Adulte", price_cents: 25000 },
-    { category_id: 141, libelle: "Enfant", price_cents: 12050 },
-    { category_id: 142, libelle: "Bourse", price_cents: 0 },
+    { category_id: 140, label: "Adulte", price_cents: 25000 },
+    { category_id: 141, label: "Enfant", price_cents: 12050 },
+    { category_id: 142, label: "Bourse", price_cents: 0 },
   ],
   packs: [
     {
-      id: 50, nom: "Famille", price_cents: 55000, deposit_cents: 10000, economie_cents: 7100, instead_of_cents: 62100, places: 4,
-      composition: [{ category_id: 140, libelle: "Adulte", quantite: 2 }, { category_id: 141, libelle: "Enfant", quantite: 1 }],
-      ventes: 1, revenue_cents: 55000, selections: [{ id: 70, nom: "Jeanne EXEMPLE" }],
+      id: 50, name: "Famille", price_cents: 55000, deposit_cents: 10000, economie_cents: 7100, instead_of_cents: 62100, places: 4,
+      composition: [{ category_id: 140, label: "Adulte", quantity: 2 }, { category_id: 141, label: "Enfant", quantity: 1 }],
+      sales: 1, revenue_cents: 55000, selections: [{ id: 70, name: "Jeanne EXEMPLE" }],
     },
   ],
-  participants: [{ id: 80, nom: "Jeanne EXEMPLE" }, { id: 81, nom: "Noé EXEMPLE" }],
-  calcul: {
+  participants: [{ id: 80, name: "Jeanne EXEMPLE" }, { id: 81, name: "Noé EXEMPLE" }],
+  calculation: {
     estimation: {
       lines: [
         { kind: "trainer", label: "Animation", per: "session", quantity: "2", unit_cents: 40000 },
@@ -62,13 +62,13 @@ const PAGE: PricePage = {
     source: "Calcul enregistré pour cette session.",
     distribute: true,
     shared_pot_rate: 15,
-    kinds: { trainer: { libelle: "Animation", unit: "jours" }, meals: { libelle: "Repas", unit: "repas" }, other: { libelle: "Autre coût", unit: "×" } },
+    kinds: { trainer: { label: "Animation", unit: "jours" }, meals: { label: "Repas", unit: "repas" }, other: { label: "Autre coût", unit: "×" } },
   },
 };
 
-type Writing = { methode: string; url: string; corps: unknown };
+type Writing = { methode: string; url: string; body: unknown };
 
-function stub({ page = PAGE, reponse: answer = [{}, 200] as [unknown, number], apres: after = undefined as PricePage | undefined } = {}) {
+function stub({ page = PAGE, reply: answer = [{}, 200] as [unknown, number], after: after = undefined as PricePage | undefined } = {}) {
   const writings: Writing[] = [];
   vi.stubGlobal(
     "fetch",
@@ -78,11 +78,11 @@ function stub({ page = PAGE, reponse: answer = [{}, 200] as [unknown, number], a
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
       if (init?.method && init.method !== "GET") {
-        writings.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), corps: init.body ? JSON.parse(String(init.body)) : null });
+        writings.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), body: init.body ? JSON.parse(String(init.body)) : null });
         if (after && answer[1] < 300) page = after;
         return ok(answer[0], answer[1]);
       }
-      if (url.includes("/my/academy/sessions/3/pricing")) return ok({ academy_session_prix: page });
+      if (url.includes("/my/academy/sessions/3/pricing")) return ok({ academy_session_price: page });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
@@ -141,14 +141,14 @@ describe("Academy, le prix d'une session", () => {
     fireEvent.click(within(price).getByRole("button", { name: "Enregistrer le prix" }));
     await waitFor(() =>
       expect(writings).toEqual([
-        { methode: "PATCH", url: "/projects/11/training", corps: { price_euros: "260.5", deposit_euros: "", vat_rate: "21", price_label: "Adulte", installments_allowed: false } },
+        { methode: "PATCH", url: "/projects/11/training", body: { price_euros: "260.5", deposit_euros: "", vat_rate: "21", price_label: "Adulte", installments_allowed: false } },
       ]),
     );
     expect(await within(price).findByText("Activité mise à jour.")).toHaveAttribute("role", "status");
   });
 
   it("sans prix : pas d'ajout de tarif, l'intitulé propose celui par défaut", async () => {
-    stub({ page: { ...PAGE, base: null, tva: null, other_rates: [] } });
+    stub({ page: { ...PAGE, base: null, vat: null, other_rates: [] } });
     renderPage();
     const price = await screen.findByRole("region", { name: "Prix" });
     expect(within(price).getByText("Pas encore de prix")).toBeInTheDocument();
@@ -157,7 +157,7 @@ describe("Academy, le prix d'une session", () => {
   });
 
   it("ajouter un tarif : le formulaire se déplie, part par POST, se replie et rend le focus à son bouton", async () => {
-    const { writings } = stub({ reponse: [{ participant_category: { recording_id: 43 } }, 201] });
+    const { writings } = stub({ reply: [{ participant_category: { recording_id: 43 } }, 201] });
     renderPage();
     const add = await screen.findByRole("button", { name: "Ajouter un tarif" });
     expect(add).toHaveAttribute("aria-expanded", "false");
@@ -170,7 +170,7 @@ describe("Academy, le prix d'une session", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter le tarif" }));
     await waitFor(() =>
       expect(writings).toEqual([
-        { methode: "POST", url: "/participant_lists/3/participant_categories", corps: { label: "Étudiant·e", price_euros: "180", deposit_euros: "", quota: "" } },
+        { methode: "POST", url: "/participant_lists/3/participant_categories", body: { label: "Étudiant·e", price_euros: "180", deposit_euros: "", quota: "" } },
       ]),
     );
     expect(await screen.findByText("Catégorie ajoutée.")).toBeInTheDocument();
@@ -185,14 +185,14 @@ describe("Academy, le prix d'une session", () => {
     fireEvent.change(within(child).getByLabelText("Places max."), { target: { value: "" } });
     fireEvent.click(within(child).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() =>
-      expect(writings).toEqual([{ methode: "PATCH", url: "/participant_categories/41", corps: { label: "Enfant", price_euros: "120.5", deposit_euros: "", quota: "" } }]),
+      expect(writings).toEqual([{ methode: "PATCH", url: "/participant_categories/41", body: { label: "Enfant", price_euros: "120.5", deposit_euros: "", quota: "" } }]),
     );
     expect(await within(child).findByText("Tarif mis à jour.")).toBeInTheDocument();
   });
 
   it("supprimer demande confirmation sur place ; Annuler rend le focus ; le refus du serveur se lit", async () => {
     const { writings } = stub({
-      reponse: [{ error: { code: "tariff_not_removable", reason: "packs", count: 1, message: "Le tarif « Enfant » fait partie de 1 pack : retire-le du pack avant de le supprimer." } }, 422],
+      reply: [{ error: { code: "tariff_not_removable", reason: "packs", count: 1, message: "Le tarif « Enfant » fait partie de 1 pack : retire-le du pack avant de le supprimer." } }, 422],
     });
     renderPage();
     const child = await screen.findByRole("listitem", { name: "Enfant" });
@@ -206,13 +206,13 @@ describe("Academy, le prix d'une session", () => {
 
     fireEvent.click(within(child).getByRole("button", { name: "Supprimer" }));
     fireEvent.click(await within(child).findByRole("button", { name: "Supprimer" }));
-    await waitFor(() => expect(writings).toEqual([{ methode: "DELETE", url: "/participant_categories/41", corps: null }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "DELETE", url: "/participant_categories/41", body: null }]));
     expect(await screen.findByRole("alert")).toHaveTextContent("Le tarif « Enfant » fait partie de 1 pack : retire-le du pack avant de le supprimer.");
   });
 
   it("une suppression réussie se confirme et le focus va au titre des autres tarifs", async () => {
     const message = "Tarif « Enfant » supprimé (il est dans la corbeille du projet).";
-    stub({ reponse: [{ trashed: true, message }, 200], apres: { ...PAGE, other_rates: PAGE.other_rates.slice(1) } });
+    stub({ reply: [{ trashed: true, message }, 200], after: { ...PAGE, other_rates: PAGE.other_rates.slice(1) } });
     renderPage();
     const child = await screen.findByRole("listitem", { name: "Enfant" });
     fireEvent.click(within(child).getByRole("button", { name: "Supprimer" }));
@@ -234,7 +234,7 @@ describe("Academy, le prix d'une session", () => {
   });
 
   it("un seul tarif : la composition se dit en personnes, au lieu du total ; aucun pack : on le dit", async () => {
-    const single = { ...PAGE, pack_rates: [PAGE.pack_rates[0]!], packs: [{ ...PAGE.packs[0]!, composition: [{ category_id: 140, libelle: "Adulte", quantite: 2 }], places: 2, instead_of_cents: 50000 }] };
+    const single = { ...PAGE, pack_rates: [PAGE.pack_rates[0]!], packs: [{ ...PAGE.packs[0]!, composition: [{ category_id: 140, label: "Adulte", quantity: 2 }], places: 2, instead_of_cents: 50000 }] };
     stub({ page: single });
     renderPage();
     const family = await screen.findByRole("listitem", { name: "Famille" });
@@ -246,7 +246,7 @@ describe("Academy, le prix d'une session", () => {
   });
 
   it("nouveau pack : le nombre de personnes au prix de base, par POST, puis le focus revient au bouton", async () => {
-    const { writings } = stub({ reponse: [{ training_pack: { recording_id: 51 } }, 201] });
+    const { writings } = stub({ reply: [{ training_pack: { recording_id: 51 } }, 201] });
     renderPage();
     const fresh = await screen.findByRole("button", { name: "Nouveau pack" });
     fireEvent.click(fresh);
@@ -258,7 +258,7 @@ describe("Academy, le prix d'une session", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Créer le pack" }));
     await waitFor(() =>
       expect(writings).toEqual([
-        { methode: "POST", url: "/participant_lists/3/training_packs", corps: { name: "Duo", price_euros: "450", deposit_euros: "", items: { "140": 2 } } },
+        { methode: "POST", url: "/participant_lists/3/training_packs", body: { name: "Duo", price_euros: "450", deposit_euros: "", items: { "140": 2 } } },
       ]),
     );
     expect(await screen.findByText("Pack d'inscription créé.")).toHaveAttribute("role", "status");
@@ -267,7 +267,7 @@ describe("Academy, le prix d'une session", () => {
   });
 
   it("pack : un prix à virgule part avec un point ; une saisie invalide est refusée, signalée et reçoit le focus", async () => {
-    const { writings } = stub({ reponse: [{ training_pack: { recording_id: 51 } }, 201] });
+    const { writings } = stub({ reply: [{ training_pack: { recording_id: 51 } }, 201] });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau pack" }));
     const form = document.getElementById("pack-nouveau")!;
@@ -287,7 +287,7 @@ describe("Academy, le prix d'une session", () => {
     expect(price).not.toHaveAttribute("aria-invalid");
     fireEvent.change(within(form).getByLabelText("Nombre de personnes"), { target: { value: "2" } });
     fireEvent.click(within(form).getByRole("button", { name: "Créer le pack" }));
-    await waitFor(() => expect(writings).toEqual([{ methode: "POST", url: "/participant_lists/3/training_packs", corps: { name: "Duo", price_euros: "450.5", deposit_euros: "", items: { "140": 2 } } }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "POST", url: "/participant_lists/3/training_packs", body: { name: "Duo", price_euros: "450.5", deposit_euros: "", items: { "140": 2 } } }]));
   });
 
   it("modifier un pack : une quantité par tarif, par PATCH", async () => {
@@ -301,7 +301,7 @@ describe("Academy, le prix d'une session", () => {
     fireEvent.click(within(family).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() =>
       expect(writings).toEqual([
-        { methode: "PATCH", url: "/participant_lists/3/training_packs/50", corps: { name: "Famille", price_euros: "550", deposit_euros: "100", items: { "140": 2, "141": 2, "142": 0 } } },
+        { methode: "PATCH", url: "/participant_lists/3/training_packs/50", body: { name: "Famille", price_euros: "550", deposit_euros: "100", items: { "140": 2, "141": 2, "142": 0 } } },
       ]),
     );
     expect(await within(family).findByText("Pack d'inscription mis à jour.")).toBeInTheDocument();
@@ -314,19 +314,19 @@ describe("Academy, le prix d'une session", () => {
     fireEvent.change(within(family).getByRole("combobox", { name: "Participant" }), { target: { value: "81" } });
     expect(writings).toEqual([]);
     fireEvent.click(within(family).getByRole("button", { name: "Ajouter au participant" }));
-    await waitFor(() => expect(writings).toEqual([{ methode: "POST", url: "/participant_lists/3/training_packs/50/selections", corps: { participant_id: 81 } }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "POST", url: "/participant_lists/3/training_packs/50/selections", body: { participant_id: 81 } }]));
     expect(await within(family).findByText("Pack ajouté au participant.")).toBeInTheDocument();
 
     fireEvent.click(within(family).getByRole("button", { name: "Retirer la sélection de Jeanne EXEMPLE" }));
     const question = await within(family).findByText("Retirer ce pack de ce participant ?");
     await waitFor(() => expect(document.activeElement).toBe(question));
     fireEvent.click(within(family).getByRole("button", { name: "Retirer" }));
-    await waitFor(() => expect(writings.at(-1)).toEqual({ methode: "DELETE", url: "/participant_lists/3/training_packs/50/selections/70", corps: null }));
+    await waitFor(() => expect(writings.at(-1)).toEqual({ methode: "DELETE", url: "/participant_lists/3/training_packs/50/selections/70", body: null }));
     expect(await within(family).findByText("Sélection de pack retirée.")).toBeInTheDocument();
   });
 
   it("supprimer un pack : confirmation, Annuler rend le focus, puis DELETE et focus au titre des packs", async () => {
-    const { writings } = stub({ apres: { ...PAGE, packs: [] } });
+    const { writings } = stub({ after: { ...PAGE, packs: [] } });
     renderPage();
     const family = await screen.findByRole("listitem", { name: "Famille" });
     fireEvent.click(within(family).getByRole("button", { name: "Supprimer" }));
@@ -339,7 +339,7 @@ describe("Academy, le prix d'une session", () => {
     const confirm = await within(family).findByRole("button", { name: "Supprimer" });
     confirm.focus();
     fireEvent.click(confirm);
-    await waitFor(() => expect(writings).toEqual([{ methode: "DELETE", url: "/participant_lists/3/training_packs/50", corps: null }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "DELETE", url: "/participant_lists/3/training_packs/50", body: null }]));
     expect(await screen.findByText("Pack d'inscription supprimé.")).toHaveAttribute("role", "status");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Packs d'inscription" })));
   });
@@ -361,14 +361,14 @@ describe("Academy, le prix d'une session", () => {
   });
 
   it("une TVA à 0 se lit 0 et part « 0 » ; vidée, elle part « 0 » aussi", async () => {
-    const { writings } = stub({ page: { ...PAGE, tva: 0 } });
+    const { writings } = stub({ page: { ...PAGE, vat: 0 } });
     renderPage();
     const price = await screen.findByRole("region", { name: "Prix" });
     const vat = within(price).getByLabelText("Taux de TVA (%)");
     expect(vat).toHaveValue("0");
     fireEvent.change(vat, { target: { value: "" } });
     fireEvent.click(within(price).getByRole("button", { name: "Enregistrer le prix" }));
-    await waitFor(() => expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11/training", corps: { price_euros: "250", deposit_euros: "50", vat_rate: "0", price_label: "Adulte", installments_allowed: false } }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11/training", body: { price_euros: "250", deposit_euros: "50", vat_rate: "0", price_label: "Adulte", installments_allowed: false } }]));
   });
 
   it("un tarif : la virgule devient un point, l'intitulé vide et un quota non entier sont refusés sur place", async () => {
@@ -388,7 +388,7 @@ describe("Academy, le prix d'une session", () => {
     fireEvent.change(within(child).getByLabelText("Acompte (€)"), { target: { value: "30,5" } });
     fireEvent.click(within(child).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() =>
-      expect(writings).toEqual([{ methode: "PATCH", url: "/participant_categories/41", corps: { label: "Enfant", price_euros: "120.5", deposit_euros: "30.5", quota: "3" } }]),
+      expect(writings).toEqual([{ methode: "PATCH", url: "/participant_categories/41", body: { label: "Enfant", price_euros: "120.5", deposit_euros: "30.5", quota: "3" } }]),
     );
   });
 
@@ -440,7 +440,7 @@ describe("Academy, le prix d'une session", () => {
         {
           methode: "PATCH",
           url: "/projects/11/training/price_estimate",
-          corps: {
+          body: {
             participants: "10",
             margin_percent: "22.5",
             practiced_price_euros: "170",
@@ -456,7 +456,7 @@ describe("Academy, le prix d'une session", () => {
   });
 
   it("Appliquer ce prix enregistre le calcul puis l'applique, et dit le nouveau prix", async () => {
-    const { writings } = stub({ reponse: [{ applied: { price_cents: 16500, vat_rate: 21 } }, 200] });
+    const { writings } = stub({ reply: [{ applied: { price_cents: 16500, vat_rate: 21 } }, 200] });
     renderPage();
     await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
     fireEvent.click(within(calculation()).getByRole("button", { name: "Appliquer ce prix" }));
@@ -467,7 +467,7 @@ describe("Academy, le prix d'une session", () => {
 
   it("après « Appliquer ce prix », le bloc Prix montre le prix appliqué et « Enregistrer le prix » ne le défait pas", async () => {
     const after = { ...PAGE, base: { ...PAGE.base!, price_cents: 16500 } };
-    const { writings } = stub({ reponse: [{ applied: { price_cents: 16500, vat_rate: 21 } }, 200], apres: after });
+    const { writings } = stub({ reply: [{ applied: { price_cents: 16500, vat_rate: 21 } }, 200], after: after });
     renderPage();
     await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
     expect(within(region("Prix")).getByLabelText("Prix (€)")).toHaveValue("250");
@@ -475,7 +475,7 @@ describe("Academy, le prix d'une session", () => {
     await waitFor(() => expect(within(region("Prix")).getByLabelText("Prix (€)")).toHaveValue("165"));
     fireEvent.click(within(region("Prix")).getByRole("button", { name: "Enregistrer le prix" }));
     await waitFor(() => expect(writings.at(-1)?.url).toBe("/projects/11/training"));
-    expect((writings.at(-1)?.corps as { price_euros: string }).price_euros).toBe("165");
+    expect((writings.at(-1)?.body as { price_euros: string }).price_euros).toBe("165");
   });
 
   it("le prix conseillé recalculé s'annonce après une pause, dans une région discrète ; un coût unitaire prend 4 décimales", async () => {
@@ -494,11 +494,11 @@ describe("Academy, le prix d'une session", () => {
     fireEvent.change(within(block).getByLabelText("Participant·es visé·es"), { target: { value: "10" } });
     fireEvent.change(within(block).getByRole("textbox", { name: "Montant unitaire HTVA (€), Repas" }), { target: { value: "0,4269" } });
     fireEvent.click(within(block).getByRole("button", { name: "Enregistrer le calcul" }));
-    await waitFor(() => expect((writings[0]?.corps as { lines: { unit_euros: string }[] }).lines[1]?.unit_euros).toBe("0.4269"));
+    await waitFor(() => expect((writings[0]?.body as { lines: { unit_euros: string }[] }).lines[1]?.unit_euros).toBe("0.4269"));
   });
 
   it("Appliquer sans prix calculable : le refus du serveur se lit près du bouton", async () => {
-    stub({ reponse: [{ error: { code: "price_estimate_incomplete" } }, 422] });
+    stub({ reply: [{ error: { code: "price_estimate_incomplete" } }, 422] });
     renderPage();
     await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
     fireEvent.click(within(calculation()).getByRole("button", { name: "Appliquer ce prix" }));
@@ -532,7 +532,7 @@ describe("Academy, le prix d'une session", () => {
     const question = await within(calculation()).findByText(/repartir du modèle de coûts du type \?/);
     await waitFor(() => expect(document.activeElement).toBe(question));
     fireEvent.click(within(calculation()).getByRole("button", { name: "Repartir du modèle" }));
-    await waitFor(() => expect(writings).toEqual([{ methode: "DELETE", url: "/projects/11/training/price_estimate", corps: null }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "DELETE", url: "/projects/11/training/price_estimate", body: null }]));
     expect(await within(calculation()).findByText("Le calcul repart du modèle de coûts du type.")).toBeInTheDocument();
   });
 });

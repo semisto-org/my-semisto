@@ -260,7 +260,7 @@ class SalesInvoice < ApplicationRecord
       # La numérotation suit les dates : pas d'émission datée avant la dernière
       # facture (ou note de crédit) émise par la structure.
       if (last = last_issued_date) && date < last
-        reasons << t.(:date_anterieure, date: I18n.l(date), derniere: I18n.l(last))
+        reasons << t.(:date_anterieure, date: I18n.l(date), latest: I18n.l(last))
       end
     end
     reasons
@@ -421,7 +421,7 @@ class SalesInvoice < ApplicationRecord
       # Sous le verrou : une émission concurrente a pu dater plus tard entre-temps.
       if (last = last_issued_date) && effective_issue_date(on) < last
         raise NotIssuable, [ I18n.t("administratio.sales_invoices.blockers.date_anterieure",
-                                    date: I18n.l(effective_issue_date(on)), derniere: I18n.l(last)) ]
+                                    date: I18n.l(effective_issue_date(on)), latest: I18n.l(last)) ]
       end
       self.number = structure.next_invoice_number
       structure.update!(next_invoice_number: number + 1)

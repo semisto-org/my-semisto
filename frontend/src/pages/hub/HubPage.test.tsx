@@ -18,19 +18,19 @@ const ME = {
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
     grants: [],
-    espace_membre: true,
+    member_space: true,
   },
 };
 
 const HOME = {
   date: "2026-12-02",
   hubs: [{ id: 1, name: "Semisto Wallonie" }],
-  invitation_annuaire: null,
-  agir: null,
-  semaine: null,
-  projets: null,
+  directory_invitation: null,
+  can_act: null,
+  week: null,
+  projects: null,
   hub: null,
-  toi: null,
+  you: null,
   feedback: null,
 };
 

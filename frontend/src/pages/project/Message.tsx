@@ -62,7 +62,7 @@ export function Message() {
   useEffect(() => {
     if (!data || mark.current === data.message.id) return;
     mark.current = data.message.id;
-    markRead.mutate({ id: data.message.id, hubId: data.projet.hub_id });
+    markRead.mutate({ id: data.message.id, hubId: data.project.hub_id });
   }, [data, markRead]);
 
   // Un message rangé dans la section Discussions du collectif : l'ancien lien y mène.
@@ -83,16 +83,16 @@ export function Message() {
     focusSet.current = true;
     title.current?.focus();
   }, [ready]);
-  const back = data && !data.tableau.premier ? `/projects/${projectId}/messages?board=${data.tableau.id}` : `/projects/${projectId}/messages`;
+  const back = data && !data.table.leading ? `/projects/${projectId}/messages?board=${data.table.id}` : `/projects/${projectId}/messages`;
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link to={back} className="inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
           <span aria-hidden="true">←</span>
-          {data ? data.tableau.title : "Messages"}
+          {data ? data.table.title : "Messages"}
         </Link>
-        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.projet.name}</span>}
+        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.project.name}</span>}
       </nav>
 
       <p role="status" className="sr-only">
@@ -113,10 +113,10 @@ export function Message() {
               {valid ? "Voir les messages du projet" : "Voir les projets"}
             </Link>
           </p>
-          {valid && <TrashLink projetId={projectId} classe="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune" />}
+          {valid && <TrashLink projectId={projectId} classe="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune" />}
         </>
       ) : data ? (
-        <Page data={data} titre={title} announce={announce} texte={text} setText={setText} />
+        <Page data={data} title={title} announce={announce} text={text} setText={setText} />
       ) : query.isError ? (
         <>
           <h1 ref={title} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
@@ -140,20 +140,20 @@ export function Message() {
 
 type PropsPage = {
   data: ProjectMessage;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  title: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
-  texte: string;
+  text: string;
   setText: (t: string) => void;
 };
 
-function Page({ data, titre: title, announce, texte: text, setText }: PropsPage) {
+function Page({ data, title, announce, text, setText }: PropsPage) {
   const { message } = data;
   const author = message.author?.name ?? "Quelqu'un";
   const target: Target = {
     ...data,
-    genre: "message",
+    kind: "message",
     recordingId: message.id,
-    cles: [["project-messages", data.projet.id], projectMessageKey(data.projet.id, message.id)],
+    keys: [["project-messages", data.project.id], projectMessageKey(data.project.id, message.id)],
   };
   return (
     <>
@@ -184,16 +184,16 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
         )}
         {message.voice_note && <VoiceNoteReader note={message.voice_note} />}
 
-        <Subscribers cible={target} announce={announce} />
+        <Subscribers target={target} announce={announce} />
 
-        <Readers lecteurs={data.lecteurs} />
+        <Readers readers={data.readers} />
       </article>
 
-      {data.projet.writable && <Actions data={data} titre={title} announce={announce} />}
+      {data.project.writable && <Actions data={data} title={title} announce={announce} />}
 
-      <ItemActions recordingId={message.id} hubId={data.projet.hub_id} announce={announce} nom="ce message" />
+      <ItemActions recordingId={message.id} hubId={data.project.hub_id} announce={announce} name="ce message" />
 
-      <Comments cible={target} announce={announce} texte={text} setText={setText} />
+      <Comments target={target} announce={announce} text={text} setText={setText} />
     </>
   );
 }
@@ -203,8 +203,8 @@ const PIN_CAP = "Dix messages épinglés au maximum par tableau : désépingle d
 // Les gestes du menu ••• de la v1, à plat : chacun dit son résultat au lecteur
 // d'écran. Un refus qui retire les gestes (projet passé en lecture seule entre
 // deux clics) rend le focus au titre du message.
-function Actions({ data, titre: title, announce }: { data: ProjectMessage; titre: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
-  const { projet: project, message, tableau: table } = data;
+function Actions({ data, title, announce }: { data: ProjectMessage; title: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
+  const { project, message, table } = data;
   const navigate = useNavigate();
   const pin = usePin(project.id, message.id);
   const archiveIt = useArchive(project.id, message.id);
@@ -218,7 +218,7 @@ function Actions({ data, titre: title, announce }: { data: ProjectMessage; titre
   const trigger = useRef<HTMLButtonElement>(null);
   const busy = pin.isPending || archiveIt.isPending || trash.isPending || file.isPending;
   const archive = message.status === "archived";
-  const back = table.premier ? `/projects/${project.id}/messages` : `/projects/${project.id}/messages?board=${table.id}`;
+  const back = table.leading ? `/projects/${project.id}/messages` : `/projects/${project.id}/messages?board=${table.id}`;
 
   const failure = (e: unknown, defaultValue: string) => {
     const text =
@@ -313,15 +313,15 @@ function Actions({ data, titre: title, announce }: { data: ProjectMessage; titre
       </ul>
       {move && (
         <ConfirmationOnline
-          texte="Déplacer ce message vers la section Discussions du collectif ? Il y sera visible par tous les membres actifs, avec ses commentaires. L'ancien lien y mènera."
-          libelle="Déplacer vers Discussions"
+          text="Déplacer ce message vers la section Discussions du collectif ? Il y sera visible par tous les membres actifs, avec ses commentaires. L'ancien lien y mènera."
+          label="Déplacer vers Discussions"
           namedByQuestion
-          envoi={file.isPending}
+          sending={file.isPending}
           onConfirm={() =>
             file.mutate(
               { recordingIds: [message.id], hubId: project.hub_id },
               {
-                onSuccess: () => navigate(`/messages/${message.id}`, { state: { annonce: "Message déplacé vers la section Discussions." } }),
+                onSuccess: () => navigate(`/messages/${message.id}`, { state: { announcement: "Message déplacé vers la section Discussions." } }),
                 onError: (e) => {
                   setMove(false);
                   failure(e, "Le message n'a pas pu être déplacé.");
@@ -338,14 +338,14 @@ function Actions({ data, titre: title, announce }: { data: ProjectMessage; titre
       )}
       {confirm && (
         <ConfirmationOnline
-          texte="Mettre ce message à la corbeille ?"
-          libelle="Mettre à la corbeille"
+          text="Mettre ce message à la corbeille ?"
+          label="Mettre à la corbeille"
           namedByQuestion
           danger
-          envoi={trash.isPending}
+          sending={trash.isPending}
           onConfirm={() =>
             trash.mutate(project.hub_id, {
-              onSuccess: () => navigate(back, { state: { annonce: "Message mis à la corbeille." } }),
+              onSuccess: () => navigate(back, { state: { announcement: "Message mis à la corbeille." } }),
               onError: (e) => {
                 setConfirm(false);
                 failure(e, "Le message n'a pas pu être mis à la corbeille.");

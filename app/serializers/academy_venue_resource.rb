@@ -11,15 +11,15 @@ class AcademyVenueResource
 
   root_key :academy_location
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets(:settings) }
-  attribute(:lieu) do |f|
-    l = f.lieu
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+  attribute(:subtabs) { |_| AcademyActivitiesResource.subtabs(:settings) }
+  attribute(:location) do |f|
+    l = f.location
     {
       id: l.id,
-      nom: l.name,
+      name: l.name,
       type: l.location_type.to_s,
-      adresse: l.address.to_s,
+      address: l.address.to_s,
       capacity: l.capacity,
       pays: l.country.to_s,
       accommodation: l.has_accommodation ? true : false,
@@ -32,6 +32,6 @@ class AcademyVenueResource
       compatible_types: f.types.map(&:id) & l.compatible_training_type_ids
     }
   end
-  attribute(:types) { |f| f.types.map { |t| { id: t.id, nom: t.name, couleur: t.color } } }
-  attribute(:sessions_rattachees) { |f| f.sessions_rattachees }
+  attribute(:types) { |f| f.types.map { |t| { id: t.id, name: t.name, color: t.color } } }
+  attribute(:attached_sessions) { |f| f.attached_sessions }
 end

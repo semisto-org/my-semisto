@@ -35,17 +35,17 @@ class TodoComposer
   # #598/#601 — la naissance complète. `attrs` porte les clés du formulaire :
   # title, due_on, notes, recurrence, recurrence_until, assignee_ids,
   # completion_watcher_ids, subtask_titles, subtask_assignee_ids, subtask_due_ons.
-  # `apres` (T-f) insère SOUS une tâche, `en_tete` (T-l) en tête de liste.
+  # `after` (T-f) insère SOUS une tâche, `at_top` (T-l) en tête de liste.
   #
   # `clamp: false` : réservé à l'Academy, dont la lentille « Tâches » confie
   # une tâche à n'importe quel humain du hub, projet fermé compris (v1 : tests
   # `api_my_academy_lens_test`). Tout autre appelant est borné au projet.
-  def self.add!(list, creator:, attrs:, apres: nil, en_tete: false, clamp: true)
+  def self.add!(list, creator:, attrs:, after: nil, at_top: false, clamp: true)
     attrs = attrs.to_h.with_indifferent_access
     clamp_assignees!(list.bucket, attrs[:assignee_ids], attrs[:subtask_assignee_ids]) if clamp
     recording = Recording.compose!(
       bucket: list.bucket, creator: creator, parent: list,
-      position: insertion_position(list, apres: apres, en_tete: en_tete),
+      position: insertion_position(list, after: after, at_top: at_top),
       recordable: Todo.new(due_on: attrs[:due_on].presence,
                            **TodoSeries.recurrence_attributes(recurrence: attrs[:recurrence],
                                                               due_on: attrs[:due_on],
@@ -130,10 +130,10 @@ class TodoComposer
   # liste par ordre de création, puis décale ce qui suit le repère. L'ajout au
   # pied ne positionne que si la liste est déjà numérotée : poser une position
   # sur une liste de NULLs enverrait la nouvelle tâche EN TÊTE.
-  def self.insertion_position(list, apres: nil, en_tete: false)
+  def self.insertion_position(list, after: nil, at_top: false)
     siblings = list.children.where(recordable_type: "Todo")
-    if apres.present?
-      landmark = siblings.active.find(apres)
+    if after.present?
+      landmark = siblings.active.find(after)
       if landmark.position.nil?
         list.number_todo_children!
         landmark.reload
@@ -141,7 +141,7 @@ class TodoComposer
       pos = landmark.position + 1
       siblings.where(position: pos..).update_all("position = position + 1")
       pos
-    elsif en_tete.present?
+    elsif at_top.present?
       # T-l — née EN TÊTE : tout le monde recule d'un cran, la nouvelle prend 0.
       siblings.active.where(position: nil).exists? && list.number_todo_children!
       siblings.where.not(position: nil).update_all("position = position + 1")

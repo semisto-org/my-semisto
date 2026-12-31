@@ -115,7 +115,7 @@ module Reports
     def by_person = group_rows { |e| e[:user] }.sort_by { |row| -row.hours }
     def by_project = group_rows { |e| e[:project] }.sort_by { |row| -row.hours }
 
-    def people = @hub.users.where(kind: "human").par_nom.order(:email_address)
+    def people = @hub.users.where(kind: "human").by_name.order(:email_address)
     def projects = @hub.projects.active.order(:name)
 
     private

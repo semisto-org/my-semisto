@@ -11,8 +11,8 @@ module Administratio::ScreenV2
   private
 
   # La coquille (barre, structures, exercices) d'un écran de la lentille.
-  def cadre(structure, year)
-    ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: structure, annee: year).cadre
+  def framed(structure, year)
+    ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: structure, year: year).framed
   end
 
   # Les notes se saisissent en texte simple dans le tiroir : un paragraphe
@@ -73,7 +73,7 @@ module Administratio::ScreenV2
     current_hub.structures.find_by(id: params[:structure_id]) if params[:structure_id].present?
   end
 
-  # L'exercice : `exercice` (une année, ou « all ») quand il est passé, sinon
+  # L'exercice : `fiscal_year` (une année, ou « all ») quand il est passé, sinon
   # celui que l'écran v1 retient en session pour ce hub, sinon l'année en
   # cours. Un choix fait ici est retenu de même (cookie de session), pour que
   # v1 et v2 restent sur le même exercice.

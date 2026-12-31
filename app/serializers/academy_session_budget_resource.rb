@@ -9,10 +9,10 @@ class AcademySessionBudgetResource
       { academy_session_budget: {
         id: page.list.id,
         project_id: activity.id,
-        entete: {
+        header: {
           session: AcademySessionResource.session(page),
-          onglets: AcademySessionResource.onglets(page, false),
-          reglages: "/app/academy/sessions/#{page.list.id}/settings"
+          tabs: AcademySessionResource.tabs(page, false),
+          settings: "/app/academy/sessions/#{page.list.id}/settings"
         },
         writable: writable,
         scenarios: budget.scenarios.map { |s| scenario(s) },

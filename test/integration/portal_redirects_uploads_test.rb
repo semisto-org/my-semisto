@@ -28,15 +28,15 @@ class PortalRedirectsUploadsTest < ActionDispatch::IntegrationTest
     assert cookies[:my_semisto_session].present?
   end
 
-  def annonce(member)
+  def announcement(member)
     MemberEnrollment.find_or_create_by!(member: member, hub: @hub) { |e| e.status = "active"; e.structure = structures(:semisto_asbl) }
     MarketplaceListing.create!(hub: @hub, member: member, kind: "product", title: "Figuier greffé", price_semos: "1", donation_euros: "20",
                                unit: "le figuier", stock: 5, location_kind: "pickup", location: "Beauvechain", forest_garden_pledge: true)
   end
 
   # Un formateur « portail seul » : sa fiche membre est liée par son contact, aucun `User`.
-  def activity_he_trains(hub: @hub, nom: "Taille douce")
-    activity = Project.create!(hub: hub, name: nom, kind: "academy", creator: @creator, academy_status: "confirmed")
+  def activity_he_trains(hub: @hub, name: "Taille douce")
+    activity = Project.create!(hub: hub, name: name, kind: "academy", creator: @creator, academy_status: "confirmed")
     contact = Contact.create!(hub: hub, kind: "person", first_name: "Camille", last_name: "Depots", email: @member.email, member: @member)
     activity.update!(facilitator_ids: [ contact.id ])
     activity
@@ -44,8 +44,8 @@ class PortalRedirectsUploadsTest < ActionDispatch::IntegrationTest
 
   test "le formulaire d'annonce : neuf et modifier renvoient vers l'écran ; l'annonce d'un autre membre reste un 404" do
     enter
-    mine = annonce(@member)
-    other = annonce(members(:two_member))
+    mine = announcement(@member)
+    other = announcement(members(:two_member))
 
     get "/my/marketplace/new"
     assert_redirected_to "/app/marketplace/new"
@@ -118,8 +118,8 @@ class PortalRedirectsUploadsTest < ActionDispatch::IntegrationTest
 
   # Un formateur qui a aussi l'accès My Semisto à l'activité, sans y être inscrit : `rights.can_upload?`,
   # donc le dépôt de documents (la v1 le gardait sur sa page, l'écran React le porte par `training_document`).
-  def draggable_activity(hub: @hub, nom: "Greffe de printemps")
-    activity = activity_he_trains(hub: hub, nom: nom)
+  def draggable_activity(hub: @hub, name: "Greffe de printemps")
+    activity = activity_he_trains(hub: hub, name: name)
     contact = Contact.find_by!(hub: hub, member: @member)
     activity.update!(access_contact_ids: [ contact.id ])
     assert MySemisto::ActivityRights.for(@member, activity).can_upload?
@@ -172,7 +172,7 @@ class PortalRedirectsUploadsTest < ActionDispatch::IntegrationTest
   end
 
   test "la prise d'identité renvoie aussi annonce et espace formateur vers l'app" do
-    mine = annonce(@member)
+    mine = announcement(@member)
     activity = activity_he_trains
     sign_in_as @creator
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@member) }

@@ -7,7 +7,7 @@ class EnteredAmountsTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
     @user = users(:one)
-    @projet = Project.create!(hub: @hub, name: "Jardin-forêt communal", kind: "circle", creator: @user)
+    @project = Project.create!(hub: @hub, name: "Jardin-forêt communal", kind: "circle", creator: @user)
   end
 
   test "ExpenseLine#amount_euros= lit les milliers et refuse l'illisible" do
@@ -37,13 +37,13 @@ class EnteredAmountsTest < ActiveSupport::TestCase
   test "ExpenseAllocation#amount_euros= lit les milliers et refuse l'illisible" do
     record = @hub.expenses.create!(name: "Semences", amount_excl_vat_euros: "20 000", vat_rate: "6", status: "paid")
     { "1 234,56" => 123_456, "12.345,67" => 1_234_567 }.each do |input, cents|
-      the_allocation = record.allocations.build(project: @projet, amount_euros: input)
+      the_allocation = record.allocations.build(project: @project, amount_euros: input)
       assert the_allocation.valid?, the_allocation.errors.full_messages.to_sentence
       assert_equal cents, the_allocation.amount_cents, input
       record.allocations.delete(the_allocation)
     end
 
-    allocation = record.allocations.build(project: @projet, amount_euros: "abc")
+    allocation = record.allocations.build(project: @project, amount_euros: "abc")
     assert_not allocation.valid?
     assert allocation.errors.added?(:amount_euros, :montant_illisible)
     assert_not record.valid?
@@ -53,13 +53,13 @@ class EnteredAmountsTest < ActiveSupport::TestCase
     revenue = @hub.revenues.create!(name: "Facture design", amount_excl_vat_euros: "20000", vat_rate: "21",
                                     status: "draft", date: Date.current)
     { "1 234,56" => 123_456, "12.345,67" => 1_234_567 }.each do |input, cents|
-      the_allocation = revenue.allocations.build(project: @projet, amount_euros: input)
+      the_allocation = revenue.allocations.build(project: @project, amount_euros: input)
       assert the_allocation.valid?, the_allocation.errors.full_messages.to_sentence
       assert_equal cents, the_allocation.amount_cents, input
       revenue.allocations.delete(the_allocation)
     end
 
-    allocation = revenue.allocations.build(project: @projet, amount_euros: "abc")
+    allocation = revenue.allocations.build(project: @project, amount_euros: "abc")
     assert_not allocation.valid?
     assert allocation.errors.added?(:amount_euros, :montant_illisible)
     assert_not revenue.valid?

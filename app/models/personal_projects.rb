@@ -17,11 +17,11 @@ class PersonalProjects
   FACES = 3
   MAX_ACTIVE = 12
 
-  attr_reader :user, :vue
+  attr_reader :user, :view
 
-  def initialize(user, vue: "mine")
+  def initialize(user, view: "mine")
     @user = user
-    @vue = VIEWS.include?(vue) ? vue : "mine"
+    @view = VIEWS.include?(view) ? view : "mine"
   end
 
   def hubs
@@ -29,7 +29,7 @@ class PersonalProjects
   end
 
   def as_json(*)
-    { vue: vue, hubs: hubs.map { |h| { id: h.id, name: h.name } }, types: types, folders: folders, projets: projets, accueil: accueil }
+    { view: view, hubs: hubs.map { |h| { id: h.id, name: h.name } }, types: types, folders: folders, projects: projects, home: home }
   end
 
   # Les types de projet, dans l'ordre de `Project::KINDS` : l'annuaire range les projets sans
@@ -58,9 +58,9 @@ class PersonalProjects
   # de ces projets, douze au plus) et les modèles actifs du hub (« à partir d'un modèle », ouverts à
   # tout membre comme en v1). Rien d'un hub dont je ne suis pas membre : `hubs` est borné à mes
   # appartenances.
-  def accueil
+  def home
     @home ||= begin
-      output = { qg: [], featured: [], actifs: [], modeles: [], recents: [] }
+      output = { qg: [], featured: [], active: [], templates: [], recent: [] }
       hubs.each do |hub|
         visible = Project.accessible_to(user, hub).active.where(is_template: false)
                           .with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a
@@ -74,16 +74,16 @@ class PersonalProjects
         active = Event.where(bucket_id: ids.to_a).where("created_at > ?", 24.hours.ago).distinct.pluck(:actor_id)
         if active.any?
           people = User.where(id: active).limit(MAX_ACTIVE).to_a
-          output[:actifs] << { hub_id: hub.id, total: active.size, personnes: people.map { |u| { id: u.id, name: u.display_name } } }
+          output[:active] << { hub_id: hub.id, total: active.size, people: people.map { |u| { id: u.id, name: u.display_name } } }
         end
-        output[:recents].concat(recently_visited(hub, visible, qg, featured))
-        output[:modeles].concat(hub.projects.active.where(is_template: true).order(:name).map { |m| { id: m.id, name: m.name, hub_id: hub.id } })
+        output[:recent].concat(recently_visited(hub, visible, qg, featured))
+        output[:templates].concat(hub.projects.active.where(is_template: true).order(:name).map { |m| { id: m.id, name: m.name, hub_id: hub.id } })
       end
       output
     end
   end
 
-  def projets
+  def projects
     @projects ||= build(hubs.flat_map { |hub| projects_of(hub).map { |p| [ p, hub ] } })
   end
 
@@ -117,18 +117,18 @@ class PersonalProjects
   def build(rows)
     ids = rows.map { |p, _| p.id }
     @memberships_kept = ProjectMembership.where(user: user, project_id: ids).pluck(:project_id, :starred, :created_at)
-                                      .to_h { |id, star, from| [ id, { star: star, depuis: from } ] }
+                                      .to_h { |id, star, from| [ id, { star: star, since: from } ] }
     @activity = Event.where(bucket_id: ids).group(:bucket_id).maximum(:created_at)
     @other_activity = Event.where(bucket_id: ids).where.not(actor_id: user.id).group(:bucket_id).maximum(:created_at)
     @visits = last_visits(ids)
     # Comme l'annuaire v1 : mes projets d'abord, puis la dernière activité.
-    rows.map { |p, hub| ligne(p, hub) }
+    rows.map { |p, hub| row(p, hub) }
           .sort_by { |l| [ l[:member] ? 0 : 1, -Time.iso8601(l[:last_activity]).to_f, l[:name].downcase ] }
   end
 
   def projects_of(hub)
     rel = Project.readable_in_hub(user, hub)
-    rel = rel.where(id: ProjectMembership.where(user: user).select(:project_id)) if vue == "mine"
+    rel = rel.where(id: ProjectMembership.where(user: user).select(:project_id)) if view == "mine"
     @writable ||= {}
     @writable[hub.id] = Project.accessible_to(user, hub).pluck(:id).to_set
     rel.with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a
@@ -144,7 +144,7 @@ class PersonalProjects
     page.merge(items) { |_, a, b| [ a, b ].max }
   end
 
-  def ligne(project, hub)
+  def row(project, hub)
     belonging = @memberships_kept[project.id]
     members = project.members.select(&:human?).sort_by { _1.display_name.to_s.downcase }
     last = @activity[project.id] || project.updated_at
@@ -155,28 +155,28 @@ class PersonalProjects
       kind: I18n.t("enums.project_kind.#{project.kind}", default: project.kind),
       kind_key: project.kind,
       featured: project.featured? && !project.hq?,
-      ouvert: project.access == "all_access", # le badge « Ouvert à tous » de l'annuaire
+      opened: project.access == "all_access", # le badge « Ouvert à tous » de l'annuaire
       pole: pole(project.pole),
-      resume: project.description.to_plain_text.to_s.squish.truncate(MAX_SUMMARY).presence,
+      digest: project.description.to_plain_text.to_s.squish.truncate(MAX_SUMMARY).presence,
       archived: project.status == "archived",
       hq: project.hq?,
       member: belonging.present?,
       starred: belonging.present? && belonging[:star],
       read_only: !@writable[hub.id].include?(project.id),
-      membres: members.first(FACES).map { |u| { id: u.id, name: u.display_name } },
+      members: members.first(FACES).map { |u| { id: u.id, name: u.display_name } },
       members_total: members.size,
       last_activity: last.iso8601,
-      nouveau: nouveau?(project, belonging)
+      new_item: new_item?(project, belonging)
     }
   end
 
   # Un autre que moi a agi depuis ma dernière visite. Jamais visité : depuis mon
   # arrivée dans le projet. Pas membre : pas de point, ce n'est pas mon fil.
-  def nouveau?(project, belonging)
+  def new_item?(project, belonging)
     return false unless belonging
 
     other = @other_activity[project.id]
-    reference = @visits[project.id] || belonging[:depuis]
+    reference = @visits[project.id] || belonging[:since]
     other.present? && (reference.nil? || other > reference)
   end
 

@@ -3,13 +3,13 @@
     (`structure_id`, la page repart de 1) et chaque lien de la barre emporte le
     choix : il tient d'écran en écran sans rien persister. Un écran qui ne lit
     pas la structure le dit. Un hub à une seule structure voit un bloc fixe. %>
-<% tiroir = local_assigns.fetch(:tiroir, false) %>
+<% drawer = local_assigns.fetch(:drawer, false) %>
 <% structures = administratio_bar_structures %>
-<% courante = administratio_bar_structure %>
-<% filtre = administratio_bar_structure_filter? %>
-<% affichee = courante || (structures.one? ? structures.first : nil) %>
-<% sous_ligne_longue = t("administratio.barre.structure.non_filtre_long") if !filtre && structures.size > 1 %>
-<% sous_ligne = if !filtre && structures.size > 1
+<% current = administratio_bar_structure %>
+<% filter = administratio_bar_structure_filter? %>
+<% affichee = current || (structures.one? ? structures.first : nil) %>
+<% sous_ligne_longue = t("administratio.barre.structure.non_filtre_long") if !filter && structures.size > 1 %>
+<% sous_ligne = if !filter && structures.size > 1
                   t("administratio.barre.structure.non_filtre")
                 elsif affichee
                   [ t("administratio.structures.regime.#{affichee.vat_regime}"), affichee.enterprise_number.presence ].compact.join(" · ")
@@ -19,7 +19,7 @@
 <%# Dans la barre d'icônes, le carré seul : le nom et la sous-ligne passent
     dans l'infobulle (le `title` natif ne sert qu'au tiroir, sans infobulle). %>
 <% help = [ affichee&.name || t("administratio.barre.structure.toutes"), sous_ligne_longue || sous_ligne ].compact_blank.join(" · ") %>
-<% carte = capture do %>
+<% card = capture do %>
   <span class="flex h-7 w-7 flex-none items-center justify-center rounded-md bg-adm text-xs font-bold text-white" aria-hidden="true">
     <% if affichee %><%= affichee.name.to_s.first.upcase %><% else %><%= dash_icon("layers", size: 15) %><% end %>
   </span>
@@ -30,19 +30,19 @@
 <% end %>
 <% if structures.size > 1 %>
   <details class="group relative" data-controller="menu-details" data-action="toggle->menu-details#toggle" data-testid="administratio-structure">
-    <summary title="<%= sous_ligne_longue if tiroir %>" data-cadre-libelle="<%= help %>" aria-label="<%= help %>" class="adm-barre-choix flex h-10 w-full cursor-pointer list-none items-center gap-2.5 rounded-md px-2 transition hover:bg-loam-100 [&::-webkit-details-marker]:hidden">
-      <%= carte %>
+    <summary title="<%= sous_ligne_longue if drawer %>" data-cadre-libelle="<%= help %>" aria-label="<%= help %>" class="adm-barre-choix flex h-10 w-full cursor-pointer list-none items-center gap-2.5 rounded-md px-2 transition hover:bg-loam-100 [&::-webkit-details-marker]:hidden">
+      <%= card %>
       <svg class="adm-barre-chevron flex-none text-loam-500" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
     </summary>
     <div class="adm-barre-menu absolute inset-x-0 top-full z-30 mt-2 rounded-lg bg-white p-1 shadow-card ring-1 ring-loam-200" role="menu">
-      <% choix = (filtre && !administratio_bar_structure_required? ? [ nil ] : []) + structures %>
-      <% choix.each do |st| %>
-        <% actif = st ? courante&.id == st.id : courante.nil? %>
+      <% choice = (filter && !administratio_bar_structure_required? ? [ nil ] : []) + structures %>
+      <% choice.each do |st| %>
+        <% active = st ? current&.id == st.id : current.nil? %>
         <%= link_to administratio_bar_to_structure(st), role: "menuitem",
               class: "flex h-8 items-center gap-2 rounded-md px-2.5 text-sm text-loam-800 hover:bg-loam-100",
               data: { testid: "administratio-structure-choix" } do %>
-          <span class="min-w-0 flex-1 truncate <%= "font-semibold" if actif %>"><%= st&.name || t("administratio.barre.structure.toutes") %></span>
-          <% if actif %>
+          <span class="min-w-0 flex-1 truncate <%= "font-semibold" if active %>"><%= st&.name || t("administratio.barre.structure.toutes") %></span>
+          <% if active %>
             <svg class="text-adm" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
           <% end %>
         <% end %>
@@ -54,6 +54,6 @@
   </details>
 <% else %>
   <div class="adm-barre-choix flex h-10 items-center gap-2.5 rounded-md px-2" data-testid="administratio-structure" data-cadre-libelle="<%= help %>" tabindex="0">
-    <%= carte %>
+    <%= card %>
   </div>
 <% end %>

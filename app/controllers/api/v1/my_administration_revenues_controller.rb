@@ -17,23 +17,23 @@ module Api
       def index
         year = requested_fiscal_year
         structure = requested_structure
-        list = ::Administratio::RevenuesView.new(hub: current_hub, user: Current.user, structure: structure, annee: year, params: params)
-        render json: { administratif_recettes: cadre(structure, year).merge(list.as_json) }
+        list = ::Administratio::RevenuesView.new(hub: current_hub, user: Current.user, structure: structure, year: year, params: params)
+        render json: { administration_revenues: framed(structure, year).merge(list.as_json) }
       end
 
       def show
-        render json: { recette: fiche(find) }
+        render json: { revenue: record_sheet(find) }
       end
 
       # `id` : Modifier ; `duplicate` : sa copie ; rien : une recette neuve.
-      def formulaire
+      def form
         revenue = current_hub.revenues.find(params[:id]) if params[:id].present?
         source = current_hub.revenues.find(params[:duplicate]) if params[:duplicate].present?
         # `from_transaction` : une pièce neuve préremplie d'un mouvement du hub (un mouvement d'ailleurs est ignoré).
         # Un mouvement que l'écran ne rapprocherait pas est refusé (422 nommé), pas prérempli.
         transaction, refuse = transaction_to_prefill("in") unless revenue || source
         return if refuse
-        render json: { formulaire: ::Administratio::RevenueForm.new(hub: current_hub, revenue: revenue, source: source, transaction: transaction).as_json }
+        render json: { form: ::Administratio::RevenueForm.new(hub: current_hub, revenue: revenue, source: source, transaction: transaction).as_json }
       end
 
       # Les champs du formulaire v1 (`amount_euros` saisi HT ou TTC selon
@@ -44,7 +44,7 @@ module Api
         revenue = current_hub.revenues.new(revenue_params)
         documents.each { |file| revenue.documents.attach(file) }
         revenue.save!
-        render json: { recette: fiche(revenue) }, status: :created
+        render json: { revenue: record_sheet(revenue) }, status: :created
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record)
       end
@@ -54,7 +54,7 @@ module Api
         documents = record_documents_param
         revenue.update!(revenue_params(revenue))
         documents.each { |file| revenue.documents.attach(file) }
-        render json: { recette: fiche(revenue.reload) }
+        render json: { revenue: record_sheet(revenue.reload) }
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record)
       end
@@ -75,19 +75,19 @@ module Api
       def remove_receipt
         revenue = find
         revenue.remove_document!(params[:attachment_id])
-        render json: { recette: fiche(revenue.reload) }
+        render json: { revenue: record_sheet(revenue.reload) }
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record)
       end
 
       # L'édition en ligne d'UNE cellule (v1 `PATCH /administratio/revenues/:id/champ`) :
       # la même liste blanche, le même geste (`Administratio::RecordField`).
-      def champ
+      def field
         revenue = find
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless FIELDS.include?(field)
         ::Administratio::RecordField.new(revenue, hub: current_hub).appliquer!(field, params[:value])
-        render json: { ligne: ::Administratio::RevenuesView.single_row(revenue.reload) }
+        render json: { row: ::Administratio::RevenuesView.single_row(revenue.reload) }
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record, field: field)
       end
@@ -100,7 +100,7 @@ module Api
 
       def find = current_hub.revenues.find(params[:id])
 
-      def fiche(revenue) = ::Administratio::RevenueRecord.new(revenue).as_json
+      def record_sheet(revenue) = ::Administratio::RevenueRecord.new(revenue).as_json
 
       # Les champs du formulaire v1 (`Administratio::RevenuesController#revenue_params`).
       # Un client, une structure ou un pôle d'un autre hub ne s'accroche à rien : 404.

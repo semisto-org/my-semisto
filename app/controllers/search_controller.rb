@@ -73,7 +73,7 @@ class SearchController < ApplicationController
 
     # Facet option lists, scoped to the visible spine (no cross-hub leak).
     @facet_projects = visible_projects
-    @facet_people   = current_hub.users.par_nom
+    @facet_people   = current_hub.users.by_name
   end
 
   helper_method :search_screen_path
@@ -193,9 +193,9 @@ class SearchController < ApplicationController
       channel = row.campfire.recording
       next unless channel # un salon sans recording n'a pas d'écran où mener
 
-      { kind: "chat", texte: row.body.to_s, author: row.creator, at: row.created_at,
-        lieu: "#{channel.title} · #{channel.bucket.name}",
-        url: MessagingHub::Links.salon(channel, message: row.id) }
+      { kind: "chat", text: row.body.to_s, author: row.creator, at: row.created_at,
+        location: "#{channel.title} · #{channel.bucket.name}",
+        url: MessagingHub::Links.room(channel, message: row.id) }
     end
   end
 
@@ -209,8 +209,8 @@ class SearchController < ApplicationController
             .map do |message|
       conversation = message.ping_conversation
       other = conversation.participants.reject { |u| u.id == Current.user&.id }
-      { kind: "ping", texte: message.body.to_s, author: message.creator, at: message.created_at,
-        lieu: other.map(&:display_name).join(", ").presence || t("ui.search_ping_seul"),
+      { kind: "ping", text: message.body.to_s, author: message.creator, at: message.created_at,
+        location: other.map(&:display_name).join(", ").presence || t("ui.search_ping_seul"),
         url: MessagingHub::Links.direct(conversation, message: message.id) }
     end
   end
@@ -221,7 +221,7 @@ class SearchController < ApplicationController
     {
       projects: visible_projects.select { |p| p.name.match?(/#{Regexp.escape(@q)}/i) }.first(6),
       people: current_hub.users.name_or_email_like(like).limit(6), # #1063 — le nom se compose désormais
-      recents: jump_recents_for(@q),
+      recent: jump_recents_for(@q),
       suggestions: suggestions_for(@q)
     }
   end
@@ -260,7 +260,7 @@ class SearchController < ApplicationController
 
   def empty_jump
     { projects: recent_projects.first(6), people: [],
-      recents: recent_recordings.first(6), suggestions: [] }
+      recent: recent_recordings.first(6), suggestions: [] }
   end
 
   # Mes projets, les étoilés en tête — l'ordre de l'accueil (article 1159).

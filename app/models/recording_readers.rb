@@ -53,7 +53,7 @@ class RecordingReaders
     @not_seen ||= begin
       already = seen.map { |reader| reader.user.id } << @recording.creator_id
       audience.where(kind: "human").where.not(id: already)
-              .includes(avatar_attachment: :blob).par_nom.to_a
+              .includes(avatar_attachment: :blob).by_name.to_a
     end
   end
 end

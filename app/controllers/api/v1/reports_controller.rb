@@ -77,7 +77,7 @@ module Api
       def timesheets
         to = parse_date(params[:to]) || Date.current
         from = parse_date(params[:from]) || (to - 30)
-        people = Current.hub.users.where(kind: "human").par_nom.order(:email_address).to_a
+        people = Current.hub.users.where(kind: "human").by_name.order(:email_address).to_a
         projects = Project.readable_in_hub(Current.user, Current.hub).active.order(:name).to_a
         person = people.find { |u| u.id == params[:person_id].to_i } if params[:person_id].present?
         project = projects.find { |p| p.id == params[:project_id].to_i } if params[:project_id].present?

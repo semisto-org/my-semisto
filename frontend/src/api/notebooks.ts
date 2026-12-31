@@ -10,46 +10,46 @@ import { sendFile } from "./directUpload";
 
 export type NotebookCard = {
   id: number;
-  titre: string;
+  title: string;
   authors: string | null;
-  en_ligne: string;
+  online: string;
   description_html: string;
-  couverture: string | null;
+  cover: string | null;
 };
 
 export type Proposal = {
   id: number;
-  titre: string;
-  etape: string;
-  etat: string;
-  etapes: string[] | null;
+  title: string;
+  step: string;
+  state: string;
+  steps: string[] | null;
   reached: number | null;
-  mot: string | null;
+  word: string | null;
   // Retirer tant que ce n'est pas parti en mise en forme.
-  retirer: boolean;
+  remove: boolean;
   // (R)envoyer son document une fois le sujet validé : le libellé du bouton,
   // l'aide et les types acceptés.
-  envoi: { bouton: string; help: string; accept: string } | null;
+  sending: { button: string; help: string; accept: string } | null;
 };
 
-export type MemberHub = { id: number; nom: string };
+export type MemberHub = { id: number; name: string };
 
 export type NotebooksPage = {
   manage: boolean;
-  atelier: number | null;
+  workshop: number | null;
   open_requests: number;
   hubs: MemberHub[];
-  carnets: NotebookCard[];
-  propositions: Proposal[];
+  notebooks: NotebookCard[];
+  proposals: Proposal[];
 };
 
 export type Thanks =
-  | { etat: "sans_auteur"; compte: null }
-  | { etat: "fait" | "indisponible"; compte: string | null; texte: string }
-  | { etat: "sans_portefeuille"; compte: string | null; texte: string; portefeuille: string }
-  | { etat: "ouvert"; compte: string | null; invite: string; bouton: string; confirm: string; help: string };
+  | { state: "sans_auteur"; account: null }
+  | { state: "fait" | "indisponible"; account: string | null; text: string }
+  | { state: "sans_portefeuille"; account: string | null; text: string; wallet_card: string }
+  | { state: "ouvert"; account: string | null; invitee: string; button: string; confirm: string; help: string };
 
-export type Reader = NotebookCard & { document_url: string; merci: Thanks };
+export type Reader = NotebookCard & { document_url: string; thanks: Thanks };
 
 export const notebookKey = ["my-notebooks"];
 
@@ -93,8 +93,8 @@ export function usePropose() {
 export function useSendDocument() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, fichier: file, progres: progress }: { id: number; fichier: File; progres?: (f: number) => void }) =>
-      sendFile(file, { hubId: null, progres: progress, usage: "notebook_manuscript" }).then((signedId) =>
+    mutationFn: ({ id, file, progress }: { id: number; file: File; progress?: (f: number) => void }) =>
+      sendFile(file, { hubId: null, progress: progress, usage: "notebook_manuscript" }).then((signedId) =>
         api<Action>(`/my/notebooks/proposals/${id}/manuscript`, { method: "PATCH", body: { manuscript: signedId } }),
       ),
     onSuccess: (r) => client.setQueryData(notebookKey, r.notebooks),
@@ -113,18 +113,18 @@ export function useRemoveProposal() {
 
 export type OpenRequest = {
   id: number;
-  titre: string;
+  title: string;
   requested: string;
   description_html: string;
   votes: number;
   vote: boolean;
-  retirer: boolean;
+  remove: boolean;
 };
 
 export type Requests = {
   hubs: MemberHub[];
-  ouvertes: OpenRequest[];
-  done: { id: number; titre: string; carnet: { id: number; titre: string } | null }[];
+  opened: OpenRequest[];
+  done: { id: number; title: string; carnet: { id: number; title: string } | null }[];
 };
 
 export const requestKey = ["my-notebook-requests"];
@@ -141,9 +141,9 @@ type RequestAction = { requests: Requests; message?: string };
 export function useRequestAction() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (g: { quoi: "voter" | "retirer_vote" | "retirer"; id: number }) =>
-      api<RequestAction>(g.quoi === "retirer" ? `/my/notebooks/requests/${g.id}` : `/my/notebooks/requests/${g.id}/vote`, {
-        method: g.quoi === "voter" ? "POST" : "DELETE",
+    mutationFn: (g: { what: "voter" | "retirer_vote" | "retirer"; id: number }) =>
+      api<RequestAction>(g.what === "retirer" ? `/my/notebooks/requests/${g.id}` : `/my/notebooks/requests/${g.id}/vote`, {
+        method: g.what === "voter" ? "POST" : "DELETE",
       }),
     onSuccess: (r) => {
       client.setQueryData(requestKey, r.requests);
@@ -170,21 +170,21 @@ export type WorkshopAction = "approve_topic" | "approve_manuscript" | "request_c
 
 export type WorkshopCard = {
   id: number;
-  titre: string;
-  etape: string;
-  etat: string;
+  title: string;
+  step: string;
+  state: string;
   propose: string;
-  author: { email: string | null; telephone: string | null } | null;
+  author: { email: string | null; phone: string | null } | null;
   description_html: string;
   manuscrit: { filename: string; byte_size: number; download_url: string; version: string } | null;
   last_word: string | null;
-  gestes: WorkshopAction[];
-  attente: string | null;
+  gestures: WorkshopAction[];
+  waiting: string | null;
 };
 
 export type Workshop = {
-  groupes: { review: WorkshopCard[]; design: WorkshopCard[]; author: WorkshopCard[] };
-  issues: { id: number; titre: string; etape: string; etat: string; en_ligne: boolean }[];
+  groups: { review: WorkshopCard[]; design: WorkshopCard[]; author: WorkshopCard[] };
+  issues: { id: number; title: string; step: string; state: string; online: boolean }[];
 };
 
 export const workshopKey = ["my-notebook-workshop"];
@@ -199,8 +199,8 @@ export function useWorkshop() {
 export function useWorkshopAction() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, geste: action, note, pdf, progres: progress }: { id: number; geste: WorkshopAction; note?: string; pdf?: File; progres?: (f: number) => void }) => {
-      const signedId = pdf ? await sendFile(pdf, { hubId: null, progres: progress, usage: "notebook_pdf" }) : undefined;
+    mutationFn: async ({ id, gesture: action, note, pdf, progress }: { id: number; gesture: WorkshopAction; note?: string; pdf?: File; progress?: (f: number) => void }) => {
+      const signedId = pdf ? await sendFile(pdf, { hubId: null, progress: progress, usage: "notebook_pdf" }) : undefined;
       return api<{ workshop: Workshop; message: string }>(`/my/notebooks/workshop/${id}/${action}`, {
         method: "PATCH",
         body: action === "publish" ? { pdf: signedId } : { note: note ?? "" },

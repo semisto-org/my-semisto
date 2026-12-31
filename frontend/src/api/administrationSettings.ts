@@ -7,7 +7,7 @@ import type { AdministrationHome, Option } from "./administration";
 // le journal des pièces. Les écrans lisent leur vue (GET /my/administration/…)
 // et écrivent par les gestes de la v1, avec les mêmes modèles.
 
-type Frame = Pick<AdministrationHome, "contexte" | "barre">;
+type Frame = Pick<AdministrationHome, "context" | "bar">;
 
 // Le cadre suit la personne (structure et exercice retenus) sans filtrer ces
 // écrans : on passe les choix pour que la barre les garde.
@@ -39,13 +39,13 @@ export type Structure = {
   terms_url: string | null;
   next_invoice_number: number;
   recommand_company_id: string | null;
-  depenses: number;
-  recettes: number;
-  manquant: string[];
+  expenses: number;
+  revenues: number;
+  missing: string[];
   deletable: boolean;
 };
 
-export type StructureView = Frame & { structures: Structure[]; regimes: Option[]; liens: { invoice_messages: string } };
+export type StructureView = Frame & { structures: Structure[]; regimes: Option[]; links: { invoice_messages: string } };
 
 export function useStructures(params: URLSearchParams, active: boolean) {
   const url = path("/my/administration/structures", params);
@@ -85,15 +85,15 @@ export type Category = {
   kind: Option;
   enabled: boolean;
   system: boolean;
-  depenses: number;
-  recettes: number;
-  premier: boolean;
+  expenses: number;
+  revenues: number;
+  leading: boolean;
   latest: boolean;
 };
 
-export type OutsideList = { libelle: string; depenses: number; recettes: number; cote: string };
+export type OutsideList = { label: string; expenses: number; revenues: number; side: string };
 
-export type CategoryView = Frame & { actives: Category[]; archivees: Category[]; outside_list: OutsideList[]; sides: Option[] };
+export type CategoryView = Frame & { active: Category[]; archived: Category[]; outside_list: OutsideList[]; sides: Option[] };
 
 export function useCategories(params: URLSearchParams, active: boolean) {
   const url = path("/my/administration/categories", params);
@@ -110,7 +110,7 @@ export const createCategory = (label: string, kind: string) =>
 export const editCategory = (id: number, fields: { label?: string; kind?: string; enabled?: boolean }) =>
   api<Message>(`/my/administration/categories/${id}`, { method: "PATCH", body: fields });
 export const deleteCategory = (id: number, replacement: number | null) =>
-  api<Message & { resultat: string }>(`/my/administration/categories/${id}${replacement ? `?replace_with=${replacement}` : ""}`, { method: "DELETE" });
+  api<Message & { result: string }>(`/my/administration/categories/${id}${replacement ? `?replace_with=${replacement}` : ""}`, { method: "DELETE" });
 export const moveCategory = (id: number, direction: "up" | "down") =>
   api<Message & { moved: boolean }>(`/my/administration/categories/${id}/move`, { method: "PATCH", body: { direction } });
 export const attachLabel = (from: string, into: number) =>
@@ -118,33 +118,33 @@ export const attachLabel = (from: string, into: number) =>
 
 // ── Import CODA ──────────────────────────────────────────────────────────────
 
-export type Period = { du: string | null; au: string | null };
-export type Check = { etat: "ok" | "ecart" | "inconnu"; gap_cents: number | null; ledger_cents: number | null };
+export type Period = { from: string | null; until: string | null };
+export type Check = { state: "ok" | "ecart" | "inconnu"; gap_cents: number | null; ledger_cents: number | null };
 
 export type ImportRow = {
   id: number;
   at_time: string;
-  compte: string;
-  fichier: string | null;
-  periode: Period;
-  resultat: string;
-  controle: Check | null;
-  par: string | null;
+  account: string;
+  file: string | null;
+  period: Period;
+  result: string;
+  check: Check | null;
+  by: string | null;
   defait: boolean;
 };
 
 export type ImportRecord = ImportRow & {
   balances: { former_on: string | null; former_cents: number | null; new_on: string | null; new_cents: number | null };
-  cree: number;
-  bloquants: number;
+  created: number;
+  blocking: number;
   file_url: string | null;
-  mouvements: {
+  transactions: {
     id: number;
     date: string;
     amount_cents: number;
-    contrepartie: string | null;
+    counterpart: string | null;
     memo: string | null;
-    cree: boolean;
+    created: boolean;
     reconciled: boolean;
     dismissed: boolean;
     url: string;
@@ -152,16 +152,16 @@ export type ImportRecord = ImportRow & {
 };
 
 export type Preview = {
-  compte: { id: number; nom: string };
+  account: { id: number; name: string };
   iban: string | null;
   iban_set: boolean;
-  periode: Period;
+  period: Period;
   balances: { former_cents: number | null; new_cents: number | null };
-  comptes: { create: number; adopt: number; skip: number; ignored: number };
-  mouvements: { date: string; amount_cents: number; contrepartie: string | null; memo: string | null; action: string; libelle: string }[];
+  accounts: { create: number; adopt: number; skip: number; ignored: number };
+  transactions: { date: string; amount_cents: number; counterpart: string | null; memo: string | null; action: string; label: string }[];
 };
 
-export type CodaView = Frame & { comptes: { id: number; nom: string; iban: string | null }[]; imports: ImportRow[] };
+export type CodaView = Frame & { accounts: { id: number; name: string; iban: string | null }[]; imports: ImportRow[] };
 
 export function useCoda(params: URLSearchParams, active: boolean) {
   const url = path("/my/administration/coda", params);
@@ -206,7 +206,7 @@ export async function excerptText(file: Blob): Promise<string> {
 
 export type Excerpt = { cash_account_id: number; content: string; filename: string };
 
-export const codaPreview = (e: Excerpt) => api<{ apercu: Preview }>("/my/administration/coda/preview", { method: "POST", body: e }).then((r) => r.apercu);
+export const codaPreview = (e: Excerpt) => api<{ preview: Preview }>("/my/administration/coda/preview", { method: "POST", body: e }).then((r) => r.preview);
 export const importCoda = (e: Excerpt) => api<Message & { import_id: number }>("/my/administration/coda", { method: "POST", body: e });
 export const undoCoda = (id: number) => api<Message>(`/my/administration/coda/${id}`, { method: "DELETE" });
 
@@ -216,24 +216,24 @@ export type RecordEvent = {
   id: number;
   sequence: number;
   action: string;
-  libelle: string;
+  label: string;
   at_time: string;
-  qui: string;
+  who: string;
   source: string;
-  piece: { type: string; type_label: string; reference: string | null; id: number; url: string | null };
+  record: { type: string; type_label: string; reference: string | null; id: number; url: string | null };
   structure: string | null;
-  changes: { champ: string; avant: string; apres: string }[];
-  motif: string | null;
-  documents: { nom: string; url: string | null }[];
+  changes: { field: string; before: string; after: string }[];
+  reason: string | null;
+  documents: { name: string; url: string | null }[];
 };
 
 export type JournalView = Frame & {
-  filtres: { type: string | null; geste: string | null; du: string | null; au: string | null };
-  options: { types: Option[]; gestes: Option[] };
-  chaine: { intacte: boolean; first_broken: number | null };
+  filters: { type: string | null; gesture: string | null; from: string | null; until: string | null };
+  options: { types: Option[]; gestures: Option[] };
+  chain: { intacte: boolean; first_broken: number | null };
   total: number;
   page: { offset: number; per_page: number; previous: number | null; following: number | null };
-  evenements: RecordEvent[];
+  events: RecordEvent[];
 };
 
 export const JOURNAL_FILTERS = ["type", "intent", "since", "until", "offset"] as const;

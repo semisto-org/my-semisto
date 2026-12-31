@@ -29,7 +29,7 @@ class LinkPreview < ApplicationRecord
 
   def self.digest(url) = Digest::SHA256.hexdigest(url)
 
-  def self.pour(url)
+  def self.for_record(url)
     find_or_create_by!(url_digest: digest(url)) { |p| p.url = url }
   rescue ActiveRecord::RecordNotUnique
     find_by!(url_digest: digest(url))
@@ -73,7 +73,7 @@ class LinkPreview < ApplicationRecord
     return @google if defined?(@google) && @google_for == url
 
     @google_for = url
-    @google = GoogleDrive::LinkItem.depuis(url)
+    @google = GoogleDrive::LinkItem.since(url)
   end
 
   def to_refresh?
@@ -97,8 +97,8 @@ class LinkPreview < ApplicationRecord
   def refresh!(fetcher: self.class.fetcher || Fetcher.new)
     return refresh_google!(google) if google
 
-    page = fetcher.get(url, accepte: ->(type) { type.in?(%w[text/html application/xhtml+xml]) }, max_bytes: PAGE_MAX)
-    meta = Parser.new(page.corps, base: page.url, charset: page.charset).meta
+    page = fetcher.get(url, accepted: ->(type) { type.in?(%w[text/html application/xhtml+xml]) }, max_bytes: PAGE_MAX)
+    meta = Parser.new(page.body, base: page.url, charset: page.charset).meta
     if meta[:title].blank?
       update!(status: "failed", fetched_at: Time.current)
       return self
@@ -119,18 +119,18 @@ class LinkPreview < ApplicationRecord
   # `google@semisto.org`), la carte montre le type et l'aperçu intégré, que
   # Google sert à chacun avec SA session. Un échec garde le nom déjà connu.
   def refresh_google!(link)
-    file = GoogleDrive.fichier(link.id)
-    update!(status: "ready", fetched_at: Time.current, site_name: link.service, title: file.nom,
+    file = GoogleDrive.file(link.id)
+    update!(status: "ready", fetched_at: Time.current, site_name: link.service, title: file.name,
             description: description_google(file))
     if file.thumb
       extension = file.thumb.content_type.split("/").last.sub("jpeg", "jpg")
-      image.attach(io: StringIO.new(file.thumb.corps), filename: "apercu.#{extension}", content_type: file.thumb.content_type)
+      image.attach(io: StringIO.new(file.thumb.body), filename: "apercu.#{extension}", content_type: file.thumb.content_type)
     elsif image.attached?
       image.purge_later
     end
     self
   rescue GoogleDrive::Error => e
-    Rails.logger.info("[aperçu Google] #{link.genre} #{link.id} : #{e.message}") unless e.is_a?(GoogleDrive::NotConfigured)
+    Rails.logger.info("[aperçu Google] #{link.kind} #{link.id} : #{e.message}") unless e.is_a?(GoogleDrive::NotConfigured)
     update!(status: "ready", fetched_at: Time.current, site_name: link.service)
     self
   end
@@ -152,12 +152,12 @@ class LinkPreview < ApplicationRecord
       return
     end
 
-    file = fetcher.get(url_image, accepte: ->(type) { type.in?(%w[image/jpeg image/png image/gif image/webp]) }, max_bytes: IMAGE_MAX)
+    file = fetcher.get(url_image, accepted: ->(type) { type.in?(%w[image/jpeg image/png image/gif image/webp]) }, max_bytes: IMAGE_MAX)
     # Une image tronquée à la borne serait illisible : on n'en garde pas.
-    return if file.corps.bytesize >= IMAGE_MAX
+    return if file.body.bytesize >= IMAGE_MAX
 
     extension = file.content_type.split("/").last.sub("jpeg", "jpg")
-    image.attach(io: StringIO.new(file.corps), filename: "apercu.#{extension}", content_type: file.content_type)
+    image.attach(io: StringIO.new(file.body), filename: "apercu.#{extension}", content_type: file.content_type)
   rescue Fetcher::Refusal
     nil
   end

@@ -13,9 +13,9 @@ module RichHtml
     html = rich.respond_to?(:body) ? rich.body&.to_html : rich
     return "" if html.blank?
 
-    screening.sanitize(html.to_s, tags: liste.sanitizer_allowed_tags, attributes: liste.sanitizer_allowed_attributes).to_s.strip
+    screening.sanitize(html.to_s, tags: list.sanitizer_allowed_tags, attributes: list.sanitizer_allowed_attributes).to_s.strip
   end
 
   def screening = (@screening ||= Rails::HTML5::SafeListSanitizer.new)
-  def liste = (@selected_list ||= Class.new.include(ActionText::ContentHelper).new)
+  def list = (@selected_list ||= Class.new.include(ActionText::ContentHelper).new)
 end

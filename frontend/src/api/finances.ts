@@ -31,7 +31,7 @@ export type FinancesFrame = {
   ask_url: string | null;
 };
 
-type Kpi = { label: string; value: string; sub: string | null; calcul: Calculation | null };
+type Kpi = { label: string; value: string; sub: string | null; calculation: Calculation | null };
 
 export type Verdict = "ok" | "watch" | "tight" | "unknown";
 
@@ -76,12 +76,12 @@ export function useFinancesOverview(structureId: string | null, year: string | n
 
 // ── Trésorerie (F2) ─────────────────────────────────────────────────────────
 
-export type ProjectionCell = { value: string; tone: "strong" | "zero" | "plus" | "minus"; calcul: Calculation | null };
+export type ProjectionCell = { value: string; tone: "strong" | "zero" | "plus" | "minus"; calculation: Calculation | null };
 
 export type OutstandingList = {
   title: string;
   total: string;
-  calcul: Calculation;
+  calculation: Calculation;
   empty: string;
   items: { id: number; name: string; who: string | null; due: string; late: string | null; amount: string }[];
   more: string | null;
@@ -115,7 +115,7 @@ export type FinancesTreasury = {
     title: string;
     total_label: string;
     total: string;
-    calcul: Calculation;
+    calculation: Calculation;
     items: { id: number; name: string; structure: string | null; balance: string; negative: boolean; bar: number; last_movement: string }[];
   };
   projection?: {
@@ -235,7 +235,7 @@ export type FinancesLedger = {
   title: string;
   subtitle: string;
   periods: Periods;
-  totals?: { key: "revenues" | "expenses" | "result"; label: string; value: string; negative: boolean; sub: string; calcul: Calculation | null }[];
+  totals?: { key: "revenues" | "expenses" | "result"; label: string; value: string; negative: boolean; sub: string; calculation: Calculation | null }[];
   hundred?: { key: "revenues" | "expenses"; title: string; empty: string; parts: { label: string; share: number; unclassified: boolean }[] }[];
   lines?: {
     key: "revenues" | "expenses";
@@ -251,7 +251,7 @@ export type FinancesLedger = {
       delta: string | null;
       delta_tone: "good" | "bad" | "neutral" | null;
       value: string;
-      calcul: Calculation | null;
+      calculation: Calculation | null;
       bar: number;
       previous_bar: number;
     }[];
@@ -278,7 +278,7 @@ export type FinancesRecords = {
   summary: string;
   columns: Record<"date" | "label" | "who" | "pole" | "category" | "amount" | "document", string>;
   empty: string;
-  pieces: {
+  records: {
     id: number;
     date: string;
     name: string;
@@ -352,7 +352,7 @@ export type FinancesPoles = {
       bottom: number;
       height: number;
       value_bottom: number;
-      calcul: Calculation | null;
+      calculation: Calculation | null;
     }[];
   };
   cards?: {
@@ -360,7 +360,7 @@ export type FinancesPoles = {
     label: string;
     unlinked: boolean;
     unlinked_text: string | null;
-    figures: { key: "revenues" | "direct" | "contribution"; label: string; value: string; calcul: Calculation | null }[];
+    figures: { key: "revenues" | "direct" | "contribution"; label: string; value: string; calculation: Calculation | null }[];
     hours: {
       text: string;
       split: string;
@@ -489,7 +489,7 @@ export function useFinancesDecided(structureId: string | null, enabled: boolean)
 
 // ── « Coûts et budget » (F6) ────────────────────────────────────────────────
 
-type Figure = { value: string; calcul: Calculation | null };
+type Figure = { value: string; calculation: Calculation | null };
 
 export type FinancesUnitCosts = {
   frame: FinancesFrame;
@@ -544,7 +544,7 @@ export type FinancesMileage = {
   subtitle: string;
   periods: Periods;
   empty: string | null;
-  kpis?: { key: "km" | "cost" | "co2" | "shared"; label: string; value: string; sub: string; tone: "plus" | "minus" | null; calcul: Calculation | null }[];
+  kpis?: { key: "km" | "cost" | "co2" | "shared"; label: string; value: string; sub: string; tone: "plus" | "minus" | null; calculation: Calculation | null }[];
   months?: {
     title: string;
     hint: string;

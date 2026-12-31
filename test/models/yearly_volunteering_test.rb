@@ -19,7 +19,7 @@ class YearlyVolunteeringTest < ActiveSupport::TestCase
     assert_equal BigDecimal("0.4761"), VolunteeringScale.car_km(Date.new(2026, 10, 24))
     assert_equal BigDecimal("0.4449"), VolunteeringScale.car_km(Date.new(2026, 3, 1))
     assert_nil VolunteeringScale.car_km(Date.new(2020, 1, 1))
-    assert_equal BigDecimal("1760.83"), VolunteeringScale.forfait(2026)[:an]
+    assert_equal BigDecimal("1760.83"), VolunteeringScale.flat_rate(2026)[:an]
     assert_equal false, VolunteeringScale.rate_above?(47, Date.new(2026, 10, 24))
     assert_equal true, VolunteeringScale.rate_above?(45, Date.new(2026, 3, 1))
     assert_nil VolunteeringScale.rate_above?(99, Date.new(2020, 1, 1))
@@ -81,8 +81,8 @@ class YearlyVolunteeringTest < ActiveSupport::TestCase
     @hub.volunteer_allowances.create!(user: other, on: Date.new(2026, 3, 2), amount_cents: 20_00)
     claim!(km: 2_500, rate: 47, paid_on: Date.new(2026, 9, 1), user: other)
     row = YearlyVolunteering.new(@hub, 2026).rows.find { |r| r.name == other.full_name }
-    assert row.cumul_violation?
-    assert_equal 20_00, row.forfait_cents
+    assert row.overlap_violation?
+    assert_equal 20_00, row.flat_rate_cents
   end
 
   test "retirer un forfait retire sa dépense ; payé, il reste" do

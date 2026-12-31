@@ -17,18 +17,18 @@ class ApiMyContactAccessTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     # La fiche de users(:two), retrouvée par son e-mail (fixtures du compte).
     @bruno = @hub.contacts.create!(kind: "person", first_name: "Bruno", last_name: "Exemple", email: @second_one.email_address)
-    @projet = Project.create!(hub: @hub, name: "Verger Exemple", kind: "circle", creator: @admin, access: "invite_only")
+    @project = Project.create!(hub: @hub, name: "Verger Exemple", kind: "circle", creator: @admin, access: "invite_only")
   end
 
   def url(contact, rest = "") = "/api/v1/my/contacts/#{contact.id}/access#{rest}"
 
-  def acces(contact = @bruno)
+  def access(contact = @bruno)
     get url(contact)
     assert_response :success
     JSON.parse(response.body).fetch("contact_access")
   end
 
-  def corps = JSON.parse(response.body)
+  def body = JSON.parse(response.body)
 
   test "la garde : admin du hub avec la lentille Contacts, sinon 403" do
     sign_in_as @second_one
@@ -51,9 +51,9 @@ class ApiMyContactAccessTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     post url(elsewhere, "/hub"), headers: SAME_ORIGIN
     assert_response :not_found
-    post url(elsewhere, "/projects"), params: { project_id: @projet.id }, as: :json, headers: SAME_ORIGIN
+    post url(elsewhere, "/projects"), params: { project_id: @project.id }, as: :json, headers: SAME_ORIGIN
     assert_response :not_found
-    delete url(elsewhere, "/projects/#{@projet.id}"), headers: SAME_ORIGIN
+    delete url(elsewhere, "/projects/#{@project.id}"), headers: SAME_ORIGIN
     assert_response :not_found
     post url(elsewhere, "/impersonation"), headers: SAME_ORIGIN
     assert_response :not_found
@@ -61,18 +61,18 @@ class ApiMyContactAccessTest < ActionDispatch::IntegrationTest
     org = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme Exemple")
     get url(org)
     assert_response :unprocessable_content
-    assert_equal "person_only", corps.dig("error", "code")
+    assert_equal "person_only", body.dig("error", "code")
   end
 
   test "l'état : le compte retrouvé par e-mail, son adhésion d'ici, ses lentilles d'ici, ce qu'il voit" do
     InterfaceGrant.create!(user: @second_one, hub: @hub, interface: "academio", granted_by: @admin)
     InterfaceGrant.create!(user: @second_one, hub: hubs(:catalunya), interface: "financio", granted_by: @admin)
-    a = acces
-    assert a["compte"]
-    assert_equal({ "id" => @hub.id, "nom" => @hub.name, "actif" => true, "membership_id" => memberships(:two_wallonie).id, "user_id" => @second_one.id,
-                   "role" => "member", "projects_access" => "all", "only_admin" => false, "moi" => false, "lenses" => [ "academio" ] }, a["hub"])
-    assert_equal InterfaceGrant::MANAGEABLE_FROM_HUB, a["lenses"].map { |l| l["cle"] }
-    assert_includes a["addable_projects"].map { |p| p["nom"] }, "Verger Exemple"
+    a = access
+    assert a["account"]
+    assert_equal({ "id" => @hub.id, "name" => @hub.name, "active" => true, "membership_id" => memberships(:two_wallonie).id, "user_id" => @second_one.id,
+                   "role" => "member", "projects_access" => "all", "only_admin" => false, "me" => false, "lenses" => [ "academio" ] }, a["hub"])
+    assert_equal InterfaceGrant::MANAGEABLE_FROM_HUB, a["lenses"].map { |l| l["key"] }
+    assert_includes a["addable_projects"].map { |p| p["name"] }, "Verger Exemple"
     assert a["impersonation"]["possible"] == false, "la v1 exige un membre RELIÉ, pas retrouvé par e-mail"
     assert_equal [ I18n.t("interface.academio") ], a["sees"]["lenses"], "rien du grant d'un autre hub"
     assert a["sees"]["application"]
@@ -81,44 +81,44 @@ class ApiMyContactAccessTest < ActionDispatch::IntegrationTest
 
   test "activer : un compte existant rejoint le hub sans e-mail ; sans compte, il est créé et invité" do
     memberships(:two_wallonie).destroy!
-    assert_not acces["hub"]["actif"]
+    assert_not access["hub"]["active"]
     assert_no_enqueued_emails do
       post url(@bruno, "/hub"), headers: SAME_ORIGIN
     end
     assert_response :created
-    assert corps.dig("contact_access", "hub", "actif")
+    assert body.dig("contact_access", "hub", "active")
     assert_equal "member", @hub.memberships.find_by(user: @second_one).role
 
     zoe = @hub.contacts.create!(kind: "person", first_name: "Zoé", last_name: "Exemple", email: "zoe@exemple.org")
-    assert_not acces(zoe)["compte"]
+    assert_not access(zoe)["account"]
     assert_difference -> { User.count }, 1 do
       post url(zoe, "/hub"), headers: SAME_ORIGIN
     end
-    assert corps["invite"]
+    assert body["invitee"]
     assert @hub.memberships.exists?(user: User.find_by(email_address: "zoe@exemple.org"))
 
     without = @hub.contacts.create!(kind: "person", first_name: "Sans", last_name: "Adresse")
     post url(without, "/hub"), headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert_equal "email_required", corps.dig("error", "code")
+    assert_equal "email_required", body.dig("error", "code")
   end
 
   test "projets : un admin ajoute à un projet du hub dont il n'est pas membre, puis retire, sous les gardes" do
-    @projet.project_memberships.where(user: @admin).delete_all
-    post url(@bruno, "/projects"), params: { project_id: @projet.id }, as: :json, headers: SAME_ORIGIN
+    @project.project_memberships.where(user: @admin).delete_all
+    post url(@bruno, "/projects"), params: { project_id: @project.id }, as: :json, headers: SAME_ORIGIN
     assert_response :created
-    assert @projet.project_memberships.exists?(user: @second_one)
-    assert_equal [ "Verger Exemple" ], corps.dig("contact_access", "projets").map { |p| p["nom"] }
+    assert @project.project_memberships.exists?(user: @second_one)
+    assert_equal [ "Verger Exemple" ], body.dig("contact_access", "projects").map { |p| p["name"] }
 
     # Seul humain du projet : on ne le retire pas.
-    delete url(@bruno, "/projects/#{@projet.id}"), headers: SAME_ORIGIN
+    delete url(@bruno, "/projects/#{@project.id}"), headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert_equal "last_member", corps.dig("error", "code")
+    assert_equal "last_member", body.dig("error", "code")
 
-    @projet.project_memberships.find_or_create_by!(user: @admin)
-    delete url(@bruno, "/projects/#{@projet.id}"), headers: SAME_ORIGIN
+    @project.project_memberships.find_or_create_by!(user: @admin)
+    delete url(@bruno, "/projects/#{@project.id}"), headers: SAME_ORIGIN
     assert_response :success
-    assert_not @projet.project_memberships.exists?(user: @second_one)
+    assert_not @project.project_memberships.exists?(user: @second_one)
 
     elsewhere = Project.create!(hub: hubs(:catalunya), name: "Projet Ailleurs", kind: "circle", creator: @admin)
     post url(@bruno, "/projects"), params: { project_id: elsewhere.id }, as: :json, headers: SAME_ORIGIN
@@ -126,15 +126,15 @@ class ApiMyContactAccessTest < ActionDispatch::IntegrationTest
   end
 
   test "C0 : le niveau Projets et le rôle dans chaque projet, et « Ce que X voit » les suit" do
-    @projet.project_memberships.create!(user: @second_one, role: "member")
+    @project.project_memberships.create!(user: @second_one, role: "member")
     Project.create!(hub: @hub, name: "Mare Exemple", kind: "circle", creator: @admin, access: "invite_only")
-    a = acces
-    assert_equal [ [ "Verger Exemple", "member" ] ], a["projets"].map { |p| [ p["nom"], p["role"] ] }
+    a = access
+    assert_equal [ [ "Verger Exemple", "member" ] ], a["projects"].map { |p| [ p["name"], p["role"] ] }
     wide = a["sees"]["readable_projects"]
 
     patch "/api/v1/my/hub/settings/people/#{a["hub"]["membership_id"]}/projects_access", params: { projects_access: "own" }, headers: SAME_ORIGIN
     assert_response :success
-    a = acces
+    a = access
     assert_equal "own", a["hub"]["projects_access"]
     assert_operator a["sees"]["readable_projects"], :<, wide, "« Ses projets » reads fewer projects"
     assert_equal Project.accessible_to(@second_one, @hub).where(is_template: false).count, a["sees"]["readable_projects"]
@@ -142,23 +142,23 @@ class ApiMyContactAccessTest < ActionDispatch::IntegrationTest
 
   test "projets : pas pour quelqu'un qui n'est pas actif dans le hub" do
     memberships(:two_wallonie).destroy!
-    post url(@bruno, "/projects"), params: { project_id: @projet.id }, as: :json, headers: SAME_ORIGIN
+    post url(@bruno, "/projects"), params: { project_id: @project.id }, as: :json, headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert_equal "not_in_hub", corps.dig("error", "code")
+    assert_equal "not_in_hub", body.dig("error", "code")
   end
 
   test "les gestes repris des Réglages : lentilles en liste blanche, dernier admin gardé, lien de connexion" do
-    membership = acces["hub"]["membership_id"]
-    post "/api/v1/my/hub/settings/people/#{membership}/lenses", params: { lentille: "contacto" }, as: :json, headers: SAME_ORIGIN
+    membership = access["hub"]["membership_id"]
+    post "/api/v1/my/hub/settings/people/#{membership}/lenses", params: { lens: "contacto" }, as: :json, headers: SAME_ORIGIN
     assert_response :created
-    post "/api/v1/my/hub/settings/people/#{membership}/lenses", params: { lentille: "nurserio" }, as: :json, headers: SAME_ORIGIN
+    post "/api/v1/my/hub/settings/people/#{membership}/lenses", params: { lens: "nurserio" }, as: :json, headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert_equal [ "contacto" ], acces["hub"]["lenses"]
+    assert_equal [ "contacto" ], access["hub"]["lenses"]
 
     me = @hub.contacts.create!(kind: "person", first_name: "Admin", last_name: "Exemple", email: @admin.email_address)
-    a = acces(me)
+    a = access(me)
     assert a["hub"]["only_admin"]
-    assert a["hub"]["moi"]
+    assert a["hub"]["me"]
     patch "/api/v1/hub_settings/people/#{a["hub"]["membership_id"]}/role", params: { role: "member" }, as: :json, headers: SAME_ORIGIN
     assert_response :unprocessable_content
     assert_equal "admin", @hub.memberships.find_by(user: @admin).role
@@ -170,20 +170,20 @@ class ApiMyContactAccessTest < ActionDispatch::IntegrationTest
 
   test "ouvrir My Semisto au nom de : un jeton de 5 minutes, un Event, depuis l'écran seulement" do
     @bruno.update!(member: members(:two_member))
-    assert acces["impersonation"]["possible"]
+    assert access["impersonation"]["possible"]
 
     token = ApiToken.create!(user: @admin, hub: @hub, name: "script", scopes: %w[contacto])
     post url(@bruno, "/impersonation"), headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
-    assert_equal "screen_only", corps.dig("error", "code")
+    assert_equal "screen_only", body.dig("error", "code")
 
     assert_difference -> { Event.where(action: "my_semisto.impersonated").count }, 1 do
       post url(@bruno, "/impersonation"), headers: SAME_ORIGIN
     end
     assert_response :created
-    render_token = Rack::Utils.parse_query(URI(corps["url"]).query)["token"]
+    render_token = Rack::Utils.parse_query(URI(body["url"]).query)["token"]
     assert_equal members(:two_member), MySemisto::Token.verify(render_token)
-    assert_equal 300, corps["expires_in"]
+    assert_equal 300, body["expires_in"]
     travel 6.minutes do
       assert_nil MySemisto::Token.verify(render_token)
     end
@@ -199,38 +199,38 @@ class ApiMyContactAccessTest < ActionDispatch::IntegrationTest
   test "une personne active du hub, pour un superadmin : la prise d'identité d'équipe, journalisée" do
     @admin.update!(superadmin: true)
     @bruno.update!(member: members(:two_member))
-    assert_equal({ "possible" => true, "mode" => "team", "partielle" => false }, acces["impersonation"])
+    assert_equal({ "possible" => true, "mode" => "team", "partielle" => false }, access["impersonation"])
 
     assert_difference -> { ImpersonationSession.count } => 1, -> { Event.where(action: "my_semisto.impersonated").count } => 1 do
       post url(@bruno, "/impersonation"), headers: SAME_ORIGIN
     end
     assert_response :created
-    assert_equal "team", corps["mode"]
-    assert_equal "/app", corps["redirect"]
+    assert_equal "team", body["mode"]
+    assert_equal "/app", body["redirect"]
     imp = ImpersonationSession.last
     assert_equal [ @admin, @second_one, @hub ], [ imp.superadmin, imp.target_user, imp.hub ]
 
     # La session de CE navigateur est désormais celle de Bruno : /me le dit.
     get "/api/v1/me"
-    assert_equal @second_one.id, corps.dig("me", "id")
-    assert corps.dig("me", "active_member")
+    assert_equal @second_one.id, body.dig("me", "id")
+    assert body.dig("me", "active_member")
   end
 
   test "une personne active du hub, pour un admin non superadmin : son espace membre, signalé comme partiel" do
     @bruno.update!(member: members(:two_member))
-    assert_equal({ "possible" => true, "mode" => "member", "partielle" => true }, acces["impersonation"])
+    assert_equal({ "possible" => true, "mode" => "member", "partielle" => true }, access["impersonation"])
     assert_no_difference -> { ImpersonationSession.count } do
       post url(@bruno, "/impersonation"), headers: SAME_ORIGIN
     end
     assert_response :created
-    assert_equal "member", corps["mode"]
-    assert corps["url"].present?
+    assert_equal "member", body["mode"]
+    assert body["url"].present?
   end
 
   test "la prise d'identité d'équipe : jamais soi-même, jamais d'empilement" do
     @admin.update!(superadmin: true)
     me = @hub.contacts.create!(kind: "person", first_name: "Moi", last_name: "Admin", email: @admin.email_address)
-    assert_equal "member", acces(me)["impersonation"]["mode"], "pas soi-même (ImpersonationSession.refus)"
+    assert_equal "member", access(me)["impersonation"]["mode"], "pas soi-même (ImpersonationSession.refus)"
 
     post url(@bruno, "/impersonation"), headers: SAME_ORIGIN
     assert_response :created

@@ -10,8 +10,8 @@ function stubTerranova(link: HubTerranova["link"], refusal?: { status: number; c
   const base = globalThis.fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>;
   const writes: { method: string; body?: unknown }[] = [];
   const data: HubTerranova = {
-    hub: { id: 1, nom: "Semisto Wallonie" },
-    navigation: [{ cle: "connexions", libelle: "Connexions", entrees: [{ cle: "terranova", libelle: "Terranova", url: "/app/hub/settings/terranova" }] }],
+    hub: { id: 1, name: "Semisto Wallonie" },
+    navigation: [{ key: "connexions", label: "Connexions", entries: [{ key: "terranova", label: "Terranova", url: "/app/hub/settings/terranova" }] }],
     link,
   };
   vi.stubGlobal(

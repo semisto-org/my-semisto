@@ -40,18 +40,18 @@ export function AcademyTasks() {
     return `/academy/tasks${q ? `?${q}` : ""}`;
   };
 
-  const close = (renderFocus: boolean) => {
+  const close = (returnFocus: boolean) => {
     setOpen(false);
-    if (renderFocus) requestAnimationFrame(() => trigger.current?.focus());
+    if (returnFocus) requestAnimationFrame(() => trigger.current?.focus());
   };
 
   return (
     <ChromeLens<Data>
       tab="tasks"
-      fil={[{ libelle: "Tâches" }]}
+      thread={[{ label: "Tâches" }]}
       query={(active) => useAcademyTasks(mine, sessionId, active)}
       load="Chargement des tâches…"
-      echec="Impossible de charger les tâches."
+      failure="Impossible de charger les tâches."
       actions={(d) =>
         d.destinations.length > 0 ? (
           <button
@@ -95,7 +95,7 @@ export function AcademyTasks() {
             </nav>
             <SessionFilter
               sessions={d.sessions}
-              chosen={d.filtre.session_id}
+              chosen={d.filter.session_id}
               onFilter={(s) => setParams(new URLSearchParams(link(mine, s).split("?")[1] ?? ""))}
             />
           </div>
@@ -103,7 +103,7 @@ export function AcademyTasks() {
           {open && (
             <NewTask
               data={d}
-              byDefault={d.filtre.session_id}
+              byDefault={d.filter.session_id}
               onCancel={() => close(true)}
               onAdded={(heading, project) => {
                 setAnnouncement(`« ${heading} » ajoutée dans ${project}.`);
@@ -112,13 +112,13 @@ export function AcademyTasks() {
             />
           )}
 
-          {d.projets.length === 0 ? (
+          {d.projects.length === 0 ? (
             <div className={`${cardClass} p-6`}>
               <h2 className="m-0 text-xl font-black text-encre">Aucune tâche à faire.</h2>
             </div>
           ) : (
             <div className="flex flex-col gap-10">
-              {d.projets.map((b) => (
+              {d.projects.map((b) => (
                 <ProjectBlock key={b.id} block={b} />
               ))}
             </div>
@@ -145,10 +145,10 @@ function SessionFilter({ sessions, chosen, onFilter }: { sessions: Data["session
       <SearchableList
         label="Filtrer par session"
         options={[
-          { valeur: "", libelle: "Toutes les sessions" },
-          ...sessions.map((s) => ({ valeur: String(s.id), libelle: s.nom, groupe: GROUP_LABELS[s.groupe] })),
+          { value: "", label: "Toutes les sessions" },
+          ...sessions.map((s) => ({ value: String(s.id), label: s.name, group: GROUP_LABELS[s.group] })),
         ]}
-        valeur={value}
+        value={value}
         onChoose={setValue}
         testId="filtre-session"
         className="w-72 max-w-full"
@@ -164,25 +164,25 @@ function ProjectBlock({ block: b }: { block: TaskBlock }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [announcement, setAnnouncement] = useState("");
   const titleId = `academy-taches-projet-${b.id}`;
-  const dates = shortRange(b.du, b.au);
+  const dates = shortRange(b.from, b.until);
   return (
     <section aria-labelledby={titleId} id={`academio-tasks-project-${b.id}`} className="flex scroll-mt-24 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-encre/10 pb-1.5">
         <h2 id={titleId} ref={heading} tabIndex={-1} className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 text-lg font-black text-encre focus:outline-2 focus:outline-prune">
           <span className="min-w-0 [overflow-wrap:anywhere]">
-            {b.couleur && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ background: b.couleur }} />}
-            {b.nom}
+            {b.color && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ background: b.color }} />}
+            {b.name}
           </span>
           {dates && <span className="text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">{dates}</span>}
         </h2>
         <div className="flex flex-wrap items-center gap-x-3">
-          {b.ouvrir && (
+          {b.open_action && (
             <AppLink
-              url={b.ouvrir.url}
-              aria-label={`${b.ouvrir.libelle} ${b.nom}`}
+              url={b.open_action.url}
+              aria-label={`${b.open_action.label} ${b.name}`}
               className={`inline-flex min-h-11 items-center text-sm font-bold text-texte-discret underline hover:text-encre ${focus}`}
             >
-              {b.ouvrir.libelle}
+              {b.open_action.label}
             </AppLink>
           )}
         </div>
@@ -191,11 +191,11 @@ function ProjectBlock({ block: b }: { block: TaskBlock }) {
         {announcement}
       </p>
       {b.todoset ? (
-        <TaskTool data={b} projetId={String(b.id)} titre={heading} niveau={3} taskPage moveTool={false} fromAcademy />
+        <TaskTool data={b} projectId={String(b.id)} title={heading} level={3} taskPage moveTool={false} fromAcademy />
       ) : (
         <>
           <p className="m-0 text-sm text-texte-discret">Aucune liste pour l'instant.</p>
-          {!b.projet.read_only && <NewList block={b} titre={heading} announce={setAnnouncement} />}
+          {!b.project.read_only && <NewList block={b} title={heading} announce={setAnnouncement} />}
         </>
       )}
     </section>
@@ -205,7 +205,7 @@ function ProjectBlock({ block: b }: { block: TaskBlock }) {
 // « Nouvelle liste » dans un projet sans outil Tâches (v1 `academio/tasks#create_list`) :
 // un nom, une description facultative, le suivi sur la colline. L'outil Tâches
 // est installé avec la liste ; le focus rejoint le titre du projet, qui reste.
-function NewList({ block, titre: heading, announce }: { block: TaskBlock; titre: RefObject<HTMLHeadingElement | null>; announce: (text: string) => void }) {
+function NewList({ block, title: heading, announce }: { block: TaskBlock; title: RefObject<HTMLHeadingElement | null>; announce: (text: string) => void }) {
   const create = useNewAcademyList();
   const ids = useId();
   const [open, setOpen] = useState(false);
@@ -256,7 +256,7 @@ function NewList({ block, titre: heading, announce }: { block: TaskBlock; titre:
           setOpen(false);
           setName("");
           setHill(false);
-          announce(`Liste « ${title} » créée dans ${block.nom}.`);
+          announce(`Liste « ${title} » créée dans ${block.name}.`);
           heading.current?.focus();
         },
         onError: (err) =>
@@ -289,7 +289,7 @@ function NewList({ block, titre: heading, announce }: { block: TaskBlock; titre:
           close();
         }
       }}
-      aria-label={`Nouvelle liste dans ${block.nom}`}
+      aria-label={`Nouvelle liste dans ${block.name}`}
       className="flex flex-col gap-4 rounded-2xl border border-encre/10 bg-white px-4 py-4 shadow-sm sm:px-6"
     >
       <div className="flex flex-col gap-1">
@@ -315,7 +315,7 @@ function NewList({ block, titre: heading, announce }: { block: TaskBlock; titre:
           </p>
         )}
       </div>
-      <Body ids={ids} editor={editor} initial="" libelle="Description (facultative)" />
+      <Body ids={ids} editor={editor} initial="" label="Description (facultative)" />
       <label className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-encre">
         <input type="checkbox" checked={hill} onChange={(e) => setHill(e.target.checked)} className="size-5" />
         Suivre cette liste sur la colline
@@ -364,7 +364,7 @@ function NewTask({
       return;
     }
     setError(null);
-    const name = d.destinations.find((p) => String(p.id) === project)?.nom ?? "";
+    const name = d.destinations.find((p) => String(p.id) === project)?.name ?? "";
     add.mutate(
       { project_id: Number(project), title: text, ...(dueDate ? { due_on: dueDate } : {}), ...(forWhom ? { assignee_ids: [Number(forWhom)] } : {}) },
       {
@@ -413,8 +413,8 @@ function NewTask({
           <SearchableList
             label="Dans"
             visibleLabel={label}
-            options={d.destinations.map((p) => ({ valeur: String(p.id), libelle: p.nom }))}
-            valeur={project}
+            options={d.destinations.map((p) => ({ value: String(p.id), label: p.name }))}
+            value={project}
             onChoose={setProject}
             testId="nouvelle-tache-projet"
           />
@@ -426,8 +426,8 @@ function NewTask({
         <SearchableList
           label="Pour"
           visibleLabel={label}
-          options={[{ valeur: "", libelle: "Personne" }, ...d.personnes.map((p) => ({ valeur: String(p.id), libelle: p.nom }))]}
-          valeur={forWhom}
+          options={[{ value: "", label: "Personne" }, ...d.people.map((p) => ({ value: String(p.id), label: p.name }))]}
+          value={forWhom}
           onChoose={setFor}
           testId="nouvelle-tache-pour"
         />

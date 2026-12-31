@@ -21,7 +21,7 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     @me = users(:one)
     @other_one = users(:two) # membre (non admin) du hub
     memberships(:one_wallonie).update_column(:role, "member") # un admin du hub voit tout : on écrit en membre
-    @dossier = @hub.folders.create!(name: "Chantiers 2026", color: "#6d7a00", icon: "🌱")
+    @folder = @hub.folders.create!(name: "Chantiers 2026", color: "#6d7a00", icon: "🌱")
     sign_in_as @me
   end
 
@@ -33,13 +33,13 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)
   end
 
-  # `membres` : les SEULS membres du projet (le créateur n'en est pas un d'office).
-  def projet(name, dossier: @dossier, acces: "all_access", membres: [ @me ], statut: "active", modele: false, hub: @hub)
+  # `members` : les SEULS membres du projet (le créateur n'en est pas un d'office).
+  def project(name, folder: @folder, access: "all_access", members: [ @me ], status: "active", template: false, hub: @hub)
     Current.set(user: @other_one, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, access: acces, folder: dossier, is_template: modele)
-      membres.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      p.update!(status: "archived") if statut == "archived"
-      p.trash! if statut == "trashed"
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, access: access, folder: folder, is_template: template)
+      members.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      p.update!(status: "archived") if status == "archived"
+      p.trash! if status == "trashed"
       p
     end
   end
@@ -53,20 +53,20 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     membership&.destroy
   end
 
-  def racine(project, kind)
+  def root(project, kind)
     as_writer(project) do
       (project.tools.find_by(kind: kind) || project.install_tool!(kind: kind, creator: @other_one)).root_recording
     end
   end
 
   # Un élément à sa place (document au coffre, message au tableau, tâche dans une liste) et son événement.
-  def evenement(project, title, genre: :document, action: "updated", il_y_a: 1.hour)
+  def event(project, title, kind: :document, action: "updated", il_y_a: 1.hour)
     target = as_writer(project) do
-      case genre
-      when :document then Recording.compose!(bucket: project, creator: @other_one, parent: racine(project, "vault"), recordable: Document.new, title: title)
-      when :message then Recording.compose!(bucket: project, creator: @other_one, parent: racine(project, "message_board"), recordable: Message.new, title: title)
+      case kind
+      when :document then Recording.compose!(bucket: project, creator: @other_one, parent: root(project, "vault"), recordable: Document.new, title: title)
+      when :message then Recording.compose!(bucket: project, creator: @other_one, parent: root(project, "message_board"), recordable: Message.new, title: title)
       when :tache
-        list = Recording.compose!(bucket: project, creator: @other_one, parent: racine(project, "todoset"), recordable: Todolist.new, title: "Liste de #{title}")
+        list = Recording.compose!(bucket: project, creator: @other_one, parent: root(project, "todoset"), recordable: Todolist.new, title: "Liste de #{title}")
         Recording.compose!(bucket: project, creator: @other_one, parent: list, recordable: Todo.new, title: title)
       end
     end
@@ -75,20 +75,20 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
   end
 
   # « a mis à jour le document « Guide » » : le titre entre guillemets (espaces insécables comprises).
-  def title_of(row) = row["texte"].gsub(/[[:space:]]+/, " ")[/« (.+) »/, 1]
+  def title_of(row) = row["text"].gsub(/[[:space:]]+/, " ")[/« (.+) »/, 1]
 
   # ── La page d'un dossier ────────────────────────────────────────────────
 
   test "la page : l'en-tête du dossier et ses projets actifs par nom, avec la ligne de la liste des projets" do
-    projet("Verger des Sources")
-    projet("Haie fruitière", membres: [])
-    projet("Hors dossier", dossier: nil)
+    project("Verger des Sources")
+    project("Haie fruitière", members: [])
+    project("Hors dossier", folder: nil)
 
-    page = read("/my/folders/#{@dossier.id}")["my_folder"]
-    assert_equal({ "id" => @dossier.id, "hub_id" => @hub.id, "name" => "Chantiers 2026", "icon" => "🌱", "color" => "#6d7a00", "projects_total" => 2 }, page["dossier"])
+    page = read("/my/folders/#{@folder.id}")["my_folder"]
+    assert_equal({ "id" => @folder.id, "hub_id" => @hub.id, "name" => "Chantiers 2026", "icon" => "🌱", "color" => "#6d7a00", "projects_total" => 2 }, page["folder"])
     assert_equal({ "id" => @hub.id, "name" => @hub.name }, page["hub"])
-    assert_equal [ "Haie fruitière", "Verger des Sources" ], page["projets"].map { _1["name"] }
-    orchard = page["projets"].last
+    assert_equal [ "Haie fruitière", "Verger des Sources" ], page["projects"].map { _1["name"] }
+    orchard = page["projects"].last
     assert_equal true, orchard["member"]
     assert_equal false, orchard["read_only"]
     assert_equal @hub.id, orchard["hub_id"]
@@ -98,54 +98,54 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
   test "un dossier sans couleur prend la couleur de repli du design, sans icône l'icône est nulle" do
     bare = @hub.folders.create!(name: "Nu")
     page = read("/my/folders/#{bare.id}")["my_folder"]
-    assert_equal "#5b5781", page["dossier"]["color"]
-    assert_nil page["dossier"]["icon"]
-    assert_empty page["projets"]
-    assert_empty page["activite"]
+    assert_equal "#5b5781", page["folder"]["color"]
+    assert_nil page["folder"]["icon"]
+    assert_empty page["projects"]
+    assert_empty page["activity"]
   end
 
   test "ni modèle, ni projet à la corbeille, ni archivé ne figurent parmi les projets ; les archivés se comptent et mènent à leur page" do
-    projet("Actif")
-    projet("Modèle", modele: true)
-    projet("Jeté", statut: "trashed")
-    projet("Rangé", statut: "archived")
+    project("Actif")
+    project("Modèle", template: true)
+    project("Jeté", status: "trashed")
+    project("Rangé", status: "archived")
 
-    page = read("/my/folders/#{@dossier.id}")["my_folder"]
-    assert_equal [ "Actif" ], page["projets"].map { _1["name"] }
-    assert_equal 1, page["dossier"]["projects_total"]
+    page = read("/my/folders/#{@folder.id}")["my_folder"]
+    assert_equal [ "Actif" ], page["projects"].map { _1["name"] }
+    assert_equal 1, page["folder"]["projects_total"]
     assert_equal 1, page["archives_total"], "seul l'archivé est compté : ni le modèle ni le projet jeté"
 
     # La page des archivés filtrée par dossier lit la même chose.
-    archives = read("/my/project_archives?folder_id=#{@dossier.id}")["project_archives"]
+    archives = read("/my/project_archives?folder_id=#{@folder.id}")["project_archives"]
     assert_equal [ "Rangé" ], archives["archives"].map { _1["name"] }
   end
 
   test "un projet sur invitation dont je ne suis pas membre n'y figure pas, ni dans les projets, ni dans le compte, ni dans l'activité" do
-    projet("Ouvert", acces: "all_access", membres: [])
-    secret = projet("Cercle secret", acces: "invite_only", membres: [])
-    mine = projet("Cercle à moi", acces: "invite_only", membres: [ @other_one ])
-    evenement(projet("Ouvert bis", membres: []), "Plan ouvert")
-    evenement(secret, "Plan secret")
-    evenement(mine, "Plan du cercle")
+    project("Ouvert", access: "all_access", members: [])
+    secret = project("Cercle secret", access: "invite_only", members: [])
+    mine = project("Cercle à moi", access: "invite_only", members: [ @other_one ])
+    event(project("Ouvert bis", members: []), "Plan ouvert")
+    event(secret, "Plan secret")
+    event(mine, "Plan du cercle")
     sign_out
     sign_in_as @other_one # membre non admin : un admin du hub verrait tout, la sonde serait toujours verte
 
-    page = read("/my/folders/#{@dossier.id}")["my_folder"]
-    assert_equal [ "Cercle à moi", "Ouvert", "Ouvert bis" ], page["projets"].map { _1["name"] }
-    assert_equal 3, page["dossier"]["projects_total"]
+    page = read("/my/folders/#{@folder.id}")["my_folder"]
+    assert_equal [ "Cercle à moi", "Ouvert", "Ouvert bis" ], page["projects"].map { _1["name"] }
+    assert_equal 3, page["folder"]["projects_total"]
     assert_no_match(/Cercle secret|Plan secret/, response.body)
-    assert_equal [ "Plan du cercle", "Plan ouvert" ], page["activite"].map { title_of(_1) }.sort
+    assert_equal [ "Plan du cercle", "Plan ouvert" ], page["activity"].map { title_of(_1) }.sort
   end
 
   test "un admin du hub voit aussi les projets sur invitation" do
-    projet("Cercle secret", acces: "invite_only", membres: [])
+    project("Cercle secret", access: "invite_only", members: [])
     memberships(:one_wallonie).update_column(:role, "admin")
-    assert_equal [ "Cercle secret" ], read("/my/folders/#{@dossier.id}")["my_folder"]["projets"].map { _1["name"] }
+    assert_equal [ "Cercle secret" ], read("/my/folders/#{@folder.id}")["my_folder"]["projects"].map { _1["name"] }
   end
 
   test "un projet ouvert à tout le hub dont je ne suis pas membre se lit et s'écrit : non membre, pas en lecture seule" do
-    projet("Ouvert à tous", membres: [])
-    row = read("/my/folders/#{@dossier.id}")["my_folder"]["projets"].sole
+    project("Ouvert à tous", members: [])
+    row = read("/my/folders/#{@folder.id}")["my_folder"]["projects"].sole
     assert_equal false, row["member"]
     assert_equal false, row["read_only"], "la page d'un dossier ne montre que ce que `accessible_to` ouvre en écriture"
   end
@@ -153,37 +153,37 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
   # ── L'activité du dossier seul ─────────────────────────────────────────
 
   test "l'activité : les douze derniers événements des seuls projets du dossier, dans la langue de la v1, avec un lien vers l'élément" do
-    inside = projet("Haie dedans")
-    outside = projet("Mare dehors", dossier: nil)
-    evenement(outside, "Pas pour le dossier")
-    13.times { |i| evenement(inside, "Document #{i}", il_y_a: (i + 1).hours) }
-    evenement(inside, "Guide de plantation", il_y_a: 5.minutes)
-    task = evenement(inside, "Commander les tuteurs", genre: :tache, action: "created", il_y_a: 6.minutes)
-    message = evenement(inside, "Bienvenue au chantier", genre: :message, action: "commented", il_y_a: 7.minutes)
+    inside = project("Haie dedans")
+    outside = project("Mare dehors", folder: nil)
+    event(outside, "Pas pour le dossier")
+    13.times { |i| event(inside, "Document #{i}", il_y_a: (i + 1).hours) }
+    event(inside, "Guide de plantation", il_y_a: 5.minutes)
+    task = event(inside, "Commander les tuteurs", kind: :tache, action: "created", il_y_a: 6.minutes)
+    message = event(inside, "Bienvenue au chantier", kind: :message, action: "commented", il_y_a: 7.minutes)
 
-    activity = read("/my/folders/#{@dossier.id}")["my_folder"]["activite"]
+    activity = read("/my/folders/#{@folder.id}")["my_folder"]["activity"]
     assert_equal 12, activity.size
     assert_no_match(/Pas pour le dossier|Recording/, response.body)
     assert_equal [ "Guide de plantation", "Commander les tuteurs", "Bienvenue au chantier" ], activity.first(3).map { title_of(_1) }
 
     guide, order, welcome = activity.first(3)
-    assert_match(/a mis à jour le document/, guide["texte"].gsub(/[[:space:]]+/, " "))
-    assert_match(/a créé la tâche/, order["texte"].gsub(/[[:space:]]+/, " "))
-    assert_match(/a commenté le message/, welcome["texte"].gsub(/[[:space:]]+/, " "))
+    assert_match(/a mis à jour le document/, guide["text"].gsub(/[[:space:]]+/, " "))
+    assert_match(/a créé la tâche/, order["text"].gsub(/[[:space:]]+/, " "))
+    assert_match(/a commenté le message/, welcome["text"].gsub(/[[:space:]]+/, " "))
     assert_equal @other_one.display_name, guide["actor"]
-    assert_equal "Haie dedans", guide["contexte"]
+    assert_equal "Haie dedans", guide["context"]
     assert_in_delta 5.minutes.ago.to_f, Time.iso8601(guide["le"]).to_f, 30
     # L'élément que l'écran React lit s'y ouvre ; sinon la porte v1 (/ouvrir).
-    assert_equal({ "app" => LinkV2.app_path(message) }, welcome["lien"]) if LinkV2.app_path(message)
-    assert_equal({ "v1" => "/open/recording/#{task.id}" }, order["lien"]) unless LinkV2.app_path(task)
-    assert guide["lien"].key?("app") || guide["lien"].key?("v1")
+    assert_equal({ "app" => LinkV2.app_path(message) }, welcome["link"]) if LinkV2.app_path(message)
+    assert_equal({ "v1" => "/open/recording/#{task.id}" }, order["link"]) unless LinkV2.app_path(task)
+    assert guide["link"].key?("app") || guide["link"].key?("v1")
   end
 
   # ── Isolation entre hubs ────────────────────────────────────────────────
 
   test "le dossier d'un autre hub, ou inconnu, est un 404 qui ne dit rien de lui" do
     foreign = @elsewhere.folders.create!(name: "Fora")
-    projet("Caché en Catalogne", dossier: foreign, hub: @elsewhere)
+    project("Caché en Catalogne", folder: foreign, hub: @elsewhere)
 
     [ foreign.id, 0 ].each do |id|
       get "/api/v1/my/folders/#{id}", headers: request_headers
@@ -192,7 +192,7 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     end
     # Vu depuis son propre hub (dont je suis membre), il se lit, et seulement avec ses projets.
     page = read("/my/folders/#{foreign.id}", hub: @elsewhere)["my_folder"]
-    assert_equal [ "Caché en Catalogne" ], page["projets"].map { _1["name"] }
+    assert_equal [ "Caché en Catalogne" ], page["projects"].map { _1["name"] }
     # Un hub dont je ne suis pas membre ne se choisit pas.
     forbidden = Hub.create!(name: "Flandre", slug: "flandre-#{SecureRandom.hex(4)}")
     forbidden_folder = forbidden.folders.create!(name: "Pas pour moi")
@@ -206,11 +206,11 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
   test "la rangée : les dossiers de chacun de mes hubs dans l'ordre posé à la main, avec leur compte de projets visibles" do
     b = @hub.folders.create!(name: "B", position: 2)
     a = @hub.folders.create!(name: "A", position: 1)
-    projet("Un", dossier: a)
-    projet("Deux", dossier: a)
-    projet("Trois", dossier: b)
+    project("Un", folder: a)
+    project("Deux", folder: a)
+    project("Trois", folder: b)
     fora = @elsewhere.folders.create!(name: "Fora")
-    projet("Quatre", dossier: fora, hub: @elsewhere)
+    project("Quatre", folder: fora, hub: @elsewhere)
 
     folders = read("/my/folders")["my_folders"]["folders"]
     order = folders.map { _1["name"] }
@@ -222,8 +222,8 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
   test "un dossier peuplé dont je ne vois rien disparaît de la rangée ; un dossier réellement vide reste (cible de rangement)" do
     private = @hub.folders.create!(name: "Dossier réservé")
     empty = @hub.folders.create!(name: "Dossier sans projet")
-    projet("Cercle fermé", dossier: private, acces: "invite_only", membres: [])
-    projet("Ouvert", dossier: @dossier, membres: [])
+    project("Cercle fermé", folder: private, access: "invite_only", members: [])
+    project("Ouvert", folder: @folder, members: [])
     sign_out
     sign_in_as @other_one
 
@@ -244,13 +244,13 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     sign_out
     get "/api/v1/my/folders", headers: request_headers
     assert_response :unauthorized
-    get "/api/v1/my/folders/#{@dossier.id}", headers: request_headers
+    get "/api/v1/my/folders/#{@folder.id}", headers: request_headers
     assert_response :unauthorized
 
     token = ApiToken.create!(user: @me, hub: @hub, name: "banc dossiers", scopes: [ "academio" ])
     get "/api/v1/my/folders", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
-    get "/api/v1/my/folders/#{@dossier.id}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    get "/api/v1/my/folders/#{@folder.id}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end
 
@@ -273,7 +273,7 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "Pépinière-école", folder.reload.name
 
-    p = projet("Dedans", dossier: folder)
+    p = project("Dedans", folder: folder)
     assert_difference -> { @hub.folders.count }, -1 do
       delete "/api/v1/folders/#{folder.id}", headers: ORIGIN.merge(request_headers)
     end
@@ -290,24 +290,24 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_equal "Fora", foreign.reload.name
 
-    delete "/api/v1/folders/#{@dossier.id}", headers: { "Origin" => "https://ailleurs.example" }.merge(request_headers)
+    delete "/api/v1/folders/#{@folder.id}", headers: { "Origin" => "https://ailleurs.example" }.merge(request_headers)
     assert_response :forbidden
-    assert Folder.exists?(@dossier.id)
+    assert Folder.exists?(@folder.id)
   end
 
   # ── Ranger un projet ────────────────────────────────────────────────────
 
   def project_i_manage
-    p = projet("À ranger", dossier: nil)
+    p = project("À ranger", folder: nil)
     p.project_memberships.find_by!(user: @me).update!(role: "admin")
     p
   end
 
   test "ranger un projet que je gère : dans un dossier du hub, puis hors du dossier" do
     p = project_i_manage
-    patch "/api/v1/projects/#{p.id}", params: { folder_id: @dossier.id }, headers: ORIGIN.merge(request_headers), as: :json
+    patch "/api/v1/projects/#{p.id}", params: { folder_id: @folder.id }, headers: ORIGIN.merge(request_headers), as: :json
     assert_response :success
-    assert_equal @dossier.id, p.reload.folder_id
+    assert_equal @folder.id, p.reload.folder_id
 
     patch "/api/v1/projects/#{p.id}", params: { folder_id: "" }, headers: ORIGIN.merge(request_headers), as: :json
     assert_response :success
@@ -323,23 +323,23 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
   end
 
   test "ranger est un réglage : un simple membre du projet est refusé, comme le select de la v1" do
-    p = projet("Verger", dossier: nil) # je n'y suis que membre
-    patch "/api/v1/projects/#{p.id}", params: { folder_id: @dossier.id }, headers: ORIGIN.merge(request_headers), as: :json
+    p = project("Verger", folder: nil) # je n'y suis que membre
+    patch "/api/v1/projects/#{p.id}", params: { folder_id: @folder.id }, headers: ORIGIN.merge(request_headers), as: :json
     assert_response :forbidden
     assert_nil p.reload.folder_id
   end
 
   test "les réglages du projet proposent les dossiers du hub dans l'ordre posé à la main, et le dossier courant" do
     p = project_i_manage
-    p.update!(folder: @dossier)
+    p.update!(folder: @folder)
     first = @hub.folders.create!(name: "Zèbre")
     first.update_column(:position, 1)
-    @dossier.update_column(:position, 5)
+    @folder.update_column(:position, 5)
     @elsewhere.folders.create!(name: "Fora")
 
     r = read("/my/projects/#{p.id}/settings")["project_settings"]
-    assert_equal @dossier.id, r["projet"]["folder_id"]
-    assert_equal [ first.id, @dossier.id ], r["folders"].map { _1["id"] }
+    assert_equal @folder.id, r["project"]["folder_id"]
+    assert_equal [ first.id, @folder.id ], r["folders"].map { _1["id"] }
     assert_not_includes r["folders"].map { _1["name"] }, "Fora"
   end
 end

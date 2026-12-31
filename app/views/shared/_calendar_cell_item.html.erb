@@ -39,7 +39,7 @@
                       et cerclés, cinq au plus puis « +N » (ISC-1463) ;
                     · un clic ouvre la BULLE au lieu de naviguer (ISC-1465) —
                       sans JS, la puce reste un lien vers l'événement. %>
-<% couleur = local_assigns[:couleur] %>
+<% color = local_assigns[:color] %>
 <% compact = local_assigns.fetch(:compact, false) %>
 <% hub = local_assigns.fetch(:hub, false) %>
 <% recording = item[:recording] %>
@@ -47,7 +47,7 @@
     rien : sinon chacun se demande où est passé le Semisto Day. Les avatars et la pastille de
     compte rendu, eux, restent : ils disent qui devait venir et ce qui a été
     écrit, deux faits que l'annulation ne défait pas. %>
-<% annule = item[:cancelled] %>
+<% canceled = item[:cancelled] %>
 <%# ── ISC-1078 (#1171) — « CE QUI ME CONCERNE » ─────────────────────────────
     Michael, 2026-09-09 : « on devrait clairement voir sur ce calendrier les
     événements qui nous concernent, où on est participant ». Depuis ISC-1077 le
@@ -81,7 +81,7 @@
 <%# 2026-11-27 (Michael) — L'ÉVÉNEMENT EN COURS RESSORT : habit feuille, anneau
     et mention « En cours ». Lu sur l'entrée (`ScheduleEntry#ongoing?`), au
     rendu de la page. %>
-<% en_cours = !annule && item[:entry].respond_to?(:ongoing?) && item[:entry].ongoing? %>
+<% in_progress = !canceled && item[:entry].respond_to?(:ongoing?) && item[:entry].ongoing? %>
 <%# ── ISC-1409 (#1331) — L'INFOBULLE DIT D'OÙ VIENT L'ÉVÉNEMENT ─────────────
     Michael, 2026-09-19 : « rien ne dit à quel projet appartient un événement ».
     Le liseré de couleur était le seul indice, et l'infobulle ne répétait que le
@@ -104,15 +104,15 @@
     direction C choisie par Michael) : `shared/_calendar_hub_chip`. La puce
     ci-dessous ne sert plus qu'au calendrier de projet, inchangée. %>
 <% if hub %>
-<%= render "shared/calendar_hub_chip", item: item, href: href, couleur: couleur, recording: recording,
-      annule: annule, mine: mine, autrui: autrui, archive: archive, en_cours: en_cours, infobulle: infobulle %>
+<%= render "shared/calendar_hub_chip", item: item, href: href, color: color, recording: recording,
+      canceled: canceled, mine: mine, autrui: autrui, archive: archive, in_progress: in_progress, infobulle: infobulle %>
 <% else %>
 <%= link_to href,
-      class: "block rounded px-1.5 py-1 text-xs leading-tight transition hover:brightness-95 #{"opacity-70" if archive} #{annule ? "bg-loam-50 text-loam-400" : en_cours ? "bg-feuille-50 text-feuille-700 ring-2 ring-inset ring-feuille-500" : (mine ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-300" : (autrui ? "bg-loam-50 text-loam-600" : "bg-loam-100 text-loam-700"))}",
-      style: (couleur ? "border-left: 3px solid #{couleur};" : nil),
+      class: "block rounded px-1.5 py-1 text-xs leading-tight transition hover:brightness-95 #{"opacity-70" if archive} #{canceled ? "bg-loam-50 text-loam-400" : in_progress ? "bg-feuille-50 text-feuille-700 ring-2 ring-inset ring-feuille-500" : (mine ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-300" : (autrui ? "bg-loam-50 text-loam-600" : "bg-loam-100 text-loam-700"))}",
+      style: (color ? "border-left: 3px solid #{color};" : nil),
       title: infobulle,
       "aria-label": infobulle,
-      data: { calendar_item: "", testid: "cal-event", ongoing: (true if en_cours) } do %>
+      data: { calendar_item: "", testid: "cal-event", ongoing: (true if in_progress) } do %>
   <%# LE TITRE D'ABORD, sur toute la largeur — et sur DEUX LIGNES (ISC-1406,
       #1331). Michael, 2026-09-19, capture à l'appui : 7 titres sur 14 étaient
       illisibles sans survol (« Visio avec Coralie Had… », « Onboarding outil
@@ -124,13 +124,13 @@
       #887 a mesuré que la largeur du titre est le bien le plus rare de la case
       (un test système garde ≥ 90 % de la puce). Le marqueur va donc à la ligne
       secondaire, et la couleur de fond fait le reste. %>
-  <span class="line-clamp-2 <%= autrui ? "font-medium" : "font-semibold" %> <%= "line-through" if annule %>" data-testid="cal-event-title"><%= recording&.title %></span>
+  <span class="line-clamp-2 <%= autrui ? "font-medium" : "font-semibold" %> <%= "line-through" if canceled %>" data-testid="cal-event-title"><%= recording&.title %></span>
   <%# `overflow-hidden` : la ligne secondaire porte désormais des visages de
       taille fixe (ISC-1412). Dans une case de 55 px — la grille à 390 px —
       trois avatars et un « +2 » dépassent la puce ; ils se coupent ici, dans
       leur propre boîte, plutôt que de déborder par-dessus la case voisine. %>
   <span class="mt-0.5 flex min-w-0 items-center gap-1 overflow-hidden">
-    <% if annule %>
+    <% if canceled %>
       <span class="flex-none rounded-full bg-loam-200 px-1.5 text-xs font-semibold uppercase tracking-wide text-loam-500"
             data-testid="cal-event-cancelled"><%= t("ui.event_cancelled_pill") %></span>
     <% end %>
@@ -138,7 +138,7 @@
       <span class="flex-none rounded-full bg-loam-100 px-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400"
             data-testid="cal-event-archived" title="<%= t("ui.event_archived_pill_title") %>"><%= t("ui.event_archived_pill") %></span>
     <% end %>
-    <% if en_cours %>
+    <% if in_progress %>
       <%# Un point, pas une étiquette : la case est étroite et l'heure ne doit
           pas être poussée dehors. L'anneau feuille fait le reste. %>
       <span class="h-2 w-2 flex-none rounded-full bg-feuille-500" title="<%= t("current_event.label") %>"

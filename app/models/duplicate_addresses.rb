@@ -5,15 +5,15 @@
 # différentes, et propose une fiche à garder : celle qui a un compte, à défaut
 # celle en @semisto.org, à défaut la plus ancienne. Un même nom n'est PAS une
 # preuve — deux homonymes, un couple qui partage une boîte : c'est une liste à
-# relire, et chaque fusion se lance une à une (`adresses:fusionner`).
+# relire, et chaque fusion se lance une à une (`addresses:fusionner`).
 class DuplicateAddresses
-  GroupItem = Data.define(:cle, :garder, :absorb)
+  GroupItem = Data.define(:key, :keep, :absorb)
 
   def self.name_key(name)
     I18n.transliterate(name.to_s).downcase.scan(/[a-z]+/).sort.join(" ").presence
   end
 
-  def self.groupes
+  def self.groups
     members = Member.where.not(email: [ nil, "" ]).where.not("email LIKE ?", "%.invalid")
                     .includes(:user, member_enrollments: :hub).to_a
     members.group_by { name_key(_1.name) }
@@ -21,11 +21,11 @@ class DuplicateAddresses
            .sort_by(&:first)
            .map do |key, list|
              keep = list.min_by { |m| [ m.user ? 0 : 1, m.email.end_with?("@semisto.org") ? 0 : 1, m.created_at ] }
-             GroupItem.new(cle: key, garder: keep, absorb: list - [ keep ])
+             GroupItem.new(key: key, keep: keep, absorb: list - [ keep ])
            end
   end
 
-  def self.ligne(member)
+  def self.row(member)
     account = member.user ? "compte" : "sans compte"
     hubs = member.member_enrollments.map { _1.hub.name }.uniq
     membership = hubs.any? ? "adhésion #{hubs.join(', ')}" : "pas d'adhésion"
@@ -36,9 +36,9 @@ class DuplicateAddresses
     return "Aucun doublon probable." if groups.empty?
 
     groups.map { |g|
-      [ "• #{g.garder.name}",
-        "    garder   : #{ligne(g.garder)}",
-        *g.absorb.map { "    absorber : #{ligne(_1)}" } ].join("\n")
+      [ "• #{g.keep.name}",
+        "    garder   : #{row(g.keep)}",
+        *g.absorb.map { "    absorber : #{row(_1)}" } ].join("\n")
     }.join("\n") + "\n\n#{groups.size} groupe(s)."
   end
 end

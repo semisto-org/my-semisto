@@ -88,11 +88,11 @@ class Transaction < ApplicationRecord
   # (`Transaction::ProposalsList` — date, référence, contrepartie, statut), qui dit
   # aussi POURQUOI ; cette méthode n'en garde que les pièces, pour l'API.
   def reconciliation_candidates(limit: 6)
-    propositions.select(&:document?).first(limit).map(&:record)
+    proposals.select(&:document?).first(limit).map(&:record)
   end
 
   # Toutes les propositions (pièces, notes km, paiements en attente), notées.
-  def propositions = Transaction::ProposalsList.pour(self)
+  def proposals = Transaction::ProposalsList.for_record(self)
 
   # Rapproche ce mouvement avec une pièce, et — facilitation — SOLDE la pièce (le
   # mouvement bancaire prouve que l'argent a bougé) : dépense → payée, recette → encaissée,
@@ -290,8 +290,8 @@ class Transaction < ApplicationRecord
   def payer_among(shares)
     return shares.first.first.contact if shares.one?
 
-    words = Transaction::ProposalsList::TextItem.new([ counterpart, memo ].compact.join(" ")).mots
-    scored = shares.map { |person, cents| [ (Transaction::ProposalsList::TextItem.new(person.contact&.civil_name.to_s).mots & words).size, cents, person ] }
+    words = Transaction::ProposalsList::TextItem.new([ counterpart, memo ].compact.join(" ")).words
+    scored = shares.map { |person, cents| [ (Transaction::ProposalsList::TextItem.new(person.contact&.civil_name.to_s).words & words).size, cents, person ] }
     best = scored.max_by { |common, cents, _| [ common, cents ] }
     best.first.positive? ? best.last.contact : nil
   end

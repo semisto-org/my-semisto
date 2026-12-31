@@ -27,10 +27,10 @@ export function LevelMenu({ hubId, map, name, level, onSaid, onFailed }: Props) 
   };
   return (
     <FloatingMenu
-      bouton={button}
+      button={button}
       label={`Notifications de ${name} : ${current.label.toLowerCase()}`}
       trigger={{
-        contenu: <Icon name={current.icon} size={20} />,
+        content: <Icon name={current.icon} size={20} />,
         title: `Notifications : ${current.label.toLowerCase()}`,
         className: `inline-flex h-11 w-11 flex-none items-center justify-center rounded-ligne hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune md:h-9 md:w-9 ${
           shown === "all" ? "text-texte-discret" : "bg-survol-liste text-encre"

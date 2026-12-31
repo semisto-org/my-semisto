@@ -28,7 +28,7 @@ class ApiAgendaSlidesTest < ActionDispatch::IntegrationTest
   def base(item = @point) = "/api/v1/recordings/#{@recording.id}/agenda_items/#{item.id}/slides"
   def json = JSON.parse(response.body)
 
-  def envoi(name, bytes, type, user: @member)
+  def sending(name, bytes, type, user: @member)
     blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: name, byte_size: bytes.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
     blob.upload(StringIO.new(bytes))
@@ -36,7 +36,7 @@ class ApiAgendaSlidesTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre joint un PDF, avance la slide partagée, projette puis retire" do
-    put base, params: { signed_ids: [ envoi("ecosysteme.pdf", PDF, "application/pdf") ], page_count: 12 }, headers: @auth, as: :json
+    put base, params: { signed_ids: [ sending("ecosysteme.pdf", PDF, "application/pdf") ], page_count: 12 }, headers: @auth, as: :json
     assert_response :success
     s = json["slides"]
     assert_equal [ "pdf", "ecosysteme.pdf", 12, 0 ], s.values_at("kind", "label", "count", "current_index")
@@ -61,16 +61,16 @@ class ApiAgendaSlidesTest < ActionDispatch::IntegrationTest
   end
 
   test "des images comptent une slide chacune, et remplacer revient à la première" do
-    put base, params: { signed_ids: [ envoi("a.pdf", PDF, "application/pdf") ], page_count: 3 }, headers: @auth, as: :json
+    put base, params: { signed_ids: [ sending("a.pdf", PDF, "application/pdf") ], page_count: 3 }, headers: @auth, as: :json
     patch "#{base}/position", params: { index: 2 }, headers: @auth, as: :json
-    put base, params: { signed_ids: [ envoi("1.png", PNG, "image/png"), envoi("2.png", PNG, "image/png") ] }, headers: @auth, as: :json
+    put base, params: { signed_ids: [ sending("1.png", PNG, "image/png"), sending("2.png", PNG, "image/png") ] }, headers: @auth, as: :json
     assert_response :success
     assert_equal [ "images", "2 images", 2, 0 ], json["slides"].values_at("kind", "label", "count", "current_index")
     assert_equal 2, json["slides"]["files"].size
   end
 
   test "la page de la réunion porte les slides du point" do
-    put base, params: { signed_ids: [ envoi("ecosysteme.pdf", PDF, "application/pdf") ], page_count: 12 }, headers: @auth, as: :json
+    put base, params: { signed_ids: [ sending("ecosysteme.pdf", PDF, "application/pdf") ], page_count: 12 }, headers: @auth, as: :json
     get "/api/v1/my/meetings/#{@recording.id}", headers: @auth
     assert_response :success
     point = json["meeting"]["agenda"].find { |i| i["id"] == @point.id }
@@ -79,15 +79,15 @@ class ApiAgendaSlidesTest < ActionDispatch::IntegrationTest
   end
 
   test "une pause n'a pas de slides ; un fichier qui n'est ni PDF ni image est refusé" do
-    put base(@pause), params: { signed_ids: [ envoi("a.pdf", PDF, "application/pdf") ], page_count: 1 }, headers: @auth, as: :json
+    put base(@pause), params: { signed_ids: [ sending("a.pdf", PDF, "application/pdf") ], page_count: 1 }, headers: @auth, as: :json
     assert_response :unprocessable_content
-    put base, params: { signed_ids: [ envoi("notes.txt", "texte", "text/plain") ] }, headers: @auth, as: :json
+    put base, params: { signed_ids: [ sending("notes.txt", "texte", "text/plain") ] }, headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_nil @point.reload.slide_deck
   end
 
   test "un fichier envoyé par quelqu'un d'autre ne s'attache pas" do
-    put base, params: { signed_ids: [ envoi("a.pdf", PDF, "application/pdf", user: @organizer) ], page_count: 1 }, headers: @auth, as: :json
+    put base, params: { signed_ids: [ sending("a.pdf", PDF, "application/pdf", user: @organizer) ], page_count: 1 }, headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", json.dig("error", "code")
   end
@@ -96,7 +96,7 @@ class ApiAgendaSlidesTest < ActionDispatch::IntegrationTest
     reader = User.create!(email_address: "lecteur.slides@exemple.org", first_name: "Lou", last_name: "Exemple", password: "password")
     Membership.create!(user: reader, hub: @hub, role: "member")
     auth = { "Authorization" => "Bearer #{ApiToken.create!(user: reader, hub: @hub, name: "cli-lecteur").raw_token}" }
-    put base, params: { signed_ids: [ envoi("a.pdf", PDF, "application/pdf", user: reader) ], page_count: 1 }, headers: auth, as: :json
+    put base, params: { signed_ids: [ sending("a.pdf", PDF, "application/pdf", user: reader) ], page_count: 1 }, headers: auth, as: :json
     assert_includes [ 403, 404 ], response.status
     assert_nil @point.reload.slide_deck
   end

@@ -66,9 +66,9 @@ module Academio
                 !AcademyLifecycleEmailsJob.type_allows?(activity&.training_type, "installments")
       {
         overdue_cents: late.sum(&:remaining_cents),
-        echeances: late.size,
-        depuis: oldest.due_on.iso8601,
-        jours: follow.days_late,
+        due_dates: late.size,
+        since: oldest.due_on.iso8601,
+        days: follow.days_late,
         follow_ups: follow.reminders_count,
         last_follow_up: follow.last_reminded_on&.iso8601,
         next_follow_up: stopped ? nil : [ follow.next_on, today ].compact.max&.iso8601,

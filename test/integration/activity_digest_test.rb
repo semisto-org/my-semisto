@@ -36,7 +36,7 @@ class ActivityDigestTest < ActionDispatch::IntegrationTest
                                             completer: (@user if completed_at)))
   end
 
-  def evenement(title, starts_at:, cancelled: false)
+  def event(title, starts_at:, cancelled: false)
     entry = ScheduleEntry.new(starts_at: starts_at, ends_at: starts_at + 1.hour,
                               cancelled_at: (Time.current if cancelled))
     Recording.compose!(bucket: @project, creator: @user, parent: @schedule, title: title, recordable: entry)

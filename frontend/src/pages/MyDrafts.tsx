@@ -61,7 +61,7 @@ export function MyDrafts() {
   const focusOn = (id: string) => setTarget((c) => ({ id, n: (c?.n ?? 0) + 1 }));
 
   const data = query.data;
-  const drafts = data?.brouillons;
+  const drafts = data?.drafts;
   const severalHubs = (data?.hubs.length ?? 0) > 1;
   const hubs = data?.hubs;
   const hubName = (id: number) => hubs?.find((h) => h.id === id)?.name ?? "";
@@ -216,7 +216,7 @@ export function MyDrafts() {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
-      <Breadcrumb items={[{ libelle: "Mes brouillons" }]} />
+      <Breadcrumb items={[{ label: "Mes brouillons" }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Mes brouillons
       </h1>
@@ -319,10 +319,10 @@ export function MyDrafts() {
                     )}
                     {toDelete === b.id ? (
                       <ConfirmationOnline
-                        texte={`Supprimer « ${name(b)} » ? Ce brouillon disparaît pour de bon.`}
-                        libelle="Supprimer"
+                        text={`Supprimer « ${name(b)} » ? Ce brouillon disparaît pour de bon.`}
+                        label="Supprimer"
                         danger
-                        envoi={remove.isPending}
+                        sending={remove.isPending}
                         namedByQuestion
                         testId="confirmer-supprimer-brouillon"
                         onConfirm={() => confirmDeletion(b)}

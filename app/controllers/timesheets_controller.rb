@@ -17,7 +17,7 @@ class TimesheetsController < ApplicationController
     @timesheet = Timesheet.new(user: Current.user, worked_on: p[:worked_on], hours: p[:hours],
                                billable: billable, description: p[:description], phase: p[:phase],
                                kilometers: p[:kilometers].presence || 0,
-                               beyond_package: hors_forfait?(p, billable))
+                               beyond_package: beyond_package?(p, billable))
 
     # Pas de projet présélectionné dans le panneau (Michael, 2026-09-06) : l'invite
     # soumet une valeur VIDE, et `find("")` ferait un 404 là où l'on attend un
@@ -77,7 +77,7 @@ class TimesheetsController < ApplicationController
     billable = p[:billable] != "0"
     attributes = { worked_on: p[:worked_on], hours: p[:hours], billable: billable,
                   description: p[:description], phase: p[:phase],
-                  beyond_package: hors_forfait?(p, billable),
+                  beyond_package: beyond_package?(p, billable),
                   # #749 — le verrou des kilomètres d'une ligne déjà remboursée
                   # vit au modèle (`Timesheet#corriger`).
                   kilometers: p[:kilometers].presence || 0 }
@@ -141,7 +141,7 @@ class TimesheetsController < ApplicationController
   # l'invariant — un 422 là où l'utilisateur a simplement changé d'avis. On ne
   # LIT la case que si « Facturable » est retenu ; le refus du modèle reste pour
   # les chemins qui, eux, se contredisent vraiment (l'API).
-  def hors_forfait?(p, billable) = billable && ActiveModel::Type::Boolean.new.cast(p[:beyond_package]).present?
+  def beyond_package?(p, billable) = billable && ActiveModel::Type::Boolean.new.cast(p[:beyond_package]).present?
 
   # Le panneau se reconnaît à son frame Turbo : la requête vient de
   # `tray-timesheets`, donc la réponse doit le remplacer. Aucun paramètre à

@@ -14,7 +14,7 @@ const MAX = 1500;
 
 export const SUMMARY_LABEL = "text-sur-titre font-black uppercase tracking-sur-titre text-texte-discret";
 
-function Paragraphs({ resume: summary, className = "" }: { resume: Summary; className?: string }) {
+function Paragraphs({ digest: summary, className = "" }: { digest: Summary; className?: string }) {
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
       {summary.paragraphs.map((p, i) => (
@@ -27,14 +27,14 @@ function Paragraphs({ resume: summary, className = "" }: { resume: Summary; clas
 }
 
 // The Agenda panel: the summary to read, nothing to edit (the full page has the gesture).
-export function PanelSummary({ resume: summary }: { resume: Summary }) {
+export function PanelSummary({ digest: summary }: { digest: Summary }) {
   return (
     <section aria-labelledby="panneau-resume" className="flex flex-col gap-1.5" data-testid="panneau-resume">
       <h3 id="panneau-resume" className={SUMMARY_LABEL}>
         Résumé du compte rendu
       </h3>
       <div className="rounded-icone bg-canevas px-4 py-3">
-        <Paragraphs resume={summary} />
+        <Paragraphs digest={summary} />
       </div>
     </section>
   );
@@ -132,7 +132,7 @@ export function HeaderSummary({ m, feedback }: { m: MeetingPage; feedback: Feedb
         </form>
       ) : (
         <>
-          <Paragraphs resume={summary} />
+          <Paragraphs digest={summary} />
           {summary.by_hand && summary.edited_by && <p className="m-0 text-xs text-texte-discret">Corrigé par {summary.edited_by}</p>}
         </>
       )}

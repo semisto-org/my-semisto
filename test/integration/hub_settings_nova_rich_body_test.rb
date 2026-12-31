@@ -18,7 +18,7 @@ class HubSettingsNovaRichBodyTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def corps = response.parsed_body
+  def body = response.parsed_body
 
   def knowledge_with_attachment
     skill = NovaSkill.create!(hub: @hub, title: "Avec pièce", body: "<p>Voir.</p>")
@@ -32,7 +32,7 @@ class HubSettingsNovaRichBodyTest < ActionDispatch::IntegrationTest
     sign_in @admin
     get "/api/v1/my/hub/settings/nova"
     assert_response :success
-    row = corps.dig("hub_nova_settings", "skills").find { |k| k["id"] == skill.id }
+    row = body.dig("hub_nova_settings", "skills").find { |k| k["id"] == skill.id }
     assert_not row.key?("v1_edit_url")
     assert_includes row["body_source_html"], %(filename="note.txt")
   end
@@ -59,11 +59,11 @@ class HubSettingsNovaRichBodyTest < ActionDispatch::IntegrationTest
     sign_in @admin
 
     get "/api/v1/my/hub/settings/nova"
-    assert_nil corps.dig("hub_nova_settings", "skills").find { |k| k["id"] == skill.id }["body_source_html"]
+    assert_nil body.dig("hub_nova_settings", "skills").find { |k| k["id"] == skill.id }["body_source_html"]
 
     patch "/api/v1/hub_settings/nova_skills/#{skill.id}", as: :json, headers: ORIGIN, params: { nova_skill: { body: "<p>Écrasé</p>" } }
     assert_response :unprocessable_content
-    assert_equal "body_not_editable", corps.dig("error", "code")
+    assert_equal "body_not_editable", body.dig("error", "code")
     assert_includes skill.reload.body.to_s, "pomme.png"
 
     patch "/api/v1/hub_settings/nova_skills/#{skill.id}", as: :json, headers: ORIGIN, params: { nova_skill: { title: "Renommé" } }
@@ -78,7 +78,7 @@ class HubSettingsNovaRichBodyTest < ActionDispatch::IntegrationTest
     sign_in @admin
 
     get "/api/v1/my/hub/settings/nova"
-    source = corps.dig("hub_nova_settings", "skills").find { |k| k["id"] == skill.id }["body_source_html"]
+    source = body.dig("hub_nova_settings", "skills").find { |k| k["id"] == skill.id }["body_source_html"]
     assert_includes source, "<bloc-garde"
     assert_not_includes source, "<video"
 

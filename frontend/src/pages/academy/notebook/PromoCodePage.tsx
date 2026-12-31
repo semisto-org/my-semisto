@@ -19,10 +19,10 @@ const labelClass = "text-sm font-bold text-encre";
 const helpClass = "m-0 text-xs text-texte-discret";
 
 type Kind = "percent" | "amount" | "price";
-const KINDS: { cle: Kind; libelle: string }[] = [
-  { cle: "price", libelle: "Prix final" },
-  { cle: "percent", libelle: "Pourcentage de réduction" },
-  { cle: "amount", libelle: "Montant retiré" },
+const KINDS: { key: Kind; label: string }[] = [
+  { key: "price", label: "Prix final" },
+  { key: "percent", label: "Pourcentage de réduction" },
+  { key: "amount", label: "Montant retiré" },
 ];
 
 export function PromoCodePage() {
@@ -33,15 +33,15 @@ export function PromoCodePage() {
     <ChromeLens<PromoCodeRecord>
       tab="settings"
       subtab="promo_codes"
-      fil={[
-        { libelle: "Réglages" },
-        { libelle: "Codes promo", to: LIST },
-        { libelle: id === null ? "Nouveau code" : "Modifier le code" },
+      thread={[
+        { label: "Réglages" },
+        { label: "Codes promo", to: LIST },
+        { label: id === null ? "Nouveau code" : "Modifier le code" },
       ]}
       // eslint-disable-next-line react-hooks/rules-of-hooks
       query={(active) => usePromoCodeRecord(id, active)}
       load="Chargement du code…"
-      echec="Impossible de charger le code."
+      failure="Impossible de charger le code."
       notFound="Ce code n'est pas parmi les codes promo de ce hub."
     >
       {(d) => (
@@ -55,7 +55,7 @@ export function PromoCodePage() {
   );
 }
 
-function Field({ id, libelle: label, hint: index, erreur: error, children }: { id: string; libelle: string; hint?: string; erreur?: string; children: ReactNode }) {
+function Field({ id, label, hint: index, error, children }: { id: string; label: string; hint?: string; error?: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={labelClass}>
@@ -82,15 +82,15 @@ const amount = (s: string) => /^\d+([.,]\d{1,2})?$/.test(s.trim());
 function Form({ d }: { d: PromoCodeRecord }) {
   const c = d.code;
   const [code, setCode] = useState(c?.code ?? "");
-  const [label, setLabel] = useState(c?.libelle ?? "");
-  const [kind, setKind] = useState<Kind>(c?.genre ?? "price");
-  const [percentage, setPercentage] = useState(c?.pourcentage ?? "");
-  const [euros, setEuros] = useState(c ? (c.genre === "price" ? c.target_price : c.removed_amount) : "");
-  const [activities, setActivities] = useState<number[]>(c?.activites ?? []);
-  const [du, setFrom] = useState(c?.du ?? "");
-  const [to, setTo] = useState(c?.au ?? "");
+  const [label, setLabel] = useState(c?.label ?? "");
+  const [kind, setKind] = useState<Kind>(c?.kind ?? "price");
+  const [percentage, setPercentage] = useState(c?.percentage ?? "");
+  const [euros, setEuros] = useState(c ? (c.kind === "price" ? c.target_price : c.removed_amount) : "");
+  const [activities, setActivities] = useState<number[]>(c?.activities ?? []);
+  const [from, setFrom] = useState(c?.from ?? "");
+  const [to, setTo] = useState(c?.until ?? "");
   const [cap, setCap] = useState(c?.max_uses ?? "");
-  const [active, setActive] = useState(c ? c.actif : true);
+  const [active, setActive] = useState(c ? c.active : true);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<string[]>([]);
   const refs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -108,7 +108,7 @@ function Form({ d }: { d: PromoCodeRecord }) {
       mistakes.push(["pourcentage", "Le pourcentage est un nombre entier entre 1 et 100."]);
     if (kind !== "percent" && !amount(euros)) mistakes.push(["euros", kind === "price" ? "Le prix final est un montant en euros, par exemple 790 ou 790,50." : "Le montant retiré est un montant en euros, par exemple 50 ou 50,50."]);
     if (cap.trim() && !integer(cap)) mistakes.push(["plafond", "Le plafond est un nombre entier d'utilisations."]);
-    if (du && to && to < du) mistakes.push(["au", "La fin ne peut pas précéder le début."]);
+    if (from && to && to < from) mistakes.push(["au", "La fin ne peut pas précéder le début."]);
     setFieldErrors(Object.fromEntries(mistakes));
     // Le focus va au premier champ fautif, dans l'ordre de l'écran.
     if (mistakes.length) return refs.current[mistakes[0]![0]]?.focus();
@@ -119,14 +119,14 @@ function Form({ d }: { d: PromoCodeRecord }) {
         discount_kind: kind,
         percent_off: kind === "percent" ? percentage.trim() : "",
         amount_euros: kind === "percent" ? "" : euros.trim(),
-        starts_on: du,
+        starts_on: from,
         ends_on: to,
         max_uses: cap.trim(),
         active: active,
         activity_ids: activities,
       },
       {
-        onSuccess: () => navigate(LIST, { state: { annonce: c ? "Code promo mis à jour." : "Code promo créé." } }),
+        onSuccess: () => navigate(LIST, { state: { announcement: c ? "Code promo mis à jour." : "Code promo créé." } }),
         onError: (err) => {
           const messages = err instanceof ApiError ? (err.details as { error?: { messages?: string[] } }).error?.messages : undefined;
           setErrors(messages?.length ? messages : ["L'enregistrement n'a pas abouti. Ce que tu as saisi est gardé, réessaie."]);
@@ -154,7 +154,7 @@ function Form({ d }: { d: PromoCodeRecord }) {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="code-code" libelle="Code" erreur={fieldErrors.code || undefined}>
+        <Field id="code-code" label="Code" error={fieldErrors.code || undefined}>
           <input
             ref={(el) => {
               refs.current.code = el;
@@ -173,7 +173,7 @@ function Form({ d }: { d: PromoCodeRecord }) {
             className={`${fieldClass} font-mono uppercase`}
           />
         </Field>
-        <Field id="code-libelle" libelle="Libellé" hint="Pour s'y retrouver ; jamais montré au public.">
+        <Field id="code-libelle" label="Libellé" hint="Pour s'y retrouver ; jamais montré au public.">
           <input id="code-libelle" value={label} onChange={(e) => setLabel(e.target.value)} aria-describedby="code-libelle-aide" autoComplete="off" className={fieldClass} />
         </Field>
       </div>
@@ -182,19 +182,19 @@ function Form({ d }: { d: PromoCodeRecord }) {
         <legend className={`${labelClass} mb-1 p-0`}>Ce que le code fait</legend>
         <div className="flex flex-wrap gap-x-5">
           {KINDS.map((g) => (
-            <label key={g.cle} htmlFor={`code-genre-${g.cle}`} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-encre">
-              <input id={`code-genre-${g.cle}`} type="radio" name="genre" checked={kind === g.cle} onChange={() => setKind(g.cle)} className={`h-5 w-5 ${focus}`} />
-              {g.libelle}
+            <label key={g.key} htmlFor={`code-genre-${g.key}`} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-encre">
+              <input id={`code-genre-${g.key}`} type="radio" name="genre" checked={kind === g.key} onChange={() => setKind(g.key)} className={`h-5 w-5 ${focus}`} />
+              {g.label}
             </label>
           ))}
         </div>
       </fieldset>
 
       {kind === "percent" ? (
-        <Field id="code-pourcentage" libelle="Pourcentage" hint="Entier, de 1 à 100." erreur={fieldErrors.pourcentage || undefined}>
+        <Field id="code-pourcentage" label="Pourcentage" hint="Entier, de 1 à 100." error={fieldErrors.percentage || undefined}>
           <input
             ref={(el) => {
-              refs.current.pourcentage = el;
+              refs.current.percentage = el;
             }}
             id="code-pourcentage"
             inputMode="numeric"
@@ -211,9 +211,9 @@ function Form({ d }: { d: PromoCodeRecord }) {
       ) : (
         <Field
           id="code-euros"
-          libelle={kind === "price" ? "Prix final (euros)" : "Montant retiré (euros)"}
+          label={kind === "price" ? "Prix final (euros)" : "Montant retiré (euros)"}
           hint={kind === "price" ? "Le prix que paie la personne, quel que soit le tarif." : "Retiré du tarif choisi."}
-          erreur={fieldErrors.euros || undefined}
+          error={fieldErrors.euros || undefined}
         >
           <input
             ref={(el) => {
@@ -234,23 +234,23 @@ function Form({ d }: { d: PromoCodeRecord }) {
       )}
 
       <MultipleSearchField
-        libelle="Activités concernées"
+        label="Activités concernées"
         help="Aucune activité choisie : le code vaut pour toutes les activités."
-        options={d.offerable_activities.map((a) => ({ id: a.id, libelle: a.nom }))}
-        valeurs={activities}
+        options={d.offerable_activities.map((a) => ({ id: a.id, label: a.name }))}
+        field_values={activities}
         onChange={setActivities}
         placeholder="Chercher une activité…"
         testid="activites"
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field id="code-du" libelle="Valable dès le">
-          <input id="code-du" type="date" value={du} onChange={(e) => setFrom(e.target.value)} className={fieldClass} />
+        <Field id="code-du" label="Valable dès le">
+          <input id="code-du" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={fieldClass} />
         </Field>
-        <Field id="code-au" libelle="Jusqu'au" erreur={fieldErrors.au || undefined}>
+        <Field id="code-au" label="Jusqu'au" error={fieldErrors.until || undefined}>
           <input
             ref={(el) => {
-              refs.current.au = el;
+              refs.current.until = el;
             }}
             id="code-au"
             type="date"
@@ -264,10 +264,10 @@ function Form({ d }: { d: PromoCodeRecord }) {
             className={fieldClass}
           />
         </Field>
-        <Field id="code-plafond" libelle="Utilisations maximum" hint="Vide : sans plafond." erreur={fieldErrors.plafond || undefined}>
+        <Field id="code-plafond" label="Utilisations maximum" hint="Vide : sans plafond." error={fieldErrors.cap || undefined}>
           <input
             ref={(el) => {
-              refs.current.plafond = el;
+              refs.current.cap = el;
             }}
             id="code-plafond"
             inputMode="numeric"
@@ -315,7 +315,7 @@ function Deletion({ d }: { d: PromoCodeRecord }) {
   if (!c.deletable) {
     return (
       <p className="m-0 max-w-2xl border-t border-encre/10 pt-4 text-sm text-encre-douce">
-        {d.utilisations === 1 ? "Ce code a déjà servi une fois" : `Ce code a déjà servi ${d.utilisations} fois`} : les inscriptions le citent, il ne peut pas être supprimé. Décoche « Code actif » pour qu'il ne serve plus.
+        {d.uses === 1 ? "Ce code a déjà servi une fois" : `Ce code a déjà servi ${d.uses} fois`} : les inscriptions le citent, il ne peut pas être supprimé. Décoche « Code actif » pour qu'il ne serve plus.
       </p>
     );
   }
@@ -324,7 +324,7 @@ function Deletion({ d }: { d: PromoCodeRecord }) {
     if (remove.isPending) return;
     setError(null);
     remove.mutate(undefined, {
-      onSuccess: () => navigate(LIST, { state: { annonce: "Code promo supprimé." } }),
+      onSuccess: () => navigate(LIST, { state: { announcement: "Code promo supprimé." } }),
       onError: (err) => setError(err instanceof ApiError && err.code === "promo_code_in_use" ? "Ce code a servi entre-temps : il ne peut plus être supprimé, désactive-le." : "La suppression n'a pas abouti. Réessaie."),
     });
   };

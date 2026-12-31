@@ -15,16 +15,16 @@ module Api
       before_action -> { require_scope!(:projecto) }, only: %i[create move]
 
       def index
-        render json: { my_tasks: MyTasks.new(Current.user).ouvertes.merge(date: Date.current.iso8601, hubs: hubs) }
+        render json: { my_tasks: MyTasks.new(Current.user).opened.merge(date: Date.current.iso8601, hubs: hubs) }
       end
 
       def completed
-        render json: { my_tasks: MyTasks.new(Current.user).terminees.merge(hubs: hubs) }
+        render json: { my_tasks: MyTasks.new(Current.user).completed.merge(hubs: hubs) }
       end
 
       def delegated
         tasks = MyTasks.new(Current.user)
-        render json: { my_tasks: { groupes: tasks.entrusted, terminees: tasks.finished_entrusted, date: Date.current.iso8601, hubs: hubs } }
+        render json: { my_tasks: { groups: tasks.entrusted, completed: tasks.finished_entrusted, date: Date.current.iso8601, hubs: hubs } }
       end
 
       # Ce que la création rapide et « Déplacer » proposent, hub par hub : les

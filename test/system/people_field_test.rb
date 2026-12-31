@@ -21,13 +21,13 @@ class PeopleFieldTest < ApplicationSystemTestCase
       u
     end
 
-    @projet = Project.create!(hub: @hub, name: "Jardin école", kind: "design", creator: @me)
-    @projet.project_memberships.find_or_create_by!(user: @me)
-    @people.each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-    todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @me).root_recording
-    list = Recording.compose!(bucket: @projet, creator: @me, parent: todoset,
+    @project = Project.create!(hub: @hub, name: "Jardin école", kind: "design", creator: @me)
+    @project.project_memberships.find_or_create_by!(user: @me)
+    @people.each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @me).root_recording
+    list = Recording.compose!(bucket: @project, creator: @me, parent: todoset,
                                recordable: Todolist.new, title: "Chantier")
-    @todo = Recording.compose!(bucket: @projet, creator: @me, parent: list,
+    @todo = Recording.compose!(bucket: @project, creator: @me, parent: list,
                                recordable: Todo.new, title: "Tailler les pommiers")
   end
 
@@ -52,7 +52,7 @@ class PeopleFieldTest < ApplicationSystemTestCase
   #    l'ENFONCEMENT, avant qu'un clic existe. Un `el.click()` nu ne la touche
   #    pas, et le banc rougit alors sur le JETON absent — loin de la cause
   #    (mesuré : « expected to find [data-token] 1 time but there were no
-  #    matches »). D'où `evenement: "mousedown"`.
+  #    matches »). D'où `event: "mousedown"`.
   # 2. Le clic NATIF ne convient pas non plus : l'option est un `<li>`, que
   #    chromedriver déclare « element not interactable » dès qu'il bouge —
   #    vingt secondes de reprises pour rien, relevé au banc complet du
@@ -67,7 +67,7 @@ class PeopleFieldTest < ApplicationSystemTestCase
     field.send_keys(filter)
     assert_selector "[data-testid='todo-assignees-list'] [role=option]", count: 1, text: expected,
                     wait: SERVER_WAIT
-    js_click "[data-testid='todo-assignees-list'] [role=option]", text: expected, evenement: "mousedown"
+    js_click "[data-testid='todo-assignees-list'] [role=option]", text: expected, event: "mousedown"
     assert_selector "[data-testid='todo-assignees-field'] [data-token]", count: aimed_tokens,
                     wait: SERVER_WAIT
   end

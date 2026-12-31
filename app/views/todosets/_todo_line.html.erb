@@ -37,8 +37,8 @@
     dépliés par un paramètre. Cette ligne se rend sur l'écran To-dos, sur celui
     d'une liste et dans le tiroir des sous-tâches — la poser ici les couvre les
     trois, et le prochain écran qui la montera en héritera sans y penser. %>
-<% lecture = read_only?(todo) %>
-<% if !lecture && params[:edition].to_s == todo.id.to_s %>
+<% reading = read_only?(todo) %>
+<% if !reading && params[:edition].to_s == todo.id.to_s %>
 <%# `scroll-mt-24` : l'ancre du lien « Modifier » fait défiler jusqu'ici, et
     sans cette marge le haut du formulaire (case + titre) glisserait SOUS les
     barres collantes (en-tête + barre projet ≈ 90 px). %>
@@ -46,7 +46,7 @@
   <%= render "todosets/todo_form", url: todo_path(todo), http_method: :patch,
         todo: todo, prefix: "todo-edit", submit_label: t("ui.enregistrer"),
         cancel_url: todo_screen_path(subtasks: subtasks_unfolded_ids.presence),
-        contexte: { contexte: "todoset", q: @q, display: params[:display], completed: completed_unfolded_ids.presence }.compact %>
+        context: { contexte: "todoset", q: @q, display: params[:display], completed: completed_unfolded_ids.presence }.compact %>
 </li>
 <% else %>
 <% tr = todo.recordable %>
@@ -80,11 +80,11 @@
     data-todo-host="<%= peut_accueillir %>" data-todo-nestable="<%= imbricable %>"
     <% unless tr.completed? %>draggable="true" data-todo-drag-id="<%= todo.id %>"
     data-action="dragstart->todo-drag#dragStart dragend->todo-drag#dragEnd dragover->todo-drag#dragOver drop->todo-drag#drop"<% end %>>
-  <%= render "todosets/todo_line_menu", todo: todo, imbricable: imbricable unless lecture %>
+  <%= render "todosets/todo_line_menu", todo: todo, imbricable: imbricable unless reading %>
   <%# #791 — la sélection multiple. Une tâche accomplie ou une SÉRIE n'entre pas
       dans un lot : la première est du travail fini, la seconde est un planning
       dont les gestes groupés (décaler, assigner) n'ont pas le même sens. %>
-  <% if lecture || tr.completed? || tr.series? %>
+  <% if reading || tr.completed? || tr.series? %>
 <%# #882 B — LA GOUTTIÈRE DE SÉLECTION, RÉSERVÉE.
       Une ligne active porte `todo_select_box` (14 px) avant sa case, dans le
       `gap-2` de la rangée. Une ligne accomplie, une série et le formulaire
@@ -108,7 +108,7 @@
   <% boite = capture do %>
     <span class="flex h-5 w-5 items-center justify-center rounded border-2 transition <%= tr.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300 group-hover:border-loam-400" %>"><% if tr.completed? %><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg><% end %></span>
   <% end %>
-  <% if lecture %>
+  <% if reading %>
     <span class="shrink-0" data-testid="todo-box-lecture" aria-label="<%= tr.completed? ? t("ui.todo_state_done") : t("ui.todo_state_open") %>"><%= boite %></span>
   <% else %>
     <%= button_to todo_path(todo), method: :patch, class: "shrink-0", form: { class: "inline print-keep" } do %><%= boite %><% end %>
@@ -141,19 +141,19 @@
 <%# T-f — « Insérer une tâche » (VISUAL-SPEC §17) : le formulaire de création
     apparaît juste SOUS la ligne, qui RESTE (contrairement à l'édition, qui la
     remplace). Le champ caché `apres` dit au contrôleur après qui naître. %>
-<% if !lecture && params[:insertion].to_s == todo.id.to_s %>
+<% if !reading && params[:insertion].to_s == todo.id.to_s %>
 <li id="insertion-<%= todo.id %>" data-testid="todo-insert" class="scroll-mt-32">
   <%= render "todosets/todo_form", url: todolist_todos_path(todo.parent), http_method: :post,
         todo: nil, prefix: "todo-insert", submit_label: t("ui.ajouter_cette_tache"), form_target: "todolist_#{todo.parent.id}",
         cancel_url: todo_screen_path(subtasks: subtasks_unfolded_ids.presence),
-        contexte: { apres: todo.id, q: @q, display: params[:display], completed: completed_unfolded_ids.presence }.compact %>
+        context: { apres: todo.id, q: @q, display: params[:display], completed: completed_unfolded_ids.presence }.compact %>
 </li>
 <% end %>
 <%# Finitions 2026-08-05 — la CORBEILLE confirme (règle Michael : toute
     suppression exige une confirmation). La carte suit la doctrine de
     `_confirm_delete` : elle annonce la DESTINATION — récupérable — au lieu
     d'un « es-tu sûr ? », et vit en place comme les six gestes, sans JS. %>
-<% if !lecture && params[:corbeille].to_s == todo.id.to_s %>
+<% if !reading && params[:corbeille].to_s == todo.id.to_s %>
 <li id="corbeille-<%= todo.id %>" data-testid="todo-trash-card" class="scroll-mt-32">
   <div class="pb-2 pl-5 pt-1">
     <div class="text-sm font-bold text-loam-700"><%= t("ui.corbeille") %></div>

@@ -8,24 +8,24 @@ module Administratio::RecordJournal
 
   module_function
 
-  def lignes(record)
+  def rows(record)
     record.journal_events.to_a.map do |ev|
       changes = ev.action == "created" ? [] : H.journal_changes(ev).reject { |label, _a, _b| label == H.journal_field_label("documents") }
       {
         id: ev.id,
         action: ev.action,
-        libelle: H.journal_action_label(ev),
+        label: H.journal_action_label(ev),
         at_time: ev.created_at.iso8601,
-        qui: H.journal_actor(ev),
+        who: H.journal_actor(ev),
         source: H.journal_source_label(ev),
-        changes: changes.map { |label, before, after| { champ: court(label), avant: court(before), apres: court(after) } },
-        motif: ev.reason.presence,
+        changes: changes.map { |label, before, after| { field: short(label), before: short(before), after: short(after) } },
+        reason: ev.reason.presence,
         documents: H.journal_documents(ev).map do |name, blob|
-          { nom: court(name), url: blob && PATHS.rails_blob_path(blob, disposition: "inline", only_path: true) }
+          { name: short(name), url: blob && PATHS.rails_blob_path(blob, disposition: "inline", only_path: true) }
         end
       }
     end
   end
 
-  def court(text) = text.to_s.tr("\u2014", "–")
+  def short(text) = text.to_s.tr("\u2014", "–")
 end

@@ -33,13 +33,13 @@ module Financio
 
     def kpis_json
       m = @mileage
-      [ { key: "km", label: t("#{K}.kpi.km"), value: km(m.total_km), tone: nil, calcul: nil,
+      [ { key: "km", label: t("#{K}.kpi.km"), value: km(m.total_km), tone: nil, calculation: nil,
           sub: t("#{K}.kpi.km_sub", count: m.trips, average: number_with_delimiter((m.total_km.to_f / m.trips).round, delimiter: " ")) },
-        { key: "cost", label: t("#{K}.kpi.cost"), value: eur(m.cost_cents), tone: "minus", calcul: calculation_json(calculations.calcul_km_cout(m)),
+        { key: "cost", label: t("#{K}.kpi.cost"), value: eur(m.cost_cents), tone: "minus", calculation: calculation_json(calculations.km_cost_calculation(m)),
           sub: t("#{K}.kpi.cost_sub", rate: rate) },
-        { key: "co2", label: t("#{K}.kpi.co2"), value: t("#{K}.co2", kg: number_with_delimiter(m.co2_kg, delimiter: " ")), tone: nil, calcul: nil,
+        { key: "co2", label: t("#{K}.kpi.co2"), value: t("#{K}.co2", kg: number_with_delimiter(m.co2_kg, delimiter: " ")), tone: nil, calculation: nil,
           sub: t("#{K}.kpi.co2_sub", grams: Financio::Mileage::CO2_GRAMS_PER_KM) },
-        { key: "shared", label: t("#{K}.kpi.shared"), value: km(m.avoidable_km), tone: "plus", calcul: nil,
+        { key: "shared", label: t("#{K}.kpi.shared"), value: km(m.avoidable_km), tone: "plus", calculation: nil,
           sub: t("#{K}.kpi.shared_sub", count: m.shared_days.size) } ]
     end
 

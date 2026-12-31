@@ -24,13 +24,13 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     Membership.find_or_create_by!(user: @reader, hub: @hub) { |m| m.role = "member" }
 
     Current.user = @user
-    @dossier = Folder.create!(hub: @hub, name: "Pôle Academy", icon: "🎓")
-    @secret = creer("Academy 2026-2027", access: "invite_only", folder: @dossier)
+    @folder = Folder.create!(hub: @hub, name: "Pôle Academy", icon: "🎓")
+    @secret = create("Academy 2026-2027", access: "invite_only", folder: @folder)
     @secret.update!(description: "Le cursus long, de la conception à la pépinière.")
-    creer("Place du village", access: "all_access")
-    @mine = creer("Pépinière-école", access: "invite_only")
+    create("Place du village", access: "all_access")
+    @mine = create("Pépinière-école", access: "invite_only")
     @mine.project_memberships.find_or_create_by!(user: @reader)
-    creer("Hortifolies 2025", access: "invite_only").update!(status: "archived")
+    create("Hortifolies 2025", access: "invite_only").update!(status: "archived")
 
     # Une tâche, pas un message : la page v1 d'un message d'un projet ordinaire est celle de l'app React
     # (#293) ; celle d'une tâche reste servie, avec le même bookmark de la barre permanente.
@@ -76,7 +76,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
 
   private
 
-  def creer(name, access:, folder: nil)
+  def create(name, access:, folder: nil)
     Project.create!(hub: @hub, name: name, kind: "circle", creator: @user,
                     access: access, folder: folder).tap do |project|
       project.project_memberships.find_or_create_by!(user: @user)

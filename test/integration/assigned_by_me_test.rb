@@ -17,11 +17,11 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
-    @projet.project_memberships.create!(user: @other_one)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @project.project_memberships.create!(user: @other_one)
+    @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Chantier")
   end
 
@@ -46,7 +46,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   # « YOU assign ». Sans la colonne, l'écran montrerait tout ce que le projet a
   # assigné à qui que ce soit.
   test "ce qu'un autre a confié ne m'appartient pas" do
-    task = Recording.compose!(bucket: @projet, creator: @other_one, parent: @selected_list,
+    task = Recording.compose!(bucket: @project, creator: @other_one, parent: @selected_list,
                                recordable: Todo.new, title: "La sienne")
     Current.set(user: @other_one) { task.recordable.assignees << @user }
 
@@ -65,11 +65,11 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   end
 
   test "une carte confiée y figure comme une tâche" do
-    table = @projet.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
     # Le tableau naît AVEC son Triage (`Project#add_tool`) : en composer un second
     # posait une colonne système en double, ce que la spine refuse depuis ISC-121.
     column = triage_of(table)
-    card = Recording.compose!(bucket: @projet, creator: @user, parent: column,
+    card = Recording.compose!(bucket: @project, creator: @user, parent: column,
                                recordable: Card.new, title: "Commander le grillage")
     card.recordable.assignees << @other_one
 
@@ -108,7 +108,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   test "une tâche confiée à deux personnes figure sous chacune" do
     third = User.create!(full_name: "Troisième", email_address: "troisieme@semisto.test", password: "motdepasse")
     Membership.create!(user: third, hub: @hub, role: "member")
-    @projet.project_memberships.create!(user: third)
+    @project.project_memberships.create!(user: third)
 
     task = entrust("Deux mains", @other_one)
     Current.set(user: @user) { task.recordable.assignees << third }
@@ -125,7 +125,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   test "une personne ajoutée par un autre ne devient pas mon groupe" do
     third = User.create!(full_name: "Troisième", email_address: "troisieme@semisto.test", password: "motdepasse")
     Membership.create!(user: third, hub: @hub, role: "member")
-    @projet.project_memberships.create!(user: third)
+    @project.project_memberships.create!(user: third)
 
     task = entrust("Deux mains", @other_one)
     Current.set(user: users(:two)) { task.recordable.assignees << third }
@@ -229,14 +229,14 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
 
     two_surfaces do |path|
       assert_select "[data-testid=assigned-task-place]", { text: "Chantier", count: 1 }, path
-      assert_select "[data-testid=assigned-task-project]", { text: @projet.name, count: 1 }, path
+      assert_select "[data-testid=assigned-task-project]", { text: @project.name, count: 1 }, path
     end
   end
 
   # Une tâche GROUPÉE porte le nom de sa LISTE, pas celui de son groupe : c'est
   # la liste qui situe (Todolist > TodoGroup > Todo — deux crans à remonter).
   test "une tâche groupée porte le nom de sa liste" do
-    group = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+    group = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                 recordable: TodoGroup.new, title: "Semis d'automne")
     entrust("Semer les fèves", @other_one, parent: group)
 
@@ -256,7 +256,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   # répond à « où est-ce » ; la colonne est un état qui bouge, et l'état a
   # maintenant sa réponse propre avec le dépliant des terminées.
   test "une carte porte le nom de son tableau" do
-    carte("Commander le grillage", @other_one)
+    card("Commander le grillage", @other_one)
 
     get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-task][data-kind=card]", 1
@@ -302,14 +302,14 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   # même projet : en liste, groupée (deux crans sous sa liste), dans une seconde
   # liste, et en carte.
   def entrusted_setup(suffix)
-    @other_list ||= Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @other_list ||= Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                         recordable: Todolist.new, title: "Verger haut")
-    @group ||= Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+    @group ||= Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                    recordable: TodoGroup.new, title: "Semis d'automne")
     entrust("En liste #{suffix}", @other_one)
     entrust("Groupée #{suffix}", @other_one, parent: @group)
     entrust("Autre liste #{suffix}", @other_one, parent: @other_list)
-    carte("Carte #{suffix}", @other_one)
+    card("Carte #{suffix}", @other_one)
   end
 
   def count_queries
@@ -320,16 +320,16 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   end
 
   def entrust(title, person, due_on: nil, parent: nil)
-    recording = Recording.compose!(bucket: @projet, creator: @user, parent: parent || @selected_list,
+    recording = Recording.compose!(bucket: @project, creator: @user, parent: parent || @selected_list,
                                    recordable: Todo.new(due_on: due_on), title: title)
     Current.set(user: @user) { recording.recordable.assignees << person }
     recording
   end
 
-  def carte(title, person)
-    @table ||= @projet.install_tool!(kind: "card_table", name: "Chantiers", creator: @user).root_recording
+  def card(title, person)
+    @table ||= @project.install_tool!(kind: "card_table", name: "Chantiers", creator: @user).root_recording
     @column ||= triage_of(@table)
-    recording = Recording.compose!(bucket: @projet, creator: @user, parent: @column,
+    recording = Recording.compose!(bucket: @project, creator: @user, parent: @column,
                                    recordable: Card.new, title: title)
     Current.set(user: @user) { recording.recordable.assignees << person }
     recording

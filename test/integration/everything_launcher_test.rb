@@ -18,8 +18,8 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
-    @projet.project_memberships.find_or_create_by!(user: @user)
+    @project = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
+    @project.project_memberships.find_or_create_by!(user: @user)
   end
 
   def paths = SCREENS.map { |k| send("everything_#{k}_path", ancienne: 1) }
@@ -77,9 +77,9 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
   # ── Chaque écran a SA limite (E3) ──────────────────────────────────────────
 
   test "chaque écran porte sa propre limite" do
-    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     (EverythingController::PER_GROUP_LIMIT + 10).times do |i|
-      Recording.compose!(bucket: @projet, creator: @user, parent: board,
+      Recording.compose!(bucket: @project, creator: @user, parent: board,
                          recordable: Message.new, title: "Message #{i}")
     end
 
@@ -154,8 +154,8 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
   # ── L'API n'est pas emportée ───────────────────────────────────────────────
 
   test "l'API everything répond comme avant" do
-    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    Recording.compose!(bucket: @projet, creator: @user, parent: board,
+    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    Recording.compose!(bucket: @project, creator: @user, parent: board,
                        recordable: Message.new, title: "Vu par l'API")
     token = ApiToken.create!(hub: @hub, user: @user, name: "test-772")
 

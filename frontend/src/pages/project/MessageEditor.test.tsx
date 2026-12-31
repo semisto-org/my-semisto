@@ -49,8 +49,8 @@ const COMPOSER: MessageComposer = {
 };
 
 const MESSAGE: ProjectMessage = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
-  tableau: { id: 72, title: "Tableau de messages", premier: true },
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
+  table: { id: 72, title: "Tableau de messages", leading: true },
   message: {
     id: 101,
     title: "Plantation samedi",
@@ -62,27 +62,27 @@ const MESSAGE: ProjectMessage = {
     pinned: false,
     voice_note: null,
   },
-  commentaires: [],
+  comments: [],
   boosts: [],
   subscribers: [],
-  abonne: true,
+  subscriber: true,
   edit: { body_editable: true, body_source_html: "<p>On commence à 9 h.</p>", categories: COMPOSER.categories },
 };
 
 const TABLE: ProjectMessages = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
-  outils: { taches: null, documents: null },
-  tableaux: [{ id: 72, title: "Tableau de messages" }],
-  tableau: { id: 72, title: "Tableau de messages" },
-  brouillons: [],
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
+  tools: { tasks: null, documents: null },
+  tables: [{ id: 72, title: "Tableau de messages" }],
+  table: { id: 72, title: "Tableau de messages" },
+  drafts: [],
   categories: [],
   messages: [],
 };
 
 type Call = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
-type Options = { composer?: MessageComposer | number; message?: ProjectMessage; refus?: Record<string, { status: number; code: string; field?: string }> };
+type Options = { composer?: MessageComposer | number; message?: ProjectMessage; refusal?: Record<string, { status: number; code: string; field?: string }> };
 
-function stub({ composer = COMPOSER, message = MESSAGE, refus: refusal = {} }: Options = {}) {
+function stub({ composer = COMPOSER, message = MESSAGE, refusal: refusal = {} }: Options = {}) {
   const calls: Call[] = [];
   const state = structuredClone(message);
   vi.stubGlobal(
@@ -202,7 +202,7 @@ describe("Nouveau message", () => {
   });
 
   it("un brouillon introuvable se dit tel quel", async () => {
-    stub({ refus: { "GET /my/projects/7/messages/new?board_id=72&draft_id=99": { status: 404, code: "not_found" } } });
+    stub({ refusal: { "GET /my/projects/7/messages/new?board_id=72&draft_id=99": { status: 404, code: "not_found" } } });
     renderPage("/projects/7/messages/new?board=72&draft=99");
     expect(await screen.findByText(/Ce brouillon est introuvable/)).toBeInTheDocument();
   });
@@ -237,7 +237,7 @@ describe("Nouveau message", () => {
   });
 
   it("une date passée, refusée par le serveur, se dit sur le champ", async () => {
-    stub({ refus: { "POST /my/projects/7/messages": { status: 422, code: "publish_at_past" } } });
+    stub({ refusal: { "POST /my/projects/7/messages": { status: 422, code: "publish_at_past" } } });
     renderPage("/projects/7/messages/new");
     await screen.findByRole("textbox", { name: "Titre" });
     write("<p>Hier</p>");
@@ -285,7 +285,7 @@ describe("Nouveau message", () => {
   });
 
   it("« Nouvelles du mois » : le bandeau prévient ; un refus répété se redit", async () => {
-    stub({ refus: { "POST /my/projects/7/messages": { status: 403, code: "category_reserved" } } });
+    stub({ refusal: { "POST /my/projects/7/messages": { status: 403, code: "category_reserved" } } });
     renderPage("/projects/7/messages/new?board=72");
     await screen.findByRole("textbox", { name: "Titre" });
     const select = screen.getByRole("combobox", { name: "Catégorie" });
@@ -446,7 +446,7 @@ describe("Gestes sur un message", () => {
   });
 
   it("dix épinglés : le plafond est dit", async () => {
-    stub({ refus: { "POST /my/projects/7/messages/101/pin": { status: 422, code: "pin_cap" } } });
+    stub({ refusal: { "POST /my/projects/7/messages/101/pin": { status: 422, code: "pin_cap" } } });
     renderPage("/projects/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     fireEvent.click(screen.getByRole("button", { name: "Épingler" }));
@@ -474,7 +474,7 @@ describe("Gestes sur un message", () => {
 
   it("lecteur : aucun geste", async () => {
     const message = structuredClone(MESSAGE);
-    message.projet.writable = false;
+    message.project.writable = false;
     message.edit = null;
     stub({ message });
     renderPage("/projects/7/messages/101");
@@ -523,7 +523,7 @@ describe("La note vocale du message", () => {
     ["invalid_signed_id", "voice_note", "Cette note vocale n'est pas arrivée en entier. Enregistre-la de nouveau."],
   ])("un refus %s sur la note : dit sur le champ de la note, qui prend le focus, pas dans l'alerte du formulaire", async (code, field, sentence) => {
     simulateMicrophone();
-    const calls = stub({ refus: { "POST /my/projects/7/messages": { status: 422, code, field: field ?? "voice_note" } } });
+    const calls = stub({ refusal: { "POST /my/projects/7/messages": { status: 422, code, field: field ?? "voice_note" } } });
     renderPage("/projects/7/messages/new");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
@@ -580,7 +580,7 @@ describe("La note vocale du message", () => {
   it("corriger : la note actuelle se réécoute, se remplace par une nouvelle, ou se retire (annulable)", async () => {
     simulateMicrophone();
     const message = structuredClone(MESSAGE);
-    message.message.voice_note = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
+    message.message.voice_note = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", size: 4096 };
     const calls = stub({ message });
     renderPage("/projects/7/messages/101/edit");
     await screen.findByRole("textbox", { name: "Titre" });
@@ -604,7 +604,7 @@ describe("La note vocale du message", () => {
   it("corriger : une nouvelle note remplace l'ancienne et part avec son signed_id", async () => {
     simulateMicrophone();
     const message = structuredClone(MESSAGE);
-    message.message.voice_note = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
+    message.message.voice_note = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", size: 4096 };
     const calls = stub({ message });
     renderPage("/projects/7/messages/101/edit");
     await screen.findByRole("textbox", { name: "Titre" });

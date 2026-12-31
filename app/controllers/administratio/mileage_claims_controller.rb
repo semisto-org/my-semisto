@@ -16,13 +16,13 @@
 # 2026-11-01 (Michael) — tableau « façon Airtable » : colonnes choisies par
 # personne, sans pagination, totaux en pied. Une note s'ouvre dans le panneau
 # latéral et s'y corrige (Administratio::DrawerEditing) ; la période, le trajet
-# et les kilomètres se corrigent aussi depuis leur cellule (`champ`).
+# et les kilomètres se corrigent aussi depuis leur cellule (`field`).
 class Administratio::MileageClaimsController < Administratio::BaseController
   include Administratio::DrawerEditing
 
   INLINE_FIELDS = %w[period journey kilometers].freeze
 
-  before_action :set_claim, only: %i[show edit update destroy approve reject pay mark_paid champ]
+  before_action :set_claim, only: %i[show edit update destroy approve reject pay mark_paid field]
   before_action :require_editor!, only: %i[edit update]
   before_action :require_decider!, only: %i[approve reject]
   before_action :require_hub_admin!, only: %i[pay mark_paid]
@@ -40,7 +40,7 @@ class Administratio::MileageClaimsController < Administratio::BaseController
   # La période, le trajet ou les kilomètres, depuis leur cellule. Mêmes règles
   # que la fiche : l'auteur tant que la note est à valider, ou un admin ; une
   # note liée à sa dépense garde ses kilomètres.
-  def champ
+  def field
     field = params[:field].to_s
     return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     message = if !@claim.editable_by?(Current.user) then t("administratio.mileage_claims.tableau.figee")
@@ -52,9 +52,9 @@ class Administratio::MileageClaimsController < Administratio::BaseController
       message = "#{t("administratio.liste.en_ligne.champs.#{field}")} : #{@claim.errors.messages_for(field.to_sym).to_sentence.presence || @claim.errors.full_messages.to_sentence}"
       @claim.reload
     end
-    error = ({ field: field, message: message, valeur: params[:value] } if message)
+    error = ({ field: field, message: message, value: params[:value] } if message)
     stream = [ turbo_stream.replace(helpers.dom_id(@claim, :rangee), partial: "rangee",
-                                  locals: { claim: @claim, courante: params[:courante].present?, enregistre: (field unless error), erreur: error }) ]
+                                  locals: { claim: @claim, current: params[:courante].present?, saved: (field unless error), error: error }) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
     render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end

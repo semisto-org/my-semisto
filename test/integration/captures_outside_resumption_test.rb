@@ -17,7 +17,7 @@ class CapturesOutsideResumptionTest < ActiveSupport::TestCase
   # ── Le dépôt lui-même ───────────────────────────────────────────────────────
 
   test "aucun banc ne passe un nœud capturé à execute_script hors reprise" do
-    verdict = CaptureThenScriptGuard.verdict(racine: Rails.root.to_s)
+    verdict = CaptureThenScriptGuard.verdict(root: Rails.root.to_s)
     assert_nil verdict, verdict.to_s
   end
 
@@ -149,11 +149,11 @@ class CapturesOutsideResumptionTest < ActiveSupport::TestCase
       RUBY
       key = "test/system/expresse_test.rb:5"
 
-      assert_not_nil CaptureThenScriptGuard.verdict(racine: root),
+      assert_not_nil CaptureThenScriptGuard.verdict(root: root),
                      "sans exception, le site doit faire rougir"
-      assert_nil CaptureThenScriptGuard.verdict(racine: root, exceptions: { key => "raison écrite" }),
+      assert_nil CaptureThenScriptGuard.verdict(root: root, exceptions: { key => "raison écrite" }),
                  "l'exception doit faire taire EXACTEMENT ce site"
-      assert_not_nil CaptureThenScriptGuard.verdict(racine: root, exceptions: { "test/system/ailleurs_test.rb:9" => "autre" }),
+      assert_not_nil CaptureThenScriptGuard.verdict(root: root, exceptions: { "test/system/ailleurs_test.rb:9" => "autre" }),
                      "une exception qui vise ailleurs ne doit rien faire taire ici"
     end
   end
@@ -174,7 +174,7 @@ class CapturesOutsideResumptionTest < ActiveSupport::TestCase
   def verdict_for(source)
     Dir.mktmpdir do |root|
       write!(root, "fixture_test.rb", source)
-      CaptureThenScriptGuard.verdict(racine: root)
+      CaptureThenScriptGuard.verdict(root: root)
     end
   end
 

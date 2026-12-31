@@ -139,10 +139,10 @@ export function ReviewScreen({ id, overview, back, onSent, onPassed, onDropped }
       <div className="flex min-h-0 flex-1 flex-col rounded-carte bg-white shadow-carte-douce @min-[44rem]/mail:rounded-none @min-[44rem]/mail:shadow-none">
         {initialFailure(opened) ? (
           <div className="p-6">
-            {opened.error instanceof ApiError && opened.error.status === 404 ? <p className="m-0 text-texte-discret">Cet email n'est plus en relecture.</p> : <Failure quoi="l'email" query={opened} />}
+            {opened.error instanceof ApiError && opened.error.status === 404 ? <p className="m-0 text-texte-discret">Cet email n'est plus en relecture.</p> : <Failure what="l'email" query={opened} />}
           </div>
         ) : !review || !mailbox ? (
-          <div className="p-6"><Skeleton lignes={5} label="Chargement de l'email" /></div>
+          <div className="p-6"><Skeleton rows={5} label="Chargement de l'email" /></div>
         ) : (
           <>
             <header className="flex-none border-b border-encre/10 px-4 pb-3.5 pt-[18px] @min-[44rem]/mail:px-6">

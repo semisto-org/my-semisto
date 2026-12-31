@@ -8,7 +8,7 @@
 // Elle pèse 60 Ko : elle se charge à la demande (premier « : », première
 // recherche), jamais au démarrage de l'app.
 
-export type Emoji = { nom: string; car: string };
+export type Emoji = { name: string; car: string };
 
 let table: Promise<Emoji[]> | null = null;
 let loaded: Emoji[] | null = null;
@@ -16,7 +16,7 @@ let loaded: Emoji[] | null = null;
 export function loadEmojis(): Promise<Emoji[]> {
   table ??= import("../../../config/emoji_shortcodes.json").then((m) => {
     const raw = (m.default ?? m) as Record<string, string>;
-    loaded = Object.entries(raw).map(([name, car]) => ({ nom: name, car }));
+    loaded = Object.entries(raw).map(([name, car]) => ({ name: name, car }));
     return loaded;
   });
   return table;
@@ -57,9 +57,9 @@ export function searchEmojis(list: Emoji[], query: string, max = 8): Emoji[] {
   if (!q) return [];
   const ranks: Emoji[][] = [[], [], []];
   for (const e of list) {
-    if (e.nom.startsWith(q)) ranks[0]!.push(e);
-    else if (e.nom.split(/[_-]/).some((word) => word.startsWith(q))) ranks[1]!.push(e);
-    else if (e.nom.includes(q)) ranks[2]!.push(e);
+    if (e.name.startsWith(q)) ranks[0]!.push(e);
+    else if (e.name.split(/[_-]/).some((word) => word.startsWith(q))) ranks[1]!.push(e);
+    else if (e.name.includes(q)) ranks[2]!.push(e);
   }
   // Les mots français qui commencent par ce qu'on a tapé : leurs noms anglais
   // passent juste après les noms qui commencent par lui.
@@ -67,16 +67,16 @@ export function searchEmojis(list: Emoji[], query: string, max = 8): Emoji[] {
   const translations = qf.length >= 2 ? Object.entries(FRENCH).filter(([fr]) => fr.startsWith(qf)).flatMap(([, within]) => within) : [];
   const translated: Emoji[] = [];
   for (const within of translations) {
-    const exact = list.find((e) => e.nom === within);
+    const exact = list.find((e) => e.name === within);
     if (exact) translated.push(exact);
-    for (const e of list) if (e !== exact && e.nom.split(/[_-]/).includes(within)) translated.push(e);
+    for (const e of list) if (e !== exact && e.name.split(/[_-]/).includes(within)) translated.push(e);
   }
   ranks.splice(1, 0, translated);
   const seen = new Set<string>();
   const output: Emoji[] = [];
   for (const [i, rank] of ranks.entries()) {
     // Les traductions gardent l'ordre de la table française (le plus parlant d'abord).
-    if (i !== 1) rank.sort((a, b) => a.nom.length - b.nom.length || a.nom.localeCompare(b.nom));
+    if (i !== 1) rank.sort((a, b) => a.name.length - b.name.length || a.name.localeCompare(b.name));
     for (const e of rank) {
       if (seen.has(e.car)) continue;
       seen.add(e.car);
@@ -90,5 +90,5 @@ export function searchEmojis(list: Emoji[], query: string, max = 8): Emoji[] {
 // Le caractère d'un nom exact (« wink » → 😉), ou rien.
 export function nameEmoji(list: Emoji[], name: string): string | null {
   const n = name.toLowerCase();
-  return list.find((e) => e.nom === n)?.car ?? null;
+  return list.find((e) => e.name === n)?.car ?? null;
 }

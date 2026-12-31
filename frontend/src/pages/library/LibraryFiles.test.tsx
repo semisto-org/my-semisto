@@ -32,7 +32,7 @@ function renderPage(entry: string) {
         set.push(body);
         return Promise.resolve(new Response(JSON.stringify({ uploads: body.signed_ids.map((_: string, id: number) => ({ id })), failures: [] }), { status: 201 }));
       }
-      const body = url.endsWith("/me") ? ME : url.endsWith("/my/library") ? { bibliotheque: ROOT } : url.endsWith("/folders/71") ? { bibliotheque: FOLDER } : null;
+      const body = url.endsWith("/me") ? ME : url.endsWith("/my/library") ? { library: ROOT } : url.endsWith("/folders/71") ? { library: FOLDER } : null;
       return Promise.resolve(new Response(JSON.stringify(body ?? {}), { status: body ? 200 : 404 }));
     }),
   );

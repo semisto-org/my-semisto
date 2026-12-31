@@ -21,7 +21,7 @@ export function Treasury() {
   const [params] = useSearchParams();
   const query = useFinancesTreasury(params.get("structure_id"), lens === true);
   return (
-    <FinanceFrame titre="Trésorerie" lentille={lens} query={query}>
+    <FinanceFrame title="Trésorerie" lens={lens} query={query}>
       {(page) => <Content page={page} />}
     </FinanceFrame>
   );
@@ -41,7 +41,7 @@ function Content({ page }: { page: FinancesTreasury }) {
           <span className="text-sm text-texte-discret">
             {accounts.total_label}{" "}
             <strong className="text-lg tabular-nums text-encre">
-              <PopoverCalculation calcul={accounts.calcul} value={accounts.total} testId="finances-accounts-total" />
+              <PopoverCalculation calculation={accounts.calculation} value={accounts.total} testId="finances-accounts-total" />
             </strong>
           </span>
         </div>
@@ -65,8 +65,8 @@ function Content({ page }: { page: FinancesTreasury }) {
       <Projection projection={projection} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <InProgress cle="receivables" liste={receivables} ton="text-ton-succes" />
-        <InProgress cle="payables" liste={payables} ton="text-ton-erreur" />
+        <InProgress itemKey="receivables" list={receivables} tone="text-ton-succes" />
+        <InProgress itemKey="payables" list={payables} tone="text-ton-erreur" />
       </div>
 
       <Planned planned={planned} structureId={page.frame.structure_id} />
@@ -124,13 +124,13 @@ function Projection({ projection }: { projection: NonNullable<FinancesTreasury["
                 </th>
                 {row.cells.map((cell, i) => (
                   <td key={i} className={`relative py-1 pl-3 text-right tabular-nums ${TONES[cell.tone]}`}>
-                    {cell.tone === "zero" && !cell.calcul ? (
+                    {cell.tone === "zero" && !cell.calculation ? (
                       <>
                         <span aria-hidden="true">{cell.value}</span>
                         <span className="sr-only">aucun</span>
                       </>
                     ) : (
-                      <PopoverCalculation calcul={cell.calcul} value={cell.value} />
+                      <PopoverCalculation calculation={cell.calculation} value={cell.value} />
                     )}
                   </td>
                 ))}
@@ -161,7 +161,7 @@ function Projection({ projection }: { projection: NonNullable<FinancesTreasury["
   );
 }
 
-function InProgress({ cle: key, liste: list, ton: your }: { cle: "receivables" | "payables"; liste: OutstandingList; ton: string }) {
+function InProgress({ itemKey: key, list: list, tone: your }: { itemKey: "receivables" | "payables"; list: OutstandingList; tone: string }) {
   const id = `finances-${key}-title`;
   return (
     <section className={section} aria-labelledby={id} data-testid={`finances-${key}`}>
@@ -171,7 +171,7 @@ function InProgress({ cle: key, liste: list, ton: your }: { cle: "receivables" |
         </h2>
         <div className="flex-1" />
         <span className={`text-lg font-semibold tabular-nums ${your}`}>
-          <PopoverCalculation calcul={list.calcul} value={list.total} />
+          <PopoverCalculation calculation={list.calculation} value={list.total} />
         </span>
       </div>
       {list.items.length > 0 ? (
@@ -282,11 +282,11 @@ function Planned({ planned, structureId }: { planned: NonNullable<FinancesTreasu
               </div>
               {confirmed === item.id && (
                 <ConfirmationOnline
-                  texte={planned.withdraw_confirm}
-                  libelle={planned.withdraw}
+                  text={planned.withdraw_confirm}
+                  label={planned.withdraw}
                   danger
                   namedByQuestion
-                  envoi={remove.isPending}
+                  sending={remove.isPending}
                   onConfirm={() => confirm(item.id)}
                   onCancel={() => cancel(item.id)}
                   testId="finances-planned-confirm"

@@ -20,7 +20,7 @@ const FILE: Data = {
 
 type Answer = { status: number; body: unknown };
 
-function stub({ file = FILE, refus: refusal = null as Answer | null, geste: action = null as Answer | null } = {}) {
+function stub({ file = FILE, refusal: refusal = null as Answer | null, gesture: action = null as Answer | null } = {}) {
   const calls: { url: string; method: string; body?: unknown }[] = [];
   let current = structuredClone(file);
   vi.stubGlobal(
@@ -100,7 +100,7 @@ describe("La file « À relire » de la marketplace", () => {
   });
 
   it("422 reason_required du serveur : le champ passe en erreur et l'alerte lui est rattachée ; un refus de validation ne l'est pas", async () => {
-    stub({ geste: { status: 422, body: { error: { code: "reason_required", message: "Indique le motif du retrait : l'auteur le recevra." } } } });
+    stub({ gesture: { status: 422, body: { error: { code: "reason_required", message: "Indique le motif du retrait : l'auteur le recevra." } } } });
     renderPage("/marketplace/review");
     const first = (await screen.findAllByTestId("marketplace-review-item"))[0]!;
     fireEvent.click(within(first).getByRole("button", { name: "Retirer l'annonce" }));
@@ -116,7 +116,7 @@ describe("La file « À relire » de la marketplace", () => {
   });
 
   it("un refus du serveur (sa propre annonce) se dit, la carte reste", async () => {
-    stub({ geste: { status: 403, body: { error: { code: "own_listing", message: "Tu ne modères pas tes propres annonces : un autre modérateur s'en charge." } } } });
+    stub({ gesture: { status: 403, body: { error: { code: "own_listing", message: "Tu ne modères pas tes propres annonces : un autre modérateur s'en charge." } } } });
     renderPage("/marketplace/review");
     const first = (await screen.findAllByTestId("marketplace-review-item"))[0]!;
     fireEvent.click(within(first).getByRole("button", { name: "Valider l'annonce" }));
@@ -132,7 +132,7 @@ describe("La file « À relire » de la marketplace", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ refus: { status: 404, body: { error: { code: "not_found" } } } });
+    stub({ refusal: { status: 404, body: { error: { code: "not_found" } } } });
     renderPage("/marketplace/review");
     expect(await screen.findByRole("heading", { name: "Page introuvable" })).toBeInTheDocument();
   });

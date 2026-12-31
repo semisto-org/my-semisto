@@ -34,9 +34,9 @@ export function AppLink({ url, className, children, ...remainder }: { url: strin
 }
 
 // Les onglets de l'Academy, puis les volets de Semisto Experience (`actif` : le volet de la page).
-export function Tabs({ onglets: tabs, under, volets: panes, actif: active }: { onglets: Tab[]; under: Tab[]; volets: Tab[]; actif: string }) {
+export function Tabs({ tabs, under, panes, active }: { tabs: Tab[]; under: Tab[]; panes: Tab[]; active: string }) {
   const to = (list: Tab[], key: string) =>
-    list.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === key }));
+    list.map((o) => ({ key: o.key, label: o.label, url: o.url, current: o.key === key }));
   return (
     <div className="flex flex-col gap-3">
       <StackedSectionTabs
@@ -46,14 +46,14 @@ export function Tabs({ onglets: tabs, under, volets: panes, actif: active }: { o
       <SectionTabs
         label="Semisto Experience"
         size="sm"
-        items={panes.map((v) => ({ key: v.cle, label: v.libelle, url: v.url, current: v.cle === active }))}
+        items={panes.map((v) => ({ key: v.key, label: v.label, url: v.url, current: v.key === active }))}
       />
     </div>
   );
 }
 
-export function Ariane({ breadcrumbs }: { breadcrumbs: { libelle: string; to?: string }[] }) {
-  return <Breadcrumb items={breadcrumbs.map((m) => ({ libelle: m.libelle, to: m.to }))} />;
+export function Ariane({ breadcrumbs }: { breadcrumbs: { label: string; to?: string }[] }) {
+  return <Breadcrumb items={breadcrumbs.map((m) => ({ label: m.label, to: m.to }))} />;
 }
 
 export function BookedAccess() {
@@ -65,7 +65,7 @@ export function BookedAccess() {
   );
 }
 
-export function LoadingError({ quoi: what, retry }: { quoi: string; retry: () => void }) {
+export function LoadingError({ what, retry }: { what: string; retry: () => void }) {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3">
       <p className="m-0">Impossible de charger {what}.</p>
@@ -104,8 +104,8 @@ function Field({ id, label, hint: index, children }: { id: string; label: string
 
 export type DateValues = {
   date: string;
-  debut: string;
-  fin: string;
+  start: string;
+  finish: string;
   type_id: number | null;
   venue_id: number | null;
   theme: string;
@@ -117,18 +117,18 @@ export type DateValues = {
 type FormProps = {
   departure: DateValues;
   types: Choice[];
-  lieux: Choice[];
+  locations: Choice[];
   // Fermer ou rouvrir la date : seulement en édition, sur une date tenue à la main.
   closable: boolean;
-  libelle: string;
-  enregistrer: string;
+  label: string;
+  save: string;
   inProgress: boolean;
   send_out: (d: WrittenDate) => void;
-  erreurs: string[];
+  errors: string[];
   secondary?: ReactNode;
 };
 
-export function DateForm({ departure: departure, types, lieux: venues, closable: closable, libelle: labelText, enregistrer: save, inProgress, send_out: send, erreurs: errors, secondary }: FormProps) {
+export function DateForm({ departure, types, locations: venues, closable, label: labelText, save, inProgress, send_out: send, errors, secondary }: FormProps) {
   const [v, setV] = useState(departure);
   const [missing, setMissing] = useState<string | null>(null);
   const prefix = useId();
@@ -139,7 +139,7 @@ export function DateForm({ departure: departure, types, lieux: venues, closable:
     e.preventDefault();
     if (inProgress) return;
     // La date et les heures sont obligatoires : le premier champ vide reçoit le focus.
-    const empty = (["date", "debut", "fin"] as const).find((k) => !v[k].trim());
+    const empty = (["date", "start", "finish"] as const).find((k) => !v[k].trim());
     setMissing(empty ?? null);
     if (empty) {
       fields.current[empty]?.focus();
@@ -147,8 +147,8 @@ export function DateForm({ departure: departure, types, lieux: venues, closable:
     }
     send({
       date: v.date,
-      start_time: v.debut,
-      end_time: v.fin,
+      start_time: v.start,
+      end_time: v.finish,
       training_type_id: v.type_id,
       training_location_id: v.venue_id,
       theme: v.theme,
@@ -158,7 +158,7 @@ export function DateForm({ departure: departure, types, lieux: venues, closable:
     });
   };
 
-  const required = (key: "date" | "debut" | "fin", label: string, type: "date" | "time") => {
+  const required = (key: "date" | "start" | "finish", label: string, type: "date" | "time") => {
     const id = `${prefix}-${key}`;
     return (
       <Field id={id} label={label}>
@@ -189,8 +189,8 @@ export function DateForm({ departure: departure, types, lieux: venues, closable:
     <form onSubmit={submit} noValidate aria-label={labelText} className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[11rem_8rem_8rem]">
         {required("date", "Date", "date")}
-        {required("debut", "Début", "time")}
-        {required("fin", "Fin", "time")}
+        {required("start", "Début", "time")}
+        {required("finish", "Fin", "time")}
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field id={`${prefix}-lieu`} label="Lieu">
@@ -203,7 +203,7 @@ export function DateForm({ departure: departure, types, lieux: venues, closable:
             <option value="">Lieu à préciser</option>
             {venues.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.nom}
+                {l.name}
               </option>
             ))}
           </select>
@@ -213,7 +213,7 @@ export function DateForm({ departure: departure, types, lieux: venues, closable:
             <select id={`${prefix}-type`} value={v.type_id ?? ""} onChange={(e) => update({ type_id: Number(e.target.value) })} className={fieldClass}>
               {types.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.nom}
+                  {t.name}
                 </option>
               ))}
             </select>
@@ -299,19 +299,19 @@ export function Refusal({ id, children }: { id?: string; children: ReactNode }) 
   );
 }
 
-type PanePage = { onglets: Tab[]; sous_onglets: Tab[]; volets: Tab[] };
+type PanePage = { tabs: Tab[]; subtabs: Tab[]; panes: Tab[] };
 
 type FrameProps = {
-  titre: string;
+  title: string;
   breadcrumb: string;
   // Une page sous un volet (un fil sous Messages) : le volet dans le fil d'Ariane.
-  parent?: { libelle: string; to: string };
-  actif: string;
-  quoi: string;
+  parent?: { label: string; to: string };
+  active: string;
+  what: string;
   // `null` tant que le profil n'est pas lu, `false` sans la lentille academio.
-  lentille: boolean | null;
+  lens: boolean | null;
   query: { data?: PanePage; isPending: boolean; isError: boolean; error: unknown; refetch: () => Promise<unknown> };
-  annonce: string;
+  announcement: string;
   titleRef: RefObject<HTMLHeadingElement | null>;
   action?: ReactNode;
   subtitle?: ReactNode;
@@ -320,17 +320,17 @@ type FrameProps = {
 
 // Le cadre des volets de réglage (formateur·rices, convention, répartition) :
 // fil d'Ariane, titre, annonce, onglets, et les états d'accès et de chargement.
-export function PaneFrame({ titre: title, breadcrumb, parent, actif: active, quoi: what, lentille: lens, query, annonce: announcement, titleRef, action, subtitle, children }: FrameProps) {
+export function PaneFrame({ title, breadcrumb, parent, active, what, lens, query, announcement, titleRef, action, subtitle, children }: FrameProps) {
   const refuse = lens === false || (query.error instanceof ApiError && query.error.status === 403);
   const p = query.data;
   return (
     <div className="flex max-w-page flex-col gap-6">
       <Ariane
         breadcrumbs={[
-          { libelle: "Academy", to: "/academy" },
-          { libelle: "Experience", to: "/academy/experience" },
+          { label: "Academy", to: "/academy" },
+          { label: "Experience", to: "/academy/experience" },
           ...(parent ? [parent] : []),
-          { libelle: breadcrumb },
+          { label: breadcrumb },
         ]}
       />
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -352,10 +352,10 @@ export function PaneFrame({ titre: title, breadcrumb, parent, actif: active, quo
           Chargement {what}…
         </p>
       ) : query.isError && !p ? (
-        <LoadingError quoi={what} retry={() => void query.refetch().then(() => titleRef.current?.focus())} />
+        <LoadingError what={what} retry={() => void query.refetch().then(() => titleRef.current?.focus())} />
       ) : p ? (
         <>
-          <Tabs onglets={p.onglets} under={p.sous_onglets} volets={p.volets} actif={active} />
+          <Tabs tabs={p.tabs} under={p.subtabs} panes={p.panes} active={active} />
           {children}
         </>
       ) : null}

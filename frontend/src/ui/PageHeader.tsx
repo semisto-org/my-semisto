@@ -9,7 +9,7 @@ import { Breadcrumb } from "./Navigation";
 type Props = {
   title: ReactNode;
   titleRef?: Ref<HTMLHeadingElement>;
-  breadcrumb?: { libelle: string; to?: string }[];
+  breadcrumb?: { label: string; to?: string }[];
   lead?: ReactNode;
   // Une ligne discrète sous la phrase : des comptes, une date.
   meta?: ReactNode;

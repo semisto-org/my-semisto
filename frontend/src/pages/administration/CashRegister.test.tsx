@@ -52,47 +52,47 @@ const row = (id: number, extra: Partial<TransactionRow> = {}): TransactionRow =>
 });
 
 const CASH_REGISTER: CashRegister = {
-  contexte: {
+  context: {
     structures: [
-      { id: 1, nom: "Semisto ASBL" },
-      { id: 2, nom: "Asso Exemple" },
+      { id: 1, name: "Semisto ASBL" },
+      { id: 2, name: "Asso Exemple" },
     ],
-    structure: { id: 1, nom: "Semisto ASBL" },
-    exercice: 2026,
-    exercices: [{ annee: 2026, cloture: false }],
+    structure: { id: 1, name: "Semisto ASBL" },
+    fiscal_year: 2026,
+    fiscal_years: [{ year: 2026, closing: false }],
     admin: true,
   },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [
       {
-        cle: "argent",
-        libelle: "Argent",
-        entrees: [
+        key: "argent",
+        label: "Argent",
+        entries: [
           {
-            cle: "caisse",
-            libelle: "Caisse",
+            key: "caisse",
+            label: "Caisse",
             url: "/app/administration/cash?fiscal_year=2026",
             badge: null,
           },
         ],
       },
     ],
-    reglages: [],
+    settings: [],
   },
-  caisse: { id: 7, nom: "Caisse", structure_id: 1 },
-  solde: { cents: 8_750, entrees: 20_000, sorties: 11_250, negatif: false },
-  periode: { du: "2026-01-01", au: "2026-12-31" },
-  totaux: { nombre: 3, entrees: 10_000, sorties: 2_500, net: 7_500 },
-  colonnes: {
+  cash_register: { id: 7, name: "Caisse", structure_id: 1 },
+  balance: { cents: 8_750, entries: 20_000, exits: 11_250, negatif: false },
+  period: { from: "2026-01-01", until: "2026-12-31" },
+  totals: { number: 3, entries: 10_000, exits: 2_500, net: 7_500 },
+  columns: {
     table: "caisse",
     order: Object.keys(LABELS),
     hidden: ["source"],
     required: ["counterpart"],
-    defaut: true,
+    default: true,
     labels: LABELS,
   },
-  lignes: [
+  rows: [
     row(1),
     row(2, {
       amount_cents: 10_000,
@@ -114,9 +114,9 @@ const CASH_REGISTER: CashRegister = {
       frozen: "reconciled",
     }),
   ],
-  plafond: 5000,
+  cap: 5000,
   truncated: false,
-  closings: [{ du: "2025-01-01", au: "2025-12-31", libelle: "2025" }],
+  closings: [{ from: "2025-01-01", until: "2025-12-31", label: "2025" }],
   categories: ["Fournitures", "Ventes"],
   ledger_url: "/app/administration/transactions?cash_account_id=7",
 };
@@ -125,12 +125,12 @@ type Call = { url: string; method: string; body?: string };
 
 function stub({
   grants = ["administratio"],
-  caisse: cashRegister = CASH_REGISTER,
-  refus: refusal,
+  cash_register: cashRegister = CASH_REGISTER,
+  refusal,
 }: {
   grants?: string[];
-  caisse?: CashRegister;
-  refus?: {
+  cash_register?: CashRegister;
+  refusal?: {
     code: string;
     messages?: string[];
     fields?: Record<string, string[]>;
@@ -146,11 +146,11 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url.includes("/my/administration/columns/")) return ok({ colonnes: cashRegister.colonnes });
+      if (url.includes("/my/administration/columns/")) return ok({ columns: cashRegister.columns });
       if (url.includes("/administratio/transactions") && method !== "GET") {
         if (refusal) return ok({ error: refusal }, 422);
         if (method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
-        return ok({ transaction: cashRegister.lignes[0] }, method === "POST" ? 201 : 200);
+        return ok({ transaction: cashRegister.rows[0] }, method === "POST" ? 201 : 200);
       }
       if (url.includes("/my/administration/cash")) return ok({ administration_cash_register: cashRegister });
       return ok({});
@@ -211,9 +211,9 @@ describe("Administratif, Caisse", () => {
 
   it("un solde négatif est signalé, comme la v1", async () => {
     stub({
-      caisse: {
+      cash_register: {
         ...CASH_REGISTER,
-        solde: { cents: -500, entrees: 0, sorties: 500, negatif: true },
+        balance: { cents: -500, entries: 0, exits: 500, negatif: true },
       },
     });
     renderPage("/administration/cash");
@@ -291,7 +291,7 @@ describe("Administratif, Caisse", () => {
 
   it("un refus du serveur sur la saisie se dit à côté du champ en cause", async () => {
     stub({
-      refus: { code: "fiscal_year_closed", messages: ["Exercice clôturé"] },
+      refusal: { code: "fiscal_year_closed", messages: ["Exercice clôturé"] },
     });
     renderPage("/administration/cash");
     const input = await screen.findByTestId("saisie");
@@ -397,7 +397,7 @@ describe("Administratif, Caisse", () => {
 
   it("le focus ne tombe jamais sur la page : Annuler le rend au bouton du geste, un refus à l'alerte", async () => {
     stub({
-      refus: {
+      refusal: {
         code: "undeletable",
         messages: ["Ce mouvement ne se supprime pas."],
       },

@@ -10,12 +10,12 @@ import type { RecordingThread, Person } from "./recordingThread";
 //   · GET   /my/projects/:id/cloud_links/:linkId : la page ;
 //   · PATCH /my/projects/:id/cloud_links/:linkId : modifier.
 
-export type Service = { cle: string; libelle: string };
+export type Service = { key: string; label: string };
 
 export type ProjectCloudLink = RecordingThread & {
-  projet: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
-  dossier: { id: number; title: string };
-  lien: {
+  project: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
+  folder: { id: number; title: string };
+  link: {
     id: number;
     title: string;
     status: string;

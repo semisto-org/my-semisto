@@ -129,7 +129,7 @@ class ScheduleEntriesController < ApplicationController
     # Le geste entier (portée récurrente, déménagement, trace, notifications)
     # vit dans `ScheduleEntryComposition#update_schedule_entry!` depuis la parité
     # interface ↔ API : l'API l'emprunte tel quel.
-    update_schedule_entry!(@recording, @entry, scope: recurring_scope, cible: target)
+    update_schedule_entry!(@recording, @entry, scope: recurring_scope, target: target)
     @schedule_recording = @recording.parent if target
     redirect_to schedule_path(@schedule_recording, start: @entry.starts_at&.strftime("%Y-%m-%d")),
                 notice: target ? t("flash.schedule_entries.moved", project: target.name) : t("flash.schedule_entries.updated")

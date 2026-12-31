@@ -30,9 +30,9 @@ export type Event = {
   // The week grid is draggable only then. Absent on older payloads: not draggable.
   can_write?: boolean;
   // L'événement a lieu en ce moment (v1 `ScheduleEntry#ongoing?`). Jamais une journée entière.
-  en_cours: boolean;
+  in_progress: boolean;
   // The meeting was started and not finished (`meeting_running?`), even all-day
-  // or before its planned window. Distinct from `en_cours`.
+  // or before its planned window. Distinct from `in_progress`.
   in_progress_meeting?: boolean;
   // Marked over before its planned end.
   ended?: boolean;
@@ -52,19 +52,19 @@ export type AgendaInvitation = {
   location: string | null;
   video_url: string | null;
   organizer: string | null;
-  tentative: boolean;
+  attempt: boolean;
   hub_id: number;
   mailbox: string;
   personal: boolean;
   // null once its email is gone.
   url: string | null;
 };
-export type UpcomingInvitations = Record<"cette_semaine" | "semaine_prochaine" | "plus_tard", (AgendaInvitation & { jour: string })[]>;
+export type UpcomingInvitations = Record<"this_week" | "next_week" | "later", (AgendaInvitation & { day: string })[]>;
 
 // Une entrée de « À venir » : l'événement, et le jour sous lequel il s'annonce (un événement
 // commencé hier et encore en cours s'annonce aujourd'hui).
-export type UpcomingEvent = Event & { jour: string };
-export type Upcoming = { cette_semaine: UpcomingEvent[]; semaine_prochaine: UpcomingEvent[]; plus_tard: UpcomingEvent[] };
+export type UpcomingEvent = Event & { day: string };
+export type Upcoming = { this_week: UpcomingEvent[]; next_week: UpcomingEvent[]; later: UpcomingEvent[] };
 
 // Une tâche datée (couche optionnelle), d'un projet actif où j'ai un rôle.
 export type DatedTask = { id: number; title: string; due_on: string; project: string; project_id: number; hub_id: number; pole: string };
@@ -75,39 +75,39 @@ export type Subscription = { hub_id: number; hub: string; url: string; poles: Re
 export type Poster = "events" | "tasks" | "events_tasks";
 
 export type PoleCaption = { key: string; label: string; color: string };
-export type Leave = { hub_id: number; du: string; au: string; label: string | null };
+export type Leave = { hub_id: number; from: string; until: string; label: string | null };
 export type Birthday = { date: string; name: string };
 
 export type Agenda = {
-  debut: string;
-  fin: string;
+  start: string;
+  finish: string;
   scope: "all" | "mine";
   show: Poster;
   date: string;
   // True for a `periode=annee` read (the year view). Absent on older payloads.
-  annee?: boolean;
+  year?: boolean;
   person_id: number | null;
   q: string | null;
-  favoris: boolean;
+  favorites: boolean;
   hubs: { id: number; name: string }[];
   poles: PoleCaption[];
-  evenements: Event[];
-  taches: DatedTask[];
-  conges: Leave[];
+  events: Event[];
+  tasks: DatedTask[];
+  holidays: Leave[];
   birthdays: Birthday[];
   // Les événements de la période sans aucun filtre serveur : `total - evenements.length` est ce que la vue cache.
   total: number;
-  a_venir: Upcoming;
+  upcoming: Upcoming;
   // Absent on older payloads.
   invitations?: AgendaInvitation[];
   upcoming_invitations?: UpcomingInvitations;
-  abonnements: Subscription[];
+  subscriptions: Subscription[];
 };
 
 // An invitation takes its place among the events. Its id is negative: it never
 // meets that of an event, and each date of a series has its own.
 function asEvent(i: AgendaInvitation, rank: number): Event {
-  const { organizer, tentative: attempt, mailbox, personal, url, ...rest } = i;
+  const { organizer, attempt, mailbox, personal, url, ...rest } = i;
   return {
     ...rest,
     id: -(rank + 1),
@@ -124,7 +124,7 @@ function asEvent(i: AgendaInvitation, rank: number): Event {
     organizes: false,
     openable: false,
     website_url: null,
-    en_cours: !i.all_day && new Date(i.starts_at) <= new Date() && new Date() < new Date(i.ends_at),
+    in_progress: !i.all_day && new Date(i.starts_at) <= new Date() && new Date() < new Date(i.ends_at),
     mail_url: url,
   };
 }
@@ -133,13 +133,13 @@ const byStart = (a: Event, b: Event) => new Date(a.starts_at).getTime() - new Da
 
 export function withInvitations(agenda: Agenda): Agenda {
   const { invitations = [], upcoming_invitations: next } = agenda;
-  const group = (key: keyof Upcoming) => (next?.[key].length ? [...agenda.a_venir[key], ...next[key].map((i, rank) => ({ ...asEvent(i, rank), jour: i.jour }))].sort((a, b) => a.jour.localeCompare(b.jour) || byStart(a, b)) : agenda.a_venir[key]);
+  const group = (key: keyof Upcoming) => (next?.[key].length ? [...agenda.upcoming[key], ...next[key].map((i, rank) => ({ ...asEvent(i, rank), day: i.day }))].sort((a, b) => a.day.localeCompare(b.day) || byStart(a, b)) : agenda.upcoming[key]);
   if (invitations.length === 0 && !Object.values(next ?? {}).some((g) => g.length > 0)) return agenda;
   return {
     ...agenda,
-    evenements: [...agenda.evenements, ...invitations.map(asEvent)].sort(byStart),
+    events: [...agenda.events, ...invitations.map(asEvent)].sort(byStart),
     total: agenda.total + invitations.length,
-    a_venir: { cette_semaine: group("cette_semaine"), semaine_prochaine: group("semaine_prochaine"), plus_tard: group("plus_tard") },
+    upcoming: { this_week: group("this_week"), next_week: group("next_week"), later: group("later") },
   };
 }
 
@@ -147,13 +147,13 @@ export function withInvitations(agenda: Agenda): Agenda {
 export type AgendaFilters = {
   scope: "all" | "mine";
   show: Poster | null;
-  personne: string | null;
+  person: string | null;
   q: string | null;
-  projets: number[];
-  favoris: boolean;
+  projects: number[];
+  favorites: boolean;
 };
 
-export const WITHOUT_FILTER: AgendaFilters = { scope: "all", show: null, personne: null, q: null, projets: [], favoris: false };
+export const WITHOUT_FILTER: AgendaFilters = { scope: "all", show: null, person: null, q: null, projects: [], favorites: false };
 
 // What a drag writes: Brussels wall times for PATCH, offset-aware instants for the cache.
 export type EventSchedules = {
@@ -175,17 +175,17 @@ function setSchedules<T extends Event>(e: T, h: EventSchedules): T {
 export function agendaAfterMove(agenda: Agenda, h: EventSchedules): Agenda {
   return {
     ...agenda,
-    evenements: agenda.evenements.map((e) => setSchedules(e, h)),
-    a_venir: {
-      cette_semaine: agenda.a_venir.cette_semaine.map((e) => setSchedules(e, h)),
-      semaine_prochaine: agenda.a_venir.semaine_prochaine.map((e) => setSchedules(e, h)),
-      plus_tard: agenda.a_venir.plus_tard.map((e) => setSchedules(e, h)),
+    events: agenda.events.map((e) => setSchedules(e, h)),
+    upcoming: {
+      this_week: agenda.upcoming.this_week.map((e) => setSchedules(e, h)),
+      next_week: agenda.upcoming.next_week.map((e) => setSchedules(e, h)),
+      later: agenda.upcoming.later.map((e) => setSchedules(e, h)),
     },
   };
 }
 
-export type FilterProject = { id: number; name: string; hub_id: number; pole: string; archived: boolean; favori: boolean };
-export type ChoiceFilters = { personnes: { id: number; name: string }[]; projets: FilterProject[] };
+export type FilterProject = { id: number; name: string; hub_id: number; pole: string; archived: boolean; favorite: boolean };
+export type ChoiceFilters = { people: { id: number; name: string }[]; projects: FilterProject[] };
 
 export function useAgenda(start: string, end: string, f: AgendaFilters, year = false) {
   // L'ordre des trois premiers paramètres ne bouge pas ; les filtres s'ajoutent à la suite.
@@ -193,10 +193,10 @@ export function useAgenda(start: string, end: string, f: AgendaFilters, year = f
   // The year view: the whole civil year, events only, without recurring occurrences (the API imposes `show`).
   if (year) query.set("period", "year");
   else if (f.show) query.set("show", f.show);
-  if (f.personne) query.set("person_id", f.personne);
+  if (f.person) query.set("person_id", f.person);
   if (f.q) query.set("q", f.q);
-  for (const id of f.projets) query.append("project_ids[]", String(id));
-  if (f.favoris) query.set("starred", "1");
+  for (const id of f.projects) query.append("project_ids[]", String(id));
+  if (f.favorites) query.set("starred", "1");
   const address = query.toString().replace(/%5B%5D/g, "[]");
   return useQuery<Agenda>({
     queryKey: ["agenda", address],
@@ -211,7 +211,7 @@ export function useAgenda(start: string, end: string, f: AgendaFilters, year = f
 export function useAgendaFilters() {
   return useQuery<ChoiceFilters>({
     queryKey: ["agenda", "filtres"],
-    queryFn: ({ signal }) => api<{ filtres: ChoiceFilters }>("/agenda/filters", { signal }).then((r) => r.filtres),
+    queryFn: ({ signal }) => api<{ filters: ChoiceFilters }>("/agenda/filters", { signal }).then((r) => r.filters),
     staleTime: 5 * 60_000,
   });
 }

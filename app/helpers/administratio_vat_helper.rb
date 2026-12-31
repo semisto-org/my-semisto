@@ -24,7 +24,7 @@ module AdministratioVatHelper
     labels = issues.map { |i| t("administratio.tva.pieces.manques.#{i[:key]}") }
     tag.span(class: "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold tabular-nums " +
                     (blocked ? "bg-danger-500 text-white" : "bg-humus-300 text-humus-700"),
-             title: labels.join(" · "), data: { testid: "tva-repere", niveau: (blocked ? :bloque : :a_verifier) }) do
+             title: labels.join(" · "), data: { testid: "tva-repere", level: (blocked ? :bloque : :a_verifier) }) do
       safe_join([ issues.size.to_s, tag.span(labels.join(", "), class: "sr-only") ])
     end
   end

@@ -25,26 +25,26 @@ module Api
       def index
         year = requested_fiscal_year
         structure = requested_structure
-        view = ::Administratio::SalesView.new(hub: current_hub, user: Current.user, structure: structure, annee: year)
-        render json: { administration_sales: cadre(structure, year).merge(view.as_json) }
+        view = ::Administratio::SalesView.new(hub: current_hub, user: Current.user, structure: structure, year: year)
+        render json: { administration_sales: framed(structure, year).merge(view.as_json) }
       end
 
       def show
-        render json: { vente: fiche(find) }
+        render json: { sale: record_sheet(find) }
       end
 
       # Ce que la saisie et la correction proposent : les produits actifs (prix
       # TTC et taux figés à la vente), les taux du hub, les moyens de paiement.
-      def formulaire
+      def form
         products = current_hub.shop_products.active.ordered.map do |p|
-          { id: p.id, nom: p.name, price_cents: p.price_cents.to_i, prix: ::Administratio::ExpensesView.saisie(p.price_cents.to_i),
+          { id: p.id, name: p.name, price_cents: p.price_cents.to_i, price: ::Administratio::ExpensesView.input(p.price_cents.to_i),
             rate: p.vat_rate.to_s, rate_label: ::Administratio::ProductsView::H.vat_rate_label(p.vat_rate), stock: p.stock_quantity.to_i }
         end
-        render json: { formulaire: {
-          produits: products,
+        render json: { form: {
+          products: products,
           rate: ::Administratio::ProductsView.options(current_hub)[:rate],
           default_rate: current_hub.default_vat_rate.to_s,
-          paiements: ::Administratio::SalesView.paiements,
+          payments: ::Administratio::SalesView.payments,
           date: Date.current.iso8601
         } }
       end
@@ -55,7 +55,7 @@ module Api
         sale = current_hub.shop_sales.new(sale_params(creation: true))
         return quantity_refusal(sale) unless readable_quantities?
         sale.save!
-        render json: { vente: fiche(sale.reload) }, status: :created
+        render json: { sale: record_sheet(sale.reload) }, status: :created
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record)
       end
@@ -66,7 +66,7 @@ module Api
         sale = find
         return quantity_refusal(sale) unless readable_quantities?
         sale.update!(sale_params(creation: false))
-        render json: { vente: fiche(sale.reload) }
+        render json: { sale: record_sheet(sale.reload) }
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record)
       end
@@ -80,9 +80,9 @@ module Api
         render_error("undeletable", :unprocessable_content, messages: sale.errors.full_messages.uniq)
       end
 
-      # UNE cellule : la date, le paiement ou la note (v1 `champ`). Exercice
+      # UNE cellule : la date, le paiement ou la note (v1 `field`). Exercice
       # clôturé : refusé ; une note sur plusieurs lignes se corrige dans le tiroir.
-      def champ
+      def field
         sale = find
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless FIELDS.include?(field)
@@ -99,7 +99,7 @@ module Api
           end
         end
         sale.update!(field => value)
-        render json: { ligne: ::Administratio::SalesView.single_row(sale.reload) }
+        render json: { row: ::Administratio::SalesView.single_row(sale.reload) }
       rescue ActiveRecord::RecordInvalid => e
         cell_refusal(e.record, field)
       end
@@ -107,7 +107,7 @@ module Api
       private
 
       def find = current_hub.shop_sales.find(params[:id])
-      def fiche(sale) = ::Administratio::SaleRecord.new(sale).as_json
+      def record_sheet(sale) = ::Administratio::SaleRecord.new(sale).as_json
 
       # L'acheteur est l'un OU l'autre (v1 `without_label_if_contact`) :
       # `purchaser` « comptoir » efface le contact, « contact » le nom libre.

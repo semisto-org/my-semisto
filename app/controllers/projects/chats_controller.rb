@@ -28,7 +28,7 @@ module Projects
       end
     end
 
-    def salons
+    def rooms
       name = params[:name].to_s.strip
       return redirect_to(@project, alert: t("flash.chats.name_required")) if name.blank?
 
@@ -36,7 +36,7 @@ module Projects
       # pièce pour la laisser dans le noir.
       @project.enable_chat!(creator: Current.user) unless @project.chat_enabled?
       tool = @project.install_tool!(kind: "campfire", name: name, creator: Current.user)
-      redirect_to MessagingHub::Links.salon(tool.root_recording), notice: t("flash.chats.salon_created")
+      redirect_to MessagingHub::Links.room(tool.root_recording), notice: t("flash.chats.salon_created")
     end
 
     private

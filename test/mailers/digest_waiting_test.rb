@@ -53,7 +53,7 @@ class DigestWaitingTest < ActionMailer::TestCase
     body = mail.html_part.body.to_s
     assert_operator body.index("On se voit jeudi pour la serre ?"), :<, body.index(ERB::Util.html_escape("Programme d'automne")),
       "ce qui attend une réponse passe avant ce qui s'est passé"
-    assert_includes body, Rails.application.routes.url_helpers.root_url(**ActionMailer::Base.default_url_options).chomp("/") + MessagingHub::Links.salon(channel)
+    assert_includes body, Rails.application.routes.url_helpers.root_url(**ActionMailer::Base.default_url_options).chomp("/") + MessagingHub::Links.room(channel)
   end
 
   test "rien en attente : le sujet reste celui de l'activité" do

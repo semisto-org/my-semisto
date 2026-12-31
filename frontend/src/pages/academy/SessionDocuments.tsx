@@ -51,7 +51,7 @@ export function SessionDocuments() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Documents" />
+      <SessionThread id={id} name={page.data?.header.session.name} page="Documents" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des documents…
@@ -69,7 +69,7 @@ export function SessionDocuments() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="documents" />
+          <SessionHeader header={page.data.header} active="documents" />
           <Tab d={page.data} />
         </>
       )}
@@ -456,10 +456,10 @@ function Row({
       {confirming && (
         <div className="mt-3">
           <ConfirmationOnline
-            texte={`Retirer « ${doc.name} » ? Le document part à la corbeille du projet et disparaît de My Semisto ; tu peux l'y restaurer.`}
-            libelle="Retirer"
+            text={`Retirer « ${doc.name} » ? Le document part à la corbeille du projet et disparaît de My Semisto ; tu peux l'y restaurer.`}
+            label="Retirer"
             danger
-            envoi={remove.isPending}
+            sending={remove.isPending}
             testId="document-remove-confirm"
             onCancel={() => {
               setConfirming(false);

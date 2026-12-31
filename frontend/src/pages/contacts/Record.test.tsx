@@ -34,47 +34,47 @@ const me = (grants: string[]) => ({
 const RECORD: CrmContactRecord = {
   contact: {
     id: 5,
-    nom: "Alice EXEMPLE",
-    initiales: "AE",
+    name: "Alice EXEMPLE",
+    initials: "AE",
     organisation: false,
     email: "alice@exemple.org",
-    autres_emails: [{ id: 5, email: "lea@travail.exemple.org" }],
-    telephone: "0470 00 00 00",
-    tva: null,
+    other_emails: [{ id: 5, email: "lea@travail.exemple.org" }],
+    phone: "0470 00 00 00",
+    vat: null,
     linkedin: "https://www.linkedin.com/in/exemple",
     site: null,
     logo_url: null,
     searchable_logo: false,
     region: "Namur",
-    derniere_visite: null,
+    last_visit: null,
     stage: null,
     membership_declined: null,
     labels: ["Botanique"],
-    liees: {
-      titre: "Organisations liées",
-      contacts: [{ id: 20, nom: "Ferme Exemple", url: "/app/contacts/20", logo_url: null }],
+    linked: {
+      title: "Organisations liées",
+      contacts: [{ id: 20, name: "Ferme Exemple", url: "/app/contacts/20", logo_url: null }],
     },
     notes_html: "<div>Préfère le <strong>matin</strong></div>",
   },
-  liens: {
-    modifier: "/app/contacts/5/edit",
-    fusion: "/app/contacts/merge?contact_id=5",
+  links: {
+    edit: "/app/contacts/5/edit",
+    merging: "/app/contacts/merge?contact_id=5",
   },
   access_tab: true,
   academy: null,
   bookmarked: false,
   commentable: true,
-  commentaires: [],
-  activite: [],
+  comments: [],
+  activity: [],
 } as CrmContactRecord;
 
 const NEW: ContactForm = {
-  onglets: [],
-  titre: "Nouveau contact",
+  tabs: [],
+  title: "Nouveau contact",
   role: null,
   help: "",
-  retour: { libelle: "Contacts", url: "/app/contacts" },
-  valeurs: {
+  return_to: { label: "Contacts", url: "/app/contacts" },
+  field_values: {
     kind: "organisation",
     organisation_name: "",
     first_name: "",
@@ -89,10 +89,10 @@ const NEW: ContactForm = {
 
 const EDITING: ContactForm = {
   ...NEW,
-  titre: "Modifier le contact",
-  retour: { libelle: "Alice EXEMPLE", url: "/app/contacts/5" },
+  title: "Modifier le contact",
+  return_to: { label: "Alice EXEMPLE", url: "/app/contacts/5" },
   contact_id: 5,
-  valeurs: {
+  field_values: {
     kind: "person",
     organisation_name: "",
     first_name: "Alice",
@@ -111,25 +111,25 @@ const EDITING: ContactForm = {
     send_internship_invitation: false,
   },
   notes_html: "<div>Préfère le matin</div>",
-  organisations: [{ id: 20, nom: "Ferme Exemple" }],
+  organisations: [{ id: 20, name: "Ferme Exemple" }],
   linked_organisations: [20],
 };
 
 const ACCESS = {
-  contact: { id: 5, nom: "Alice EXEMPLE", prenom: "Alice" },
-  my_semisto: { etat: "promouvoir" },
-  compte: false,
-  hub: { id: 1, nom: "Semisto Wallonie", actif: false },
+  contact: { id: 5, name: "Alice EXEMPLE", first_name: "Alice" },
+  my_semisto: { state: "promouvoir" },
+  account: false,
+  hub: { id: 1, name: "Semisto Wallonie", active: false },
   lenses: [],
-  projets: [],
+  projects: [],
   addable_projects: [],
-  activer: { possible: true, new_account: true },
+  enable: { possible: true, new_account: true },
   impersonation: { possible: false },
   sees: {
-    espace_membre: false,
+    member_space: false,
     application: false,
     admin: false,
-    projets: 0,
+    projects: 0,
     readable_projects: 0,
     lenses: [],
   },
@@ -218,18 +218,18 @@ let nova: Record<string, unknown> = { state: null, available: true };
 
 function stub({
   grants = ["contacto"],
-  fiche: record = 200,
+  record_sheet: record = 200,
   deleteStatus = 200,
-  commentaires: comments = [],
+  comments: comments = [],
   contact = {},
   logo = 200,
 }: {
   contact?: Partial<CrmContactRecord["contact"]>;
   logo?: number;
   grants?: string[];
-  fiche?: number;
+  record_sheet?: number;
   deleteStatus?: number;
-  commentaires?: CrmContactRecord["commentaires"];
+  comments?: CrmContactRecord["comments"];
 } = {}) {
   const calls: Call[] = [];
   nova = { state: null, available: true };
@@ -257,13 +257,13 @@ function stub({
           : ok({ error: { code: "insufficient_scope" } }, deleteStatus);
       if (url.endsWith("/my/contacts/5") && method === "PATCH")
         return ok({
-          contact: { id: 5, nom: "Alice EXEMPLE", url: "/app/contacts/5" },
+          contact: { id: 5, name: "Alice EXEMPLE", url: "/app/contacts/5" },
           message: "Contact mis à jour.",
         });
       if (url.endsWith("/my/contacts") && method === "POST")
         return ok(
           {
-            contact: { id: 9, nom: "Ferme Nouvelle", url: "/app/contacts/9" },
+            contact: { id: 9, name: "Ferme Nouvelle", url: "/app/contacts/9" },
             message: "Contact créé.",
           },
           201,
@@ -301,7 +301,7 @@ function stub({
               contacts_record: {
                 ...RECORD,
                 contact: { ...RECORD.contact, ...contact },
-                commentaires: comments,
+                comments: comments,
               },
             })
           : ok({ error: { code: "not_found" } }, record);
@@ -309,7 +309,7 @@ function stub({
         return ok({
           contacts_record: {
             ...RECORD,
-            contact: { ...RECORD.contact, id: 9, nom: "Ferme Nouvelle" },
+            contact: { ...RECORD.contact, id: 9, name: "Ferme Nouvelle" },
           },
         });
       if (url.includes("/my/contacts"))
@@ -429,7 +429,7 @@ describe("Contacts, la fiche et son formulaire", () => {
     expect(calls.some((a) => a.url.includes("/my/contacts"))).toBe(false);
     cleanup();
     vi.unstubAllGlobals();
-    stub({ fiche: 404 });
+    stub({ record_sheet: 404 });
     renderPage("/contacts/5");
     expect(await screen.findByText("Contact introuvable")).toBeInTheDocument();
   });
@@ -462,7 +462,7 @@ describe("Contacts, la fiche et son formulaire", () => {
 
   it("le logo d'une organisation : cherché sur son site, retiré, et le refus se dit", async () => {
     const organisation = {
-      nom: "Ferme Exemple",
+      name: "Ferme Exemple",
       organisation: true,
       site: "https://ferme.exemple.org",
       logo_url: "/logo-ferme.png",
@@ -622,16 +622,16 @@ describe("Contacts, la fiche et son formulaire", () => {
     const scrolled = vi.fn();
     Element.prototype.scrollIntoView = scrolled;
     stub({
-      commentaires: [
+      comments: [
         {
           id: 301,
-          author: { id: 1, nom: "Julie Exemple" },
+          author: { id: 1, name: "Julie Exemple" },
           created_on: "2026-12-01T10:00:00Z",
           body_html: "<div>Premier</div>",
         },
         {
           id: 302,
-          author: { id: 2, nom: "Léa Martin" },
+          author: { id: 2, name: "Léa Martin" },
           created_on: "2026-12-02T10:00:00Z",
           body_html: "<div>Second</div>",
         },

@@ -51,7 +51,7 @@
 <% name = local_assigns.fetch(:name, "user_ids[]") %>
 <% testid = local_assigns.fetch(:testid, "people") %>
 <% placeholder = local_assigns.fetch(:placeholder, t("ui.pf_placeholder")) %>
-<% invite = local_assigns.fetch(:invite, false) %>
+<% invitee = local_assigns.fetch(:invitee, false) %>
 <% email_name = local_assigns.fetch(:email_name, "emails[]") %>
 <% empty_label = local_assigns.fetch(:empty_label, t("ui.pp_picker_empty")) %>
 <% fallback_size = local_assigns.fetch(:fallback_size, 4) %>
@@ -74,8 +74,8 @@
      #   • un délimiteur ERB écrit ici referme le bloc au milieu, et la vue ne
      #     compile plus. On n'en écrit donc AUCUN dans un commentaire Ruby logé
      #     dans un bloc ERB — pas même entre guillemets, pas même en exemple.
-     recherche = (c.try(:full_name).presence || candidate_label).to_s
-     { id: c.id, label: candidate_label, search: recherche,
+     search_query = (c.try(:full_name).presence || candidate_label).to_s
+     { id: c.id, label: candidate_label, search: search_query,
        email: (c.try(:email_address) || c.try(:email)).to_s,
        initial: initials_for(c.try(:full_name).presence || candidate_label),
        color: c.try(:color).presence || avatar_bg(c),
@@ -103,8 +103,8 @@
      data-people-picker-submit-on-change-value="<%= auto_submit %>"
      data-people-picker-field-name-value="<%= name %>"
      data-people-picker-email-field-name-value="<%= email_name %>"
-     data-people-picker-invite-value="<%= invite %>"
-     data-people-picker-invite-label-value="<%= invite ? t("ui.pp_picker_invite", email: "%{email}") : "" %>"
+     data-people-picker-invite-value="<%= invitee %>"
+     data-people-picker-invite-label-value="<%= invitee ? t("ui.pp_picker_invite", email: "%{email}") : "" %>"
      data-people-picker-remove-label-value="<%= t("ui.pp_picker_remove", name: "%{name}") %>"
      data-people-picker-empty-label-value="<%= empty_label %>">
   <% if local_assigns[:label].present? %>
@@ -139,7 +139,7 @@
     <% end %>
     <%# Là où l'on peut inviter, le secours doit pouvoir inviter aussi : sans ce
         champ, couper JavaScript retirerait une capacité, pas seulement du confort. %>
-    <% if invite %>
+    <% if invitee %>
       <label class="block text-xs text-loam-500" for="<%= pid %>-fallback-email"><%= t("ui.pp_picker_fallback_email") %></label>
       <%= email_field_tag email_name.sub("[]", ""), nil, id: "#{pid}-fallback-email",
             placeholder: "prenom@exemple.org", class: "input-sm w-full",
@@ -154,15 +154,15 @@
         <%# Les jetons DÉJÀ POSÉS sont rendus par le serveur, au format exact que
             produit le contrôleur — sans quoi un formulaire d'ÉDITION s'ouvrirait
             vide et « enregistrer » effacerait ce qui était choisi. %>
-        <% chosen.each do |personne| %>
+        <% chosen.each do |person| %>
           <span data-token data-testid="<%= testid %>-token"
                 class="inline-flex items-center gap-1 rounded-full bg-loam-50 py-0.5 pl-1 pr-1 text-sm text-loam-700">
-            <input type="hidden" name="<%= name %>" data-kind="user" value="<%= personne[:id] %>">
+            <input type="hidden" name="<%= name %>" data-kind="user" value="<%= person[:id] %>">
             <span class="relative inline-flex h-5 w-5 flex-none items-center justify-center overflow-hidden rounded-full text-glyph font-semibold leading-none text-white"
-                  style="background-color: <%= personne[:color] %>" aria-hidden="true"><%= personne[:initial] %><% if personne[:avatar] %><img src="<%= personne[:avatar] %>" alt="" loading="lazy" class="absolute inset-0 h-full w-full rounded-full object-cover" data-action="error->people-picker#avatarFailed"><% end %></span>
-            <span class="px-1"><%= personne[:label] %></span>
+                  style="background-color: <%= person[:color] %>" aria-hidden="true"><%= person[:initial] %><% if person[:avatar] %><img src="<%= person[:avatar] %>" alt="" loading="lazy" class="absolute inset-0 h-full w-full rounded-full object-cover" data-action="error->people-picker#avatarFailed"><% end %></span>
+            <span class="px-1"><%= person[:label] %></span>
             <button type="button" class="inline-flex text-loam-400 transition hover:text-brand-700"
-                    data-action="people-picker#remove" aria-label="<%= t("ui.pp_picker_remove", name: personne[:label]) %>">
+                    data-action="people-picker#remove" aria-label="<%= t("ui.pp_picker_remove", name: person[:label]) %>">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
           </span>

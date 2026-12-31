@@ -16,57 +16,57 @@ const me = (grants: string[]) => ({
   },
 });
 
-const o = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
+const o = (key: string, label: string, url: string) => ({ key: key, label: label, url });
 
 const date = (id: number, day: string, x: Partial<CalendarDate> = {}): CalendarDate => ({
-  id, date: day, debut: "09:30", fin: "15:30", etat: "open", state_label: "Ouverte", theme: null, lieu: "Jardins d'ici",
-  propositions: 0, session: null, limit_date: "2026-12-13", url: `/app/academy/experience/${id}`, ...x,
+  id, date: day, start: "09:30", finish: "15:30", state: "open", state_label: "Ouverte", theme: null, location: "Jardins d'ici",
+  proposals: 0, session: null, limit_date: "2026-12-13", url: `/app/academy/experience/${id}`, ...x,
 });
 
 function calendar(year: number, dates: CalendarDate[], x: Partial<Calendar> = {}): Calendar {
   return {
-    onglets: [o("activities", "Activités", "/app/academy"), o("tasks", "Tâches", "/academio/tasks")],
-    sous_onglets: [o("activities", "Prochainement", "/app/academy"), o("types", "Types d'activité", "/academio/types"), o("experience", "Experience", "/app/academy/experience")],
-    volets: [
+    tabs: [o("activities", "Activités", "/app/academy"), o("tasks", "Tâches", "/academio/tasks")],
+    subtabs: [o("activities", "Prochainement", "/app/academy"), o("types", "Types d'activité", "/academio/types"), o("experience", "Experience", "/app/academy/experience")],
+    panes: [
       o("dates", "Dates", "/app/academy/experience"), o("trainers", "Formateur·rices", "/academio/experience/trainers"),
       o("agreement", "Convention", "/academio/experience/convention"),
     ],
-    annee: year, annees: [2026, 2027],
-    types: [{ id: 3, nom: "Semisto Experience" }],
-    lieux: [{ id: 9, nom: "Jardins d'ici" }, { id: 10, nom: "Naninne" }],
-    liens: { types: "/app/academy/types" },
+    year: year, years: [2026, 2027],
+    types: [{ id: 3, name: "Semisto Experience" }],
+    locations: [{ id: 9, name: "Jardins d'ici" }, { id: 10, name: "Naninne" }],
+    links: { types: "/app/academy/types" },
     second_saturdays: true,
-    modele: { date: "2027-01-09", debut: "09:30", fin: "15:30", type_id: 3, venue_id: 9 },
+    template: { date: "2027-01-09", start: "09:30", finish: "15:30", type_id: 3, venue_id: 9 },
     dates,
     ...x,
   };
 }
 
 const proposal = (id: number, title: string, x: Partial<Proposal> = {}): Proposal => ({
-  id, titre: title, formateur: "Julie EXEMPLE", adhesion: { cle: "none", libelle: "Pas encore membre" }, statut: "submitted", status_label: "À examiner",
-  resume: "Une journée au jardin.", details: [{ libelle: "Déroulé", texte: "10h théorie" }], minimum: 6, maximum: 14,
-  price_cents: 5000, fees_cents: 4250, frais: [{ libelle: "Porte-greffes", amount_cents: 4250 }], remuneration: "Facture",
-  billing_name: "Julie Exemple", billing_number: "BE0000000000", contact: "email masqué", telephone: null,
-  convention: "Convention v1 acceptée le 07/10/2026", minimum_reglable: true, retenable: true, declinable: true, ...x,
+  id, title: title, trainer: "Julie EXEMPLE", membership: { key: "none", label: "Pas encore membre" }, status: "submitted", status_label: "À examiner",
+  digest: "Une journée au jardin.", details: [{ label: "Déroulé", text: "10h théorie" }], minimum: 6, maximum: 14,
+  price_cents: 5000, fees_cents: 4250, costs: [{ label: "Porte-greffes", amount_cents: 4250 }], remuneration: "Facture",
+  billing_name: "Julie Exemple", billing_number: "BE0000000000", contact: "email masqué", phone: null,
+  agreement: "Convention v1 acceptée le 07/10/2026", minimum_reglable: true, retenable: true, declinable: true, ...x,
 });
 
 const PAGE = (x: Partial<PageDate> = {}): PageDate => ({
   date: {
-    id: 21, date: "2027-03-13", debut: "09:30", fin: "15:30", etat: "open", state_label: "Ouverte", type_id: 3, venue_id: 9,
-    theme: "Greffe", notes: "", limit_date: "2026-12-13", statut: "open", closable: true,
+    id: 21, date: "2027-03-13", start: "09:30", finish: "15:30", state: "open", state_label: "Ouverte", type_id: 3, venue_id: 9,
+    theme: "Greffe", notes: "", limit_date: "2026-12-13", status: "open", closable: true,
   },
-  types: [{ id: 3, nom: "Semisto Experience" }],
-  lieux: [{ id: 9, nom: "Jardins d'ici" }],
+  types: [{ id: 3, name: "Semisto Experience" }],
+  locations: [{ id: 9, name: "Jardins d'ici" }],
   session: null,
-  session_retenue: null,
-  propositions: [proposal(31, "Greffer ses fruitiers"), proposal(32, "Tailler en hiver")],
+  retained_session: null,
+  proposals: [proposal(31, "Greffer ses fruitiers"), proposal(32, "Tailler en hiver")],
   deletable: false,
-  liens: { calendrier: "/app/academy/experience?year=2027" },
+  links: { calendar: "/app/academy/experience?year=2027" },
   ...x,
 });
 
 type Call = { url: string; method: string; body?: unknown };
-type State = { calendars: Record<string, Calendar>; page: PageDate; reponses?: Record<string, [unknown, number]> };
+type State = { calendars: Record<string, Calendar>; page: PageDate; replies?: Record<string, [unknown, number]> };
 
 function stub(state: State, { grants = ["academio"] }: { grants?: string[] } = {}) {
   const calls: Call[] = [];
@@ -80,7 +80,7 @@ function stub(state: State, { grants = ["academio"] }: { grants?: string[] } = {
       if (url.endsWith("/me")) return ok(me(grants));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      const planned = state.reponses?.[`${method} ${url}`];
+      const planned = state.replies?.[`${method} ${url}`];
       if (planned) return ok(planned[0], planned[1]);
       if (url.startsWith("/api/v1/my/academy/experience/")) return ok({ academy_experience_date: state.page });
       if (url.startsWith("/api/v1/my/academy/experience")) {
@@ -113,9 +113,9 @@ describe("Academy, Semisto Experience", () => {
     stub({
       calendars: {
         defaut: calendar(2027, [
-          date(21, "2027-03-13", { theme: "Greffe", propositions: 2 }),
-          date(22, "2027-03-27", { etat: "closed", state_label: "Fermée", limit_date: null, lieu: null }),
-          date(23, "2027-04-10", { etat: "assigned", state_label: "Attribuée", session: { nom: "Tailler en hiver" }, limit_date: null }),
+          date(21, "2027-03-13", { theme: "Greffe", proposals: 2 }),
+          date(22, "2027-03-27", { state: "closed", state_label: "Fermée", limit_date: null, location: null }),
+          date(23, "2027-04-10", { state: "assigned", state_label: "Attribuée", session: { name: "Tailler en hiver" }, limit_date: null }),
         ]),
       },
       page: PAGE(),
@@ -149,7 +149,7 @@ describe("Academy, Semisto Experience", () => {
 
   it("ouvrir une date : le formulaire se déplie, rien ne part avant le bouton, la nouvelle ligne reçoit le focus", async () => {
     const state: State = { calendars: { defaut: calendar(2026, []), 2027: calendar(2027, [date(40, "2027-01-09")]) }, page: PAGE() };
-    state.reponses = { "POST /api/v1/academio/experience_slots": [{ experience_slot: { id: 40, date: "2027-01-09" } }, 201] };
+    state.replies = { "POST /api/v1/academio/experience_slots": [{ experience_slot: { id: 40, date: "2027-01-09" } }, 201] };
     const calls = stub(state);
     const router = renderPage("/academy/experience");
     expect(await screen.findByRole("heading", { name: "Aucune date ouverte en 2026" })).toBeInTheDocument();
@@ -184,7 +184,7 @@ describe("Academy, Semisto Experience", () => {
 
   it("une erreur du serveur à l'ouverture est dite", async () => {
     const state: State = { calendars: { defaut: calendar(2026, []) }, page: PAGE() };
-    state.reponses = { "POST /api/v1/academio/experience_slots": [{ error: { code: "invalid", messages: ["Propositions jusqu'au doit précéder la date"] } }, 422] };
+    state.replies = { "POST /api/v1/academio/experience_slots": [{ error: { code: "invalid", messages: ["Propositions jusqu'au doit précéder la date"] } }, 422] };
     stub(state);
     renderPage("/academy/experience");
     fireEvent.click(await screen.findByRole("button", { name: "Ouvrir une date", expanded: false }));
@@ -196,7 +196,7 @@ describe("Academy, Semisto Experience", () => {
 
   it("les deuxièmes samedis : une confirmation sur place, puis le compte annoncé", async () => {
     const state: State = { calendars: { defaut: calendar(2027, []) }, page: PAGE() };
-    state.reponses = { "POST /api/v1/academio/experience_slots/second_saturdays?year=2027": [{ experience_slots: [{ id: 1 }, { id: 2 }, { id: 3 }] }, 201] };
+    state.replies = { "POST /api/v1/academio/experience_slots/second_saturdays?year=2027": [{ experience_slots: [{ id: 1 }, { id: 2 }, { id: 3 }] }, 201] };
     const calls = stub(state);
     renderPage("/academy/experience");
     fireEvent.click(await screen.findByRole("button", { name: "Ouvrir les deuxièmes samedis de 2027" }));
@@ -235,12 +235,12 @@ describe("Academy, Semisto Experience", () => {
 
     // La relecture : la date est attribuée, la session existe.
     state.page = PAGE({
-      date: { ...PAGE().date, etat: "assigned", state_label: "Attribuée", statut: "assigned", closable: false },
-      session: { nom: "Greffer ses fruitiers", url: "/app/academy/sessions/77" },
-      session_retenue: { proposal_id: 31, titre: "Greffer ses fruitiers", cancelled_on: null, cancellable: true, inscrits: 2, minimum: 6, under_minimum: true },
-      propositions: [
-        proposal(31, "Greffer ses fruitiers", { statut: "selected", status_label: "Retenue", retenable: false, declinable: false }),
-        proposal(32, "Tailler en hiver", { statut: "declined", status_label: "Non retenue", retenable: false, declinable: false }),
+      date: { ...PAGE().date, state: "assigned", state_label: "Attribuée", status: "assigned", closable: false },
+      session: { name: "Greffer ses fruitiers", url: "/app/academy/sessions/77" },
+      retained_session: { proposal_id: 31, title: "Greffer ses fruitiers", cancelled_on: null, cancellable: true, registrants: 2, minimum: 6, under_minimum: true },
+      proposals: [
+        proposal(31, "Greffer ses fruitiers", { status: "selected", status_label: "Retenue", retenable: false, declinable: false }),
+        proposal(32, "Tailler en hiver", { status: "declined", status_label: "Non retenue", retenable: false, declinable: false }),
       ],
     });
     fireEvent.click(within(registry!).getByRole("button", { name: "Retenir « Greffer ses fruitiers »" }));
@@ -272,7 +272,7 @@ describe("Academy, Semisto Experience", () => {
 
   it("un refus du serveur sur Retenir est dit dans les mots de la v1", async () => {
     const state: State = { calendars: { defaut: calendar(2027, []) }, page: PAGE() };
-    state.reponses = { "POST /api/v1/academio/experience_proposals/31/select": [{ error: { code: "proposal_slot_taken" } }, 409] };
+    state.replies = { "POST /api/v1/academio/experience_proposals/31/select": [{ error: { code: "proposal_slot_taken" } }, 409] };
     stub(state);
     renderPage("/academy/experience/21");
     fireEvent.click(await screen.findByRole("button", { name: "Retenir « Greffer ses fruitiers »" }));
@@ -284,9 +284,9 @@ describe("Academy, Semisto Experience", () => {
     const state: State = {
       calendars: { defaut: calendar(2027, []) },
       page: PAGE({
-        session: { nom: "Greffer ses fruitiers", url: "/app/academy/sessions/77" },
-        session_retenue: { proposal_id: 31, titre: "Greffer ses fruitiers", cancelled_on: null, cancellable: true, inscrits: 2, minimum: 6, under_minimum: true },
-        propositions: [proposal(31, "Greffer ses fruitiers", { statut: "selected", status_label: "Retenue", retenable: false, declinable: false })],
+        session: { name: "Greffer ses fruitiers", url: "/app/academy/sessions/77" },
+        retained_session: { proposal_id: 31, title: "Greffer ses fruitiers", cancelled_on: null, cancellable: true, registrants: 2, minimum: 6, under_minimum: true },
+        proposals: [proposal(31, "Greffer ses fruitiers", { status: "selected", status_label: "Retenue", retenable: false, declinable: false })],
       }),
     };
     const calls = stub(state);
@@ -303,8 +303,8 @@ describe("Academy, Semisto Experience", () => {
   });
 
   it("modifier la date : fermer, enregistrer, retour au calendrier sur sa ligne", async () => {
-    const state: State = { calendars: { defaut: calendar(2027, [date(21, "2027-03-13", { etat: "closed", state_label: "Fermée" })]) }, page: PAGE() };
-    state.reponses = { "PATCH /api/v1/academio/experience_slots/21": [{ experience_slot: { id: 21, date: "2027-03-13" } }, 200] };
+    const state: State = { calendars: { defaut: calendar(2027, [date(21, "2027-03-13", { state: "closed", state_label: "Fermée" })]) }, page: PAGE() };
+    state.replies = { "PATCH /api/v1/academio/experience_slots/21": [{ experience_slot: { id: 21, date: "2027-03-13" } }, 200] };
     const calls = stub(state);
     const router = renderPage("/academy/experience/21");
     const form = await screen.findByRole("form", { name: "La date" });
@@ -318,8 +318,8 @@ describe("Academy, Semisto Experience", () => {
   });
 
   it("supprimer une date sans proposition, après confirmation", async () => {
-    const state: State = { calendars: { defaut: calendar(2027, []) }, page: PAGE({ propositions: [], deletable: true }) };
-    state.reponses = { "DELETE /api/v1/academio/experience_slots/21": [null, 204] };
+    const state: State = { calendars: { defaut: calendar(2027, []) }, page: PAGE({ proposals: [], deletable: true }) };
+    state.replies = { "DELETE /api/v1/academio/experience_slots/21": [null, 204] };
     const calls = stub(state);
     const router = renderPage("/academy/experience/21");
     expect(await screen.findByText("Aucune proposition sur cette date pour l'instant.")).toBeInTheDocument();
@@ -343,7 +343,7 @@ describe("Academy, Semisto Experience", () => {
     cleanup();
     vi.unstubAllGlobals();
     const state: State = { calendars: {}, page: PAGE() };
-    state.reponses = { "GET /api/v1/my/academy/experience/99": [{ error: { code: "not_found" } }, 404] };
+    state.replies = { "GET /api/v1/my/academy/experience/99": [{ error: { code: "not_found" } }, 404] };
     stub(state);
     renderPage("/academy/experience/99");
     expect(await screen.findByRole("heading", { name: "Date introuvable" })).toBeInTheDocument();

@@ -13,7 +13,7 @@ export function normalizeVat(value: string): string | null {
 
 export const VAT_MESSAGES = {
   belgian: "Un numéro belge, c'est BE suivi de 10 chiffres commençant par 0 ou 1.",
-  cle: "Ce numéro belge a une faute de frappe : sa clé de contrôle ne tombe pas juste.",
+  key: "Ce numéro belge a une faute de frappe : sa clé de contrôle ne tombe pas juste.",
   shape: "Un numéro de TVA commence par le code du pays (BE, FR, NL…) suivi de 2 à 13 caractères.",
 };
 
@@ -21,7 +21,7 @@ export function vatError(number: string): string | null {
   if (number.startsWith("BE")) {
     if (!/^BE[01]\d{9}$/.test(number)) return VAT_MESSAGES.belgian;
     const figures = number.slice(2);
-    return 97 - (Number(figures.slice(0, 8)) % 97) === Number(figures.slice(8)) ? null : VAT_MESSAGES.cle;
+    return 97 - (Number(figures.slice(0, 8)) % 97) === Number(figures.slice(8)) ? null : VAT_MESSAGES.key;
   }
   return /^[A-Z]{2}[0-9A-Z]{2,13}$/.test(number) ? null : VAT_MESSAGES.shape;
 }

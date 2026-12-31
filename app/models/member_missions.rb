@@ -64,7 +64,7 @@ class MemberMissions
       category: category,
       categories: Mission::CATEGORIES.map { { key: _1, label: t("missions.categories.#{_1}") } },
       links: links,
-      quest: impersonation? ? nil : WelcomeQuest.new(member).summary(liens: { "profile" => "/app/member/profile", "interest" => "#missions-open" }),
+      quest: impersonation? ? nil : WelcomeQuest.new(member).summary(links: { "profile" => "/app/member/profile", "interest" => "#missions-open" }),
       # « Pour toi » : sans recherche ni filtre, comme la v1.
       for_you: filtered ? nil : { complete: profile.complete?, missions: profile.for_you(open).map { card(_1) } },
       open: open.map { card(_1) },

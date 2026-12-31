@@ -24,20 +24,20 @@ const onEscape = (close: () => void) => (e: React.KeyboardEvent) => {
 // « Transformer en groupe d'une autre liste » : la liste rejoint la liste choisie
 // comme groupe, avec ses tâches et ses commentaires.
 export function TransformInGroup({
-  liste: list,
-  autres: other,
+  list,
+  other,
   withDescription,
   hubId,
-  projetId: projectId,
+  projectId,
   announce,
   onClose,
   onDone,
 }: {
-  liste: { id: number; title: string };
-  autres: { id: number; title: string }[];
+  list: { id: number; title: string };
+  other: { id: number; title: string }[];
   withDescription: boolean;
   hubId: number;
-  projetId: string;
+  projectId: string;
   announce: (message: string) => void;
   onClose: () => void;
   onDone?: (targetId: number) => void;
@@ -46,7 +46,7 @@ export function TransformInGroup({
   const transform = useTransformInGroup(projectId);
   const [choice, setChoice] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const options = [{ valeur: "", libelle: "Choisis une liste" }, ...other.map((l) => ({ valeur: String(l.id), libelle: l.title }))];
+  const options = [{ value: "", label: "Choisis une liste" }, ...other.map((l) => ({ value: String(l.id), label: l.title }))];
   useEffect(() => {
     document.getElementById(`${id}-champ`)?.focus();
   }, [id]);
@@ -57,7 +57,7 @@ export function TransformInGroup({
     const target = other.find((l) => String(l.id) === choice)!;
     setError(null);
     transform.mutate(
-      { listeId: list.id, cibleId: target.id, hubId },
+      { listId: list.id, cibleId: target.id, hubId },
       {
         onSuccess: () => {
           announce(`« ${list.title} » est maintenant un groupe de la liste « ${target.title} ».`);
@@ -78,7 +78,7 @@ export function TransformInGroup({
             label="Devenir un groupe de la liste"
             visibleLabel="text-sm font-bold text-encre"
             options={options}
-            valeur={choice}
+            value={choice}
             onChoose={(v) => {
               setChoice(v);
               setError(null);
@@ -122,7 +122,7 @@ export function usePromote(projectId: string, hubId: number, announce: (message:
     launch: (group: { id: number; title: string }, after?: () => void) => {
       if (promote.isPending) return;
       promote.mutate(
-        { groupeId: group.id, hubId },
+        { groupId: group.id, hubId },
         {
           onSuccess: () => {
             announce(`Le groupe « ${group.title} » est maintenant une liste.`);
@@ -138,16 +138,16 @@ export function usePromote(projectId: string, hubId: number, announce: (message:
 // Assigner depuis la ligne : les personnes de l'espace, cherchables, puis « Enregistrer ».
 export function AssignTask({
   t,
-  personnes: people,
+  people,
   hubId,
-  projetId: projectId,
+  projectId,
   announce,
   onClose,
 }: {
   t: ProjectTask;
-  personnes: { id: number; name: string }[];
+  people: { id: number; name: string }[];
   hubId: number;
-  projetId: string;
+  projectId: string;
   announce: (message: string) => void;
   onClose: () => void;
 }) {
@@ -156,7 +156,7 @@ export function AssignTask({
   const [chosen, setChosen] = useState<number[]>(t.assignees.map((a) => a.id));
   const [error, setError] = useState<string | null>(null);
   // Quelqu'un d'assigné qui n'est plus proposé reste dans la liste : enregistrer ne le retire pas en silence.
-  const proposable = [...people, ...t.assignees.filter((a) => !people.some((p) => p.id === a.id))].map((p) => ({ id: p.id, nom: p.name }));
+  const proposable = [...people, ...t.assignees.filter((a) => !people.some((p) => p.id === a.id))].map((p) => ({ id: p.id, name: p.name }));
   useEffect(() => {
     document.getElementById(id)?.querySelector<HTMLInputElement>("input")?.focus();
   }, [id]);
@@ -168,7 +168,7 @@ export function AssignTask({
       { hubId, fields: { assignee_ids: chosen } },
       {
         onSuccess: () => {
-          const names = proposable.filter((p) => chosen.includes(p.id)).map((p) => p.nom);
+          const names = proposable.filter((p) => chosen.includes(p.id)).map((p) => p.name);
           announce(names.length ? `« ${t.title} » est assignée à ${names.join(", ")}.` : `« ${t.title} » n'est plus assignée à personne.`);
           onClose();
         },
@@ -179,7 +179,7 @@ export function AssignTask({
   return (
     <form id={id} noValidate onSubmit={send} onKeyDown={onEscape(onClose)} aria-label={`Assigner « ${t.title} »`} className={panelClass}>
       <PeopleChoice
-        titre="Assignée à"
+        title="Assignée à"
         textHelp="Tape un nom pour chercher. Chaque personne assignée est prévenue."
         proposable={proposable}
         chosen={chosen}

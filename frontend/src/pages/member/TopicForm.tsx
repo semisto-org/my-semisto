@@ -15,13 +15,13 @@ type Field = "hub" | "title" | "description";
 
 export function TopicForm({
   hubs,
-  labels: labels,
+  labels,
   send_out: send,
   inProgress,
   testId,
 }: {
   hubs: MemberHub[];
-  labels: { sujet: string; example: string; descriptif: string; help: string; bouton: string };
+  labels: { topic: string; example: string; descriptif: string; help: string; button: string };
   send_out: (body: Body) => Promise<unknown>;
   inProgress: boolean;
   testId: string;
@@ -32,7 +32,7 @@ export function TopicForm({
   const description = useRef("");
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [alert, setAlert, alertKey] = useAlertText();
-  const { refs, lier: link, focus } = useFocusAfterRender<"hub" | "title" | "alerte">();
+  const { refs, link, focus } = useFocusAfterRender<"hub" | "title" | "alerte">();
   // Le descriptif refusé : le focus va dans l'éditeur lui-même (sa zone éditable).
   const editor = useRef<EditorHandle>(null);
 
@@ -113,7 +113,7 @@ export function TopicForm({
           >
             {hubs.map((h) => (
               <option key={h.id} value={h.id}>
-                {h.nom}
+                {h.name}
               </option>
             ))}
           </select>
@@ -122,7 +122,7 @@ export function TopicForm({
       )}
       <div>
         <label htmlFor={`${id}-titre`} className="mb-1 block text-sm font-semibold text-encre">
-          {labels.sujet}
+          {labels.topic}
         </label>
         <input
           id={`${id}-titre`}
@@ -163,7 +163,7 @@ export function TopicForm({
       </div>
       <div>
         <button type="submit" aria-disabled={inProgress || undefined} className={fullPillClass}>
-          {inProgress ? "Envoi en cours…" : labels.bouton}
+          {inProgress ? "Envoi en cours…" : labels.button}
         </button>
       </div>
     </form>

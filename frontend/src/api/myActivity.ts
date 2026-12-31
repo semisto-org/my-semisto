@@ -5,30 +5,30 @@ import type { Cursor, ActivityLink } from "./projectActivity";
 // GET /api/v1/my/activity : « Mon activité », mes événements du hub courant,
 // par tranches (app/models/my_activity.rb, moteur v1 `ActivityDays`).
 
-export type BatchItem = { id: string; titre: string; checkmark: boolean; lien: ActivityLink | null };
+export type BatchItem = { id: string; title: string; checkmark: boolean; link: ActivityLink | null };
 
 export type ActivityEntry = {
   id: string;
   at: string;
-  heure: string; // « il y a 5 minutes », ou « 14:02 » au-delà
+  hour: string; // « il y a 5 minutes », ou « 14:02 » au-delà
   sentence: string;
-  contexte: string | null; // le projet
+  context: string | null; // le projet
   excerpt: string | null;
-  lien: ActivityLink | null; // null pour une fournée : chacun de ses éléments porte le sien
+  link: ActivityLink | null; // null pour une fournée : chacun de ses éléments porte le sien
   elements: BatchItem[];
 };
 
 export type MyActivityDay = {
   date: string; // AAAA-MM-JJ
   today: boolean;
-  suite: boolean; // la suite d'une journée commencée dans la tranche précédente
+  more_available: boolean; // la suite d'une journée commencée dans la tranche précédente
   silence: number; // jours pleins sans activité au-dessus de cette journée
-  entrees: ActivityEntry[];
+  entries: ActivityEntry[];
 };
 
 export type ThreadPerson = { id: number; name: string; display_name: string; me: boolean };
 
-export type MyActivity = { jours: MyActivityDay[]; suite: Cursor | null; person?: ThreadPerson; days?: number };
+export type MyActivity = { days: MyActivityDay[]; more_available: Cursor | null; person?: ThreadPerson; period_days?: number };
 
 // Sans `personne` : mon activité (GET /my/activity). Avec : « Ce que X a fait
 // récemment » (GET /people/:id/activity), lu dans le hub où on l'a rencontrée,
@@ -60,6 +60,6 @@ export function useMyActivity(q: string, person?: AimedPerson) {
       }
       return api<{ my_activity: MyActivity }>(`/my/activity${query ? `?${query}` : ""}`, { signal }).then((r) => r.my_activity);
     },
-    getNextPageParam: (last) => last.suite ?? undefined,
+    getNextPageParam: (last) => last.more_available ?? undefined,
   });
 }

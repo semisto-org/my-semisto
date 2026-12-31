@@ -29,7 +29,7 @@ namespace :hub_messages do
       list.each { |r| puts "  ##{r.id} #{r.created_at.to_date} #{r.recordable.title}" }
       next unless move && list.any?
 
-      the_move.deplacer!
+      the_move.move!
       puts "[nouvelles] hub #{hub.id} : #{list.size} déplacée(s)"
     end
   end

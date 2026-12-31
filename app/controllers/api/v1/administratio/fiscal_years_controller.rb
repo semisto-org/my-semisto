@@ -6,7 +6,7 @@ module Api
       # années civiles), le bilan d'un exercice avec ses contrôles avant clôture,
       # la clôture et la réouverture (admins du hub, motif exigé pour rouvrir).
       class FiscalYearsController < BaseController
-        before_action :set_fiscal_year, only: %i[show update close reopen comptes]
+        before_action :set_fiscal_year, only: %i[show update close reopen accounts]
         before_action :require_api_admin!, only: %i[update close reopen]
 
         # GET /administratio/fiscal-years[?structure_id=]
@@ -49,7 +49,7 @@ module Api
 
         # GET /administratio/fiscal-years/:id/accounts — les comptes annuels en PDF
         # (« Projet » sur chaque page tant que l'exercice est ouvert).
-        def comptes
+        def accounts
           pdf = FiscalYearAccountsPdf.new(@fiscal_year)
           send_data pdf.render, filename: pdf.filename, type: "application/pdf", disposition: "attachment"
         end

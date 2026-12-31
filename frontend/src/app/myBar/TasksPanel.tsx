@@ -72,7 +72,7 @@ export function TasksPanel({ onDone }: { onDone: () => void }) {
 
   const today = open.data?.date ?? new Date().toISOString().slice(0, 10);
   const lines: Line[] = useMemo(
-    () => [...(open.data?.taches ?? []).map((t) => ({ kind: "task" as const, t })), ...(open.data?.reminders ?? []).map((r) => ({ kind: "reminder" as const, r }))],
+    () => [...(open.data?.tasks ?? []).map((t) => ({ kind: "task" as const, t })), ...(open.data?.reminders ?? []).map((r) => ({ kind: "reminder" as const, r }))],
     [open.data],
   );
   const priority = lines.filter(priorityTask);
@@ -208,8 +208,8 @@ function TaskLine({ line, today, hub, announce, onDone }: { line: Line; today: s
   const complete = () => {
     if (pending || completing) return;
     begin(() => {
-      if (line.kind === "task") tick.mutate({ id: line.t.id, hubId: line.t.hub_id, fait: true }, { onSuccess: done, onError: fail });
-      else tickReminder.mutate({ id: line.r.id, hubId: line.r.hub_id, fait: true }, { onSuccess: done, onError: fail });
+      if (line.kind === "task") tick.mutate({ id: line.t.id, hubId: line.t.hub_id, done: true }, { onSuccess: done, onError: fail });
+      else tickReminder.mutate({ id: line.r.id, hubId: line.r.hub_id, done: true }, { onSuccess: done, onError: fail });
     });
   };
   // Same destinations as « Mes tâches »: React Link for an app path (basename
@@ -218,8 +218,8 @@ function TaskLine({ line, today, hub, announce, onDone }: { line: Line; today: s
   const titleNode =
     line.kind !== "task" ? (
       <b className={`block text-courant font-bold ${flourish.title}`}>{title}</b>
-    ) : line.t.lien ? (
-      <Link to={line.t.lien} className={titleClass}>
+    ) : line.t.link ? (
+      <Link to={line.t.link} className={titleClass}>
         {title}
       </Link>
     ) : line.t.in_todoset && line.t.project_id ? (

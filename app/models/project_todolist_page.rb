@@ -24,30 +24,30 @@ class ProjectTodolistPage < ProjectTasks
   end
 
   def as_json(*)
-    single_reading = projet.read_only_for?(user)
+    single_reading = project.read_only_for?(user)
     l = list_recording
     description = l.recordable.description
-    content = lignes
+    content = rows
     {
       date: Date.current.iso8601,
-      projet: {
-        id: projet.id, name: (collectif? ? todoset.title : projet.name), hub_id: projet.hub_id,
-        archived: projet.status == "archived", read_only: single_reading, collectif: collectif?,
+      project: {
+        id: project.id, name: (collective? ? todoset.title : project.name), hub_id: project.hub_id,
+        archived: project.status == "archived", read_only: single_reading, collective: collective?,
         # `writable` : ce que lisent les blocs partagés du fil (suivre, commenter).
         writable: !single_reading
       },
       # For whoever writes: the people a task of the list can be assigned to, and
       # the other lists of the tool this list can become a group of.
-      todoset: { id: todoset.id, title: todoset.title, personnes: personnes,
+      todoset: { id: todoset.id, title: todoset.title, people: people,
                  other_lists: (single_reading ? [] : other_lists) },
-      liste: content.merge(
+      list: content.merge(
         status: l.status,
-        author: personne(l.creator),
+        author: person(l.creator),
         created_at: l.created_at.iso8601,
         description_html: html(description, "h1" => "h2")
       ),
-      fraction: { done: content[:terminees].size, total: @total },
-      **fil(l, user),
+      fraction: { done: content[:completed].size, total: @total },
+      **thread(l, user),
       edit: (single_reading ? nil : { description_editable: readable_description?(description), description_source_html: (html_source_with_attachments(description) if readable_description?(description)) })
     }
   end
@@ -64,7 +64,7 @@ class ProjectTodolistPage < ProjectTasks
   def readable_description?(description) = RichEditor.readable_back_with_attachments?(description)
 
   # La liste, ses groupes et leurs tâches, au format de l'onglet Tâches.
-  def lignes
+  def rows
     groups = Recording.where(recordable_type: "TodoGroup", parent_id: list_recording.id).active.order(:position, :created_at).to_a
     containers = [ list_recording.id ] + groups.map(&:id)
     tasks = Recording.where(recordable_type: "Todo", parent_id: containers).active
@@ -73,6 +73,6 @@ class ProjectTodolistPage < ProjectTasks
     @subtasks = Recording.subtask_counts_for(ids)
     @comment_rows = Recording.comment_counts_for(ids)
     @total = tasks.size
-    liste(list_recording, groups, tasks.group_by(&:parent_id), false)
+    list(list_recording, groups, tasks.group_by(&:parent_id), false)
   end
 end

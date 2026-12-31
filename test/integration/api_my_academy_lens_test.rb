@@ -25,29 +25,29 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
 
   def backstage(&) = Current.set(session: nil, user: @other_one, &)
 
-  def house!(membre: true)
+  def house!(member: true)
     backstage do
       p = Project.create!(hub: @hub, name: "Équipe Academy", kind: "circle", creator: @other_one, pole: @pole,
                           featured: true, access: "invite_only")
       p.project_memberships.create!(user: @other_one)
-      p.project_memberships.create!(user: @me) if membre
+      p.project_memberships.create!(user: @me) if member
       p
     end
   end
 
-  def session!(name, jour:, hub: @hub, membre: true)
+  def session!(name, day:, hub: @hub, member: true)
     backstage do
       p = Project.create!(hub: hub, name: name, kind: "academy", academy_status: "planned", registration_mode: "closed",
-                          creator: @other_one, access: "invite_only", starts_on: jour)
+                          creator: @other_one, access: "invite_only", starts_on: day)
       p.project_memberships.create!(user: @other_one)
-      p.project_memberships.create!(user: @me) if membre
+      p.project_memberships.create!(user: @me) if member
       p
     end
   end
 
   def todoset!(project) = backstage { Academio::SessionTasks.todoset!(project, creator: @other_one) }
 
-  def tache!(project, title, assignee: nil)
+  def task!(project, title, assignee: nil)
     backstage do
       list = todoset!(project).loose_todolist!(creator: @other_one)
       TodoComposer.add!(list, creator: @other_one, attrs: { title: title, assignee_ids: [ assignee&.id ].compact })
@@ -77,113 +77,113 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
 
   test "tâches : le projet du pôle d'abord, puis les sessions par date ; un projet sans tâche ne prend pas de place" do
     house = house!
-    late = session!("Greffe d'avril", jour: Date.current + 60)
-    early = session!("Taille d'hiver", jour: Date.current + 10)
-    empty = session!("Session vide", jour: Date.current + 20)
-    [ house, late, early ].each { |p| tache!(p, "Réserver la salle de #{p.name}") }
+    late = session!("Greffe d'avril", day: Date.current + 60)
+    early = session!("Taille d'hiver", day: Date.current + 10)
+    empty = session!("Session vide", day: Date.current + 20)
+    [ house, late, early ].each { |p| task!(p, "Réserver la salle de #{p.name}") }
 
     t = read("/api/v1/my/academy/tasks")["academy_tasks"]
-    assert_equal [ house.id, early.id, late.id ], t["projets"].map { |p| p["id"] }
+    assert_equal [ house.id, early.id, late.id ], t["projects"].map { |p| p["id"] }
     assert_equal [ house.id, late.id, early.id, empty.id ].sort, t["sessions"].map { |s| s["id"] }.sort
     assert_equal house.id, t["sessions"].first["id"]
-    assert_equal "a_venir", t["sessions"].first["groupe"]
-    winter = t["projets"].second
-    assert_equal "Taille d'hiver", winter["nom"]
-    assert_equal (Date.current + 10).iso8601, winter["du"]
-    assert_equal [ "Réserver la salle de Taille d'hiver" ], winter.dig("todoset", "free", "taches").map { |x| x["title"] }
-    assert_equal @hub.id, winter.dig("projet", "hub_id")
-    assert_equal false, winter.dig("projet", "read_only")
-    assert_nil t["projets"].first["ouvrir"], "le projet du pôle n'a plus de lien « Ouvrir le projet »"
-    assert_nil t["projets"].first["du"], "le projet du pôle n'a pas de dates de session"
-    assert_equal({ "miennes" => false, "session_id" => nil }, t["filtre"])
-    assert_includes t["personnes"].map { |p| p["id"] }, @other_one.id
-    assert_equal "/app/academy/tasks", t["onglets"].find { |o| o["cle"] == "tasks" }["url"]
+    assert_equal "a_venir", t["sessions"].first["group"]
+    winter = t["projects"].second
+    assert_equal "Taille d'hiver", winter["name"]
+    assert_equal (Date.current + 10).iso8601, winter["from"]
+    assert_equal [ "Réserver la salle de Taille d'hiver" ], winter.dig("todoset", "free", "tasks").map { |x| x["title"] }
+    assert_equal @hub.id, winter.dig("project", "hub_id")
+    assert_equal false, winter.dig("project", "read_only")
+    assert_nil t["projects"].first["open_action"], "le projet du pôle n'a plus de lien « Ouvrir le projet »"
+    assert_nil t["projects"].first["from"], "le projet du pôle n'a pas de dates de session"
+    assert_equal({ "mine" => false, "session_id" => nil }, t["filter"])
+    assert_includes t["people"].map { |p| p["id"] }, @other_one.id
+    assert_equal "/app/academy/tasks", t["tabs"].find { |o| o["key"] == "tasks" }["url"]
   end
 
   test "tâches : le filtre de session met à venir / en cours avant les passées (date décroissante)" do
     house = house!
-    upcoming = session!("Taille d'hiver", jour: Date.current + 10)
-    more_far = session!("Greffe d'avril", jour: Date.current + 60)
-    former = session!("Greffe d'automne", jour: Date.current - 40)
-    recent = session!("Taille de septembre", jour: Date.current - 10)
-    done = session!("Session clôturée", jour: Date.current + 5)
+    upcoming = session!("Taille d'hiver", day: Date.current + 10)
+    more_far = session!("Greffe d'avril", day: Date.current + 60)
+    former = session!("Greffe d'automne", day: Date.current - 40)
+    recent = session!("Taille de septembre", day: Date.current - 10)
+    done = session!("Session clôturée", day: Date.current + 5)
     done.update!(academy_status: "done")
     backstage { upcoming.install_tool!(kind: "participant_list", name: "Participants", creator: @other_one) }
-    tache!(upcoming, "Préparer la salle")
+    task!(upcoming, "Préparer la salle")
 
     t = read("/api/v1/my/academy/tasks")["academy_tasks"]
     sessions = t["sessions"]
     assert_equal [ house.id, upcoming.id, more_far.id, done.id, recent.id, former.id ], sessions.map { |s| s["id"] }
-    assert_equal %w[a_venir a_venir a_venir passees passees passees], sessions.map { |s| s["groupe"] }
-    assert_equal (Date.current - 10).iso8601, sessions.find { |s| s["id"] == recent.id }["du"]
-    assert_equal "Ouvrir la session", t["projets"].find { |p| p["id"] == upcoming.id }.dig("ouvrir", "libelle")
-    assert_match %r{/app/academy/sessions/\d+/tasks}, t["projets"].find { |p| p["id"] == upcoming.id }.dig("ouvrir", "url")
-    assert_nil t["projets"].find { |p| p["id"] == house.id }&.dig("ouvrir")
+    assert_equal %w[a_venir a_venir a_venir passees passees passees], sessions.map { |s| s["group"] }
+    assert_equal (Date.current - 10).iso8601, sessions.find { |s| s["id"] == recent.id }["from"]
+    assert_equal "Ouvrir la session", t["projects"].find { |p| p["id"] == upcoming.id }.dig("open_action", "label")
+    assert_match %r{/app/academy/sessions/\d+/tasks}, t["projects"].find { |p| p["id"] == upcoming.id }.dig("open_action", "url")
+    assert_nil t["projects"].find { |p| p["id"] == house.id }&.dig("open_action")
   end
 
   # Ce que montrait la page v1 `academio/tasks` pour chaque projet (listes de l'outil Tâches, avatars, accomplies sous le pli) :
   # l'écran React le lit ici.
   test "tâches : les listes de l'outil, les personnes assignées, et les accomplies libres comptées à part" do
-    early = session!("Taille d'hiver", jour: Date.current + 10)
+    early = session!("Taille d'hiver", day: Date.current + 10)
     root = todoset!(early)
     list = backstage { Todolist.add_to!(root, creator: @other_one, title: "Logistique") }
     backstage { TodoComposer.add!(list, creator: @other_one, attrs: { title: "Louer les sécateurs", assignee_ids: [ @me.id ] }) }
-    done = tache!(early, "Envoyer le programme")
+    done = task!(early, "Envoyer le programme")
     backstage { done.recordable.complete!(by: @other_one) }
 
-    block = read("/api/v1/my/academy/tasks", session_id: early.id)["academy_tasks"]["projets"].sole
+    block = read("/api/v1/my/academy/tasks", session_id: early.id)["academy_tasks"]["projects"].sole
     l = block.dig("todoset", "lists").sole
     assert_equal "Logistique", l["title"].squish
-    assert_equal [ "Louer les sécateurs" ], l["taches"].map { |t| t["title"] }
-    assert_equal [ @me.id ], l["taches"].first["assignees"].map { |a| a["id"] }, "les avatars des personnes assignées"
-    assert_equal [ "Envoyer le programme" ], block.dig("todoset", "free", "terminees").map { |t| t["title"] }, "les accomplies libres, sous le pli"
-    assert_empty block.dig("todoset", "free", "taches")
+    assert_equal [ "Louer les sécateurs" ], l["tasks"].map { |t| t["title"] }
+    assert_equal [ @me.id ], l["tasks"].first["assignees"].map { |a| a["id"] }, "les avatars des personnes assignées"
+    assert_equal [ "Envoyer le programme" ], block.dig("todoset", "free", "completed").map { |t| t["title"] }, "les accomplies libres, sous le pli"
+    assert_empty block.dig("todoset", "free", "tasks")
   end
 
   # La lentille n'offre ni abonnement à l'outil ni gestes groupés (la v1 non plus) : le serveur ne les calcule pas.
   test "tâches : sans gestes d'outil, ni abonnement ni personnes ni cibles ne sont calculés (gestes: false)" do
-    early = session!("Taille d'hiver", jour: Date.current + 10)
+    early = session!("Taille d'hiver", day: Date.current + 10)
     root = todoset!(early)
     list = backstage { Todolist.add_to!(root, creator: @other_one, title: "Logistique") }
     backstage { TodoComposer.add!(list, creator: @other_one, attrs: { title: "Louer les sécateurs" }) }
 
     full = ProjectTasks.new(@me, early).as_json[:todoset]
-    assert_not_empty full[:personnes], "par défaut (onglet du projet) : les personnes à assigner sont calculées"
+    assert_not_empty full[:people], "par défaut (onglet du projet) : les personnes à assigner sont calculées"
     assert_not_empty full[:targets]
 
-    retained = ProjectTasks.new(@me, early, gestes: false).as_json[:todoset]
-    assert_empty retained[:personnes]
+    retained = ProjectTasks.new(@me, early, gestures: false).as_json[:todoset]
+    assert_empty retained[:people]
     assert_empty retained[:targets]
-    assert_equal false, retained[:abonne]
+    assert_equal false, retained[:subscriber]
 
-    block = read("/api/v1/my/academy/tasks", session_id: early.id)["academy_tasks"]["projets"].sole
-    assert_empty block.dig("todoset", "personnes")
+    block = read("/api/v1/my/academy/tasks", session_id: early.id)["academy_tasks"]["projects"].sole
+    assert_empty block.dig("todoset", "people")
     assert_empty block.dig("todoset", "targets")
-    assert_equal false, block.dig("todoset", "abonne")
-    assert_equal [ "Louer les sécateurs" ], block.dig("todoset", "lists").sole["taches"].map { |t| t["title"] }, "le reste du tableau est intact"
+    assert_equal false, block.dig("todoset", "subscriber")
+    assert_equal [ "Louer les sécateurs" ], block.dig("todoset", "lists").sole["tasks"].map { |t| t["title"] }, "le reste du tableau est intact"
   end
 
   test "tâches : la session choisie se montre toujours, même sans outil Tâches" do
-    empty = session!("Session vide", jour: Date.current + 20)
+    empty = session!("Session vide", day: Date.current + 20)
     t = read("/api/v1/my/academy/tasks", session_id: empty.id)["academy_tasks"]
-    assert_equal [ empty.id ], t["projets"].map { |p| p["id"] }
-    assert_nil t["projets"].first["todoset"]
-    assert_equal empty.id, t.dig("filtre", "session_id")
+    assert_equal [ empty.id ], t["projects"].map { |p| p["id"] }
+    assert_nil t["projects"].first["todoset"]
+    assert_equal empty.id, t.dig("filter", "session_id")
   end
 
   test "tâches : rien d'une session fermée ni d'un autre hub, même demandée par son id" do
-    closed = session!("Session fermée", jour: Date.current + 5, membre: false)
-    elsewhere = session!("Session catalane", jour: Date.current + 5, hub: @elsewhere)
-    tache!(closed, "Secret de la session fermée")
-    tache!(elsewhere, "Secret catalan")
+    closed = session!("Session fermée", day: Date.current + 5, member: false)
+    elsewhere = session!("Session catalane", day: Date.current + 5, hub: @elsewhere)
+    task!(closed, "Secret de la session fermée")
+    task!(elsewhere, "Secret catalan")
 
     [ {}, { session_id: closed.id }, { session_id: elsewhere.id } ].each do |params|
       t = read("/api/v1/my/academy/tasks", params)["academy_tasks"]
-      ids = t["projets"].map { |p| p["id"] } + t["sessions"].map { |s| s["id"] }
+      ids = t["projects"].map { |p| p["id"] } + t["sessions"].map { |s| s["id"] }
       assert_not_includes ids, closed.id
       assert_not_includes ids, elsewhere.id
       assert_no_match(/Secret/, response.body)
-      assert_nil t.dig("filtre", "session_id"), "un id étranger est ignoré"
+      assert_nil t.dig("filter", "session_id"), "un id étranger est ignoré"
     end
   end
 
@@ -200,36 +200,36 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
                          title: "Séance")
       p
     end
-    tache!(class_sessions, "Réserver la salle")
+    task!(class_sessions, "Réserver la salle")
 
     t = read("/api/v1/my/academy/tasks", session_id: class_sessions.id)["academy_tasks"]
-    block = t["projets"].sole
-    assert_equal [ du.iso8601, (du + 4).iso8601 ], block.values_at("du", "au")
-    assert_equal class_sessions.id, t.dig("filtre", "session_id")
+    block = t["projects"].sole
+    assert_equal [ du.iso8601, (du + 4).iso8601 ], block.values_at("from", "until")
+    assert_equal class_sessions.id, t.dig("filter", "session_id")
   end
 
   test "tâches : « Les miennes » ne garde que les tâches assignées, et retire un projet sans tâche à soi" do
-    early = session!("Taille d'hiver", jour: Date.current + 10)
-    late = session!("Greffe d'avril", jour: Date.current + 60)
-    tache!(early, "Pour moi", assignee: @me)
-    tache!(early, "Pour l'autre", assignee: @other_one)
-    tache!(late, "Seulement pour l'autre", assignee: @other_one)
+    early = session!("Taille d'hiver", day: Date.current + 10)
+    late = session!("Greffe d'avril", day: Date.current + 60)
+    task!(early, "Pour moi", assignee: @me)
+    task!(early, "Pour l'autre", assignee: @other_one)
+    task!(late, "Seulement pour l'autre", assignee: @other_one)
 
-    t = read("/api/v1/my/academy/tasks", filtre: "miennes")["academy_tasks"]
-    assert_equal [ early.id ], t["projets"].map { |p| p["id"] }
-    assert_equal [ "Pour moi" ], t["projets"].first.dig("todoset", "free", "taches").map { |x| x["title"] }
-    assert t.dig("filtre", "miennes")
+    t = read("/api/v1/my/academy/tasks", filter: "miennes")["academy_tasks"]
+    assert_equal [ early.id ], t["projects"].map { |p| p["id"] }
+    assert_equal [ "Pour moi" ], t["projects"].first.dig("todoset", "free", "tasks").map { |x| x["title"] }
+    assert t.dig("filter", "mine")
   end
 
   test "tâches : ajouter pose une tâche libre dans le projet choisi, outil installé au besoin" do
-    empty = session!("Session vide", jour: Date.current + 20)
+    empty = session!("Session vide", day: Date.current + 20)
     foreign = users(:two) # du hub, donc assignable
     assert_difference -> { Recording.where(recordable_type: "Todo", bucket_id: empty.id).count }, 1 do
       post "/api/v1/my/academy/tasks", params: { project_id: empty.id, title: "  Imprimer   les feuilles ", due_on: (Date.current + 3).iso8601,
                                                  assignee_ids: [ foreign.id ] }, headers: ORIGIN
     end
     assert_response :created
-    body = JSON.parse(response.body)["tache"]
+    body = JSON.parse(response.body)["task"]
     assert_equal "Imprimer les feuilles", body["title"]
     todo = Recording.find(body["id"]).recordable
     assert_equal Date.current + 3, todo.due_on
@@ -237,25 +237,25 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
   end
 
   test "tâches : ajouter refuse un projet hors de l'onglet, une écriture d'une autre origine, et n'assigne personne d'ailleurs" do
-    closed = session!("Session fermée", jour: Date.current + 5, membre: false)
-    elsewhere = session!("Session catalane", jour: Date.current + 5, hub: @elsewhere)
+    closed = session!("Session fermée", day: Date.current + 5, member: false)
+    elsewhere = session!("Session catalane", day: Date.current + 5, hub: @elsewhere)
     [ closed, elsewhere ].each do |p|
       post "/api/v1/my/academy/tasks", params: { project_id: p.id, title: "Intrusion" }, headers: ORIGIN
       assert_response :not_found
     end
 
-    early = session!("Taille d'hiver", jour: Date.current + 10)
+    early = session!("Taille d'hiver", day: Date.current + 10)
     post "/api/v1/my/academy/tasks", params: { project_id: early.id, title: "Sans origine" }, headers: { "Origin" => "https://ailleurs.example" }
     assert_response :forbidden
 
     unknown = User.create!(email_address: "personne@exemple.org", password: "motdepasse-long-123", first_name: "Personne")
     post "/api/v1/my/academy/tasks", params: { project_id: early.id, title: "Avec un inconnu", assignee_ids: [ unknown.id ] }, headers: ORIGIN
     assert_response :created
-    assert_empty Recording.find(JSON.parse(response.body).dig("tache", "id")).recordable.assignee_ids
+    assert_empty Recording.find(JSON.parse(response.body).dig("task", "id")).recordable.assignee_ids
   end
 
   test "nouvelle liste : une session sans outil Tâches le reçoit avec sa liste, en un geste (v1 create_list)" do
-    empty = session!("Session vide", jour: Date.current + 20)
+    empty = session!("Session vide", day: Date.current + 20)
     assert_nil backstage { Academio::SessionTasks.todoset(empty) }
 
     assert_difference -> { Recording.where(recordable_type: "Todolist", bucket_id: empty.id).count }, 1 do
@@ -263,7 +263,7 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
                                               headers: ORIGIN
     end
     assert_response :created
-    body = JSON.parse(response.body)["liste"]
+    body = JSON.parse(response.body)["list"]
     todoset = Academio::SessionTasks.todoset(empty)
     assert_equal todoset.id, body["todoset_id"]
     list = Recording.find(body["id"])
@@ -273,20 +273,20 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     assert list.recordable.tracked_on_hill
 
     t = read("/api/v1/my/academy/tasks", session_id: empty.id)["academy_tasks"]
-    assert_equal [ "Avant la session" ], t["projets"].first.dig("todoset", "lists").map { |l| l["title"].squish }
+    assert_equal [ "Avant la session" ], t["projects"].first.dig("todoset", "lists").map { |l| l["title"].squish }
   end
 
   test "nouvelle liste : un outil Tâches déjà installé n'est pas dupliqué" do
-    project = session!("Taille d'hiver", jour: Date.current + 10)
+    project = session!("Taille d'hiver", day: Date.current + 10)
     root = todoset!(project)
     post "/api/v1/my/academy/tasks/lists", params: { project_id: project.id, title: "Après" }, headers: ORIGIN
     assert_response :created
     assert_equal 1, project.tools.where(kind: "todoset").count
-    assert_equal root.id, JSON.parse(response.body).dig("liste", "todoset_id")
+    assert_equal root.id, JSON.parse(response.body).dig("list", "todoset_id")
   end
 
   test "nouvelle liste : sans titre, 422 et rien n'est créé, pas même l'outil" do
-    empty = session!("Session vide", jour: Date.current + 20)
+    empty = session!("Session vide", day: Date.current + 20)
     post "/api/v1/my/academy/tasks/lists", params: { project_id: empty.id, title: "   " }, headers: ORIGIN
     assert_response :unprocessable_content
     assert_equal "title_required", JSON.parse(response.body).dig("error", "code")
@@ -294,9 +294,9 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
   end
 
   test "nouvelle liste : 404 hors de l'onglet (session fermée, autre hub), refus d'une autre origine, 403 sans la lentille" do
-    empty = session!("Session vide", jour: Date.current + 20)
-    closed = session!("Session fermée", jour: Date.current + 5, membre: false)
-    elsewhere = session!("Session catalane", jour: Date.current + 5, hub: @elsewhere)
+    empty = session!("Session vide", day: Date.current + 20)
+    closed = session!("Session fermée", day: Date.current + 5, member: false)
+    elsewhere = session!("Session catalane", day: Date.current + 5, hub: @elsewhere)
 
     [ closed, elsewhere ].each do |p|
       post "/api/v1/my/academy/tasks/lists", params: { project_id: p.id, title: "Intrusion" }, headers: ORIGIN
@@ -321,11 +321,11 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     house = house!
     vault = backstage { house.install_tool!(kind: "vault", name: "Docs", creator: @other_one).root_recording }
     d = read("/api/v1/my/academy/documents")["academy_documents"]
-    assert_equal({ "id" => house.id, "nom" => "Équipe Academy" }, d["projet"])
+    assert_equal({ "id" => house.id, "name" => "Équipe Academy" }, d["project"])
     assert_equal vault.id, d["root_id"]
     assert_nil d["absence"]
     assert_nil d["trainers_folder_id"], "une lecture ne crée pas le dossier"
-    assert_equal "/app/academy/documents", d["onglets"].find { |o| o["cle"] == "documents" }["url"]
+    assert_equal "/app/academy/documents", d["tabs"].find { |o| o["key"] == "documents" }["url"]
 
     folder = Current.set(session: nil, user: @other_one) { MySemisto::TrainerResources.new(@hub).ensure!(creator: @other_one) }
     d = read("/api/v1/my/academy/documents")["academy_documents"]
@@ -335,14 +335,14 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
 
   test "documents : l'absence dit laquelle (pas de projet, pas de coffre)" do
     d = read("/api/v1/my/academy/documents")["academy_documents"]
-    assert_equal "no_project", d.dig("absence", "cle")
-    assert_equal "Aucun projet du pôle Academy", d.dig("absence", "titre")
+    assert_equal "no_project", d.dig("absence", "key")
+    assert_equal "Aucun projet du pôle Academy", d.dig("absence", "title")
     assert_nil d["root_id"]
 
-    house = house!(membre: false)
+    house = house!(member: false)
     d = read("/api/v1/my/academy/documents")["academy_documents"]
-    assert_equal "no_vault", d.dig("absence", "cle")
-    assert_equal "Le projet Équipe Academy n'a pas d'outil Docs et fichiers", d.dig("absence", "titre")
+    assert_equal "no_vault", d.dig("absence", "key")
+    assert_equal "Le projet Équipe Academy n'a pas d'outil Docs et fichiers", d.dig("absence", "title")
 
     # Comme la v1 (`visible_recording!` sur `openable_recordings`) : un projet
     # du hub qui n'est pas une session s'ouvre en lecture à ses membres.
@@ -375,7 +375,7 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     end
     backstage { house.update!(featured: false) }
     d = read("/api/v1/my/academy/documents")["academy_documents"]
-    assert_equal elsewhere.id, d.dig("projet", "id")
+    assert_equal elsewhere.id, d.dig("project", "id")
     assert_equal false, d["can_write"], "tout projet se lit, seul·e un·e membre y écrit"
   end
 
@@ -403,7 +403,7 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
   end
 
   test "dossier des formateur·rices : en lecture seule 403, sans coffre 404, en prise d'identité 403, et rien n'est créé" do
-    house = house!(membre: false)
+    house = house!(member: false)
     post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGIN
     assert_response :not_found, "sans outil Docs et fichiers"
 
@@ -452,17 +452,17 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     @elsewhere.training_locations.create!(name: "Masia catalane")
 
     l = read("/api/v1/my/academy/settings/locations")["academy_locations"]
-    assert_equal [ "Atelier", "Verger du Nord" ], l["lieux"].map { |x| x["nom"] }
-    orchard = l["lieux"].last
+    assert_equal [ "Atelier", "Verger du Nord" ], l["locations"].map { |x| x["name"] }
+    orchard = l["locations"].last
     assert_equal "Accès PMR", orchard["description"]
     assert_equal 24, orchard["capacity"]
     assert orchard["accommodation"]
     assert_equal "Ferme", orchard["type"]
     assert_equal "/app/academy/directory/venues/#{orchard["id"]}", orchard["url"]
-    assert_nil l["lieux"].first["adresse"]
+    assert_nil l["locations"].first["address"]
     assert_no_match(/Masia/, response.body)
     assert_equal [ [ "promo_codes", "Codes promo", "/app/academy/settings/promo-codes" ], [ "gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers" ] ],
-                 l["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
+                 l["subtabs"].map { |o| o.values_at("key", "label", "url") }
   end
 
   test "lieux : 403 sans la lentille" do
@@ -491,17 +491,17 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     academy_project!(venue)
 
     f = read("/api/v1/my/academy/settings/locations/#{venue.id}")["academy_location"]
-    l = f["lieu"]
+    l = f["location"]
     assert_equal [ "Verger du Nord", "Ferme", "Rue des Pommiers 1", 24, "Belgique", true, "https://exemple.org", "Accès PMR" ],
-                 l.values_at("nom", "type", "adresse", "capacity", "pays", "accommodation", "site_web", "description")
+                 l.values_at("name", "type", "address", "capacity", "pays", "accommodation", "site_web", "description")
     assert_equal "50.4669", l["latitude"].to_f.round(4).to_s
     assert_nil l["longitude"]
     assert_equal [ "https://exemple.org/a.jpg", "https://exemple.org/b.jpg" ], l["gallery"]
     assert_equal [ size.id ], l["compatible_types"], "un type d'un autre hub ne revient pas"
-    assert_equal [ "Greffe", "Taille" ], f["types"].map { |t| t["nom"] }
-    assert_equal({ "id" => registry.id, "nom" => "Greffe", "couleur" => "#22C55E" }, f["types"].first)
-    assert_equal 1, f["sessions_rattachees"]
-    assert_equal [ "promo_codes", "gift_vouchers" ], f["sous_onglets"].map { |o| o["cle"] }
+    assert_equal [ "Greffe", "Taille" ], f["types"].map { |t| t["name"] }
+    assert_equal({ "id" => registry.id, "name" => "Greffe", "color" => "#22C55E" }, f["types"].first)
+    assert_equal 1, f["attached_sessions"]
+    assert_equal [ "promo_codes", "gift_vouchers" ], f["subtabs"].map { |o| o["key"] }
     assert_no_match(/Poda/, response.body)
   end
 

@@ -79,7 +79,7 @@ const DESTINATIONS: Destinations = {
 
 type Call = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
 
-function stub(departure: ProjectTodo | number = DATA, { refus: refusal }: { refus?: { status: number; code: string } } = {}) {
+function stub(departure: ProjectTodo | number = DATA, { refusal: refusal }: { refusal?: { status: number; code: string } } = {}) {
   const calls: Call[] = [];
   const state = typeof departure === "number" ? null : structuredClone(departure);
   vi.stubGlobal(
@@ -153,7 +153,7 @@ async function openMenu() {
   const button = await screen.findByRole("button", { name: "Plus d'actions" });
   fireEvent.click(button);
   const menu = await screen.findByRole("menu", { name: "Plus d'actions" });
-  return { bouton: button, menu };
+  return { button: button, menu };
 }
 
 describe("Page d'une tâche", () => {
@@ -343,13 +343,13 @@ describe("Page d'une tâche", () => {
   it("archiver puis restaurer la tâche (v1 « Archiver » du menu ···) : POST dans le hub du projet, annoncé, le focus revient au ···", async () => {
     const calls = stub();
     renderPage("/projects/7/todos/101");
-    let { bouton: button, menu } = await openMenu();
+    let { button: button, menu } = await openMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Archiver" }));
     await announcement("« Commander les plants » est archivée.");
     expect(calls.find((a) => a.method === "POST" && a.url.endsWith("/recordings/101/archive"))).toMatchObject({ hub: "3" });
     expect(screen.getByText("Archivée")).toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(button));
-    ({ bouton: button, menu } = await openMenu());
+    ({ button: button, menu } = await openMenu());
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Restaurer" }));
     await announcement("« Commander les plants » est restaurée.");
     expect(calls.some((a) => a.method === "POST" && a.url.endsWith("/recordings/101/restore"))).toBe(true);
@@ -357,9 +357,9 @@ describe("Page d'une tâche", () => {
   });
 
   it("un archivage refusé est dit sur le ···, qui reprend le focus", async () => {
-    stub(DATA, { refus: { status: 403, code: "read_only_project" } });
+    stub(DATA, { refusal: { status: 403, code: "read_only_project" } });
     renderPage("/projects/7/todos/101");
-    const { bouton: button, menu } = await openMenu();
+    const { button: button, menu } = await openMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Archiver" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");
@@ -370,12 +370,12 @@ describe("Page d'une tâche", () => {
   it("tâche prioritaire : mettre puis retirer (POST puis DELETE /recordings/:id/up_next), le focus revient au ···", async () => {
     const calls = stub();
     renderPage("/projects/7/todos/101");
-    let { bouton: button, menu } = await openMenu();
+    let { button: button, menu } = await openMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Mettre dans les tâches prioritaires" }));
     await announcement("Tâche mise dans les tâches prioritaires.");
     expect(calls.find((a) => a.url.endsWith("/recordings/101/up_next"))).toMatchObject({ method: "POST", hub: "3" });
     await waitFor(() => expect(document.activeElement).toBe(button));
-    ({ bouton: button, menu } = await openMenu());
+    ({ button: button, menu } = await openMenu());
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Retirer des tâches prioritaires" }));
     await announcement("Tâche retirée des tâches prioritaires.");
     expect(calls.filter((a) => a.url.endsWith("/recordings/101/up_next")).map((a) => a.method)).toEqual(["POST", "DELETE"]);
@@ -422,7 +422,7 @@ describe("Page d'une tâche", () => {
   });
 
   it("ranger sous une tâche : refus du modèle dit sur le champ ; geste absent sans voisine possible", async () => {
-    stub(DATA, { refus: { status: 422, code: "nest_refused" } });
+    stub(DATA, { refusal: { status: 422, code: "nest_refused" } });
     renderPage("/projects/7/todos/101");
     let { menu } = await openMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Ranger sous une tâche…" }));
@@ -585,7 +585,7 @@ describe("Page d'une tâche", () => {
   });
 
   it("un refus d'écriture est dit en clair", async () => {
-    stub(DATA, { refus: { status: 403, code: "read_only_project" } });
+    stub(DATA, { refusal: { status: 403, code: "read_only_project" } });
     renderPage("/projects/7/todos/101");
     fireEvent.click(await screen.findByRole("button", { name: "Marquer comme accomplie" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");

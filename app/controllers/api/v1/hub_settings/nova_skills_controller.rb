@@ -69,7 +69,7 @@ module Api
           { id: skill.id, title: skill.title, usage: skill.usage, kind: skill.kind,
             meeting_type_id: skill.meeting_type_id, enabled: skill.enabled,
             global: skill.hub_id.nil?, pending: skill.pending, proposed_by_id: skill.proposed_by_id,
-            body: skill.corps }
+            body: skill.plain_body }
         end
       end
     end

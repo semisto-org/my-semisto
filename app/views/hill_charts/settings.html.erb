@@ -16,13 +16,13 @@
 <% if @lists.any? %>
   <ul class="mt-6 max-w-2xl divide-y divide-loam-100" data-testid="hill-settings-lists">
     <% @lists.each do |list| %>
-      <% suivie = list.recordable.tracked_on_hill? %>
+      <% tracked = list.recordable.tracked_on_hill? %>
       <li class="flex flex-wrap items-center gap-3 py-3" data-testid="hill-settings-row" data-list-id="<%= list.id %>">
-        <%= tag.span class: "h-3.5 w-3.5 flex-none rounded-full #{"bg-loam-200" unless suivie}",
-              style: (suivie ? "background-color: #{list.recordable.hill_color_or_default}" : nil),
+        <%= tag.span class: "h-3.5 w-3.5 flex-none rounded-full #{"bg-loam-200" unless tracked}",
+              style: (tracked ? "background-color: #{list.recordable.hill_color_or_default}" : nil),
               aria: { hidden: true } %>
         <span class="min-w-0 flex-1 truncate text-sm font-medium text-loam-700"><%= list.title %></span>
-        <% if suivie %>
+        <% if tracked %>
           <span class="text-xs text-loam-400" data-testid="hill-settings-state"><%= t("ui.hill_settings_on") %></span>
           <%= button_to t("ui.hill_untrack"), untrack_on_hill_todolist_path(list), method: :delete,
                 class: "btn btn-secondary btn-sm", form: { class: "flex-none" },

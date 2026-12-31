@@ -47,13 +47,13 @@
           nécessaires, affiche 2x plus d'avatars ») : le QG est à tout le
           monde, c'est le monde qu'on montre. %>
       <div class="flex items-center">
-        <% membres = project.members.first(8) %>
-        <% membres.each do |m| %>
+        <% members = project.members.first(8) %>
+        <% members.each do |m| %>
           <span class="-ml-1.5 flex h-7 w-7 flex-none overflow-hidden rounded-full border-2 border-brand-700 first:ml-0">
             <%= render "shared/avatar", user: m, size: "h-full w-full text-xs" %>
           </span>
         <% end %>
-        <% extra = project.members.size - membres.size %>
+        <% extra = project.members.size - members.size %>
         <% if extra > 0 %><span class="ml-2 text-xs text-brand-200">+<%= extra %></span><% end %>
       </div>
 

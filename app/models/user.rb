@@ -216,9 +216,9 @@ class User < ApplicationRecord
   PRESENCE_THROTTLE = 50.seconds
   INLINE = 3.minutes
 
-  scope :en_ligne, ->(now = Time.current) { where(last_seen_at: (now - INLINE)..) }
+  scope :online, ->(now = Time.current) { where(last_seen_at: (now - INLINE)..) }
 
-  def en_ligne?(now = Time.current) = last_seen_at.present? && last_seen_at >= now - INLINE
+  def online?(now = Time.current) = last_seen_at.present? && last_seen_at >= now - INLINE
 
   # ISC-919 (#1045) — « n'a JAMAIS rejoint ». Les DEUX signaux, et c'est le fond
   # de la portée : `last_seen_at` est écrit de façon throttlée juste au-dessus
@@ -559,12 +559,12 @@ class User < ApplicationRecord
     next none unless user && hub
 
     if Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
-      hub.users.where.not(id: user.id).par_nom
+      hub.users.where.not(id: user.id).by_name
     else
       my_projects = ProjectMembership.where(user_id: user.id, project_id: hub.projects.select(:id)).select(:project_id)
       shares    = ProjectMembership.where(project_id: my_projects).distinct.pluck(:user_id)
       admins      = hub.memberships.where(role: "admin").pluck(:user_id)
-      hub.users.where(id: (shares + admins + [ User.nova.id ]).uniq - [ user.id ]).par_nom
+      hub.users.where(id: (shares + admins + [ User.nova.id ]).uniq - [ user.id ]).by_name
     end
   }
 
@@ -580,7 +580,7 @@ class User < ApplicationRecord
   # qu'aujourd'hui, calculé là où la donnée est encore juste. Basculer sur
   # `last_name` serait une décision à prendre, pas un effet de bord (#1063,
   # hors périmètre explicite).
-  scope :par_nom, -> { order(:first_name, :last_name) }
+  scope :by_name, -> { order(:first_name, :last_name) }
 
   # #1063 — CHERCHER UNE PERSONNE PAR SON NOM, en SQL.
   #

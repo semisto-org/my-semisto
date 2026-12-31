@@ -7,104 +7,104 @@ import { api, ApiError } from "./client";
 // l'écran v2 quand il existe, sinon à l'écran v1, la structure et l'exercice
 // avec.
 
-export type BarEntry = { cle: string; libelle: string; url: string; badge?: number | null };
-export type BarGroup = { cle: string; libelle: string; entrees: BarEntry[] };
+export type BarEntry = { key: string; label: string; url: string; badge?: number | null };
+export type BarGroup = { key: string; label: string; entries: BarEntry[] };
 
 export type Bar = {
-  accueil: BarEntry;
-  groupes: BarGroup[];
-  reglages: BarEntry[];
+  home: BarEntry;
+  groups: BarGroup[];
+  settings: BarEntry[];
 };
 
 export type AdministrationContext = {
-  structures: { id: number; nom: string }[];
-  structure: { id: number; nom: string } | null;
+  structures: { id: number; name: string }[];
+  structure: { id: number; name: string } | null;
   // null : tous les exercices.
-  exercice: number | null;
-  exercices: { annee: number; cloture: boolean }[];
+  fiscal_year: number | null;
+  fiscal_years: { year: number; closing: boolean }[];
   admin: boolean;
 };
 
-export type Indicator = { cents: number; ecart: number | null; series: number[] };
+export type Indicator = { cents: number; gap: number | null; series: number[] };
 
 export type PendingRecord = {
   id: number;
-  libelle: string;
+  label: string;
   detail: string | null;
   being_processed: boolean;
-  echeance: string;
+  due_date: string;
   days_overdue: number | null;
   amount_cents: number;
   url: string;
 };
 
 export type PendingBlock = {
-  titre: string;
-  vide: string;
+  title: string;
+  empty: string;
   total_cents: number;
-  nombre: number;
+  number: number;
   being_processed: number;
-  en_retard: number;
+  overdue: number;
   overdue_cents: number;
   url: string;
-  autres: number;
-  pieces: PendingRecord[];
+  other: number;
+  records: PendingRecord[];
 };
 
 export type ToProcessRow = {
-  cle: string;
-  libelle: string;
+  key: string;
+  label: string;
   hint: string | null;
-  ton: "urgent" | "a_faire" | "association";
-  nombre: number;
+  tone: "urgent" | "a_faire" | "association";
+  number: number;
   amount_cents: number | null;
   url: string;
 };
 
-export type DueDate = { cle: string; date: string; titre: string; detail: string | null; jours: number; url: string };
+export type DueDate = { key: string; date: string; title: string; detail: string | null; days: number; url: string };
 
-export type RecentRecord = { id: number; libelle: string | null; date: string | null; detail: string | null; amount_cents: number; url: string };
+export type RecentRecord = { id: number; label: string | null; date: string | null; detail: string | null; amount_cents: number; url: string };
 
 export type AdministrationHome = {
-  contexte: AdministrationContext;
-  barre: Bar;
-  periode: {
-    libelle: string;
-    annee: number;
-    trimestre: { cle: string; libelle: string } | null;
-    actif: "exercice" | "trimestre";
+  context: AdministrationContext;
+  bar: Bar;
+  period: {
+    label: string;
+    year: number;
+    quarter: { key: string; label: string } | null;
+    active: "exercice" | "trimestre";
   };
-  indicateurs: {
+  indicators: {
     compared_year: number;
-    recettes: Indicator;
-    depenses: Indicator;
-    resultat: { cents: number; shared_pot_cents: number; series: number[] };
-    caisse: { cents: number; au: string | null; series: number[]; url: string };
+    revenues: Indicator;
+    expenses: Indicator;
+    result: { cents: number; shared_pot_cents: number; series: number[] };
+    cash_register: { cents: number; until: string | null; series: number[]; url: string };
   };
-  vide: boolean;
-  on_hold: { a_payer: PendingBlock; to_collect: PendingBlock } | null;
-  a_traiter: { total: number; lignes: ToProcessRow[] } | null;
-  echeances: DueDate[];
-  recentes: {
-    recettes: { url: string; pieces: RecentRecord[] };
-    depenses: { url: string; pieces: RecentRecord[] };
+  empty: boolean;
+  on_hold: { to_pay: PendingBlock; to_collect: PendingBlock } | null;
+  to_process: { total: number; rows: ToProcessRow[] } | null;
+  due_dates: DueDate[];
+  recent: {
+    revenues: { url: string; records: RecentRecord[] };
+    expenses: { url: string; records: RecentRecord[] };
   } | null;
 };
 
 // Ce que l'adresse de l'écran choisit : la structure, l'exercice (« tous » ou
 // une année ; absent, celui que la session retient) et le trimestre en cours.
-export type AdministrationChoice = { structure_id?: string | null; exercice?: string | null; periode?: string | null };
+export type AdministrationChoice = { structure_id?: string | null; fiscal_year?: string | null; period?: string | null };
 
 export function homeQuery(choice: AdministrationChoice): string {
   const params = new URLSearchParams();
-  for (const [name, value] of Object.entries({ structure_id: choice.structure_id, fiscal_year: choice.exercice, period: choice.periode })) if (value) params.set(name, value);
+  for (const [name, value] of Object.entries({ structure_id: choice.structure_id, fiscal_year: choice.fiscal_year, period: choice.period })) if (value) params.set(name, value);
   const q = params.toString();
   return `/my/administration/home${q ? `?${q}` : ""}`;
 }
 
 export function useAdministrationHome(choice: AdministrationChoice, active: boolean) {
   return useQuery<AdministrationHome>({
-    queryKey: ["administratif", "accueil", choice.structure_id ?? null, choice.exercice ?? null, choice.periode ?? null],
+    queryKey: ["administratif", "accueil", choice.structure_id ?? null, choice.fiscal_year ?? null, choice.period ?? null],
     queryFn: ({ signal }) => api<{ administration_home: AdministrationHome }>(homeQuery(choice), { signal }).then((r) => r.administration_home),
     enabled: active,
     // Changer d'exercice garde l'écran en place pendant la lecture.
@@ -125,47 +125,47 @@ export type Columns = {
   order: string[];
   hidden: string[];
   required: string[];
-  defaut: boolean;
+  default: boolean;
   labels: Record<string, string>;
 };
 
 // PATCH (l'ordre complet et les masquées) ou DELETE (retour au défaut).
 export function saveColumns(table: string, choice: { order: string[]; hidden: string[] } | null) {
-  return api<{ colonnes: Columns }>(`/my/administration/columns/${table}`, {
+  return api<{ columns: Columns }>(`/my/administration/columns/${table}`, {
     method: choice ? "PATCH" : "DELETE",
     body: choice ? { order: choice.order, hidden: choice.hidden } : undefined,
-  }).then((r) => r.colonnes);
+  }).then((r) => r.columns);
 }
 
 // ── Les dépenses (GET /my/administration/expenses et /depenses/:id) ───────────
 
-export type Option = { cle: string; libelle: string };
+export type Option = { key: string; label: string };
 
 export type ExpenseRow = {
   id: number;
   date: string | null;
   number: string | null;
   allocation: boolean;
-  supplier: { nom: string; url: string } | null;
+  supplier: { name: string; url: string } | null;
   species: boolean;
   name: string | null;
   category: string | null;
-  poles: { id: number; nom: string; couleur: string }[];
+  poles: { id: number; name: string; color: string }[];
   project: string[];
   amount_excl_vat: number;
   vat_rate: string;
   multi_rate: boolean;
   // Une pièce d'un exercice clôturé : l'exercice et les champs qui y restent libres.
-  cloture: ClosedFiscalYear | null;
-  status: { cle: string; libelle: string };
+  closing: ClosedFiscalYear | null;
+  status: { key: string; label: string };
   payment_date: string | null;
   payment_type: string;
-  piece: { etat: "present" | "manquant" | "interne" | "attendu"; nombre: number; url: string | null; titre?: string };
+  record: { state: "present" | "manquant" | "interne" | "attendu"; number: number; url: string | null; title?: string };
   reconciliations: number;
-  comptes: Account[];
+  accounts: Account[];
   total_incl_vat: number;
   // Les valeurs brutes que les cellules éditables rouvrent.
-  valeurs: {
+  field_values: {
     name: string;
     category: string;
     invoice_date: string | null;
@@ -184,18 +184,18 @@ export type ExpenseRow = {
 
 // Un compte de trésorerie et son logo (v1 `compte_logo`) : une clé connue
 // (stripe, triodos, caisse…) ou des lettres sur un fond.
-export type Account = { id: number; nom: string; logo: string; background: string | null; letters: string | null };
+export type Account = { id: number; name: string; logo: string; background: string | null; letters: string | null };
 
 export type JournalEvent = {
   id: number;
   action: string;
-  libelle: string;
+  label: string;
   at_time: string;
-  qui: string;
+  who: string;
   source: string;
-  changes: { champ: string; avant: string; apres: string }[];
-  motif: string | null;
-  documents: { nom: string; url: string | null }[];
+  changes: { field: string; before: string; after: string }[];
+  reason: string | null;
+  documents: { name: string; url: string | null }[];
 };
 
 // Les filtres de la v1, communs aux Dépenses et aux Recettes (mêmes paramètres).
@@ -206,69 +206,69 @@ export type RecordFilters = {
   pole_id: string | null;
   project_id: string | null;
   // Le projet retenu, pour le libellé du champ (la liste se cherche).
-  projet: Option | null;
-  montant_min: number | null;
-  montant_max: number | null;
-  justificatif: string | null;
-  sans_justificatif: number;
-  actifs: boolean;
+  project: Option | null;
+  min_amount: number | null;
+  max_amount: number | null;
+  receipt: string | null;
+  without_receipt: number;
+  active: boolean;
   // projets_ventiles : le filtre « Projet ventilé » a lieu d'être.
   options: { quarters: Option[]; poles: Option[]; allocated_projects: boolean };
 };
 
 // Une liste de pièces (dépenses, recettes) : filtres, onglets comptés dans le
 // filtre, colonnes de la personne, rangées, totaux sur tout le filtre.
-export type RecordList<L> = Pick<AdministrationHome, "contexte" | "barre"> & {
-  filtres: RecordFilters;
-  onglets: { cle: string | null; libelle: string; nombre: number }[];
-  colonnes: Columns;
-  lignes: L[];
+export type RecordList<L> = Pick<AdministrationHome, "context" | "bar"> & {
+  filters: RecordFilters;
+  tabs: { key: string | null; label: string; number: number }[];
+  columns: Columns;
+  rows: L[];
   total: number;
-  plafond: number;
+  cap: number;
   truncated: boolean;
-  totaux: { amount_excl_vat: number; total_incl_vat: number };
-  aucune: boolean;
+  totals: { amount_excl_vat: number; total_incl_vat: number };
+  none: boolean;
 };
 
 // Ce que la colonne Pièce d'une rangée sait : le justificatif et les mouvements rapprochés.
 export type RowReceipt = {
-  piece: { etat: "present" | "manquant" | "interne" | "attendu"; nombre: number; url: string | null; titre?: string };
+  record: { state: "present" | "manquant" | "interne" | "attendu"; number: number; url: string | null; title?: string };
   reconciliations: number;
-  comptes: Account[];
+  accounts: Account[];
 };
 
 export type ExpenseList = RecordList<ExpenseRow> & {
   peppol_a_traiter: number;
-  liens: { nouvelle: string; peppol: string };
+  links: { news_item: string; peppol: string };
 };
 
 export type ExpenseRecord = {
   id: number;
-  numero: string | null;
-  statut: { cle: string; libelle: string };
-  fournisseur: { nom: string; url: string } | null;
+  number: string | null;
+  status: { key: string; label: string };
+  supplier: { name: string; url: string } | null;
   species: boolean;
-  libelle: string | null;
+  label: string | null;
   ttc_cents: number;
   ht_cents: number;
   vat_cents: number;
   rate: string;
-  lignes: { libelle: string | null; rate: string; ht_cents: number }[];
+  rows: { label: string | null; rate: string; ht_cents: number }[];
   invoice_date: string | null;
   payment_date: string | null;
-  categorie: string | null;
-  poles: { id: number; nom: string; couleur: string }[];
+  category: string | null;
+  poles: { id: number; name: string; color: string }[];
   structure: string | null;
-  ventilation: { projet: string | null; amount_cents: number }[];
-  justificatifs: { id: number; nom: string; url: string; type?: string }[];
+  allocation: { project: string | null; amount_cents: number }[];
+  receipts: { id: number; name: string; url: string; type?: string }[];
   receipt_required: boolean;
-  mouvements: { id: number; date: string | null; compte: string | null; libelle: string | null; amount_cents: number; url: string }[];
+  transactions: { id: number; date: string | null; account: string | null; label: string | null; amount_cents: number; url: string }[];
   settled: boolean;
-  comptes: Account[];
+  accounts: Account[];
   locked: boolean;
-  suppression: { possible: boolean; reason_required: boolean; refus: string | null };
+  deletion: { possible: boolean; reason_required: boolean; refusal: string | null };
   journal: JournalEvent[];
-  liens: { page: string; modifier: string; duplicate: string };
+  links: { page: string; edit: string; duplicate: string };
 };
 
 // Les paramètres de l'écran, ceux de la v1, tels qu'ils sont dans l'adresse
@@ -289,14 +289,14 @@ export function useExpenses(params: URLSearchParams, active: boolean) {
   const path = expenseQuery(params);
   return useQuery<ExpenseList>({
     queryKey: ["administratif", "depenses", path],
-    queryFn: ({ signal }) => api<{ administratif_depenses: ExpenseList }>(path, { signal }).then((r) => r.administratif_depenses),
+    queryFn: ({ signal }) => api<{ administration_expenses: ExpenseList }>(path, { signal }).then((r) => r.administration_expenses),
     enabled: active,
     placeholderData: keepPreviousData,
   });
 }
 
 // Le verrou d'une pièce d'un exercice clôturé (v1 : « Exercice X clôturé »).
-export type ClosedFiscalYear = { exercice: string; free: string[] };
+export type ClosedFiscalYear = { fiscal_year: string; free: string[] };
 
 // ── La mémoire des filtres (GET/PUT /my/administration/filters/:liste) ───────
 // Même mémoire que les listes v1 (la session, par hub et par liste).
@@ -304,17 +304,17 @@ export type ClosedFiscalYear = { exercice: string; free: string[] };
 export type RememberedList = "expenses" | "revenues";
 
 export function readRetainedFilters(list: RememberedList, signal?: AbortSignal) {
-  return api<{ filtres?: Record<string, string> }>(`/my/administration/filters/${list}`, { signal }).then((r) => r.filtres ?? {});
+  return api<{ filters?: Record<string, string> }>(`/my/administration/filters/${list}`, { signal }).then((r) => r.filters ?? {});
 }
 
 export function retainFilters(list: RememberedList, filters: Record<string, string>) {
-  return api<{ filtres?: Record<string, string> }>(`/my/administration/filters/${list}`, { method: "PUT", body: { filtres: filters }, keepalive: true });
+  return api<{ filters?: Record<string, string> }>(`/my/administration/filters/${list}`, { method: "PUT", body: { filters: filters }, keepalive: true });
 }
 
 export function useExpense(id: number | null) {
   return useQuery<ExpenseRecord>({
     queryKey: ["administratif", "depense", id],
-    queryFn: ({ signal }) => api<{ depense: ExpenseRecord }>(`/my/administration/expenses/${id}`, { signal }).then((r) => r.depense),
+    queryFn: ({ signal }) => api<{ expense: ExpenseRecord }>(`/my/administration/expenses/${id}`, { signal }).then((r) => r.expense),
     enabled: id !== null,
   });
 }
@@ -323,18 +323,18 @@ export function useExpense(id: number | null) {
 
 export type SupplierRow = {
   // La clé de la rangée : « c<id> » pour un contact, « n:<nom> » pour un nom tapé.
-  cle: string;
+  key: string;
   contact_id: number | null;
   name: string;
   role: Option;
-  pieces: number;
-  depenses: number;
+  records: number;
+  expenses: number;
   expenses_count: number;
-  recettes: number;
+  revenues: number;
   revenues_count: number;
-  a_payer: number;
-  derniere: string | null;
-  membre: { etat: "en_ordre" | "echue"; until_date: string | null } | null;
+  to_pay: number;
+  latest: string | null;
+  member: { state: "en_ordre" | "echue"; until_date: string | null } | null;
   semos: number | null;
   vat_number: string | null;
   email: string | null;
@@ -342,77 +342,77 @@ export type SupplierRow = {
   page: string | null;
 };
 
-export type SupplierList = Pick<AdministrationHome, "contexte" | "barre"> & {
-  filtres: {
+export type SupplierList = Pick<AdministrationHome, "context" | "bar"> & {
+  filters: {
     q: string | null;
     roles: string[];
-    tri: string | null;
+    sort_order: string | null;
     direction: "asc" | "desc" | null;
-    actifs: boolean;
+    active: boolean;
     options: { roles: Option[]; sorts: Option[] };
   };
-  colonnes: Columns;
-  lignes: SupplierRow[];
+  columns: Columns;
+  rows: SupplierRow[];
   total: number;
-  plafond: number;
+  cap: number;
   truncated: boolean;
-  totaux: { depenses: number; recettes: number; a_payer: number };
-  aucun: boolean;
+  totals: { expenses: number; revenues: number; to_pay: number };
+  none: boolean;
 };
 
 export type SupplierRecord = {
   contact_id: number | null;
-  nom: string;
+  name: string;
   role: Option;
   first_record: string | null;
   last_record: string | null;
-  chiffres: {
+  figures: {
     expenses_incl_vat: number;
-    depenses_ht: number;
+    expenses_excl_vat: number;
     expenses_count: number;
     revenues_incl_vat: number;
-    recettes_ht: number;
+    revenues_excl_vat: number;
     revenues_count: number;
-    a_payer: number;
+    to_pay: number;
     to_pay_count: number;
     to_collect: number;
-    sans_justificatif: number;
+    without_receipt: number;
   };
-  billing: { vat_number: string | null; email: string | null; phone: string | null; adresse: string | null } | null;
+  billing: { vat_number: string | null; email: string | null; phone: string | null; address: string | null } | null;
   // Les valeurs de la fiche de facturation (un contact du hub), pour « Modifier ».
   contact: ({ kind: string } & Record<ContactField, string | null>) | null;
   // Toutes les pièces (100 de chaque sorte au plus, comme la page v1), la plus récente d'abord.
-  pieces: { type: "depense" | "recette"; id: number; date: string | null; libelle: string | null; amount_cents: number; url: string }[];
-  records_total: { depenses: number; recettes: number };
+  records: { type: "depense" | "recette"; id: number; date: string | null; label: string | null; amount_cents: number; url: string }[];
+  records_total: { expenses: number; revenues: number };
   // Par année, ou par trimestre quand un exercice est choisi (`periode` vaut alors « T1 »…).
   by_period: {
     mode: "annee" | "trimestre";
-    annee: number | null;
-    lignes: PeriodSupplier[];
-    total: { depenses_ht: number; depenses_tva: number; expenses_incl_vat: number; revenues_incl_vat: number; pieces: number } | null;
+    year: number | null;
+    rows: PeriodSupplier[];
+    total: { expenses_excl_vat: number; expenses_vat: number; expenses_incl_vat: number; revenues_incl_vat: number; records: number } | null;
   };
   // HTVA ; une dépense sur plusieurs pôles s'y partage à parts égales.
-  repartition: { par_pole: PartSupplier[]; par_categorie: PartSupplier[] };
-  mouvements: { a_rapprocher: TransactionSupplier; rapproches: TransactionSupplier };
+  breakdown: { by_pole: PartSupplier[]; by_category: PartSupplier[] };
+  transactions: { to_reconcile: TransactionSupplier; reconciled: TransactionSupplier };
   // Les années où le fournisseur a au moins une pièce, la plus récente d'abord.
-  annees: number[];
-  liens: { page: string | null; depenses: string; recettes: string; a_payer: string; sans_justificatif: string };
+  years: number[];
+  links: { page: string | null; expenses: string; revenues: string; to_pay: string; without_receipt: string };
 };
 
 export type PeriodSupplier = {
-  periode: string;
-  annee: number | null;
-  depenses_ht: number;
-  depenses_tva: number;
+  period: string;
+  year: number | null;
+  expenses_excl_vat: number;
+  expenses_vat: number;
   expenses_incl_vat: number;
   expenses_count: number;
   revenues_incl_vat: number;
   revenues_count: number;
 };
-export type PartSupplier = { pole_id?: number | null; couleur?: string; libelle: string; cents: number; nb: number };
+export type PartSupplier = { pole_id?: number | null; color?: string; label: string; cents: number; nb: number };
 export type TransactionSupplier = {
   total: number;
-  lignes: { id: number; date: string | null; contrepartie: string | null; libelle: string | null; compte: string | null; amount_cents: number; url: string }[];
+  rows: { id: number; date: string | null; counterpart: string | null; label: string | null; account: string | null; amount_cents: number; url: string }[];
 };
 
 // Les paramètres de l'écran, ceux de la v1 (`roles[]` à choix multiple), sans
@@ -445,23 +445,23 @@ export const CONTACT_FIELDS = ["organisation_name", "first_name", "last_name", "
 export type ContactField = (typeof CONTACT_FIELDS)[number];
 
 export function editSupplier(id: number, fields: Partial<Record<ContactField, string>>) {
-  return api<{ fournisseur: SupplierRecord }>(`/my/administration/suppliers/${id}`, { method: "PATCH", body: { contact: fields } }).then((r) => r.fournisseur);
+  return api<{ supplier: SupplierRecord }>(`/my/administration/suppliers/${id}`, { method: "PATCH", body: { contact: fields } }).then((r) => r.supplier);
 }
 
 // Le tiroir : un contact (`contact`) ou un nom tapé (`nom`), sur l'exercice de l'écran.
-export function useSupplier(choice: { contact: number | null; nom: string | null }, params: URLSearchParams) {
+export function useSupplier(choice: { contact: number | null; name: string | null }, params: URLSearchParams) {
   const p = new URLSearchParams();
   for (const key of ["structure_id", "fiscal_year"]) {
     const v = params.get(key);
     if (v) p.set(key, v);
   }
-  if (choice.contact === null && choice.nom) p.set("name", choice.nom);
+  if (choice.contact === null && choice.name) p.set("name", choice.name);
   const q = p.toString();
   const path = `/my/administration/suppliers/${choice.contact ?? "by-name"}${q ? `?${q}` : ""}`;
   return useQuery<SupplierRecord>({
     queryKey: ["administratif", "fournisseur", path],
-    queryFn: ({ signal }) => api<{ fournisseur: SupplierRecord }>(path, { signal }).then((r) => r.fournisseur),
-    enabled: choice.contact !== null || !!choice.nom,
+    queryFn: ({ signal }) => api<{ supplier: SupplierRecord }>(path, { signal }).then((r) => r.supplier),
+    enabled: choice.contact !== null || !!choice.name,
   });
 }
 
@@ -488,7 +488,7 @@ export function refusalMessage(r: Refusal, defaultValue = "L'enregistrement n'a 
 }
 
 export function saveField(id: number, field: string, value: string | string[]) {
-  return api<{ ligne: ExpenseRow }>(`/my/administration/expenses/${id}/field`, { method: "PATCH", body: { field: field, value: value } }).then((r) => r.ligne);
+  return api<{ row: ExpenseRow }>(`/my/administration/expenses/${id}/field`, { method: "PATCH", body: { field: field, value: value } }).then((r) => r.row);
 }
 
 export type ExpenseOptions = {
@@ -499,14 +499,14 @@ export type ExpenseOptions = {
   reverse_charge_rate: Option[];
   kinds: Option[];
   types: Option[];
-  paiements: Option[];
+  payments: Option[];
   categories: string[];
-  poles: (Option & { couleur: string })[];
+  poles: (Option & { color: string })[];
 };
 
 export type InputRow = { id?: number | null; label: string; amount_euros: string; vat_rate: string; _destroy?: boolean };
 // `projet` : le nom du projet choisi, pour le champ cherché (absent sur une ligne neuve).
-export type InputAllocation = { id?: number | null; project_id: string; projet?: string | null; amount_euros: string; note: string; budget_line_id?: string | null; budget_line_settled?: boolean; _destroy?: boolean };
+export type InputAllocation = { id?: number | null; project_id: string; project?: string | null; amount_euros: string; note: string; budget_line_id?: string | null; budget_line_settled?: boolean; _destroy?: boolean };
 
 export type ExpenseValues = {
   id: number | null;
@@ -535,11 +535,11 @@ export type ExpenseValues = {
   notes_editable?: boolean;
   lines: InputRow[];
   allocations: InputAllocation[];
-  justificatifs: { id: number; nom: string }[];
+  receipts: { id: number; name: string }[];
   locked: boolean;
 };
 
-export type ExpenseForm = { valeurs: ExpenseValues; options: ExpenseOptions };
+export type ExpenseForm = { field_values: ExpenseValues; options: ExpenseOptions };
 
 // `id` : Modifier ; `dupliquer` : la copie ; ni l'un ni l'autre : une pièce neuve
 // (et les listes que les cellules éditables proposent).
@@ -547,10 +547,10 @@ export type ExpenseForm = { valeurs: ExpenseValues; options: ExpenseOptions };
 // mouvement ») ; la pièce neuve part de ses libellés, de ses dates et de son TTC.
 export function useExpenseForm({
   id = null,
-  duplicate: duplicate = null,
-  depuis: from = null,
-  actif: active = true,
-}: { id?: number | null; duplicate?: number | null; depuis?: number | null; actif?: boolean } = {}) {
+  duplicate = null,
+  since: from = null,
+  active = true,
+}: { id?: number | null; duplicate?: number | null; since?: number | null; active?: boolean } = {}) {
   const p = new URLSearchParams();
   if (id) p.set("id", String(id));
   if (duplicate) p.set("duplicate", String(duplicate));
@@ -558,17 +558,17 @@ export function useExpenseForm({
   const q = p.toString();
   return useQuery<ExpenseForm>({
     queryKey: ["administratif", "formulaire-depense", id, duplicate, from],
-    queryFn: ({ signal }) => api<{ formulaire: ExpenseForm }>(`/my/administration/expenses/form${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
+    queryFn: ({ signal }) => api<{ form: ExpenseForm }>(`/my/administration/expenses/form${q ? `?${q}` : ""}`, { signal }).then((r) => r.form),
     enabled: active,
     staleTime: id ? 0 : 60_000,
   });
 }
 
 export function saveExpense(id: number | null, body: Record<string, unknown>) {
-  return api<{ depense: ExpenseRecord }>(id ? `/my/administration/expenses/${id}` : "/my/administration/expenses", {
+  return api<{ expense: ExpenseRecord }>(id ? `/my/administration/expenses/${id}` : "/my/administration/expenses", {
     method: id ? "PATCH" : "POST",
     body: body,
-  }).then((r) => r.depense);
+  }).then((r) => r.expense);
 }
 
 export function deleteExpense(id: number, reason: string) {
@@ -576,7 +576,7 @@ export function deleteExpense(id: number, reason: string) {
 }
 
 export function removeReceipt(id: number, attachmentId: number) {
-  return api<{ depense: ExpenseRecord }>(`/my/administration/expenses/${id}/receipts/${attachmentId}`, { method: "DELETE" }).then((r) => r.depense);
+  return api<{ expense: ExpenseRecord }>(`/my/administration/expenses/${id}/receipts/${attachmentId}`, { method: "DELETE" }).then((r) => r.expense);
 }
 
 // ── Les Recettes (sur le patron des Dépenses) ────────────────────────────────
@@ -586,24 +586,24 @@ export type RevenueRow = RowReceipt & {
   date: string | null;
   number: string | null;
   allocation: boolean;
-  pole: { id: number; nom: string; couleur: string } | null;
+  pole: { id: number; name: string; color: string } | null;
   amount_excl_vat: number;
   category: string | null;
   name: string | null;
   // Le client, dont la fiche s'ouvre (v1 « fournisseur »).
-  client: { nom: string; url: string } | null;
+  client: { name: string; url: string } | null;
   species: boolean;
   project: string[];
   vat_rate: string;
   multi_rate: boolean;
-  cloture: ClosedFiscalYear | null;
-  status: { cle: string; libelle: string };
+  closing: ClosedFiscalYear | null;
+  status: { key: string; label: string };
   received_at: string | null;
   payment_method: string;
   total_incl_vat: number;
   // La part reversée au fonctionnement de l'ASBL, en cents.
   contribution: number | null;
-  valeurs: {
+  field_values: {
     name: string;
     category: string;
     date: string | null;
@@ -620,44 +620,44 @@ export type RevenueRow = RowReceipt & {
   };
 };
 
-export type RevenueList = RecordList<RevenueRow> & { liens: { nouvelle: string } };
+export type RevenueList = RecordList<RevenueRow> & { links: { news_item: string } };
 
 export type RevenueRecord = {
   id: number;
-  numero: string | null;
-  statut: { cle: string; libelle: string };
-  client: { nom: string; url: string } | null;
+  number: string | null;
+  status: { key: string; label: string };
+  client: { name: string; url: string } | null;
   species: boolean;
-  libelle: string | null;
+  label: string | null;
   ttc_cents: number;
   ht_cents: number;
   vat_cents: number;
   rate: string;
   contribution_cents: number | null;
   // Sa facture de vente et son envoi (Peppol, email…), ou de quoi l'émettre.
-  facture: { libelle: string; url: string; avoir: boolean; envoi: { canal: string | null; statut: { cle: string; libelle: string } | null } | null } | null;
+  invoice: { label: string; url: string; credit_note: boolean; sending: { channel: string | null; status: { key: string; label: string } | null } | null } | null;
   issue_invoice: string | null;
   peppol: boolean;
-  lignes: { libelle: string | null; rate: string; ht_cents: number }[];
+  rows: { label: string | null; rate: string; ht_cents: number }[];
   date: string | null;
   collection_date: string | null;
   collection_mode: string;
-  categorie: string | null;
+  category: string | null;
   section: string | null;
-  pole: { id: number; nom: string; couleur: string } | null;
+  pole: { id: number; name: string; color: string } | null;
   structure: string | null;
-  inscriptions: boolean;
-  ventilation: { projet: string | null; amount_cents: number }[];
-  justificatifs: { id: number; nom: string; url: string; type?: string }[];
+  registrations: boolean;
+  allocation: { project: string | null; amount_cents: number }[];
+  receipts: { id: number; name: string; url: string; type?: string }[];
   receipt_required: boolean;
   origine_interne: string | null;
-  mouvements: ExpenseRecord["mouvements"];
+  transactions: ExpenseRecord["transactions"];
   settled: boolean;
-  comptes: Account[];
+  accounts: Account[];
   locked: boolean;
-  suppression: { possible: boolean; reason_required: boolean; refus: string | null };
+  deletion: { possible: boolean; reason_required: boolean; refusal: string | null };
   journal: JournalEvent[];
-  liens: { page: string; duplicate_invoice: string | null };
+  links: { page: string; duplicate_invoice: string | null };
 };
 
 export function revenueQuery(params: URLSearchParams): string {
@@ -674,7 +674,7 @@ export function useRevenues(params: URLSearchParams, active: boolean) {
   const path = revenueQuery(params);
   return useQuery<RevenueList>({
     queryKey: ["administratif", "recettes", path],
-    queryFn: ({ signal }) => api<{ administratif_recettes: RevenueList }>(path, { signal }).then((r) => r.administratif_recettes),
+    queryFn: ({ signal }) => api<{ administration_revenues: RevenueList }>(path, { signal }).then((r) => r.administration_revenues),
     enabled: active,
     placeholderData: keepPreviousData,
   });
@@ -683,13 +683,13 @@ export function useRevenues(params: URLSearchParams, active: boolean) {
 export function useRevenue(id: number | null) {
   return useQuery<RevenueRecord>({
     queryKey: ["administratif", "recette", id],
-    queryFn: ({ signal }) => api<{ recette: RevenueRecord }>(`/my/administration/revenues/${id}`, { signal }).then((r) => r.recette),
+    queryFn: ({ signal }) => api<{ revenue: RevenueRecord }>(`/my/administration/revenues/${id}`, { signal }).then((r) => r.revenue),
     enabled: id !== null,
   });
 }
 
 export function saveRevenueField(id: number, field: string, value: string | string[]) {
-  return api<{ ligne: RevenueRow }>(`/my/administration/revenues/${id}/field`, { method: "PATCH", body: { field: field, value: value } }).then((r) => r.ligne);
+  return api<{ row: RevenueRow }>(`/my/administration/revenues/${id}/field`, { method: "PATCH", body: { field: field, value: value } }).then((r) => r.row);
 }
 
 export type RevenueOptions = {
@@ -699,7 +699,7 @@ export type RevenueOptions = {
   sections: Option[];
   collections: Option[];
   categories: string[];
-  poles: (Option & { couleur: string })[];
+  poles: (Option & { color: string })[];
 };
 
 export type RevenueValues = {
@@ -726,19 +726,19 @@ export type RevenueValues = {
   notes_editable?: boolean;
   lines: InputRow[];
   allocations: InputAllocation[];
-  justificatifs: { id: number; nom: string }[];
+  receipts: { id: number; name: string }[];
   locked: boolean;
   peppol: boolean;
 };
 
-export type RevenueForm = { valeurs: RevenueValues; options: RevenueOptions };
+export type RevenueForm = { field_values: RevenueValues; options: RevenueOptions };
 
 export function useRevenueForm({
   id = null,
-  duplicate: duplicate = null,
-  depuis: from = null,
-  actif: active = true,
-}: { id?: number | null; duplicate?: number | null; depuis?: number | null; actif?: boolean } = {}) {
+  duplicate = null,
+  since: from = null,
+  active = true,
+}: { id?: number | null; duplicate?: number | null; since?: number | null; active?: boolean } = {}) {
   const p = new URLSearchParams();
   if (id) p.set("id", String(id));
   if (duplicate) p.set("duplicate", String(duplicate));
@@ -746,17 +746,17 @@ export function useRevenueForm({
   const q = p.toString();
   return useQuery<RevenueForm>({
     queryKey: ["administratif", "formulaire-recette", id, duplicate, from],
-    queryFn: ({ signal }) => api<{ formulaire: RevenueForm }>(`/my/administration/revenues/form${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
+    queryFn: ({ signal }) => api<{ form: RevenueForm }>(`/my/administration/revenues/form${q ? `?${q}` : ""}`, { signal }).then((r) => r.form),
     enabled: active,
     staleTime: id ? 0 : 60_000,
   });
 }
 
 export function saveRevenue(id: number | null, body: Record<string, unknown>) {
-  return api<{ recette: RevenueRecord }>(id ? `/my/administration/revenues/${id}` : "/my/administration/revenues", {
+  return api<{ revenue: RevenueRecord }>(id ? `/my/administration/revenues/${id}` : "/my/administration/revenues", {
     method: id ? "PATCH" : "POST",
     body: body,
-  }).then((r) => r.recette);
+  }).then((r) => r.revenue);
 }
 
 export function deleteRevenue(id: number, reason: string) {
@@ -764,7 +764,7 @@ export function deleteRevenue(id: number, reason: string) {
 }
 
 export function removeRevenueReceipt(id: number, attachmentId: number) {
-  return api<{ recette: RevenueRecord }>(`/my/administration/revenues/${id}/receipts/${attachmentId}`, { method: "DELETE" }).then((r) => r.recette);
+  return api<{ revenue: RevenueRecord }>(`/my/administration/revenues/${id}/receipts/${attachmentId}`, { method: "DELETE" }).then((r) => r.revenue);
 }
 
 // ── Les Mouvements (le grand livre) ──────────────────────────────────────────
@@ -811,16 +811,16 @@ type Ledger = {
   capped?: boolean;
 };
 
-export type TransactionList = Pick<AdministrationHome, "contexte" | "barre"> & {
-  colonnes: Columns;
-  lignes: TransactionRow[];
-  comptes: AccountTransaction[];
-  onglets: { cle: string | null; libelle: string; nombre: number }[];
-  filtres: { status: string | null; q: string | null; cash_account_id: string | null; actifs: boolean };
-  totaux: Ledger["totals"];
+export type TransactionList = Pick<AdministrationHome, "context" | "bar"> & {
+  columns: Columns;
+  rows: TransactionRow[];
+  accounts: AccountTransaction[];
+  tabs: { key: string | null; label: string; number: number }[];
+  filters: { status: string | null; q: string | null; cash_account_id: string | null; active: boolean };
+  totals: Ledger["totals"];
   categories: string[];
-  aucun: boolean;
-  plafond: number | null;
+  none: boolean;
+  cap: number | null;
   truncated: boolean;
 };
 
@@ -841,26 +841,26 @@ export function useTransactions(params: URLSearchParams, active: boolean) {
   return useQuery<TransactionList>({
     queryKey: ["administratif", "mouvements", frame.toString(), status, q, account],
     queryFn: async ({ signal }) => {
-      const c = await api<{ administration_transactions: Pick<TransactionList, "contexte" | "barre" | "colonnes"> }>(
+      const c = await api<{ administration_transactions: Pick<TransactionList, "context" | "bar" | "columns"> }>(
         `/my/administration/transactions${frame.toString() ? `?${frame}` : ""}`,
         { signal },
       ).then((r) => r.administration_transactions);
       const p = new URLSearchParams({ all: "true" });
-      if (c.contexte.exercice) p.set("year", String(c.contexte.exercice));
+      if (c.context.fiscal_year) p.set("year", String(c.context.fiscal_year));
       if (status) p.set("tab", status);
       if (q) p.set("q", q);
       if (account) p.set("cash_account_id", account);
       const g = await api<Ledger>(`/administratio/transactions?${p}`, { signal });
       return {
         ...c,
-        lignes: g.transactions,
-        comptes: g.accounts,
-        onglets: [{ cle: null, libelle: "Tous", nombre: g.count_all }, ...TRANSACTION_TABS.map(([key, label]) => ({ cle: key, libelle: label, nombre: g.counts_by_tab[key] ?? 0 }))],
-        filtres: { status, q, cash_account_id: account, actifs: Boolean(q || account) },
-        totaux: g.totals,
+        rows: g.transactions,
+        accounts: g.accounts,
+        tabs: [{ key: null, label: "Tous", number: g.count_all }, ...TRANSACTION_TABS.map(([key, label]) => ({ key: key, label: label, number: g.counts_by_tab[key] ?? 0 }))],
+        filters: { status, q, cash_account_id: account, active: Boolean(q || account) },
+        totals: g.totals,
         categories: g.category_labels,
-        aucun: g.count_all === 0 && !q && !account,
-        plafond: g.cap ?? null,
+        none: g.count_all === 0 && !q && !account,
+        cap: g.cap ?? null,
         truncated: Boolean(g.capped),
       };
     },
@@ -870,9 +870,9 @@ export function useTransactions(params: URLSearchParams, active: boolean) {
 }
 
 export type TransactionRecord = TransactionRow & {
-  exercice_cloture: string | null;
+  closed_fiscal_year: string | null;
   journal: JournalEvent[];
-  suppression: { possible: boolean; reason_required: boolean; refus: string | null };
+  deletion: { possible: boolean; reason_required: boolean; refusal: string | null };
 };
 
 export function useTransaction(id: number | null) {
@@ -881,8 +881,8 @@ export function useTransaction(id: number | null) {
     queryFn: ({ signal }) =>
       Promise.all([
         api<{ transaction: TransactionRow }>(`/administratio/transactions/${id}`, { signal }),
-        api<{ mouvement: Omit<TransactionRecord, keyof TransactionRow> & { id: number } }>(`/my/administration/transactions/${id}`, { signal }),
-      ]).then(([l, m]) => ({ ...l.transaction, ...m.mouvement })),
+        api<{ transaction: Omit<TransactionRecord, keyof TransactionRow> & { id: number } }>(`/my/administration/transactions/${id}`, { signal }),
+      ]).then(([l, m]) => ({ ...l.transaction, ...m.transaction })),
     enabled: id !== null,
   });
 }
@@ -921,10 +921,10 @@ export function transactionRefusalMessage(r: Refusal, defaultValue?: string): st
 
 // Les listes cherchées des champs Client, Fournisseur et Projet : une liste de
 // données dynamiques se cherche, l'écran ne reçoit que ce qu'on tape.
-export type OptionGroup = { libelle: string | null; options: Option[] };
+export type OptionGroup = { label: string | null; options: Option[] };
 
 export function searchContacts(q: string, signal?: AbortSignal): Promise<OptionGroup[]> {
-  return api<{ contacts: Option[] }>(`/my/administration/contacts?${new URLSearchParams({ q })}`, { signal }).then((r) => [{ libelle: null, options: r.contacts }]);
+  return api<{ contacts: Option[] }>(`/my/administration/contacts?${new URLSearchParams({ q })}`, { signal }).then((r) => [{ label: null, options: r.contacts }]);
 }
 
 // The planned costs still open of an Academy session, for an expense put on it
@@ -961,7 +961,7 @@ export function createContact(label: string): Promise<Option> {
 export function searchProjects(q: string, signal?: AbortSignal, allocated?: "depenses" | "recettes"): Promise<OptionGroup[]> {
   const params = new URLSearchParams({ q });
   if (allocated) params.set("allocated", allocated);
-  return api<{ groupes: OptionGroup[] }>(`/my/administration/projects?${params}`, { signal }).then((r) => r.groupes);
+  return api<{ groups: OptionGroup[] }>(`/my/administration/projects?${params}`, { signal }).then((r) => r.groups);
 }
 
 // ── Le Rapprochement ─────────────────────────────────────────────────────────
@@ -1004,11 +1004,11 @@ export type TransactionToReconcile = {
   ready?: boolean;
   hint?: { level: "sur" | "piste" | "faible" | "aucune"; leads: number };
   create_document?: "expense" | "revenue";
-  propositions?: ReconciliationProposal[];
+  proposals?: ReconciliationProposal[];
   reconciled_document?: { type: string; id: number; name: string | null; url: string | null } | null;
 };
 
-export type FileReconciliation = Pick<AdministrationHome, "contexte" | "barre"> & {
+export type FileReconciliation = Pick<AdministrationHome, "context" | "bar"> & {
   view: ReconciliationView;
   counts: { to_process: number; ignored: number; reconciled: number };
   total_open_cents: number;
@@ -1038,12 +1038,12 @@ export function useReconciliation(params: URLSearchParams, active: boolean) {
   return useQuery<FileReconciliation>({
     queryKey: ["administratif", "rapprochement", frame.toString(), filters.toString()],
     queryFn: async ({ signal }) => {
-      const c = await api<{ administration_reconciliation: Pick<FileReconciliation, "contexte" | "barre"> }>(
+      const c = await api<{ administration_reconciliation: Pick<FileReconciliation, "context" | "bar"> }>(
         `/my/administration/reconciliation${frame.toString() ? `?${frame}` : ""}`,
         { signal },
       ).then((r) => r.administration_reconciliation);
-      if (c.contexte.exercice) filters.set("year", String(c.contexte.exercice));
-      const f = await api<Omit<FileReconciliation, "contexte" | "barre">>(`/administratio/reconciliation?${filters}`, { signal });
+      if (c.context.fiscal_year) filters.set("year", String(c.context.fiscal_year));
+      const f = await api<Omit<FileReconciliation, "context" | "bar">>(`/administratio/reconciliation?${filters}`, { signal });
       return { ...c, ...f };
     },
     enabled: active,

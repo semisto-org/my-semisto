@@ -68,16 +68,16 @@ export function TaskSection() {
           </div>
         </>
       ) : (
-        <Cards todoset={todoset} date={data.date} hubId={data.projet.hub_id} singleReading={data.projet.read_only} titre={title} />
+        <Cards todoset={todoset} date={data.date} hubId={data.project.hub_id} singleReading={data.project.read_only} title={title} />
       )}
 
       {todolistId && (
-        <Modal key="liste" onClose={close} barre={<ListBar onClose={close} />}>
+        <Modal key="liste" onClose={close} bar={<ListBar onClose={close} />}>
           <TodolistPage inModal />
         </Modal>
       )}
       {todoId && (
-        <Modal key="tache" onClose={close} barre={<TaskBar todoId={Number(todoId)} todoset={todoset} onClose={close} />}>
+        <Modal key="tache" onClose={close} bar={<TaskBar todoId={Number(todoId)} todoset={todoset} onClose={close} />}>
           <TodoDetail inModal />
         </Modal>
       )}
@@ -87,7 +87,7 @@ export function TaskSection() {
 
 // ── Les cartes ───────────────────────────────────────────────────────────────
 
-const openOf = (l: TaskList): ProjectTask[] => [...l.taches, ...l.groupes.flatMap((g) => g.taches)];
+const openOf = (l: TaskList): ProjectTask[] => [...l.tasks, ...l.groups.flatMap((g) => g.tasks)];
 
 // Les deux tâches de l'aperçu : les plus proches de leur échéance (le retard
 // d'abord, c'est le plus proche), puis, s'il en manque, les premières de la liste.
@@ -108,13 +108,13 @@ function Cards({
   date,
   hubId,
   singleReading,
-  titre: title,
+  title,
 }: {
   todoset: TodosetProject;
   date: string;
   hubId: number;
   singleReading: boolean;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  title: React.RefObject<HTMLHeadingElement | null>;
 }) {
   const me = useMe().data?.id;
   const [filter, setFilter] = useState<Filter>("toutes");
@@ -136,13 +136,13 @@ function Cards({
   const lists = all.map((id) => byId.get(id)).filter((l): l is TaskList => !!l);
 
   // Les listes entièrement faites se replient ; le choix est retenu par personne (v1 #792).
-  const [finished, setFinished] = useState(todoset.listes_terminees_affichees);
+  const [finished, setFinished] = useState(todoset.shown_finished_lists);
   const retain = useRetainFinishedLists(COLLECTIVE);
   const nbFinished = lists.filter((l) => l.finished).length;
   const toggleFinished = () => {
     const wanted = !finished;
     setFinished(wanted);
-    retain.mutate({ affichees: wanted, hubId });
+    retain.mutate({ shown: wanted, hubId });
   };
 
   const keep = (l: TaskList) => {
@@ -194,7 +194,7 @@ function Cards({
 
   const open = lists.filter((l) => !l.finished).flatMap(openOf);
   const overdue = open.filter((t) => t.due_on && gapInDays(t.due_on, date) < 0).length;
-  const free = todoset.free.taches;
+  const free = todoset.free.tasks;
   const [creation, setCreation] = useState(false);
 
   return (
@@ -205,7 +205,7 @@ function Cards({
         lead="Les listes du collectif, hors projet. Tous les membres actifs y ont accès et peuvent s'y assigner."
         actions={
           <>
-            <ToolActions todoset={todoset} hubId={hubId} projetId={COLLECTIVE} singleReading={singleReading} announce={announce} />
+            <ToolActions todoset={todoset} hubId={hubId} projectId={COLLECTIVE} singleReading={singleReading} announce={announce} />
             {!singleReading && (
               <Button variant="create" onClick={() => setCreation(true)}>
                 Nouvelle liste
@@ -218,7 +218,7 @@ function Cards({
       <TasksTabs />
 
       {todoset.lists.length === 0 && !creation ? (
-        <EmptyState titre="Pas encore de liste" sentence="Une liste rassemble les tâches d'un même sujet. Crée la première." action={singleReading ? undefined : { libelle: "Nouvelle liste", onClick: () => setCreation(true) }} />
+        <EmptyState title="Pas encore de liste" sentence="Une liste rassemble les tâches d'un même sujet. Crée la première." action={singleReading ? undefined : { label: "Nouvelle liste", onClick: () => setCreation(true) }} />
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -260,7 +260,7 @@ function Cards({
             {visible.map((l) => (
               <Card
                 key={l.id}
-                liste={l}
+                list={l}
                 date={date}
                 draggable={draggable}
                 inProgress={drag.inProgress === l.id}
@@ -323,14 +323,14 @@ function Cards({
 }
 
 function Card({
-  liste: list,
+  list,
   date,
   draggable,
   inProgress,
   onHandle,
   onPKey,
 }: {
-  liste: TaskList;
+  list: TaskList;
   date: string;
   draggable: boolean;
   inProgress: boolean;
@@ -338,7 +338,7 @@ function Card({
   onPKey: (e: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
   const open = openOf(list);
-  const done = list.terminees.length;
+  const done = list.completed.length;
   const total = open.length + done;
   const pct = total ? Math.round((done / total) * 100) : 0;
   const preview = previewOf(list);
@@ -398,7 +398,7 @@ function Card({
           {total === 0 && <span className="text-[13.5px] italic text-texte-discret">Aucune tâche pour l'instant</span>}
         </span>
 
-        {(delay > 0 || next || list.groupes.length > 0 || list.finished || people.length > 0) && (
+        {(delay > 0 || next || list.groups.length > 0 || list.finished || people.length > 0) && (
         <span className="flex min-h-7 items-center justify-between gap-2">
           <span className="flex flex-wrap gap-1.5">
             {delay > 0 ? (
@@ -406,9 +406,9 @@ function Card({
             ) : next ? (
               <span className="inline-flex h-6 items-center rounded-full bg-tuile-ble px-2.5 text-pastille font-bold text-ton-attention">Échéance {dueDate(next.due_on!, date)}</span>
             ) : null}
-            {list.groupes.length > 0 && (
+            {list.groups.length > 0 && (
               <span className="inline-flex h-6 items-center rounded-full bg-tuile-lavande px-2.5 text-pastille font-bold text-encre-douce">
-                {list.groupes.length} groupe{list.groupes.length > 1 ? "s" : ""}
+                {list.groups.length} groupe{list.groups.length > 1 ? "s" : ""}
               </span>
             )}
             {list.finished && <span className="inline-flex h-6 items-center rounded-full bg-tuile-pousse px-2.5 text-pastille font-bold text-ton-succes">Terminée</span>}
@@ -610,9 +610,9 @@ function ListBar({ onClose }: { onClose: () => void }) {
 function neighbourhood(todoset: TodosetProject | null, todoId: number) {
   if (!todoset) return null;
   for (const l of todoset.lists) {
-    const continuation = [...openOf(l), ...l.terminees];
+    const continuation = [...openOf(l), ...l.completed];
     const i = continuation.findIndex((t) => t.id === todoId);
-    if (i >= 0) return { liste: l, i, n: continuation.length, avant: continuation[i - 1]?.id, apres: continuation[i + 1]?.id };
+    if (i >= 0) return { list: l, i, n: continuation.length, before: continuation[i - 1]?.id, after: continuation[i + 1]?.id };
   }
   return null;
 }
@@ -636,17 +636,17 @@ function TaskBar({ todoId, todoset, onClose }: { todoId: number; todoset: Todose
       onKeyDown={(e) => {
         // ← et → passent d'une tâche à l'autre quand le focus est dans la barre.
         if (!v) return;
-        if (e.key === "ArrowLeft" && v.avant) navigate(`${SECTION}/todos/${v.avant}`);
-        if (e.key === "ArrowRight" && v.apres) navigate(`${SECTION}/todos/${v.apres}`);
+        if (e.key === "ArrowLeft" && v.before) navigate(`${SECTION}/todos/${v.before}`);
+        if (e.key === "ArrowRight" && v.after) navigate(`${SECTION}/todos/${v.after}`);
       }}
     >
       {v ? (
         <Link
-          to={`${SECTION}/todolists/${v.liste.id}`}
+          to={`${SECTION}/todolists/${v.list.id}`}
           className={`inline-flex min-h-11 min-w-0 max-w-[60%] items-center gap-1.5 rounded-full bg-canevas pl-2.5 pr-3.5 text-bouton font-bold text-encre no-underline hover:bg-terre sm:min-h-9 ${focus}`}
         >
           <Icon name="chevronLeft" size={16} />
-          <span className="truncate">{v.liste.title}</span>
+          <span className="truncate">{v.list.title}</span>
         </Link>
       ) : (
         <Link to={SECTION} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full bg-canevas pl-2.5 pr-3.5 text-bouton font-bold text-encre no-underline hover:bg-terre sm:min-h-9 ${focus}`}>
@@ -657,11 +657,11 @@ function TaskBar({ todoId, todoset, onClose }: { todoId: number; todoset: Todose
       <span className="flex items-center gap-1">
         {v && v.n > 1 && (
           <>
-            {arrow(v.avant, "chevronLeft", "Tâche précédente")}
+            {arrow(v.before, "chevronLeft", "Tâche précédente")}
             <span className="min-w-[52px] text-center text-libelle tabular-nums text-texte-discret">
               {v.i + 1} sur {v.n}
             </span>
-            {arrow(v.apres, "chevronRight", "Tâche suivante")}
+            {arrow(v.after, "chevronRight", "Tâche suivante")}
           </>
         )}
         <Close onClose={onClose} />

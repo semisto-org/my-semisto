@@ -3,7 +3,7 @@
     qu'en la supprimant. Ici on reprend tout — y compris la description et la
     phase, que le panneau ne demande pas (il est fait pour la vitesse ; les
     détails se posent après, ici). %>
-<% projet = @recording.bucket %>
+<% project = @recording.bucket %>
 <%# L'accent passe par le TOKEN plutôt que par un hex écrit ici. Deux raisons,
     et la seconde compte plus que la première : le banc `echelle_visuelle` est un
     CLIQUET (`assert_equal` sur le plafond, pas seulement `<=`), donc une 145e vue
@@ -14,7 +14,7 @@
       accent: "var(--color-brand-600)", title: t("ui.timesheet_edit_titre") %>
 
 <p class="mt-1 text-sm text-loam-500">
-  <%= t("ui.timesheet_edit_contexte", project: projet&.name) %>
+  <%= t("ui.timesheet_edit_contexte", project: project&.name) %>
 </p>
 
 <div class="mt-6 max-w-xl rounded-xl border border-loam-200 bg-white p-5">
@@ -62,11 +62,11 @@
         <legend class="form-label"><%= t("ui.tray_timesheet_nature") %></legend>
         <div class="inline-flex overflow-hidden rounded-lg border border-loam-200 text-sm">
           <% [ [ "1", t("ui.facturable_maj"), @timesheet.billable?, "billable" ],
-               [ "0", t("ui.semos"), !@timesheet.billable?, "volunteer" ] ].each_with_index do |(valeur, libelle, actif, cle), i| %>
+               [ "0", t("ui.semos"), !@timesheet.billable?, "volunteer" ] ].each_with_index do |(value, label, active, key), i| %>
             <label class="tn-seg flex-1 cursor-pointer px-4 py-2 text-center transition <%= "border-l border-loam-200" if i.positive? %>">
-              <%= radio_button_tag "timesheet[billable]", valeur, actif, class: "sr-only",
-                    data: { testid: "timesheet-edit-#{cle}", timesheet_nature_target: "radio" } %>
-              <span><%= libelle %></span>
+              <%= radio_button_tag "timesheet[billable]", value, active, class: "sr-only",
+                    data: { testid: "timesheet-edit-#{key}", timesheet_nature_target: "radio" } %>
+              <span><%= label %></span>
             </label>
           <% end %>
         </div>

@@ -26,19 +26,19 @@ class ProjectFolders
     accounts = visible.where.not(folder_id: nil).group(:folder_id).count
     populated = hub.projects.active.where(is_template: false).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
     hub.folders.ordered.reject { |f| populated.include?(f.id) && !accounts.key?(f.id) }
-       .map { |f| entete(f).merge(projects_total: accounts[f.id].to_i) }
+       .map { |f| header(f).merge(projects_total: accounts[f.id].to_i) }
   end
 
   # La page d'un dossier du hub : son en-tête, ses projets (la ligne de la liste
   # des projets), l'activité du dossier seul, la porte de ses archivés.
   def page(folder)
     projects = visible.where(folder_id: folder.id)
-    rows = PersonalProjects.new(user, vue: "all").hub_rows(hub, projects).sort_by { |l| l[:name].downcase }
+    rows = PersonalProjects.new(user, view: "all").hub_rows(hub, projects).sort_by { |l| l[:name].downcase }
     {
-      dossier: entete(folder).merge(projects_total: rows.size),
+      folder: header(folder).merge(projects_total: rows.size),
       hub: { id: hub.id, name: hub.name },
-      projets: rows,
-      activite: activite(rows.map { |l| l[:id] }),
+      projects: rows,
+      activity: activity(rows.map { |l| l[:id] }),
       archives_total: Project.accessible_to(user, hub).where(folder_id: folder.id, status: "archived", is_template: false).count
     }
   end
@@ -47,30 +47,30 @@ class ProjectFolders
 
   def visible = Project.accessible_to(user, hub).active.where(is_template: false)
 
-  def entete(folder)
+  def header(folder)
     { id: folder.id, hub_id: hub.id, name: folder.name, icon: folder.icon.presence,
       color: ApplicationController.helpers.folder_color(folder) }
   end
 
   # La spine Event, bornée aux projets du dossier VISIBLES par la personne.
-  def activite(ids)
+  def activity(ids)
     helps = ApplicationController.helpers
     Event.where(bucket_id: ids).recent.includes(:actor, :bucket, :target).limit(MAX_ACTIVITY).map do |e|
       {
         id: e.id,
         actor: e.actor&.display_name,
-        texte: ProjectActivity.texte(helps.activity_summary(e)),
-        contexte: helps.activity_context_label(e),
+        text: ProjectActivity.text(helps.activity_summary(e)),
+        context: helps.activity_context_label(e),
         le: e.created_at.iso8601,
-        lien: lien(e)
+        link: link(e)
       }
     end
   end
 
   # L'élément touché s'ouvre dans l'écran qui le lit ; à défaut, le projet.
-  def lien(event)
+  def link(event)
     target = event.target
-    return ProjectActivity.lien(target) if target.is_a?(Recording) && target.bucket.is_a?(Project)
+    return ProjectActivity.link(target) if target.is_a?(Recording) && target.bucket.is_a?(Project)
 
     event.bucket ? { app: "/projects/#{event.bucket_id}" } : nil
   end

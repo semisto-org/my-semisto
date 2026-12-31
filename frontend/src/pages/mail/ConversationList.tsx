@@ -87,9 +87,9 @@ export function ConversationList({ title, view, status, list, openId, overview, 
       )}
       <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="mail-list">
         {unasked ? <p className="m-0 border-t border-encre/7 px-4 py-8 text-center text-courant text-texte-discret">Écris un mot, ou choisis un filtre.</p> : initialFailure(list) ? (
-          <div className="p-4"><Failure quoi="les emails" query={list} /></div>
+          <div className="p-4"><Failure what="les emails" query={list} /></div>
         ) : list.isPending ? (
-          <div className="px-4 py-3"><Skeleton lignes={5} label="Chargement des emails" /></div>
+          <div className="px-4 py-3"><Skeleton rows={5} label="Chargement des emails" /></div>
         ) : rows.length === 0 ? (
           <>
           {view.kind === "sent" && <ScheduledMails overview={overview} onTakeBack={onTakeBack} />}

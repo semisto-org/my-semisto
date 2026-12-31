@@ -15,10 +15,10 @@ export function PromoCodes() {
       section="Réglages"
       tab="settings"
       subtab="promo_codes"
-      lentille={lens}
+      lens={lens}
       query={query}
       actions={(d) => (
-        <AppLink url={d.actions.nouveau} className={`${buttonClass} bg-encre text-white`} data-testid="nouveau-code">
+        <AppLink url={d.actions.new_item} className={`${buttonClass} bg-encre text-white`} data-testid="nouveau-code">
           Nouveau code
         </AppLink>
       )}
@@ -31,10 +31,10 @@ export function PromoCodes() {
             </p>
             <ul className={`${cardClass} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`} data-testid="codes">
               {d.codes.map((c) => {
-                const valid = c.etat === "valid";
+                const valid = c.state === "valid";
                 return (
                   <li key={c.id} data-testid="code">
-                    <AppLink url={c.modifier} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3.5 text-encre no-underline hover:bg-survol-liste ${focus}`}>
+                    <AppLink url={c.edit} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3.5 text-encre no-underline hover:bg-survol-liste ${focus}`}>
                       <span className="min-w-0 flex-1 basis-56">
                         <span className="flex flex-wrap items-center gap-2">
                           <span className={`break-all font-mono text-sm font-semibold tracking-wide ${valid ? "" : "text-texte-discret"}`} data-testid="code-code">
@@ -51,12 +51,12 @@ export function PromoCodes() {
                           </span>
                         </span>
                         <span className="mt-0.5 block break-words text-sm text-encre-douce">
-                          {c.activites.length > 0 ? (
-                            list(c.activites)
+                          {c.activities.length > 0 ? (
+                            list(c.activities)
                           ) : (
                             <span className="text-ton-erreur">Aucune activité cochée : le code ne sert nulle part.</span>
                           )}
-                          {c.libelle && <span className="text-texte-discret"> · {c.libelle}</span>}
+                          {c.label && <span className="text-texte-discret"> · {c.label}</span>}
                         </span>
                       </span>
                       <span className="flex flex-none flex-wrap items-center gap-3 text-xs tabular-nums text-encre-douce">
@@ -76,7 +76,7 @@ export function PromoCodes() {
           <div className={`${cardClass} p-6`} data-testid="codes-vide">
             <h2 className="m-0 text-lg font-black text-encre">Aucun code promo</h2>
             <p className="mb-4 mt-2 text-encre-douce">Crée un code, coche les activités où il s'applique, et donne-le aux personnes concernées.</p>
-            <AppLink url={d.actions.nouveau} className={`${buttonClass} bg-encre text-white`}>
+            <AppLink url={d.actions.new_item} className={`${buttonClass} bg-encre text-white`}>
               Nouveau code
             </AppLink>
           </div>

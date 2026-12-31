@@ -28,7 +28,7 @@ class IdeaNote < ApplicationRecord
 
   def self.search_words(query) = query.to_s.split.uniq.first(8)
 
-  scope :recherche, ->(query) {
+  scope :search_query, ->(query) {
     search_words(query).reduce(all) { |scope, word| scope.where(*ilike_unaccent(SEARCH_FIELDS, word)) }
   }
   scope :in_category, ->(category) { where("LOWER(idea_notes.category) = ?", category.to_s.downcase) }

@@ -60,7 +60,7 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
 
   test "les réglages du projet donnent le nom courant et son défaut en repli" do
     settings = ProjectSettings.new(@user, @project).as_json
-    tool = settings[:outils].find { _1[:id] == @board.id }
+    tool = settings[:tools].find { _1[:id] == @board.id }
     assert_equal "", tool[:custom_name], "un outil non renommé n'a pas de nom propre"
     assert_equal @hub.tool_name_for("message_board"), tool[:default_name]
   end
@@ -130,12 +130,12 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "les réglages du projet disent qu'un outil plein ne se retire pas" do
-    assert ProjectSettings.new(@user, @project).as_json[:outils].find { _1[:id] == @board.id }[:removable]
+    assert ProjectSettings.new(@user, @project).as_json[:tools].find { _1[:id] == @board.id }[:removable]
 
     Recording.compose!(bucket: @project, creator: @user, parent: @board.root_recording,
                        recordable: Message.new, title: "Point météo")
 
-    assert_not ProjectSettings.new(@user, @project).as_json[:outils].find { _1[:id] == @board.id }[:removable]
+    assert_not ProjectSettings.new(@user, @project).as_json[:tools].find { _1[:id] == @board.id }[:removable]
   end
 
   # ── Le lien externe ─────────────────────────────────────────────────────────

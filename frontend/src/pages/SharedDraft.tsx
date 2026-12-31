@@ -41,7 +41,7 @@ export function SharedDraft() {
       </div>
     );
   }
-  if (initialFailure(query)) return <Failure quoi="ce brouillon" query={query} testId="partage-echec" />;
+  if (initialFailure(query)) return <Failure what="ce brouillon" query={query} testId="partage-echec" />;
   if (!draft) {
     return (
       <p role="status" className="m-0 text-texte-discret">

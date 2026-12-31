@@ -23,13 +23,13 @@ namespace :calendar do
       end
 
       service = Calendar::SingleCalendar.new(hub: hub, actor: actor)
-      preview = service.apercu
+      preview = service.preview
       total = preview.sum(&:last)
       puts "[calendrier] hub #{hub.id} (#{hub.name}) : #{total} événement(s) dans #{preview.size} projet(s) (acteur ##{actor.id})"
       preview.each { |project, n| puts "  #{n.to_s.rjust(5)}  ##{project.id} #{project.name}#{" (archivé)" if project.archived?}" }
       next unless gather && total.positive?
 
-      r = service.deplacer!
+      r = service.move!
       puts "[calendrier] hub #{hub.id} : #{r.moved} déplacé(s) seuls, QG #{r.before_qg} → #{r.after_qg} événements"
     end
   end

@@ -19,13 +19,13 @@ export function Records() {
   const [params] = useSearchParams();
   const query = useFinancesRecords(params, lens === true);
   return (
-    <FinanceFrame titre="Les pièces" lentille={lens} query={query}>
-      {(page) => <Content page={page} chargement={query.isPlaceholderData} />}
+    <FinanceFrame title="Les pièces" lens={lens} query={query}>
+      {(page) => <Content page={page} loading={query.isPlaceholderData} />}
     </FinanceFrame>
   );
 }
 
-function Content({ page, chargement: loading }: { page: FinancesRecords; chargement: boolean }) {
+function Content({ page, loading }: { page: FinancesRecords; loading: boolean }) {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const results = useRef<HTMLHeadingElement>(null);
@@ -53,8 +53,8 @@ function Content({ page, chargement: loading }: { page: FinancesRecords; chargem
   }, [loading, page.summary, page.pagination.page, announce]);
 
   const { filters, pagination } = page;
-  const categories = [{ valeur: "", libelle: filters.category.all }, ...filters.category.options.map((o) => ({ valeur: o.value, libelle: o.label }))];
-  const poles = [{ valeur: "", libelle: filters.pole.all }, ...filters.pole.options.map((o) => ({ valeur: o.value, libelle: o.label }))];
+  const categories = [{ value: "", label: filters.category.all }, ...filters.category.options.map((o) => ({ value: o.value, label: o.label }))];
+  const poles = [{ value: "", label: filters.pole.all }, ...filters.pole.options.map((o) => ({ value: o.value, label: o.label }))];
   const active = (filters.category.current || filters.pole.current) !== "";
 
   return (
@@ -85,7 +85,7 @@ function Content({ page, chargement: loading }: { page: FinancesRecords; chargem
             label={filters.category.label}
             visibleLabel={labelClass}
             options={categories}
-            valeur={filters.category.current}
+            value={filters.category.current}
             onChoose={(v) => change({ category: v || null })}
             testId="finances-filter-category"
           />
@@ -95,7 +95,7 @@ function Content({ page, chargement: loading }: { page: FinancesRecords; chargem
             label={filters.pole.label}
             visibleLabel={labelClass}
             options={poles}
-            valeur={filters.pole.current}
+            value={filters.pole.current}
             onChoose={(v) => change({ pole: v || null })}
             testId="finances-filter-pole"
           />
@@ -119,12 +119,12 @@ function Content({ page, chargement: loading }: { page: FinancesRecords; chargem
         <h2 id="finances-pieces-summary" ref={results} tabIndex={-1} className="m-0 text-sm font-semibold text-encre-douce focus:outline-none">
           {page.summary}
         </h2>
-        {page.pieces.length === 0 ? (
+        {page.records.length === 0 ? (
           <p className="m-0 py-6 text-center text-sm text-texte-discret">{page.empty}</p>
         ) : (
           <>
             <ul className="m-0 flex list-none flex-col gap-3 p-0 sm:hidden" data-testid="finances-pieces-cards">
-              {page.pieces.map((p) => (
+              {page.records.map((p) => (
                 <li key={p.id} className="flex min-w-0 flex-col gap-1 rounded-2xl border border-encre/10 bg-white p-4">
                   <div className="flex items-baseline gap-3">
                     <span className="min-w-0 flex-1 break-words font-medium text-encre">{p.name}</span>
@@ -136,7 +136,7 @@ function Content({ page, chargement: loading }: { page: FinancesRecords; chargem
                   <span className="text-sm text-texte-discret">
                     {p.poles} · {p.category}
                   </span>
-                  <Receipt piece={p} />
+                  <Receipt record={p} />
                 </li>
               ))}
             </ul>
@@ -168,7 +168,7 @@ function Content({ page, chargement: loading }: { page: FinancesRecords; chargem
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-encre/7">
-                  {page.pieces.map((p) => (
+                  {page.records.map((p) => (
                     <tr key={p.id} data-testid="finances-piece">
                       <td className="whitespace-nowrap py-2.5 pr-3 text-texte-discret">{p.date}</td>
                       <td className="px-3 py-2.5 text-encre">{p.name}</td>
@@ -177,7 +177,7 @@ function Content({ page, chargement: loading }: { page: FinancesRecords; chargem
                       <td className="px-3 py-2.5 text-texte-discret">{p.category}</td>
                       <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-encre">{p.amount}</td>
                       <td className="py-1 pl-3 text-right">
-                        <Receipt piece={p} />
+                        <Receipt record={p} />
                       </td>
                     </tr>
                   ))}
@@ -220,7 +220,7 @@ function Content({ page, chargement: loading }: { page: FinancesRecords; chargem
   );
 }
 
-function Receipt({ piece: record }: { piece: FinancesRecords["pieces"][number] }) {
+function Receipt({ record }: { record: FinancesRecords["records"][number] }) {
   if (record.document)
     return (
       <a

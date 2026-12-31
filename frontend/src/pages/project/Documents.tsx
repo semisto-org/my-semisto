@@ -125,13 +125,13 @@ const elements = (n: number) => (n === 0 ? "Aucun élément." : `${n} élément$
 // des dossiers, l'en-tête et un avis propre à un dossier se passent alors en
 // props ; sans elles, c'est l'onglet Documents du projet de l'URL.
 export type DocumentsProps = {
-  projetId?: number;
+  projectId?: number;
   base?: string;
-  enTete?: ReactNode;
+  header?: ReactNode;
   review?: (folderId: number) => ReactNode;
 };
 
-export function Documents({ projetId: imposedProject, base, enTete: header, review: review }: DocumentsProps = {}) {
+export function Documents({ projectId: imposedProject, base, header, review }: DocumentsProps = {}) {
   const { id, folderId } = useParams();
   const projectId = imposedProject ?? Number(id);
   const request = folderId ? Number(folderId) : null;
@@ -156,7 +156,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
   const selectionBar = useRef<HTMLDivElement>(null);
 
   const projects = useMyProjects("all");
-  const row = projects.data?.projets.find((p) => p.id === projectId) ?? null;
+  const row = projects.data?.projects.find((p) => p.id === projectId) ?? null;
   const hubId = row?.hub_id ?? null;
   const record = useProjectRecord(projectId, hubId);
   const vaults = (record.data?.tools ?? []).filter((t) => t.kind === "vault" && t.root_recording_id !== null);
@@ -167,7 +167,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
   const folder = useFolder(target, hubId, true);
   const raw: FolderContent | null = folder.data?.vault ?? null;
   const thread = useBreadcrumb(raw as Crumb | null, roots, projectId, hubId);
-  const tool = thread.data ? (vaults.find((t) => t.root_recording_id === thread.data?.racine) ?? null) : null;
+  const tool = thread.data ? (vaults.find((t) => t.root_recording_id === thread.data?.root) ?? null) : null;
   const current = thread.data && tool?.enabled ? raw : null;
   const drafts = useDrafts(current ? hubId : null);
 
@@ -306,17 +306,17 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
             const v = neighbour(id, 1);
             if (v !== null) move(id, v, `${id}-descendre`);
           },
-          premier: neighbour(id, -1) === null,
+          leading: neighbour(id, -1) === null,
           latest: neighbour(id, 1) === null,
           dragged: {
-            debut: () => {
+            start: () => {
               dragged.current = id;
             },
-            fin: () => {
+            finish: () => {
               dragged.current = null;
             },
             survole: () => dragged.current !== null && dragged.current !== id,
-            depose: () => {
+            filed: () => {
               if (dragged.current !== null) move(dragged.current, id, null);
               dragged.current = null;
             },
@@ -333,7 +333,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
       setKeep(false);
     }
     expansion.mutate(
-      { id: d.id, ouvert: open },
+      { id: d.id, opened: open },
       {
         onError: () => setActionBack(`Impossible ${open ? "d'ouvrir" : "de replier"} « ${d.title} ».`),
         onSuccess: () => setActionBack(`« ${d.title} » ${open ? "ouvert" : "replié"}.`),
@@ -418,7 +418,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
       </div>
     );
   } else {
-    const path: Crumb[] = [...(thread.data?.ancetres ?? []), current];
+    const path: Crumb[] = [...(thread.data?.ancestors ?? []), current];
     const mine = (drafts.data ?? []).filter((b) => b.kind === "document" && b.destination_id === current.id);
     content = (
       <section aria-labelledby="t-dossier" className="flex flex-col gap-4">
@@ -495,7 +495,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
                   Sélectionner
                 </button>
               )}
-              <NewMenu projetId={projectId} dossierId={current.id} inLens={base !== undefined} />
+              <NewMenu projectId={projectId} folderId={current.id} inLens={base !== undefined} />
             </div>
           )}
         </div>
@@ -503,19 +503,19 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
         {fileFolder && writable && !roots.includes(current.id) && (
           <FileInLibrary
             ids={[current.id]}
-            nom={`le dossier « ${current.title} »`}
+            name={`le dossier « ${current.title} »`}
             onCancel={() => setFileFolder(false)}
             onFinished={(ranges, folder) => {
               setFileFolder(false);
               const item = ranges[0];
-              if (item) navigate(`/library/folders/${item.id}`, { state: { annonce: `Dossier rangé dans la Bibliothèque : ${folder.chemin}.` } });
+              if (item) navigate(`/library/folders/${item.id}`, { state: { announcement: `Dossier rangé dans la Bibliothèque : ${folder.path}.` } });
             }}
           />
         )}
 
         {review?.(current.id)}
 
-        {mine.length > 0 && <ContinueWriting brouillons={mine} lien={(b) => withAcademyBack(documentDraftLink(projectId, current.id, b), base !== undefined)} />}
+        {mine.length > 0 && <ContinueWriting drafts={mine} link={(b) => withAcademyBack(documentDraftLink(projectId, current.id, b), base !== undefined)} />}
 
         <div className="flex flex-wrap items-center gap-3">
           <SearchInput
@@ -528,15 +528,15 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
             }}
             placeholder="Filtrer par nom"
           />
-          <SegmentedControl label="Trier" valeur={sort} onChange={changeSort} choix={SORTS.map(([t, label]) => ({ valeur: t, libelle: label }))} />
+          <SegmentedControl label="Trier" value={sort} onChange={changeSort} choice={SORTS.map(([t, label]) => ({ value: t, label: label }))} />
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <SegmentedControl
             label="Afficher"
-            valeur={chosenType}
+            value={chosenType}
             onChange={(t) => changeParam("type", t === "all" ? null : t)}
-            choix={TYPES.map(([t, label]) => ({ valeur: t, libelle: label }))}
+            choice={TYPES.map(([t, label]) => ({ value: t, label: label }))}
           />
           {extensions.length > 0 && (
             <label className="flex items-center gap-2 text-[15px] font-bold text-encre">
@@ -567,7 +567,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
             </label>
           )}
           {/* La v1 refuse la DEMANDE de zip au lecteur (`vaults#download` est gardé par l'écriture) : seule la demande lui est cachée, il garde l'archive prête et l'état. */}
-          <DownloadFolder dossierId={current.id} archive={serverView?.archive ?? null} writable={writable} />
+          <DownloadFolder folderId={current.id} archive={serverView?.archive ?? null} writable={writable} />
         </div>
 
         {folder.data?.truncated && (
@@ -579,15 +579,15 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
         {selection !== null && writable && hubId !== null && (
           <div ref={selectionBar} tabIndex={-1} className="focus:outline-none">
             <SelectionBar
-              projetId={projectId}
+              projectId={projectId}
               vaultId={current.id}
               hubId={hubId}
               ids={selection}
               nbFolders={rows.filter((l) => selection.includes(l.r.id) && l.type === "dossier").length}
-              nom={selection.length === 1 ? (all.find((l) => l.r.id === selection[0])?.r.title ?? null) : null}
+              name={selection.length === 1 ? (all.find((l) => l.r.id === selection[0])?.r.title ?? null) : null}
               subfolders={current.folders.filter((d) => !selection.includes(d.id)).map((d) => ({ id: d.id, title: d.title }))}
               parent={path.length > 1 ? { id: path[path.length - 2]!.id, title: path[path.length - 2]!.title } : null}
-              tout={rows.length > 0 && rows.every((l) => selection.includes(l.r.id))}
+              all={rows.length > 0 && rows.every((l) => selection.includes(l.r.id))}
               onAll={() => setSelection(rows.every((l) => selection.includes(l.r.id)) ? [] : rows.map((l) => l.r.id))}
               onFinished={(sentence) => {
                 setSelection([]);
@@ -604,7 +604,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
           </div>
         )}
 
-        <UploadOnList projetId={projectId} vaultId={current.id} hubId={hubId ?? 0} actif={writable && hubId !== null} announce={setActionBack}>
+        <UploadOnList projectId={projectId} vaultId={current.id} hubId={hubId ?? 0} active={writable && hubId !== null} announce={setActionBack}>
         {rows.length === 0 ? (
           <p className="m-0 text-encre-douce">
             {reason ? (
@@ -622,7 +622,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
             {rows.map((l) => (
               <VaultRow
                 key={l.r.id}
-                ligne={l}
+                row={l}
                 folderLink={folderLink}
                 documentLink={(d) => linkOfDocument(projectId, d)}
                 fileLink={(f) => linkOfFile(projectId, f)}
@@ -630,10 +630,10 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
                 openFolder={emptyFilter}
                 checkmark={selection === null ? null : selection.includes(l.r.id)}
                 onCheck={(v) => setSelection((cur) => (cur ?? []).filter((x) => x !== l.r.id).concat(v ? [l.r.id] : []))}
-                ouvert={l.type === "dossier" ? openIds.includes(l.r.id) : null}
+                opened={l.type === "dossier" ? openIds.includes(l.r.id) : null}
                 onToggle={(o) => toggle(l.r as Folder, o)}
-                rang={rankOf(l.r.id)}
-                apercu={
+                rank={rankOf(l.r.id)}
+                preview={
                   l.type === "dossier" && openIds.includes(l.r.id) && hubId !== null ? (
                     <FolderPreview
                       id={l.r.id}
@@ -641,7 +641,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
                       render={(x) => (
                         <VaultRow
                           key={x.r.id}
-                          ligne={x}
+                          row={x}
                           folderLink={folderLink}
                           documentLink={(d) => linkOfDocument(projectId, d)}
                           fileLink={(f) => linkOfFile(projectId, f)}
@@ -649,10 +649,10 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
                           openFolder={emptyFilter}
                           checkmark={null}
                           onCheck={() => undefined}
-                          ouvert={null}
+                          opened={null}
                           onToggle={() => undefined}
-                          rang={null}
-                          apercu={null}
+                          rank={null}
+                          preview={null}
                         />
                       )}
                     />
@@ -673,12 +673,12 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
         header
       ) : (
         <HeaderDocuments
-          nom={record.data?.name ?? row?.name ?? null}
-          outils={record.data?.tools ?? []}
+          name={record.data?.name ?? row?.name ?? null}
+          tools={record.data?.tools ?? []}
           documentName={tool?.name ?? vaults.find((t) => t.enabled)?.name ?? "Documents"}
           singleReading={singleReading}
           archive={archive}
-          titre={title}
+          title={title}
         />
       )}
       <p role="status" className="sr-only">
@@ -695,7 +695,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, revi
 // au-dessus, il flotte sous le bouton. Il se ferme à Échap (focus rendu au
 // bouton), à un clic dehors, et dès que le focus quitte le menu : il ne
 // recouvre jamais les contrôles qu'on atteint ensuite.
-function NewMenu({ projetId: projectId, dossierId: folderId, inLens }: { projetId: number; dossierId: number; inLens: boolean }) {
+function NewMenu({ projectId, folderId, inLens }: { projectId: number; folderId: number; inLens: boolean }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const toggle = useRef<HTMLElement>(null);
   const entry =
@@ -763,7 +763,7 @@ const singleText = (html: string) => {
 };
 
 // « Continuer la rédaction… » : mes brouillons de ce dossier, comme en v1.
-function ContinueWriting({ brouillons: drafts, lien: link }: { brouillons: Draft[]; lien: (id: number) => string }) {
+function ContinueWriting({ drafts, link }: { drafts: Draft[]; link: (id: number) => string }) {
   return (
     <section aria-labelledby="t-brouillons" className="rounded-xl border border-prune/20 bg-tuile-lavande p-4">
       <h3 id="t-brouillons" className="m-0 text-sm font-bold text-encre">
@@ -795,7 +795,7 @@ const stretchedClass =
   "text-encre no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune";
 
 type RowProps = {
-  ligne: Row;
+  row: Row;
   folderLink: (d: Folder) => string;
   documentLink: (id: number) => string;
   fileLink: (id: number) => string;
@@ -805,22 +805,22 @@ type RowProps = {
   checkmark: boolean | null;
   onCheck: (v: boolean) => void;
   // Un dossier se déplie en place : null pour tout autre élément.
-  ouvert: boolean | null;
+  opened: boolean | null;
   onToggle: (open: boolean) => void;
   // « Rangés à la main » : monter, descendre, glisser (null hors de ce tri, ou en lecture seule).
-  rang: Rank | null;
-  apercu: ReactNode;
+  rank: Rank | null;
+  preview: ReactNode;
 };
 
 type Rank = {
   moveUp: () => void;
   moveDown: () => void;
-  premier: boolean;
+  leading: boolean;
   latest: boolean;
-  dragged: { debut: () => void; fin: () => void; survole: () => boolean; depose: () => void };
+  dragged: { start: () => void; finish: () => void; survole: () => boolean; filed: () => void };
 };
 
-function VaultRow({ ligne: row, folderLink, documentLink, fileLink, link, openFolder, checkmark: checkmark, onCheck, ouvert: open, onToggle, rang: rank, apercu: preview }: RowProps) {
+function VaultRow({ row, folderLink, documentLink, fileLink, link, openFolder, checkmark, onCheck, opened: open, onToggle, rank, preview }: RowProps) {
   const r = row.r;
   let kind: string;
   let detail: string | null = null;
@@ -851,11 +851,11 @@ function VaultRow({ ligne: row, folderLink, documentLink, fileLink, link, openFo
           ? (e) => {
               e.dataTransfer.setData(ROW_TYPE, String(r.id));
               e.dataTransfer.effectAllowed = "move";
-              rank.dragged.debut();
+              rank.dragged.start();
             }
           : undefined
       }
-      onDragEnd={rank ? rank.dragged.fin : undefined}
+      onDragEnd={rank ? rank.dragged.finish : undefined}
       onDragOver={
         rank
           ? (e) => {
@@ -872,7 +872,7 @@ function VaultRow({ ligne: row, folderLink, documentLink, fileLink, link, openFo
               if (!rank.dragged.survole()) return;
               e.preventDefault();
               e.stopPropagation();
-              rank.dragged.depose();
+              rank.dragged.filed();
             }
           : undefined
       }
@@ -926,7 +926,7 @@ function VaultRow({ ligne: row, folderLink, documentLink, fileLink, link, openFo
             type="button"
             data-rank={`${r.id}-monter`}
             aria-label={`Monter ${r.title}`}
-            aria-disabled={rank.premier || undefined}
+            aria-disabled={rank.leading || undefined}
             onClick={rank.moveUp}
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-encre/14 bg-white text-encre hover:bg-survol-liste aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-prune"
           >
@@ -989,7 +989,7 @@ function FolderPreview({ id, hubId, render }: { id: number; hubId: number; rende
 // « Télécharger ce dossier » : le zip se fabrique par la route v1 (la porte
 // /ouvrir pose le hub du dossier, puis ramène ici avec son message). Prête,
 // l'archive se télécharge directement ; en préparation, on le dit et on relit.
-function DownloadFolder({ dossierId: folderId, archive, writable }: { dossierId: number; archive: ArchiveFolder | null; writable: boolean }) {
+function DownloadFolder({ folderId, archive, writable }: { folderId: number; archive: ArchiveFolder | null; writable: boolean }) {
   if (!archive) return null;
   const link = "inline-flex min-h-11 items-center rounded-lg px-2 text-[15px] font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune";
   const request = `${openRecording(folderId)}?intent=download`;

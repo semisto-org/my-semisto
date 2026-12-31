@@ -19,7 +19,7 @@ class FrameTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get root_path(ancienne: 1)
     assert_response :success
-    assert Frame.actif?(@teammate)
+    assert Frame.active?(@teammate)
     assert_select "[data-testid=cadre]"
     assert_select "body.tn-avec-cadre"
     assert_select "[data-testid=app-switcher-root]", 0
@@ -44,7 +44,7 @@ class FrameTest < ActionDispatch::IntegrationTest
   # l'interrupteur n'a plus d'adresse.
   test "plus d'ancienne interface : ni interrupteur, ni sélecteur, même pour un superadmin" do
     @michael.remember_view_preference!("nouvelle_interface", false)
-    assert Frame.actif?(@michael.reload)
+    assert Frame.active?(@michael.reload)
     sign_in_as @michael
     post switch_hub_path(@hub)
     get root_path(ancienne: 1)

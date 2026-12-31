@@ -16,7 +16,7 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url, account: null, balance_cents: null });
 
 const POLE: Contribution = {
   kind: "pole", status: "open", closed_on: null, closed_by: null, net_cents: 70000, drift_cents: 0, can_close: true, can_reopen: false,
@@ -26,13 +26,13 @@ const POLE: Contribution = {
 
 const PAGE: PageFinances = {
   id: 4,
-  entete: {
+  header: {
     session: {
-      projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: null,
+      project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "open", label: "Inscriptions ouvertes" }, type: null,
+      from: "2027-01-09", until: "2027-01-10", location: "Les 4 Sources", facilitators: [], canceled: false, day_of: null,
     },
-    onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("finances", "Bilan", "/app/academy/sessions/4/finances")],
-    reglages: "/app/academy/sessions/4/settings",
+    tabs: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("finances", "Bilan", "/app/academy/sessions/4/finances")],
+    settings: "/app/academy/sessions/4/settings",
   },
   anything: true,
   summary: {
@@ -49,7 +49,7 @@ const PAGE: PageFinances = {
   record_expense_url: "/app/administration/expenses?record=new",
 };
 
-type Writing = { url: string; methode: string; corps: unknown };
+type Writing = { url: string; methode: string; body: unknown };
 type Answer = [unknown, number];
 
 // Le serveur du test garde l'état : une clôture réussie se relit fermée.
@@ -65,7 +65,7 @@ function stub(page: PageFinances = PAGE, answers: { close?: Answer; reopen?: Ans
       if (tableOfContents) return tableOfContents;
       const path = url.replace(/^\/api\/v1/, "");
       if (init?.method && init.method !== "GET") {
-        writings.push({ url: path, methode: init.method, corps: init.body ? JSON.parse(String(init.body)) : null });
+        writings.push({ url: path, methode: init.method, body: init.body ? JSON.parse(String(init.body)) : null });
         const [r, s] = (init.method === "POST" ? answers.close : answers.reopen) ?? [{}, init.method === "POST" ? 201 : 200];
         if (s < 300 && state.contribution) {
           state = {
@@ -136,7 +136,7 @@ describe("Academy, le Bilan d'une session", () => {
     await waitFor(() => expect(screen.getByTestId("bilan-annonce")).toHaveTextContent("Bilan clôturé"));
     await waitFor(() => expect(screen.getByTestId("bilan-etat")).toHaveTextContent("Bilan clôturé le 3 décembre 2026 par Léa Martin"));
     await waitFocus("heading", { name: "Contribution au pot commun" });
-    expect(writings).toEqual([{ url: "/participant_lists/4/finance_closing", methode: "POST", corps: { figures: POLE.figures } }]);
+    expect(writings).toEqual([{ url: "/participant_lists/4/finance_closing", methode: "POST", body: { figures: POLE.figures } }]);
     expect(screen.getByRole("button", { name: "Rouvrir le bilan" })).toBeInTheDocument();
   });
 

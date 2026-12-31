@@ -2,7 +2,7 @@ fr:
   messagerie:
     titre: Messagerie
     # Le signal « quelqu'un écrit » sur le bouton Messagerie de la My Bar.
-    ecrit: "%{nom} écrit…"
+    ecrit: "%{name} écrit…"
     # 2026-11-04 : « Garder de côté ». Le texte d'un message gardé sans texte, et le
     # lien « Voir le message » du rappel de « Mes tâches » qui en est né.
     gardes:

@@ -6,9 +6,9 @@ import type { DesignReport as Data } from "../../api/projectDesignReporting";
 import { DesignReport } from "./DesignReport";
 
 const REPORT: Data = {
-  projet: { id: 7, name: "Jardin-forêt comestible de Lise", hub_id: 2, interne: false, can_write: true, entered_quote_cents: null },
-  argent: {
-    offre: {
+  project: { id: 7, name: "Jardin-forêt comestible de Lise", hub_id: 2, internal: false, can_write: true, entered_quote_cents: null },
+  money: {
+    offer: {
       source: "designer",
       cents: 1_000_000,
       version: 2,
@@ -25,29 +25,29 @@ const REPORT: Data = {
     contribution_cents: 60_000,
     contribution_rate: 11.1,
     prestations_cents: 540_000,
-    alerte: null,
+    alert: null,
     expenses_cents: 20_000,
-    depenses: [{ id: 1, nom: "Plants", fournisseur: "Pépinière Exemple", date: "2026-11-03", note: "haie", amount_cents: 20_000 }],
+    expenses: [{ id: 1, name: "Plants", supplier: "Pépinière Exemple", date: "2026-11-03", note: "haie", amount_cents: 20_000 }],
     base_margin_cents: 940_000,
     margin_cents: 920_000,
   },
-  temps: {
-    heures: { label: null, facturable: 6, hors_forfait: 2, semos: 4, total: 12 },
+  time: {
+    hours: { label: null, billable: 6, beyond_package: 2, semos: 4, total: 12 },
     planned_share: 12,
     per_hour_cents: 76_667,
     reference_rate_cents: 6_000,
     beyond_package_value_cents: 12_000,
     by_person: [
-      { label: "Léa Martin", facturable: 6, hors_forfait: 2, semos: 0, total: 8 },
-      { label: "Tom Exemple", facturable: 0, hors_forfait: 0, semos: 4, total: 4 },
+      { label: "Léa Martin", billable: 6, beyond_package: 2, semos: 0, total: 8 },
+      { label: "Tom Exemple", billable: 0, beyond_package: 0, semos: 4, total: 4 },
     ],
     by_phase: [
-      { label: "Esquisse", facturable: 6, hors_forfait: 2, semos: 0, total: 8 },
-      { label: null, facturable: 0, hors_forfait: 0, semos: 4, total: 4 },
+      { label: "Esquisse", billable: 6, beyond_package: 2, semos: 0, total: 8 },
+      { label: null, billable: 0, beyond_package: 0, semos: 4, total: 4 },
     ],
     by_month: [
-      { label: "2026-10", facturable: 6, hors_forfait: 0, semos: 0, total: 6 },
-      { label: "2026-11", facturable: 0, hors_forfait: 2, semos: 4, total: 6 },
+      { label: "2026-10", billable: 6, beyond_package: 0, semos: 0, total: 6 },
+      { label: "2026-11", billable: 0, beyond_package: 2, semos: 4, total: 6 },
     ],
   },
 };
@@ -66,8 +66,8 @@ function serve(data: Data, patch: (body: Record<string, unknown>) => Response = 
       calls.push({ method, url, body, hub: headers["X-Hub-Id"] ?? null });
       if (method === "PATCH") {
         const r = patch(body);
-        if (r.ok && body.design_kind) current = { ...current, projet: { ...current.projet, interne: body.design_kind === "interne" } };
-        if (r.ok && "design_quote_euros" in body) current = { ...current, projet: { ...current.projet, entered_quote_cents: 600_000 } };
+        if (r.ok && body.design_kind) current = { ...current, project: { ...current.project, internal: body.design_kind === "interne" } };
+        if (r.ok && "design_quote_euros" in body) current = { ...current, project: { ...current.project, entered_quote_cents: 600_000 } };
         return Promise.resolve(r);
       }
       return Promise.resolve(new Response(JSON.stringify({ project_design_reporting: structuredClone(current) }), { status: 200 }));
@@ -79,7 +79,7 @@ function serve(data: Data, patch: (body: Record<string, unknown>) => Response = 
 function renderView() {
   render(
     <QueryClientProvider client={makeQueryClient()}>
-      <DesignReport projetId={7} />
+      <DesignReport projectId={7} />
     </QueryClientProvider>,
   );
 }
@@ -124,9 +124,9 @@ describe("Reporting d'un projet de design", () => {
   it("sans devis ni recette : des tirets, et la marge dit le lien qui manque, jamais une perte", async () => {
     serve({
       ...REPORT,
-      argent: {
-        ...REPORT.argent,
-        offre: null,
+      money: {
+        ...REPORT.money,
+        offer: null,
         quote_cents: null,
         invoice_cents: 0,
         collected_cents: 0,
@@ -137,7 +137,7 @@ describe("Reporting d'un projet de design", () => {
         prestations_cents: 0,
         base_margin_cents: null,
         margin_cents: null,
-        depenses: [],
+        expenses: [],
         expenses_cents: 0,
       },
     });
@@ -151,7 +151,7 @@ describe("Reporting d'un projet de design", () => {
   });
 
   it("l'alerte de perte se dit avec ses montants", async () => {
-    serve({ ...REPORT, argent: { ...REPORT.argent, alerte: { niveau: "loss", pourcentage: 150, expenses_cents: 150_000, quote_cents: 100_000 } } });
+    serve({ ...REPORT, money: { ...REPORT.money, alert: { level: "loss", percentage: 150, expenses_cents: 150_000, quote_cents: 100_000 } } });
     renderView();
     expect(nb((await screen.findByTestId("reporting-design-loss-alert")).textContent)).toBe(
       "En perte · Les dépenses ventilées dépassent l'offre : 1 500 € pour 1 000 €, soit 500 € de perte à ce stade.",
@@ -187,7 +187,7 @@ describe("Reporting d'un projet de design", () => {
   it("aucune heure : la phrase de la v1, sans graphiques", async () => {
     serve({
       ...REPORT,
-      temps: { ...REPORT.temps, heures: { label: null, facturable: 0, hors_forfait: 0, semos: 0, total: 0 }, by_person: [], by_phase: [], by_month: [] },
+      time: { ...REPORT.time, hours: { label: null, billable: 0, beyond_package: 0, semos: 0, total: 0 }, by_person: [], by_phase: [], by_month: [] },
     });
     renderView();
     expect(await screen.findByText("Aucune heure déclarée sur ce projet.")).toBeTruthy();
@@ -239,7 +239,7 @@ describe("Reporting d'un projet de design", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    serve({ ...REPORT, projet: { ...REPORT.projet, can_write: false, interne: true } });
+    serve({ ...REPORT, project: { ...REPORT.project, can_write: false, internal: true } });
     renderView();
     expect(await screen.findByTestId("reporting-design-internal-badge")).toHaveTextContent("Projet interne");
     expect(screen.queryByRole("checkbox")).toBeNull();

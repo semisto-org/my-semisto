@@ -4,19 +4,19 @@
 <% if @digest.waiting.any? %>
 
 <%= t("mailers.digest.waiting_heading").upcase %>
-<% @digest.waiting.each do |attente| %>
-<% file = attente[:queue] %>
-<% if @digest.waiting.size > 1 %><%= attente[:hub].name %>
+<% @digest.waiting.each do |waiting| %>
+<% file = waiting[:queue] %>
+<% if @digest.waiting.size > 1 %><%= waiting[:hub].name %>
 <% end %>
-<% file.pings.each do |ligne| %>  - <%= ligne.conversation.title_for(@user) %> · <%= t("mailers.digest.waiting_ping_count", count: ligne.count) %> · <%= t("mailers.digest.waiting_since", duration: time_ago_in_words(ligne.at)) %>
-    <%= ligne.author&.display_name %> : <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %>
-    <%= root_url.chomp("/") + MessagingHub::Links.direct(ligne.conversation) %>
+<% file.pings.each do |row| %>  - <%= row.conversation.title_for(@user) %> · <%= t("mailers.digest.waiting_ping_count", count: row.count) %> · <%= t("mailers.digest.waiting_since", duration: time_ago_in_words(row.at)) %>
+    <%= row.author&.display_name %> : <%= row.excerpt.presence || t("mailers.digest.waiting_file") %>
+    <%= root_url.chomp("/") + MessagingHub::Links.direct(row.conversation) %>
 <% end %>
 <% if file.pings_extra.positive? %>  <%= t("mailers.digest.waiting_more_pings", count: file.pings_extra) %>
 <% end %>
-<% file.chats.each do |ligne| %>  - <%= ligne.project.name %> (<%= t("mailers.digest.waiting_chat") %>) · <%= t("mailers.digest.waiting_ping_count", count: ligne.count) %> · <%= t("mailers.digest.waiting_since", duration: time_ago_in_words(ligne.at)) %>
-    <%= ligne.author&.display_name %> : <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %>
-    <%= root_url.chomp("/") + MessagingHub::Links.salon(ligne.recording) %>
+<% file.chats.each do |row| %>  - <%= row.project.name %> (<%= t("mailers.digest.waiting_chat") %>) · <%= t("mailers.digest.waiting_ping_count", count: row.count) %> · <%= t("mailers.digest.waiting_since", duration: time_ago_in_words(row.at)) %>
+    <%= row.author&.display_name %> : <%= row.excerpt.presence || t("mailers.digest.waiting_file") %>
+    <%= root_url.chomp("/") + MessagingHub::Links.room(row.recording) %>
 <% end %>
 <% if file.chats_extra.positive? %>  <%= t("mailers.digest.waiting_more_chats", count: file.chats_extra) %>
 <% end %>
@@ -26,17 +26,17 @@
 
 <%= t("mailers.digest.moved_heading").upcase %> · <%= l(@digest.blocks.first[:date], format: :long) %>
 <% several_hubs = @digest.blocks.size > 1 %>
-<% @digest.blocks.each do |bloc| %>
-<% if several_hubs && bloc[:projects].any? %><%= bloc[:hub].name %>
+<% @digest.blocks.each do |block| %>
+<% if several_hubs && block[:projects].any? %><%= block[:hub].name %>
 <% end %>
-<% bloc[:projects].each do |projet| %>
-<%= projet[:starred] ? "#{t('mailers.digest.starred_mark')} " : "" %><%= projet[:project]&.name || t("mailers.digest.no_project") %>
-<% projet[:lines].each do |ligne| %>  - <%= digest_actors(ligne.actors) %> <%= digest_verb(ligne) %> <%= digest_title(ligne.recording) %>
+<% block[:projects].each do |project| %>
+<%= project[:starred] ? "#{t('mailers.digest.starred_mark')} " : "" %><%= project[:project]&.name || t("mailers.digest.no_project") %>
+<% project[:lines].each do |row| %>  - <%= digest_actors(row.actors) %> <%= digest_verb(row) %> <%= digest_title(row.recording) %>
 <% end %>
-<% if projet[:extra].positive? && projet[:project] %>  <%= t("mailers.digest.project_more", count: projet[:extra]) %> <%= project_activity_url(projet[:project]) %>
+<% if project[:extra].positive? && project[:project] %>  <%= t("mailers.digest.project_more", count: project[:extra]) %> <%= project_activity_url(project[:project]) %>
 <% end %>
 <% end %>
-<% if bloc[:others].any? %><%= t("mailers.digest.others_heading") %> : <%= bloc[:others].map { |a| "#{a[:project].name} (#{a[:total]})" }.join(", ") %>
+<% if block[:others].any? %><%= t("mailers.digest.others_heading") %> : <%= block[:others].map { |a| "#{a[:project].name} (#{a[:total]})" }.join(", ") %>
 <% end %>
 <% end %>
 <% end %>

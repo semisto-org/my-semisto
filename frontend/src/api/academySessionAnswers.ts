@@ -9,10 +9,10 @@ import type { SessionHeaderBar } from "../pages/academy/SessionHeader";
 
 export type RegisteredAnswer = {
   id: number;
-  nom: string;
-  fiche: string;
+  name: string;
+  record_sheet: string;
   date_label: string;
-  reponse: string | null;
+  reply: string | null;
   question_asked: string | null;
   // « Comment as-tu connu cette formation ? »: labels ticked, [] = left blank, null = never asked.
   referral: string[] | null;
@@ -20,12 +20,12 @@ export type RegisteredAnswer = {
 
 export type SessionAnswers = {
   id: number;
-  entete: SessionHeaderBar;
+  header: SessionHeaderBar;
   question: string | null;
   referral_question: string;
   edit_question: string | null;
   export_url: string;
-  reponses: RegisteredAnswer[];
+  replies: RegisteredAnswer[];
 };
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);

@@ -52,26 +52,26 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/experience/messages"
     assert_response :success
     m = JSON.parse(response.body)["academy_experience_messages"]
-    assert_equal [ other.id, @relay.id ], m["fils"].map { |f| f["id"] }
-    lou = m["fils"].last
-    assert_equal({ "inscrit" => @relay.participant_name, "session" => @activity.name, "formateur" => "Julien GREFFEUR", "excerpt" => "Faut-il des gants ?",
+    assert_equal [ other.id, @relay.id ], m["threads"].map { |f| f["id"] }
+    lou = m["threads"].last
+    assert_equal({ "registrant" => @relay.participant_name, "session" => @activity.name, "trainer" => "Julien GREFFEUR", "excerpt" => "Faut-il des gants ?",
                    "to_answer" => true, "messages" => 1, "messages_label" => "1 message", "url" => "/app/academy/experience/messages/#{@relay.id}" },
                  lou.except("id", "last_on"))
-    assert_not m["fils"].first["to_answer"], "le dernier mot est au formateur"
-    assert_equal "/app/academy/experience/messages", m["volets"].find { |v| v["cle"] == "conversations" }["url"]
+    assert_not m["threads"].first["to_answer"], "le dernier mot est au formateur"
+    assert_equal "/app/academy/experience/messages", m["panes"].find { |v| v["key"] == "conversations" }["url"]
   end
 
   test "un fil : les messages dans l'ordre, qui parle, la réponse possible" do
     @relay.experience_messages.create!(hub: @hub, direction: "to_participant", author: @me, subject: "Re: Question", body: "Oui, des gants.")
     get "/api/v1/my/academy/experience/messages/#{@relay.id}"
     assert_response :success
-    f = JSON.parse(response.body)["academy_experience_fil"]
-    assert_equal @relay.participant_name, f.dig("fil", "inscrit")
+    f = JSON.parse(response.body)["academy_experience_thread"]
+    assert_equal @relay.participant_name, f.dig("thread", "registrant")
     assert_equal [ [ "to_trainer", @relay.participant_name, false, "Faut-il des gants ?" ],
                    [ "to_participant", "Coordination (#{@me.display_name})", true, "Oui, des gants." ] ],
-                 f["messages"].map { |x| [ x["direction"], x["de"], x["coordination"], x["corps"].strip ] }
-    assert_equal "Re: Question", f["messages"].last["objet"]
-    assert_equal({ "possible" => true, "refus" => nil }, f["reponse"])
+                 f["messages"].map { |x| [ x["direction"], x["de"], x["coordination"], x["body"].strip ] }
+    assert_equal "Re: Question", f["messages"].last["subject"]
+    assert_equal({ "possible" => true, "refusal" => nil }, f["reply"])
   end
 
   test "une réponse de la coordination dont l'auteur n'a plus de nom se signe « Coordination Semisto », sans tiret" do
@@ -91,7 +91,7 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
       end
     end
     assert_response :created
-    assert_equal "Message envoyé à #{@relay.participant_name}.", JSON.parse(response.body)["annonce"]
+    assert_equal "Message envoyé à #{@relay.participant_name}.", JSON.parse(response.body)["announcement"]
     message = @relay.experience_messages.last
     assert_equal [ "to_participant", @me.id, "Oui, des gants de jardin." ], [ message.direction, message.author_id, message.body ]
   end
@@ -105,8 +105,8 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/academy/experience/messages/#{@relay.id}/replies", params: { body: "Bonjour" }, headers: ORIGIN, as: :json
     assert_equal "participant_without_email", JSON.parse(response.body).dig("error", "code")
     get "/api/v1/my/academy/experience/messages/#{@relay.id}"
-    assert_equal({ "possible" => false, "refus" => I18n.t("my_semisto.experience.messages.no_email") },
-                 JSON.parse(response.body).dig("academy_experience_fil", "reponse"))
+    assert_equal({ "possible" => false, "refusal" => I18n.t("my_semisto.experience.messages.no_email") },
+                 JSON.parse(response.body).dig("academy_experience_thread", "reply"))
 
     @lou.contact.update_columns(email: "lou@exemple.org")
     @lou.update!(status: "cancelled")
@@ -116,7 +116,7 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
     assert_equal "relay_closed", JSON.parse(response.body).dig("error", "code")
     get "/api/v1/my/academy/experience/messages/#{@relay.id}"
     assert_equal "Ce fil est fermé : l'inscription est annulée ou la session n'a plus de formateur.",
-                 JSON.parse(response.body).dig("academy_experience_fil", "reponse", "refus")
+                 JSON.parse(response.body).dig("academy_experience_thread", "reply", "refusal")
   end
 
   test "sans le grant academio : 403 sur la liste, le fil et la réponse" do
@@ -139,6 +139,6 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
     end
     assert_response :not_found
     get "/api/v1/my/academy/experience/messages"
-    assert_equal [], JSON.parse(response.body).dig("academy_experience_messages", "fils")
+    assert_equal [], JSON.parse(response.body).dig("academy_experience_messages", "threads")
   end
 end

@@ -6,22 +6,22 @@
 # 2026-11-01 (Michael) — tableau « façon Airtable » : colonnes choisies par
 # personne, totaux en pied. Un subside s'ouvre et se modifie dans le panneau
 # latéral (Administratio::DrawerEditing) ; titre, référence, statut, montant
-# accordé et dates se corrigent aussi depuis leur cellule (`champ`).
+# accordé et dates se corrigent aussi depuis leur cellule (`field`).
 class Administratio::SubsidiesController < Administratio::BaseController
   include Administratio::DrawerEditing
 
   INLINE_FIELDS = %w[title reference status granted decided_on report_due_on].freeze
   DATES = %w[decided_on report_due_on].freeze
 
-  before_action :set_subsidy, only: %i[show edit update destroy link unlink champ]
+  before_action :set_subsidy, only: %i[show edit update destroy link unlink field]
 
   def index
     set_structure_filter(required: true)
     @structure = @filter_structure
-    @piece = current_hub.subsidies.find_by(id: params[:piece]) if params[:piece].present?
+    @record = current_hub.subsidies.find_by(id: params[:piece]) if params[:piece].present?
     # La liste est l'écran React (`/app/administration/subsidies`) : la structure est celle du hub que la garde
     # vient de retenir, le subside ouvert un subside du hub (jamais un id d'ailleurs).
-    redirects_to_react(structure_id: @structure&.id, record: @piece&.id)
+    redirects_to_react(structure_id: @structure&.id, record: @record&.id)
   end
 
   # La fiche d'un subside est le tiroir React ; le panneau (Turbo Frame) reste servi.
@@ -34,7 +34,7 @@ class Administratio::SubsidiesController < Administratio::BaseController
   end
 
   # Une cellule du tableau. Mêmes validations que le formulaire.
-  def champ
+  def field
     field = params[:field].to_s
     return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     raw = params[:value].to_s.strip
@@ -50,9 +50,9 @@ class Administratio::SubsidiesController < Administratio::BaseController
       @subsidy.errors.messages_for(attribute.to_sym).to_sentence.presence || @subsidy.errors.full_messages.to_sentence
     end
     @subsidy.reload if message
-    error = ({ field: field, message: "#{t("administratio.subsidies.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] } if message)
+    error = ({ field: field, message: "#{t("administratio.subsidies.tableau.colonnes.#{field}")} : #{message}", value: params[:value] } if message)
     stream = [ turbo_stream.replace(helpers.dom_id(@subsidy, :rangee), partial: "rangee",
-                                  locals: { subsidy: @subsidy, courante: params[:courante].present?, enregistre: (field unless error), erreur: error }) ]
+                                  locals: { subsidy: @subsidy, current: params[:courante].present?, saved: (field unless error), error: error }) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
     render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end

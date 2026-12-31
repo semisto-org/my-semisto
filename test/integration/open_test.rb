@@ -14,20 +14,20 @@ class OpenTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def project_with_task(hub:, creator:, membres:, titre:)
+  def project_with_task(hub:, creator:, members:, title:)
     Current.set(user: creator, hub: hub) do
-      project = Project.create!(hub: hub, name: "Verger #{titre}", kind: "circle", creator: creator, access: "invite_only")
-      membres.each { |m| project.project_memberships.create!(user: m) }
+      project = Project.create!(hub: hub, name: "Verger #{title}", kind: "circle", creator: creator, access: "invite_only")
+      members.each { |m| project.project_memberships.create!(user: m) }
       todoset = project.install_tool!(kind: "todoset", name: "À faire", creator: creator).root_recording
       list = Recording.compose!(bucket: project, creator: creator, parent: todoset, recordable: Todolist.new, title: "Chantier")
-      [ project, Recording.compose!(bucket: project, creator: creator, parent: list, recordable: Todo.new, title: titre) ]
+      [ project, Recording.compose!(bucket: project, creator: creator, parent: list, recordable: Todo.new, title: title) ]
     end
   end
 
   test "une tâche d'un autre de mes hubs : le hub passe dans la session, puis sa page React s'ouvre" do
     elsewhere = hubs(:catalunya)
     assert @me.memberships.exists?(hub: elsewhere), "le décor : je suis membre des deux hubs"
-    project, task = project_with_task(hub: elsewhere, creator: @me, membres: [ @me ], titre: "Planter")
+    project, task = project_with_task(hub: elsewhere, creator: @me, members: [ @me ], title: "Planter")
 
     get "/open/recording/#{task.id}"
     assert_redirected_to "/app/projects/#{project.id}/todos/#{task.id}"
@@ -50,14 +50,14 @@ class OpenTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet : redirige vers sa page v1" do
-    project, = project_with_task(hub: @hub, creator: @me, membres: [ @me ], titre: "Tailler")
+    project, = project_with_task(hub: @hub, creator: @me, members: [ @me ], title: "Tailler")
     get "/open/project/#{project.id}"
     assert_redirected_to "/app/projects/#{project.id}"
     assert_equal @hub.id, session[:hub_id]
   end
 
   test "to=reporting : la page Rapports du projet, même garde" do
-    project, = project_with_task(hub: @hub, creator: @me, membres: [ @me ], titre: "Rapports")
+    project, = project_with_task(hub: @hub, creator: @me, members: [ @me ], title: "Rapports")
     get "/open/project/#{project.id}", params: { to: "reporting" }
     assert_redirected_to "/app/projects/#{project.id}/reporting"
     assert_equal @hub.id, session[:hub_id]
@@ -71,7 +71,7 @@ class OpenTest < ActionDispatch::IntegrationTest
     elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
     elsewhere.memberships.create!(user: @other_one, role: "admin")
-    project, task = project_with_task(hub: elsewhere, creator: @other_one, membres: [ @other_one ], titre: "Secret")
+    project, task = project_with_task(hub: elsewhere, creator: @other_one, members: [ @other_one ], title: "Secret")
 
     get "/open/recording/#{task.id}"
     assert_response :not_found
@@ -81,7 +81,7 @@ class OpenTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet sur invitation où je ne suis pas : il s'ouvre en lecture, comme en v1" do
-    project, task = project_with_task(hub: @hub, creator: @me, membres: [ @me ], titre: "Privé")
+    project, task = project_with_task(hub: @hub, creator: @me, members: [ @me ], title: "Privé")
     sign_in_as @other_one
     get "/open/recording/#{task.id}"
     assert_response :redirect
@@ -91,7 +91,7 @@ class OpenTest < ActionDispatch::IntegrationTest
   end
 
   test "une session Academy où je ne suis pas : 404" do
-    project, task = project_with_task(hub: @hub, creator: @me, membres: [ @me ], titre: "Session")
+    project, task = project_with_task(hub: @hub, creator: @me, members: [ @me ], title: "Session")
     project.update_column(:kind, "academy")
     sign_in_as @other_one
     get "/open/recording/#{task.id}"
@@ -101,7 +101,7 @@ class OpenTest < ActionDispatch::IntegrationTest
   end
 
   test "une mention : la suivre la marque lue, puis mène à ce dont elle parle" do
-    _, task = project_with_task(hub: @hub, creator: @me, membres: [ @me, @other_one ], titre: "Greffer")
+    _, task = project_with_task(hub: @hub, creator: @me, members: [ @me, @other_one ], title: "Greffer")
     mention = Notification.create!(recipient: @me, actor: @other_one, recording: task, kind: "mention", hub: @hub)
 
     get "/open/notification/#{mention.id}"
@@ -110,7 +110,7 @@ class OpenTest < ActionDispatch::IntegrationTest
   end
 
   test "la mention de quelqu'un d'autre : 404, et elle reste non lue" do
-    _, task = project_with_task(hub: @hub, creator: @me, membres: [ @me, @other_one ], titre: "Greffer")
+    _, task = project_with_task(hub: @hub, creator: @me, members: [ @me, @other_one ], title: "Greffer")
     own = Notification.create!(recipient: @other_one, actor: @me, recording: task, kind: "mention", hub: @hub)
 
     get "/open/notification/#{own.id}"
@@ -120,7 +120,7 @@ class OpenTest < ActionDispatch::IntegrationTest
 
   test "une liste archivée s'ouvre dans sa page React, qui la sert avec son bouton Restaurer" do
     elsewhere = hubs(:catalunya)
-    project, task = project_with_task(hub: elsewhere, creator: @me, membres: [ @me ], titre: "Pailler")
+    project, task = project_with_task(hub: elsewhere, creator: @me, members: [ @me ], title: "Pailler")
     list = task.parent
     list.archive!
 
@@ -131,7 +131,7 @@ class OpenTest < ActionDispatch::IntegrationTest
 
   test "une liste à la corbeille : 404, comme un objet absent" do
     elsewhere = hubs(:catalunya)
-    _, task = project_with_task(hub: elsewhere, creator: @me, membres: [ @me ], titre: "Bouturer")
+    _, task = project_with_task(hub: elsewhere, creator: @me, members: [ @me ], title: "Bouturer")
     list = task.parent
     list.trash!
 
@@ -150,7 +150,7 @@ class OpenTest < ActionDispatch::IntegrationTest
 
   test "geste nouveau_document sur un dossier d'un autre de mes hubs : l'éditeur s'ouvre, dans ce hub" do
     elsewhere = hubs(:catalunya)
-    project, = project_with_task(hub: elsewhere, creator: @me, membres: [ @me ], titre: "Semer")
+    project, = project_with_task(hub: elsewhere, creator: @me, members: [ @me ], title: "Semer")
     vault = vault_of(project, hub: elsewhere, creator: @me)
 
     get "/open/recording/#{vault.id}?geste=nouveau_document"
@@ -162,14 +162,14 @@ class OpenTest < ActionDispatch::IntegrationTest
   end
 
   test "geste nouveau_lien : le formulaire v1 d'un lien cloud dans ce dossier" do
-    project, = project_with_task(hub: @hub, creator: @me, membres: [ @me ], titre: "Lier")
+    project, = project_with_task(hub: @hub, creator: @me, members: [ @me ], title: "Lier")
     vault = vault_of(project, hub: @hub, creator: @me)
     get "/open/recording/#{vault.id}?geste=nouveau_lien"
     assert_redirected_to "/vaults/#{vault.id}/cloud_links/new"
   end
 
   test "geste nouveau : le dossier v1 s'ouvre avec son menu « + Nouveau » déplié" do
-    project, = project_with_task(hub: @hub, creator: @me, membres: [ @me ], titre: "Ranger")
+    project, = project_with_task(hub: @hub, creator: @me, members: [ @me ], title: "Ranger")
     vault = vault_of(project, hub: @hub, creator: @me)
     get "/open/recording/#{vault.id}?geste=nouveau"
     assert_redirected_to "/vaults/#{vault.id}?ancienne=1&nouveau=1"
@@ -182,7 +182,7 @@ class OpenTest < ActionDispatch::IntegrationTest
   end
 
   test "geste telecharger : redirige vers la route v1 du zip pour qui écrit ; ailleurs que sur un dossier, ignoré" do
-    project, task = project_with_task(hub: @hub, creator: @me, membres: [ @me ], titre: "Archiver")
+    project, task = project_with_task(hub: @hub, creator: @me, members: [ @me ], title: "Archiver")
     vault = vault_of(project, hub: @hub, creator: @me)
     get "/open/recording/#{vault.id}?geste=telecharger"
     assert_redirected_to "/vaults/#{vault.id}/download"
@@ -193,7 +193,7 @@ class OpenTest < ActionDispatch::IntegrationTest
   end
 
   test "the English gestures the React screens send lead to the same places as the former French ones" do
-    project, = project_with_task(hub: @hub, creator: @me, membres: [ @me ], titre: "Archiver")
+    project, = project_with_task(hub: @hub, creator: @me, members: [ @me ], title: "Archiver")
     vault = vault_of(project, hub: @hub, creator: @me)
     { "download" => "/vaults/#{vault.id}/download", "new_document" => "/vaults/#{vault.id}/documents/new",
       "new_link" => "/vaults/#{vault.id}/cloud_links/new", "new" => "/vaults/#{vault.id}?ancienne=1&nouveau=1" }.each do |intent, target|
@@ -203,7 +203,7 @@ class OpenTest < ActionDispatch::IntegrationTest
   end
 
   test "un geste ailleurs que sur un dossier est ignoré : la page ordinaire s'ouvre" do
-    project, task = project_with_task(hub: @hub, creator: @me, membres: [ @me ], titre: "Écrire")
+    project, task = project_with_task(hub: @hub, creator: @me, members: [ @me ], title: "Écrire")
     vault = vault_of(project, hub: @hub, creator: @me)
     document = Current.set(user: @me, hub: @hub) { Document.post!(vault, creator: @me, title: "Compte rendu", body: "Texte") }
 
@@ -215,7 +215,7 @@ class OpenTest < ActionDispatch::IntegrationTest
   end
 
   test "la page d'un événement ne boucle pas : la porte mène à sa page v1, pas à l'écran React qui répond 404" do
-    project, = project_with_task(hub: @hub, creator: @me, membres: [ @me ], titre: "Tailler")
+    project, = project_with_task(hub: @hub, creator: @me, members: [ @me ], title: "Tailler")
     agenda = Current.set(user: @me, hub: @hub) { project.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording }
     event = Recording.compose!(bucket: project, creator: @me, parent: agenda,
                                    recordable: ScheduleEntry.new(starts_at: Time.current), title: "Atelier taille")
@@ -231,7 +231,7 @@ class OpenTest < ActionDispatch::IntegrationTest
     elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
     elsewhere.memberships.create!(user: @other_one, role: "admin")
-    project, = project_with_task(hub: elsewhere, creator: @other_one, membres: [ @other_one ], titre: "Loin")
+    project, = project_with_task(hub: elsewhere, creator: @other_one, members: [ @other_one ], title: "Loin")
     vault = vault_of(project, hub: elsewhere, creator: @other_one)
 
     get "/open/recording/#{vault.id}?geste=nouveau_document"
@@ -243,7 +243,7 @@ class OpenTest < ActionDispatch::IntegrationTest
   # dossier par la porte (lecture, `openable_by`) mais n'écrit pas : aucun
   # geste ne le mène à un formulaire, il retombe sur le dossier.
   test "un lecteur seul : le geste retombe sur le dossier, jamais sur un formulaire" do
-    project, = project_with_task(hub: @hub, creator: @me, membres: [ @me ], titre: "Privé")
+    project, = project_with_task(hub: @hub, creator: @me, members: [ @me ], title: "Privé")
     vault = vault_of(project, hub: @hub, creator: @me)
     sign_in_as @other_one
     assert_not project.writable_by?(@other_one), "le décor : l'autre ne fait que lire"
@@ -256,7 +256,7 @@ class OpenTest < ActionDispatch::IntegrationTest
 
   test "un de mes brouillons d'un autre de mes hubs : son éditeur s'ouvre ; celui d'un autre, 404" do
     elsewhere = hubs(:catalunya)
-    project, = project_with_task(hub: elsewhere, creator: @me, membres: [ @me, @other_one ], titre: "Rédiger")
+    project, = project_with_task(hub: elsewhere, creator: @me, members: [ @me, @other_one ], title: "Rédiger")
     vault = vault_of(project, hub: elsewhere, creator: @me)
     mine = Draft.create!(user: @me, hub: elsewhere, kind: "document", vault_recording: vault, title: "Compte rendu", body: "Premières lignes")
     own = Draft.create!(user: @other_one, hub: elsewhere, kind: "document", vault_recording: vault, title: "Le sien", body: "Texte")

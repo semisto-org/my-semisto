@@ -65,14 +65,14 @@ type Screen = {
   hubId: number;
   singleReading: boolean;
   todosetId: number;
-  projetId: string;
+  projectId: string;
   announce: (message: string) => void;
   busy: boolean;
-  inProgress: { id: number; fait: boolean } | null;
-  echec: number | null;
+  inProgress: { id: number; done: boolean } | null;
+  failure: number | null;
   toggle: (t: ProjectTask, neighbours: ProjectTask[], fallbacks: string[], focusAtClick?: Element | null) => void;
   // Le niveau du titre d'une liste ; ses groupes sont un cran plus bas.
-  niveau: 2 | 3;
+  level: 2 | 3;
   // Le chemin d'une tâche : la page React sous l'onglet du projet, la v1 ailleurs.
   toTask: (id: number) => string;
   // Le chemin de la page d'une liste (avec `?from=academy` quand l'outil est monté sous Academy › Tâches).
@@ -80,14 +80,14 @@ type Screen = {
   inReact: boolean;
   moveTool: boolean;
   // La section « Tâches » du collectif (hors projet) : ni modèles, ni déplacement de l'outil, ni « Déplacer vers Tâches ».
-  collectif: boolean;
+  collective: boolean;
   // Une liste d'un projet peut rejoindre la section « Tâches » (le geste vit sur la page de la liste).
   migratable: boolean;
   // Les tâches cochées pour un geste groupé (v1 #791) ; null quand l'écran n'en offre pas (lecture seule, page d'une liste, lentille Academy).
   selection: number[] | null;
   toggleSelection: (id: number) => void;
   // Les personnes à qui assigner une tâche depuis sa ligne (vide en lecture seule).
-  personnes: { id: number; name: string }[];
+  people: { id: number; name: string }[];
   // Les listes de l'outil (pour « Transformer en groupe d'une autre liste »).
   otherLists: { id: number; title: string }[];
 };
@@ -167,7 +167,7 @@ export function Tasks() {
   const venue = useLocation();
   const [back, setBack] = useState("");
   useEffect(() => {
-    const says = (venue.state as { annonce?: string } | null)?.annonce;
+    const says = (venue.state as { announcement?: string } | null)?.announcement;
     if (!says) return;
     const t = window.setTimeout(() => setBack(says), 50);
     title.current?.focus();
@@ -176,7 +176,7 @@ export function Tasks() {
 
   return (
     <div className={`flex flex-col gap-5 pb-10 ${collective ? "max-w-page" : "max-w-page"}`}>
-      {collective ? <CollectiveHeader data={data} titre={title} /> : <Header data={data} titre={title} />}
+      {collective ? <CollectiveHeader data={data} title={title} /> : <Header data={data} title={title} />}
 
       {query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
@@ -237,7 +237,7 @@ export function Tasks() {
               )}
             </div>
           )}
-          <TaskTool data={data} projetId={id} titre={title} taskPage />
+          <TaskTool data={data} projectId={id} title={title} taskPage />
         </>
       )}
       <div role="status" className="sr-only">
@@ -259,18 +259,18 @@ export function Tasks() {
 // sa liste est montrée, accomplies visibles comme en v1 (todolists/show).
 export function TaskTool({
   data,
-  projetId: projectId,
-  titre: title,
-  niveau: level = 2,
+  projectId,
+  title,
+  level = 2,
   taskPage = false,
   listPage = false,
   moveTool = true,
   fromAcademy = false,
 }: {
   data: ProjectTasks;
-  projetId: string;
-  titre: RefObject<HTMLElement | null>;
-  niveau?: 2 | 3;
+  projectId: string;
+  title: RefObject<HTMLElement | null>;
+  level?: 2 | 3;
   taskPage?: boolean;
   listPage?: boolean;
   // « Déplacer les listes » (tout l'outil vers un autre projet) : l'onglet Tâches d'un projet l'offre, l'écran
@@ -291,19 +291,19 @@ export function TaskTool({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const todosetId = data.todoset!.id;
   // La sélection des gestes groupés : seulement sur l'onglet du projet, en écriture.
-  const groups = taskPage && !listPage && !fromAcademy && !data.projet.read_only;
+  const groups = taskPage && !listPage && !fromAcademy && !data.project.read_only;
   const [selection, setSelection] = useState<number[]>([]);
   // Une tâche qui a quitté l'écran (archivée, déplacée ailleurs, filtrée) n'est plus sélectionnée.
   useEffect(() => {
     const t = data.todoset!;
     const present = new Set<number>();
     const add = (l: ProjectTask[]) => l.forEach((x) => present.add(x.id));
-    add(t.free.taches);
-    add(t.free.terminees);
+    add(t.free.tasks);
+    add(t.free.completed);
     for (const l of t.lists) {
-      add(l.taches);
-      add(l.terminees);
-      l.groupes.forEach((g) => add(g.taches));
+      add(l.tasks);
+      add(l.completed);
+      l.groups.forEach((g) => add(g.tasks));
     }
     setSelection((s) => {
       const remainder = s.filter((i) => present.has(i));
@@ -353,7 +353,7 @@ export function TaskTool({
     }
     setFailure(null);
     check.mutate(
-      { id: t.id, hubId: data.projet.hub_id, fait: done },
+      { id: t.id, hubId: data.project.hub_id, done: done },
       {
         onSuccess: () => announce(done ? `« ${t.title} » est accomplie.` : `« ${t.title} » est de nouveau à faire.`),
         onError: () => {
@@ -368,41 +368,41 @@ export function TaskTool({
     <ScreenCtx.Provider
       value={{
         date: data.date,
-        hubId: data.projet.hub_id,
-        singleReading: data.projet.read_only,
+        hubId: data.project.hub_id,
+        singleReading: data.project.read_only,
         todosetId,
-        projetId: projectId,
+        projectId: projectId,
         announce,
         busy: check.isPending,
-        inProgress: check.isPending && check.variables ? { id: check.variables.id, fait: check.variables.fait } : null,
-        echec: failure,
+        inProgress: check.isPending && check.variables ? { id: check.variables.id, done: check.variables.done } : null,
+        failure: failure,
         toggle,
-        niveau: level,
+        level: level,
         toTask: (task: number) => (taskPage ? `${bucketPages(projectId)}/todos/${task}${fromAcademy ? FROM_ACADEMY : ""}` : openRecording(task)),
         toList: (list: number) => `${bucketPages(projectId)}/todolists/${list}${fromAcademy ? FROM_ACADEMY : ""}`,
         inReact: taskPage,
         moveTool: moveTool && !isCollective(projectId),
-        collectif: isCollective(projectId),
-        migratable: taskPage && !isCollective(projectId) && !fromAcademy && !data.projet.read_only,
+        collective: isCollective(projectId),
+        migratable: taskPage && !isCollective(projectId) && !fromAcademy && !data.project.read_only,
         selection: groups ? selection : null,
         toggleSelection,
-        personnes: data.projet.read_only ? [] : (data.todoset!.personnes ?? []),
+        people: data.project.read_only ? [] : (data.todoset!.people ?? []),
         otherLists: data.todoset!.lists.filter((l) => !l.finished).map((l) => ({ id: l.id, title: l.title })),
       }}
     >
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      <DragAndDrop data={data} projetId={projectId} actif={taskPage && !data.projet.read_only && !data.todoset!.filtre} announce={announce}>
-        {listPage ? <SingleList liste={data.todoset!.lists[0]!} /> : <Table data={data} onEmpty={() => setSelection([])} titre={title} />}
+      <DragAndDrop data={data} projectId={projectId} active={taskPage && !data.project.read_only && !data.todoset!.filter} announce={announce}>
+        {listPage ? <SingleList list={data.todoset!.lists[0]!} /> : <Table data={data} onEmpty={() => setSelection([])} title={title} />}
       </DragAndDrop>
     </ScreenCtx.Provider>
   );
 }
 
 // L'en-tête de la section « Tâches » du collectif : pas de projet, pas d'onglets.
-function CollectiveHeader({ data, titre: title }: { data: ProjectTasks | undefined; titre: RefObject<HTMLHeadingElement | null> }) {
-  const p = data?.projet;
+function CollectiveHeader({ data, title }: { data: ProjectTasks | undefined; title: RefObject<HTMLHeadingElement | null> }) {
+  const p = data?.project;
   const todoset = data?.todoset;
   const [announcement, setAnnouncement] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -418,7 +418,7 @@ function CollectiveHeader({ data, titre: title }: { data: ProjectTasks | undefin
         title={p?.name ?? "Tâches"}
         titleRef={title}
         lead="Les listes et les tâches du collectif, hors projet. Tous les membres actifs y ont accès et peuvent s'y assigner."
-        actions={p && todoset && <ToolActions todoset={todoset} hubId={p.hub_id} projetId={COLLECTIVE} singleReading={p.read_only} announce={announce} />}
+        actions={p && todoset && <ToolActions todoset={todoset} hubId={p.hub_id} projectId={COLLECTIVE} singleReading={p.read_only} announce={announce} />}
       />
       {announcement !== "" && (
         <p role="status" className="sr-only">
@@ -429,8 +429,8 @@ function CollectiveHeader({ data, titre: title }: { data: ProjectTasks | undefin
   );
 }
 
-function Header({ data, titre: title }: { data: ProjectTasks | undefined; titre: RefObject<HTMLHeadingElement | null> }) {
-  const p = data?.projet;
+function Header({ data, title }: { data: ProjectTasks | undefined; title: RefObject<HTMLHeadingElement | null> }) {
+  const p = data?.project;
   const todoset = data?.todoset;
   const [announcement, setAnnouncement] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -443,7 +443,7 @@ function Header({ data, titre: title }: { data: ProjectTasks | undefined; titre:
   // ··· sits in the header band (title / tabs), top-right, same placement as Messages GestesDeLOutil.
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb items={[{ libelle: "Projets", to: "/projects" }, ...(p ? [{ libelle: p.name, to: `/projects/${p.id}` }] : [])]} />
+      <Breadcrumb items={[{ label: "Projets", to: "/projects" }, ...(p ? [{ label: p.name, to: `/projects/${p.id}` }] : [])]} />
       <div className="flex flex-wrap items-center gap-3">
         <h1 id="titre-projet" ref={title} tabIndex={-1} className={`m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] ${focusTitleClass}`}>
           {p?.name ?? "Tâches"}
@@ -451,12 +451,12 @@ function Header({ data, titre: title }: { data: ProjectTasks | undefined; titre:
         {p?.read_only && <span className="rounded-full bg-tuile-ble px-2.5 py-0.5 text-pastille font-bold text-ton-attention">Lecture seule</span>}
         {p?.archived && <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-pastille font-bold text-encre-douce">Archivé</span>}
       </div>
-      {p && <ProjectTabs projetId={p.id} courant="taches" label="Onglets du projet" known={{ messages: Boolean(p.outils.messages), documents: Boolean(p.outils.documents) }} />}
+      {p && <ProjectTabs projectId={p.id} current="tasks" label="Onglets du projet" known={{ messages: Boolean(p.tools.messages), documents: Boolean(p.tools.documents) }} />}
       {p && todoset && (
         <ToolActions
           todoset={todoset}
           hubId={p.hub_id}
-          projetId={String(p.id)}
+          projectId={String(p.id)}
           singleReading={p.read_only}
           announce={announce}
         />
@@ -470,15 +470,15 @@ function Header({ data, titre: title }: { data: ProjectTasks | undefined; titre:
   );
 }
 
-function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: () => void; titre: RefObject<HTMLElement | null> }) {
+function Table({ data, onEmpty, title }: { data: ProjectTasks; onEmpty: () => void; title: RefObject<HTMLElement | null> }) {
   const screen = useScreen();
   const todoset = data.todoset!;
   // #792 : les listes entièrement terminées se replient ; l'état de départ est
   // la préférence retenue par l'écran v1. Dépliées, elles reprennent leur
   // place dans l'ordre v1, sans être mises à part.
-  const [showFinished, setShowFinished] = useState(todoset.listes_terminees_affichees);
+  const [showFinished, setShowFinished] = useState(todoset.shown_finished_lists);
   // Le choix est retenu par personne (PATCH …/todoset) ; s'il n'a pas pu l'être, la vue revient en arrière et le dit.
-  const retain = useRetainFinishedLists(screen.projetId);
+  const retain = useRetainFinishedLists(screen.projectId);
   const [finishedError, setFinishedError] = useState<string | null>(null);
   const toggleFinished = () => {
     if (retain.isPending) return;
@@ -486,7 +486,7 @@ function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: (
     setFinishedError(null);
     setShowFinished(wanted);
     retain.mutate(
-      { affichees: wanted, hubId: screen.hubId },
+      { shown: wanted, hubId: screen.hubId },
       {
         onError: (e) => {
           // En prise d'identité le serveur refuse de retenir le choix (403) : la vue bascule quand même, sans rien retenir (v1).
@@ -498,15 +498,15 @@ function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: (
     );
   };
   // Sous un filtre, les listes terminées ne se replient plus (v1) : on montre ce qui correspond.
-  const filter = !!todoset.filtre;
+  const filter = !!todoset.filter;
   const nbFinished = filter ? 0 : todoset.lists.filter((l) => l.finished).length;
   const visible = showFinished || filter ? todoset.lists : todoset.lists.filter((l) => !l.finished);
   const free = todoset.free;
-  const withFree = free.taches.length > 0 || free.terminees.length > 0;
+  const withFree = free.tasks.length > 0 || free.completed.length > 0;
   const nothing = todoset.lists.length === 0 && !withFree && !filter;
   // L'ordre des listes (v1 #738) : monter ou descendre parmi celles qu'on voit ;
   // les listes terminées repliées gardent leur place relative.
-  const order = useOrderLists(screen.projetId);
+  const order = useOrderLists(screen.projectId);
   const [orderError, setOrderError] = useState<string | null>(null);
   const move = (list: TaskList, to: "haut" | "bas") => {
     if (order.isPending) return;
@@ -534,9 +534,9 @@ function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: (
 
   return (
     <>
-      {!screen.singleReading && !screen.collectif && (
+      {!screen.singleReading && !screen.collective && (
         <div className="flex flex-wrap items-center gap-x-4 text-sm">
-          <Link to={`/projects/${screen.projetId}/tasks/templates`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
+          <Link to={`/projects/${screen.projectId}/tasks/templates`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
             Utiliser un modèle de liste
           </Link>
         </div>
@@ -546,22 +546,22 @@ function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: (
           ids={screen.selection}
           todoset={todoset}
           hubId={screen.hubId}
-          projetId={screen.projetId}
+          projectId={screen.projectId}
           announce={screen.announce}
           onEmpty={onEmpty}
-          apres={() => window.setTimeout(() => title.current?.focus())}
+          after={() => window.setTimeout(() => title.current?.focus())}
         />
       )}
       {filter && todoset.lists.length === 0 && !withFree && (
         <p role="status" className="m-0 text-encre-douce">
-          Aucune tâche ne correspond à « {todoset.filtre} ».
+          Aucune tâche ne correspond à « {todoset.filter} ».
         </p>
       )}
       {screen.inReact && screen.moveTool && !screen.singleReading && (
         <MoveLists
           todosetId={todoset.id}
           hubId={screen.hubId}
-          projetId={screen.projetId}
+          projectId={screen.projectId}
           nbLists={todoset.lists.length}
           destinations={todoset.destinations ?? []}
           announce={screen.announce}
@@ -572,18 +572,18 @@ function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: (
           {orderError}
         </p>
       )}
-      {!screen.singleReading && <NewList data={todoset} vide={nothing} />}
+      {!screen.singleReading && <NewList data={todoset} empty={nothing} />}
 
       {withFree && (
         <section aria-label="Tâches libres" className="flex flex-col">
-          <Rows taches={free.taches} fallbacks={[`ajout-libres-${todoset.id}`, `pli-libres-${todoset.id}`]} conteneurId={free.list_id ?? undefined} />
-          <Completed block={`libres-${todoset.id}`} taches={free.terminees} fallbacks={[`ajout-libres-${todoset.id}`]} />
+          <Rows tasks={free.tasks} fallbacks={[`ajout-libres-${todoset.id}`, `pli-libres-${todoset.id}`]} containerId={free.list_id ?? undefined} />
+          <Completed block={`libres-${todoset.id}`} tasks={free.completed} fallbacks={[`ajout-libres-${todoset.id}`]} />
         </section>
       )}
-      {!screen.singleReading && <Addition conteneur={{ kind: "libre", todosetId: todoset.id }} nom="les tâches libres" />}
+      {!screen.singleReading && <Addition container={{ kind: "libre", todosetId: todoset.id }} name="les tâches libres" />}
 
       {nothing && screen.singleReading && (
-        <EmptyState titre="Pas encore de tâche" sentence={screen.collectif ? "Les tâches du collectif apparaîtront ici." : "Les tâches de ce projet apparaîtront ici."} />
+        <EmptyState title="Pas encore de tâche" sentence={screen.collective ? "Les tâches du collectif apparaîtront ici." : "Les tâches de ce projet apparaîtront ici."} />
       )}
 
       {nbFinished > 0 && (
@@ -613,7 +613,7 @@ function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: (
       )}
 
       {visible.map((l, i) => (
-        <List key={l.id} liste={l} rang={i} sur={visible.length} busy={order.isPending} onMove={(to) => move(l, to)} />
+        <List key={l.id} list={l} rank={i} on_dark={visible.length} busy={order.isPending} onMove={(to) => move(l, to)} />
       ))}
     </>
   );
@@ -625,25 +625,25 @@ const itemMenu = `flex min-h-11 w-full items-center rounded-lg px-3 text-left te
 export function ToolActions({
   todoset,
   hubId,
-  projetId: projectId,
+  projectId,
   singleReading,
   announce,
 }: {
   todoset: TodosetProject;
   hubId: number;
-  projetId: string;
+  projectId: string;
   singleReading: boolean;
   announce: (message: string) => void;
 }) {
   const follow = useToolSubscription(projectId);
-  const [subscriber, setSubscriber] = useState(todoset.abonne ?? false);
+  const [subscriber, setSubscriber] = useState(todoset.subscriber ?? false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   useKeepInViewport(list, open);
   const idMenu = useId();
-  useEffect(() => setSubscriber(todoset.abonne ?? false), [todoset.abonne]);
+  useEffect(() => setSubscriber(todoset.subscriber ?? false), [todoset.subscriber]);
 
   useEffect(() => {
     if (!open) return;
@@ -757,9 +757,9 @@ export function ToolActions({
 function ListActionMenu({
   triggerRef,
   ariaLabel,
-  liste: list,
-  rang: rank,
-  sur: on,
+  list,
+  rank,
+  on_dark: on,
   busy,
   onMove,
   onAddGroup,
@@ -767,9 +767,9 @@ function ListActionMenu({
 }: {
   triggerRef: RefObject<HTMLButtonElement | null>;
   ariaLabel: string;
-  liste: TaskList;
-  rang: number;
-  sur: number;
+  list: TaskList;
+  rank: number;
+  on_dark: number;
   busy: boolean;
   onMove: (to: "haut" | "bas") => void;
   onAddGroup: () => void;
@@ -923,15 +923,15 @@ function ListActionMenu({
 }
 
 function List({
-  liste: list,
-  rang: rank,
-  sur: on,
+  list,
+  rank,
+  on_dark: on,
   busy,
   onMove,
 }: {
-  liste: TaskList;
-  rang: number;
-  sur: number;
+  list: TaskList;
+  rank: number;
+  on_dark: number;
   busy: boolean;
   onMove: (to: "haut" | "bas") => void;
 }) {
@@ -939,17 +939,17 @@ function List({
   // Les gestes d'organisation (groupes, ordre) vivent dans l'onglet du projet.
   const organize = screen.inReact && !screen.singleReading;
   const titleId = `liste-${list.id}`;
-  const withGroups = list.groupes.length > 0;
-  const addition = !screen.singleReading && <Addition conteneur={{ kind: "liste", id: list.id }} nom={`la liste « ${list.title} »`} />;
+  const withGroups = list.groups.length > 0;
+  const addition = !screen.singleReading && <Addition container={{ kind: "liste", id: list.id }} name={`la liste « ${list.title} »`} />;
   const [openGroup, setOpenGroup] = useState(false);
   const [transformation, setTransformation] = useState(false);
   const other = (screen.otherLists ?? []).filter((l) => l.id !== list.id);
   // Double clic sur le nom : on le change sur place.
   const [renaming, setRenaming] = useState(false);
-  const renameList = useUpdateTodolist(screen.projetId, list.id);
+  const renameList = useUpdateTodolist(screen.projectId, list.id);
   const menuTrigger = useRef<HTMLButtonElement>(null);
-  const ListTitle = screen.niveau === 3 ? "h3" : "h2";
-  const GroupTitle = screen.niveau === 3 ? "h4" : "h3";
+  const ListTitle = screen.level === 3 ? "h3" : "h2";
+  const GroupTitle = screen.level === 3 ? "h4" : "h3";
   const menuLabel = `Actions de la liste ${list.title}`;
   return (
     <section aria-labelledby={titleId} className="flex flex-col rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
@@ -957,11 +957,11 @@ function List({
         <ListTitle id={titleId} tabIndex={-1} className={`m-0 min-w-0 flex-1 text-xl font-black text-encre [overflow-wrap:anywhere] ${focusTitleClass}`}>
           {screen.inReact && renaming ? (
             <EditingTitle
-              valeur={list.title}
-              libelle={`Nom de la liste ${list.title}`}
+              value={list.title}
+              label={`Nom de la liste ${list.title}`}
               className="text-xl font-black"
               onClose={() => setRenaming(false)}
-              enregistrer={(title, end) =>
+              save={(title, end) =>
                 renameList.mutate(
                   { hubId: screen.hubId, title },
                   { onSuccess: () => screen.announce(`Liste renommée « ${title} ».`), onError: () => screen.announce("La liste n'a pas pu être renommée."), onSettled: end },
@@ -986,9 +986,9 @@ function List({
           <ListActionMenu
             triggerRef={menuTrigger}
             ariaLabel={menuLabel}
-            liste={list}
-            rang={rank}
-            sur={on}
+            list={list}
+            rank={rank}
+            on_dark={on}
             busy={busy}
             onMove={onMove}
             onAddGroup={() => setOpenGroup(true)}
@@ -999,12 +999,12 @@ function List({
       {list.description && <p className="m-0 mt-1 text-sm text-texte-discret [overflow-wrap:anywhere]">{list.description}</p>}
       {organize && (
         <AddGroup
-          listeId={list.id}
+          listId={list.id}
           titleList={list.title}
           hubId={screen.hubId}
-          projetId={screen.projetId}
+          projectId={screen.projectId}
           announce={screen.announce}
-          ouvert={openGroup}
+          opened={openGroup}
           onOpenChange={setOpenGroup}
           withoutButton
           focusBack={menuTrigger}
@@ -1012,11 +1012,11 @@ function List({
       )}
       {organize && transformation && (
         <TransformInGroup
-          liste={list}
-          autres={other}
+          list={list}
+          other={other}
           withDescription={!!list.description}
           hubId={screen.hubId}
-          projetId={screen.projetId}
+          projectId={screen.projectId}
           announce={screen.announce}
           onClose={() => {
             setTransformation(false);
@@ -1028,17 +1028,17 @@ function List({
           }}
         />
       )}
-      <Rows taches={list.taches} fallbacks={[`ajout-${list.id}`, `pli-${list.id}`, titleId]} conteneurId={list.id} />
+      <Rows tasks={list.tasks} fallbacks={[`ajout-${list.id}`, `pli-${list.id}`, titleId]} containerId={list.id} />
       {/* Comme la v1 : avec des groupes, l'ajout de la liste remonte sous ses tâches non groupées. */}
       {withGroups && addition}
-      {list.groupes.map((g) => (
+      {list.groups.map((g) => (
         <div key={g.id} className="mt-3 flex flex-col">
-          <GroupHeader g={g} listeId={list.id} siblings={list.groupes} Title={GroupTitle} />
-          <Rows taches={g.taches} fallbacks={[`ajout-${g.id}`, `ajout-${list.id}`, `pli-${list.id}`, `groupe-${g.id}`]} conteneurId={g.id} />
-          {!screen.singleReading && <Addition conteneur={{ kind: "liste", id: g.id }} nom={`le groupe « ${g.title} »`} />}
+          <GroupHeader g={g} listId={list.id} siblings={list.groups} Title={GroupTitle} />
+          <Rows tasks={g.tasks} fallbacks={[`ajout-${g.id}`, `ajout-${list.id}`, `pli-${list.id}`, `groupe-${g.id}`]} containerId={g.id} />
+          {!screen.singleReading && <Addition container={{ kind: "liste", id: g.id }} name={`le groupe « ${g.title} »`} />}
         </div>
       ))}
-      <Completed block={String(list.id)} taches={list.terminees} fallbacks={[`ajout-${list.id}`, titleId]} />
+      <Completed block={String(list.id)} tasks={list.completed} fallbacks={[`ajout-${list.id}`, titleId]} />
       {!withGroups && addition}
     </section>
   );
@@ -1046,17 +1046,17 @@ function List({
 
 // L'en-tête d'un groupe : son nom (double clic pour le changer) et son menu
 // (renommer, monter, descendre, transformer en liste, archiver).
-function GroupHeader({ g, listeId: listId, siblings, Title }: { g: TaskGroup; listeId: number; siblings: TaskGroup[]; Title: "h2" | "h3" | "h4" }) {
+function GroupHeader({ g, listId, siblings, Title }: { g: TaskGroup; listId: number; siblings: TaskGroup[]; Title: "h2" | "h3" | "h4" }) {
   const screen = useScreen();
   const organize = screen.inReact && !screen.singleReading;
   const [renaming, setRenaming] = useState(false);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const idMenu = useId();
-  const rename = useRenameGroup(screen.projetId);
-  const archive = useArchiveGroup(screen.projetId);
-  const order = useOrderGroups(screen.projetId);
-  const promote = usePromote(screen.projetId, screen.hubId, screen.announce);
+  const rename = useRenameGroup(screen.projectId);
+  const archive = useArchiveGroup(screen.projectId);
+  const order = useOrderGroups(screen.projectId);
+  const promote = usePromote(screen.projectId, screen.hubId, screen.announce);
   const ids = siblings.map((x) => x.id);
   const rank = ids.indexOf(g.id);
   const label = `Actions du groupe ${g.title}`;
@@ -1070,7 +1070,7 @@ function GroupHeader({ g, listeId: listId, siblings, Title }: { g: TaskGroup; li
     const fresh = moveInOrder(ids, ids, g.id, to);
     if (!fresh) return;
     order.mutate(
-      { listeId: listId, ids: fresh, hubId: screen.hubId },
+      { listId: listId, ids: fresh, hubId: screen.hubId },
       {
         onSuccess: () => screen.announce(`Groupe « ${g.title} » déplacé : ${fresh.indexOf(g.id) + 1} sur ${ids.length}.`),
         onError: () => screen.announce("L'ordre des groupes n'a pas pu être changé. Rien n'a été modifié."),
@@ -1082,13 +1082,13 @@ function GroupHeader({ g, listeId: listId, siblings, Title }: { g: TaskGroup; li
       <Title id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 min-w-0 flex-1 text-base font-bold text-encre [overflow-wrap:anywhere] ${focusTitleClass}`}>
         {renaming ? (
           <EditingTitle
-            valeur={g.title}
-            libelle={`Nom du groupe ${g.title}`}
+            value={g.title}
+            label={`Nom du groupe ${g.title}`}
             className="text-base font-bold"
             onClose={() => setRenaming(false)}
-            enregistrer={(title, end) =>
+            save={(title, end) =>
               rename.mutate(
-                { groupeId: g.id, title, hubId: screen.hubId },
+                { groupId: g.id, title, hubId: screen.hubId },
                 { onSuccess: () => screen.announce(`Groupe renommé « ${title} ».`), onError: () => screen.announce("Le groupe n'a pas pu être renommé."), onSettled: end },
               )
             }
@@ -1114,7 +1114,7 @@ function GroupHeader({ g, listeId: listId, siblings, Title }: { g: TaskGroup; li
           >
             <span aria-hidden="true">···</span>
           </button>
-          <ContextualMenu id={idMenu} ouvert={open} libelle={label} triggerRef={trigger} onClose={close}>
+          <ContextualMenu id={idMenu} opened={open} label={label} triggerRef={trigger} onClose={close}>
             <button
               type="button"
               role="menuitem"
@@ -1177,7 +1177,7 @@ function GroupHeader({ g, listeId: listId, siblings, Title }: { g: TaskGroup; li
                 if (archive.isPending) return;
                 close(false);
                 archive.mutate(
-                  { groupeId: g.id, hubId: screen.hubId },
+                  { groupId: g.id, hubId: screen.hubId },
                   {
                     onSuccess: () => {
                       screen.announce(`Groupe « ${g.title} » archivé.`);
@@ -1199,28 +1199,28 @@ function GroupHeader({ g, listeId: listId, siblings, Title }: { g: TaskGroup; li
 
 // La liste seule, sous le H1 de sa page : ses tâches, ses groupes (titres de
 // niveau 2), l'ajout, puis les accomplies VISIBLES, sans pli (v1 todolists/show).
-function SingleList({ liste: list }: { liste: TaskList }) {
+function SingleList({ list }: { list: TaskList }) {
   const screen = useScreen();
-  const withGroups = list.groupes.length > 0;
-  const addition = !screen.singleReading && <Addition conteneur={{ kind: "liste", id: list.id }} nom={`la liste « ${list.title} »`} />;
+  const withGroups = list.groups.length > 0;
+  const addition = !screen.singleReading && <Addition container={{ kind: "liste", id: list.id }} name={`la liste « ${list.title} »`} />;
   return (
     <div className="flex flex-col">
-      <Rows taches={list.taches} fallbacks={[`ajout-${list.id}`]} conteneurId={list.id} />
+      <Rows tasks={list.tasks} fallbacks={[`ajout-${list.id}`]} containerId={list.id} />
       {withGroups && addition}
-      {list.groupes.map((g) => (
+      {list.groups.map((g) => (
         <section key={g.id} aria-labelledby={`groupe-${g.id}`} className="mt-3 flex flex-col">
-          <GroupHeader g={g} listeId={list.id} siblings={list.groupes} Title="h2" />
-          <Rows taches={g.taches} fallbacks={[`ajout-${g.id}`, `ajout-${list.id}`, `groupe-${g.id}`]} conteneurId={g.id} />
-          {!screen.singleReading && <Addition conteneur={{ kind: "liste", id: g.id }} nom={`le groupe « ${g.title} »`} />}
+          <GroupHeader g={g} listId={list.id} siblings={list.groups} Title="h2" />
+          <Rows tasks={g.tasks} fallbacks={[`ajout-${g.id}`, `ajout-${list.id}`, `groupe-${g.id}`]} containerId={g.id} />
+          {!screen.singleReading && <Addition container={{ kind: "liste", id: g.id }} name={`le groupe « ${g.title} »`} />}
         </section>
       ))}
       {!withGroups && addition}
-      {list.terminees.length > 0 && (
+      {list.completed.length > 0 && (
         <section aria-labelledby={`accomplies-${list.id}`} className="mt-4 flex flex-col">
           <h2 id={`accomplies-${list.id}`} tabIndex={-1} className={`m-0 text-sm font-bold uppercase tracking-wide text-ton-succes ${focusTitleClass}`}>
             Accomplies
           </h2>
-          <Rows taches={list.terminees} fallbacks={[`accomplies-${list.id}`, `ajout-${list.id}`]} />
+          <Rows tasks={list.completed} fallbacks={[`accomplies-${list.id}`, `ajout-${list.id}`]} />
         </section>
       )}
     </div>
@@ -1230,9 +1230,9 @@ function SingleList({ liste: list }: { liste: TaskList }) {
 // « Nouvelle liste » (v1 todosets/_new_list_form) : un nom, une description
 // facultative. Créée, la liste prend sa place dans l'onglet, et le focus son titre.
 // `vide` : rien à montrer encore, le déclencheur est alors l'état vide du design system.
-function NewList({ data, vide: empty }: { data: TodosetProject; vide: boolean }) {
+function NewList({ data, empty }: { data: TodosetProject; empty: boolean }) {
   const screen = useScreen();
-  const create = useCreateTodolist(screen.projetId);
+  const create = useCreateTodolist(screen.projectId);
   const ids = useId();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -1304,9 +1304,9 @@ function NewList({ data, vide: empty }: { data: TodosetProject; vide: boolean })
     return (
       <div ref={trigger}>
         <EmptyState
-          titre="Pas encore de tâche"
+          title="Pas encore de tâche"
           sentence="Et si tu créais la première liste ? Tu peux aussi ajouter une tâche seule, juste en dessous."
-          action={{ libelle: "Nouvelle liste", onClick: () => setOpen(true) }}
+          action={{ label: "Nouvelle liste", onClick: () => setOpen(true) }}
         />
       </div>
     );
@@ -1362,7 +1362,7 @@ function NewList({ data, vide: empty }: { data: TodosetProject; vide: boolean })
           </p>
         )}
       </div>
-      <Body ids={ids} editor={editor} initial="" libelle="Description (facultative)" />
+      <Body ids={ids} editor={editor} initial="" label="Description (facultative)" />
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="submit"
@@ -1382,16 +1382,16 @@ function NewList({ data, vide: empty }: { data: TodosetProject; vide: boolean })
 // `containerId` : la liste ou le groupe où vivent ces tâches, pour « Insérer une tâche » sous l'une d'elles
 // (absent des accomplies repliées : une tâche née « à faire » n'a pas sa place sous une accomplie).
 // Sous le glisser-déposer, la liste est aussi une zone de dépôt (`data-drop`), même vide pendant le geste.
-function Rows({ taches: tasks, fallbacks, conteneurId: containerId }: { taches: ProjectTask[]; fallbacks: string[]; conteneurId?: number }) {
+function Rows({ tasks, fallbacks, containerId }: { tasks: ProjectTask[]; fallbacks: string[]; containerId?: number }) {
   const g = useDrag();
-  const upload = g.actif && containerId !== undefined;
+  const upload = g.active && containerId !== undefined;
   const held = upload && g.order?.[containerId!];
   let shown = held ? held.map((id) => g.byId.get(id)).filter((t): t is ProjectTask => Boolean(t)) : tasks;
-  if (upload && g.dragged) shown = shown.filter((t) => t.id !== g.dragged!.tache.id);
-  const fingerprint = upload && g.dragged && g.cible?.conteneurId === containerId ? Math.min(g.cible.index, shown.length) : -1;
+  if (upload && g.dragged) shown = shown.filter((t) => t.id !== g.dragged!.task.id);
+  const fingerprint = upload && g.dragged && g.target?.containerId === containerId ? Math.min(g.target.index, shown.length) : -1;
   if (shown.length === 0 && !(upload && g.dragged)) return null;
-  const rows = shown.map((t) => <Row key={t.id} t={t} neighbours={shown} fallbacks={fallbacks} conteneurId={containerId} />);
-  if (fingerprint >= 0) rows.splice(fingerprint, 0, <Fingerprint key="empreinte" hauteur={g.dragged!.hauteur} />);
+  const rows = shown.map((t) => <Row key={t.id} t={t} neighbours={shown} fallbacks={fallbacks} containerId={containerId} />);
+  if (fingerprint >= 0) rows.splice(fingerprint, 0, <Fingerprint key="empreinte" height={g.dragged!.height} />);
   return (
     <ul
       data-drop={upload ? containerId : undefined}
@@ -1403,7 +1403,7 @@ function Rows({ taches: tasks, fallbacks, conteneurId: containerId }: { taches: 
 }
 
 // Les accomplies d'un bloc, repliées par défaut (v1 : « N accomplies »).
-function Completed({ block, taches: tasks, fallbacks }: { block: string; taches: ProjectTask[]; fallbacks: string[] }) {
+function Completed({ block, tasks, fallbacks }: { block: string; tasks: ProjectTask[]; fallbacks: string[] }) {
   const [open, setOpen] = useState(false);
   if (tasks.length === 0) return null;
   const account = tasks.length > 1 ? `les ${tasks.length} tâches faites` : "la tâche faite";
@@ -1415,21 +1415,21 @@ function Completed({ block, taches: tasks, fallbacks }: { block: string; taches:
         </span>
         {open ? `Masquer ${account}` : `Afficher ${account}`}
       </summary>
-      <Rows taches={tasks} fallbacks={[`pli-${block}`, ...fallbacks]} />
+      <Rows tasks={tasks} fallbacks={[`pli-${block}`, ...fallbacks]} />
     </details>
   );
 }
 
-function Row({ t, neighbours, fallbacks, conteneurId: containerId }: { t: ProjectTask; neighbours: ProjectTask[]; fallbacks: string[]; conteneurId?: number }) {
+function Row({ t, neighbours, fallbacks, containerId }: { t: ProjectTask; neighbours: ProjectTask[]; fallbacks: string[]; containerId?: number }) {
   const screen = useScreen();
   const drag = useDrag();
   const row = useRef<HTMLLIElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
   // La poignée : glisser la ligne, ou cliquer pour son menu (modifier, déplacer, archiver, supprimer).
-  const withHandle = drag.actif && containerId !== undefined && !t.completed;
+  const withHandle = drag.active && containerId !== undefined && !t.completed;
   const [renaming, setRenaming] = useState(false);
   const [panel, setPanel] = useState<"deplacer" | "supprimer" | "assigner" | null>(null);
-  const rename = useUpdateTodo(screen.projetId, t.id);
+  const rename = useUpdateTodo(screen.projectId, t.id);
   // « Insérer une tâche » sous celle-ci (v1 `apres`) : le formulaire s'ouvre juste dessous.
   const [insertion, setInsertion] = useState(false);
   const insertionTrigger = useRef<HTMLButtonElement>(null);
@@ -1438,11 +1438,11 @@ function Row({ t, neighbours, fallbacks, conteneurId: containerId }: { t: Projec
   const flourish = completingClasses(completing, !t.completed);
   const canInsert = containerId !== undefined && !screen.singleReading && !t.completed;
   const inProgress = screen.inProgress?.id === t.id;
-  const checked = completing || (inProgress ? screen.inProgress!.fait : t.completed);
+  const checked = completing || (inProgress ? screen.inProgress!.done : t.completed);
   const overdue = !t.completed && !!t.due_on && gapInDays(t.due_on, screen.date) < 0;
   useEffect(() => {
-    if (screen.echec === t.id) cancel();
-  }, [screen.echec, t.id, cancel]);
+    if (screen.failure === t.id) cancel();
+  }, [screen.failure, t.id, cancel]);
   const box = (
     <span
       aria-hidden="true"
@@ -1464,7 +1464,7 @@ function Row({ t, neighbours, fallbacks, conteneurId: containerId }: { t: Projec
     window.setTimeout(() => (from === "assigner" && assignButton.current ? assignButton.current : handle.current)?.focus());
   };
   const assignButton = useRef<HTMLButtonElement>(null);
-  const canAssign = screen.inReact && !screen.singleReading && !t.completed && screen.personnes.length > 0;
+  const canAssign = screen.inReact && !screen.singleReading && !t.completed && screen.people.length > 0;
 
   return (
     <li ref={row} data-todo={containerId !== undefined ? t.id : undefined} className={`group/ligne relative flex flex-wrap items-start gap-2 py-0.5 ${flourish.row}`}>
@@ -1486,7 +1486,7 @@ function Row({ t, neighbours, fallbacks, conteneurId: containerId }: { t: Projec
           aria-checked={checked}
           aria-label={t.title}
           aria-disabled={screen.busy || completing || undefined}
-          aria-describedby={screen.echec === t.id ? `erreur-${t.id}` : undefined}
+          aria-describedby={screen.failure === t.id ? `erreur-${t.id}` : undefined}
           onClick={check}
           className={`-ml-3 flex h-11 w-11 flex-none items-center justify-center rounded-lg aria-disabled:cursor-wait ${focusable}`}
         >
@@ -1510,10 +1510,10 @@ function Row({ t, neighbours, fallbacks, conteneurId: containerId }: { t: Projec
       <div className="flex min-w-0 flex-1 flex-col gap-x-2 pb-1 sm:flex-row sm:flex-wrap sm:items-center sm:pb-0">
         {renaming ? (
           <EditingTitle
-            valeur={t.title}
-            libelle={`Titre de la tâche ${t.title}`}
+            value={t.title}
+            label={`Titre de la tâche ${t.title}`}
             onClose={() => setRenaming(false)}
-            enregistrer={(title, end) =>
+            save={(title, end) =>
               rename.mutate(
                 { hubId: screen.hubId, fields: { title } },
                 { onSuccess: () => screen.announce(`Tâche renommée « ${title} ».`), onError: () => screen.announce("La tâche n'a pas pu être renommée."), onSettled: end },
@@ -1530,7 +1530,7 @@ function Row({ t, neighbours, fallbacks, conteneurId: containerId }: { t: Projec
           </TaskLink>
         )}
         <Badges t={t} overdue={overdue} />
-        {screen.echec === t.id && (
+        {screen.failure === t.id && (
           <p id={`erreur-${t.id}`} className="m-0 basis-full text-sm text-alerte">
             Ça n'a pas marché. Réessaie.
           </p>
@@ -1585,16 +1585,16 @@ function Row({ t, neighbours, fallbacks, conteneurId: containerId }: { t: Projec
       {panel === "supprimer" && <DeleteTask t={t} onClose={closePanel} />}
       {panel === "assigner" && (
         <div className="basis-full pl-8">
-          <AssignTask t={t} personnes={screen.personnes} hubId={screen.hubId} projetId={screen.projetId} announce={screen.announce} onClose={closePanel} />
+          <AssignTask t={t} people={screen.people} hubId={screen.hubId} projectId={screen.projectId} announce={screen.announce} onClose={closePanel} />
         </div>
       )}
       {insertion && canInsert && (
         <div className="basis-full pl-8">
           <AdditionForm
-            conteneur={{ kind: "liste", id: containerId }}
-            nom={`sous « ${t.title} »`}
+            container={{ kind: "liste", id: containerId }}
+            name={`sous « ${t.title} »`}
             fieldId={`insertion-${t.id}`}
-            position={{ apres: t.id }}
+            position={{ after: t.id }}
             onClose={(fresh) => {
               setInsertion(false);
               afterInsertion(() => insertionTrigger.current);
@@ -1625,7 +1625,7 @@ function Badges({ t, overdue }: { t: ProjectTask; overdue: boolean }) {
   const visible = t.assignees.slice(0, 2);
   const remainder = t.assignees.length - visible.length;
   const occurrence = t.recurrence?.role === "instance" && t.recurrence.series_id ? t.recurrence : null;
-  if (!t.due_on && t.assignees.length === 0 && !t.subtasks && !occurrence && t.commentaires === 0 && !t.notes) return null;
+  if (!t.due_on && t.assignees.length === 0 && !t.subtasks && !occurrence && t.comments === 0 && !t.notes) return null;
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-xs">
       {occurrence && (
@@ -1639,11 +1639,11 @@ function Badges({ t, overdue }: { t: ProjectTask; overdue: boolean }) {
           <span className="sr-only">Voir la série{occurrence.label ? ` (${occurrence.label})` : ""}</span>
         </TaskLink>
       )}
-      {t.commentaires > 0 && (
+      {t.comments > 0 && (
         <span className="rounded-full bg-vert-action px-1.5 font-bold leading-5 text-white">
-          <span aria-hidden="true">{t.commentaires}</span>
+          <span aria-hidden="true">{t.comments}</span>
           <span className="sr-only">
-            {t.commentaires} commentaire{t.commentaires > 1 ? "s" : ""}
+            {t.comments} commentaire{t.comments > 1 ? "s" : ""}
           </span>
         </span>
       )}
@@ -1693,7 +1693,7 @@ function Badges({ t, overdue }: { t: ProjectTask; overdue: boolean }) {
 
 // L'ajout rapide : un titre, Entrée. Le champ reste ouvert pour une saisie en
 // rafale ; Échap ou « Annuler » le referme et rend le focus au déclencheur.
-function Addition({ conteneur: container, nom: name }: { conteneur: Container; nom: string }) {
+function Addition({ container, name }: { container: Container; name: string }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const closeAgain = useRef(false);
@@ -1728,8 +1728,8 @@ function Addition({ conteneur: container, nom: name }: { conteneur: Container; n
 
   return (
     <AdditionForm
-      conteneur={container}
-      nom={name}
+      container={container}
+      name={name}
       fieldId={`nouvelle-tache-${key}`}
       onClose={() => {
         closeAgain.current = true;
@@ -1743,20 +1743,20 @@ function Addition({ conteneur: container, nom: name }: { conteneur: Container; n
 // suivante ; avec (en tête, ou sous une tâche), la tâche née referme le formulaire et `onClose` reçoit son id,
 // pour que le focus la suive. Le champ prend le focus à l'ouverture.
 function AdditionForm({
-  conteneur: container,
-  nom: name,
+  container,
+  name,
   fieldId,
   position,
   onClose,
 }: {
-  conteneur: Container;
-  nom: string;
+  container: Container;
+  name: string;
   fieldId: string;
   position?: AdditionPosition;
   onClose: (fresh?: number) => void;
 }) {
   const screen = useScreen();
-  const add = useAddTask(screen.projetId);
+  const add = useAddTask(screen.projectId);
   const [title, setTitle] = useState("");
   const [error, setError] = useState(false);
   const field = useRef<HTMLInputElement>(null);
@@ -1771,7 +1771,7 @@ function AdditionForm({
     if (add.isPending || !text) return;
     setError(false);
     add.mutate(
-      { conteneur: container, title: text, hubId: screen.hubId, position },
+      { container: container, title: text, hubId: screen.hubId, position },
       {
         onSuccess: (r) => {
           screen.announce(`« ${text} » ajoutée.`);
@@ -1882,16 +1882,16 @@ function ClickDoubleLink({
 
 // Le titre changé sur place : Entrée ou un clic ailleurs enregistre, Échap renonce.
 export function EditingTitle({
-  valeur: value,
-  libelle: label,
+  value,
+  label,
   className = "",
-  enregistrer: save,
+  save,
   onClose,
 }: {
-  valeur: string;
-  libelle: string;
+  value: string;
+  label: string;
   className?: string;
-  enregistrer: (title: string, end: () => void) => void;
+  save: (title: string, end: () => void) => void;
   onClose: () => void;
 }) {
   const [text, setText] = useState(value);
@@ -1955,7 +1955,7 @@ function TaskHandle({
   const screen = useScreen();
   const [open, setOpen] = useState(false);
   const idMenu = useId();
-  const archive = useArchiveTodo(screen.projetId, t.id);
+  const archive = useArchiveTodo(screen.projectId, t.id);
   const close = (render: boolean) => {
     setOpen(false);
     if (render) window.setTimeout(() => handle.current?.focus());
@@ -1987,7 +1987,7 @@ function TaskHandle({
           <circle cx="7.5" cy="13" r="1.4" />
         </svg>
       </button>
-      <ContextualMenu id={idMenu} ouvert={open} libelle={label} triggerRef={handle} onClose={close} hasLeft>
+      <ContextualMenu id={idMenu} opened={open} label={label} triggerRef={handle} onClose={close} hasLeft>
         <button
           type="button"
           role="menuitem"
@@ -2010,7 +2010,7 @@ function TaskHandle({
         >
           Déplacer dans une autre liste
         </button>
-        {screen.personnes.length > 0 && (
+        {screen.people.length > 0 && (
           <button
             type="button"
             role="menuitem"
@@ -2062,14 +2062,14 @@ function TaskHandle({
 function MoveTask({ t, onClose }: { t: ProjectTask; onClose: () => void }) {
   const screen = useScreen();
   const id = useId();
-  const destinations = useTodoDestinations(screen.projetId, t.id, true);
-  const move = useMoveTodo(screen.projetId, t.id);
+  const destinations = useTodoDestinations(screen.projectId, t.id, true);
+  const move = useMoveTodo(screen.projectId, t.id);
   const [choice, setChoice] = useState("");
   const [error, setError] = useState<string | null>(null);
   const groups = destinations.data?.move ?? [];
   const options = [
-    { valeur: "", libelle: "Choisis une liste" },
-    ...groups.flatMap((g) => g.entries.map((e) => ({ valeur: String(e.id), libelle: e.label, groupe: g.project.name }))),
+    { value: "", label: "Choisis une liste" },
+    ...groups.flatMap((g) => g.entries.map((e) => ({ value: String(e.id), label: e.label, group: g.project.name }))),
   ];
   useEffect(() => {
     if (destinations.data) document.getElementById(`${id}-champ`)?.focus();
@@ -2078,7 +2078,7 @@ function MoveTask({ t, onClose }: { t: ProjectTask; onClose: () => void }) {
     e.preventDefault();
     if (move.isPending) return;
     if (!choice) return setError("Choisis une liste.");
-    const name = options.find((o) => o.valeur === choice)?.libelle ?? "";
+    const name = options.find((o) => o.value === choice)?.label ?? "";
     setError(null);
     move.mutate(
       { hubId: screen.hubId, destinationId: Number(choice) },
@@ -2119,7 +2119,7 @@ function MoveTask({ t, onClose }: { t: ProjectTask; onClose: () => void }) {
           label="Déplacer dans"
           visibleLabel="text-sm font-bold text-encre"
           options={options}
-          valeur={choice}
+          value={choice}
           onChoose={(v) => {
             setChoice(v);
             setError(null);
@@ -2157,15 +2157,15 @@ function MoveTask({ t, onClose }: { t: ProjectTask; onClose: () => void }) {
 // « Supprimer » : la tâche part à la corbeille, après confirmation.
 function DeleteTask({ t, onClose }: { t: ProjectTask; onClose: () => void }) {
   const screen = useScreen();
-  const remove = useTrashTodo(screen.projetId);
+  const remove = useTrashTodo(screen.projectId);
   return (
     <div className="basis-full pl-8">
       <ConfirmationOnline
-        texte={`Supprimer la tâche « ${t.title} » ?`}
-        libelle="Supprimer"
+        text={`Supprimer la tâche « ${t.title} » ?`}
+        label="Supprimer"
         namedByQuestion
         danger
-        envoi={remove.isPending}
+        sending={remove.isPending}
         onConfirm={() => {
           if (remove.isPending) return;
           remove.mutate(

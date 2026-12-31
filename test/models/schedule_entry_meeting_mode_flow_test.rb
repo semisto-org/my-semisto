@@ -106,7 +106,7 @@ class ScheduleEntryMeetingModeFlowTest < ActiveSupport::TestCase
     assert_raises(ScheduleEntry::NotAMeeting) { @entry.write_nova_minutes!("<p>Non</p>") }
     assert_raises(ScheduleEntry::NotAMeeting) do
       MeetingTranscript.drop_json!(entry: @entry, by: @organizer,
-                                      contenu: [ { "speaker" => "A", "text" => "bonjour" } ])
+                                      content: [ { "speaker" => "A", "text" => "bonjour" } ])
     end
     assert_nil @entry.reload.meeting_started_at
   end
@@ -173,7 +173,7 @@ class ScheduleEntryMeetingModeFlowTest < ActiveSupport::TestCase
     second = @entry.agenda_items.create!(kind: "point", title: "Pépinière", position: 1)
     AgendaNote.write!(agenda_item: first, user: @organizer, html: "<p>Reste 400 €</p>")
     MeetingTranscript.drop_json!(entry: @entry, by: @organizer,
-                                    contenu: [ { "speaker" => "A", "text" => "on commence" } ])
+                                    content: [ { "speaker" => "A", "text" => "on commence" } ])
     @entry.start_meeting!(@organizer)
     @entry.move_to_agenda_item!(first, @organizer)
     @entry.end_meeting!(@organizer)
@@ -186,8 +186,8 @@ class ScheduleEntryMeetingModeFlowTest < ActiveSupport::TestCase
       addressed: first.addressed_at,
       transcript: @entry.meeting_transcript.lines,
       minutes: @entry.minutes.body.to_plain_text.strip,
-      debut: @entry.meeting_started_at,
-      fin: @entry.meeting_ended_at
+      start: @entry.meeting_started_at,
+      finish: @entry.meeting_ended_at
     }
 
     @entry.set_meeting_mode!(false, @organizer)
@@ -201,8 +201,8 @@ class ScheduleEntryMeetingModeFlowTest < ActiveSupport::TestCase
     assert_equal before[:addressed], first.addressed_at
     assert_equal before[:transcript], @entry.meeting_transcript.reload.lines
     assert_equal before[:minutes], @entry.minutes.body.to_plain_text.strip
-    assert_equal before[:debut], @entry.meeting_started_at
-    assert_equal before[:fin], @entry.meeting_ended_at
+    assert_equal before[:start], @entry.meeting_started_at
+    assert_equal before[:finish], @entry.meeting_ended_at
     assert_equal second.id, @entry.agenda_items.ordered.last.id
   end
 

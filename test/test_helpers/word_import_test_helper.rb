@@ -29,7 +29,7 @@ module WordImportTestHelper
     </Relationships>
   XML
 
-  # Les octets d'un `.docx`. `corps` est le contenu de `<w:body>`.
+  # Les octets d'un `.docx`. `body` est le contenu de `<w:body>`.
   def build_docx(body, numbering: nil, styles: nil, rels: nil, document: nil, parts: {})
     document ||= <<~XML
       <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -58,7 +58,7 @@ module WordImportTestHelper
 
   # ── Petits patrons OOXML, à la forme que Word écrit ───────────────────────
 
-  # Un run : `texte` avec ses propriétés (`b`, `i`, `strike`, `dstrike`, `u`).
+  # Un run : `text` avec ses propriétés (`b`, `i`, `strike`, `dstrike`, `u`).
   def w_run(text, *props)
     rpr = props.empty? ? "" : "<w:rPr>#{props.map { |p| "<w:#{p}/>" }.join}</w:rPr>"
     %(<w:r>#{rpr}<w:t xml:space="preserve">#{ERB::Util.html_escape(text)}</w:t></w:r>)

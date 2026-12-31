@@ -4,8 +4,8 @@
 class PlaybookPagesController < ApplicationController
   include PlaybookAccess
 
-  before_action :set_page, only: %i[lu]
-  before_action :set_page_editable, only: %i[edit update deplacer]
+  before_action :set_page, only: %i[read]
+  before_action :set_page_editable, only: %i[edit update move]
 
   def create
     chapter = editable_chapter!(params[:playbook_chapter_id])
@@ -26,7 +26,7 @@ class PlaybookPagesController < ApplicationController
 
     load_table_of_contents
     @chapter = @page.parent
-    @members = membres
+    @members = members
   end
 
   def update
@@ -39,13 +39,13 @@ class PlaybookPagesController < ApplicationController
     redirect_to playbook_page_path(@page), notice: t("playbook.flash.page_modifiee")
   end
 
-  def deplacer
-    PlaybookOrder.deplacer!(@page.parent.recordable.page_recordings.to_a, @page, params[:direction])
+  def move
+    PlaybookOrder.move!(@page.parent.recordable.page_recordings.to_a, @page, params[:direction])
     redirect_back fallback_location: playbook_chapter_path(@page.parent)
   end
 
   # « J'ai lu » — sur une page clé.
-  def lu
+  def read
     @page.recordable.mark_read!(Current.user)
     redirect_to playbook_page_path(@page), notice: t("playbook.flash.lu")
   end
@@ -77,5 +77,5 @@ class PlaybookPagesController < ApplicationController
     ids.presence || [ Current.user.id ]
   end
 
-  def membres = current_hub.users.where(kind: "human").par_nom.to_a
+  def members = current_hub.users.where(kind: "human").by_name.to_a
 end

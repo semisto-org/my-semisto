@@ -12,7 +12,7 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
   # ── ISC-1102 — la simulation n'écrit RIEN ────────────────────────────────
 
   test "la simulation n'écrit rien — ni les valeurs, ni updated_at" do
-    c = creer("GIRARDIN", "Arnaud")
+    c = create("GIRARDIN", "Arnaud")
     before = c.updated_at
 
     rows = ContactNamesUniformisation.report(hubs: Hub.where(id: @hub.id))
@@ -22,7 +22,7 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
     assert_equal "Arnaud", c.last_name
     assert_equal before.to_i, c.updated_at.to_i, "la simulation ne doit pas toucher updated_at"
     row = rows.find { |l| l.id == c.id }
-    assert_equal "redressée", row.etat
+    assert_equal "redressée", row.state
     assert_equal "Arnaud", row.first_name_after
     assert_equal "Girardin", row.name_after
   end
@@ -30,9 +30,9 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
   # ── ISC-1100 / ISC-1101 — l'écriture ─────────────────────────────────────
 
   test "l'écriture redresse les fiches inversées et recase les cassées" do
-    reversed = creer("GIRARDIN", "Arnaud")
-    broken   = creer("Alain", "PEETERS")
-    right    = creer("Christian", "Aubry")
+    reversed = create("GIRARDIN", "Arnaud")
+    broken   = create("Alain", "PEETERS")
+    right    = create("Christian", "Aubry")
 
     ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
 
@@ -42,7 +42,7 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
   end
 
   test "une fiche ambiguë n'est PAS redressée, et ressort dans le rapport" do
-    ambiguous = creer("PEETERS", "LEROUX")
+    ambiguous = create("PEETERS", "LEROUX")
 
     rows = ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
 
@@ -67,9 +67,9 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
   # ── Idempotence ──────────────────────────────────────────────────────────
 
   test "rejouer la passe sur un CRM déjà corrigé ne change RIEN" do
-    creer("GIRARDIN", "Arnaud")
-    creer("Alain", "PEETERS")
-    creer("Marie-Claire", "Van den Berg")
+    create("GIRARDIN", "Arnaud")
+    create("Alain", "PEETERS")
+    create("Marie-Claire", "Van den Berg")
 
     ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
     seconds = ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
@@ -81,9 +81,9 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
 
   test "un mot présent des DEUX côtés du CRM fait s'abstenir la règle 2" do
     # « Martin » est un prénom ET un nom de famille, et le CRM porte les deux.
-    creer("Martin", "Dubois")
-    creer("Sophie", "Martin")
-    suspect = creer("Dupont", "Martin")
+    create("Martin", "Dubois")
+    create("Sophie", "Martin")
+    suspect = create("Dupont", "Martin")
 
     ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
 
@@ -105,7 +105,7 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
   # ── ISC-1103 — la propagation ────────────────────────────────────────────
 
   test "corriger un contact resynchronise le titre de son Recording" do
-    c = creer("GIRARDIN", "Arnaud")
+    c = create("GIRARDIN", "Arnaud")
     assert_equal "GIRARDIN ARNAUD", c.recording.title, "avant réparation, la fiche inversée crie — c'est le signal"
 
     ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
@@ -115,7 +115,7 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
 
   test "corriger un contact lié à un membre resynchronise Member#name" do
     member = Member.for_email!("arnaud.girardin@example.com", name: "GIRARDIN Arnaud")
-    c = creer("GIRARDIN", "Arnaud", email: "arnaud.girardin@example.com")
+    c = create("GIRARDIN", "Arnaud", email: "arnaud.girardin@example.com")
     c.update!(member: member)
 
     ContactNamesUniformisation.perform!(hubs: Hub.where(id: @hub.id))
@@ -126,9 +126,9 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
   # ── Le rapport ───────────────────────────────────────────────────────────
 
   test "le rapport nomme la règle qui a conclu et compte par catégorie" do
-    creer("GIRARDIN", "Arnaud")
-    creer("Alain", "PEETERS")
-    creer("PEETERS", "LEROUX")
+    create("GIRARDIN", "Arnaud")
+    create("Alain", "PEETERS")
+    create("PEETERS", "LEROUX")
 
     rows = ContactNamesUniformisation.report(hubs: Hub.where(id: @hub.id))
     text = ContactNamesUniformisation.to_text(rows)
@@ -141,7 +141,7 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
 
   private
 
-  def creer(first_name, name, email: nil)
+  def create(first_name, name, email: nil)
     @hub.contacts.create!(kind: "person", first_name: first_name, last_name: name, email: email)
   end
 end

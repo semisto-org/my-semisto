@@ -52,9 +52,9 @@ class TimesheetsWebTest < ActionDispatch::IntegrationTest
     assert_match "Taille", response.body
   end
 
-  # ISC-1240 (#1242) — `hors_forfait` EN PLUS de `facturable`, pas à sa place :
+  # ISC-1240 (#1242) — `beyond_package` EN PLUS de `billable`, pas à sa place :
   # une heure hors forfait est facturable, les deux colonnes valent « oui »
-  # ensemble. Un tableur qui somme `facturable` donne le même total qu'avant.
+  # ensemble. Un tableur qui somme `billable` donne le même total qu'avant.
   test "l'export CSV porte la nature en trois valeurs" do
     post project_timesheets_path(@project),
          params: { timesheet: { worked_on: "2026-07-01", hours: "3.0", description: "Forfait", billable: "1" } }

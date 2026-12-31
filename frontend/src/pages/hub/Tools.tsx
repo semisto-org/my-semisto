@@ -17,7 +17,7 @@ export function Tools() {
   const [announcement, setAnnouncement] = useState("");
 
   return (
-    <SettingsFrame titre="Outils" screen="outils" admin={admin} query={query}>
+    <SettingsFrame title="Outils" screen="outils" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -25,15 +25,15 @@ export function Tools() {
           </p>
           <section aria-labelledby="outils-liste" className="flex flex-col gap-3">
             <h2 id="outils-liste" className="m-0 text-lg font-bold text-encre">
-              Outils des projets <span className="font-normal text-texte-discret">({d.outils.length})</span>
+              Outils des projets <span className="font-normal text-texte-discret">({d.tools.length})</span>
             </h2>
             <p className="m-0 text-sm text-texte-discret">
               Un nouveau nom vaut pour les prochains projets. Désactiver un outil le retire tout de suite de tous les projets du hub, y compris ceux qui
               l'ont déjà, et il cesse d'être proposé à l'installation. Rien n'est supprimé : le réactiver le ramène avec son contenu.
             </p>
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {d.outils.map((o) => (
-                <ToolRow key={o.cle} outil={o} announce={setAnnouncement} />
+              {d.tools.map((o) => (
+                <ToolRow key={o.key} tool={o} announce={setAnnouncement} />
               ))}
             </ul>
           </section>
@@ -43,25 +43,25 @@ export function Tools() {
   );
 }
 
-function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string) => void }) {
+function ToolRow({ tool, announce }: { tool: Tool; announce: (t: string) => void }) {
   const rename = useNameTool();
   const toggle = useToggleTool();
   const [name, setName] = useState(tool.custom_name ?? "");
   const [confirm, setConfirm] = useState(false);
   const question = useRef<HTMLParagraphElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const idT = `outil-${tool.cle}-titre`;
-  const nameId = `outil-${tool.cle}-nom`;
+  const idT = `outil-${tool.key}-titre`;
+  const nameId = `outil-${tool.key}-nom`;
   const { set: setError, message } = useRefusal(`${nameId}-erreur`);
   // Après une bascule, la liste relue redonne le bouton (son libellé change) : le focus y revient.
-  const [renderFocus, setRenderFocus] = useState(0);
+  const [returnFocus, setRenderFocus] = useState(0);
   useEffect(() => setName(tool.custom_name ?? ""), [tool.custom_name]);
   useEffect(() => {
     if (confirm) question.current?.focus();
   }, [confirm]);
   useEffect(() => {
-    if (renderFocus) trigger.current?.focus();
-  }, [renderFocus, tool.actif]);
+    if (returnFocus) trigger.current?.focus();
+  }, [returnFocus, tool.active]);
 
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -71,7 +71,7 @@ function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string)
     setError(null);
     announce("");
     rename.mutate(
-      { cle: tool.cle, name: n },
+      { key: tool.key, name: n },
       {
         onSuccess: () => announce(n ? `Outil renommé en « ${n} » pour les prochains projets.` : `L'outil reprend son nom d'origine, « ${tool.default_name} ».`),
         onError: (x) => setError(`Pas renommé : ${reason(x, "réessaie.")}`),
@@ -81,18 +81,18 @@ function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string)
 
   const launchToggle = () => {
     if (toggle.isPending) return;
-    const enable = !tool.actif;
+    const enable = !tool.active;
     setError(null);
     announce("");
     toggle.mutate(
-      { cle: tool.cle, enabled: enable },
+      { key: tool.key, enabled: enable },
       {
         onSuccess: () => {
           setConfirm(false);
           announce(
             enable
-              ? `« ${tool.nom} » est de nouveau actif dans ce hub.`
-              : `« ${tool.nom} » est désactivé dans ce hub. Rien n'a été supprimé : le réactiver ramènera tout.`,
+              ? `« ${tool.name} » est de nouveau actif dans ce hub.`
+              : `« ${tool.name} » est désactivé dans ce hub. Rien n'a été supprimé : le réactiver ramènera tout.`,
           );
           setRenderFocus((n) => n + 1);
         },
@@ -109,24 +109,24 @@ function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string)
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 basis-48 flex-col">
           <h3 id={idT} className="m-0 break-words text-lg font-bold text-encre">
-            {tool.nom}
+            {tool.name}
           </h3>
           <span className="text-sm text-texte-discret">Par défaut : {tool.default_name}</span>
-          {tool.togglable && tool.projets !== null && <span className="text-sm text-encre-douce">{usage(tool.projets)}</span>}
+          {tool.togglable && tool.projects !== null && <span className="text-sm text-encre-douce">{usage(tool.projects)}</span>}
         </div>
         {tool.togglable && (
           <div className="flex items-center gap-3">
-            <span className={`text-sm font-bold ${tool.actif ? "text-ton-succes" : "text-ton-attention"}`}>{tool.actif ? "Actif" : "Désactivé"}</span>
+            <span className={`text-sm font-bold ${tool.active ? "text-ton-succes" : "text-ton-attention"}`}>{tool.active ? "Actif" : "Désactivé"}</span>
             {!confirm && (
               <button
                 ref={trigger}
                 type="button"
-                onClick={() => (tool.actif ? setConfirm(true) : launchToggle())}
+                onClick={() => (tool.active ? setConfirm(true) : launchToggle())}
                 aria-disabled={toggle.isPending || undefined}
-                aria-label={`${tool.actif ? "Désactiver" : "Réactiver"} ${tool.nom}`}
-                className={`${buttonClass} ${tool.actif ? "border border-encre/10 text-encre hover:bg-survol-liste" : "bg-encre text-white"} aria-disabled:opacity-60`}
+                aria-label={`${tool.active ? "Désactiver" : "Réactiver"} ${tool.name}`}
+                className={`${buttonClass} ${tool.active ? "border border-encre/10 text-encre hover:bg-survol-liste" : "bg-encre text-white"} aria-disabled:opacity-60`}
               >
-                {tool.actif ? "Désactiver" : toggle.isPending ? "Réactivation…" : "Réactiver"}
+                {tool.active ? "Désactiver" : toggle.isPending ? "Réactivation…" : "Réactiver"}
               </button>
             )}
           </div>
@@ -139,7 +139,7 @@ function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string)
       {confirm && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
           <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
-            Désactiver « {tool.nom} » dans tout le hub ? L'outil quitte les projets qui l'ont, sans rien perdre : tu pourras le réactiver.
+            Désactiver « {tool.name} » dans tout le hub ? L'outil quitte les projets qui l'ont, sans rien perdre : tu pourras le réactiver.
           </p>
           <button type="button" onClick={launchToggle} aria-disabled={toggle.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
             {toggle.isPending ? "Désactivation…" : "Désactiver l'outil"}
@@ -169,7 +169,7 @@ function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string)
         <button
           type="submit"
           aria-disabled={rename.isPending || undefined}
-          aria-label={`Enregistrer le nom de ${tool.nom}`}
+          aria-label={`Enregistrer le nom de ${tool.name}`}
           className={`${buttonClass} border border-encre/10 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
         >
           {rename.isPending ? "Envoi…" : "Enregistrer"}

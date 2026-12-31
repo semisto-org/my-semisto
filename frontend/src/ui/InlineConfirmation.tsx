@@ -9,9 +9,9 @@ const base =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-prune";
 
 export function ConfirmationOnline({
-  texte: text,
-  libelle: label,
-  envoi: sending = false,
+  text: text,
+  label: label,
+  sending: sending = false,
   danger = false,
   onConfirm,
   onCancel,
@@ -19,9 +19,9 @@ export function ConfirmationOnline({
   namedByQuestion = false,
   backLabel = "Annuler",
 }: {
-  texte: string;
-  libelle: string;
-  envoi?: boolean;
+  text: string;
+  label: string;
+  sending?: boolean;
   danger?: boolean;
   onConfirm: () => void;
   onCancel: () => void;

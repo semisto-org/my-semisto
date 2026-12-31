@@ -15,14 +15,14 @@ const me = (grants: string[]) => ({
   },
 });
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url });
 const FRAME = {
-  onglets: [
+  tabs: [
     tab("activities", "Activités", "/app/academy"),
     tab("tasks", "Tâches", "/academio/tasks"),
     tab("contacts", "Annuaire", "/app/academy/directory"),
   ],
-  sous_onglets: [
+  subtabs: [
     tab("participants", "Participant·es", "/app/academy/directory"),
     tab("facilitators", "Formateur·rices", "/app/academy/directory/trainers"),
     tab("venues", "Lieux", "/app/academy/directory/venues"),
@@ -31,49 +31,49 @@ const FRAME = {
 };
 
 const identity = (id: number, name: string, row: string | null = null): Identity => ({
-  id, nom: name, initiales: name.split(" ").map((m) => m[0]).join(""), organisation: false, ligne: row, url: `/app/academy/contacts/${id}`,
+  id, name: name, initials: name.split(" ").map((m) => m[0]).join(""), organisation: false, row: row, url: `/app/academy/contacts/${id}`,
 });
 
 const PARTICIPANTS: Participants = {
   ...FRAME, total: 2, page: 1, pages: 2,
-  filtres: {
+  filters: {
     q: "", type_id: null, session_id: null,
-    types: [{ id: 1, nom: "Taille" }, { id: 2, nom: "Greffe" }],
+    types: [{ id: 1, name: "Taille" }, { id: 2, name: "Greffe" }],
     sessions: [
-      { id: 10, nom: "Concevoir sa forêt comestible", du: "2027-03-06" },
-      { id: 11, nom: "Taille d'hiver", du: null },
-      { id: 12, nom: "Greffe de printemps", du: "2027-04-10" },
+      { id: 10, name: "Concevoir sa forêt comestible", from: "2027-03-06" },
+      { id: 11, name: "Taille d'hiver", from: null },
+      { id: 12, name: "Greffe de printemps", from: "2027-04-10" },
     ],
   },
-  personnes: [
+  people: [
     {
       contact: identity(5, "Alice EXEMPLE", "alice@exemple.org"),
-      activites: [{ id: 10, nom: "Concevoir sa forêt comestible", url: "/participant_lists/3/overview" }, { id: 11, nom: "Taille d'hiver", url: "/participant_lists/4/overview" }],
-      activites_en_plus: 2, retours: 3, solde_du_cents: 6000, membre_asbl: true, derniere_visite: "2026-09-14",
+      activities: [{ id: 10, name: "Concevoir sa forêt comestible", url: "/participant_lists/3/overview" }, { id: 11, name: "Taille d'hiver", url: "/participant_lists/4/overview" }],
+      more_activities: 2, feedbacks: 3, balance_due_cents: 6000, asbl_member: true, last_visit: "2026-09-14",
     },
-    { contact: identity(6, "Bruno EXEMPLE"), activites: [], activites_en_plus: 0, retours: 0, solde_du_cents: 0, membre_asbl: false, derniere_visite: null },
+    { contact: identity(6, "Bruno EXEMPLE"), activities: [], more_activities: 0, feedbacks: 0, balance_due_cents: 0, asbl_member: false, last_visit: null },
   ],
 };
 
 const TRAINERS: Trainers = {
-  ...FRAME, total: 1, page: 1, pages: 1, actions: { ajouter: "/app/academy/contacts/new?role=facilitator" },
-  personnes: [{
+  ...FRAME, total: 1, page: 1, pages: 1, actions: { add: "/app/academy/contacts/new?role=facilitator" },
+  people: [{
     contact: identity(7, "Chloé EXEMPLE"),
-    prochaine: { id: 10, nom: "Concevoir sa forêt comestible", url: "/participant_lists/3/overview", du: "2027-03-06", au: "2027-03-07" },
-    a_venir: 1, passees: 2, types: [{ id: 1, nom: "Taille", couleur: "#EF4444" }],
+    next_one: { id: 10, name: "Concevoir sa forêt comestible", url: "/participant_lists/3/overview", from: "2027-03-06", until: "2027-03-07" },
+    upcoming: 1, past: 2, types: [{ id: 1, name: "Taille", color: "#EF4444" }],
   }],
 };
 
 const network = (q = ""): Network => ({
-  ...FRAME, total: 1, page: 1, pages: 1, actions: { ajouter: "/app/academy/contacts/new" },
-  filtres: { q, tag_id: null, labels: [{ id: 4, nom: "lieu de formation" }] },
-  contacts: [{ contact: identity(8, "Denis EXEMPLE"), labels: ["lieu de formation"], membre_asbl: false, derniere_visite: null, commentaires: 2 }],
+  ...FRAME, total: 1, page: 1, pages: 1, actions: { add: "/app/academy/contacts/new" },
+  filters: { q, tag_id: null, labels: [{ id: 4, name: "lieu de formation" }] },
+  contacts: [{ contact: identity(8, "Denis EXEMPLE"), labels: ["lieu de formation"], asbl_member: false, last_visit: null, comments: 2 }],
   outside_directory: q
-    ? { total: 1, contacts: [{ id: 9, nom: "Eva EXEMPLE", initiales: "EE", organisation: false, email: "eva@exemple.org", telephone: null, labels: [] }], create_url: `/app/academy/contacts/new?q=${q}` }
+    ? { total: 1, contacts: [{ id: 9, name: "Eva EXEMPLE", initials: "EE", organisation: false, email: "eva@exemple.org", phone: null, labels: [] }], create_url: `/app/academy/contacts/new?q=${q}` }
     : null,
 });
 
-function stub({ grants = ["academio"], statut: status = 200 }: { grants?: string[]; statut?: number } = {}) {
+function stub({ grants = ["academio"], status: status = 200 }: { grants?: string[]; status?: number } = {}) {
   const calls: { url: string; method: string }[] = [];
   let added = false;
   vi.stubGlobal(
@@ -87,18 +87,18 @@ function stub({ grants = ["academio"], statut: status = 200 }: { grants?: string
       if (status !== 200 && url.includes("/my/academy/directory/")) return ok({ error: { code: "insufficient_scope" } }, status);
       if (url.includes("/network/9/add")) {
         added = true;
-        return ok({ contact: { id: 9, nom: "Eva EXEMPLE" }, message: "Eva EXEMPLE est maintenant dans le Réseau Academy." });
+        return ok({ contact: { id: 9, name: "Eva EXEMPLE" }, message: "Eva EXEMPLE est maintenant dans le Réseau Academy." });
       }
       if (url.includes("/directory/participants")) {
         const p = new URL(url, "http://x").searchParams;
         const number = (key: string) => (p.get(key) ? Number(p.get(key)) : null);
-        return ok({ academy_directory: { ...PARTICIPANTS, page: number("page") ?? 1, filtres: { ...PARTICIPANTS.filtres, q: p.get("q") ?? "", type_id: number("type_id"), session_id: number("session_id") } } });
+        return ok({ academy_directory: { ...PARTICIPANTS, page: number("page") ?? 1, filters: { ...PARTICIPANTS.filters, q: p.get("q") ?? "", type_id: number("type_id"), session_id: number("session_id") } } });
       }
       if (url.includes("/directory/trainers")) return ok({ academy_directory: TRAINERS });
       if (url.includes("/directory/network")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         const r = network(q);
-        if (added) r.contacts.push({ contact: identity(9, "Eva EXEMPLE", "eva@exemple.org"), labels: [], membre_asbl: false, derniere_visite: null, commentaires: 0 });
+        if (added) r.contacts.push({ contact: identity(9, "Eva EXEMPLE", "eva@exemple.org"), labels: [], asbl_member: false, last_visit: null, comments: 0 });
         return ok({ academy_directory: r });
       }
       return ok({});
@@ -214,7 +214,7 @@ describe("Academy, Annuaire", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ statut: 403 });
+    stub({ status: 403 });
     renderPage("/academy/directory/venues");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
   });

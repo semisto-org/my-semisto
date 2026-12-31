@@ -14,8 +14,8 @@ class PersonRecordV2Test < ApplicationSystemTestCase
                           away_from: Date.current - 1, away_until: Date.current + 6, away_message: "En formation")
     Membership.find_or_create_by!(user: @other_one, hub: @hub)
     Current.set(user: @me, hub: @hub) do
-      @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
-      [ @me, @other_one ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
+      @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+      [ @me, @other_one ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
     end
     # Une liste assez longue pour que la dernière personne demande de défiler.
     @last = nil
@@ -23,7 +23,7 @@ class PersonRecordV2Test < ApplicationSystemTestCase
       u = User.create!(email_address: "membre-fiche-#{i}@exemple.org", password: "secret123!",
                        first_name: "Zoé#{i}", last_name: "Durand-Lavallée-Fictive")
       Membership.find_or_create_by!(user: u, hub: @hub)
-      @projet.project_memberships.find_or_create_by!(user: u)
+      @project.project_memberships.find_or_create_by!(user: u)
       @last = u
     end
   end
@@ -31,7 +31,7 @@ class PersonRecordV2Test < ApplicationSystemTestCase
   def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
@@ -42,7 +42,7 @@ class PersonRecordV2Test < ApplicationSystemTestCase
     switched_to_hub!
     [ 1280, 390, 320 ].each do |width|
       on_mobile(largeur: width, hauteur: 900) do
-        visit "/app/projects/#{@projet.id}/people"
+        visit "/app/projects/#{@project.id}/people"
         name = find("[data-testid=person-name]", text: "Camille", wait: SERVER_WAIT)
         name.click
         within("[data-testid=person-card]", wait: SERVER_WAIT) do
@@ -68,7 +68,7 @@ class PersonRecordV2Test < ApplicationSystemTestCase
     sign_in_as @me
     switched_to_hub!
     on_mobile(largeur: 320, hauteur: 640) do
-      visit "/app/projects/#{@projet.id}/people"
+      visit "/app/projects/#{@project.id}/people"
       # La liste entière d'abord : un nom saisi pendant qu'elle se compose peut être remplacé sous le clic.
       assert_selector "[data-testid=person-name]", count: 10, wait: SERVER_WAIT
       height = page.evaluate_script("document.querySelector('[data-testid=person-name]').getBoundingClientRect().height")
@@ -88,7 +88,7 @@ class PersonRecordV2Test < ApplicationSystemTestCase
   test "« Les tâches de » et « Ce que … a fait récemment » mènent aux écrans React, dans le hub de la fiche" do
     sign_in_as @me
     switched_to_hub!
-    visit "/app/projects/#{@projet.id}/people"
+    visit "/app/projects/#{@project.id}/people"
     find("[data-testid=person-name]", text: "Camille", wait: SERVER_WAIT).click
     within("[data-testid=person-card]", wait: SERVER_WAIT) do
       assert_selector "a[href='/app/people/#{@other_one.id}/activity?hub=#{@hub.id}']", text: "a fait récemment"

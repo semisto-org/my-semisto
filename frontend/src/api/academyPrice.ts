@@ -11,22 +11,22 @@ import { api } from "./client";
 // /participant_lists/:id/training_packs (créer, corriger, supprimer, sélections),
 // et le calcul sous /projects/:id/training/price_estimate.
 
-export type Rate = { id: number; libelle: string; price_cents: number; deposit_cents: number };
-export type OtherRate = Rate & { quota: number | null; suppression: string | null };
+export type Rate = { id: number; label: string; price_cents: number; deposit_cents: number };
+export type OtherRate = Rate & { quota: number | null; deletion: string | null };
 
-export type PackRate = { category_id: number; libelle: string; price_cents: number };
+export type PackRate = { category_id: number; label: string; price_cents: number };
 export type Pack = {
   id: number;
-  nom: string;
+  name: string;
   price_cents: number;
   deposit_cents: number;
   economie_cents: number;
   instead_of_cents: number;
   places: number;
-  composition: { category_id: number; libelle: string; quantite: number }[];
-  ventes: number;
+  composition: { category_id: number; label: string; quantity: number }[];
+  sales: number;
   revenue_cents: number;
-  selections: { id: number; nom: string }[];
+  selections: { id: number; name: string }[];
 };
 
 // Le calcul du prix (`PriceEstimate#as_json`) : les entrées, puis les résultats du serveur.
@@ -46,23 +46,23 @@ export type Calculation = {
   source: string | null;
   distribute: boolean;
   shared_pot_rate: number | null;
-  kinds: Record<string, { libelle: string; unit: string }>;
+  kinds: Record<string, { label: string; unit: string }>;
 };
 
 export type PricePage = {
   id: number;
-  projet_id: number;
-  entete: ApiSessionHeader;
+  project_id: number;
+  header: ApiSessionHeader;
   base: Rate | null;
-  tva: number | null;
+  vat: number | null;
   // Paiement en plusieurs fois autorisé au formulaire d'inscription (2026-12-16).
   spread: boolean;
   default_label: string;
   other_rates: OtherRate[];
   pack_rates: PackRate[];
   packs: Pack[];
-  participants: { id: number; nom: string }[];
-  calcul: Calculation;
+  participants: { id: number; name: string }[];
+  calculation: Calculation;
 };
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
@@ -71,7 +71,7 @@ export function usePrice(id: string | undefined) {
   return useQuery({
     queryKey: ["academy", "prix", id] as const,
     queryFn: ({ signal }) =>
-      api<{ academy_session_prix: PricePage }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/pricing`, { signal }).then((r) => r.academy_session_prix),
+      api<{ academy_session_price: PricePage }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/pricing`, { signal }).then((r) => r.academy_session_price),
     enabled: valid(id),
     retry: false,
   });
@@ -82,19 +82,19 @@ export function usePrice(id: string | undefined) {
 export type RateFields = { label: string; price_euros: string; deposit_euros: string; quota: string };
 
 export type PriceAction =
-  | { geste: "prix"; fields: { price_euros: string; deposit_euros: string; vat_rate: string; price_label: string; installments_allowed: boolean } }
-  | { geste: "ajouter"; fields: RateFields }
-  | { geste: "tarif"; id: number; fields: RateFields }
-  | { geste: "supprimer"; id: number }
+  | { gesture: "prix"; fields: { price_euros: string; deposit_euros: string; vat_rate: string; price_label: string; installments_allowed: boolean } }
+  | { gesture: "ajouter"; fields: RateFields }
+  | { gesture: "tarif"; id: number; fields: RateFields }
+  | { gesture: "supprimer"; id: number }
   // `items` : { id du tarif (categorie_id) : quantité }, 0 retire le tarif du pack.
-  | { geste: "pack"; fields: PackFields }
-  | { geste: "pack_modifier"; id: number; fields: PackFields }
-  | { geste: "pack_supprimer"; id: number }
-  | { geste: "selection"; id: number; participant_id: number }
-  | { geste: "selection_retirer"; id: number; selection: number }
+  | { gesture: "pack"; fields: PackFields }
+  | { gesture: "pack_modifier"; id: number; fields: PackFields }
+  | { gesture: "pack_supprimer"; id: number }
+  | { gesture: "selection"; id: number; participant_id: number }
+  | { gesture: "selection_retirer"; id: number; selection: number }
   // « Appliquer ce prix » enregistre d'abord le calcul, puis l'applique (la v1).
-  | { geste: "calcul"; fields: CalculationFields; appliquer: boolean }
-  | { geste: "calcul_repartir" };
+  | { gesture: "calcul"; fields: CalculationFields; appliquer: boolean }
+  | { gesture: "calcul_repartir" };
 
 // Ce que le formulaire du calcul envoie : des euros en texte, comme la v1.
 export type CalculationFields = {
@@ -107,10 +107,10 @@ export type CalculationFields = {
 
 export type PackFields = { name: string; price_euros: string; deposit_euros: string; items?: Record<string, number> };
 
-function call(page: Pick<PricePage, "id" | "projet_id">, g: PriceAction) {
-  switch (g.geste) {
+function call(page: Pick<PricePage, "id" | "project_id">, g: PriceAction) {
+  switch (g.gesture) {
     case "prix":
-      return api(`/projects/${page.projet_id}/training`, { method: "PATCH", body: g.fields });
+      return api(`/projects/${page.project_id}/training`, { method: "PATCH", body: g.fields });
     case "ajouter":
       return api(`/participant_lists/${page.id}/participant_categories`, { method: "POST", body: g.fields });
     case "tarif":
@@ -128,17 +128,17 @@ function call(page: Pick<PricePage, "id" | "projet_id">, g: PriceAction) {
     case "selection_retirer":
       return api(`/participant_lists/${page.id}/training_packs/${g.id}/selections/${g.selection}`, { method: "DELETE" });
     case "calcul":
-      return api(`/projects/${page.projet_id}/training/price_estimate`, { method: "PATCH", body: g.fields }).then((r) =>
-        g.appliquer ? api(`/projects/${page.projet_id}/training/price_estimate/apply`, { method: "POST" }) : r,
+      return api(`/projects/${page.project_id}/training/price_estimate`, { method: "PATCH", body: g.fields }).then((r) =>
+        g.appliquer ? api(`/projects/${page.project_id}/training/price_estimate/apply`, { method: "POST" }) : r,
       );
     case "calcul_repartir":
-      return api(`/projects/${page.projet_id}/training/price_estimate`, { method: "DELETE" });
+      return api(`/projects/${page.project_id}/training/price_estimate`, { method: "DELETE" });
   }
 }
 
 // La relecture fait partie du geste : le prix s'affiche aussi sur l'onglet
 // Inscrit·es et dans les Réglages, tout l'Academy se relit.
-export function usePriceAction(page: Pick<PricePage, "id" | "projet_id">) {
+export function usePriceAction(page: Pick<PricePage, "id" | "project_id">) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (g: PriceAction) => call(page, g) as Promise<unknown>,

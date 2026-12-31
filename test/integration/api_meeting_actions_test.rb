@@ -31,16 +31,16 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
 
   def base = "/api/v1/recordings/#{@recording.id}/meeting_actions"
 
-  def target_project(name: "Pépinière-école", access: "all_access", membres: [])
+  def target_project(name: "Pépinière-école", access: "all_access", members: [])
     project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @organizer, access: access)
-    membres.each { |u| project.project_memberships.create!(user: u) }
+    members.each { |u| project.project_memberships.create!(user: u) }
     todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer).root_recording
     list = Recording.compose!(bucket: project, creator: @organizer, parent: todoset,
                                recordable: Todolist.new, title: "Aménagements")
     [ project, list ]
   end
 
-  def creer!(attrs = {})
+  def create!(attrs = {})
     Current.user = @organizer
     action = @entry.meeting_actions.create!({ body: "Demander un second devis", created_by: @organizer }.merge(attrs))
     Current.user = nil
@@ -91,7 +91,7 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
   end
 
   test "2026-11-11 — project_id : la tâche naît dans les « Tâches libres » du projet ; hors accès, 422" do
-    project, _list = target_project(membres: [ @reader ])
+    project, _list = target_project(members: [ @reader ])
     post base, params: { body: "Commander les tuteurs", project_id: project.id }, headers: @auth_reader, as: :json
     assert_response :created
     todo = Recording.find(response.parsed_body["todo_recording_id"])
@@ -105,7 +105,7 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
   end
 
   test "réglé en séance : POST coche, DELETE décoche, et c'est idempotent" do
-    action = creer!
+    action = create!
 
     post "#{base}/#{action.id}/done_inline", headers: @auth_reader
     assert_response :success
@@ -126,7 +126,7 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
 
   test "promote crée un VRAI to-do de la spine, lié dans les deux sens" do
     target, list = target_project
-    action = creer!(owner: @reader)
+    action = create!(owner: @reader)
 
     assert_difference -> { Todo.count } => 1 do
       post "#{base}/#{action.id}/promote", headers: @auth_reader,
@@ -147,7 +147,7 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
 
   test "sans date, l'échéance du to-do né reste VIDE — jamais inventée" do
     _target, list = target_project
-    action = creer!
+    action = create!
 
     post "#{base}/#{action.id}/promote", headers: @auth_reader, params: { todolist_recording_id: list.id }
     assert_response :created
@@ -156,7 +156,7 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
 
   test "un project_id seul suffit : la première liste du projet accueille le to-do" do
     target, list = target_project
-    action = creer!
+    action = create!
 
     post "#{base}/#{action.id}/promote", headers: @auth_reader, params: { project_id: target.id }
     assert_response :created
@@ -166,8 +166,8 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
   # ── Les trois refus nommés ──────────────────────────────────────────────────
 
   test "un projet hors des accès du porteur du jeton est un 403 project_off_limits" do
-    closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
-    action = creer!
+    closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer ])
+    action = create!
 
     assert_no_difference -> { Todo.count } do
       post "#{base}/#{action.id}/promote", headers: @auth_reader, params: { todolist_recording_id: closed_list.id }
@@ -188,7 +188,7 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
 
   test "une action déjà promue est un 409 already_promoted" do
     _target, list = target_project
-    action = creer!
+    action = create!
     post "#{base}/#{action.id}/promote", headers: @auth_reader, params: { todolist_recording_id: list.id }
     assert_response :created
 
@@ -201,7 +201,7 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
 
   test "un projet sans outil to-dos est un 422 no_todolist" do
     without = Project.create!(hub: @hub, name: "Sans to-dos", kind: "circle", creator: @organizer, access: "all_access")
-    action = creer!
+    action = create!
 
     post "#{base}/#{action.id}/promote", headers: @auth_reader, params: { project_id: without.id }
     assert_response :unprocessable_content

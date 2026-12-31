@@ -23,18 +23,18 @@ class MonthlyNewsDeliveryTest < ActionDispatch::IntegrationTest
     MemberEnrollment.enroll!(hub: hubs(:catalunya), email: "chloe-nouvelles@example.org", name: "Chloé", membership_type: "adherent")
   end
 
-  def publish(category, titre: "Octobre en forêt", corps: "<p>Les plantations commencent.</p>")
-    Message.post!(@board, creator: @me, title: titre, body: corps, category_id: category.id, notify: "none")
+  def publish(category, title: "Octobre en forêt", body: "<p>Les plantations commencent.</p>")
+    Message.post!(@board, creator: @me, title: title, body: body, category_id: category.id, notify: "none")
   end
 
-  def destinataires
+  def recipients
     ActionMailer::Base.deliveries.flat_map(&:to).sort
   end
 
   test "publier une nouvelle du mois l'envoie à chaque membre du hub, une fois" do
     perform_enqueued_jobs { publish(@news) }
 
-    assert_equal %w[alice-nouvelles@example.org bruno-nouvelles@example.org], destinataires
+    assert_equal %w[alice-nouvelles@example.org bruno-nouvelles@example.org], recipients
     mail = ActionMailer::Base.deliveries.first
     assert_equal "Les nouvelles de Semisto : Octobre en forêt", mail.subject
     assert_nil mail.bcc
@@ -57,7 +57,7 @@ class MonthlyNewsDeliveryTest < ActionDispatch::IntegrationTest
     assert_enqueued_with(job: MonthlyNewsDeliveryJob, args: [ recording.id ])
     perform_enqueued_jobs(only: MonthlyNewsDeliveryJob)
     perform_enqueued_jobs
-    assert_equal %w[alice-nouvelles@example.org bruno-nouvelles@example.org], destinataires
+    assert_equal %w[alice-nouvelles@example.org bruno-nouvelles@example.org], recipients
   end
 
   test "une transaction annulée n'envoie rien" do
@@ -116,14 +116,14 @@ class MonthlyNewsDeliveryTest < ActionDispatch::IntegrationTest
 
   test "déménager les nouvelles du QG vers la section Discussions ne renvoie pas d'e-mail" do
     new = perform_enqueued_jobs { publish(@news) }
-    other = publish(@announcement, titre: "Autre chose")
+    other = publish(@announcement, title: "Autre chose")
     ActionMailer::Base.deliveries.clear
     # Celui qui déménage écrit dans la section : membre actif du collectif.
     @me.update!(member: MemberEnrollment.enroll!(hub: @hub, email: "moi-nouvelles@example.org", name: "Moi", membership_type: "effectif").member)
 
     move = MySemisto::NewsMove.new(@hub, actor: @me)
     assert_equal [ new.id ], move.to_move.pluck(:id)
-    perform_enqueued_jobs { move.deplacer! }
+    perform_enqueued_jobs { move.move! }
 
     assert_equal "Library", new.reload.bucket_type
     assert_equal "Project", other.reload.bucket_type

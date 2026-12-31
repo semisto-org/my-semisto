@@ -20,33 +20,33 @@ export function DocumentsAcademy() {
   return (
     <ChromeLens<Data>
       tab="documents"
-      fil={[{ libelle: "Documents" }]}
+      thread={[{ label: "Documents" }]}
       query={useDocumentsAcademy}
       load="Chargement des documents…"
-      echec="Impossible de charger les documents."
+      failure="Impossible de charger les documents."
       actions={(d) =>
-        d.projet && d.root_id ? (
-          <AppLink url={`/app/projects/${d.projet.id}/documents${folderId ? `/${folderId}` : ""}`} className={`${buttonClass} border border-encre/20 text-encre`}>
+        d.project && d.root_id ? (
+          <AppLink url={`/app/projects/${d.project.id}/documents${folderId ? `/${folderId}` : ""}`} className={`${buttonClass} border border-encre/20 text-encre`}>
             Ouvrir dans le projet
           </AppLink>
         ) : null
       }
     >
       {(d) =>
-        d.absence || !d.projet ? (
+        d.absence || !d.project ? (
           <div className={`${cardClass} p-6`}>
-            <h2 className="m-0 text-xl font-black text-encre [overflow-wrap:anywhere]">{d.absence?.titre}</h2>
-            {d.absence && <p className="mb-0 mt-2 text-encre-douce">{d.absence.texte}</p>}
+            <h2 className="m-0 text-xl font-black text-encre [overflow-wrap:anywhere]">{d.absence?.title}</h2>
+            {d.absence && <p className="mb-0 mt-2 text-encre-douce">{d.absence.text}</p>}
           </div>
         ) : (
-          <PoleVault d={d} projetId={d.projet.id} />
+          <PoleVault d={d} projectId={d.project.id} />
         )
       }
     </ChromeLens>
   );
 }
 
-function PoleVault({ d, projetId: projectId }: { d: Data; projetId: number }) {
+function PoleVault({ d, projectId }: { d: Data; projectId: number }) {
   const create = useTrainerFolder();
   const launched = useRef(false);
   const toCreate = d.can_write && d.root_id !== null && d.trainers_folder_id === null;
@@ -65,9 +65,9 @@ function PoleVault({ d, projetId: projectId }: { d: Data; projetId: number }) {
   }
   return (
     <Documents
-      projetId={projectId}
+      projectId={projectId}
       base="/academy/documents"
-      enTete={null}
+      header={null}
       review={(id) =>
         id === d.trainers_folder_id ? (
           <p className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">{d.trainers_review}</p>

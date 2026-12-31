@@ -55,8 +55,8 @@ const SCREEN: Screen = {
   singulier: "membre",
   plural: "membres",
   Name: "Membre",
-  recherche: "",
-  vide: "Ajoute un membre ou promeus des contacts existants pour démarrer le registre.",
+  search_query: "",
+  empty: "Ajoute un membre ou promeus des contacts existants pour démarrer le registre.",
   masculin: true,
 };
 // Le geste d'un lien v1 (`geste=type`) ne vaut que pour la fiche qu'il ouvre : aucun autre lien ne le porte.
@@ -81,7 +81,7 @@ const today = () => {
 };
 const members = (n: number) => (n === 0 ? "aucun membre" : n === 1 ? "1 membre" : `${n.toLocaleString("fr-BE")} membres`);
 
-function Badge({ ton: your, children }: { ton: string; children: ReactNode }) {
+function Badge({ tone: your, children }: { tone: string; children: ReactNode }) {
   return <span className={`inline-block self-start whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${your}`}>{children}</span>;
 }
 
@@ -94,11 +94,11 @@ export function Members() {
   const record = fresh ? null : Number(params.get("record")) || null;
   const t = useRecordTable<MemberRow>({
     screen: SCREEN,
-    liste: query.data,
-    cle: "membres",
+    list: query.data,
+    key: "membres",
     recordKey: "membre",
     saveField: saveMemberField,
-    nom: (l) => l.member,
+    name: (l) => l.member,
   });
   // « Voir tous les membres » disparaît avec la liste vide qu'il remplace : le
   // focus va au filtre « Tous », une fois la navigation posée, jamais au BODY.
@@ -113,19 +113,19 @@ export function Members() {
 
   return (
     <AdministrationFrame
-      titre="Membres"
+      title="Membres"
       screen="members"
       notFilter="exercice"
-      lentille={lens}
+      lens={lens}
       query={query}
       subtitle={(l) => `Adhérents et effectifs de l'ASBL · ${members(l.total)}`}
       actions={(l) => (
         <>
-          <AppLink url={l.liens.bareme} className={secondaryClass}>
+          <AppLink url={l.links.fee_scale} className={secondaryClass}>
             Barème des cotisations
           </AppLink>
           {l.admin && (
-            <AppLink url={l.liens.promouvoir} className={secondaryClass}>
+            <AppLink url={l.links.promote} className={secondaryClass}>
               Promouvoir des contacts
             </AppLink>
           )}
@@ -141,19 +141,19 @@ export function Members() {
             {query.isPlaceholderData ? "Mise à jour de la liste…" : ""}
           </p>
           <p role="status" className="sr-only" data-testid="annonce">
-            {t.annonce}
+            {t.announcement}
           </p>
-          <HeadcountRequests liste={l} />
-          <GroupSendings liste={l} />
+          <HeadcountRequests list={l} />
+          <GroupSendings list={l} />
           <div ref={filters}>
-            <Filters liste={l} />
+            <Filters list={l} />
           </div>
-          {l.lignes.length === 0 ? (
+          {l.rows.length === 0 ? (
             <div className={`${cardClass} p-6`} data-testid="liste-vide">
-              {l.aucun ? (
+              {l.none ? (
                 <>
                   <h2 className="m-0 text-xl font-black text-encre">Aucun membre pour l'instant</h2>
-                  <p className="mb-0 mt-2 text-encre-douce">{SCREEN.vide}</p>
+                  <p className="mb-0 mt-2 text-encre-douce">{SCREEN.empty}</p>
                 </>
               ) : (
                 <p className="m-0 text-encre-douce">
@@ -170,35 +170,35 @@ export function Members() {
             </div>
           ) : (
             <Table<MemberRow>
-              legende="Membres"
-              colonnes={l.colonnes}
+              caption="Membres"
+              columns={l.columns}
               definitions={definitions(l, params, t.cellule)}
-              lignes={l.lignes}
-              cle={(d) => d.id}
+              rows={l.rows}
+              itemKey={(d) => d.id}
               current={record}
               labelFooter={`Total · ${members(l.total)}`}
               onColumns={t.setColumns}
               onOpen={(d) => navigate(withIt(params, { record: String(d.id) }))}
-              ouvrir={(d) => <OpenDetail to={withIt(params, { record: String(d.id) })} nom={d.member} />}
+              open_action={(d) => <OpenDetail to={withIt(params, { record: String(d.id) })} name={d.member} />}
             />
           )}
           {fresh && (
             <NewMemberDrawer
-              liste={l}
+              list={l}
               onClose={t.closeDrawer}
-              retour={t.retour}
+              return_to={t.return_to}
               onCreated={(id) => navigate(withIt(params, { record: String(id) }), { replace: true })}
             />
           )}
           {record !== null && (
             <MemberDrawer
               id={record}
-              liste={l}
-              titre={l.lignes.find((d) => d.id === record)?.member ?? null}
+              list={l}
+              title={l.rows.find((d) => d.id === record)?.member ?? null}
               initialAction={params.get("intent")}
               onUsedAction={() => navigate(withIt(params, {}), { replace: true })}
               onClose={t.closeDrawer}
-              retour={t.retour}
+              return_to={t.return_to}
             />
           )}
         </div>
@@ -209,25 +209,25 @@ export function Members() {
 
 // ── Les filtres (v1 : Type et Cotisation, des liens avec leurs comptes) ─────
 
-function Filters({ liste: list }: { liste: MemberList }) {
+function Filters({ list }: { list: MemberList }) {
   const [params] = useSearchParams();
-  const allTypes = Object.values(list.compteurs.types).reduce((a, b) => a + b, 0);
+  const allTypes = Object.values(list.counts.types).reduce((a, b) => a + b, 0);
   return (
     <div className="flex flex-col gap-2">
       <Filter
-        nom="Type"
-        cle="membership_type"
-        courant={list.filtres.membership_type}
-        all={{ libelle: "Tous", nombre: allTypes }}
-        options={list.options.types.map((o) => ({ ...o, nombre: list.compteurs.types[o.cle] ?? 0 }))}
+        name="Type"
+        itemKey="membership_type"
+        current={list.filters.membership_type}
+        all={{ label: "Tous", number: allTypes }}
+        options={list.options.types.map((o) => ({ ...o, number: list.counts.types[o.key] ?? 0 }))}
         params={params}
       />
       <Filter
-        nom="Cotisation"
-        cle="fee_status"
-        courant={list.filtres.fee_status}
-        all={{ libelle: "Toutes", nombre: null }}
-        options={list.options.cotisations.map((o) => ({ ...o, nombre: list.compteurs.cotisations[o.cle] ?? 0 }))}
+        name="Cotisation"
+        itemKey="fee_status"
+        current={list.filters.fee_status}
+        all={{ label: "Toutes", number: null }}
+        options={list.options.membership_fees.map((o) => ({ ...o, number: list.counts.membership_fees[o.key] ?? 0 }))}
         params={params}
       />
     </div>
@@ -235,39 +235,39 @@ function Filters({ liste: list }: { liste: MemberList }) {
 }
 
 function Filter({
-  nom: name,
-  cle: key,
-  courant: current,
+  name,
+  itemKey: key,
+  current,
   all,
   options,
   params,
 }: {
-  nom: string;
-  cle: string;
-  courant: string | null;
-  all: { libelle: string; nombre: number | null };
-  options: (Option & { nombre: number })[];
+  name: string;
+  itemKey: string;
+  current: string | null;
+  all: { label: string; number: number | null };
+  options: (Option & { number: number })[];
   params: URLSearchParams;
 }) {
-  const entries = [{ cle: null as string | null, libelle: all.libelle, nombre: all.nombre }, ...options];
+  const entries = [{ key: null as string | null, label: all.label, number: all.number }, ...options];
   return (
     <nav aria-label={`Filtrer par ${name.toLowerCase()}`} className="-mx-1 flex min-w-0 items-center gap-2 overflow-x-auto px-1">
       <span className="flex-none text-xs font-bold text-texte-discret">{name}</span>
       <ul className="m-0 flex list-none gap-1 p-0">
         {entries.map((o) => {
-          const active = (o.cle ?? null) === (current ?? null);
+          const active = (o.key ?? null) === (current ?? null);
           return (
-            <li key={o.cle ?? "tous"} className="flex-none">
+            <li key={o.key ?? "tous"} className="flex-none">
               <Link
-                to={withIt(params, { [key]: o.cle, record: null })}
+                to={withIt(params, { [key]: o.key, record: null })}
                 aria-current={active ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                   active ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
-                {o.libelle}
-                {o.nombre !== null && o.nombre > 0 && " "}
-                {o.nombre !== null && o.nombre > 0 && <span className={`text-xs tabular-nums ${active ? "text-white/80" : "text-texte-discret"}`}>{o.nombre}</span>}
+                {o.label}
+                {o.number !== null && o.number > 0 && " "}
+                {o.number !== null && o.number > 0 && <span className={`text-xs tabular-nums ${active ? "text-white/80" : "text-texte-discret"}`}>{o.number}</span>}
               </Link>
             </li>
           );
@@ -290,12 +290,12 @@ function followed(f: MemberRow["fee"]): string[] {
 }
 
 function definitions(list: MemberList, params: URLSearchParams, cell: ReturnType<typeof useRecordTable<MemberRow>>["cellule"]): Record<string, DefinitionColumn<MemberRow>> {
-  const editable = editableFields<MemberRow>(list.colonnes.labels, cell);
+  const editable = editableFields<MemberRow>(list.columns.labels, cell);
   return {
     member: {
       render: (d) => (
         <span className="flex min-w-0 flex-col">
-          <OpeningLabel to={withIt(params, { record: String(d.id) })} nom={d.member} />
+          <OpeningLabel to={withIt(params, { record: String(d.id) })} name={d.member} />
           {d.other_addresses > 0 && (
             <span className="text-xs text-texte-discret">{d.other_addresses === 1 ? "+ 1 autre adresse" : `+ ${d.other_addresses} autres adresses`}</span>
           )}
@@ -303,13 +303,13 @@ function definitions(list: MemberList, params: URLSearchParams, cell: ReturnType
       ),
     },
     email: { render: (d) => d.email && <span className="block max-w-64 truncate text-encre-douce">{d.email}</span> },
-    type: { render: (d) => <Badge ton={yourType(d.type.cle)}>{d.type.libelle}</Badge> },
-    joined_on: { render: editable("joined_on", "joined_on", (d) => day(d.joined_on), (d) => d.valeurs.joined_on ?? "", { type: "date" }) },
+    type: { render: (d) => <Badge tone={yourType(d.type.key)}>{d.type.label}</Badge> },
+    joined_on: { render: editable("joined_on", "joined_on", (d) => day(d.joined_on), (d) => d.field_values.joined_on ?? "", { type: "date" }) },
     effectif_since: { render: (d) => day(d.effectif_since) },
     fee: {
       render: (d) => (
         <span className="flex min-w-0 flex-col gap-0.5">
-          <Badge ton={yourMembershipFee(d.fee.cle)}>{d.fee.libelle}</Badge>
+          <Badge tone={yourMembershipFee(d.fee.key)}>{d.fee.label}</Badge>
           {followed(d.fee).map((s) => (
             <span key={s} className="whitespace-nowrap text-xs text-texte-discret">
               {s}
@@ -318,14 +318,14 @@ function definitions(list: MemberList, params: URLSearchParams, cell: ReturnType
         </span>
       ),
     },
-    fee_due: { right: true, render: (d) => (d.fee_due ? <span className="font-bold tabular-nums text-encre">{euros(d.fee_due)}</span> : null), total: euros(list.totaux.fee_due) },
+    fee_due: { right: true, render: (d) => (d.fee_due ? <span className="font-bold tabular-nums text-encre">{euros(d.fee_due)}</span> : null), total: euros(list.totals.fee_due) },
     account: { render: (d) => (d.account ? "Oui" : null) },
     address: {
       render: editable(
         "address",
         "address",
         (d) => d.address && <span className="block max-w-72 truncate">{d.address.replace(/\s*\n\s*/g, " · ")}</span>,
-        (d) => d.valeurs.address,
+        (d) => d.field_values.address,
         { type: "texte" },
         { frozen: (d) => (d.address_multiligne ? RECORD_ADDRESS : null) },
       ),
@@ -338,29 +338,29 @@ function definitions(list: MemberList, params: URLSearchParams, cell: ReturnType
 
 function MemberDrawer({
   id,
-  liste: list,
-  titre: title,
+  list,
+  title,
   initialAction,
   onUsedAction,
   onClose,
-  retour: back,
+  return_to: back,
 }: {
   id: number;
-  liste: MemberList;
-  titre: string | null;
+  list: MemberList;
+  title: string | null;
   initialAction: string | null;
   onUsedAction: () => void;
   onClose: () => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
 }) {
   const query = useMember(id);
   const titleId = useId();
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       {query.data ? (
-        <RecordView key={query.data.id} membre={query.data} liste={list} titleId={titleId} initialAction={initialAction} onUsedAction={onUsedAction} onClose={onClose} />
+        <RecordView key={query.data.id} member={query.data} list={list} titleId={titleId} initialAction={initialAction} onUsedAction={onUsedAction} onClose={onClose} />
       ) : (
-        <RecordLoading titleId={titleId} titre={title ?? "Membre"} erreur={query.isError ? "Impossible de charger ce membre." : null} onClose={onClose} />
+        <RecordLoading titleId={titleId} title={title ?? "Membre"} error={query.isError ? "Impossible de charger ce membre." : null} onClose={onClose} />
       )}
     </SideDrawer>
   );
@@ -370,14 +370,14 @@ function MemberDrawer({
 // membre global est créé ou retrouvé par son e-mail, puis inscrit au hub ; la
 // fiche du nouveau membre s'ouvre ensuite dans le même tiroir.
 function NewMemberDrawer({
-  liste: list,
+  list,
   onClose,
-  retour: back,
+  return_to: back,
   onCreated,
 }: {
-  liste: MemberList;
+  list: MemberList;
   onClose: () => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
   onCreated: (id: number) => void;
 }) {
   const client = useQueryClient();
@@ -385,7 +385,7 @@ function NewMemberDrawer({
   const uid = useId();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [type, setType] = useState(list.options.types.find((o) => o.cle === "adherent")?.cle ?? list.options.types[0]?.cle ?? "adherent");
+  const [type, setType] = useState(list.options.types.find((o) => o.key === "adherent")?.key ?? list.options.types[0]?.key ?? "adherent");
   const [date, setDate] = useState(today);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -417,7 +417,7 @@ function NewMemberDrawer({
   };
 
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       <div className="flex flex-col">
         <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
           <h2 id={titleId} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
@@ -444,8 +444,8 @@ function NewMemberDrawer({
               Type d'adhésion
               <select value={type} onChange={(e) => setType(e.target.value)} className={`${fieldClass} border-filet-champ`}>
                 {list.options.types.map((o) => (
-                  <option key={o.cle} value={o.cle}>
-                    {o.libelle}
+                  <option key={o.key} value={o.key}>
+                    {o.label}
                   </option>
                 ))}
               </select>
@@ -456,7 +456,7 @@ function NewMemberDrawer({
             </label>
           </div>
           <p className="m-0 text-xs text-texte-discret">Si cette adresse e-mail est déjà connue (un autre hub, un compte), la personne est retrouvée et seule son adhésion à ce hub est créée.</p>
-          <Buttons envoi={sending} libelle="Ajouter le membre" onCancel={onClose} />
+          <Buttons sending={sending} label="Ajouter le membre" onCancel={onClose} />
         </form>
       </div>
     </SideDrawer>
@@ -466,15 +466,15 @@ function NewMemberDrawer({
 type Action = "type" | "pay" | "reminder" | "registry" | "account";
 
 function RecordView({
-  membre: m,
-  liste: list,
+  member: m,
+  list,
   titleId,
   initialAction,
   onUsedAction,
   onClose,
 }: {
-  membre: MemberRecord;
-  liste: MemberList;
+  member: MemberRecord;
+  list: MemberList;
   titleId: string;
   initialAction: string | null;
   onUsedAction: () => void;
@@ -485,7 +485,7 @@ function RecordView({
   // « Domicile et sortie » et « Adresses ») ouvre le formulaire du geste, mais seulement si la fiche l'offre : sans
   // cotisation à régler, « payer » laisse la fiche telle quelle, comme un lien partagé.
   const [gesture, setAction] = useState<Action | null>(() =>
-    initialAction === "type" ? "type" : initialAction === "registry" ? "registry" : initialAction === "pay" && m.a_regler ? "pay" : null,
+    initialAction === "type" ? "type" : initialAction === "registry" ? "registry" : initialAction === "pay" && m.to_settle ? "pay" : null,
   );
   // Le geste du lien est pris à l'ouverture : il quitte l'adresse (remplacée, sans nouvelle entrée d'historique),
   // pour que recharger la page ne rouvre pas le formulaire.
@@ -564,19 +564,19 @@ function RecordView({
   );
 
   const dt = "text-xs text-texte-discret";
-  const r = m.a_regler;
+  const r = m.to_settle;
   return (
     <article className="flex flex-col" data-testid="fiche-membre">
       <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge ton={yourType(m.type.cle)}>{m.type.libelle}</Badge>
-          <Badge ton={yourMembershipFee(m.cotisation.cle)}>{m.cotisation.libelle}</Badge>
+          <Badge tone={yourType(m.type.key)}>{m.type.label}</Badge>
+          <Badge tone={yourMembershipFee(m.membership_fee.key)}>{m.membership_fee.label}</Badge>
           <span className="ml-auto">
             <Close onClose={onClose} />
           </span>
         </div>
         <h2 id={titleId} ref={title} tabIndex={-1} className="m-0 mt-1 break-words text-lg font-black text-encre focus:outline-none">
-          {m.nom}
+          {m.name}
         </h2>
         {m.email && <p className="m-0 break-all text-sm text-texte-discret">{m.email}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
@@ -584,7 +584,7 @@ function RecordView({
           {opener("type", "Changer le type")}
           {opener("registry", "Domicile et sortie")}
           {r?.possible_reminder && opener("reminder", "Envoyer un rappel")}
-          {!m.compte && opener("account", "Créer le compte")}
+          {!m.account && opener("account", "Créer le compte")}
         </div>
         <p role="status" className="m-0 mt-2 text-sm text-ton-succes empty:hidden">
           {announcement}
@@ -599,21 +599,21 @@ function RecordView({
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {gesture === "type" && (
           <FormType
-            membre={m}
+            member={m}
             types={list.options.types}
-            envoi={sending}
+            sending={sending}
             errorId={error ? `${titleId}-erreur` : null}
             onCancel={() => close("type")}
             onSend={(type, date) => {
-              const label = list.options.types.find((o) => o.cle === type)?.libelle ?? type;
+              const label = list.options.types.find((o) => o.key === type)?.label ?? type;
               void act("type", () => changeType(m.id, type, date), `Type changé : ${label} à partir du ${day(date)}.`, "Le type n'a pas pu être changé. Réessaie.");
             }}
           />
         )}
         {gesture === "pay" && r && (
           <PaymentForm
-            a_regler={r}
-            envoi={sending}
+            to_settle={r}
+            sending={sending}
             errorId={error ? `${titleId}-erreur` : null}
             onCancel={() => close("pay")}
             onSend={(date) =>
@@ -623,9 +623,9 @@ function RecordView({
         )}
         {gesture === "reminder" && r && (
           <Confirmation
-            titre="Envoyer un rappel"
-            envoi={sending}
-            libelle="Envoyer le rappel"
+            title="Envoyer un rappel"
+            sending={sending}
+            label="Envoyer le rappel"
             onCancel={() => close("reminder")}
             onConfirm={() =>
               void act("reminder", () => sendReminder(m.id), `Rappel envoyé à ${m.email}.`, "Pas de rappel possible : aucune cotisation à régler, montant nul ou membre sans adresse e-mail.")
@@ -638,18 +638,18 @@ function RecordView({
         )}
         {gesture === "registry" && (
           <FormRegistre
-            membre={m}
-            sorties={list.options.sorties}
-            envoi={sending}
+            member={m}
+            exits={list.options.exits}
+            sending={sending}
             onCancel={() => close("registry")}
-            onSend={(registre) => void act("registry", () => saveRegistre(m.id, registre), "Registre enregistré.", "Le registre n'a pas pu être enregistré. Réessaie.")}
+            onSend={(register) => void act("registry", () => saveRegistre(m.id, register), "Registre enregistré.", "Le registre n'a pas pu être enregistré. Réessaie.")}
           />
         )}
         {gesture === "account" && (
           <Confirmation
-            titre="Créer le compte"
-            envoi={sending}
-            libelle="Créer le compte"
+            title="Créer le compte"
+            sending={sending}
+            label="Créer le compte"
             onCancel={() => close("account")}
             onConfirm={() =>
               void act(
@@ -677,21 +677,21 @@ function RecordView({
             {day(m.effectif_since) ?? "Non effectif"}
           </Done>
           <Done dt={dt} term="Compte My Semisto">
-            {m.compte ? "Oui" : "Pas de compte"}
+            {m.account ? "Oui" : "Pas de compte"}
           </Done>
           <Done dt={dt} term="Structure">
             {m.structure ?? "Aucune"}
           </Done>
           <div className="sm:col-span-2">
             <dt className={dt}>Domicile</dt>
-            <dd className="m-0 whitespace-pre-line text-encre">{m.registre.address || "Non renseigné"}</dd>
+            <dd className="m-0 whitespace-pre-line text-encre">{m.register.address || "Non renseigné"}</dd>
           </div>
-          {m.registre.left_on && (
+          {m.register.left_on && (
             <div className="sm:col-span-2">
               <dt className={dt}>Date de sortie</dt>
               <dd className="m-0 text-encre">
-                {day(m.registre.left_on)}
-                {m.registre.raison && ` · ${m.registre.raison}`}
+                {day(m.register.left_on)}
+                {m.register.reason && ` · ${m.register.reason}`}
               </dd>
             </div>
           )}
@@ -719,19 +719,19 @@ function RecordView({
           <h3 id={`${titleId}-cotisations`} className="m-0 mb-2 text-sm font-black text-encre">
             Cotisations
           </h3>
-          {m.cotisations.length === 0 ? (
+          {m.membership_fees.length === 0 ? (
             <p className="m-0 text-sm text-texte-discret">Aucune cotisation enregistrée.</p>
           ) : (
             <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0 text-sm" data-testid="cotisations">
-              {m.cotisations.map((f) => (
+              {m.membership_fees.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2">
                   <span className="text-encre">
-                    Du {day(f.du)} au {day(f.au)}
+                    Du {day(f.from)} au {day(f.until)}
                   </span>
                   <span className="flex flex-wrap items-baseline gap-x-2">
                     <span className="font-bold tabular-nums text-encre">{euros(f.amount_cents)}</span>
                     <span className="text-encre-douce">
-                      {f.statut}
+                      {f.status}
                       {f.paid_on && ` le ${day(f.paid_on)}`}
                     </span>
                   </span>
@@ -741,7 +741,7 @@ function RecordView({
           )}
         </section>
 
-        <Addresses membre={m} titleId={titleId} ouvrir={initialAction === "addresses"} />
+        <Addresses member={m} titleId={titleId} open_action={initialAction === "addresses"} />
       </div>
     </article>
   );
@@ -758,7 +758,7 @@ function Done({ dt, term, children }: { dt: string; term: string; children: Reac
 
 // ── Les formulaires du tiroir ────────────────────────────────────────────────
 
-function Buttons({ envoi: sending, libelle: label, onCancel }: { envoi: boolean; libelle: string; onCancel: () => void }) {
+function Buttons({ sending, label, onCancel }: { sending: boolean; label: string; onCancel: () => void }) {
   return (
     <div className="flex flex-wrap gap-2">
       <button type="submit" aria-disabled={sending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
@@ -771,7 +771,7 @@ function Buttons({ envoi: sending, libelle: label, onCancel }: { envoi: boolean;
   );
 }
 
-function Form({ titre: title, onSubmit, children }: { titre: string; onSubmit: (e: FormEvent) => void; children: ReactNode }) {
+function Form({ title, onSubmit, children }: { title: string; onSubmit: (e: FormEvent) => void; children: ReactNode }) {
   const ref = useRef<HTMLFormElement>(null);
   // Le formulaire ouvert reçoit le focus sur son premier champ, sinon sur son
   // bouton d'envoi (une simple confirmation).
@@ -785,23 +785,23 @@ function Form({ titre: title, onSubmit, children }: { titre: string; onSubmit: (
 }
 
 function Confirmation({
-  titre: title,
-  libelle: label,
-  envoi: sending,
+  title,
+  label,
+  sending,
   onCancel,
   onConfirm,
   children,
 }: {
-  titre: string;
-  libelle: string;
-  envoi: boolean;
+  title: string;
+  label: string;
+  sending: boolean;
   onCancel: () => void;
   onConfirm: () => void;
   children: ReactNode;
 }) {
   return (
     <Form
-      titre={title}
+      title={title}
       onSubmit={(e) => {
         e.preventDefault();
         if (!sending) onConfirm();
@@ -823,27 +823,27 @@ function Confirmation({
 // Le type change à une date : la v1 `edit_type`. Le changement s'ajoute au
 // journal ; les lignes précédentes restent, le type à une date passée se relit.
 function FormType({
-  membre: member,
+  member,
   types,
-  envoi: sending,
+  sending,
   errorId,
   onCancel,
   onSend,
 }: {
-  membre: MemberRecord;
+  member: MemberRecord;
   types: Option[];
-  envoi: boolean;
+  sending: boolean;
   errorId: string | null;
   onCancel: () => void;
   onSend: (type: string, date: string) => void;
 }) {
-  const other = types.find((o) => o.cle !== member.type.cle)?.cle ?? member.type.cle;
+  const other = types.find((o) => o.key !== member.type.key)?.key ?? member.type.key;
   const [type, setType] = useState(other);
   const [date, setDate] = useState(today);
   const aria = errorId ? { "aria-invalid": true as const, "aria-describedby": errorId } : {};
   return (
     <Form
-      titre="Changer le type"
+      title="Changer le type"
       onSubmit={(e) => {
         e.preventDefault();
         if (!sending) onSend(type, date);
@@ -854,8 +854,8 @@ function FormType({
           Type d'adhésion
           <select value={type} onChange={(e) => setType(e.target.value)} className={`${fieldClass} border-filet-champ`}>
             {types.map((o) => (
-              <option key={o.cle} value={o.cle}>
-                {o.libelle}
+              <option key={o.key} value={o.key}>
+                {o.label}
               </option>
             ))}
           </select>
@@ -866,20 +866,20 @@ function FormType({
         </label>
       </div>
       <p className="m-0 text-xs text-texte-discret">Le changement s'ajoute au journal des types à cette date ; les lignes déjà inscrites restent.</p>
-      <Buttons envoi={sending} libelle="Changer le type" onCancel={onCancel} />
+      <Buttons sending={sending} label="Changer le type" onCancel={onCancel} />
     </Form>
   );
 }
 
 function PaymentForm({
-  a_regler: r,
-  envoi: sending,
+  to_settle: r,
+  sending,
   errorId,
   onCancel,
   onSend,
 }: {
-  a_regler: NonNullable<MemberRecord["a_regler"]>;
-  envoi: boolean;
+  to_settle: NonNullable<MemberRecord["to_settle"]>;
+  sending: boolean;
   errorId: string | null;
   onCancel: () => void;
   onSend: (date: string) => void;
@@ -887,14 +887,14 @@ function PaymentForm({
   const [date, setDate] = useState(today);
   return (
     <Form
-      titre="Marquer la cotisation payée"
+      title="Marquer la cotisation payée"
       onSubmit={(e) => {
         e.preventDefault();
         if (!sending) onSend(date);
       }}
     >
       <p className="m-0 text-sm text-encre-douce">
-        Cotisation de {euros(r.amount_cents)}, période du {day(r.du)} au {day(r.au)}.
+        Cotisation de {euros(r.amount_cents)}, période du {day(r.from)} au {day(r.until)}.
       </p>
       <label className={labelClass}>
         Payée le
@@ -908,7 +908,7 @@ function PaymentForm({
           className={`${fieldClass} border-filet-champ`}
         />
       </label>
-      <Buttons envoi={sending} libelle="Marquer comme payée" onCancel={onCancel} />
+      <Buttons sending={sending} label="Marquer comme payée" onCancel={onCancel} />
     </Form>
   );
 }
@@ -916,20 +916,20 @@ function PaymentForm({
 // Le registre des membres (v1 `edit_registry`) : le domicile, et la sortie
 // datée avec sa décision. Vider la date de sortie efface la décision.
 function FormRegistre({
-  membre: member,
-  sorties: outputs,
-  envoi: sending,
+  member,
+  exits: outputs,
+  sending,
   onCancel,
   onSend,
 }: {
-  membre: MemberRecord;
-  sorties: Option[];
-  envoi: boolean;
+  member: MemberRecord;
+  exits: Option[];
+  sending: boolean;
   onCancel: () => void;
-  onSend: (registre: { address: string; left_on: string; leave_reason: string }) => void;
+  onSend: (register: { address: string; left_on: string; leave_reason: string }) => void;
 }) {
   const id = useId();
-  const [v, setV] = useState({ address: member.registre.address, left_on: member.registre.left_on ?? "", leave_reason: member.registre.leave_reason ?? "" });
+  const [v, setV] = useState({ address: member.register.address, left_on: member.register.left_on ?? "", leave_reason: member.register.leave_reason ?? "" });
   const [missing, setMissing] = useState(false);
   // Le focus suit le refus APRÈS le rendu : aria-invalid et le message sont
   // déjà là quand le lecteur d'écran arrive sur la décision.
@@ -940,7 +940,7 @@ function FormRegistre({
   }, [refusal]);
   return (
     <Form
-      titre="Domicile et sortie"
+      title="Domicile et sortie"
       onSubmit={(e) => {
         e.preventDefault();
         if (sending) return;
@@ -984,8 +984,8 @@ function FormRegistre({
           >
             <option value="">Aucune</option>
             {outputs.map((o) => (
-              <option key={o.cle} value={o.cle}>
-                {o.libelle}
+              <option key={o.key} value={o.key}>
+                {o.label}
               </option>
             ))}
           </select>
@@ -997,7 +997,7 @@ function FormRegistre({
       <p id={`${id}-sortie`} className="m-0 text-xs text-texte-discret">
         Laisser vide tant que la personne est membre. La sortie reste inscrite au registre avec sa date.
       </p>
-      <Buttons envoi={sending} libelle="Enregistrer" onCancel={onCancel} />
+      <Buttons sending={sending} label="Enregistrer" onCancel={onCancel} />
     </Form>
   );
 }
@@ -1007,7 +1007,7 @@ function FormRegistre({
 // Une principale où partent les notifications, des secondaires qui ouvrent la
 // même porte une fois confirmées depuis leur boîte : une faute de frappe ne
 // doit pas donner l'accès à un inconnu.
-function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord; titleId: string; ouvrir: boolean }) {
+function Addresses({ member: m, titleId, open_action: open }: { member: MemberRecord; titleId: string; open_action: boolean }) {
   const client = useQueryClient();
   const uid = useId();
   const [input, setInput] = useState("");
@@ -1015,8 +1015,8 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
   const [announcement, setAnnouncement] = useState("");
   // Un refus de l'ajout marque le champ ; celui d'un retrait ou d'un renvoi ne
   // dit rien du champ, il s'annonce seulement.
-  const [refusal, setRefusal] = useState<{ texte: string; champ: boolean } | null>(null);
-  const [confirm, setConfirm] = useState<{ id: number; geste: "retirer" | "principale" } | null>(null);
+  const [refusal, setRefusal] = useState<{ text: string; field: boolean } | null>(null);
+  const [confirm, setConfirm] = useState<{ id: number; gesture: "retirer" | "principale" } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const addressField = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
@@ -1054,7 +1054,7 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
     } catch (e) {
       const r = refusalOf(e);
       setAnnouncement("");
-      setRefusal({ texte: r.fields?.email?.join(" ") || refusalMessage(r, "Le changement n'a pas abouti. Réessaie."), champ: after === "champ" });
+      setRefusal({ text: r.fields?.email?.join(" ") || refusalMessage(r, "Le changement n'a pas abouti. Réessaie."), field: after === "champ" });
       return false;
     } finally {
       setSending(false);
@@ -1065,7 +1065,7 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
     e.preventDefault();
     const email = input.trim();
     if (!email) {
-      setRefusal({ texte: "Indique l'adresse à ajouter.", champ: true });
+      setRefusal({ text: "Indique l'adresse à ajouter.", field: true });
       addressField.current?.focus();
       return;
     }
@@ -1077,7 +1077,7 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
   const request = (id: number, gesture: "retirer" | "principale", button: HTMLElement) => {
     trigger.current = button;
     setRefusal(null);
-    setConfirm({ id, geste: gesture });
+    setConfirm({ id, gesture: gesture });
   };
 
   return (
@@ -1088,28 +1088,28 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
       <p role="status" className="m-0 mb-2 text-sm text-ton-succes empty:hidden">
         {announcement}
       </p>
-      {m.adresses.refus && (
+      {m.addresses.refusal && (
         <p className="m-0 mb-2 text-sm text-encre-douce" data-testid="adresses-refus">
-          {m.adresses.refus.message}
+          {m.addresses.refusal.message}
         </p>
       )}
       <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0 text-sm">
-        {m.adresses.principale && (
+        {m.addresses.main && (
           <li className="flex flex-wrap items-center gap-2 py-2">
-            <span className="min-w-0 break-all text-encre">{m.adresses.principale}</span>
-            <Badge ton="bg-tuile-lavande text-prune">Principale</Badge>
+            <span className="min-w-0 break-all text-encre">{m.addresses.main}</span>
+            <Badge tone="bg-tuile-lavande text-prune">Principale</Badge>
           </li>
         )}
-        {m.adresses.secondary.map((a) => (
+        {m.addresses.secondary.map((a) => (
           <li key={a.id} className="flex flex-col gap-2 py-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 break-all text-encre">{a.email}</span>
-              {a.confirmed ? <Badge ton="bg-tuile-pousse text-ton-succes">Confirmée</Badge> : <Badge ton="bg-tuile-ble text-ton-attention">En attente de confirmation</Badge>}
+              {a.confirmed ? <Badge tone="bg-tuile-pousse text-ton-succes">Confirmée</Badge> : <Badge tone="bg-tuile-ble text-ton-attention">En attente de confirmation</Badge>}
             </div>
-            {!m.adresses.refus && (
+            {!m.addresses.refusal && (
             <div className="flex flex-wrap gap-2">
               {a.confirmed ? (
-                <button type="button" aria-expanded={confirm?.id === a.id && confirm.geste === "principale"} onClick={(e) => request(a.id, "principale", e.currentTarget)} className={secondaryClass}>
+                <button type="button" aria-expanded={confirm?.id === a.id && confirm.gesture === "principale"} onClick={(e) => request(a.id, "principale", e.currentTarget)} className={secondaryClass}>
                   Rendre principale<span className="sr-only"> : {a.email}</span>
                 </button>
               ) : (
@@ -1124,7 +1124,7 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
               )}
               <button
                 type="button"
-                aria-expanded={confirm?.id === a.id && confirm.geste === "retirer"}
+                aria-expanded={confirm?.id === a.id && confirm.gesture === "retirer"}
                 onClick={(e) => request(a.id, "retirer", e.currentTarget)}
                 className={`${secondaryClass} text-ton-erreur`}
               >
@@ -1134,19 +1134,19 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
             )}
             {confirm?.id === a.id && (
               <ConfirmationAddress
-                texte={
-                  confirm.geste === "retirer"
+                text={
+                  confirm.gesture === "retirer"
                     ? `Retirer ${a.email} ? Elle ne permettra plus de se connecter.`
                     : `Les notifications partiront désormais à ${a.email}. L'adresse principale actuelle reste une adresse secondaire.`
                 }
-                libelle={confirm.geste === "retirer" ? "Retirer l'adresse" : "Rendre principale"}
-                envoi={sending}
+                label={confirm.gesture === "retirer" ? "Retirer l'adresse" : "Rendre principale"}
+                sending={sending}
                 onCancel={() => {
                   setConfirm(null);
                   setFocusAfter("declencheur");
                 }}
                 onConfirm={() =>
-                  void (confirm.geste === "retirer"
+                  void (confirm.gesture === "retirer"
                     ? apply(() => removeAddress(m.id, a.id), `${a.email} est retirée.`, "titre")
                     : apply(() => renderMain(m.id, a.id), `${a.email} est maintenant l'adresse principale.`, "titre"))
                 }
@@ -1155,7 +1155,7 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
           </li>
         ))}
       </ul>
-      {!m.adresses.refus && (
+      {!m.addresses.refusal && (
       <form onSubmit={(e) => void add(e)} className="mt-3 flex flex-col gap-2" noValidate aria-label="Ajouter une adresse e-mail">
         <label className={labelClass}>
           Ajouter une adresse
@@ -1166,14 +1166,14 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="autre.adresse@exemple.org"
-            aria-invalid={refusal?.champ || undefined}
-            aria-describedby={refusal?.champ ? `${uid}-refus ${uid}-aide` : `${uid}-aide`}
+            aria-invalid={refusal?.field || undefined}
+            aria-describedby={refusal?.field ? `${uid}-refus ${uid}-aide` : `${uid}-aide`}
             className={`${fieldClass} border-filet-champ`}
           />
         </label>
         {refusal && (
           <p id={`${uid}-refus`} role="alert" className="m-0 text-sm font-bold text-alerte">
-            {refusal.texte}
+            {refusal.text}
           </p>
         )}
         <p id={`${uid}-aide`} className="m-0 text-xs text-texte-discret">
@@ -1190,7 +1190,7 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
   );
 }
 
-function ConfirmationAddress({ texte: text, libelle: label, envoi: sending, onCancel, onConfirm }: { texte: string; libelle: string; envoi: boolean; onCancel: () => void; onConfirm: () => void }) {
+function ConfirmationAddress({ text, label, sending, onCancel, onConfirm }: { text: string; label: string; sending: boolean; onCancel: () => void; onConfirm: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (

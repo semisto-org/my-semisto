@@ -14,7 +14,7 @@ class AcademyTypeResource
   root_key :academy_type
 
   attribute(:id) { |f| f.type.id }
-  attribute(:nom) { |f| f.type.name }
+  attribute(:name) { |f| f.type.name }
   attribute(:description) { |f| f.type.description.to_s }
   attribute(:notes) { |f| RichHtml.assaini(f.type.notes) } # durcissement : HTML passé au crible
   # L'éditeur garde les fichiers joints : le corps avec ses pièces
@@ -23,50 +23,50 @@ class AcademyTypeResource
   attribute(:notes_editable) { |f| RichEditor.readable_back_with_attachments?(f.type.notes) }
   attribute(:notes_source_html) { |f| RichBodyWithAttachments.source_html(f.type.notes) if RichEditor.readable_back_with_attachments?(f.type.notes) }
   attribute(:site_web) { |f| f.type.website_url.to_s }
-  attribute(:question) { |f| { texte: f.type.registration_question.to_s, required: f.type.registration_question_required } }
+  attribute(:question) { |f| { text: f.type.registration_question.to_s, required: f.type.registration_question_required } }
   attribute(:experience) { |f| f.type.experience }
-  attribute(:couleur) { |f| f.type.color }
-  attribute(:couleurs) do |_|
-    TrainingType::COLORS.map { |hex| { hex: hex, nom: AcademyTypesResource.name_color(hex) } }
+  attribute(:color) { |f| f.type.color }
+  attribute(:colors) do |_|
+    TrainingType::COLORS.map { |hex| { hex: hex, name: AcademyTypesResource.name_color(hex) } }
   end
 
   # Le premier tarif est le prix de base (`ParticipantList#base_category`), les
   # suivants les « autres tarifs » (enfant, bourse…).
-  attribute(:tarifs) do |f|
+  attribute(:rates) do |f|
     f.type.default_categories.map do |c|
-      { libelle: c[:label].to_s, price_cents: c[:price_cents], deposit_cents: c[:deposit_cents], places: c[:max_spots] }
+      { label: c[:label].to_s, price_cents: c[:price_cents], deposit_cents: c[:deposit_cents], places: c[:max_spots] }
     end
   end
   attribute(:packs) do |f|
-    f.type.default_packs.map { |p| { nom: p[:name].to_s, price_cents: p[:price_cents], deposit_cents: p[:deposit_cents] } }
+    f.type.default_packs.map { |p| { name: p[:name].to_s, price_cents: p[:price_cents], deposit_cents: p[:deposit_cents] } }
   end
 
-  attribute(:formateurs) { |f| f.type.hub_trainer_ids } # durcissement : sans les contacts disparus
-  attribute(:offerable_trainers) { |f| f.proposable.map { |c| { id: c.id, nom: c.display_name } } }
+  attribute(:trainers) { |f| f.type.hub_trainer_ids } # durcissement : sans les contacts disparus
+  attribute(:offerable_trainers) { |f| f.proposable.map { |c| { id: c.id, name: c.display_name } } }
 
   attribute(:emails) do |f|
     TrainingType::EMAIL_KINDS.map do |kind|
-      { cle: kind, libelle: I18n.t("academio.types.emails.#{kind}"), actif: f.type.email_enabled?(kind) }
+      { key: kind, label: I18n.t("academio.types.emails.#{kind}"), active: f.type.email_enabled?(kind) }
     end
   end
 
-  attribute(:modele_couts) { |f| AcademyTypeResource.modele_couts(PriceEstimate.for_type(f.type)) }
+  attribute(:cost_model) { |f| AcademyTypeResource.cost_model(PriceEstimate.for_type(f.type)) }
 
-  attribute(:sessions_rattachees) { |f| f.sessions_rattachees }
-  attribute(:etapes) { |f| f.etapes }
+  attribute(:attached_sessions) { |f| f.attached_sessions }
+  attribute(:steps) { |f| f.steps }
 
-  attribute(:liens) do |f|
+  attribute(:links) do |f|
     {
       catalogue: Academio::ReactLinks.types,
       workflow: Academio::ReactLinks.type_workflow(f.type.id),
-      activite: Academio::ReactLinks.type_sessions(f.type.id),
+      activity: Academio::ReactLinks.type_sessions(f.type.id),
       # Le calculateur du modèle de coûts a son écran v2.
-      modele_couts: Academio::ReactLinks.type_costs(f.type.id)
+      cost_model: Academio::ReactLinks.type_costs(f.type.id)
     }
   end
 
   # Le modèle de coûts en lecture : les résultats que l'écran v1 affiche.
-  def self.modele_couts(estimation)
+  def self.cost_model(estimation)
     {
       filled: estimation.source == "type",
       participants: estimation.participants,

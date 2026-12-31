@@ -17,7 +17,7 @@ module NotificationsHelper
   # `test/models/notification_family_contrast_test.rb`, comme les surfaces de la
   # sidebar (`SidebarSurfacesContrastTest`).
   #
-  # `tile` et `encre` sont des TOKENS (« loam-100 »), pas des classes : le banc
+  # `tile` et `ink` sont des TOKENS (« loam-100 »), pas des classes : le banc
   # de contraste les résout dans `application.css`, si bien qu'un cran éclairci
   # fait rougir la mesure au lieu de laisser une valeur périmée dans un
   # commentaire. Les classes Tailwind sont dérivées à l'affichage.
@@ -26,12 +26,12 @@ module NotificationsHelper
   # utilitaires générer, et un `"bg-#{token}"` ne lui montre jamais la classe —
   # la tuile sortirait sans fond, en production seulement.
   FAMILIES = {
-    "discussion" => { tile: "loam-100",    encre: "loam-600",    classes: "bg-loam-100 text-loam-600" },
-    "toi"        => { tile: "brand-100",   encre: "brand-700",   classes: "bg-brand-100 text-brand-700" },
-    "taches"     => { tile: "feuille-100", encre: "feuille-700", classes: "bg-feuille-100 text-feuille-700" },
-    "docs"       => { tile: "lichen-200",  encre: "lichen-700",  classes: "bg-lichen-200 text-lichen-700" },
-    "agenda"     => { tile: "humus-100",   encre: "humus-700",   classes: "bg-humus-100 text-humus-700" },
-    "suivi"      => { tile: "success-100", encre: "success-700", classes: "bg-success-100 text-success-700" }
+    "discussion" => { tile: "loam-100",    ink: "loam-600",    classes: "bg-loam-100 text-loam-600" },
+    "toi"        => { tile: "brand-100",   ink: "brand-700",   classes: "bg-brand-100 text-brand-700" },
+    "taches"     => { tile: "feuille-100", ink: "feuille-700", classes: "bg-feuille-100 text-feuille-700" },
+    "docs"       => { tile: "lichen-200",  ink: "lichen-700",  classes: "bg-lichen-200 text-lichen-700" },
+    "agenda"     => { tile: "humus-100",   ink: "humus-700",   classes: "bg-humus-100 text-humus-700" },
+    "suivi"      => { tile: "success-100", ink: "success-700", classes: "bg-success-100 text-success-700" }
   }.freeze
 
   # Le glyphe d'un kind, et la famille dont il porte la teinte.
@@ -166,7 +166,7 @@ module NotificationsHelper
     return t("ui.notif_time_now") if gap < 60
 
     if moment.to_date == now.to_date - 1
-      t("ui.notif_time_yesterday", heure: l(moment, format: :heure))
+      t("ui.notif_time_yesterday", hour: l(moment, format: :heure))
     elsif gap < 7.days && gap >= 0
       t("ui.notif_time_ago", duration: distance_of_time_in_words(moment, now))
     else

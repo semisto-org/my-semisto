@@ -13,16 +13,16 @@ module Api
       def show
         hub = Current.hub
         projects = HubActivity.filterable_projects(Current.user, hub)
-        people = hub.users.par_nom.to_a
+        people = hub.users.by_name.to_a
         project = projects.detect { |p| p.id.to_s == scalaire(:project_id) }
         person = people.detect { |u| u.id.to_s == scalaire(:person_id) }
         digest = Reports::ActivityDigest.new(user: Current.user, hub: hub, period: scalaire(:period),
                                              project: project&.id, person: person&.id)
         render json: {
           hub_essentials: PeriodEssentials.new(digest).as_json.merge(
-            filtres: { project_id: project&.id, person_id: person&.id },
-            projets: projects.map { |p| { id: p.id, name: p.name, pole: ProjectActivity.pole(p.pole) } },
-            personnes: people.map { |u| { id: u.id, name: u.display_name } }
+            filters: { project_id: project&.id, person_id: person&.id },
+            projects: projects.map { |p| { id: p.id, name: p.name, pole: ProjectActivity.pole(p.pole) } },
+            people: people.map { |u| { id: u.id, name: u.display_name } }
           )
         }
       end

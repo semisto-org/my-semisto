@@ -6,7 +6,7 @@
 <% url = administratio_volunteer_person_path(key: row.key, structure_id: @filter_structure&.id) %>
 <% empty = empty_cell %>
 <% cells = {} %>
-<% nom = capture do %>
+<% name = capture do %>
   <span class="flex min-w-0 items-center gap-1.5">
     <span class="block truncate font-medium text-loam-900"><%= row.name %></span>
     <%= link_to url, class: "link-plain flex-none text-loam-300 transition hover:text-adm-ink",
@@ -14,10 +14,10 @@
           data: { turbo_frame: "document_modal", testid: "volunteer-open" } do %><%= dash_icon("external-link", size: 12) %><% end %>
   </span>
 <% end %>
-<% cells["person"] = tag.td(nom, class: "#{td} max-w-64", data: { col: "person" }) %>
+<% cells["person"] = tag.td(name, class: "#{td} max-w-64", data: { col: "person" }) %>
 <% cells["email"] = tag.td(row.email.present? ? tag.span(row.email, class: "block truncate") : empty, class: "#{td} max-w-60 text-loam-600", data: { col: "email" }) %>
 <% cells["payments"] = tag.td(t("administratio.volunteers.payments", count: row.payments.size), class: "#{td} whitespace-nowrap text-loam-600", data: { col: "payments" }) %>
-<% cells["forfait"] = tag.td(row.forfait? ? eur_cents(row.forfait_cents) : empty, class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "forfait" }) %>
+<% cells["forfait"] = tag.td(row.flat_rate? ? eur_cents(row.flat_rate_cents) : empty, class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "forfait" }) %>
 <% cells["km"] = tag.td(number_with_delimiter(row.kilometers.to_s.sub(/\.0\z/, "").tr(".", ","), delimiter: " "), class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "km" }) %>
 <% cells["amount"] = tag.td(eur_cents(row.amount_cents), class: "#{td} whitespace-nowrap text-right font-semibold tabular-nums text-loam-900", data: { col: "amount" }) %>
 <% cells["control"] = tag.td(render("administratio/volunteers/controle", row: row), class: "#{td} text-xs", data: { col: "control" }) %>

@@ -8,38 +8,38 @@ import type { Tab } from "./academy";
 // entrées OpenAPI des mêmes routes. Les gestes sur une idée passent par les
 // routes qui existent (`DELETE /academio/ideas/{id}`, `POST …/promote`).
 
-export type Idea = { id: number; titre: string; categorie: string | null; tags: string[]; apercu: string | null; modifier: string };
+export type Idea = { id: number; title: string; category: string | null; tags: string[]; preview: string | null; edit: string };
 
 export type Ideas = {
-  onglets: Tab[];
+  tabs: Tab[];
   total: number;
-  filtres: { q: string; categorie: string | null; tag: string | null; categories: string[]; tags: string[] };
-  mots: string[];
-  actions: { nouvelle: string; activite: string };
-  idees: Idea[];
+  filters: { q: string; category: string | null; tag: string | null; categories: string[]; tags: string[] };
+  words: string[];
+  actions: { news_item: string; activity: string };
+  ideas: Idea[];
 };
 
 export type PromoCode = {
   id: number;
   code: string;
   reduction: string;
-  etat: "valid" | "inactive" | "upcoming" | "expired" | "exhausted";
+  state: "valid" | "inactive" | "upcoming" | "expired" | "exhausted";
   state_label: string;
-  activites: string[];
-  libelle: string | null;
+  activities: string[];
+  label: string | null;
   validite: string | null;
-  utilisations: number;
+  uses: number;
   uses_label: string;
-  modifier: string;
+  edit: string;
 };
 
-export type PromoCodes = { onglets: Tab[]; sous_onglets: Tab[]; actions: { nouveau: string }; codes: PromoCode[] };
+export type PromoCodes = { tabs: Tab[]; subtabs: Tab[]; actions: { new_item: string }; codes: PromoCode[] };
 
 export function useIdeas(params: URLSearchParams, enabled = true) {
   const query = params.toString();
   return useQuery<Ideas>({
     queryKey: ["academy", "idees", query],
-    queryFn: ({ signal }) => api<{ academy_idees: Ideas }>(`/my/academy/ideas${query ? `?${query}` : ""}`, { signal }).then((r) => r.academy_idees),
+    queryFn: ({ signal }) => api<{ academy_ideas: Ideas }>(`/my/academy/ideas${query ? `?${query}` : ""}`, { signal }).then((r) => r.academy_ideas),
     // Chercher ou filtrer garde le carnet affiché le temps de lire la suite.
     placeholderData: keepPreviousData,
     enabled,
@@ -49,7 +49,7 @@ export function useIdeas(params: URLSearchParams, enabled = true) {
 export function usePromoCodes(enabled = true) {
   return useQuery<PromoCodes>({
     queryKey: ["academy", "codes-promo"],
-    queryFn: ({ signal }) => api<{ academy_codes_promo: PromoCodes }>("/my/academy/promo-codes", { signal }).then((r) => r.academy_codes_promo),
+    queryFn: ({ signal }) => api<{ academy_promo_codes: PromoCodes }>("/my/academy/promo-codes", { signal }).then((r) => r.academy_promo_codes),
     enabled,
   });
 }
@@ -65,7 +65,7 @@ export function useDeleteIdea() {
 // L'idée devient une activité du catalogue (un type d'activité) et quitte le carnet.
 export function usePromoteIdea() {
   return useMutation({
-    mutationFn: ({ id, nom: name }: { id: number; nom: string }) =>
+    mutationFn: ({ id, name: name }: { id: number; name: string }) =>
       api<{ activity_type: { id: number; name: string } }>(`/academio/ideas/${id}/promote`, { method: "POST", body: { name: name } }),
   });
 }
@@ -74,11 +74,11 @@ export function usePromoteIdea() {
 // notes sortent avec leurs fichiers joints (`notes_source_html`) quand l'éditeur
 // sait les relire (`notes_editable`).
 export type IdeaRecord = {
-  onglets: Tab[];
-  retour: string;
+  tabs: Tab[];
+  return_to: string;
   categories: string[];
   notebook_tags: string[];
-  idee: { id: number; titre: string; categorie: string; tags: string[]; notes: string; notes_editable: boolean; notes_source_html: string | null } | null;
+  idea: { id: number; title: string; category: string; tags: string[]; notes: string; notes_editable: boolean; notes_source_html: string | null } | null;
 };
 
 export const ideaRecordKey = (id: number | null) => ["academy", "idee", id ?? "new"] as const;
@@ -86,7 +86,7 @@ export const ideaRecordKey = (id: number | null) => ["academy", "idee", id ?? "n
 export function useIdeaRecord(id: number | null, enabled = true) {
   return useQuery({
     queryKey: ideaRecordKey(id),
-    queryFn: ({ signal }) => api<{ academy_idee: IdeaRecord }>(`/my/academy/ideas/${id ?? "new"}`, { signal }).then((r) => r.academy_idee),
+    queryFn: ({ signal }) => api<{ academy_idea: IdeaRecord }>(`/my/academy/ideas/${id ?? "new"}`, { signal }).then((r) => r.academy_idea),
     enabled: enabled && (id === null || (Number.isInteger(id) && id > 0)),
   });
 }
@@ -106,24 +106,24 @@ export function useSaveIdea(id: number | null) {
 
 // Le formulaire d'un code promo (GET /my/academy/promo-codes/new ou /:id).
 export type PromoCodeRecord = {
-  onglets: Tab[];
-  sous_onglets: Tab[];
-  retour: string;
-  utilisations: number;
-  offerable_activities: { id: number; nom: string }[];
+  tabs: Tab[];
+  subtabs: Tab[];
+  return_to: string;
+  uses: number;
+  offerable_activities: { id: number; name: string }[];
   code: {
     id: number;
     code: string;
-    libelle: string;
-    genre: "percent" | "amount" | "price";
-    pourcentage: string;
+    label: string;
+    kind: "percent" | "amount" | "price";
+    percentage: string;
     removed_amount: string;
     target_price: string;
-    du: string;
-    au: string;
+    from: string;
+    until: string;
     max_uses: string;
-    actif: boolean;
-    activites: number[];
+    active: boolean;
+    activities: number[];
     deletable: boolean;
   } | null;
 };
@@ -133,7 +133,7 @@ export const codeRecordKey = (id: number | null) => ["academy", "code-promo", id
 export function usePromoCodeRecord(id: number | null, enabled = true) {
   return useQuery({
     queryKey: codeRecordKey(id),
-    queryFn: ({ signal }) => api<{ academy_code_promo: PromoCodeRecord }>(`/my/academy/promo-codes/${id ?? "new"}`, { signal }).then((r) => r.academy_code_promo),
+    queryFn: ({ signal }) => api<{ academy_promo_code: PromoCodeRecord }>(`/my/academy/promo-codes/${id ?? "new"}`, { signal }).then((r) => r.academy_promo_code),
     enabled: enabled && (id === null || (Number.isInteger(id) && id > 0)),
   });
 }

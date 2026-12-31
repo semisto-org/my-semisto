@@ -16,16 +16,16 @@
     `cadre: true` : l'exemplaire du bas de la barre latérale, sur les écrans
     entrés dans le cadre ; même gabarit que « Se déconnecter » à côté duquel il
     vit. L'exemplaire de l'en-tête reste dans la page pour le téléphone. %>
-<% cadre = local_assigns.fetch(:cadre, false) %>
+<% framed = local_assigns.fetch(:framed, false) %>
 <% destinataire = User.feedback_recipient %>
 <% if destinataire && Current.user && destinataire != Current.user && User.pingable_by(Current.user, current_hub).exists?(destinataire.id) %>
   <%= button_to pings_path(user_id: destinataire.id),
-        form: { data: { turbo_frame: "_top" }, class: cadre ? "w-full" : nil },
-        data: { testid: cadre ? "cadre-feedback" : "feedback-launcher" },
+        form: { data: { turbo_frame: "_top" }, class: framed ? "w-full" : nil },
+        data: { testid: framed ? "cadre-feedback" : "feedback-launcher" },
         title: t("ui.feedback_hint", name: destinataire.full_name.to_s.split.first),
-        class: cadre ? "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700" : "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium text-loam-400 ring-1 ring-inset ring-loam-200 transition hover:text-brand-700 hover:ring-brand-200" do %>
+        class: framed ? "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700" : "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium text-loam-400 ring-1 ring-inset ring-loam-200 transition hover:text-brand-700 hover:ring-brand-200" do %>
     <%= dash_icon("message-circle", size: 16) %>
-    <% if cadre %>
+    <% if framed %>
       <span><%= t("ui.feedback_launcher") %></span>
     <% else %>
       <span class="hidden sm:inline"><%= t("ui.feedback_launcher") %></span>

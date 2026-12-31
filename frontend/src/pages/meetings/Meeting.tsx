@@ -194,7 +194,7 @@ export function soon(iso: string, now = new Date()): string | null {
 
 // The date of the event, like a page torn from a calendar: the month on a band,
 // the day below. Every state shows it; the running meeting too.
-function DateChip({ iso, annule: cancelled }: { iso: string; annule: boolean }) {
+function DateChip({ iso, canceled: cancelled }: { iso: string; canceled: boolean }) {
   const d = new Date(iso);
   const month = new Intl.DateTimeFormat("fr-BE", {
     month: "short",
@@ -545,7 +545,7 @@ function Header({
     >
       <div className="col-start-1 row-start-1 flex min-w-64 flex-1 items-start gap-3.5 sm:min-w-0 md:gap-[18px] lg:mr-4">
         {m.starts_at && (
-          <DateChip iso={m.starts_at} annule={moment === "cancelled"} />
+          <DateChip iso={m.starts_at} canceled={moment === "cancelled"} />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -976,7 +976,7 @@ function Main({
           <MeetingTasks m={m} feedback={feedback} />
         </Card>
         <MeetingContacts m={m} feedback={feedback} />
-        <Folds m={m} feedback={feedback} heures={hours} />
+        <Folds m={m} feedback={feedback} hours={hours} />
         <MeetingLastTime m={m} />
         {m.event.registrations?.form && (
           <EventExtras m={m} feedback={feedback} />
@@ -1036,11 +1036,11 @@ const bulletClass = `inline-flex min-h-11 items-center rounded-full border borde
 function Folds({
   m,
   feedback,
-  heures: hours,
+  hours: hours,
 }: {
   m: MeetingPage;
   feedback: Feedback;
-  heures: ReactNode;
+  hours: ReactNode;
 }) {
   const points = m.agenda.filter((p) => p.kind !== "pause");
   const processed = points.filter((p) => p.state === "covered").length;
@@ -1063,15 +1063,15 @@ function Folds({
       className="flex flex-col rounded-carte bg-white px-carte-x py-1.5 shadow-carte-douce"
       data-testid="meeting-folds"
     >
-      <Fold titre="Ordre du jour" resume={agenda} testId="meeting-fold-agenda">
+      <Fold title="Ordre du jour" digest={agenda} testId="meeting-fold-agenda">
         <div className="flex flex-col gap-8" data-testid="meeting-agenda-card">
           <MeetingAgenda m={m} feedback={feedback} />
           <MeetingProposals m={m} feedback={feedback} />
         </div>
       </Fold>
       <Fold
-        titre="Notes de séance"
-        resume={
+        title="Notes de séance"
+        digest={
           n > 0
             ? `${n} ${n > 1 ? "prises de notes" : "prise de notes"}`
             : m.my_note
@@ -1086,8 +1086,8 @@ function Folds({
       </Fold>
       {(m.group_timesheet || h) && (
         <Fold
-          titre="Heures"
-          resume={
+          title="Heures"
+          digest={
             h
               ? [
                   h.count > 0
@@ -1106,8 +1106,8 @@ function Folds({
       )}
       {t && (
         <Fold
-          titre="Transcript"
-          resume={
+          title="Transcript"
+          digest={
             t.present
               ? [
                   t.status_label,
@@ -1130,14 +1130,14 @@ function Folds({
 }
 
 function Fold({
-  titre: title,
-  resume: summary,
+  title: title,
+  digest: summary,
   ok = false,
   testId,
   children,
 }: {
-  titre: string;
-  resume: string;
+  title: string;
+  digest: string;
   ok?: boolean;
   testId: string;
   children: ReactNode;
@@ -1351,7 +1351,7 @@ function Venue({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
           </a>
           <CopyLink
             url={m.video_url}
-            quoi="de la visio"
+            what="de la visio"
             feedback={feedback}
             testId="meeting-copy-join"
           />

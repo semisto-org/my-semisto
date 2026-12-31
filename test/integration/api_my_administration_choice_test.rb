@@ -18,7 +18,7 @@ class ApiMyAdministrationChoiceTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
   end
 
-  def projet(name, kind = "circle", hub: @hub) = Project.create!(hub: hub, name: name, kind: kind, creator: @user)
+  def project(name, kind = "circle", hub: @hub) = Project.create!(hub: hub, name: name, kind: kind, creator: @user)
 
   test "sans le grant administratio : 403" do
     InterfaceGrant.where(user: @user, interface: "administratio").delete_all
@@ -39,9 +39,9 @@ class ApiMyAdministrationChoiceTest < ActionDispatch::IntegrationTest
       end
     end
     assert_response :created
-    created = @hub.contacts.find(response.parsed_body.dig("contact", "cle"))
+    created = @hub.contacts.find(response.parsed_body.dig("contact", "key"))
     assert_equal "organisation", created.kind
-    assert_equal "Fournisseur Exemple", response.parsed_body.dig("contact", "libelle")
+    assert_equal "Fournisseur Exemple", response.parsed_body.dig("contact", "label")
 
     assert_no_difference -> { Contact.count } do
       post CONTACTS, params: { label: "  " }, as: :json, headers: SAME_ORIGIN
@@ -57,10 +57,10 @@ class ApiMyAdministrationChoiceTest < ActionDispatch::IntegrationTest
 
     get CONTACTS, params: { q: "Pépin" }
     assert_response :success
-    keys = response.parsed_body["contacts"].map { _1["cle"] }
+    keys = response.parsed_body["contacts"].map { _1["key"] }
     assert_includes keys, found.id.to_s
     assert_not_includes keys, elsewhere.id.to_s
-    assert_equal [ "Pépinière Exemple" ], response.parsed_body["contacts"].map { _1["libelle"] } & [ "Pépinière Exemple", "Ferme Exemple" ]
+    assert_equal [ "Pépinière Exemple" ], response.parsed_body["contacts"].map { _1["label"] } & [ "Pépinière Exemple", "Ferme Exemple" ]
 
     25.times { |i| @hub.contacts.create!(kind: "organisation", organisation_name: "Exemple #{i}") }
     get CONTACTS
@@ -68,19 +68,19 @@ class ApiMyAdministrationChoiceTest < ActionDispatch::IntegrationTest
   end
 
   test "les projets : groupés par type puis par nom, accents repliés ; ventilés d'un côté pour le filtre" do
-    projet("École du sol", "academy")
-    projet("Jardin Dupont", "design")
-    school = projet("Écoles de la forêt comestible", "circle")
-    projet("Ailleurs", "design", hub: hubs(:catalunya))
+    project("École du sol", "academy")
+    project("Jardin Dupont", "design")
+    school = project("Écoles de la forêt comestible", "circle")
+    project("Ailleurs", "design", hub: hubs(:catalunya))
 
     get PROJECTS, params: { q: "ecole" }
     assert_response :success
-    groups = response.parsed_body["groupes"]
-    assert_equal [ "Formation", "Standard" ], groups.map { _1["libelle"] }
-    assert_equal [ school.id.to_s ], groups.last["options"].map { _1["cle"] }
+    groups = response.parsed_body["groups"]
+    assert_equal [ "Formation", "Standard" ], groups.map { _1["label"] }
+    assert_equal [ school.id.to_s ], groups.last["options"].map { _1["key"] }
 
     get PROJECTS
-    names = response.parsed_body["groupes"].flat_map { |g| g["options"].map { _1["libelle"] } }
+    names = response.parsed_body["groups"].flat_map { |g| g["options"].map { _1["label"] } }
     assert_includes names, "Jardin Dupont"
     assert_not_includes names, "Ailleurs"
 
@@ -88,8 +88,8 @@ class ApiMyAdministrationChoiceTest < ActionDispatch::IntegrationTest
                                     status: "planned", payment_type: "bank_transfer", invoice_date: Date.current, structure: Structure.default_for(@hub))
     expense.update!(allocations_attributes: [ { project_id: school.id, amount_euros: "12" } ])
     get PROJECTS, params: { allocated: "depenses" }
-    assert_equal [ school.id.to_s ], response.parsed_body["groupes"].flat_map { |g| g["options"].map { _1["cle"] } }
+    assert_equal [ school.id.to_s ], response.parsed_body["groups"].flat_map { |g| g["options"].map { _1["key"] } }
     get PROJECTS, params: { allocated: "recettes" }
-    assert_equal [], response.parsed_body["groupes"]
+    assert_equal [], response.parsed_body["groups"]
   end
 end

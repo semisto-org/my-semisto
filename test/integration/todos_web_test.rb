@@ -155,20 +155,20 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   # imbriquée, filtrer les seules tâches ne suffit pas : il faut décider ce que
   # devient la liste qui les porte.
 
-  def liste(title)
+  def list(title)
     Recording.compose!(bucket: @project, creator: @user, parent: @set,
                        recordable: Todolist.new, title: title)
   end
 
-  def tache(list, title)
+  def task(list, title)
     Recording.compose!(bucket: @project, creator: @user, parent: list,
                        recordable: Todo.new, title: title)
   end
 
   test "le filtre ne garde que les tâches qui correspondent" do
-    prep = liste("Préparation du terrain")
-    tache(prep, "Commander le paillage")
-    tache(prep, "Tracer les lignes")
+    prep = list("Préparation du terrain")
+    task(prep, "Commander le paillage")
+    task(prep, "Tracer les lignes")
 
     get todoset_path(@set, q: "paillage", ancienne: 1)
 
@@ -177,9 +177,9 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une liste trouvée par son TITRE reste entière" do
-    prep = liste("Paillage et arrosage")
-    tache(prep, "Commander le paillage")
-    tache(prep, "Tracer les lignes")
+    prep = list("Paillage et arrosage")
+    task(prep, "Commander le paillage")
+    task(prep, "Tracer les lignes")
 
     get todoset_path(@set, q: "paillage", ancienne: 1)
 
@@ -189,10 +189,10 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une liste sans correspondance disparaît au lieu de laisser un en-tête vide" do
-    prep = liste("Préparation du terrain")
-    tache(prep, "Commander le paillage")
-    other = liste("Plantation d'automne")
-    tache(other, "Creuser les trous")
+    prep = list("Préparation du terrain")
+    task(prep, "Commander le paillage")
+    other = list("Plantation d'automne")
+    task(other, "Creuser les trous")
 
     get todoset_path(@set, q: "paillage", ancienne: 1)
 
@@ -209,9 +209,9 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   # pas replier sous les doigts ce qu'on venait de déplier, et déplier ne doit
   # pas effacer le filtre.
   test "le filtre et le dépli des accomplies se composent" do
-    prep = liste("Préparation du terrain")
-    tache(prep, "Commander le paillage")
-    tache(prep, "Étaler le paillage").recordable.complete!(by: @user)
+    prep = list("Préparation du terrain")
+    task(prep, "Commander le paillage")
+    task(prep, "Étaler le paillage").recordable.complete!(by: @user)
 
     get todoset_path(@set, q: "paillage", completed: [ prep.id.to_s ], ancienne: 1)
 
@@ -226,8 +226,8 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un filtre sans résultat le dit" do
-    prep = liste("Préparation du terrain")
-    tache(prep, "Commander le paillage")
+    prep = list("Préparation du terrain")
+    task(prep, "Commander le paillage")
 
     get todoset_path(@set, q: "zzzz", ancienne: 1)
 
@@ -242,7 +242,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   # toutes les listes — avec cinq listes longues, créer la sixième demandait de
   # faire défiler l'écran entier.
   test "« Nouvelle liste » est en tête d'écran, avant les listes" do
-    liste("Préparation du terrain")
+    list("Préparation du terrain")
 
     get todoset_path(@set, ancienne: 1)
     assert_response :success
@@ -282,8 +282,8 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   # `?display=cards` resté dans un signet de réveiller un écran dont Michael a
   # décidé le 2026-09-02 qu'il n'existait plus.
   test "« Voir comme… » a quitté l'en-tête : la vue en liste est la seule" do
-    prep = liste("Préparation du terrain")
-    tache(prep, "Commander le paillage")
+    prep = list("Préparation du terrain")
+    task(prep, "Commander le paillage")
 
     get todoset_path(@set, ancienne: 1)
     assert_select "[data-testid=todoset-cards]", 0, "une seule vue, la liste"
@@ -295,8 +295,8 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un ?display=cards resté dans un signet ne ressuscite pas la vue en cartes" do
-    prep = liste("Préparation du terrain")
-    tache(prep, "Commander le paillage")
+    prep = list("Préparation du terrain")
+    task(prep, "Commander le paillage")
 
     get todoset_path(@set, display: "cards", ancienne: 1)
     assert_response :success
@@ -306,7 +306,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une préférence « cartes » posée AVANT la mise en sommeil ne décide plus" do
-    liste("Préparation du terrain")
+    list("Préparation du terrain")
     # La préférence par personne et par écran existe encore en base : elle a été
     # posée du temps où le sélecteur existait. Elle ne doit plus rien gouverner.
     @user.remember_view_preference!("todoset:#{@set.id}", "cards")
@@ -317,9 +317,9 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le filtre reste vivant sur la vue en liste" do
-    prep = liste("Préparation du terrain")
-    tache(prep, "Commander le paillage")
-    tache(prep, "Réserver la remorque")
+    prep = list("Préparation du terrain")
+    task(prep, "Commander le paillage")
+    task(prep, "Réserver la remorque")
 
     get todoset_path(@set, q: "paillage", ancienne: 1)
     assert_match "Commander le paillage", response.body
@@ -365,7 +365,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   end
 
   test "renommer une liste et changer sa description" do
-    prep = liste("Préparation")
+    prep = list("Préparation")
 
     patch rename_todolist_path(prep), params: { todolist: {
       title: "Préparation du terrain", description: "<div>Avant les plants.</div>" } }
@@ -377,7 +377,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   end
 
   # T-d — l'édition INLINE (VISUAL-SPEC §17). Le formulaire posté depuis la
-  # liste porte `contexte=todoset` : on revient à la LISTE, pas à la page tâche,
+  # liste porte `context=todoset` : on revient à la LISTE, pas à la page tâche,
   # et sans le paramètre `edition` — sinon le formulaire se rouvrirait en boucle.
   test "l'édition inline met tout à jour et revient à la liste, formulaire refermé" do
     post todoset_todolists_path(@set), params: { todolist: { title: "Sprint" } }
@@ -610,7 +610,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   end
 
   # T-e — la fin de vie d'une ligne passe par la SPINE (mêmes routes que le
-  # menu ··· des pages d'item) ; `retour=todoset` ramène à la liste, pas au
+  # menu ··· des pages d'item) ; `return_to=todoset` ramène à la liste, pas au
   # projet — on écarte une tâche, on n'a pas fini de lire la liste.
   test "archiver depuis la ligne renvoie à la liste, la tâche sort de l'écran" do
     post todoset_todolists_path(@set), params: { todolist: { title: "Sprint" } }

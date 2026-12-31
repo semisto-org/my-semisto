@@ -13,8 +13,8 @@
         data: { testid: "meeting-type-link", link_kind: "external" } do %>
     <%# La flèche reste collée au DERNIER mot : sans ça, un long libellé la
         laisse seule sur sa ligne (vu à 390 px). %>
-    <% *debut, latest = link.label.split(" ") %>
-    <%= debut.any? ? "#{debut.join(" ")} " : "" %><span class="whitespace-nowrap"><%= latest %><span class="ml-1 inline-block align-[-1px] text-loam-400"><%= nav_icon("external_link", size: 13) %></span></span>
+    <% *start, latest = link.label.split(" ") %>
+    <%= start.any? ? "#{start.join(" ")} " : "" %><span class="whitespace-nowrap"><%= latest %><span class="ml-1 inline-block align-[-1px] text-loam-400"><%= nav_icon("external_link", size: 13) %></span></span>
     <span class="sr-only"><%= t("meeting_type_links.nouvel_onglet") %></span>
   <% end %>
 <% end %>

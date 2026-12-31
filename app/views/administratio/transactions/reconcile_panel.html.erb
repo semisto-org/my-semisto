@@ -9,8 +9,8 @@
               onclick="this.closest('turbo-frame').innerHTML=''" data-testid="close-reconcile-modal" aria-label="<%= t("ui.fermer", default: "Fermer") %>">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
-      <%= render "administratio/reconciliation/detail", tx: @transaction, propositions: @proposals, evidente: @obvious,
-            following: nil, recherche: nil, resultats: nil, garder: {}, modal: true %>
+      <%= render "administratio/reconciliation/detail", tx: @transaction, proposals: @proposals, evidente: @obvious,
+            following: nil, search_query: nil, results: nil, keep: {}, modal: true %>
     </div>
   </div>
 <% end %>

@@ -14,7 +14,7 @@ class OnlinePresencesController < ApplicationController
   def create
     Current.user.record_seen!(throttle: User::PRESENCE_THROTTLE)
     ids = Array(params[:ids]).map(&:to_i).uniq.first(200)
-    online = ids.empty? ? [] : current_hub.users.en_ligne.where(id: ids).pluck(:id)
-    render json: { en_ligne: online }
+    online = ids.empty? ? [] : current_hub.users.online.where(id: ids).pluck(:id)
+    render json: { online: online }
   end
 end

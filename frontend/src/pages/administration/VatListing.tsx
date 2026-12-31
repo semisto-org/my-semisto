@@ -26,12 +26,12 @@ export function VatListing() {
   const query = useListingVat(params, lens === true);
   return (
     <AdministrationFrame
-      titre={`Listing clients ${query.data?.year ?? ""}`.trim()}
+      title={`Listing clients ${query.data?.year ?? ""}`.trim()}
       screen="tva"
-      lentille={lens}
+      lens={lens}
       query={query}
       structureRequired
-      subtitle={(l) => `${l.structure?.nom ?? "Structure"} · clients assujettis à déclarer sur Intervat`}
+      subtitle={(l) => `${l.structure?.name ?? "Structure"} · clients assujettis à déclarer sur Intervat`}
     >
       {(l) => <Content listing={l} />}
     </AdministrationFrame>
@@ -133,9 +133,9 @@ function Content({ listing: l }: { listing: ListingClients }) {
           </div>
         )}
         <div data-testid="listing-fichier" className="flex flex-col gap-2">
-          {l.ready && l.fichier ? (
+          {l.ready && l.file ? (
             <>
-              <a href={l.fichier} className={`${buttonClass} self-start bg-encre text-white`}>
+              <a href={l.file} className={`${buttonClass} self-start bg-encre text-white`}>
                 Télécharger le fichier Intervat
               </a>
               <p className="m-0 max-w-3xl text-sm text-texte-discret">Le fichier XML se charge sur Intervat, rubrique « Listing des clients assujettis ».</p>

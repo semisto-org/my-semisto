@@ -39,7 +39,7 @@ class AcademyVenuesResource
     private
 
     def wrap(**content)
-      { academy_venues: { onglets: AcademyActivitiesResource.onglets, sous_onglets: AcademyActivitiesResource.sous_onglets(:contacts), **content } }
+      { academy_venues: { tabs: AcademyActivitiesResource.tabs, subtabs: AcademyActivitiesResource.subtabs(:contacts), **content } }
     end
 
     def types_of(types) = types.map { |t| { id: t.id, name: t.name, color: t.color } }

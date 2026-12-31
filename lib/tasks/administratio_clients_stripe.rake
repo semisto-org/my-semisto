@@ -34,9 +34,9 @@ namespace :administratio do
       revenue = Revenue.find_by(id: tx.reconciled_document_id, contact_id: nil) or next
       payment = Payment.find_by(id: payment_id) or next
       existing = StripeLedger.existing_payer_contact(payment, revenue.hub)
-      payer = StripeLedger.payer(payment)
-      if existing || payer[:email].present?
-        plan << [ revenue, existing, payer ]
+      pay = StripeLedger.pay(payment)
+      if existing || pay[:email].present?
+        plan << [ revenue, existing, pay ]
       else
         by_hand << [ revenue, "paiement ##{payment.id} sans e-mail" ]
       end
@@ -61,7 +61,7 @@ namespace :administratio do
 
     plan.sort_by! { |r, _, _| r.id }
     plan.each do |r, c, p|
-      target = c ? "#{c.civil_name}  (existant)" : "#{[ p[:nom].presence, "<#{p[:email]}>" ].compact.join(' ')}  (à créer)"
+      target = c ? "#{c.civil_name}  (existant)" : "#{[ p[:name].presence, "<#{p[:email]}>" ].compact.join(' ')}  (à créer)"
       puts format("  %-12s %s  %s  →  %s", r.piece_reference || "R#{r.id}", r.date || "—", r.name.truncate(70), target)
     end
     puts

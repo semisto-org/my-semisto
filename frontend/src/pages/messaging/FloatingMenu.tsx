@@ -15,14 +15,14 @@ const smallScreen = () => typeof window.matchMedia === "function" && window.matc
 type Props = {
   messageId?: number;
   label: string;
-  bouton: RefObject<HTMLButtonElement | null>;
+  button: RefObject<HTMLButtonElement | null>;
   // Another button than « ··· »: what it shows, and its look.
-  trigger?: { contenu: ReactNode; className: string; title?: string };
+  trigger?: { content: ReactNode; className: string; title?: string };
   // `choisir(action)`: closes the menu, then acts; `rendre` false leaves the focus to the action.
   children: (choose: (action: () => void, render?: boolean) => () => void, close: () => void) => ReactNode;
 };
 
-export function FloatingMenu({ messageId, label, bouton: button, trigger, children }: Props) {
+export function FloatingMenu({ messageId, label, button: button, trigger, children }: Props) {
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
@@ -128,7 +128,7 @@ export function FloatingMenu({ messageId, label, bouton: button, trigger, childr
         title={trigger?.title}
         className={trigger?.className ?? `inline-flex h-11 w-11 items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste md:h-7 md:w-7 md:rounded-md md:text-base ${focus}`}
       >
-        {trigger?.contenu ?? <span aria-hidden="true">···</span>}
+        {trigger?.content ?? <span aria-hidden="true">···</span>}
       </button>
       {open &&
         createPortal(

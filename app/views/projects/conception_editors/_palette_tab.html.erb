@@ -102,11 +102,11 @@
         tout le reste vit dans Planto, et le lien y mène tant que la ligne est
         encore sous les yeux. %>
     <% neuve = @palette_rows.find { |r| r.id == @palette_new_id } %>
-    <% if neuve && (fiche = neuve.recordable.variety || neuve.recordable.plant_species) %>
+    <% if neuve && (record_sheet = neuve.recordable.variety || neuve.recordable.plant_species) %>
       <p class="flex flex-wrap items-baseline gap-2 text-xs text-loam-500" data-testid="palette-new-note">
         <%= t("conceptio.editor.palette.catalogue.complete_hint", name: neuve.recordable.display_name) %>
         <%= link_to t("conceptio.editor.palette.catalogue.complete"),
-                    fiche.is_a?(Plant::Variety) ? planto_variety_path(fiche) : planto_species_path(fiche),
+                    record_sheet.is_a?(Plant::Variety) ? planto_variety_path(record_sheet) : planto_species_path(record_sheet),
                     class: "font-semibold text-brand-600 underline transition hover:text-brand-800",
                     data: { testid: "palette-new-complete" } %>
       </p>

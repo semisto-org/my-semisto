@@ -89,7 +89,7 @@ class MissionMailer < ApplicationMailer
 
   def new_mission(mission, member)
     simple(member.email, :new_mission, mission, first_name: first_name(member),
-           chantier: t("missions.categories.#{mission.category}"))
+           worksite: t("missions.categories.#{mission.category}"))
   end
 
   def weekly(member, on: Date.current)

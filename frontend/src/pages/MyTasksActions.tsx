@@ -31,10 +31,10 @@ const secondaryClass = `${buttonClass} border border-encre/14 bg-white text-encr
 const textErrorClass = "m-0 text-sm font-semibold text-alerte";
 const helpClass = "m-0 text-sm text-texte-discret";
 
-const DESTINATIONS: { id: Destination; libelle: string }[] = [
-  { id: "project", libelle: "Dans un projet" },
-  { id: "meeting", libelle: "Pour une réunion" },
-  { id: "reminder", libelle: "Rappel perso" },
+const DESTINATIONS: { id: Destination; label: string }[] = [
+  { id: "project", label: "Dans un projet" },
+  { id: "meeting", label: "Pour une réunion" },
+  { id: "reminder", label: "Rappel perso" },
 ];
 
 // « 4 déc. », comme la v1 (`%-d %b`).
@@ -54,17 +54,17 @@ function messageOf(e: unknown, defaultValue: string) {
 // Le focus se pose dans un effet, une fois la cible rendue : la clé change à
 // chaque demande, même vers la même cible.
 function useFocusRequest<C extends string>(ids: Record<C, string>) {
-  const [request, setRequest] = useState<{ cible: C; n: number } | null>(null);
+  const [request, setRequest] = useState<{ target: C; n: number } | null>(null);
   useEffect(() => {
-    if (request) document.getElementById(ids[request.cible])?.focus();
+    if (request) document.getElementById(ids[request.target])?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request]);
-  return (target: C) => setRequest((d) => ({ cible: target, n: (d?.n ?? 0) + 1 }));
+  return (target: C) => setRequest((d) => ({ target: target, n: (d?.n ?? 0) + 1 }));
 }
 
 // ── La création rapide ──────────────────────────────────────────────────────
 
-type FieldError = { champ: "titre" | "projet" | "reunion" | "hub"; message: string };
+type FieldError = { field: "title" | "project" | "meeting" | "hub"; message: string };
 
 export function NewTask({
   id,
@@ -82,11 +82,11 @@ export function NewTask({
   const create = useCreateTask();
   const base = useId();
   const ids = {
-    titre: `${base}-titre`,
-    projet: `${base}-projet`,
-    reunion: `${base}-reunion`,
+    title: `${base}-titre`,
+    project: `${base}-projet`,
+    meeting: `${base}-reunion`,
     hub: `${base}-hub`,
-    erreur: `${base}-erreur`,
+    error: `${base}-erreur`,
   };
   const focus = useFocusRequest(ids);
 
@@ -102,45 +102,45 @@ export function NewTask({
   // Le titre prend le focus à l'ouverture, une fois le formulaire rendu.
   const ready = !!choice.data;
   useEffect(() => {
-    if (ready) focus("titre");
+    if (ready) focus("title");
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hubs = choice.data ?? [];
   const several = hubs.length > 1;
   const prefix = (h: HubChoice) => (several ? `${h.name} › ` : "");
   const projectOptions: Option[] = [
-    { valeur: "", libelle: "Choisir un projet…" },
-    ...hubs.flatMap((h) => h.projects.map((p) => ({ valeur: `${h.id}:${p.id}`, libelle: `${prefix(h)}${p.name}` }))),
+    { value: "", label: "Choisir un projet…" },
+    ...hubs.flatMap((h) => h.projects.map((p) => ({ value: `${h.id}:${p.id}`, label: `${prefix(h)}${p.name}` }))),
   ];
   const meetingOptions: Option[] = [
-    { valeur: "", libelle: "Choisir une réunion…" },
+    { value: "", label: "Choisir une réunion…" },
     ...hubs.flatMap((h) =>
       h.meetings.map((m) => ({
-        valeur: `${h.id}:${m.id}`,
-        libelle: `${prefix(h)}${m.title} · ${shortDay(m.date)} (${m.organizes ? "tu organises" : "tu participes"})`,
+        value: `${h.id}:${m.id}`,
+        label: `${prefix(h)}${m.title} · ${shortDay(m.date)} (${m.organizes ? "tu organises" : "tu participes"})`,
       })),
     ),
   ];
-  const optionsHubs: Option[] = [{ valeur: "", libelle: "Choisir un hub…" }, ...hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))];
+  const optionsHubs: Option[] = [{ value: "", label: "Choisir un hub…" }, ...hubs.map((h) => ({ value: String(h.id), label: h.name }))];
   const noProject = projectOptions.length === 1;
   const noMeeting = meetingOptions.length === 1;
 
   const refuse = (e: FieldError) => {
     setError((x) => ({ ...e, n: (x?.n ?? 0) + 1 }));
-    focus(e.champ);
+    focus(e.field);
   };
-  const errorOn = (c: FieldError["champ"]) => (error?.champ === c ? error : null);
+  const errorOn = (c: FieldError["field"]) => (error?.field === c ? error : null);
 
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (create.isPending) return;
     setDone(null);
-    if (!title.trim()) return refuse({ champ: "titre", message: "Écris d'abord ce qu'il y a à faire." });
+    if (!title.trim()) return refuse({ field: "title", message: "Écris d'abord ce qu'il y a à faire." });
     const [hubId, target] = (destination === "project" ? project : destination === "meeting" ? meeting : "").split(":").map(Number);
-    if (destination === "project" && !target) return refuse({ champ: "projet", message: "Choisis un projet." });
-    if (destination === "meeting" && !target) return refuse({ champ: "reunion", message: "Choisis une réunion." });
+    if (destination === "project" && !target) return refuse({ field: "project", message: "Choisis un projet." });
+    if (destination === "meeting" && !target) return refuse({ field: "meeting", message: "Choisis une réunion." });
     const reminderHub = several ? Number(hubReminder) : hubs[0]?.id;
-    if (destination === "reminder" && !reminderHub) return refuse({ champ: "hub", message: "Choisis le hub du rappel." });
+    if (destination === "reminder" && !reminderHub) return refuse({ field: "hub", message: "Choisis le hub du rappel." });
     setError(null);
     create.mutate(
       {
@@ -158,7 +158,7 @@ export function NewTask({
           // La v1 garde la destination choisie : on enchaîne la suivante.
           setTitle("");
           setDue("");
-          focus("titre");
+          focus("title");
         },
       },
     );
@@ -183,20 +183,20 @@ export function NewTask({
       ) : (
         <form noValidate onSubmit={send} className="mt-3 flex flex-col gap-4" data-testid="nouvelle-tache">
           <div className="flex flex-col gap-1">
-            <label htmlFor={ids.titre} className="text-sm font-bold text-encre-douce">
+            <label htmlFor={ids.title} className="text-sm font-bold text-encre-douce">
               Intitulé de la tâche
             </label>
             <input
-              id={ids.titre}
+              id={ids.title}
               type="text"
               value={title}
               placeholder="Ce qu'il y a à faire…"
               onChange={(e) => setTitle(e.target.value)}
-              aria-invalid={errorOn("titre") ? true : undefined}
-              aria-describedby={errorOn("titre") ? ids.erreur : undefined}
+              aria-invalid={errorOn("title") ? true : undefined}
+              aria-describedby={errorOn("title") ? ids.error : undefined}
               className={fieldClass}
             />
-            {errorOn("titre") && <FieldErrorText key={error!.n} id={ids.erreur} message={error!.message} />}
+            {errorOn("title") && <FieldErrorText key={error!.n} id={ids.error} message={error!.message} />}
           </div>
 
           <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
@@ -215,7 +215,7 @@ export function NewTask({
                     }}
                     className="h-5 w-5 accent-prune"
                   />
-                  {d.libelle}
+                  {d.label}
                 </label>
               ))}
             </div>
@@ -230,20 +230,20 @@ export function NewTask({
                   label="Projet de la tâche"
                   visibleLabel="text-sm font-bold text-encre-douce"
                   options={projectOptions}
-                  valeur={project}
+                  value={project}
                   onChoose={(v) => {
                     setProject(v);
-                    if (error?.champ === "projet") setError(null);
+                    if (error?.field === "project") setError(null);
                   }}
-                  inputId={ids.projet}
-                  invalid={!!errorOn("projet")}
-                  describedBy={errorOn("projet") ? ids.erreur : `${base}-aide-projet`}
+                  inputId={ids.project}
+                  invalid={!!errorOn("project")}
+                  describedBy={errorOn("project") ? ids.error : `${base}-aide-projet`}
                   testId="choix-projet"
                 />
                 <p id={`${base}-aide-projet`} className={helpClass}>
                   Elle arrive dans les « Tâches libres » du projet, assignée à toi.
                 </p>
-                {errorOn("projet") && <FieldErrorText key={error!.n} id={ids.erreur} message={error!.message} />}
+                {errorOn("project") && <FieldErrorText key={error!.n} id={ids.error} message={error!.message} />}
               </div>
             ))}
 
@@ -256,20 +256,20 @@ export function NewTask({
                   label="Réunion de la tâche"
                   visibleLabel="text-sm font-bold text-encre-douce"
                   options={meetingOptions}
-                  valeur={meeting}
+                  value={meeting}
                   onChoose={(v) => {
                     setMeeting(v);
-                    if (error?.champ === "reunion") setError(null);
+                    if (error?.field === "meeting") setError(null);
                   }}
-                  inputId={ids.reunion}
-                  invalid={!!errorOn("reunion")}
-                  describedBy={errorOn("reunion") ? ids.erreur : `${base}-aide-reunion`}
+                  inputId={ids.meeting}
+                  invalid={!!errorOn("meeting")}
+                  describedBy={errorOn("meeting") ? ids.error : `${base}-aide-reunion`}
                   testId="choix-reunion"
                 />
                 <p id={`${base}-aide-reunion`} className={helpClass}>
                   Si tu organises, le point va à l'ordre du jour ; sinon, il est proposé aux organisateurs.
                 </p>
-                {errorOn("reunion") && <FieldErrorText key={error!.n} id={ids.erreur} message={error!.message} />}
+                {errorOn("meeting") && <FieldErrorText key={error!.n} id={ids.error} message={error!.message} />}
               </div>
             ))}
 
@@ -280,19 +280,19 @@ export function NewTask({
                   label="Hub du rappel"
                   visibleLabel="text-sm font-bold text-encre-douce"
                   options={optionsHubs}
-                  valeur={hubReminder}
+                  value={hubReminder}
                   onChoose={(v) => {
                     setHubReminder(v);
-                    if (error?.champ === "hub") setError(null);
+                    if (error?.field === "hub") setError(null);
                   }}
                   inputId={ids.hub}
                   invalid={!!errorOn("hub")}
-                  describedBy={errorOn("hub") ? ids.erreur : undefined}
+                  describedBy={errorOn("hub") ? ids.error : undefined}
                   testId="choix-hub"
                 />
               )}
               <p className={helpClass}>Rien que pour toi, sans projet. Il reste ici, dans « Mes tâches », jusqu'à ce que tu le coches.</p>
-              {errorOn("hub") && <FieldErrorText key={error!.n} id={ids.erreur} message={error!.message} />}
+              {errorOn("hub") && <FieldErrorText key={error!.n} id={ids.error} message={error!.message} />}
             </div>
           )}
 
@@ -349,46 +349,46 @@ function FieldErrorText({ id, message }: { id: string; message: string }) {
 // ── Déplacer et archiver, sous une ligne ────────────────────────────────────
 
 export type Target =
-  | { kind: "tache"; id: number; hubId: number | null; titre: string; movable: boolean; place: string | null }
-  | { kind: "rappel"; id: number; hubId: number; titre: string };
+  | { kind: "tache"; id: number; hubId: number | null; title: string; movable: boolean; place: string | null }
+  | { kind: "rappel"; id: number; hubId: number; title: string };
 
 // La barre des gestes d'une ligne, ouverte par « ⋯ ». `afterDisappearance` pose
 // le focus ailleurs quand la ligne va quitter l'écran (archivée, rappel rangé) ;
 // `renderFocus` le rend au bouton « ⋯ » quand la barre se referme.
 export function RowActions({
   id,
-  cible: target,
+  target,
   announce,
   afterDisappearance,
-  rendreFocus: renderFocus,
+  returnFocus,
   directMove = false,
 }: {
   id: string;
-  cible: Target;
+  target: Target;
   announce: (m: string) => void;
   afterDisappearance: () => void;
-  rendreFocus: () => void;
+  returnFocus: () => void;
   // Ouvert droit sur le choix de la destination (le tiroir d'un rappel) : « Annuler » referme.
   directMove?: boolean;
 }) {
   const base = useId();
-  const ids = { deplacer: `${base}-deplacer`, archiver: `${base}-archiver`, combo: `${base}-combo` };
+  const ids = { move: `${base}-deplacer`, archiver: `${base}-archiver`, combo: `${base}-combo` };
   const focus = useFocusRequest(ids);
-  const [mode, setMode] = useState<"barre" | "deplacer">(directMove ? "deplacer" : "barre");
+  const [mode, setMode] = useState<"bar" | "move">(directMove ? "move" : "bar");
   const archive = useArchive();
   const canMove = target.kind === "rappel" || target.movable;
 
   // La barre s'ouvre sur son premier geste.
   useEffect(() => {
-    if (!directMove) focus(canMove ? "deplacer" : "archiver");
+    if (!directMove) focus(canMove ? "move" : "archiver");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div id={id} className={`flex flex-col gap-3 pb-3 ${directMove ? "" : "pl-8"}`} data-testid="gestes-ligne">
-      {mode !== "deplacer" && (
+      {mode !== "move" && (
         <div className="flex flex-wrap gap-2">
           {canMove && (
-            <button id={ids.deplacer} type="button" onClick={() => setMode("deplacer")} className={secondaryClass}>
+            <button id={ids.move} type="button" onClick={() => setMode("move")} className={secondaryClass}>
               {target.kind === "rappel" ? "Ranger dans un projet" : "Déplacer"}
             </button>
           )}
@@ -405,7 +405,7 @@ export function RowActions({
                   { id: target.id, hubId: target.hubId },
                   {
                     onSuccess: () => {
-                      announce(`« ${target.titre} » est archivée.`);
+                      announce(`« ${target.title} » est archivée.`);
                       afterDisappearance();
                     },
                   },
@@ -423,16 +423,16 @@ export function RowActions({
           {messageOf(archive.error, "La tâche n'a pas été archivée. Réessaie dans un instant.")}
         </p>
       )}
-      {mode === "deplacer" && (
+      {mode === "move" && (
         <Move
-          cible={target}
+          target={target}
           comboId={ids.combo}
           announce={announce}
-          onDone={() => (target.kind === "rappel" ? afterDisappearance() : renderFocus())}
+          onDone={() => (target.kind === "rappel" ? afterDisappearance() : returnFocus())}
           onCancel={() => {
-            if (directMove) return renderFocus();
-            setMode("barre");
-            focus("deplacer");
+            if (directMove) return returnFocus();
+            setMode("bar");
+            focus("move");
           }}
         />
       )}
@@ -441,13 +441,13 @@ export function RowActions({
 }
 
 function Move({
-  cible: target,
+  target,
   comboId,
   announce,
   onDone,
   onCancel,
 }: {
-  cible: Target;
+  target: Target;
   comboId: string;
   announce: (m: string) => void;
   onDone: () => void;
@@ -472,9 +472,9 @@ function Move({
   const hub = choice.data?.find((h) => h.id === target.hubId);
   const excluded = target.kind === "tache" ? target.place : null;
   const options: Option[] = [
-    { valeur: "", libelle: "Choisir une liste…" },
+    { value: "", label: "Choisir une liste…" },
     ...(hub?.destinations ?? []).flatMap((d) =>
-      d.entries.filter((e) => e.value !== excluded).map((e) => ({ valeur: e.value, libelle: `${d.project} › ${e.label}` })),
+      d.entries.filter((e) => e.value !== excluded).map((e) => ({ value: e.value, label: `${d.project} › ${e.label}` })),
     ),
   ];
 
@@ -483,7 +483,7 @@ function Move({
     if (action.isPending) return;
     if (!value) return setError((n) => n + 1);
     setError(0);
-    const venue = options.find((o) => o.valeur === value)?.libelle ?? "";
+    const venue = options.find((o) => o.value === value)?.label ?? "";
     if (target.kind === "rappel") {
       file.mutate(
         { id: target.id, hubId: target.hubId, destination: value },
@@ -529,7 +529,7 @@ function Move({
         <SearchableList
           label="Chercher un projet ou une liste…"
           options={options}
-          valeur={value}
+          value={value}
           onChoose={(v) => {
             setValue(v);
             setError(0);

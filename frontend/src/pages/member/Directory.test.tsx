@@ -19,55 +19,55 @@ const ME = (member_space: boolean) => ({
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
     grants: [],
-    espace_membre: member_space,
+    member_space: member_space,
   },
 });
 
 const card = (id: number, name: string, extra: Partial<MemberCard> = {}): MemberCard => ({
   id,
-  nom: name,
+  name: name,
   letter: name[0]!.toUpperCase(),
   city: null,
-  commune: null,
+  municipality: null,
   municipality_key: null,
   bio: null,
-  competences: [],
-  couleur: "#5b5781",
-  initiales: name.slice(0, 2).toUpperCase(),
+  skills: [],
+  color: "#5b5781",
+  initials: name.slice(0, 2).toUpperCase(),
   avatar_url: null,
   position: null,
   ...extra,
 });
 
 const DIRECTORY: Directory = {
-  stats: { membres: 3, municipalities: 2 },
-  invitation_annuaire: false,
-  moi: { id: 1, commune: "Namur", municipality_key: "namur", position: [50.46, 4.87] },
+  stats: { members: 3, municipalities: 2 },
+  directory_invitation: false,
+  me: { id: 1, municipality: "Namur", municipality_key: "namur", position: [50.46, 4.87] },
   popular: [
-    { libelle: "Greffe", nombre: 2, cle: "greffe" },
-    { libelle: "Mares", nombre: 1, cle: "mares" },
+    { label: "Greffe", number: 2, key: "greffe" },
+    { label: "Mares", number: 1, key: "mares" },
   ],
-  membres: [
-    card(2, "Ali Exemple", { city: "Les 4 Sources, Yvoir", commune: "Yvoir", competences: ["Greffe", "Mares", "Haies", "Taille"], bio: "Je greffe tout." }),
-    card(3, "Bea Fictive", { city: "Namur", commune: "Namur", competences: ["greffe"] }),
-    card(4, "Zoé Essai", { city: "Liège", commune: "Liège" }),
+  members: [
+    card(2, "Ali Exemple", { city: "Les 4 Sources, Yvoir", municipality: "Yvoir", skills: ["Greffe", "Mares", "Haies", "Taille"], bio: "Je greffe tout." }),
+    card(3, "Bea Fictive", { city: "Namur", municipality: "Namur", skills: ["greffe"] }),
+    card(4, "Zoé Essai", { city: "Liège", municipality: "Liège" }),
   ],
 };
 
 const RECORD: MemberRecord = {
-  ...DIRECTORY.membres[0]!,
+  ...DIRECTORY.members[0]!,
   bio_html: "<p>Je greffe tout.</p>",
   email: "ali@exemple.org",
-  telephone: "0470 12 34 56",
-  tel: "0470123456",
+  phone: "0470 12 34 56",
+  dialable: "0470123456",
   linkedin: "https://linkedin.com/in/ali",
-  activites: [{ id: 9, nom: "Taille douce des fruitiers", dates: "4 nov. 2026", couleur: "#b01a19" }],
+  activities: [{ id: 9, name: "Taille douce des fruitiers", dates: "4 nov. 2026", color: "#b01a19" }],
   semos: true,
 };
 
 type Call = { method: string; url: string };
 
-function stub({ annuaire: directory = DIRECTORY as Directory | number, fiche: record = RECORD as MemberRecord | number, espace: space = true } = {}) {
+function stub({ directory = DIRECTORY as Directory | number, record_sheet: record = RECORD as MemberRecord | number, space = true } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -202,7 +202,7 @@ describe("Annuaire de l'Espace Membre", () => {
   });
 
   it("sans Semos ni téléphone ni activités, la fiche le dit ; un membre hors annuaire répond 404", async () => {
-    stub({ fiche: { ...RECORD, semos: false, telephone: null, tel: null, linkedin: null, activites: [] } });
+    stub({ record_sheet: { ...RECORD, semos: false, phone: null, dialable: null, linkedin: null, activities: [] } });
     renderPage("/member/directory/2");
     const record = await screen.findByTestId("dir-fiche");
     await within(record).findByRole("heading", { name: "Ali Exemple" });
@@ -212,32 +212,32 @@ describe("Annuaire de l'Espace Membre", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ fiche: 404 });
+    stub({ record_sheet: 404 });
     renderPage("/member/directory/77");
     expect(await screen.findByRole("heading", { name: "Ce membre n'est pas dans l'annuaire" })).toBeTruthy();
   });
 
   it("réservé aux membres de l'association ; une invitation pour qui n'y figure pas", async () => {
-    stub({ annuaire: 403 });
+    stub({ directory: 403 });
     renderPage();
     expect((await screen.findByTestId("dir-reserve")).textContent).toContain("L'annuaire est réservé aux membres de l'association.");
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ annuaire: { ...DIRECTORY, invitation_annuaire: true } });
+    stub({ directory: { ...DIRECTORY, directory_invitation: true } });
     renderPage();
     expect(await screen.findByTestId("directory-invite")).toBeTruthy();
   });
 
   it("un annuaire vide le dit", async () => {
-    stub({ annuaire: { ...DIRECTORY, stats: { membres: 0, municipalities: 0 }, popular: [], membres: [] } });
+    stub({ directory: { ...DIRECTORY, stats: { members: 0, municipalities: 0 }, popular: [], members: [] } });
     renderPage();
     expect((await screen.findByTestId("dir-empty")).textContent).toContain("Aucun contact pour le moment");
     expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
   it("page principale : pas de fil d'Ariane", async () => {
-    stub({ espace: false });
+    stub({ space: false });
     renderPage();
     await screen.findByTestId("annuaire");
     expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
@@ -246,6 +246,6 @@ describe("Annuaire de l'Espace Membre", () => {
   it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {
     const { relacher } = stubRetainedFailure(ME(true));
     renderPage();
-    await probeRetry({ alerte: "Impossible de charger l'annuaire.", chargement: "Chargement de l'annuaire…", relacher });
+    await probeRetry({ alert: "Impossible de charger l'annuaire.", loading: "Chargement de l'annuaire…", relacher });
   });
 });

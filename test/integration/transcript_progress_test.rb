@@ -25,10 +25,10 @@ class TranscriptProgressTest < ActionDispatch::IntegrationTest
     @transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @member, status: "processing")
   end
 
-  # Un plan de 22 tranches (5 h 30 à 15 min), dont `faites` acquises.
-  def en_cours!(faites:, total: 22)
+  # Un plan de 22 tranches (5 h 30 à 15 min), dont `done` acquises.
+  def in_progress!(done:, total: 22)
     plan = total.times.map { |i| { "index" => i, "start" => i * 900.0, "end" => (i + 1) * 900.0 } }
-    tranches = faites.times.to_h { |i| [ i.to_s, { "segments" => [], "turns" => [], "embeddings" => {}, "seconds" => 1000 } ] }
+    tranches = done.times.to_h { |i| [ i.to_s, { "segments" => [], "turns" => [], "embeddings" => {}, "seconds" => 1000 } ] }
     @transcript.update!(status: "processing", work: { "plan" => plan, "slices" => tranches })
   end
 
@@ -42,14 +42,14 @@ class TranscriptProgressTest < ActionDispatch::IntegrationTest
   end
 
   test "pendant le traitement, la pastille dit la tranche EN COURS sur le total du plan" do
-    en_cours!(faites: 4)
+    in_progress!(done: 4)
     page!
 
     assert_equal "transcription en cours… · tranche 5 sur 22", @state["status_label"]
   end
 
   test "la dernière tranche acquise, l'assemblage en cours lit encore « 22 sur 22 », jamais « 23 »" do
-    en_cours!(faites: 22)
+    in_progress!(done: 22)
     page!
 
     assert_equal "transcription en cours… · tranche 22 sur 22", @state["status_label"]
@@ -81,7 +81,7 @@ class TranscriptProgressTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque tranche acquise se diffuse à tous les lecteurs, par le flux existant" do
-    en_cours!(faites: 4)
+    in_progress!(done: 4)
 
     assert_turbo_stream_broadcasts([ @entry, :transcript ], count: 1) do
       @transcript.slice_done!(4, segments: [], turns: [], embeddings: {}, seconds: 900)

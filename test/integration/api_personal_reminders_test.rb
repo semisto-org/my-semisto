@@ -53,17 +53,17 @@ class ApiPersonalRemindersTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
-  def envoi(user: @user, octets: "plan du verger")
-    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: "plan.txt", byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
-    blob.upload(StringIO.new(octets))
+  def sending(user: @user, bytes: "plan du verger")
+    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: "plan.txt", byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: "text/plain")
+    blob.upload(StringIO.new(bytes))
     blob.signed_id
   end
 
   # 2026-12-16 (Weekly Academy) — un rappel porte des détails, fichiers compris.
   test "les détails d'un rappel : écrits, relus avec leurs fichiers, vidés" do
     reminder = PersonalReminder.create!(user: @user, hub: @hub, title: "Appeler la pépinière")
-    body = %(<p>Demander les <strong>prix</strong> des greffons.</p><action-text-attachment signed-id="#{envoi}"></action-text-attachment>)
+    body = %(<p>Demander les <strong>prix</strong> des greffons.</p><action-text-attachment signed-id="#{sending}"></action-text-attachment>)
     patch "/api/v1/my/reminders/#{reminder.id}", params: { personal_reminder: { notes: body } }, headers: @auth, as: :json
     assert_response :success
     assert_includes json.dig("personal_reminder", "notes_html"), "<strong>prix</strong>"
@@ -92,7 +92,7 @@ class ApiPersonalRemindersTest < ActionDispatch::IntegrationTest
   test "un fichier réservé par quelqu'un d'autre ne s'attache pas aux détails" do
     reminder = PersonalReminder.create!(user: @user, hub: @hub, title: "Le mien")
     patch "/api/v1/my/reminders/#{reminder.id}",
-          params: { personal_reminder: { notes: %(<action-text-attachment signed-id="#{envoi(user: @other_one)}"></action-text-attachment>) } },
+          params: { personal_reminder: { notes: %(<action-text-attachment signed-id="#{sending(user: @other_one)}"></action-text-attachment>) } },
           headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_not reminder.reload.notes?

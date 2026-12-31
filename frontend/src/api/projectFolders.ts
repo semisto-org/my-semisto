@@ -20,17 +20,17 @@ export type RowFolder = { id: number; hub_id: number; name: string; icon: string
 export type FolderActivity = {
   id: number;
   actor: string | null;
-  texte: string;
-  contexte: string | null;
+  text: string;
+  context: string | null;
   le: string;
-  lien: { app: string } | { v1: string } | null;
+  link: { app: string } | { v1: string } | null;
 };
 
 export type FolderPage = {
-  dossier: RowFolder;
+  folder: RowFolder;
   hub: { id: number; name: string };
-  projets: Project[];
-  activite: FolderActivity[];
+  projects: Project[];
+  activity: FolderActivity[];
   archives_total: number;
 };
 
@@ -100,8 +100,8 @@ export function useDeleteFolder(id: number, hubId: number) {
 export function useFile() {
   const reread = useReread();
   return useMutation({
-    mutationFn: (r: { projetId: number; hubId: number; dossierId: number | null }) =>
-      api(`/projects/${r.projetId}/filing`, { method: "PATCH", body: { folder_id: r.dossierId ?? "" }, hubId: r.hubId }),
+    mutationFn: (r: { projectId: number; hubId: number; folderId: number | null }) =>
+      api(`/projects/${r.projectId}/filing`, { method: "PATCH", body: { folder_id: r.folderId ?? "" }, hubId: r.hubId }),
     onSuccess: reread,
   });
 }

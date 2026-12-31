@@ -20,96 +20,96 @@ const me = (grants: string[]) => ({
   },
 });
 
-const OK = { cle: "ok", libelle: "Dans le barème", ton: "ok" } as const;
+const OK = { key: "ok", label: "Dans le barème", tone: "ok" } as const;
 const row = (key: string, name: string, extra: Partial<VolunteerRow> = {}): VolunteerRow => ({
-  cle: key,
-  nom: name,
+  key: key,
+  name: name,
   email: null,
-  paiements: 1,
-  forfait_cents: null,
+  payments: 1,
+  flat_rate_cents: null,
   km: 50,
   amount_cents: 2_100,
-  controles: [OK],
+  checks: [OK],
   ...extra,
 });
 import { findDialog } from "../../test/waitFor";
 
 const LIST: VolunteerList = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: true },
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [
       {
-        cle: "association",
-        libelle: "Association",
-        entrees: [{ cle: "volunteers", libelle: "Volontaires", url: "/app/administration/volunteers?fiscal_year=2026" }],
+        key: "association",
+        label: "Association",
+        entries: [{ key: "volunteers", label: "Volontaires", url: "/app/administration/volunteers?fiscal_year=2026" }],
       },
     ],
-    reglages: [],
+    settings: [],
   },
-  annee: 2026,
+  year: 2026,
   subtitle: "Liste nominative des défraiements 2026, confrontée au barème légal",
-  bareme: {
+  fee_scale: {
     car_km: "0.4326",
     car_km_from: "2026-07-01",
     car_km_to: "2027-06-30",
     hub_rate_cents: 42,
     hub_rate_above: false,
-    forfait: { day_cents: 4_402, an_cents: 176_083, an_majore_cents: 323_391, bike: "0.37" },
+    flat_rate: { day_cents: 4_402, an_cents: 176_083, an_majore_cents: 323_391, bike: "0.37" },
     unknown_flat_rate: null,
     max_cumulated_km: 2_000,
-    cumul: "Forfait et frais réels ne se cumulent pas.",
+    running_total: "Forfait et frais réels ne se cumulent pas.",
   },
   obligations: ["Tenir la liste nominative.", "Garder la preuve.", "Informer chaque volontaire.", "Pas de fiche fiscale."],
-  totaux: { personnes: 2, km: 2_150, amount_cents: 94_400, forfait_cents: 4_000, paiements: 3 },
-  colonnes: {
+  totals: { people: 2, km: 2_150, amount_cents: 94_400, flat_rate_cents: 4_000, payments: 3 },
+  columns: {
     table: "volunteers",
     order: ["person", "email", "payments", "forfait", "km", "amount", "control"],
     hidden: ["email", "forfait"],
     required: ["person"],
-    defaut: true,
+    default: true,
     labels: { person: "Personne", email: "E-mail", payments: "Défraiements", forfait: "Forfaits", km: "Kilomètres", amount: "Montant", control: "Contrôle" },
   },
-  lignes: [
+  rows: [
     row("user-1", "Léa Martin", {
       km: 2_100,
       amount_cents: 88_200,
-      controles: [{ cle: "km", libelle: "Plus de 2 000 km : pas de forfait en plus cette année", ton: "attention" }],
+      checks: [{ key: "km", label: "Plus de 2 000 km : pas de forfait en plus cette année", tone: "attention" }],
     }),
-    row("user-2", "Tom Exemple", { paiements: 2, forfait_cents: 4_000, amount_cents: 6_100 }),
+    row("user-2", "Tom Exemple", { payments: 2, flat_rate_cents: 4_000, amount_cents: 6_100 }),
   ],
-  vide: null,
+  empty: null,
   csv: "/administratio/volunteers.csv",
-  gestes: { ajouter: true },
-  formulaire: {
-    membres: [
-      { id: 1, nom: "Léa Martin" },
-      { id: 2, nom: "Tom Exemple" },
+  gestures: { add: true },
+  form: {
+    members: [
+      { id: 1, name: "Léa Martin" },
+      { id: 2, name: "Tom Exemple" },
     ],
-    structures: [{ id: 1, nom: "Semisto ASBL" }],
+    structures: [{ id: 1, name: "Semisto ASBL" }],
     structure_id: 1,
     day_cents: 4_402,
   },
 };
 
 const RECORD: VolunteerRecord = {
-  cle: "user-2",
-  nom: "Tom Exemple",
+  key: "user-2",
+  name: "Tom Exemple",
   email: "tom@exemple.org",
-  annee: 2026,
-  faits: { km: 50, amount_cents: 6_100, forfait_cents: 4_000, paiements: 2 },
-  controles: [OK],
-  paiements: [
+  year: 2026,
+  done: { km: 50, amount_cents: 6_100, flat_rate_cents: 4_000, payments: 2 },
+  checks: [OK],
+  payments: [
     {
       date: "2026-02-01",
       reference: "KM-7",
       regime: "km",
-      jours: null,
+      days: null,
       km: 50,
       rate_cents: 42,
       amount_cents: 2_100,
       above: false,
-      objet: null,
+      subject: null,
       special_category: null,
       flat_rate_id: null,
       retirable: false,
@@ -118,12 +118,12 @@ const RECORD: VolunteerRecord = {
       date: "2026-03-01",
       reference: "F-9",
       regime: "forfait",
-      jours: 1,
+      days: 1,
       km: null,
       rate_cents: null,
       amount_cents: 4_000,
       above: false,
-      objet: "Plantation",
+      subject: "Plantation",
       special_category: false,
       flat_rate_id: 9,
       retirable: true,
@@ -132,14 +132,14 @@ const RECORD: VolunteerRecord = {
 };
 
 type Call = { url: string; method: string; body?: string };
-type Answer = { status: number; corps: unknown };
+type Answer = { status: number; body: unknown };
 
 function stub({
   grants = ["administratio"],
-  liste: list = LIST,
-  fiche: record = RECORD,
-  ecriture: writing,
-}: { grants?: string[]; liste?: VolunteerList; fiche?: VolunteerRecord; ecriture?: Answer[] } = {}) {
+  list = LIST,
+  record_sheet: record = RECORD,
+  writing,
+}: { grants?: string[]; list?: VolunteerList; record_sheet?: VolunteerRecord; writing?: Answer[] } = {}) {
   const calls: Call[] = [];
   const file = [...(writing ?? [])];
   vi.stubGlobal(
@@ -152,10 +152,10 @@ function stub({
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
       if (method !== "GET") {
-        const r = file.shift() ?? { status: 200, corps: { message: "Défraiement retiré, avec sa dépense." } };
-        return ok(r.corps, r.status);
+        const r = file.shift() ?? { status: 200, body: { message: "Défraiement retiré, avec sa dépense." } };
+        return ok(r.body, r.status);
       }
-      if (url.includes("/my/administration/volunteers/person")) return ok({ volontaire: record });
+      if (url.includes("/my/administration/volunteers/person")) return ok({ volunteer: record });
       if (url.includes("/my/administration/volunteers")) return ok({ administration_volunteers: list });
       return ok({});
     }),
@@ -214,7 +214,7 @@ describe("Administratif, Volontaires", () => {
   });
 
   it("un membre : sa ligne, sans le geste d'ajout ; une année sans défraiement le dit", async () => {
-    stub({ liste: { ...LIST, lignes: [], gestes: { ajouter: false }, formulaire: null, vide: "Aucun défraiement approuvé ou payé en 2026." } });
+    stub({ list: { ...LIST, rows: [], gestures: { add: false }, form: null, empty: "Aucun défraiement approuvé ou payé en 2026." } });
     renderPage("/administration/volunteers?allowance=1");
     expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun défraiement approuvé ou payé en 2026.");
     expect(screen.queryByRole("link", { name: "Enregistrer un défraiement forfaitaire" })).toBeNull();
@@ -252,7 +252,7 @@ describe("Administratif, Volontaires", () => {
   });
 
   it("le dernier défraiement retiré : la personne quitte la liste et le tiroir se ferme", async () => {
-    stub({ fiche: { ...RECORD, paiements: [RECORD.paiements[1]!], faits: { ...RECORD.faits, paiements: 1 } } });
+    stub({ record_sheet: { ...RECORD, payments: [RECORD.payments[1]!], done: { ...RECORD.done, payments: 1 } } });
     const router = renderPage("/administration/volunteers?person=user-2");
     const drawer = await findDialog("Tom Exemple");
     await within(drawer).findByTestId("paiements");
@@ -264,7 +264,7 @@ describe("Administratif, Volontaires", () => {
 
   it("un forfait payé ne se retire plus : le refus du serveur, focalisé", async () => {
     stub({
-      ecriture: [{ status: 422, corps: { error: { code: "allowance_paid", messages: ["Ce défraiement est payé ou rapproché : il ne se retire plus."] } } }],
+      writing: [{ status: 422, body: { error: { code: "allowance_paid", messages: ["Ce défraiement est payé ou rapproché : il ne se retire plus."] } } }],
     });
     renderPage("/administration/volunteers?person=user-2");
     const drawer = await findDialog("Tom Exemple");
@@ -279,8 +279,8 @@ describe("Administratif, Volontaires", () => {
   it("enregistrer un forfait : sans personne, refusé sur le champ du nom ; hors barème, refusé sur le montant, annoncé", async () => {
     const cap = "dépasse le plafond journalier (44,02 € pour ces jours)";
     const calls = stub({
-      ecriture: [
-        { status: 422, corps: { error: { code: "invalid", messages: [`Le montant ${cap}`], fields: { amount_cents: [`Le montant ${cap}`] } } } },
+      writing: [
+        { status: 422, body: { error: { code: "invalid", messages: [`Le montant ${cap}`], fields: { amount_cents: [`Le montant ${cap}`] } } } },
       ],
     });
     renderPage("/administration/volunteers?allowance=1");
@@ -308,8 +308,8 @@ describe("Administratif, Volontaires", () => {
 
   it("enregistré pour un membre : la liste de l'année du forfait, sa personne ouverte, et c'est annoncé", async () => {
     const calls = stub({
-      ecriture: [
-        { status: 201, corps: { forfait: { id: 12, cle: "user-2", annee: 2026 }, message: "Défraiement enregistré, sa dépense est prête au paiement." } },
+      writing: [
+        { status: 201, body: { flat_rate: { id: 12, key: "user-2", year: 2026 }, message: "Défraiement enregistré, sa dépense est prête au paiement." } },
       ],
     });
     const router = renderPage("/administration/volunteers?allowance=1");

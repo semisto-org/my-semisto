@@ -16,7 +16,7 @@
 # par texte (`q`), les
 # catégories du référentiel du projet (amorcé comme en v1) et « Continuer la
 # rédaction » (MES brouillons qui visent ce tableau, `drafts/_continue_writing`).
-# Un projet peut porter plusieurs tableaux : `tableaux` les liste tous, et
+# Un projet peut porter plusieurs tableaux : `tables` les liste tous, et
 # `board_id` en choisit un parmi eux (le premier des onglets sinon).
 class ProjectMessages
   MAX_EXCERPT = 160
@@ -25,31 +25,31 @@ class ProjectMessages
   # Un `board_id` qui n'est pas l'un des tableaux visibles du projet.
   class UnknownTable < StandardError; end
 
-  attr_reader :user, :projet, :hub
+  attr_reader :user, :project, :hub
 
-  # `q` : le « Filtrer… » de la v1, un filtre de VUE (le titre ET le corps, accents ignorés) ; `tri` : l'un des trois
+  # `q` : le « Filtrer… » de la v1, un filtre de VUE (le titre ET le corps, accents ignorés) ; `sort_order` : l'un des trois
   # tris de `MessageBoardSort` (le plus récent sinon). Les épinglés restent en tête, filtrés comme le reste.
-  def initialize(user, project, hub, board_id: nil, q: nil, tri: nil)
+  def initialize(user, project, hub, board_id: nil, q: nil, sort_order: nil)
     @user = user
-    @projet = project
+    @project = project
     @hub = hub
     @q = q.is_a?(String) ? q.strip.presence : nil
-    @tri = MessageBoardSort.normalize(tri)
+    @sort_order = MessageBoardSort.normalize(sort_order)
     @board_id = board_id.presence
-    raise UnknownTable if @board_id && tableau.nil?
+    raise UnknownTable if @board_id && table.nil?
   end
 
   def as_json(*)
     {
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        archived: projet.status == "archived",
-        writable: projet.writable_by?(user)
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        archived: project.status == "archived",
+        writable: project.writable_by?(user)
       },
-      outils: { taches: racine("todoset")&.id, documents: racine("vault")&.id },
-      tableaux: tableaux.map { |t| { id: t.id, title: t.title } },
-      tableau: tableau && { id: tableau.id, title: tableau.title },
-      brouillons: brouillons,
+      tools: { tasks: root("todoset")&.id, documents: root("vault")&.id },
+      tables: tables.map { |t| { id: t.id, title: t.title } },
+      table: table && { id: table.id, title: table.title },
+      drafts: drafts,
       categories: categories.map { |c| { id: c.id, label: c.label } },
       messages: messages
     }
@@ -57,73 +57,73 @@ class ProjectMessages
 
   # Les tableaux visibles du projet, dans l'ordre des onglets (aussi la porte
   # de la page d'un message, `ProjectMessage`).
-  def tableaux = @tables ||= racines("message_board")
+  def tables = @tables ||= roots("message_board")
 
   private
 
-  def outils
-    @tools ||= projet.tools.visible(hub).tab_ordered.includes(:root_recording).to_a
+  def tools
+    @tools ||= project.tools.visible(hub).tab_ordered.includes(:root_recording).to_a
   end
 
   # Les racines actives des outils visibles de ce type, dans l'ordre des onglets.
-  def racines(kind)
-    outils.select { |t| t.kind == kind && t.root_recording&.status == "active" }.map(&:root_recording).uniq
+  def roots(kind)
+    tools.select { |t| t.kind == kind && t.root_recording&.status == "active" }.map(&:root_recording).uniq
   end
 
-  def racine(kind) = racines(kind).first
+  def root(kind) = roots(kind).first
 
-  def tableau
+  def table
     return @table if defined?(@table)
 
-    @table = @board_id ? tableaux.find { |t| t.id.to_s == @board_id.to_s } : tableaux.first
+    @table = @board_id ? tables.find { |t| t.id.to_s == @board_id.to_s } : tables.first
   end
 
   def categories
-    return [] unless tableau
+    return [] unless table
 
     @categories ||= begin
       amorcer_categories
-      MessageCategory.where(bucket: projet).ordered.to_a
+      MessageCategory.where(bucket: project).ordered.to_a
     end
   end
 
   # Deux premières ouvertures simultanées peuvent amorcer ensemble : la seconde
   # bute sur l'unicité du nom, et le référentiel posé par la première suffit.
   def amorcer_categories
-    MessageCategory.seed_defaults!(projet)
+    MessageCategory.seed_defaults!(project)
   rescue ActiveRecord::RecordNotUnique => e
-    Rails.logger.info("[messages_du_projet] amorce concurrente des catégories du projet #{projet.id} : #{e.class}")
+    Rails.logger.info("[messages_du_projet] amorce concurrente des catégories du projet #{project.id} : #{e.class}")
     nil
   end
 
   # « Continuer la rédaction » : mes brouillons visant ce tableau, dans ce hub,
   # le plus récent d'abord. Jamais ceux d'un autre.
-  def brouillons
-    return [] unless tableau
+  def drafts
+    return [] unless table
 
-    user.drafts.where(hub: hub).bound_for(tableau).with_rich_text_body.order(updated_at: :desc, id: :desc).map do |d|
+    user.drafts.where(hub: hub).bound_for(table).with_rich_text_body.order(updated_at: :desc, id: :desc).map do |d|
       { id: d.id, title: d.title.presence, publish_at: d.publish_at&.iso8601,
         excerpt: d.body.to_plain_text.to_s.squish.truncate(MAX_DRAFT_EXCERPT).presence }
     end
   end
 
   def messages
-    return [] unless tableau
+    return [] unless table
 
-    base = tableau.children.where(recordable_type: "Message").active
+    base = table.children.where(recordable_type: "Message").active
     # Passé en sous-requête plutôt qu'en jointure, sinon le `DISTINCT` de `search` se disputerait avec le tri
     # « dernier commentaire », qui trie sur une expression absente du SELECT (comme la v1).
     base = base.where(id: Recording.search(@q).select(:id)) if @q
-    rows = MessageBoardSort.sort_rows(base, @tri).includes(:creator, recordable: [ :message_category, :rich_text_body ]).to_a
+    rows = MessageBoardSort.sort_rows(base, @sort_order).includes(:creator, recordable: [ :message_category, :rich_text_body ]).to_a
     ids = rows.map(&:id)
     comments = Recording.where(parent_id: ids, recordable_type: "Comment").active.group(:parent_id).count
     read = Read.where(user: user, recording_id: ids).pluck(:recording_id).to_set
     pinned, other = rows.partition { |r| r.recordable.pinned? }
     (pinned.sort_by { |r| r.recordable.pinned_at } + other)
-      .map { |r| ligne(r, comments[r.id].to_i, read.include?(r.id)) }
+      .map { |r| row(r, comments[r.id].to_i, read.include?(r.id)) }
   end
 
-  def ligne(recording, comments, read)
+  def row(recording, comments, read)
     message = recording.recordable
     category = message.message_category
     # Un message d'avant le référentiel garde sa valeur libre (`category_label`).
@@ -135,9 +135,9 @@ class ProjectMessages
       author: recording.creator && { id: recording.creator.id, name: recording.creator.display_name },
       created_at: recording.created_at.iso8601,
       excerpt: message.body.to_plain_text.to_s.squish.truncate(MAX_EXCERPT).presence,
-      commentaires: comments,
+      comments: comments,
       pinned: message.pinned?,
-      lu: read
+      read: read
     }
   end
 end

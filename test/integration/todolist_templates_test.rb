@@ -18,9 +18,9 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     Membership.find_by(user: @user, hub: @hub).update!(role: "admin")
 
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
   end
 
   test "un admin crée un modèle et y écrit ses tâches" do
@@ -61,7 +61,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     post todoset_template_copy_path(@todoset), params: { template_id: template.id }
 
     list = @todoset.children.where(recordable_type: "Todolist").last
-    assert_equal @projet.id, list.bucket_id
+    assert_equal @project.id, list.bucket_id
     assert_equal @todoset.id, list.parent_id
     assert Event.exists?(target: list), "la création doit laisser une trace au fil"
   end

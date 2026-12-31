@@ -9,35 +9,35 @@ import { homeQueryKey } from "./home";
 
 export type Face = {
   id: number;
-  nom: string;
-  prenom: string;
+  name: string;
+  first_name: string;
   avatar_url: string | null;
   // The directory profile, only when the person is in the directory.
-  lien: string | null;
+  link: string | null;
 };
 
 export type Stamp = {
-  cle: string;
+  key: string;
   pole: "academy" | "heroes";
-  titre: string;
+  title: string;
   date: string;
-  annee: number;
+  year: number;
   plant: string;
   inclinaison: number;
   to_pick: boolean;
-  lien: string | null;
+  link: string | null;
 };
 
-export type Thanks = { de: Face; a: { prenom: string } | null; note: string; mission: { id: number; titre: string; lien: string } };
+export type Thanks = { de: Face; a: { first_name: string } | null; note: string; mission: { id: number; title: string; link: string } };
 
 export type MemberHome = {
   first_name: string;
   today: string;
   // The earliest association enrollment (« membre depuis »).
   member_since: string | null;
-  invitation_annuaire: boolean;
+  directory_invitation: boolean;
   // A garden holder who is not an association member: v1 sends them to their designs.
-  vers_designs: boolean;
+  to_designs: boolean;
   news: { id: number; hub: string | null; title: string; author: string | null; published_at: string; lead: string | null; url: string } | null;
   activity: { id: number; name: string; dates: string; place: string | null; carpooling: boolean; documents: number; url: string } | null;
   // null: Semos are not open in my hubs; « activate »: no wallet yet (the charter opens it).
@@ -76,11 +76,11 @@ export function useInvitationDirectory(onDone?: (action: "join" | "snooze") => v
 // GET /api/v1/my/herbarium (app/models/member_herbarium.rb) : « Mon herbier »,
 // tous les tampons cueillis par année, et ceux qui restent à cueillir.
 export type MyHerbarium = {
-  vide: boolean;
-  compteurs: { cueillis: number; depuis: number | null; to_pick: number };
+  empty: boolean;
+  counts: { cueillis: number; since: number | null; to_pick: number };
   to_pick: Stamp[];
-  annees: { annee: number; stamps: Stamp[] }[];
-  activites: boolean;
+  years: { year: number; stamps: Stamp[] }[];
+  activities: boolean;
 };
 
 export function useMyHerbarium() {

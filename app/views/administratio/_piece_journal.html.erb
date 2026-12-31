@@ -1,7 +1,7 @@
 <%# Audit comptable 2026-10-20 (priorité 1) — l'HISTORIQUE d'une pièce (dépense,
     recette, mouvement) : chaque ligne du journal des pièces, dans l'ordre, avec
     qui, quand, par quel chemin et ce qui a changé. Locals : piece. %>
-<% events = piece.journal_events.to_a %>
+<% events = record.journal_events.to_a %>
 <section class="mt-6" data-testid="piece-journal">
   <h3 class="text-sm font-semibold text-loam-900"><%= t("finance_audit.title") %></h3>
   <p class="mt-0.5 text-xs text-loam-500"><%= t("finance_audit.hint") %></p>

@@ -18,7 +18,7 @@ const linkRowClass =
   "flex min-h-11 gap-3.5 px-4 py-3 text-encre no-underline transition hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune";
 const underlinedLinkClass = "font-bold underline focus-visible:outline-2 focus-visible:outline-prune";
 
-function AppLink({ lien: link, className, children }: { lien: ActivityLink; className: string; children: ReactNode }) {
+function AppLink({ link: link, className, children }: { link: ActivityLink; className: string; children: ReactNode }) {
   return "app" in link ? (
     <Link to={link.app} className={className}>
       {children}
@@ -32,7 +32,7 @@ function AppLink({ lien: link, className, children }: { lien: ActivityLink; clas
 
 // La pastille d'un projet, au fond de son pôle. Un simple texte : elle se pose
 // DANS une ligne déjà cliquable (un lien dans un lien est du HTML invalide).
-function Badge({ projet: project }: { projet: ProjectBadge }) {
+function Badge({ project: project }: { project: ProjectBadge }) {
   return (
     <span className="inline-flex max-w-52 items-center gap-1.5 rounded-full bg-fond-vide px-2 py-0.5 text-xs font-semibold text-encre-douce ring-1 ring-inset ring-encre/10">
       <span aria-hidden="true" className="h-2 w-2 flex-none rounded-full" style={{ background: project.pole?.color ?? "#5b5781" }} />
@@ -41,7 +41,7 @@ function Badge({ projet: project }: { projet: ProjectBadge }) {
   );
 }
 
-function Section({ id, titre: title, compte: account, children }: { id: string; titre: string; compte: ReactNode; children: ReactNode }) {
+function Section({ id, title: title, account: account, children }: { id: string; title: string; account: ReactNode; children: ReactNode }) {
   return (
     <section id={`essentiel-${id}`} aria-labelledby={`essentiel-${id}-titre`} className="flex scroll-mt-24 flex-col gap-3" data-testid={`essentiel-${id}`}>
       <h2 id={`essentiel-${id}-titre`} tabIndex={-1} className="m-0 flex items-baseline gap-2 text-lg font-bold text-encre focus-visible:outline-2 focus-visible:outline-prune">
@@ -67,20 +67,20 @@ export function EssentialContent({
   threadLink: string;
   withProjects: boolean;
 }) {
-  const c = data.compteurs;
+  const c = data.counts;
   const tiles = [
-    { cle: "messages", valeur: String(c.messages), libelle: plural(c.messages, "message publié", "messages publiés"), vide: c.messages === 0 },
-    { cle: "evenements", valeur: String(c.evenements), libelle: plural(c.evenements, "événement tenu", "événements tenus"), vide: c.evenements === 0 },
-    { cle: "taches", valeur: String(c.taches), libelle: plural(c.taches, "tâche terminée", "tâches terminées"), vide: c.taches === 0 },
-    { cle: "heures", valeur: c.heures_label, libelle: "prestées", vide: c.people_hours === 0 },
+    { key: "messages", value: String(c.messages), label: plural(c.messages, "message publié", "messages publiés"), empty: c.messages === 0 },
+    { key: "evenements", value: String(c.events), label: plural(c.events, "événement tenu", "événements tenus"), empty: c.events === 0 },
+    { key: "taches", value: String(c.tasks), label: plural(c.tasks, "tâche terminée", "tâches terminées"), empty: c.tasks === 0 },
+    { key: "heures", value: c.hours_label, label: "prestées", empty: c.people_hours === 0 },
   ];
   // Les sections se nomment comme leurs tuiles : « heures » mène à `essentiel-heures`.
   return (
     <div className="flex flex-col gap-8" data-testid="essentiel">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <nav aria-label="Période" className="inline-flex rounded-lg bg-encre/7 p-0.5" data-testid="essentiel-periodes">
-          {data.periodes.map((days) => {
-            const current = days === data.periode;
+          {data.periods.map((days) => {
+            const current = days === data.period;
             return (
               <Link
                 key={days}
@@ -97,14 +97,14 @@ export function EssentialContent({
           })}
         </nav>
         <span className="text-sm text-texte-discret" data-testid="essentiel-intervalle">
-          Du {longDay(data.du)} au {longDay(data.au)}
+          Du {longDay(data.from)} au {longDay(data.until)}
         </span>
         <Link to={threadLink} className={`${underlinedLinkClass} ml-auto inline-flex min-h-11 items-center text-prune`} title="Le fil complet garde tout le reste : créations, déplacements, réglages, commentaires.">
           Voir tout le fil
         </Link>
       </div>
 
-      {data.vide ? (
+      {data.empty ? (
         <section aria-label="Rien de marquant" className={`${cardClass} px-5 py-6`} data-testid="essentiel-vide">
           <h2 className="m-0 text-base font-bold text-encre">Rien de marquant sur cette période</h2>
           <p className="m-0 mt-1 text-sm text-texte-discret">Aucun message, événement, tâche terminée ni heure prestée. Élargis la période, ou ouvre tout le fil pour voir le détail.</p>
@@ -113,18 +113,18 @@ export function EssentialContent({
         <>
           <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-4" aria-label="La période en chiffres" data-testid="essentiel-chiffres">
             {tiles.map((t) => (
-              <li key={t.cle}>
-                {t.vide ? (
+              <li key={t.key}>
+                {t.empty ? (
                   <div className={`${cardClass} flex h-full min-h-11 flex-col justify-center px-4 py-3.5 opacity-70`}>
-                    <span className="text-2xl font-bold leading-none tabular-nums text-encre">{t.valeur}</span>{" "}
-                    <span className="mt-1 text-sm leading-tight text-texte-discret">{t.libelle}</span>
+                    <span className="text-2xl font-bold leading-none tabular-nums text-encre">{t.value}</span>{" "}
+                    <span className="mt-1 text-sm leading-tight text-texte-discret">{t.label}</span>
                   </div>
                 ) : (
                   <a
-                    href={`#essentiel-${t.cle}`}
+                    href={`#essentiel-${t.key}`}
                     onClick={(e) => {
                       // Le défilement par ancre ne déplace pas le focus : on le pose sur le titre.
-                      const title = document.getElementById(`essentiel-${t.cle}-titre`);
+                      const title = document.getElementById(`essentiel-${t.key}-titre`);
                       if (!title) return;
                       e.preventDefault();
                       title.scrollIntoView?.({ block: "start" });
@@ -132,8 +132,8 @@ export function EssentialContent({
                     }}
                     className={`${cardClass} flex h-full min-h-11 flex-col justify-center px-4 py-3.5 text-encre no-underline transition hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune`}
                   >
-                    <span className="text-2xl font-bold leading-none tabular-nums">{t.valeur}</span>{" "}
-                    <span className="mt-1 text-sm leading-tight text-texte-discret">{t.libelle}</span>
+                    <span className="text-2xl font-bold leading-none tabular-nums">{t.value}</span>{" "}
+                    <span className="mt-1 text-sm leading-tight text-texte-discret">{t.label}</span>
                   </a>
                 )}
               </li>
@@ -141,7 +141,7 @@ export function EssentialContent({
           </ul>
 
           {data.messages.length > 0 && (
-            <Section id="messages" titre="Messages publiés" compte={data.messages.length}>
+            <Section id="messages" title="Messages publiés" account={data.messages.length}>
               <ul className={`${cardClass} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
                 {data.messages.map((m) => (
                   <li key={m.recording_id}>
@@ -152,31 +152,31 @@ export function EssentialContent({
             </Section>
           )}
 
-          {data.evenements.length > 0 && (
-            <Section id="evenements" titre="Événements qui ont eu lieu" compte={data.evenements.length}>
+          {data.events.length > 0 && (
+            <Section id="evenements" title="Événements qui ont eu lieu" account={data.events.length}>
               <ul className={`${cardClass} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
-                {data.evenements.map((e) => (
+                {data.events.map((e) => (
                   <li key={e.recording_id}>
-                    <EventRow evenement={e} withProjects={withProjects} />
+                    <EventRow event={e} withProjects={withProjects} />
                   </li>
                 ))}
               </ul>
             </Section>
           )}
 
-          {data.taches.length > 0 && (
-            <Section id="taches" titre="Tâches terminées" compte={c.taches}>
-              <div className={`grid gap-3 ${withProjects && data.taches.length > 1 ? "lg:grid-cols-2" : ""}`}>
-                {data.taches.map((g) => (
-                  <TaskGroup key={g.projet.id} groupe={g} max={data.max_tasks_per_project} withProjects={withProjects} />
+          {data.tasks.length > 0 && (
+            <Section id="taches" title="Tâches terminées" account={c.tasks}>
+              <div className={`grid gap-3 ${withProjects && data.tasks.length > 1 ? "lg:grid-cols-2" : ""}`}>
+                {data.tasks.map((g) => (
+                  <TaskGroup key={g.project.id} group={g} max={data.max_tasks_per_project} withProjects={withProjects} />
                 ))}
               </div>
             </Section>
           )}
 
-          {data.heures.length > 0 && (
-            <Section id="heures" titre="Heures prestées" compte={`${data.heures.length} ${plural(data.heures.length, "personne", "personnes")}`}>
-              <HoursByPerson heures={data.heures} total={c.heures_label} withProjects={withProjects} />
+          {data.hours.length > 0 && (
+            <Section id="heures" title="Heures prestées" account={`${data.hours.length} ${plural(data.hours.length, "personne", "personnes")}`}>
+              <HoursByPerson hours={data.hours} total={c.hours_label} withProjects={withProjects} />
             </Section>
           )}
         </>
@@ -187,14 +187,14 @@ export function EssentialContent({
 
 function MessageRow({ message: m, withProjects }: { message: PublishedMessage; withProjects: boolean }) {
   return (
-    <AppLink lien={m.lien} className={`${linkRowClass} items-start`}>
+    <AppLink link={m.link} className={`${linkRowClass} items-start`}>
       {m.author && (
         <span aria-hidden="true" className="flex-none">
           <Avatar name={m.author.name} size={36} />
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-semibold [overflow-wrap:anywhere]">{m.titre}</span>
+        <span className="font-semibold [overflow-wrap:anywhere]">{m.title}</span>
         <span className="mt-0.5 text-sm text-texte-discret">
           {m.author ? `Par ${m.author.name} · ` : ""}
           {shortDay(m.date)}
@@ -202,10 +202,10 @@ function MessageRow({ message: m, withProjects }: { message: PublishedMessage; w
         {m.excerpt && <span className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{m.excerpt}</span>}
       </span>
       <span className="flex flex-none flex-col items-end gap-2">
-        {withProjects && <Badge projet={m.projet} />}
-        {m.commentaires > 0 && (
+        {withProjects && <Badge project={m.project} />}
+        {m.comments > 0 && (
           <span className="text-xs text-texte-discret">
-            {m.commentaires} {plural(m.commentaires, "commentaire", "commentaires")}
+            {m.comments} {plural(m.comments, "commentaire", "commentaires")}
           </span>
         )}
       </span>
@@ -213,36 +213,36 @@ function MessageRow({ message: m, withProjects }: { message: PublishedMessage; w
   );
 }
 
-function EventRow({ evenement: e, withProjects }: { evenement: HeldEvent; withProjects: boolean }) {
-  const when = e.all_day ? "Toute la journée" : [e.debut, e.fin].filter(Boolean).join(" à ");
+function EventRow({ event: e, withProjects }: { event: HeldEvent; withProjects: boolean }) {
+  const when = e.all_day ? "Toute la journée" : [e.start, e.finish].filter(Boolean).join(" à ");
   return (
-    <AppLink lien={e.lien} className={`${linkRowClass} items-center`}>
+    <AppLink link={e.link} className={`${linkRowClass} items-center`}>
       <span aria-hidden="true" className="flex w-12 flex-none flex-col items-center rounded-lg bg-tuile-lavande py-1 text-prune">
         <span className="text-lg font-bold leading-none">{new Date(`${e.date}T12:00:00`).getDate()}</span>
         <span className="text-xs uppercase">{new Date(`${e.date}T12:00:00`).toLocaleDateString("fr-BE", { month: "short" })}</span>
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-semibold [overflow-wrap:anywhere]">{e.titre}</span>
+        <span className="font-semibold [overflow-wrap:anywhere]">{e.title}</span>
         <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texte-discret">
           <span className="sr-only">{longDay(e.date)}. </span>
           <span>{when}</span>
-          {e.lieu && <span className="[overflow-wrap:anywhere]">· {e.lieu}</span>}
-          {withProjects && <Badge projet={e.projet} />}
+          {e.location && <span className="[overflow-wrap:anywhere]">· {e.location}</span>}
+          {withProjects && <Badge project={e.project} />}
         </span>
       </span>
       <span className="flex flex-none flex-col items-end gap-1">
-        {e.personnes.length > 0 ? (
+        {e.people.length > 0 ? (
           <>
             <span aria-hidden="true" className="flex -space-x-1.5">
-              {e.personnes.slice(0, 5).map((p) => (
+              {e.people.slice(0, 5).map((p) => (
                 <Avatar key={p.id} name={p.name} size={28} />
               ))}
             </span>
-            <span className="text-xs text-texte-discret" title={e.personnes.map((p) => p.name).join(", ")}>
-              {e.personnes.length} {e.presents ? plural(e.personnes.length, "présent", "présents") : plural(e.personnes.length, "invité", "invités")}
+            <span className="text-xs text-texte-discret" title={e.people.map((p) => p.name).join(", ")}>
+              {e.people.length} {e.attendees ? plural(e.people.length, "présent", "présents") : plural(e.people.length, "invité", "invités")}
             </span>
-            <ul className="sr-only" aria-label={e.presents ? "Présents" : "Invités"}>
-              {e.personnes.map((p) => (
+            <ul className="sr-only" aria-label={e.attendees ? "Présents" : "Invités"}>
+              {e.people.map((p) => (
                 <li key={p.id}>{p.name}</li>
               ))}
             </ul>
@@ -255,22 +255,22 @@ function EventRow({ evenement: e, withProjects }: { evenement: HeldEvent; withPr
   );
 }
 
-function TaskGroup({ groupe: group, max, withProjects }: { groupe: { projet: ProjectBadge; taches: FinishedTask[] }; max: number; withProjects: boolean }) {
-  const visible = group.taches.slice(0, max);
-  const remainder = group.taches.slice(max);
+function TaskGroup({ group: group, max, withProjects }: { group: { project: ProjectBadge; tasks: FinishedTask[] }; max: number; withProjects: boolean }) {
+  const visible = group.tasks.slice(0, max);
+  const remainder = group.tasks.slice(max);
   return (
     <div className={`${cardClass} px-4 py-3`} data-testid="essentiel-taches-projet">
       {withProjects && (
         <p className="m-0 mb-2 flex items-center gap-2">
-          <Link to={`/projects/${group.projet.id}`} className="inline-flex min-h-11 items-center no-underline focus-visible:outline-2 focus-visible:outline-prune">
-            <Badge projet={group.projet} />
+          <Link to={`/projects/${group.project.id}`} className="inline-flex min-h-11 items-center no-underline focus-visible:outline-2 focus-visible:outline-prune">
+            <Badge project={group.project} />
           </Link>
-          <span className="text-xs tabular-nums text-texte-discret">{group.taches.length}</span>
+          <span className="text-xs tabular-nums text-texte-discret">{group.tasks.length}</span>
         </p>
       )}
       <ul className="m-0 list-none p-0">
         {visible.map((t) => (
-          <TaskRow key={t.recording_id} tache={t} />
+          <TaskRow key={t.recording_id} task={t} />
         ))}
       </ul>
       {remainder.length > 0 && (
@@ -282,7 +282,7 @@ function TaskGroup({ groupe: group, max, withProjects }: { groupe: { projet: Pro
           </summary>
           <ul className="m-0 list-none p-0">
             {remainder.map((t) => (
-              <TaskRow key={t.recording_id} tache={t} />
+              <TaskRow key={t.recording_id} task={t} />
             ))}
           </ul>
         </details>
@@ -291,22 +291,22 @@ function TaskGroup({ groupe: group, max, withProjects }: { groupe: { projet: Pro
   );
 }
 
-function TaskRow({ tache: t }: { tache: FinishedTask }) {
+function TaskRow({ task: t }: { task: FinishedTask }) {
   return (
     <li>
-      <AppLink lien={t.lien} className="flex min-h-11 items-start gap-2.5 rounded-lg px-1.5 py-1.5 text-encre no-underline transition hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune">
+      <AppLink link={t.link} className="flex min-h-11 items-start gap-2.5 rounded-lg px-1.5 py-1.5 text-encre no-underline transition hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune">
         <span aria-hidden="true" className="mt-0.5 flex h-4 w-4 flex-none items-center justify-center rounded bg-encre text-xs text-white">
           ✓
         </span>
-        <span className="min-w-0 flex-1 text-sm leading-snug [overflow-wrap:anywhere]">{t.titre}</span>
+        <span className="min-w-0 flex-1 text-sm leading-snug [overflow-wrap:anywhere]">{t.title}</span>
         <span className="flex-none text-xs text-texte-discret">
-          <span className="sr-only">Terminée {t.par ? `par ${t.par.name}, ` : ""}le </span>
+          <span className="sr-only">Terminée {t.by ? `par ${t.by.name}, ` : ""}le </span>
           {shortDay(t.finished_on)}
-          {t.par && <span className="sr-only">.</span>}
+          {t.by && <span className="sr-only">.</span>}
         </span>
-        {t.par && (
+        {t.by && (
           <span aria-hidden="true" className="flex-none">
-            <Avatar name={t.par.name} size={20} />
+            <Avatar name={t.by.name} size={20} />
           </span>
         )}
       </AppLink>
@@ -314,33 +314,33 @@ function TaskRow({ tache: t }: { tache: FinishedTask }) {
   );
 }
 
-function HoursByPerson({ heures: hours, total, withProjects }: { heures: PersonHours[]; total: string; withProjects: boolean }) {
-  const max = hours[0]?.heures || 1;
+function HoursByPerson({ hours: hours, total, withProjects }: { hours: PersonHours[]; total: string; withProjects: boolean }) {
+  const max = hours[0]?.hours || 1;
   return (
     <ul className={`${cardClass} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
       {hours.map((l) => (
-        <li key={l.personne.id} className="flex flex-col gap-2 px-4 py-2.5 lg:flex-row lg:items-center lg:gap-4" data-testid="essentiel-heures-personne">
+        <li key={l.person.id} className="flex flex-col gap-2 px-4 py-2.5 lg:flex-row lg:items-center lg:gap-4" data-testid="essentiel-heures-personne">
           <span className="flex min-w-0 items-center gap-2.5 lg:w-48 lg:flex-none">
             <span aria-hidden="true">
-              <Avatar name={l.personne.name} size={28} />
+              <Avatar name={l.person.name} size={28} />
             </span>
-            <span className="truncate text-sm font-medium text-encre">{l.personne.name}</span>
+            <span className="truncate text-sm font-medium text-encre">{l.person.name}</span>
           </span>
           <span className="flex min-w-0 flex-1 items-center gap-3">
             <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-encre/7">
-              <span className="block h-full rounded-full bg-data-recettes" style={{ width: `${Math.round((l.heures / max) * 1000) / 10}%` }} />
+              <span className="block h-full rounded-full bg-data-recettes" style={{ width: `${Math.round((l.hours / max) * 1000) / 10}%` }} />
             </span>
-            <span className="w-20 flex-none text-right text-sm font-bold tabular-nums text-encre">{l.heures_label}</span>
+            <span className="w-20 flex-none text-right text-sm font-bold tabular-nums text-encre">{l.hours_label}</span>
           </span>
           {withProjects && (
             <span className="flex flex-wrap gap-1.5 lg:w-96 lg:flex-none">
-              {l.projets.slice(0, 3).map((p) => (
+              {l.projects.slice(0, 3).map((p) => (
                 <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-fond-vide px-2 py-0.5 text-xs text-texte-discret ring-1 ring-inset ring-encre/10">
                   <span className="max-w-40 truncate">{p.name}</span>
-                  <span className="font-semibold tabular-nums text-encre-douce">{p.heures_label}</span>
+                  <span className="font-semibold tabular-nums text-encre-douce">{p.hours_label}</span>
                 </span>
               ))}
-              {l.projets.length > 3 && <span className="self-center text-xs text-texte-discret">+{l.projets.length - 3}</span>}
+              {l.projects.length > 3 && <span className="self-center text-xs text-texte-discret">+{l.projects.length - 3}</span>}
             </span>
           )}
         </li>

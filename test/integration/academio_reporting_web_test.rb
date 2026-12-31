@@ -41,7 +41,7 @@ class AcademioReportingWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/academy/reporting/occupancy"
     get "/api/v1/my/academy/reporting/occupancy"
     assert_response :success
-    assert_equal 0, JSON.parse(response.body).dig("academy_remplissage", "totaux", "activites")
+    assert_equal 0, JSON.parse(response.body).dig("academy_filling", "totals", "activities")
   end
 
   test "a user without the academio grant is refused" do

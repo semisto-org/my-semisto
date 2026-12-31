@@ -14,7 +14,7 @@ class PlantFreezeTest < ActionDispatch::IntegrationTest
   end
 
   test "la base est gelée" do
-    assert Plant::FreezeSwitch.actif?
+    assert Plant::FreezeSwitch.active?
   end
 
   test "l'API lit toujours, mais refuse toute écriture en donnant l'adresse de la base" do

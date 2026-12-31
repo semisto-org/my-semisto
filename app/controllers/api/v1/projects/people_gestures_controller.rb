@@ -5,7 +5,7 @@ module Api
       # jeton. Jumeau de `Projects::PeopleController` et de
       # `Projects::GroupsController` :
       #
-      #   · `invite`        — inviter des gens du hub (`user_ids`) et/ou par
+      #   · `invitee`        — inviter des gens du hub (`user_ids`) et/ou par
       #                       e-mail (`emails`) : `ProjectInvitation`, le même
       #                       service que l'écran (compte créé au besoin, membre
       #                       du hub avec le rôle choisi, mail d'invitation) ;
@@ -14,19 +14,19 @@ module Api
       #   · `notifications` — couper / rallumer SES notifications pour ce projet ;
       #   · `create_group`  — créer un groupe du hub depuis l'écran du projet.
       #
-      # `invite`, `role` et `create_group` sont des gestes d'ADMIN du hub, comme
+      # `invitee`, `role` et `create_group` sont des gestes d'ADMIN du hub, comme
       # à l'écran (`require_manage!`). La porte du projet est `accessible_projects`.
       class PeopleGesturesController < BaseController
         before_action -> { require_scope!(:projecto) }
         before_action :set_project
-        before_action :require_api_admin!, only: %i[invite role create_group]
+        before_action :require_api_admin!, only: %i[invitee role create_group]
 
-        def invite
+        def invitee
           ids = Array(params[:user_ids]).map(&:to_s).reject(&:blank?).uniq
           emails = Array(params[:emails]).map { |e| e.to_s.strip.downcase }.reject(&:blank?).uniq
           return render_error("invitees_required", :unprocessable_content) if ids.empty? && emails.empty?
 
-          result = ProjectInvitation.new(project: @project, hub: Current.hub, invite: Current.user,
+          result = ProjectInvitation.new(project: @project, hub: Current.hub, invitee: Current.user,
                                            role: params[:role].to_s).call(user_ids: ids, emails: emails)
           render json: { added: result.added.map(&:id), failed: result.failed },
                  status: result.added.any? ? :created : :ok

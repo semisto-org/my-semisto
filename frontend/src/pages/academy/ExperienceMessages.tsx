@@ -17,21 +17,21 @@ export function ExperienceMessages() {
 
   return (
     <PaneFrame
-      titre="Messages Semisto Experience"
+      title="Messages Semisto Experience"
       breadcrumb="Messages"
-      actif="conversations"
-      quoi="des messages"
-      lentille={lens}
+      active="conversations"
+      what="des messages"
+      lens={lens}
       query={page}
-      annonce=""
+      announcement=""
       titleRef={title}
     >
       {p &&
-        (p.fils.length === 0 ? (
+        (p.threads.length === 0 ? (
           <p className={`${cardClass} m-0 p-6 text-encre-douce`}>Aucun message échangé pour l'instant.</p>
         ) : (
           <ul aria-label="Fils de messages" className={`${cardClass} m-0 list-none divide-y divide-encre/10 p-0`}>
-            {p.fils.map((f) => (
+            {p.threads.map((f) => (
               <li key={f.id}>
                 <Link
                   to={f.url.slice(4)}
@@ -39,11 +39,11 @@ export function ExperienceMessages() {
                 >
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="break-words">
-                      <span className="font-bold text-encre">{f.inscrit}</span>
+                      <span className="font-bold text-encre">{f.registrant}</span>
                       <span className="text-sm text-texte-discret">
                         {" "}
                         · {f.session}
-                        {f.formateur && ` · ${f.formateur}`}
+                        {f.trainer && ` · ${f.trainer}`}
                       </span>
                     </span>
                     <span className="break-words text-sm text-encre-douce">{f.excerpt}</span>

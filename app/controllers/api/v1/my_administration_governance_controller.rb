@@ -17,15 +17,15 @@ module Api
 
       before_action :require_api_admin!, only: :confirm_ubo
 
-      def assemblees
+      def assemblies
         structure = requested_structure
         view = ::Administratio::AssembliesView.new(hub: current_hub, structure: structure)
-        render json: { administration_assemblies: cadre(structure, requested_fiscal_year).merge(view.as_json) }
+        render json: { administration_assemblies: framed(structure, requested_fiscal_year).merge(view.as_json) }
       end
 
       # La gouvernance regarde toujours UNE structure : celle demandée, sinon la
       # structure par défaut du hub (v1 `set_structure_filter(required: true)`).
-      def gouvernance
+      def governance
         render json: { administration_governance: governance_body }
       end
 
@@ -61,9 +61,9 @@ module Api
       def governance_body
         structure = governed_structure
         admin = Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? || false
-        return cadre(nil, requested_fiscal_year).merge(::Administratio::GovernanceView.without_structure(admin: admin)) unless structure
+        return framed(nil, requested_fiscal_year).merge(::Administratio::GovernanceView.without_structure(admin: admin)) unless structure
         view = ::Administratio::GovernanceView.new(hub: current_hub, structure: structure, admin: admin)
-        cadre(structure, requested_fiscal_year).merge(view.as_json)
+        framed(structure, requested_fiscal_year).merge(view.as_json)
       end
     end
   end

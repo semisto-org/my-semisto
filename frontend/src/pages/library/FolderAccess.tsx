@@ -14,7 +14,7 @@ const secondaryButtonClass = `inline-flex min-h-11 items-center justify-center r
 
 const list = (names: string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`);
 
-export function FolderAccess({ dossier: folder }: { dossier: LibraryFolder }) {
+export function FolderAccess({ folder: folder }: { folder: LibraryFolder }) {
   const [open, setOpen] = useState(false);
   const restricted = folder.groups.length > 0;
   const herite = folder.inherited_restriction ?? null;
@@ -49,12 +49,12 @@ export function FolderAccess({ dossier: folder }: { dossier: LibraryFolder }) {
           </button>
         )}
       </div>
-      {open && <AccessForm dossier={folder} onClose={() => setOpen(false)} />}
+      {open && <AccessForm folder={folder} onClose={() => setOpen(false)} />}
     </section>
   );
 }
 
-function AccessForm({ dossier: folder, onClose }: { dossier: LibraryFolder; onClose: () => void }) {
+function AccessForm({ folder: folder, onClose }: { folder: LibraryFolder; onClose: () => void }) {
   const id = useId();
   const { data: groups, isLoading, error } = useLibraryGroups();
   const save = useFolderAccess();

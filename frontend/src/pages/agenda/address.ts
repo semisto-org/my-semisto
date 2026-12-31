@@ -9,9 +9,9 @@ const MAX_PROJECTS = 300;
 const POSTERS: Poster[] = ["events", "tasks", "events_tasks"];
 
 export type AddressState = {
-  vue: View;
+  view: View;
   date: string | null;
-  filtres: AgendaFilters;
+  filters: AgendaFilters;
   // Les pôles allumés ; null = tous (aucune pastille éteinte).
   poles: string[] | null;
 };
@@ -30,17 +30,17 @@ export function readAddress(p: URLSearchParams): AddressState {
     .filter((k) => /^[a-z0-9-]{1,40}$/.test(k));
   return {
     // La semaine est la vue par défaut (décision du 14/12, #381, comme la maquette v2) ; le mois se choisit (`vue=mois`).
-    vue: p.get("view") === "month" ? "month" : p.get("view") === "year" ? "year" : "week",
+    view: p.get("view") === "month" ? "month" : p.get("view") === "year" ? "year" : "week",
     date,
-    filtres: {
+    filters: {
       // Une personne choisie remplace « Ce qui me concerne » : un seul filtre, deux portes.
       scope: p.get("scope") === "mine" && !person ? "mine" : "all",
       // null = omit from the API call; AgendaPersonnel defaults to events_tasks (or the remembered preference).
       show: show && POSTERS.includes(show) ? show : null,
-      personne: person,
+      person: person,
       q: (p.get("q") ?? "").trim().slice(0, 100) || null,
-      projets: projects,
-      favoris: p.get("favorites") === "1" && projects.length === 0,
+      projects: projects,
+      favorites: p.get("favorites") === "1" && projects.length === 0,
     },
     poles: poles.length > 0 ? poles : null,
   };

@@ -6,14 +6,14 @@ import type { HTMLAttributes, ReactNode } from "react";
 // `niveau` suit la hiérarchie de l'écran (h2 sous le h1 de la page par défaut).
 // Other attributes (id, aria-*, data-*) pass to the section; `as` makes it an article or a list item.
 type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
-  titre?: ReactNode;
-  compteur?: ReactNode;
-  niveau?: 2 | 3 | 4;
+  title?: ReactNode;
+  counter?: ReactNode;
+  level?: 2 | 3 | 4;
   as?: "section" | "article" | "li";
   children: ReactNode;
 };
 
-export function Card({ titre: title, compteur: counter, niveau: level = 2, as: Tag = "section", children, className = "", ...rest }: CardProps) {
+export function Card({ title: title, counter: counter, level: level = 2, as: Tag = "section", children, className = "", ...rest }: CardProps) {
   const Title = `h${level}` as "h2" | "h3" | "h4";
   return (
     <Tag className={`rounded-carte bg-white px-carte-x py-carte-y shadow-carte-douce ${className}`} {...rest}>
@@ -31,7 +31,7 @@ export function Card({ titre: title, compteur: counter, niveau: level = 2, as: T
 // Les pastels dans l'ordre : lavande, blé, rose, pousse.
 const TILES = ["bg-tuile-lavande", "bg-tuile-ble", "bg-tuile-rose", "bg-tuile-pousse"] as const;
 
-export function StatTile({ valeur: value, legende: caption, rang: rank = 1 }: { valeur: ReactNode; legende: ReactNode; rang?: 1 | 2 | 3 | 4 }) {
+export function StatTile({ value: value, caption: caption, rank: rank = 1 }: { value: ReactNode; caption: ReactNode; rank?: 1 | 2 | 3 | 4 }) {
   return (
     <div className={`rounded-carte px-[18px] py-4 ${TILES[rank - 1]}`}>
       <b className="block text-chiffre font-black leading-none tabular-nums text-encre">{value}</b>
@@ -41,7 +41,7 @@ export function StatTile({ valeur: value, legende: caption, rang: rank = 1 }: { 
 }
 
 // Fond encre : `sur-encre` passe l'anneau de focus de ce qu'elle contient au bourgeon.
-export function HighlightCard({ eyebrow, valeur: value, legende: caption, children }: { eyebrow: ReactNode; valeur: ReactNode; legende?: ReactNode; children?: ReactNode }) {
+export function HighlightCard({ eyebrow, value: value, caption: caption, children }: { eyebrow: ReactNode; value: ReactNode; caption?: ReactNode; children?: ReactNode }) {
   return (
     <div className="sur-encre rounded-carte bg-encre p-[18px] text-white">
       <span className="text-libelle text-texte-sur-encre">{eyebrow}</span>

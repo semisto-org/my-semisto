@@ -178,7 +178,7 @@ module Api
         def tab_json(pad)
           editable = pad.editable_in_app?
           { id: pad.id, title: pad.display_title, position: pad.position,
-            body: (editable ? RichBodyWithAttachments.source_html(pad.body, avance: true) : note_html(pad)), updated_at: pad.updated_at&.iso8601,
+            body: (editable ? RichBodyWithAttachments.source_html(pad.body, advance: true) : note_html(pad)), updated_at: pad.updated_at&.iso8601,
             # Un contenu que l'éditeur de l'app ne sait pas garder (alignement,
             # langage d'un bloc de code, pièce qui n'est pas un fichier…) : l'app
             # le montre en lecture (le rendu ActionText, assaini).

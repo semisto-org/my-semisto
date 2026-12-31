@@ -68,7 +68,7 @@ function sharedMessage(e: unknown, fallback: string, tool = false): string {
 // `outil` : la fiche d'une inscription d'un ancien outil Participants posé sur un projet qui n'est pas une session
 // (`/projects/:id/participants/:listeId/registrations/:registrationId`). Mêmes cartes, mêmes gestes (ils passent par les
 // mêmes points d'API) ; seuls le fil d'Ariane et la lecture de la fiche changent.
-export function Registration({ outil: tool = false }: { outil?: boolean }) {
+export function Registration({ tool: tool = false }: { tool?: boolean }) {
   const params = useParams();
   const { registrationId } = params;
   const id = tool ? params.listId : params.id;
@@ -76,20 +76,20 @@ export function Registration({ outil: tool = false }: { outil?: boolean }) {
   const notFound = record.error instanceof ApiError && (record.error.status === 404 || record.error.status === 403);
   const page = record.data?.contact.name ?? "Inscription";
   // Le projet vient de la réponse ; l'adresse ne sert que le temps du chargement.
-  const projectId = record.data?.outil?.projet.id ?? params.id;
+  const projectId = record.data?.tool?.project.id ?? params.id;
 
   return (
     <div className="flex max-w-[960px] flex-col gap-6">
       {tool ? (
         <Breadcrumb
           steps={[
-            { label: record.data?.outil?.projet.nom ?? "Projet", to: `/projects/${projectId}` },
-            { label: record.data?.outil?.titre ?? "Participants", to: `/projects/${projectId}/participants/${id}` },
+            { label: record.data?.tool?.project.name ?? "Projet", to: `/projects/${projectId}` },
+            { label: record.data?.tool?.title ?? "Participants", to: `/projects/${projectId}/participants/${id}` },
           ]}
           current={page}
         />
       ) : (
-        <SessionThread full id={id} nom={record.data?.session.name} page={page} />
+        <SessionThread full id={id} name={record.data?.session.name} page={page} />
       )}
       {record.isPending && record.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
@@ -107,13 +107,13 @@ export function Registration({ outil: tool = false }: { outil?: boolean }) {
           <p className="m-0 text-encre-douce">Cette inscription est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
-        <Content fiche={record.data} />
+        <Content record_sheet={record.data} />
       )}
     </div>
   );
 }
 
-function Content({ fiche: record }: { fiche: RecordView }) {
+function Content({ record_sheet: record }: { record_sheet: RecordView }) {
   const [announcement, setAnnouncement] = useState("");
   const written = record.writable;
   return (
@@ -130,19 +130,19 @@ function Content({ fiche: record }: { fiche: RecordView }) {
       <p role="status" className="sr-only" data-testid="fiche-annonce">
         {announcement}
       </p>
-      <Coordinates fiche={record} written={written} announce={setAnnouncement} />
-      <RegistrationDetails fiche={record} written={written} announce={setAnnouncement} />
-      <Payments fiche={record} written={written} announce={setAnnouncement} />
-      <PaymentLink fiche={record} written={written} announce={setAnnouncement} />
-      <Emails fiche={record} written={written} announce={setAnnouncement} />
-      <Answers fiche={record} />
+      <Coordinates record_sheet={record} written={written} announce={setAnnouncement} />
+      <RegistrationDetails record_sheet={record} written={written} announce={setAnnouncement} />
+      <Payments record_sheet={record} written={written} announce={setAnnouncement} />
+      <PaymentLink record_sheet={record} written={written} announce={setAnnouncement} />
+      <Emails record_sheet={record} written={written} announce={setAnnouncement} />
+      <Answers record_sheet={record} />
     </>
   );
 }
 
-type Section = { fiche: RecordView; written: boolean; announce: (text: string) => void };
+type Section = { record_sheet: RecordView; written: boolean; announce: (text: string) => void };
 
-function Card({ titre: title, id, children, testId }: { titre: string; id: string; children: ReactNode; testId: string }) {
+function Card({ title: title, id, children, testId }: { title: string; id: string; children: ReactNode; testId: string }) {
   return (
     <section aria-labelledby={id} className={`${cardClass} flex flex-col gap-4 p-5 sm:p-6`} data-testid={testId}>
       <h2 id={id} tabIndex={-1} className={sectionTitleClass}>
@@ -153,7 +153,7 @@ function Card({ titre: title, id, children, testId }: { titre: string; id: strin
   );
 }
 
-function Field({ id, libelle: label, children }: { id: string; libelle: string; children?: ReactNode }) {
+function Field({ id, label: label, children }: { id: string; label: string; children?: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={labelClass}>
@@ -165,7 +165,7 @@ function Field({ id, libelle: label, children }: { id: string; libelle: string; 
 }
 
 // ── Coordonnées : celles du contact dans le CRM ──────────────────────────────
-function Coordinates({ fiche: record, written, announce }: Section) {
+function Coordinates({ record_sheet: record, written, announce }: Section) {
   const c = record.contact;
   const [v, setV] = useState({ first_name: c.first_name ?? "", last_name: c.last_name ?? "", email: c.email ?? "", phone: c.phone ?? "", region: c.region ?? "" });
   const [duplicate, setDuplicate] = useState(false);
@@ -184,13 +184,13 @@ function Coordinates({ fiche: record, written, announce }: Section) {
       onError: (x) => {
         const twin = detailOf(x).duplicate_contact_id;
         setDuplicate(Boolean(twin));
-        refusal.set(sharedMessage(x, "Les coordonnées n'ont pas été enregistrées. Réessaie dans un instant.", !!record.outil), twin ? "coord-email" : null);
+        refusal.set(sharedMessage(x, "Les coordonnées n'ont pas été enregistrées. Réessaie dans un instant.", !!record.tool), twin ? "coord-email" : null);
       },
     });
   };
 
   return (
-    <Card titre="Coordonnées" id="coordonnees-titre" testId="coordonnees">
+    <Card title="Coordonnées" id="coordonnees-titre" testId="coordonnees">
       <p className="m-0 text-sm text-texte-discret">Ce sont celles du contact dans le CRM : les corriger ici les corrige partout.</p>
       {c.contacts_url && (
         <p className="m-0">
@@ -202,19 +202,19 @@ function Coordinates({ fiche: record, written, announce }: Section) {
       <form onSubmit={send} className="flex flex-col gap-4" noValidate>
         <fieldset disabled={!written} className="m-0 grid min-w-0 gap-4 border-0 p-0 sm:grid-cols-2">
           <legend className="sr-only">Coordonnées de {c.name}</legend>
-          <Field id="coord-first-name" libelle="Prénom">
+          <Field id="coord-first-name" label="Prénom">
             <input id="coord-first-name" className={fieldClass} value={v.first_name} onChange={update("first_name")} autoComplete="off" />
           </Field>
-          <Field id="coord-last-name" libelle="Nom">
+          <Field id="coord-last-name" label="Nom">
             <input id="coord-last-name" className={fieldClass} value={v.last_name} onChange={update("last_name")} autoComplete="off" />
           </Field>
-          <Field id="coord-email" libelle="E-mail">
+          <Field id="coord-email" label="E-mail">
             <input id="coord-email" type="email" className={fieldClass} value={v.email} onChange={update("email")} autoComplete="off" {...refusal.mark("coord-email")} />
           </Field>
-          <Field id="coord-phone" libelle="Téléphone">
+          <Field id="coord-phone" label="Téléphone">
             <input id="coord-phone" type="tel" className={fieldClass} value={v.phone} onChange={update("phone")} autoComplete="off" />
           </Field>
-          <Field id="coord-region" libelle="Région">
+          <Field id="coord-region" label="Région">
             <input id="coord-region" className={fieldClass} value={v.region} onChange={update("region")} autoComplete="off" />
           </Field>
           {c.organisations.length > 0 && (
@@ -251,7 +251,7 @@ function Coordinates({ fiche: record, written, announce }: Section) {
 }
 
 // ── L'inscription : statut, tarif, covoiturage, consentement, note ──────────
-function RegistrationDetails({ fiche: record, written, announce }: Section) {
+function RegistrationDetails({ record_sheet: record, written, announce }: Section) {
   const f = record.fields;
   const [v, setV] = useState({
     status: f.status,
@@ -267,7 +267,7 @@ function RegistrationDetails({ fiche: record, written, announce }: Section) {
   const refusal = useRefusal("inscription-refus");
   const save = useUpdateRegistration(record.session.id, record.id);
   const rates = useMemo(
-    () => [{ valeur: "", libelle: "Aucun" }, ...record.options.categories.map((c) => ({ valeur: String(c.id), libelle: c.label }))],
+    () => [{ value: "", label: "Aucun" }, ...record.options.categories.map((c) => ({ value: String(c.id), label: c.label }))],
     [record.options.categories],
   );
 
@@ -280,18 +280,18 @@ function RegistrationDetails({ fiche: record, written, announce }: Section) {
       { ...v, ...(noteEditable ? { internal_note: note.current } : {}) },
       {
         onSuccess: () => announce("Inscription enregistrée."),
-        onError: (x) => refusal.set(sharedMessage(x, "L'inscription n'a pas été enregistrée. Réessaie dans un instant.", !!record.outil)),
+        onError: (x) => refusal.set(sharedMessage(x, "L'inscription n'a pas été enregistrée. Réessaie dans un instant.", !!record.tool)),
       },
     );
   };
 
   return (
-    <Card titre="Inscription" id="inscription-titre" testId="inscription">
+    <Card title="Inscription" id="inscription-titre" testId="inscription">
       <form onSubmit={send} className="flex flex-col gap-4" noValidate>
         <fieldset disabled={!written} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
           <legend className="sr-only">Inscription de {record.contact.name}</legend>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="reg-status" libelle="Statut">
+            <Field id="reg-status" label="Statut">
               <select id="reg-status" className={fieldClass} value={v.status} onChange={(e) => setV((x) => ({ ...x, status: e.target.value }))}>
                 {record.options.statuses.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -308,19 +308,19 @@ function RegistrationDetails({ fiche: record, written, announce }: Section) {
                 <SearchableList
                   label="Tarif"
                   options={rates}
-                  valeur={v.participant_category_id ? String(v.participant_category_id) : ""}
+                  value={v.participant_category_id ? String(v.participant_category_id) : ""}
                   onChoose={(x) => setV((y) => ({ ...y, participant_category_id: x ? Number(x) : null }))}
                   testId="reg-tarif"
                 />
               ) : (
-                <p className="m-0 py-2 text-[15px] text-encre-douce">{rates.find((t) => t.valeur === String(v.participant_category_id ?? ""))?.libelle}</p>
+                <p className="m-0 py-2 text-[15px] text-encre-douce">{rates.find((t) => t.value === String(v.participant_category_id ?? ""))?.label}</p>
               )}
             </div>
           </div>
 
           <fieldset className="m-0 grid min-w-0 gap-4 rounded-xl border border-encre/10 p-4 sm:grid-cols-2">
             <legend className="px-1 text-sm font-bold text-encre">Covoiturage et départ</legend>
-            <Field id="reg-carpooling" libelle="Covoiturage">
+            <Field id="reg-carpooling" label="Covoiturage">
               <select id="reg-carpooling" className={fieldClass} value={v.carpooling} onChange={(e) => setV((x) => ({ ...x, carpooling: e.target.value }))}>
                 {record.options.carpoolings.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -329,13 +329,13 @@ function RegistrationDetails({ fiche: record, written, announce }: Section) {
                 ))}
               </select>
             </Field>
-            <Field id="reg-postal" libelle="Code postal">
+            <Field id="reg-postal" label="Code postal">
               <input id="reg-postal" className={fieldClass} value={v.departure_postal_code} onChange={(e) => setV((x) => ({ ...x, departure_postal_code: e.target.value }))} autoComplete="off" />
             </Field>
-            <Field id="reg-city" libelle="Ville de départ">
+            <Field id="reg-city" label="Ville de départ">
               <input id="reg-city" className={fieldClass} value={v.departure_city} onChange={(e) => setV((x) => ({ ...x, departure_city: e.target.value }))} autoComplete="off" />
             </Field>
-            <Field id="reg-country" libelle="Pays">
+            <Field id="reg-country" label="Pays">
               <input id="reg-country" className={fieldClass} value={v.departure_country} onChange={(e) => setV((x) => ({ ...x, departure_country: e.target.value }))} autoComplete="off" />
             </Field>
           </fieldset>
@@ -393,7 +393,7 @@ export function refundErrorText(e: unknown, tool = false): string {
   return sharedMessage(e, "Le remboursement n'a pas été fait. Réessaie dans un instant.", tool);
 }
 
-function Payments({ fiche: record, written, announce }: Section) {
+function Payments({ record_sheet: record, written, announce }: Section) {
   const [open, setOpen] = useState<number | null>(null);
   const refund = useRefundPayment(record.session.id, record.id);
   const refusal = useRefusal("paiements-refus");
@@ -413,18 +413,18 @@ function Payments({ fiche: record, written, announce }: Section) {
         },
         onError: (x) => {
           setOpen(null);
-          refusal.set(refundErrorText(x, !!record.outil));
+          refusal.set(refundErrorText(x, !!record.tool));
         },
       },
     );
   };
 
   return (
-    <Card titre="Paiements" id="paiements-titre" testId="paiements">
+    <Card title="Paiements" id="paiements-titre" testId="paiements">
       <p className="m-0 text-[15px] text-encre-douce">
         Payé {euros(record.money.paid_cents)} sur {euros(record.money.expected_cents)}
       </p>
-      <PaymentChoice fiche={record} />
+      <PaymentChoice record_sheet={record} />
       {record.payments.length === 0 ? (
         <p className="m-0 text-texte-discret">Aucun paiement.</p>
       ) : (
@@ -458,9 +458,9 @@ function Payments({ fiche: record, written, announce }: Section) {
                   <ConfirmationOnline
                     testId="confirmer-remboursement"
                     danger
-                    envoi={refund.isPending}
-                    libelle={stripe ? `Rembourser ${euros(p.amount_cents)}` : "Marquer remboursé"}
-                    texte={
+                    sending={refund.isPending}
+                    label={stripe ? `Rembourser ${euros(p.amount_cents)}` : "Marquer remboursé"}
+                    text={
                       stripe
                         ? `Rembourser ${euros(p.amount_cents)} à ${record.contact.name} ? Le remboursement part chez Stripe vers le moyen de paiement d'origine : c'est irréversible.`
                         : `Marquer ce paiement de ${euros(p.amount_cents)} comme remboursé ? Il n'est pas passé par Stripe : le virement de retour se fait depuis la banque.`
@@ -484,32 +484,32 @@ function Payments({ fiche: record, written, announce }: Section) {
 
 // ── Le moyen choisi au formulaire, et où il en est chez Stripe (2026-12-22) ──
 // « Virement ou bug ? » ne se lisait nulle part : la fiche le dit en clair.
-export function stripeState(method: string | null, stripe: PendingStripe | undefined): { ton: "attente" | "action" | "neutre"; texte: string } | null {
+export function stripeState(method: string | null, stripe: PendingStripe | undefined): { tone: "attente" | "action" | "neutre"; text: string } | null {
   if (!stripe) return null;
   const bankTransfer = (stripe.method ?? method) === "transfer";
   switch (stripe.status) {
     case "awaiting_transfer":
-      return { ton: "attente", texte: "Virement validé chez Stripe : la personne a reçu l'IBAN et la communication. Le paiement passera à « Payé » tout seul dès que les fonds arrivent (1 à 3 jours ouvrables en général)." };
+      return { tone: "attente", text: "Virement validé chez Stripe : la personne a reçu l'IBAN et la communication. Le paiement passera à « Payé » tout seul dès que les fonds arrivent (1 à 3 jours ouvrables en général)." };
     case "none":
       return {
-        ton: "action",
-        texte: bankTransfer
+        tone: "action",
+        text: bankTransfer
           ? "Virement choisi, mais la personne n'est jamais arrivée sur la page Stripe, donc pas d'IBAN reçu. Envoie-lui le lien de paiement ci-dessous."
           : "Le paiement en ligne n'a pas démarré. Envoie-lui le lien de paiement ci-dessous.",
       };
     case "open":
-      return { ton: "neutre", texte: "La page de paiement Stripe est ouverte mais pas encore validée par la personne." };
+      return { tone: "neutre", text: "La page de paiement Stripe est ouverte mais pas encore validée par la personne." };
     case "expired":
       return {
-        ton: "action",
-        texte: bankTransfer
+        tone: "action",
+        text: bankTransfer
           ? "La personne a ouvert la page Stripe sans la valider, donc pas d'IBAN reçu. Envoie-lui le lien de paiement ci-dessous."
           : "La page de paiement Stripe a été fermée sans payer. Envoie-lui le lien de paiement ci-dessous.",
       };
     case "complete":
-      return { ton: "attente", texte: "Paiement validé chez Stripe, en cours de confirmation." };
+      return { tone: "attente", text: "Paiement validé chez Stripe, en cours de confirmation." };
     default:
-      return { ton: "neutre", texte: "Stripe ne répond pas : impossible de dire pour l'instant où en est ce paiement." };
+      return { tone: "neutre", text: "Stripe ne répond pas : impossible de dire pour l'instant où en est ce paiement." };
   }
 }
 
@@ -519,7 +519,7 @@ const TONES = {
   neutre: "bg-tuile-lavande/70 text-encre",
 } as const;
 
-function PaymentChoice({ fiche: record }: { fiche: RecordView }) {
+function PaymentChoice({ record_sheet: record }: { record_sheet: RecordView }) {
   const choice = record.payment_choice;
   const waiting = record.pending_payment;
   const state = waiting ? stripeState(choice?.method ?? null, waiting.stripe) : null;
@@ -535,8 +535,8 @@ function PaymentChoice({ fiche: record }: { fiche: RecordView }) {
         </p>
       )}
       {state && (
-        <div className={`flex flex-col gap-2 rounded-xl px-4 py-3 text-[15px] ${TONES[state.ton]}`} data-testid="etat-stripe" data-condition={waiting?.stripe?.status}>
-          <p className="m-0">{state.texte}</p>
+        <div className={`flex flex-col gap-2 rounded-xl px-4 py-3 text-[15px] ${TONES[state.tone]}`} data-testid="etat-stripe" data-condition={waiting?.stripe?.status}>
+          <p className="m-0">{state.text}</p>
           {instructions && (instructions.iban || instructions.reference) && (
             <dl className="m-0 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
               {instructions.iban && (
@@ -574,7 +574,7 @@ const linkMessage = (x: unknown, defaultValue: string, tool = false) =>
     : (LINK_REFUSAL[codeOf(x) ?? ""] ?? sharedMessage(x, defaultValue, tool));
 
 // ── Le lien de paiement du solde ─────────────────────────────────────────────
-function PaymentLink({ fiche: record, written, announce }: Section) {
+function PaymentLink({ record_sheet: record, written, announce }: Section) {
   const create = useCreatePayment(record.session.id, record.id);
   const send = useSendPaymentLink(record.session.id, record.id);
   const cancelLink = useCancelPaymentLink(record.session.id, record.id);
@@ -619,7 +619,7 @@ function PaymentLink({ fiche: record, written, announce }: Section) {
   };
 
   return (
-    <Card titre="Lien de paiement" id="lien-titre" testId="lien-paiement">
+    <Card title="Lien de paiement" id="lien-titre" testId="lien-paiement">
       {pending ? (
         <>
           <p className="m-0 text-[15px] text-encre-douce">Paiement en attente : {euros(pending.amount_cents)}. Partage ce lien pour un règlement en ligne.</p>
@@ -649,7 +649,7 @@ function PaymentLink({ fiche: record, written, announce }: Section) {
                       refusal.set(
                         codeOf(x) === "no_pending_payment"
                           ? "Rien à envoyer : aucun paiement en attente, ou pas d'adresse e-mail."
-                          : sharedMessage(x, "Le lien n'est pas parti. Réessaie dans un instant.", !!record.outil),
+                          : sharedMessage(x, "Le lien n'est pas parti. Réessaie dans un instant.", !!record.tool),
                       ),
                   });
                 }}
@@ -664,9 +664,9 @@ function PaymentLink({ fiche: record, written, announce }: Section) {
               <p className="m-0 text-sm text-encre-douce">L'argent est arrivé autrement ? Annule le lien, sinon la personne peut payer deux fois.</p>
               {confirmCancellation ? (
                 <ConfirmationOnline
-                  texte={`Annuler le lien de paiement de ${euros(pending.amount_cents)} ? Il ne pourra plus être payé.`}
-                  libelle="Annuler le lien"
-                  envoi={cancelLink.isPending}
+                  text={`Annuler le lien de paiement de ${euros(pending.amount_cents)} ? Il ne pourra plus être payé.`}
+                  label="Annuler le lien"
+                  sending={cancelLink.isPending}
                   danger
                   namedByQuestion
                   backLabel="Garder le lien"
@@ -682,7 +682,7 @@ function PaymentLink({ fiche: record, written, announce }: Section) {
                       },
                       onError: (x) => {
                         setConfirmCancellation(false);
-                        refusal.set(linkMessage(x, "Le lien n'a pas été annulé. Réessaie dans un instant.", !!record.outil));
+                        refusal.set(linkMessage(x, "Le lien n'a pas été annulé. Réessaie dans un instant.", !!record.tool));
                       },
                     });
                   }}
@@ -717,7 +717,7 @@ function PaymentLink({ fiche: record, written, announce }: Section) {
                       setAimLink(true);
                     },
                     onError: (x) =>
-                      refusal.set(codeOf(x) === "nothing_due" ? "Rien à régler : l'inscription est à jour." : linkMessage(x, "Le lien n'a pas été créé. Réessaie dans un instant.", !!record.outil)),
+                      refusal.set(codeOf(x) === "nothing_due" ? "Rien à régler : l'inscription est à jour." : linkMessage(x, "Le lien n'a pas été créé. Réessaie dans un instant.", !!record.tool)),
                   });
                 }}
                 className={secondaryClass}
@@ -734,7 +734,7 @@ function PaymentLink({ fiche: record, written, announce }: Section) {
 }
 
 // ── Les e-mails reçus et le renvoi de la confirmation ───────────────────────
-function Emails({ fiche: record, written, announce }: Section) {
+function Emails({ record_sheet: record, written, announce }: Section) {
   const [open, setOpen] = useState(false);
   const resend = useResendConfirmation(record.session.id, record.id);
   const refusal = useRefusal("emails-refus");
@@ -742,7 +742,7 @@ function Emails({ fiche: record, written, announce }: Section) {
   const e = record.emails;
 
   return (
-    <Card titre="E-mails reçus" id="emails-titre" testId="emails">
+    <Card title="E-mails reçus" id="emails-titre" testId="emails">
       {e.journal_url && (
         <p className="m-0">
           <AppLink url={e.journal_url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
@@ -758,7 +758,7 @@ function Emails({ fiche: record, written, announce }: Section) {
             <li key={d.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-[15px]" data-testid="email-row">
               <span className="min-w-0 text-encre">
                 <span className="font-bold">{d.label}</span>
-                {d.seance && <span className="text-texte-discret"> · {d.seance}</span>}
+                {d.class_session && <span className="text-texte-discret"> · {d.class_session}</span>}
                 {d.manual && <span className="ml-2 rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-semibold text-ton-attention">À la main</span>}
               </span>
               <span className="tabular-nums text-texte-discret">{d.sent_at ? moment(d.sent_at) : "Pas encore parti"}</span>
@@ -786,9 +786,9 @@ function Emails({ fiche: record, written, announce }: Section) {
           {open && (
             <ConfirmationOnline
               testId="confirmer-renvoi"
-              envoi={resend.isPending}
-              libelle="Renvoyer la confirmation"
-              texte={`Renvoyer la confirmation d'inscription à ${record.contact.name} (${record.contact.email}) ? L'e-mail part tout de suite.`}
+              sending={resend.isPending}
+              label="Renvoyer la confirmation"
+              text={`Renvoyer la confirmation d'inscription à ${record.contact.name} (${record.contact.email}) ? L'e-mail part tout de suite.`}
               onConfirm={() => {
                 announce("");
                 resend.mutate(undefined, {
@@ -802,7 +802,7 @@ function Emails({ fiche: record, written, announce }: Section) {
                     refusal.set(
                       codeOf(x) === "no_email"
                         ? "Cette inscription n'a pas d'adresse e-mail : corrige les coordonnées avant d'envoyer."
-                        : sharedMessage(x, "La confirmation n'est pas partie. Réessaie dans un instant.", !!record.outil),
+                        : sharedMessage(x, "La confirmation n'est pas partie. Réessaie dans un instant.", !!record.tool),
                     );
                   },
                 });
@@ -821,7 +821,7 @@ function Emails({ fiche: record, written, announce }: Section) {
 }
 
 // ── Les réponses au formulaire, en lecture ──────────────────────────────────
-function Answers({ fiche: record }: { fiche: RecordView }) {
+function Answers({ record_sheet: record }: { record_sheet: RecordView }) {
   const a = record.answers;
   const yes = (b: boolean) => (b ? "Oui" : "Non");
   const rows: [string, string][] = [
@@ -831,7 +831,7 @@ function Answers({ fiche: record }: { fiche: RecordView }) {
     ["Conditions acceptées le", a.terms_accepted_at ? moment(a.terms_accepted_at) : "Non acceptées"],
   ];
   return (
-    <Card titre="Inscription et réponses au formulaire" id="reponses-titre" testId="reponses">
+    <Card title="Inscription et réponses au formulaire" id="reponses-titre" testId="reponses">
       <dl className="m-0 flex flex-col divide-y divide-encre/7">
         {rows.map(([dt, dd]) => (
           <div key={dt} className="flex flex-wrap justify-between gap-x-4 py-2 text-[15px]">

@@ -50,7 +50,7 @@ module ScheduleEntries
       # qu'on a décoché quelqu'un d'autre.
       @kilometers = input_by_person { |fields| fields["kilometers"] }
       @billable = input_by_person { |fields| fields["billable"].to_s != "0" }
-      @beyond_package = input_by_person { |fields| hors_forfait?(fields) }
+      @beyond_package = input_by_person { |fields| beyond_package?(fields) }
 
       # Les deux refus qui se disent AVANT d'écrire : sans durée et sans
       # personne, il n'y a pas de geste — et un 422 muet ferait croire à une
@@ -153,7 +153,7 @@ module ScheduleEntries
 
         { user_id: id, kilometers: fields["kilometers"].presence || 0,
           billable: fields["billable"].to_s != "0",
-          beyond_package: hors_forfait?(fields) }
+          beyond_package: beyond_package?(fields) }
       end
     end
 
@@ -162,7 +162,7 @@ module ScheduleEntries
     # masquant, mais une case masquée n'est pas une garde — sans JS, la valeur
     # cochée arriverait avec un segment Semos et ferait refuser TOUT le lot
     # (le geste est transactionnel) pour un changement d'avis.
-    def hors_forfait?(fields)
+    def beyond_package?(fields)
       fields["billable"].to_s != "0" && fields["beyond_package"].to_s == "1"
     end
 

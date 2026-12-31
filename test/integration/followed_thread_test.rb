@@ -10,10 +10,10 @@ class FollowedThreadTest < ActionDispatch::IntegrationTest
     @me = users(:one)
     @other_one = users(:two)
     [ @me, @other_one ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
-    @projet.project_memberships.create!(user: @me)
-    @projet.project_memberships.create!(user: @other_one)
-    @channel = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @me).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
+    @project.project_memberships.create!(user: @me)
+    @project.project_memberships.create!(user: @other_one)
+    @channel = @project.install_tool!(kind: "campfire", name: "Chat", creator: @me).root_recording
     @rows = @channel.recordable.lines
     @root = @rows.create!(creator: @other_one, body: "On plante quand les poiriers ?")
     @rows.create!(creator: @me, body: "Jeudi ?", thread_parent: @root)

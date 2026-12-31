@@ -35,11 +35,11 @@ import { field as fieldClass, subtle as subtleClass, longDueDate, label as label
 
 type Ctx = {
   page: CardPage;
-  projetId: string;
+  projectId: string;
   writable: boolean;
   hubId: number;
   announce: (t: string) => void;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  title: React.RefObject<HTMLHeadingElement | null>;
 };
 
 export function Card() {
@@ -61,15 +61,15 @@ export function Card() {
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
-        <Link to={data ? `/projects/${id}/card-tables/${data.tableau.id}` : `/projects/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to={data ? `/projects/${id}/card-tables/${data.table.id}` : `/projects/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
-          {data ? data.tableau.title : "Projet"}
+          {data ? data.table.title : "Projet"}
         </Link>
         {data && (
           <span className="text-encre-douce">
-            {data.projet.name} ·{" "}
-            <Link to={`/projects/${id}/columns/${data.colonne.id}`} className={`inline-flex min-h-11 items-center underline ${focus}`}>
-              {data.colonne.name}
+            {data.project.name} ·{" "}
+            <Link to={`/projects/${id}/columns/${data.column.id}`} className={`inline-flex min-h-11 items-center underline ${focus}`}>
+              {data.column.name}
             </Link>
           </span>
         )}
@@ -90,9 +90,9 @@ export function Card() {
           </p>
         </>
       ) : data ? (
-        <Content key={data.carte.id} ctx={{ page: data, projetId: id, writable: data.projet.writable, hubId: data.projet.hub_id, announce, titre: title }} />
+        <Content key={data.card.id} ctx={{ page: data, projectId: id, writable: data.project.writable, hubId: data.project.hub_id, announce, title: title }} />
       ) : initialFailure(query) ? (
-        <Failure quoi="la carte" query={query} />
+        <Failure what="la carte" query={query} />
       ) : (
         <p role="status" className="text-texte-discret">
           Chargement de la carte…
@@ -104,13 +104,13 @@ export function Card() {
 
 function Content({ ctx }: { ctx: Ctx }) {
   const { page } = ctx;
-  const { carte: card } = page;
+  const { card } = page;
   const [text, setText] = useState("");
   const target: Target = {
     ...page,
-    genre: "carte",
+    kind: "carte",
     recordingId: card.id,
-    cles: [cardKey(ctx.projetId, card.id), tableKey(ctx.projetId, page.tableau.id)],
+    keys: [cardKey(ctx.projectId, card.id), tableKey(ctx.projectId, page.table.id)],
   };
   return (
     <>
@@ -139,15 +139,15 @@ function Content({ ctx }: { ctx: Ctx }) {
           <Notes ctx={ctx} />
         </dl>
         <Subtasks ctx={ctx} />
-        <Subscribers cible={target} announce={ctx.announce} />
+        <Subscribers target={target} announce={ctx.announce} />
       </article>
 
-      {ctx.writable && <Archive ctx={ctx} cles={target.cles} />}
+      {ctx.writable && <Archive ctx={ctx} keys={target.keys} />}
       {ctx.writable && <Trash ctx={ctx} />}
-      <ItemActions recordingId={card.id} hubId={ctx.hubId} announce={ctx.announce} nom="cette carte" />
+      <ItemActions recordingId={card.id} hubId={ctx.hubId} announce={ctx.announce} name="cette carte" />
 
       <History ctx={ctx} />
-      <Comments cible={target} announce={ctx.announce} texte={text} setText={setText} />
+      <Comments target={target} announce={ctx.announce} text={text} setText={setText} />
     </>
   );
 }
@@ -163,10 +163,10 @@ function LineRow({ term, children }: { term: string; children: React.ReactNode }
 
 // Corriger la carte par clé présente : un champ n'écrase jamais les autres.
 function useSave(ctx: Ctx) {
-  const correct = useCorrectCard(ctx.projetId);
+  const correct = useCorrectCard(ctx.projectId);
   const save = (fields: CardFields, says: string, ok?: () => void, ko?: (t: string) => void) =>
     correct.mutate(
-      { hubId: ctx.hubId, id: ctx.page.carte.id, fields: fields },
+      { hubId: ctx.hubId, id: ctx.page.card.id, fields: fields },
       {
         onSuccess: () => {
           ctx.announce(says);
@@ -175,18 +175,18 @@ function useSave(ctx: Ctx) {
         onError: (e) => ko?.(refusal(e, "Rien n'a été enregistré. Réessaie.")),
       },
     );
-  return { enregistrer: save, inProgress: correct.isPending };
+  return { save: save, inProgress: correct.isPending };
 }
 
 function Title({ ctx }: { ctx: Ctx }) {
-  const { carte: card } = ctx.page;
+  const { card } = ctx.page;
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(card.title);
   const [error, setError, key] = useAlertText();
   const after = useFocusAfter();
   const trigger = useRef<HTMLButtonElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
-  const { enregistrer: save, inProgress } = useSave(ctx);
+  const { save, inProgress } = useSave(ctx);
   const id = useId();
   useEffect(() => {
     if (editing) fieldRef.current?.focus();
@@ -194,7 +194,7 @@ function Title({ ctx }: { ctx: Ctx }) {
   const close = (toTitle = false) => {
     setEditing(false);
     setError(null);
-    after(() => (toTitle ? ctx.titre.current : (trigger.current ?? ctx.titre.current)));
+    after(() => (toTitle ? ctx.title.current : (trigger.current ?? ctx.title.current)));
   };
 
   if (editing) {
@@ -240,7 +240,7 @@ function Title({ ctx }: { ctx: Ctx }) {
   }
   return (
     <div className="mt-2 flex flex-wrap items-start gap-x-3 gap-y-1">
-      <h1 ref={ctx.titre} tabIndex={-1} className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${card.done ? "text-texte-discret line-through" : "text-encre"}`}>
+      <h1 ref={ctx.title} tabIndex={-1} className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${card.done ? "text-texte-discret line-through" : "text-encre"}`}>
         {card.title}
       </h1>
       {ctx.writable && (
@@ -256,10 +256,10 @@ function Column({ ctx }: { ctx: Ctx }) {
   const { page } = ctx;
   const [to, setTo] = useState(page.position);
   const [error, setError, key] = useAlertText();
-  const move = useMove(ctx.projetId);
+  const move = useMove(ctx.projectId);
   const id = useId();
   useEffect(() => setTo(page.position), [page.position]);
-  const label = page.destinations.find((d) => d.value === page.position)?.label ?? page.colonne.name;
+  const label = page.destinations.find((d) => d.value === page.position)?.label ?? page.column.name;
 
   return (
     <LineRow term="Colonne">
@@ -271,7 +271,7 @@ function Column({ ctx }: { ctx: Ctx }) {
             if (move.isPending || to === page.position) return;
             setError(null);
             move.mutate(
-              { hubId: ctx.hubId, carteId: page.carte.id, ...readDestination(to) },
+              { hubId: ctx.hubId, carteId: page.card.id, ...readDestination(to) },
               {
                 onSuccess: () => ctx.announce(`Carte déplacée vers « ${page.destinations.find((d) => d.value === to)?.label ?? ""} ».`),
                 onError: (er) => setError(refusal(er, "La carte n'a pas pu être déplacée. Réessaie.")),
@@ -306,7 +306,7 @@ function Column({ ctx }: { ctx: Ctx }) {
 }
 
 function Assignment({ ctx }: { ctx: Ctx }) {
-  const { carte: card, personnes: people } = ctx.page;
+  const { card, people } = ctx.page;
   const [editing, setEditing] = useState(false);
   const [chosen, setChosen] = useState<number[]>([]);
   const id = useId();
@@ -314,11 +314,11 @@ function Assignment({ ctx }: { ctx: Ctx }) {
   const after = useFocusAfter();
   const trigger = useRef<HTMLButtonElement>(null);
   const zone = useRef<HTMLDivElement>(null);
-  const { enregistrer: save, inProgress } = useSave(ctx);
+  const { save, inProgress } = useSave(ctx);
   // Une personne déjà assignée mais sortie du projet reste proposée : enregistrer ne la retire pas en silence.
   const offerts = [
-    ...people.flatMap((p) => (p.id ? [{ id: p.id, nom: p.name }] : [])),
-    ...card.assignees.filter((p) => p.id && !people.some((q) => q.id === p.id)).map((p) => ({ id: p.id!, nom: p.name })),
+    ...people.flatMap((p) => (p.id ? [{ id: p.id, name: p.name }] : [])),
+    ...card.assignees.filter((p) => p.id && !people.some((q) => q.id === p.id)).map((p) => ({ id: p.id!, name: p.name })),
   ];
   useEffect(() => {
     if (editing) zone.current?.querySelector<HTMLInputElement>("input")?.focus();
@@ -326,7 +326,7 @@ function Assignment({ ctx }: { ctx: Ctx }) {
   const close = () => {
     setEditing(false);
     refusal_.set(null);
-    after(() => trigger.current ?? ctx.titre.current);
+    after(() => trigger.current ?? ctx.title.current);
   };
   return (
     <LineRow term="Assignée à">
@@ -355,7 +355,7 @@ function Assignment({ ctx }: { ctx: Ctx }) {
             {...refusal_.mark(`${id}-zone`)}
             className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/50 p-3 focus:outline-none"
           >
-            <PeopleChoice titre="Assigner" textHelp="Les personnes du projet. Chacune retrouve la carte dans « Mes tâches »." proposable={offerts} chosen={chosen} onChange={setChosen} />
+            <PeopleChoice title="Assigner" textHelp="Les personnes du projet. Chacune retrouve la carte dans « Mes tâches »." proposable={offerts} chosen={chosen} onChange={setChosen} />
             {refusal_.message}
             <div className="flex flex-wrap gap-2">
               <button type="button" aria-disabled={inProgress || undefined} onClick={() => !inProgress && save({ assignee_ids: chosen }, "Assignation enregistrée.", close, (t) => refusal_.set(t, `${id}-zone`))} className={mainClass}>
@@ -382,7 +382,7 @@ function Assignment({ ctx }: { ctx: Ctx }) {
 }
 
 function DueDate({ ctx }: { ctx: Ctx }) {
-  const { carte: card } = ctx.page;
+  const { card } = ctx.page;
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(card.due_on ?? "");
   const id = useId();
@@ -390,14 +390,14 @@ function DueDate({ ctx }: { ctx: Ctx }) {
   const after = useFocusAfter();
   const trigger = useRef<HTMLButtonElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
-  const { enregistrer: save, inProgress } = useSave(ctx);
+  const { save, inProgress } = useSave(ctx);
   useEffect(() => {
     if (editing) fieldRef.current?.focus();
   }, [editing]);
   const close = () => {
     setEditing(false);
     refusal_.set(null);
-    after(() => trigger.current ?? ctx.titre.current);
+    after(() => trigger.current ?? ctx.title.current);
   };
   const send = (due: string) => {
     if (inProgress) return;
@@ -447,20 +447,20 @@ function DueDate({ ctx }: { ctx: Ctx }) {
 }
 
 function Notes({ ctx }: { ctx: Ctx }) {
-  const { carte: card } = ctx.page;
+  const { card } = ctx.page;
   const [editing, setEditing] = useState(false);
   const [error, setError, key] = useAlertText();
   const after = useFocusAfter();
   const trigger = useRef<HTMLButtonElement>(null);
   const editor = useRef<EditorHandle>(null);
-  const { enregistrer: save, inProgress } = useSave(ctx);
+  const { save, inProgress } = useSave(ctx);
   useEffect(() => {
     if (editing) editor.current?.focus();
   }, [editing]);
   const close = () => {
     setEditing(false);
     setError(null);
-    after(() => trigger.current ?? ctx.titre.current);
+    after(() => trigger.current ?? ctx.title.current);
   };
   return (
     <LineRow term="Notes">
@@ -531,9 +531,9 @@ function Notes({ ctx }: { ctx: Ctx }) {
 }
 
 function History({ ctx }: { ctx: Ctx }) {
-  const { evenements: events } = ctx.page;
+  const { events } = ctx.page;
   if (events.length === 0) return null;
-  const sentence = (e: (typeof events)[number]) => (e.action === "moved" && e.colonne ? `a déplacé cette carte vers « ${e.colonne} »` : e.action === "created" ? "a ajouté cette carte" : "a modifié cette carte");
+  const sentence = (e: (typeof events)[number]) => (e.action === "moved" && e.column ? `a déplacé cette carte vers « ${e.column} »` : e.action === "created" ? "a ajouté cette carte" : "a modifié cette carte");
   return (
     <section aria-labelledby="carte-historique" className="flex flex-col gap-2">
       <h2 id="carte-historique" className="m-0 text-lg font-bold text-encre">
@@ -552,8 +552,8 @@ function History({ ctx }: { ctx: Ctx }) {
 
 // Archiver ou restaurer la carte, comme le menu ••• de la v1. Déplacer, copier, mettre en
 // avant, lien public et historique viennent de `ItemActions` (partagé).
-function Archive({ ctx, cles: keys }: { ctx: Ctx; cles: Target["cles"] }) {
-  const { carte: card } = ctx.page;
+function Archive({ ctx, keys }: { ctx: Ctx; keys: Target["keys"] }) {
+  const { card } = ctx.page;
   const archive = card.status === "archived";
   const archiveIt = useArchiveRecording(card.id, keys);
   const [error, setError, key] = useAlertText();
@@ -588,7 +588,7 @@ function Archive({ ctx, cles: keys }: { ctx: Ctx; cles: Target["cles"] }) {
 
 function Trash({ ctx }: { ctx: Ctx }) {
   const [confirm, setConfirm] = useState(false);
-  const discard = useDiscardCard(ctx.projetId);
+  const discard = useDiscardCard(ctx.projectId);
   const navigate = useNavigate();
   const trigger = useRef<HTMLButtonElement>(null);
   const after = useFocusAfter();
@@ -597,15 +597,15 @@ function Trash({ ctx }: { ctx: Ctx }) {
     <div className="flex flex-col items-start gap-2 print:hidden">
       {confirm ? (
         <ConfirmationOnline
-          texte="Mettre cette carte à la corbeille ?"
-          libelle="Mettre la carte à la corbeille"
+          text="Mettre cette carte à la corbeille ?"
+          label="Mettre la carte à la corbeille"
           danger
-          envoi={discard.isPending}
+          sending={discard.isPending}
           onConfirm={() =>
             discard.mutate(
-              { hubId: ctx.hubId, id: ctx.page.carte.id },
+              { hubId: ctx.hubId, id: ctx.page.card.id },
               {
-                onSuccess: () => navigate(`/projects/${ctx.projetId}/card-tables/${ctx.page.tableau.id}`, { state: { annonce: "Carte mise à la corbeille." } }),
+                onSuccess: () => navigate(`/projects/${ctx.projectId}/card-tables/${ctx.page.table.id}`, { state: { announcement: "Carte mise à la corbeille." } }),
                 onError: (e) => setError(refusal(e, "La carte n'a pas pu être mise à la corbeille.")),
               },
             )

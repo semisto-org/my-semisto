@@ -37,7 +37,7 @@ class ProjectHome
   PREVIEW = 3
   EXCERPT_MAX = 110
 
-  attr_reader :user, :projet, :hub
+  attr_reader :user, :project, :hub
 
   # Le projet `id`, s'il est ouvrable par `user` dans son hub (l'un des siens) ;
   # sinon nil.
@@ -50,46 +50,46 @@ class ProjectHome
 
   def initialize(user, project)
     @user = user
-    @projet = project
+    @project = project
     @hub = project.hub
   end
 
   def read_only
-    @read_only = projet.read_only_for?(user) unless defined?(@read_only)
+    @read_only = project.read_only_for?(user) unless defined?(@read_only)
     @read_only
   end
 
   def as_json(*)
     {
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        kind: I18n.t("enums.project_kind.#{projet.kind}", default: projet.kind),
-        pole: pole(projet.pole),
-        description: projet.description.to_plain_text.to_s.strip.presence,
-        archived: projet.status == "archived",
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        kind: I18n.t("enums.project_kind.#{project.kind}", default: project.kind),
+        pole: pole(project.pole),
+        description: project.description.to_plain_text.to_s.strip.presence,
+        archived: project.status == "archived",
         read_only: read_only,
-        access: projet.access,
+        access: project.access,
         access_request: read_only ? access_request : nil,
         # « Réglages du projet » s'ouvre aux admins du projet et du hub.
-        manage: projet.manageable_by?(user),
+        manage: project.manageable_by?(user),
         # La barre permanente de la v1 (`projects/show` : étoile du titre, ··· des réglages).
-        star: star?, membre: membre?, moi: user.id,
+        star: star?, member: member?, me: user.id,
         # « Quitter ce projet » : membre, et pas le dernier humain (le serveur refuse sinon).
-        can_leave: membre? && !projet.last_human_member?(user),
+        can_leave: member? && !project.last_human_member?(user),
         # « Enregistrer comme modèle » : réglage du projet, jamais sur un modèle ni sur le QG.
-        can_make_template: projet.manageable_by?(user) && !(projet.is_template? || projet.hq?),
-        hq: projet.hq?,
+        can_make_template: project.manageable_by?(user) && !(project.is_template? || project.hq?),
+        hq: project.hq?,
         # Le ··· de la v1 (`projects/_settings_menu`) : « Partagé au réseau Nova » (le geste est réservé aux admins du hub,
         # le serveur le refuse aux autres) et, pour un projet design, les liens vers ce que le Designer a pris.
-        nova_sharing: projet.shared_to_nova_network?,
-        design: projet.design?,
-        conception_url: (projet.design? ? routes.project_conception_path(projet) : nil),
+        nova_sharing: project.shared_to_nova_network?,
+        design: project.design?,
+        conception_url: (project.design? ? routes.project_conception_path(project) : nil),
         former_tools: former_tools
       },
       chat: chat,
-      outils: outils.filter_map { |t| outil(t) },
+      tools: tools.filter_map { |t| tool(t) },
       featured: featured,
-      membres: membres
+      members: members
     }
   end
 
@@ -100,21 +100,21 @@ class ProjectHome
   # Projet design : « Conception (ancienne) » et les outils que le Designer a pris (tâches, documents), encore
   # lisibles d'ici (`_settings_menu`). Leurs pages v1 ne repassent pas par `projects#show` : pas de boucle.
   def former_tools
-    return [] unless projet.design?
+    return [] unless project.design?
 
-    projet.design_moved_tools.includes(:root_recording).filter_map do |tool|
+    project.design_moved_tools.includes(:root_recording).filter_map do |tool|
       root = tool.root_recording
       next unless root
 
-      { nom: I18n.t("ui.outil_ancien", nom: tool.display_name),
+      { name: I18n.t("ui.outil_ancien", name: tool.display_name),
         url: tool.kind == "todoset" ? routes.todoset_path(root) : routes.vault_path(root) }
     end
   end
 
-  def membre? = projet.members.include?(user)
+  def member? = project.members.include?(user)
 
   def star?
-    ProjectMembership.where(user: user, project: projet, starred: true).exists?
+    ProjectMembership.where(user: user, project: project, starred: true).exists?
   end
 
   # Le bouton « Chat » de la barre du projet (`projects/_chat_button` en v1) : offert par le hub, ses
@@ -123,34 +123,34 @@ class ProjectHome
   # lecture seule.
   def chat
     offered = Tool.hub_offers?("campfire", hub)
-    return { offered: false, actif: false, can_manage: false, salons: [] } unless offered
+    return { offered: false, active: false, can_manage: false, rooms: [] } unless offered
 
-    channels = projet.salons
+    channels = project.rooms
     on = channels.select(&:enabled)
     unread = Campfire.unread_counts_by_tool_for(user, on)
     {
       offered: true,
-      actif: on.any?,
-      can_manage: !read_only && projet.manageable_by?(user),
-      salons: on.map { |t| { id: t.root_recording.id, nom: t.display_name, non_lus: unread[t.id].to_i } }
+      active: on.any?,
+      can_manage: !read_only && project.manageable_by?(user),
+      rooms: on.map { |t| { id: t.root_recording.id, name: t.display_name, unread: unread[t.id].to_i } }
     }
   end
 
-  def outils = projet.tab_tools(hub).includes(:root_recording).to_a
+  def tools = project.tab_tools(hub).includes(:root_recording).to_a
 
   # Le `mailto:` pré-rédigé du bandeau v1, à l'admin du hub membre du projet,
   # à défaut un membre, à défaut le créateur ; nil sans adresse.
   def access_request
     helps = ApplicationController.helpers
-    recipient = helps.project_access_contact(projet)
+    recipient = helps.project_access_contact(project)
     return nil if recipient&.email_address.blank?
 
-    helps.project_access_request_mailto(projet, recipient)
+    helps.project_access_request_mailto(project, recipient)
   end
 
   # Un outil sans racine active ni adresse n'a rien à ouvrir (l'onglet v1
   # disparaît aussi, `ProjectsHelper#tool_destination`).
-  def outil(tool)
+  def tool(tool)
     root = tool.root_recording if tool.root_recording&.status == "active"
     url = ApplicationController.helpers.safe_external_url(tool.url) if Tool::URL_KINDS.include?(tool.kind)
     return nil unless root || url || tool.kind == "reporting"
@@ -158,20 +158,20 @@ class ProjectHome
     {
       id: tool.id, kind: tool.kind, name: tool.display_name,
       description: tool.description.presence,
-      racine: root&.id, url: url,
+      root: root&.id, url: url,
       # Où mène la carte d'un outil Participants : la page de la session (Academy) ou l'écran de l'outil, quand l'écran
       # React existe (outil affiché, ni gabarit ni Builder) ; null sinon (la carte garde la porte v1).
-      chemin: (root && tool.kind == "participant_list" ? LinkV2.app_path(root) : nil),
-      apercu: root ? apercu(tool.kind, root) : []
+      path: (root && tool.kind == "participant_list" ? LinkV2.app_path(root) : nil),
+      preview: root ? preview(tool.kind, root) : []
     }.merge(root && tool.kind == "todoset" ? { for_me: for_me(root) } : {})
   end
 
-  def apercu(kind, root)
+  def preview(kind, root)
     case kind
     when "message_board" then last_messages(root)
     when "todoset" then open_lists(root)
     when "vault" then vault_latest(root)
-    when "card_table" then colonnes(root)
+    when "card_table" then columns(root)
     else []
     end
   end
@@ -214,7 +214,7 @@ class ProjectHome
     end
 
     lists.reject { |l| totals[l.id].positive? && done[l.id] == totals[l.id] }.first(PREVIEW).map do |l|
-      { id: l.id, title: l.title, faites: done[l.id], total: totals[l.id] }
+      { id: l.id, title: l.title, done: done[l.id], total: totals[l.id] }
     end
   end
 
@@ -278,7 +278,7 @@ class ProjectHome
 
   # Who last created or edited each recording, from its events (two queries).
   def latest_editors(ids)
-    actors = Event.where(bucket_id: projet.id, target_type: "Recording", target_id: ids, action: %w[created updated])
+    actors = Event.where(bucket_id: project.id, target_type: "Recording", target_id: ids, action: %w[created updated])
                   .order(Arel.sql("events.target_id, events.created_at DESC, events.id DESC"))
                   .pluck(Arel.sql("DISTINCT ON (events.target_id) events.target_id"), :actor_id).to_h
     names = User.where(id: actors.values.uniq).to_h { |u| [ u.id, u.display_name ] }
@@ -300,14 +300,14 @@ class ProjectHome
   end
 
   # Les premières colonnes du tableau, avec leur nombre de cartes actives.
-  def colonnes(table)
+  def columns(table)
     cols = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).limit(PREVIEW).to_a
     cards = Recording.where(recordable_type: "Card", parent_id: cols.map(&:id)).active.group(:parent_id).count
     cols.map { |c| { id: c.id, title: c.title, total: cards[c.id].to_i } }
   end
 
   def featured
-    Recording.visible_to(user, hub).where(bucket_id: projet.id).active.spotlighted.map do |r|
+    Recording.visible_to(user, hub).where(bucket_id: project.id).active.spotlighted.map do |r|
       type = r.recordable_type
       { id: r.id, title: r.title.presence, type: I18n.t("search.types.#{type.underscore}", default: type.titleize) }
     end
@@ -315,8 +315,8 @@ class ProjectHome
 
   # Les personnes du projet, par nom, comme la barre v1 ; Nova (membre de
   # chaque projet) n'est pas une personne.
-  def membres
-    projet.members.par_nom.select(&:human?).map { |u| { id: u.id, name: u.display_name } }
+  def members
+    project.members.by_name.select(&:human?).map { |u| { id: u.id, name: u.display_name } }
   end
 
   # Le pôle, comme la liste des projets (`PersonalProjects`).

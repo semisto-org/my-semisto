@@ -32,7 +32,7 @@ import { SideDrawer } from "../../ui/Drawer";
 const BASE = "/administration/fiscal-years";
 const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(BASE, params, changes);
 
-const TONES: Record<FiscalYearRow["etat"]["cle"], string> = {
+const TONES: Record<FiscalYearRow["state"]["key"], string> = {
   closed: "bg-tuile-pousse text-ton-succes",
   to_close: "bg-tuile-ble text-ton-attention",
   current: "bg-encre/7 text-encre-douce",
@@ -52,9 +52,9 @@ export function FiscalYears() {
 
   return (
     <AdministrationFrame
-      titre="Exercices"
+      title="Exercices"
       screen="fiscal_years"
-      lentille={lens}
+      lens={lens}
       query={query}
       structureRequired
       subtitle={(l) => l.subtitle}
@@ -66,7 +66,7 @@ export function FiscalYears() {
           </p>
           <div className={`${cardClass} overflow-hidden`}>
             <table className="w-full border-collapse text-sm" data-testid="tableau">
-              <caption className="sr-only">Exercices de {l.structure.nom}</caption>
+              <caption className="sr-only">Exercices de {l.structure.name}</caption>
               <thead>
                 <tr className="border-b border-encre/7 text-left text-xs font-bold uppercase tracking-wide text-texte-discret">
                   <th scope="col" className="px-4 py-2.5">
@@ -87,19 +87,19 @@ export function FiscalYears() {
                 </tr>
               </thead>
               <tbody>
-                {l.exercices.map((e) => (
-                  <tr key={e.id} data-cle={e.id} aria-current={record === e.id || undefined} className="border-b border-encre/5 last:border-0 aria-[current]:bg-survol-liste">
+                {l.fiscal_years.map((e) => (
+                  <tr key={e.id} data-key={e.id} aria-current={record === e.id || undefined} className="border-b border-encre/5 last:border-0 aria-[current]:bg-survol-liste">
                     <th scope="row" className="px-4 py-1.5 text-left font-normal">
                       <Link to={withIt(params, { record: String(e.id), mode: null })} data-opens-drawer="" className={`inline-flex min-h-11 flex-col justify-center ${linkClass}`}>
-                        {e.libelle}
+                        {e.label}
                       </Link>
-                      <span className="block text-xs text-texte-discret">{e.periode}</span>
+                      <span className="block text-xs text-texte-discret">{e.period}</span>
                     </th>
                     <td className="hidden px-4 py-1.5 text-right sm:table-cell">{amount(e.revenues_cents)}</td>
                     <td className="hidden px-4 py-1.5 text-right sm:table-cell">{amount(e.expenses_cents)}</td>
                     <td className="px-4 py-1.5 text-right font-bold">{amount(e.result_cents)}</td>
                     <td className="px-4 py-1.5 text-right">
-                      <Badge etat={e.etat} />
+                      <Badge state={e.state} />
                     </td>
                   </tr>
                 ))}
@@ -112,8 +112,8 @@ export function FiscalYears() {
           {record !== null && (
             <FiscalYearDrawer
               id={record}
-              annexe={annex}
-              titre={l.exercices.find((e) => e.id === record)?.libelle ?? null}
+              annex={annex}
+              title={l.fiscal_years.find((e) => e.id === record)?.label ?? null}
               go={go}
               announce={setAnnouncement}
               onClose={() => go({ record: null })}
@@ -125,8 +125,8 @@ export function FiscalYears() {
   );
 }
 
-function Badge({ etat: state }: { etat: FiscalYearRow["etat"] }) {
-  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${TONES[state.cle]}`}>{state.libelle}</span>;
+function Badge({ state: state }: { state: FiscalYearRow["state"] }) {
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${TONES[state.key]}`}>{state.label}</span>;
 }
 
 // ── Le tiroir ───────────────────────────────────────────────────────────────
@@ -135,15 +135,15 @@ type Go = (changes: Record<string, string | null>) => void;
 
 function FiscalYearDrawer({
   id,
-  annexe: annex,
-  titre: title,
+  annex: annex,
+  title: title,
   go,
   announce,
   onClose,
 }: {
   id: number;
-  annexe: boolean;
-  titre: string | null;
+  annex: boolean;
+  title: string | null;
   go: Go;
   announce: (text: string) => void;
   onClose: () => void;
@@ -153,11 +153,11 @@ function FiscalYearDrawer({
   return (
     <SideDrawer titleId={titleId} onClose={onClose}>
       {!query.data ? (
-        <RecordLoading titleId={titleId} titre={title ?? "Exercice"} erreur={query.isError ? "Impossible de charger cet exercice." : null} onClose={onClose} />
+        <RecordLoading titleId={titleId} title={title ?? "Exercice"} error={query.isError ? "Impossible de charger cet exercice." : null} onClose={onClose} />
       ) : annex ? (
-        <Annex fiche={query.data} titleId={titleId} go={go} announce={announce} onClose={onClose} />
+        <Annex record_sheet={query.data} titleId={titleId} go={go} announce={announce} onClose={onClose} />
       ) : (
-        <RecordView fiche={query.data} titleId={titleId} announce={announce} onClose={onClose} />
+        <RecordView record_sheet={query.data} titleId={titleId} announce={announce} onClose={onClose} />
       )}
     </SideDrawer>
   );
@@ -169,13 +169,13 @@ function FiscalYearDrawer({
 function useAction(record: FiscalYearRecord, announce: (t: string) => void) {
   const client = useQueryClient();
   return (r: ActionResult) => {
-    client.setQueryData(["administratif", "exercice-fiche", record.id], r.exercice);
+    client.setQueryData(["administratif", "exercice-fiche", record.id], r.fiscal_year);
     void client.invalidateQueries({ queryKey: ["administratif", "exercices"] });
     announce(r.message);
   };
 }
 
-function Section({ titre: title, children, testId }: { titre: string; children: ReactNode; testId?: string }) {
+function Section({ title: title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
   return (
     <section className="flex flex-col gap-2" data-testid={testId}>
       <h3 className="m-0 text-sm font-black text-encre">{title}</h3>
@@ -184,7 +184,7 @@ function Section({ titre: title, children, testId }: { titre: string; children: 
   );
 }
 
-function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: FiscalYearRecord; titleId: string; announce: (t: string) => void; onClose: () => void }) {
+function RecordView({ record_sheet: record, titleId, announce, onClose }: { record_sheet: FiscalYearRecord; titleId: string; announce: (t: string) => void; onClose: () => void }) {
   const [params] = useSearchParams();
   const title = useRecordTitle();
   // Un geste a redessiné la fiche : le focus va au titre, une fois le rendu fait.
@@ -197,7 +197,7 @@ function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: Fisc
     set(r);
     setAfterAction((n) => n + 1);
   };
-  const c = record.chiffres;
+  const c = record.figures;
   const ca = record.annual_accounts;
 
   return (
@@ -205,23 +205,23 @@ function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: Fisc
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={titleId} ref={title} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
-            {record.libelle}
+            {record.label}
           </h2>
           <p className="m-0 mt-1 text-sm text-encre-douce">
-            {record.structure.nom} · {record.periode}
+            {record.structure.name} · {record.period}
           </p>
           <p className="m-0 mt-2">
-            <Badge etat={record.etat} />
+            <Badge state={record.state} />
           </p>
         </div>
         <Close onClose={onClose} />
       </div>
 
-      {record.cloture && (
+      {record.closing && (
         <div className="rounded-xl bg-tuile-pousse/60 p-4 text-sm text-ton-succes" data-testid="cloture">
-          <p className="m-0 font-bold">{record.cloture.texte}</p>
-          <p className="m-0 mt-1">{record.cloture.effect}</p>
-          {record.cloture.seal && <p className="m-0 mt-1 break-words text-xs">{record.cloture.seal}</p>}
+          <p className="m-0 font-bold">{record.closing.text}</p>
+          <p className="m-0 mt-1">{record.closing.effect}</p>
+          {record.closing.seal && <p className="m-0 mt-1 break-words text-xs">{record.closing.seal}</p>}
         </div>
       )}
 
@@ -242,13 +242,13 @@ function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: Fisc
         ))}
       </dl>
 
-      {record.controles && <Checks fiche={record} />}
+      {record.checks && <Checks record_sheet={record} />}
 
-      <Section titre="Recettes et dépenses par catégorie">
+      <Section title="Recettes et dépenses par catégorie">
         {(
           [
-            ["Recettes", record.categories.recettes],
-            ["Dépenses", record.categories.depenses],
+            ["Recettes", record.categories.revenues],
+            ["Dépenses", record.categories.expenses],
           ] as const
         ).map(([label, rows]) => (
           <div key={label}>
@@ -256,8 +256,8 @@ function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: Fisc
             {rows.length ? (
               <ul className="m-0 list-none p-0 text-sm">
                 {rows.map((r) => (
-                  <li key={r.categorie} className="flex justify-between gap-3 border-b border-encre/5 py-1.5 last:border-0">
-                    <span className="min-w-0 break-words text-encre">{r.categorie}</span>
+                  <li key={r.category} className="flex justify-between gap-3 border-b border-encre/5 py-1.5 last:border-0">
+                    <span className="min-w-0 break-words text-encre">{r.category}</span>
                     {amount(r.cents)}
                   </li>
                 ))}
@@ -269,17 +269,17 @@ function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: Fisc
         ))}
       </Section>
 
-      <Section titre="Trésorerie">
-        {record.tresorerie.comptes.length ? (
+      <Section title="Trésorerie">
+        {record.treasury.accounts.length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm" data-testid="tresorerie">
-            {record.tresorerie.comptes.map((a) => (
-              <li key={a.nom} className="rounded-xl border border-encre/7 p-3">
+            {record.treasury.accounts.map((a) => (
+              <li key={a.name} className="rounded-xl border border-encre/7 p-3">
                 <p className="m-0 flex justify-between gap-3 font-bold text-encre">
-                  <span className="min-w-0 break-words">{a.nom}</span>
+                  <span className="min-w-0 break-words">{a.name}</span>
                   {amount(a.closing_cents)}
                 </p>
                 <p className="m-0 mt-1 text-xs text-encre-douce">
-                  {record.tresorerie.opening_on} : {euros(a.opening_cents)} · entrées {euros(a.entries_cents)} · sorties {euros(a.outputs_cents)} · {record.tresorerie.closing_on.toLowerCase()} :{" "}
+                  {record.treasury.opening_on} : {euros(a.opening_cents)} · entrées {euros(a.entries_cents)} · sorties {euros(a.outputs_cents)} · {record.treasury.closing_on.toLowerCase()} :{" "}
                   {euros(a.closing_cents)}
                 </p>
               </li>
@@ -290,22 +290,22 @@ function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: Fisc
         )}
       </Section>
 
-      <Section titre={record.debts_title}>
-        <Open block={record.dettes} testId="dettes" />
-        <Open block={record.creances} testId="creances" />
+      <Section title={record.debts_title}>
+        <Open block={record.debts} testId="dettes" />
+        <Open block={record.receivables} testId="creances" />
       </Section>
 
-      <Section titre="Pièces">
+      <Section title="Pièces">
         <ul className="m-0 list-none p-0 text-sm text-encre">
-          {record.pieces.map((p) => (
-            <li key={p.libelle}>
-              <strong>{p.libelle}</strong> : {p.texte}
+          {record.records.map((p) => (
+            <li key={p.label}>
+              <strong>{p.label}</strong> : {p.text}
             </li>
           ))}
         </ul>
       </Section>
 
-      <Section titre="Comptes annuels" testId="comptes-annuels">
+      <Section title="Comptes annuels" testId="comptes-annuels">
         <p className="m-0 text-sm text-encre-douce">{ca.help}</p>
         <div className="flex flex-wrap gap-2">
           <a
@@ -314,10 +314,10 @@ function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: Fisc
             rel="noopener"
             className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-bold text-white no-underline ${focus}`}
           >
-            {ca.pdf.libelle}
+            {ca.pdf.label}
             <span className="sr-only"> (nouvel onglet)</span>
           </a>
-          {record.gestes.annexe && (
+          {record.gestures.annex && (
             <Link
               to={withIt(params, { record: String(record.id), mode: "annex" })}
               replace
@@ -328,31 +328,31 @@ function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: Fisc
           )}
         </div>
         {ca.states.map((state) => (
-          <table key={state.cle} className="w-full border-collapse text-sm">
-            <caption className="py-1 text-left text-sm font-bold text-encre">{state.libelle}</caption>
+          <table key={state.key} className="w-full border-collapse text-sm">
+            <caption className="py-1 text-left text-sm font-bold text-encre">{state.label}</caption>
             <thead>
               <tr className="border-b border-encre/7 text-xs text-texte-discret">
                 <th scope="col" className="py-1 text-left font-bold">
                   Rubrique
                 </th>
                 <th scope="col" className="py-1 text-right font-bold">
-                  {ca.colonnes.exercice}
+                  {ca.columns.fiscal_year}
                 </th>
-                {ca.colonnes.previous && (
+                {ca.columns.previous && (
                   <th scope="col" className="py-1 text-right font-bold">
-                    {ca.colonnes.previous}
+                    {ca.columns.previous}
                   </th>
                 )}
               </tr>
             </thead>
             <tbody>
-              {[...state.lignes, state.total].map((r, i) => (
-                <tr key={r.libelle} className={`border-b border-encre/5 ${i === state.lignes.length ? "font-bold" : ""}`}>
+              {[...state.rows, state.total].map((r, i) => (
+                <tr key={r.label} className={`border-b border-encre/5 ${i === state.rows.length ? "font-bold" : ""}`}>
                   <th scope="row" className="py-1.5 pr-2 text-left font-[inherit] text-encre">
-                    {r.libelle}
+                    {r.label}
                   </th>
                   <td className="py-1.5 text-right">{amount(r.cents)}</td>
-                  {ca.colonnes.previous && <td className="py-1.5 pl-2 text-right text-texte-discret">{euros(r.previous_cents ?? 0)}</td>}
+                  {ca.columns.previous && <td className="py-1.5 pl-2 text-right text-texte-discret">{euros(r.previous_cents ?? 0)}</td>}
                 </tr>
               ))}
             </tbody>
@@ -360,16 +360,16 @@ function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: Fisc
         ))}
         <p className="m-0 text-xs text-texte-discret">{ca.sections_help}</p>
         {ca.patrimoine.map((p) => (
-          <div key={p.cle} className="rounded-xl border border-encre/7 p-3">
+          <div key={p.key} className="rounded-xl border border-encre/7 p-3">
             <p className="m-0 flex justify-between gap-3 text-sm font-bold text-encre">
-              <span>{p.libelle}</span>
+              <span>{p.label}</span>
               {amount(p.total_cents)}
             </p>
-            {p.lignes.length > 0 && (
+            {p.rows.length > 0 && (
               <ul className="m-0 mt-1 list-none p-0 text-sm">
-                {p.lignes.map((r) => (
-                  <li key={r.libelle} className="flex justify-between gap-3 py-0.5">
-                    <span className="min-w-0 break-words text-encre">{r.libelle}</span>
+                {p.rows.map((r) => (
+                  <li key={r.label} className="flex justify-between gap-3 py-0.5">
+                    <span className="min-w-0 break-words text-encre">{r.label}</span>
                     {amount(r.cents)}
                   </li>
                 ))}
@@ -379,11 +379,11 @@ function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: Fisc
         ))}
       </Section>
 
-      <Approval fiche={record} set={set} />
+      <Approval record_sheet={record} set={set} />
 
-      {record.gestes.cloturer && <CloseYear fiche={record} successful={successful} />}
-      {record.gestes.rouvrir && <Reopen fiche={record} successful={successful} />}
-      {!record.gestes.cloturer && !record.gestes.rouvrir && <p className="m-0 text-sm text-texte-discret">Seul un admin du hub clôture ou rouvre un exercice.</p>}
+      {record.gestures.close && <CloseYear record_sheet={record} successful={successful} />}
+      {record.gestures.reopen && <Reopen record_sheet={record} successful={successful} />}
+      {!record.gestures.close && !record.gestures.reopen && <p className="m-0 text-sm text-texte-discret">Seul un admin du hub clôture ou rouvre un exercice.</p>}
 
       <Journal journal={record.journal} />
     </div>
@@ -392,17 +392,17 @@ function RecordView({ fiche: record, titleId, announce, onClose }: { fiche: Fisc
 
 // Les contrôles avant clôture : bloquants d'abord dans l'ordre de la v1, chacun
 // avec les pièces, mouvements ou exercices qu'il cite.
-function Checks({ fiche: record }: { fiche: FiscalYearRecord }) {
-  const checks = record.controles ?? [];
+function Checks({ record_sheet: record }: { record_sheet: FiscalYearRecord }) {
+  const checks = record.checks ?? [];
   return (
-    <Section titre="Avant de clôturer" testId="controles">
+    <Section title="Avant de clôturer" testId="controles">
       {checks.length === 0 ? (
         <p className="m-0 rounded-xl bg-tuile-pousse/60 p-3 text-sm font-bold text-ton-succes">Tout est en ordre : l'exercice peut être clôturé.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {checks.map((c) => (
-            <li key={c.cle}>
-              <DetailCheck controle={c} />
+            <li key={c.key}>
+              <DetailCheck check={c} />
             </li>
           ))}
         </ul>
@@ -411,14 +411,14 @@ function Checks({ fiche: record }: { fiche: FiscalYearRecord }) {
   );
 }
 
-function DetailCheck({ controle: c }: { controle: Check }) {
+function DetailCheck({ check: c }: { check: Check }) {
   const [params] = useSearchParams();
   return (
-    <details className={`rounded-xl border ${c.blocking ? "border-alerte/30" : "border-ton-attention/20"}`} data-check={c.cle}>
+    <details className={`rounded-xl border ${c.blocking ? "border-alerte/30" : "border-ton-attention/20"}`} data-check={c.key}>
       <summary className={`flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-sm font-bold text-encre ${focus}`}>
-        <span className={`inline-flex min-w-6 justify-center rounded-full px-1.5 text-xs ${c.blocking ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>{c.nombre}</span>
+        <span className={`inline-flex min-w-6 justify-center rounded-full px-1.5 text-xs ${c.blocking ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>{c.number}</span>
         <span>
-          {c.libelle} <span className={`text-xs font-normal ${c.blocking ? "text-ton-erreur" : "text-ton-attention"}`}>({c.niveau})</span>
+          {c.label} <span className={`text-xs font-normal ${c.blocking ? "text-ton-erreur" : "text-ton-attention"}`}>({c.level})</span>
         </span>
       </summary>
       <div className="border-t border-encre/7 px-3 py-2 text-sm">
@@ -429,7 +429,7 @@ function DetailCheck({ controle: c }: { controle: Check }) {
               <li key={i} className="flex flex-wrap items-center justify-between gap-x-3 border-b border-encre/5 last:border-0">
                 {e.url ? (
                   <AppLink url={e.url} className={`inline-flex min-h-11 items-center ${linkClass}`}>
-                    {e.libelle}
+                    {e.label}
                   </AppLink>
                 ) : e.fiscal_year_id ? (
                   <Link
@@ -437,10 +437,10 @@ function DetailCheck({ controle: c }: { controle: Check }) {
                     replace
                     className={`inline-flex min-h-11 items-center ${linkClass}`}
                   >
-                    {e.libelle}
+                    {e.label}
                   </Link>
                 ) : (
-                  <span>{e.libelle}</span>
+                  <span>{e.label}</span>
                 )}
                 {e.detail && <span className="text-xs tabular-nums text-texte-discret">{e.detail}</span>}
               </li>
@@ -457,7 +457,7 @@ function Open({ block, testId }: { block: OpenRecords; testId: string }) {
   return (
     <div className="rounded-xl border border-encre/7 p-3" data-testid={testId}>
       <p className="m-0 flex justify-between gap-3 text-sm font-bold text-encre">
-        <span>{block.titre}</span>
+        <span>{block.title}</span>
         {amount(block.total_cents)}
       </p>
       <p className="m-0 text-xs text-texte-discret">{block.help}</p>
@@ -468,9 +468,9 @@ function Open({ block, testId }: { block: OpenRecords; testId: string }) {
               <span className="min-w-0 break-words">
                 {p.reference && <span className="mr-1 text-xs tabular-nums text-texte-discret">{p.reference}</span>}
                 <AppLink url={p.url} className={`inline-flex min-h-11 items-center ${linkClass}`}>
-                  {p.libelle}
+                  {p.label}
                 </AppLink>
-                {p.tiers && <span className="text-texte-discret"> · {p.tiers}</span>}
+                {p.party && <span className="text-texte-discret"> · {p.party}</span>}
               </span>
               {amount(p.total_cents)}
             </li>
@@ -500,7 +500,7 @@ const buttonClass = `inline-flex min-h-11 items-center rounded-full px-4 text-sm
 
 // Clôturer : bloqué tant qu'un contrôle bloquant reste ouvert (dit à côté du
 // bouton), puis une confirmation : la clôture fige les pièces.
-function CloseYear({ fiche: record, successful }: { fiche: FiscalYearRecord; successful: (r: ActionResult) => void }) {
+function CloseYear({ record_sheet: record, successful }: { record_sheet: FiscalYearRecord; successful: (r: ActionResult) => void }) {
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -524,7 +524,7 @@ function CloseYear({ fiche: record, successful }: { fiche: FiscalYearRecord; suc
 
   return (
     <section className="flex flex-col gap-2 rounded-xl border border-encre/7 p-4" data-testid="cloturer">
-      <h3 className="m-0 text-sm font-black text-encre">Clôturer {record.libelle.replace(/^Exercice/, "l'exercice")}</h3>
+      <h3 className="m-0 text-sm font-black text-encre">Clôturer {record.label.replace(/^Exercice/, "l'exercice")}</h3>
       <p className="m-0 text-sm text-encre-douce">La clôture fige le bilan tel qu'il est maintenant et verrouille les pièces de l'exercice. C'est ce bilan que l'assemblée générale approuve.</p>
       {!open ? (
         <div>
@@ -536,7 +536,7 @@ function CloseYear({ fiche: record, successful }: { fiche: FiscalYearRecord; suc
             onClick={() => !blocked && setOpen(true)}
             className={`${buttonClass} bg-encre text-white hover:bg-encre-douce`}
           >
-            Clôturer {record.libelle.replace(/^Exercice/, "l'exercice")}
+            Clôturer {record.label.replace(/^Exercice/, "l'exercice")}
           </button>
           {blocked && (
             <p id={`${id}-bloque`} className="m-0 mt-2 text-xs font-bold text-alerte">
@@ -547,7 +547,7 @@ function CloseYear({ fiche: record, successful }: { fiche: FiscalYearRecord; suc
       ) : (
         <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
           <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
-            {record.confirmations.cloturer}
+            {record.confirmations.close}
           </p>
           <Refusal id={`${id}-erreur`} message={error} />
           <div className="flex flex-wrap gap-2">
@@ -580,7 +580,7 @@ function CloseYear({ fiche: record, successful }: { fiche: FiscalYearRecord; suc
 }
 
 // Rouvrir : un motif (gardé au journal avec le bilan figé), puis une confirmation.
-function Reopen({ fiche: record, successful }: { fiche: FiscalYearRecord; successful: (r: ActionResult) => void }) {
+function Reopen({ record_sheet: record, successful }: { record_sheet: FiscalYearRecord; successful: (r: ActionResult) => void }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [sending, setSending] = useState(false);
@@ -621,7 +621,7 @@ function Reopen({ fiche: record, successful }: { fiche: FiscalYearRecord; succes
       ) : (
         <form onSubmit={send} noValidate className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
           <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
-            {record.confirmations.rouvrir}
+            {record.confirmations.reopen}
           </p>
           <label className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
             Motif de la réouverture
@@ -662,18 +662,18 @@ function Reopen({ fiche: record, successful }: { fiche: FiscalYearRecord; succes
 // L'approbation par l'AG, la décharge et le dépôt : lue par tous, inscrite par
 // un admin une fois l'exercice clôturé.
 // Le bouton « Enregistrer » reste en place : le focus aussi.
-function Approval({ fiche: record, set }: { fiche: FiscalYearRecord; set: (r: ActionResult) => void }) {
-  const a = record.approbation;
+function Approval({ record_sheet: record, set }: { record_sheet: FiscalYearRecord; set: (r: ActionResult) => void }) {
+  const a = record.approval;
   const [assembly, setAssembly] = useState(a.assembly_id ? String(a.assembly_id) : "");
   const [upload, setUpload] = useState(a.submitted_on ?? "");
   const [unloaded, setUnloaded] = useState(a.waiver_granted);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = useId();
-  const assemblyLabel = a.assemblees.find((o) => o.cle === assembly)?.libelle ?? null;
+  const assemblyLabel = a.assemblies.find((o) => o.key === assembly)?.label ?? null;
   const search = (q: string): Promise<OptionGroup[]> => {
     const n = q.trim().toLowerCase();
-    return Promise.resolve([{ libelle: null, options: a.assemblees.filter((o) => !n || o.libelle.toLowerCase().includes(n)) }]);
+    return Promise.resolve([{ label: null, options: a.assemblies.filter((o) => !n || o.label.toLowerCase().includes(n)) }]);
   };
 
   const send = (e: FormEvent) => {
@@ -694,23 +694,23 @@ function Approval({ fiche: record, set }: { fiche: FiscalYearRecord; set: (r: Ac
   };
 
   return (
-    <Section titre="Approbation et dépôt" testId="approbation">
-      <p className={`m-0 text-sm font-bold ${a.en_retard ? "text-ton-erreur" : a.etape === "filed" ? "text-ton-succes" : "text-encre"}`}>{a.texte}</p>
+    <Section title="Approbation et dépôt" testId="approbation">
+      <p className={`m-0 text-sm font-bold ${a.overdue ? "text-ton-erreur" : a.step === "filed" ? "text-ton-succes" : "text-encre"}`}>{a.text}</p>
       {a.waiver && <p className="m-0 text-sm text-encre-douce">{a.waiver}</p>}
       <p className="m-0 text-sm text-encre-douce">{a.help}</p>
-      {record.gestes.approbation && (
+      {record.gestures.approval && (
         <form onSubmit={send} noValidate className="flex flex-col gap-3 rounded-xl border border-encre/7 p-3">
           <div className="flex flex-col gap-1">
             <SearchedChoice
-              valeur={assembly}
-              libelle={assemblyLabel}
+              value={assembly}
+              chosenLabel={assemblyLabel}
               search={(q) => search(q)}
-              vide="Pas encore approuvés"
+              empty="Pas encore approuvés"
               onChoose={(key) => setAssembly(key)}
               label="Approuvés par l'AG du"
               testId="assemblee"
             />
-            {a.assemblees.length === 0 && (
+            {a.assemblies.length === 0 && (
               <p className="m-0 text-xs text-encre-douce">
                 Aucune AG de cette structure après la fin de l'exercice.{" "}
                 <AppLink url={a.new_assembly} className={`inline-flex min-h-11 items-center ${linkClass}`}>
@@ -749,14 +749,14 @@ function Approval({ fiche: record, set }: { fiche: FiscalYearRecord; set: (r: Ac
 // Un montant en cents tel qu'on le retape (« 1234,50 »), vide pour zéro.
 const inEuros = (cents: number) => (cents ? toInput(cents) : "");
 
-function Annex({ fiche: record, titleId, go, announce, onClose }: { fiche: FiscalYearRecord; titleId: string; go: Go; announce: (t: string) => void; onClose: () => void }) {
+function Annex({ record_sheet: record, titleId, go, announce, onClose }: { record_sheet: FiscalYearRecord; titleId: string; go: Go; announce: (t: string) => void; onClose: () => void }) {
   const title = useRecordTitle();
-  const a = record.annexe;
-  const editable = record.gestes.annexe && !a.frozen;
+  const a = record.annex;
+  const editable = record.gestures.annex && !a.frozen;
   const [lineItems, setLineItems] = useState<Record<string, string>>(() =>
-    Object.fromEntries(a.patrimoine.flatMap((c) => c.line_items.filter((p) => !p.computed).map((p) => [p.cle, inEuros(p.cents)]))),
+    Object.fromEntries(a.patrimoine.flatMap((c) => c.line_items.filter((p) => !p.computed).map((p) => [p.key, inEuros(p.cents)]))),
   );
-  const [texts, setTexts] = useState<Record<string, string>>(() => Object.fromEntries(a.texts.map((t) => [t.cle, t.valeur ?? ""])));
+  const [texts, setTexts] = useState<Record<string, string>>(() => Object.fromEntries(a.texts.map((t) => [t.key, t.value ?? ""])));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = useId();
@@ -784,34 +784,34 @@ function Annex({ fiche: record, titleId, go, announce, onClose }: { fiche: Fisca
     <form onSubmit={send} noValidate className="flex flex-col gap-5 p-6" data-testid="annexe">
       <div className="flex items-start justify-between gap-3">
         <h2 id={titleId} ref={title} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
-          {a.titre}
+          {a.title}
         </h2>
         <Close onClose={onClose} />
       </div>
       {a.frozen && <p className="m-0 rounded-xl bg-tuile-pousse/60 p-3 text-sm font-bold text-ton-succes">L'exercice est clôturé : son annexe est figée avec ses comptes.</p>}
       {a.patrimoine.map((side) => (
-        <fieldset key={side.cle} className="m-0 flex flex-col gap-2 rounded-xl border border-encre/7 p-3">
-          <legend className="px-1 text-sm font-black text-encre">{side.libelle}</legend>
+        <fieldset key={side.key} className="m-0 flex flex-col gap-2 rounded-xl border border-encre/7 p-3">
+          <legend className="px-1 text-sm font-black text-encre">{side.label}</legend>
           <p className="m-0 text-xs text-texte-discret">{a.amount_to}</p>
           {side.line_items.map((p) =>
             p.computed ? (
-              <p key={p.cle} className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                <span className="text-encre">{p.libelle}</span>
+              <p key={p.key} className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                <span className="text-encre">{p.label}</span>
                 <span className="text-right">
                   <strong className="tabular-nums">{euros(p.cents)}</strong>
                   <span className="block text-xs text-texte-discret">Calculé depuis les comptes</span>
                 </span>
               </p>
             ) : (
-              <label key={p.cle} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-                <span className="min-w-0 text-encre">{p.libelle}</span>
+              <label key={p.key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                <span className="min-w-0 text-encre">{p.label}</span>
                 <input
                   type="text"
                   inputMode="decimal"
                   placeholder="0,00"
-                  value={lineItems[p.cle] ?? ""}
+                  value={lineItems[p.key] ?? ""}
                   readOnly={!editable}
-                  onChange={(e) => setLineItems((v) => ({ ...v, [p.cle]: e.target.value }))}
+                  onChange={(e) => setLineItems((v) => ({ ...v, [p.key]: e.target.value }))}
                   className={`min-h-11 w-36 rounded-xl border border-filet-champ bg-white px-3 text-right tabular-nums text-[15px] read-only:bg-fond-vide ${focus}`}
                 />
               </label>
@@ -820,18 +820,18 @@ function Annex({ fiche: record, titleId, go, announce, onClose }: { fiche: Fisca
         </fieldset>
       ))}
       {a.texts.map((t) => (
-        <label key={t.cle} className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
-          {t.libelle}
+        <label key={t.key} className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
+          {t.label}
           <textarea
-            value={texts[t.cle] ?? ""}
+            value={texts[t.key] ?? ""}
             readOnly={!editable}
-            onChange={(e) => setTexts((v) => ({ ...v, [t.cle]: e.target.value }))}
-            rows={t.cle === "regles_evaluation" ? 6 : 3}
-            aria-describedby={t.help ? `${id}-${t.cle}` : undefined}
+            onChange={(e) => setTexts((v) => ({ ...v, [t.key]: e.target.value }))}
+            rows={t.key === "regles_evaluation" ? 6 : 3}
+            aria-describedby={t.help ? `${id}-${t.key}` : undefined}
             className={`rounded-xl border border-filet-champ bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-fond-vide ${focus}`}
           />
           {t.help && (
-            <span id={`${id}-${t.cle}`} className="font-normal text-texte-discret">
+            <span id={`${id}-${t.key}`} className="font-normal text-texte-discret">
               {t.help}
             </span>
           )}

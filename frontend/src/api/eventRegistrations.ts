@@ -57,12 +57,12 @@ export function useEventRegistrations(id: string, hubId: number | null) {
 }
 
 // Chaque geste rend la page entière : elle remplace celle du cache.
-function useAction<V>(id: string, hubId: number | null, query: (v: V) => { chemin: string; method: "POST" | "PATCH" | "DELETE"; body?: unknown }) {
+function useAction<V>(id: string, hubId: number | null, query: (v: V) => { path: string; method: "POST" | "PATCH" | "DELETE"; body?: unknown }) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (v: V) => {
       const r = query(v);
-      return api<Answer>(`/my/events/${encodeURIComponent(id)}${r.chemin}`, { method: r.method, body: r.body, hubId });
+      return api<Answer>(`/my/events/${encodeURIComponent(id)}${r.path}`, { method: r.method, body: r.body, hubId });
     },
     onSuccess: (r) => client.setQueryData(registrationKey(id, hubId), r.event_registrations),
     // L'inscription n'existe plus (désinscrite ailleurs) : on relit la page.
@@ -74,22 +74,22 @@ function useAction<V>(id: string, hubId: number | null, query: (v: V) => { chemi
 
 export const usePointer = (id: string, hubId: number | null) =>
   useAction(id, hubId, (v: { registrationId: number; status: Attendance }) => ({
-    chemin: `/registrations/${v.registrationId}/attendance`,
+    path: `/registrations/${v.registrationId}/attendance`,
     method: "PATCH",
     body: { status: v.status },
   }));
 
 export const useUnregister = (id: string, hubId: number | null) =>
-  useAction(id, hubId, (registrationId: number) => ({ chemin: `/registrations/${registrationId}`, method: "DELETE" }));
+  useAction(id, hubId, (registrationId: number) => ({ path: `/registrations/${registrationId}`, method: "DELETE" }));
 
 export const useThank = (id: string, hubId: number | null) =>
-  useAction(id, hubId, (v: { subject: string; body: string }) => ({ chemin: "/registrations/thank", method: "POST", body: v }));
+  useAction(id, hubId, (v: { subject: string; body: string }) => ({ path: "/registrations/thank", method: "POST", body: v }));
 
 export const useOpenForm = (id: string, hubId: number | null) =>
-  useAction(id, hubId, (_: void) => ({ chemin: "/registration_form", method: "POST" }));
+  useAction(id, hubId, (_: void) => ({ path: "/registration_form", method: "POST" }));
 
 export const useToggleForm = (id: string, hubId: number | null) =>
-  useAction(id, hubId, (enabled: boolean) => ({ chemin: "/registration_form", method: "PATCH", body: { enabled } }));
+  useAction(id, hubId, (enabled: boolean) => ({ path: "/registration_form", method: "PATCH", body: { enabled } }));
 
 // L'export CSV : lu avec le hub de la page, puis enregistré comme fichier.
 export async function downloadCsv(id: string, hubId: number | null): Promise<void> {

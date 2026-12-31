@@ -14,13 +14,13 @@ module Api
           return render_error("gift_voucher_order_cancelled", :conflict) if order.cancelled?
 
           order.invoice!(Current.user)
-          render json: { commande: AcademyGiftVouchersResource.order(order.reload) }
+          render json: { order: AcademyGiftVouchersResource.order(order.reload) }
         end
 
         def cancel
           order = find_order
           order.cancel!
-          render json: { commande: AcademyGiftVouchersResource.order(order.reload) }
+          render json: { order: AcademyGiftVouchersResource.order(order.reload) }
         rescue GiftVoucherOrder::Refused
           render_error("gift_voucher_order_paid", :conflict)
         end

@@ -89,8 +89,8 @@ export function RegistrationShare({
 
   const grouped = (sessions ?? []).some((s) => s.named_count > 0);
   const options: Option[] = [
-    { valeur: "", libelle: "Choisir une activité" },
-    ...(sessions ?? []).map((s) => ({ valeur: String(s.id), libelle: s.name, groupe: grouped ? (s.named_count > 0 ? "Nom reconnu dans le virement" : "Autres activités") : undefined })),
+    { value: "", label: "Choisir une activité" },
+    ...(sessions ?? []).map((s) => ({ value: String(s.id), label: s.name, group: grouped ? (s.named_count > 0 ? "Nom reconnu dans le virement" : "Autres activités") : undefined })),
   ];
 
   return (
@@ -115,7 +115,7 @@ export function RegistrationShare({
         ) : sessions.length === 0 ? (
           <p className="m-0 text-sm text-encre-douce">Aucune inscription n'a de solde à recevoir.</p>
         ) : (
-          <SearchableList label="Activité Academy" visibleLabel={labelClass} options={options} valeur={sessionId} onChoose={choose} testId="share-session" />
+          <SearchableList label="Activité Academy" visibleLabel={labelClass} options={options} value={sessionId} onChoose={choose} testId="share-session" />
         )}
 
         {session && (

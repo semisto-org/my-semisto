@@ -14,9 +14,9 @@ class PageSpeedTest < ActionDispatch::IntegrationTest
     @me = users(:one)
     @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
-    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @me)
-    @message = Recording.compose!(bucket: @projet, creator: @me, parent: board.root_recording,
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @me)
+    @message = Recording.compose!(bucket: @project, creator: @me, parent: board.root_recording,
                                   recordable: Message.new, title: "Point météo")
     sign_in_as @me
     post switch_hub_path(@hub)
@@ -45,7 +45,7 @@ class PageSpeedTest < ActionDispatch::IntegrationTest
     5.times do |i|
       u = User.create!(email_address: "visage#{i}@vitesse.invalid", password: "password")
       Membership.create!(user: u, hub: @hub)
-      @projet.project_memberships.create!(user: u)
+      @project.project_memberships.create!(user: u)
     end
     after = queries_of { get drafts_path(v1: 1) }
 

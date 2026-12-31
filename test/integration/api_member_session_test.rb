@@ -67,7 +67,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     assert_equal [], me["grants"]
     assert_equal [], me.dig("token", "effective_scopes")
     assert_equal false, me["superadmin"]
-    assert_equal true, me["espace_membre"]
+    assert_equal true, me["member_space"]
     assert_nil me["impersonation"]
   end
 
@@ -82,9 +82,9 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     get "/api/v1/home"
     assert_response :success, response.body
     home = json["home"]
-    assert_nil home["agir"], "le portail n'a pas les blocs d'équipe"
-    assert_nil home["semaine"]
-    assert_nil home["projets"]
+    assert_nil home["can_act"], "le portail n'a pas les blocs d'équipe"
+    assert_nil home["week"]
+    assert_nil home["projects"]
 
     %w[/api/v1/my/member_home /api/v1/my/membership /api/v1/my/marketplace /api/v1/my/semos/wallet].each do |path|
       get path
@@ -506,7 +506,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     api/v1/my_mission_team#accept_commitment
     api/v1/my_mission_team#assign
     api/v1/my_mission_team#clear_flag
-    api/v1/my_mission_team#engagement
+    api/v1/my_mission_team#commitment
     api/v1/my_mission_team#envelope
     api/v1/my_mission_team#link_project
     api/v1/my_mission_team#show

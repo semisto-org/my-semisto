@@ -27,7 +27,7 @@ class ApiMyAdministrationVatListingTest < ActionDispatch::IntegrationTest
   def read(params = {})
     get URL, params: { structure_id: @structure.id }.merge(params)
     assert_response :success
-    response.parsed_body["tva_listing"]
+    response.parsed_body["vat_listing"]
   end
 
   test "sans la lentille administratio : 403, et rien n'est lu" do
@@ -38,35 +38,35 @@ class ApiMyAdministrationVatListingTest < ActionDispatch::IntegrationTest
   end
 
   test "les clients à déclarer, ce qui manque, les années et le cadre de l'écran" do
-    l = read(annee: 2025)
+    l = read(year: 2025)
     assert_equal 2025, l["year"]
     assert_equal [ "BE0412345614" ], l["clients"].map { _1["vat_number"] }
     assert_equal 100_000, l["clients"].first["turnover_cents"]
     assert_equal [ "Asso sans numéro" ], l["missing"].map { _1["label"] }
     assert_equal @asso.id, l["missing"].first["contact_id"]
     assert_includes l["years"], 2025
-    assert_equal({ "id" => @structure.id, "nom" => @structure.name }, l["structure"])
-    assert l["contexte"].key?("structures")
-    assert l["barre"].key?("groupes")
+    assert_equal({ "id" => @structure.id, "name" => @structure.name }, l["structure"])
+    assert l["context"].key?("structures")
+    assert l["bar"].key?("groups")
     assert_equal "2026-03-31", l["due_on"]
   end
 
   test "prêt, le fichier est une adresse de l'API ; sinon ce qui l'empêche est dit en français" do
-    l = read(annee: 2025)
+    l = read(year: 2025)
     assert_equal true, l["ready"]
-    assert_equal "/api/v1/administratio/vat/listing/xml?structure_id=#{@structure.id}&year=2025", l["fichier"]
+    assert_equal "/api/v1/administratio/vat/listing/xml?structure_id=#{@structure.id}&year=2025", l["file"]
     assert_empty l["locks"]
 
     @structure.update!(enterprise_number: "")
-    l = read(annee: 2025)
+    l = read(year: 2025)
     assert_equal false, l["ready"]
     assert_equal l["blockers"].size, l["locks"].size
     assert l["locks"].all? { |m| m.present? && m !~ /\A[a-z_]+\z/ }, "un blocage se lit, il ne se code pas"
-    assert_nil l["fichier"]
+    assert_nil l["file"]
   end
 
   test "une année sans client est un listing néant, sans erreur" do
-    l = read(annee: 2024)
+    l = read(year: 2024)
     assert_equal true, l["nihil"]
     assert_empty l["clients"]
   end
@@ -77,7 +77,7 @@ class ApiMyAdministrationVatListingTest < ActionDispatch::IntegrationTest
 
   test "une structure d'un autre hub ne fuit pas : la structure par défaut du hub la remplace" do
     elsewhere = hubs(:catalunya).structures.create!(name: "Ailleurs ASBL")
-    l = read(structure_id: elsewhere.id, annee: 2025)
+    l = read(structure_id: elsewhere.id, year: 2025)
     assert_not_equal elsewhere.id, l.dig("structure", "id")
     assert_not_includes response.body, "Ailleurs ASBL"
   end

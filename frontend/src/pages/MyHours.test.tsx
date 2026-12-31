@@ -124,11 +124,11 @@ describe("Mes heures", () => {
     renderPage("/my/timesheets");
     fireEvent.click(await screen.findByRole("link", { name: "Ce mois-ci" }));
     await waitFor(() => expect(screen.getByRole("link", { name: "Ce mois-ci" })).toHaveAttribute("aria-current", "page"));
-    const du = screen.getByLabelText("Du");
-    await waitFor(() => expect(du).toHaveValue("2026-11-01"));
+    const from = screen.getByLabelText("Du");
+    await waitFor(() => expect(from).toHaveValue("2026-11-01"));
 
     const to = screen.getByLabelText("Au");
-    fireEvent.change(du, { target: { value: "2026-11-10" } });
+    fireEvent.change(from, { target: { value: "2026-11-10" } });
     fireEvent.change(to, { target: { value: "2026-11-02" } });
     const before = calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Afficher" }));

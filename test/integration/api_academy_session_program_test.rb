@@ -21,7 +21,7 @@ class ApiAcademySessionProgramTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def seance!(from, to, title: "Semaine", **attributes)
+  def class_session!(from, to, title: "Semaine", **attributes)
     entry = ScheduleEntry.new(starts_at: from, ends_at: to, **attributes)
     Recording.compose!(recordable: entry, title: title, bucket: @session, parent: @calendar, creator: @admin)
     entry
@@ -38,15 +38,15 @@ class ApiAcademySessionProgramTest < ActionDispatch::IntegrationTest
   def add(**params) = post("/api/v1/projects/#{@session.id}/program_items", headers: ORIGIN, as: :json, params: { day: "2027-03-15", title: "Comprendre la forêt comestible" }.merge(params))
 
   test "a five-day séance gives five days, a cancelled one none" do
-    entry = seance!(Time.zone.local(2027, 3, 15), Time.zone.local(2027, 3, 19).end_of_day, all_day: true)
+    entry = class_session!(Time.zone.local(2027, 3, 15), Time.zone.local(2027, 3, 19).end_of_day, all_day: true)
     entry.update!(day_program: "<p>Accueil à 8h30</p>")
-    seance!(Time.zone.local(2027, 3, 22, 9), Time.zone.local(2027, 3, 22, 17)).update_columns(cancelled_at: Time.current)
+    class_session!(Time.zone.local(2027, 3, 22, 9), Time.zone.local(2027, 3, 22, 17)).update_columns(cancelled_at: Time.current)
     connect!(@member)
     p = read_program
     assert_equal %w[2027-03-15 2027-03-16 2027-03-17 2027-03-18 2027-03-19], p["days"].map { |d| d["date"] }
     assert_equal [ "<p>Accueil à 8h30</p>", nil ], p["days"].first(2).map { |d| d["class_sessions"].sole["day_program_html"] }
     assert_equal [ true, false ], p.values_at("writable", "shared")
-    assert_equal "/app/academy/sessions/#{@list.id}/program", p.dig("entete", "onglets")[1]["url"]
+    assert_equal "/app/academy/sessions/#{@list.id}/program", p.dig("header", "tabs")[1]["url"]
   end
 
   test "a member of the session adds moments in any order, corrects one, removes it" do
@@ -118,7 +118,7 @@ class ApiAcademySessionProgramTest < ActionDispatch::IntegrationTest
 
   test "a reader gets no choice, no settings and no right to write" do
     json = AcademySessionProgramResource.call(Academio::PageSession.new(@list), Academio::SessionProgram.new(@session), writable: false)[:academy_session_program]
-    assert_equal [ false, [], nil ], [ json[:writable], json[:facilitator_candidates], json.dig(:entete, :reglages) ]
+    assert_equal [ false, [], nil ], [ json[:writable], json[:facilitator_candidates], json.dig(:header, :settings) ]
   end
 
   test "participants read the programme once it is shared" do

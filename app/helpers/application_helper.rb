@@ -48,7 +48,7 @@ module ApplicationHelper
     return recording.recordable_type unless recording.recordable_type == "Comment"
 
     bearer = recording.parent&.title.presence
-    bearer ? t("ui.corbeille_commentaire_sur", porteur: bearer) : t("ui.corbeille_commentaire")
+    bearer ? t("ui.corbeille_commentaire_sur", holder: bearer) : t("ui.corbeille_commentaire")
   end
 
   # #740 — la phrase du bloc d'abonnés, ADAPTÉE au type. « Accomplir » ne veut

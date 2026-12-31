@@ -20,15 +20,15 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Verger conservatoire", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Verger conservatoire", kind: "circle",
                               access: "all_access", creator: @user)
-    @projet.project_memberships.find_or_create_by!(user: @user)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @project.project_memberships.find_or_create_by!(user: @user)
+    @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Semis")
-    @active = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+    @active = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                  recordable: Todo.new, title: "Trier les graines")
-    @done = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+    @done = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                 recordable: Todo.new, title: "Commander le terreau")
     @done.recordable.complete!(by: @user)
     sign_in_as @user
@@ -37,7 +37,7 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
 
   # ── A ──────────────────────────────────────────────────────────────────────
   test "l'anneau blanc des avatars est ROND, pas carré" do
-    get project_path(@projet, ancienne: 1)
+    get project_path(@project, ancienne: 1)
     assert_response :success
 
     rings = css_select("[data-testid=pt-member-avatar]")
@@ -109,7 +109,7 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
     end
     created = Recording.find_by(title: "Rappeler la pépinière")
     assert created, "la tâche doit exister"
-    assert_equal @projet.id, created.bucket_id
+    assert_equal @project.id, created.bucket_id
     refute_equal @selected_list.id, created.parent_id, "une tâche libre n'entre pas dans une liste ordinaire"
   end
 end

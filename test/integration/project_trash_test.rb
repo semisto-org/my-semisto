@@ -144,8 +144,8 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
     assert_response :success
     body = JSON.parse(response.body)["project_archives"]
     assert_equal [ range.id ], body["archives"].map { _1["id"] }
-    assert_equal [ @project.id ], body["corbeille"].map { _1["id"] }
-    assert_equal "Verger expérimental", body["corbeille"].first["name"]
+    assert_equal [ @project.id ], body["trash"].map { _1["id"] }
+    assert_equal "Verger expérimental", body["trash"].first["name"]
   end
 
   test "un membre ne voit pas la section corbeille des archives" do
@@ -155,7 +155,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/project_archives"
     assert_response :success
-    assert_empty JSON.parse(response.body)["project_archives"]["corbeille"]
+    assert_empty JSON.parse(response.body)["project_archives"]["trash"]
     assert_no_match "Verger expérimental", response.body
   end
 end

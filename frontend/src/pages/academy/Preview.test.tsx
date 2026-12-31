@@ -16,24 +16,24 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url, account: null, balance_cents: null });
 
 const PAGE: PreviewPage = {
   id: 3,
-  projet_id: 11,
-  lecture: false,
-  entete: {
+  project_id: 11,
+  reading: false,
+  header: {
     session: {
-      projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "preparing", libelle: "En préparation" }, type: null,
-      du: "2027-03-15", au: "2027-03-17", lieu: null, animateurs: [], annulee: false, day_of: null,
+      project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "preparing", label: "En préparation" }, type: null,
+      from: "2027-03-15", until: "2027-03-17", location: null, facilitators: [], canceled: false, day_of: null,
     },
-    onglets: [
+    tabs: [
       tab("overview", "Aperçu", "/app/academy/sessions/3/overview"), tab("inscrits", "Inscrit·es", "/app/academy/sessions/3"),
       tab("attendance", "Présences", "/app/academy/sessions/3/attendance"), tab("tasks", "Tâches", "/app/academy/sessions/3/tasks"),
     ],
-    reglages: "/app/academy/sessions/3/settings",
+    settings: "/app/academy/sessions/3/settings",
   },
-  emails_auto: { planned: [{ genre: "reminder", libelle: "Rappel", date: "2027-03-08" }], url: "/participant_lists/3/emails" },
+  emails_auto: { planned: [{ kind: "reminder", label: "Rappel", date: "2027-03-08" }], url: "/participant_lists/3/emails" },
   remaining: [],
   other_tasks: 0,
   seats: { taken: 7, capacity: 16, free: 9 },
@@ -41,29 +41,29 @@ const PAGE: PreviewPage = {
   price: { cents: 90000, deposit_cents: 30000 },
   note: "Prévoir les bottes",
   class_sessions: [
-    { id: 41, titre: "Jour 0", lieu: null, meeting_point: null, annulee: true, logistics: false, debut: "2027-03-14T08:00:00Z", fin: null, journee: false, url: "/app/academy/sessions/3/classes/41" },
-    { id: 42, titre: "Jour 1, lecture du terrain", lieu: "Verger du haut", meeting_point: "8h30 au parking", annulee: false, logistics: true, debut: "2027-03-15T08:30:00Z", fin: "2027-03-15T16:00:00Z", journee: false, url: "/app/academy/sessions/3/classes/42" },
-    { id: 43, titre: "Jour 2", lieu: null, meeting_point: null, annulee: false, logistics: false, debut: "2027-03-16T00:00:00+01:00", fin: null, journee: true, url: "/app/academy/sessions/3/classes/43" },
+    { id: 41, title: "Jour 0", location: null, meeting_point: null, canceled: true, logistics: false, start: "2027-03-14T08:00:00Z", finish: null, all_day: false, url: "/app/academy/sessions/3/classes/41" },
+    { id: 42, title: "Jour 1, lecture du terrain", location: "Verger du haut", meeting_point: "8h30 au parking", canceled: false, logistics: true, start: "2027-03-15T08:30:00Z", finish: "2027-03-15T16:00:00Z", all_day: false, url: "/app/academy/sessions/3/classes/42" },
+    { id: 43, title: "Jour 2", location: null, meeting_point: null, canceled: false, logistics: false, start: "2027-03-16T00:00:00+01:00", finish: null, all_day: true, url: "/app/academy/sessions/3/classes/43" },
   ],
   add_class_session: "/app/academy/sessions/3/classes/new",
-  fiche: {
-    nom: "Concevoir sa forêt comestible", du: "2027-03-15", au: "2027-03-17",
-    type: { id: 5, nom: "Forêt comestible", couleur: "#22C55E" }, lieu: null, places: 0,
-    mode: "closed", mode_label: "Fermée", statut: "planned", status_label: "Planifiée",
-    formateurs: [{ id: 21, nom: "Fanny EXEMPLE" }],
+  record_sheet: {
+    name: "Concevoir sa forêt comestible", from: "2027-03-15", until: "2027-03-17",
+    type: { id: 5, name: "Forêt comestible", color: "#22C55E" }, location: null, places: 0,
+    mode: "closed", mode_label: "Fermée", status: "planned", status_label: "Planifiée",
+    trainers: [{ id: 21, name: "Fanny EXEMPLE" }],
   },
-  formulaire: {
-    types: [{ id: 5, nom: "Forêt comestible" }, { id: 6, nom: "Taille" }],
-    lieux: [{ id: 7, nom: "Les 4 Sources" }],
-    statuses: [{ cle: "planned", libelle: "Planifiée" }, { cle: "confirmed", libelle: "Confirmée" }, { cle: "cancelled", libelle: "Annulée" }],
-    modes: [{ cle: "open", libelle: "Ouverte" }, { cle: "closed", libelle: "Fermée" }],
-    offerable_trainers: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }],
+  form: {
+    types: [{ id: 5, name: "Forêt comestible" }, { id: 6, name: "Taille" }],
+    locations: [{ id: 7, name: "Les 4 Sources" }],
+    statuses: [{ key: "planned", label: "Planifiée" }, { key: "confirmed", label: "Confirmée" }, { key: "cancelled", label: "Annulée" }],
+    modes: [{ key: "open", label: "Ouverte" }, { key: "closed", label: "Fermée" }],
+    offerable_trainers: [{ id: 21, name: "Fanny EXEMPLE" }, { id: 22, name: "Noé EXEMPLE" }],
   },
 };
 
-type Writing = { methode: string; url: string; corps: unknown };
+type Writing = { methode: string; url: string; body: unknown };
 
-function stub({ page = PAGE, reponse: answer = [{}, 200] as [unknown, number], apres: after = undefined as PreviewPage | undefined } = {}) {
+function stub({ page = PAGE, reply: answer = [{}, 200] as [unknown, number], after: after = undefined as PreviewPage | undefined } = {}) {
   const writings: Writing[] = [];
   vi.stubGlobal(
     "fetch",
@@ -73,11 +73,11 @@ function stub({ page = PAGE, reponse: answer = [{}, 200] as [unknown, number], a
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
       if (init?.method && init.method !== "GET") {
-        writings.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), corps: init.body ? JSON.parse(String(init.body)) : null });
+        writings.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), body: init.body ? JSON.parse(String(init.body)) : null });
         if (after && answer[1] < 300) page = after;
         return ok(answer[0], answer[1]);
       }
-      if (url.includes("/my/academy/sessions/3/overview")) return ok({ academy_session_apercu: page });
+      if (url.includes("/my/academy/sessions/3/overview")) return ok({ academy_session_preview: page });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
@@ -179,8 +179,8 @@ describe("Academy, la vue d'ensemble d'une session", () => {
       page: {
         ...PAGE,
         class_sessions: [
-          { ...PAGE.class_sessions[2]!, id: 44, titre: "Semaine au verger", debut: "2025-03-03T00:00:00+01:00", fin: "2025-03-07T00:00:00+01:00" },
-          { ...PAGE.class_sessions[1]!, id: 45, titre: "Une journée", debut: "2025-03-10T08:00:00Z", fin: "2025-03-10T16:00:00Z" },
+          { ...PAGE.class_sessions[2]!, id: 44, title: "Semaine au verger", start: "2025-03-03T00:00:00+01:00", finish: "2025-03-07T00:00:00+01:00" },
+          { ...PAGE.class_sessions[1]!, id: 45, title: "Une journée", start: "2025-03-10T08:00:00Z", finish: "2025-03-10T16:00:00Z" },
         ],
       },
     });
@@ -215,7 +215,7 @@ describe("Academy, la vue d'ensemble d'une session", () => {
 
   it("modifier la note : rien ne part avant « Enregistrer », puis l'annonce et le focus rendu au bouton", async () => {
     const after = { ...PAGE, note: "Prévoir les bottes et les gants" };
-    const { writings } = stub({ apres: after });
+    const { writings } = stub({ after: after });
     renderPage();
     await edit();
     const button = await screen.findByRole("button", { name: "Modifier la note" });
@@ -227,7 +227,7 @@ describe("Academy, la vue d'ensemble d'une session", () => {
     expect(writings).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(screen.getByText("Activité mise à jour.")).toHaveAttribute("role", "status"));
-    expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11/training", corps: { coordinator_note: "Prévoir les bottes et les gants" } }]);
+    expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11/training", body: { coordinator_note: "Prévoir les bottes et les gants" } }]);
     await waitFocus("button", { name: "Modifier la note" });
     expect(screen.getByTestId("note")).toHaveTextContent("Prévoir les bottes et les gants");
   });
@@ -242,7 +242,7 @@ describe("Academy, la vue d'ensemble d'une session", () => {
     fireEvent.change(choice, { target: { value: "confirmed" } });
     expect(writings).toHaveLength(0);
     fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Statut" })).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11/training", corps: { academy_status: "confirmed" } }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11/training", body: { academy_status: "confirmed" } }]));
     await waitFocus("button", { name: "Modifier : Statut" });
   });
 
@@ -259,12 +259,12 @@ describe("Academy, la vue d'ensemble d'une session", () => {
     expect(writings).toHaveLength(0);
     fireEvent.change(name, { target: { value: "Forêt comestible, printemps" } });
     fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Nom" })).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11", corps: { name: "Forêt comestible, printemps" } }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11", body: { name: "Forêt comestible, printemps" } }]));
 
     fireEvent.click(screen.getByRole("button", { name: "Modifier : Dates" }));
     fireEvent.change(screen.getByLabelText("Fin"), { target: { value: "2027-03-18" } });
     fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Dates" })).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(writings[1]).toEqual({ methode: "PATCH", url: "/projects/11", corps: { starts_on: "2027-03-15", ends_on: "2027-03-18" } }));
+    await waitFor(() => expect(writings[1]).toEqual({ methode: "PATCH", url: "/projects/11", body: { starts_on: "2027-03-15", ends_on: "2027-03-18" } }));
   });
 
   it("le type peut redevenir « Aucun » ; les formateur·rices se choisissent par la recherche", async () => {
@@ -274,18 +274,18 @@ describe("Academy, la vue d'ensemble d'une session", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Modifier : Activité" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Activité" }), { target: { value: "" } });
     fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Activité" })).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(writings[0]?.corps).toEqual({ training_type_id: null }));
+    await waitFor(() => expect(writings[0]?.body).toEqual({ training_type_id: null }));
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Modifier : Formateur·rices" })).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Modifier : Formateur·rices" }));
     fireEvent.change(screen.getByRole("searchbox", { name: /Ajouter quelqu'un/ }), { target: { value: "noe" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter Noé EXEMPLE" }));
     fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Formateur·rices" })).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(writings[1]?.corps).toEqual({ facilitator_ids: [21, 22] }));
+    await waitFor(() => expect(writings[1]?.body).toEqual({ facilitator_ids: [21, 22] }));
   });
 
   it("un refus du serveur est dit dans la ligne, le formulaire reste ouvert", async () => {
-    stub({ reponse: [{ error: { code: "invalid", messages: ["Places doit être supérieur ou égal à 0"] } }, 422] });
+    stub({ reply: [{ error: { code: "invalid", messages: ["Places doit être supérieur ou égal à 0"] } }, 422] });
     renderPage();
     await edit();
     fireEvent.click(await screen.findByRole("button", { name: "Modifier : Places" }));
@@ -312,7 +312,7 @@ describe("Academy, la vue d'ensemble d'une session", () => {
     expect(seats).not.toHaveAttribute("aria-invalid");
     fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Places" })).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(writings).toHaveLength(1));
-    expect(writings[0]).toMatchObject({ methode: "PATCH", url: "/projects/11/training", corps: { max_participants: 14 } });
+    expect(writings[0]).toMatchObject({ methode: "PATCH", url: "/projects/11/training", body: { max_participants: 14 } });
   });
 
   it("les places : vide vaut 0, sans limite, comme en v1", async () => {
@@ -323,7 +323,7 @@ describe("Academy, la vue d'ensemble d'une session", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Places" }), { target: { value: "  " } });
     fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Places" })).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(writings).toHaveLength(1));
-    expect(writings[0]).toMatchObject({ methode: "PATCH", url: "/projects/11/training", corps: { max_participants: 0 } });
+    expect(writings[0]).toMatchObject({ methode: "PATCH", url: "/projects/11/training", body: { max_participants: 0 } });
   });
 
   it("la fiche est une liste de définitions valide : chaque groupe ne porte que dt et dd, le bouton vit dans le dd", async () => {
@@ -340,7 +340,7 @@ describe("Academy, la vue d'ensemble d'une session", () => {
   });
 
   it("en lecture seule : aucun « Modifier », ni « Ajouter une séance »", async () => {
-    stub({ page: { ...PAGE, lecture: true, formulaire: null, add_class_session: null, entete: { ...PAGE.entete, reglages: null } } });
+    stub({ page: { ...PAGE, reading: true, form: null, add_class_session: null, header: { ...PAGE.header, settings: null } } });
     renderPage();
     await screen.findByTestId("infos");
     expect(screen.queryByTestId("remaining")).not.toBeInTheDocument();

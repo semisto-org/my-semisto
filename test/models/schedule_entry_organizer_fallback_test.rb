@@ -30,7 +30,7 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   end
 
   # L'événement typique de prod : PASSÉ, jamais démarré, sans aucun organisateur.
-  def evenement(creator: @creator, starts_at: 15.days.ago.change(hour: 18), ends_at: 15.days.ago.change(hour: 20))
+  def event(creator: @creator, starts_at: 15.days.ago.change(hour: 18), ends_at: 15.days.ago.change(hour: 20))
     Recording.compose!(bucket: @project, creator: creator, parent: @schedule,
                        recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at),
                        title: "CA du 17 août").recordable
@@ -39,7 +39,7 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   # ── Le repli, quand personne n'est désigné ──────────────────────────────────
 
   test "sans aucun organisateur désigné, le créateur de l'événement fait autorité" do
-    entry = evenement
+    entry = event
 
     assert_empty entry.organizer_ids, "c'est le cas de 1082 événements passés sur 1084 en prod"
     assert entry.organized_by?(@creator)
@@ -50,7 +50,7 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   end
 
   test "sans aucun organisateur désigné, les admins du hub font autorité" do
-    entry = evenement
+    entry = event
 
     assert entry.organized_by?(@admin)
     entry.record_past_meeting!(@admin)
@@ -58,7 +58,7 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   end
 
   test "sans organisateur, un tiers qui a accès mais n'est ni créateur ni admin ne peut pas" do
-    entry = evenement
+    entry = event
 
     assert_not entry.organized_by?(@third_party)
     assert_not entry.agenda_editable_by?(@third_party)
@@ -73,7 +73,7 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   end
 
   test "Nova est exclue du repli, même quand son jeton a composé l'événement" do
-    entry = evenement(creator: User.nova)
+    entry = event(creator: User.nova)
 
     assert_not entry.organized_by?(User.nova),
       "une IA ne s'engage pas et ne reçoit pas de rappel J-5 — comme pour `designatable_ids`"
@@ -82,7 +82,7 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   # ── Dès qu'un organisateur est désigné, la règle d'origine reprend seule ────
 
   test "avec un organisateur désigné, le créateur qui n'organise pas ne peut plus" do
-    entry = evenement
+    entry = event
     entry.designate_organizers!([ @third_party.id ])
 
     assert entry.organized_by?(@third_party)
@@ -93,7 +93,7 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   end
 
   test "avec un organisateur désigné, un admin du hub qui n'organise pas ne peut plus" do
-    entry = evenement
+    entry = event
     entry.designate_organizers!([ @third_party.id ])
 
     assert_not entry.organized_by?(@admin)
@@ -101,7 +101,7 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   end
 
   test "retirer le dernier organisateur rallume le repli — et en désigner un le rééteint" do
-    entry = evenement
+    entry = event
     entry.designate_organizers!([ @third_party.id ])
     assert_not entry.organized_by?(@creator)
 
@@ -113,7 +113,7 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   end
 
   test "personne n'est jamais organisateur par repli : la liste désignée reste vide" do
-    entry = evenement
+    entry = event
     assert entry.organized_by?(@creator)
 
     assert_empty entry.reload.organizer_ids,
@@ -121,13 +121,13 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   end
 
   test "sans utilisateur, jamais" do
-    assert_not evenement.organized_by?(nil)
+    assert_not event.organized_by?(nil)
   end
 
   # ── Les autres gestes passent par la MÊME notion (une seule, un seul endroit)
 
   test "le repli ouvre aussi le démarrage, l'ordre du jour et le compte rendu" do
-    upcoming = evenement(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+    upcoming = event(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
 
     upcoming.start_meeting!(@creator)
     assert upcoming.meeting_running?

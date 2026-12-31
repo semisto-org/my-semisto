@@ -71,7 +71,7 @@ class AutosaveNeverEmptiesTest < ApplicationSystemTestCase
     wait_for_stimulus("notes-pad")
     wait_for_lexxy!("[data-testid=notes-pad]")
 
-    dehydrate_and_disconnect!("[data-testid=notes-pad]", valeur: "")
+    dehydrate_and_disconnect!("[data-testid=notes-pad]", value: "")
 
     finish = Process.clock_gettime(Process::CLOCK_MONOTONIC) + WRITE_WINDOW
     while Process.clock_gettime(Process::CLOCK_MONOTONIC) < finish
@@ -170,9 +170,9 @@ class AutosaveNeverEmptiesTest < ApplicationSystemTestCase
   # LE CLONE DE CACHE, REJOUÉ À LA MAIN. Deux gestes, dans l'ordre où Turbo les
   # fait subir au contrôleur : l'éditeur cesse de dire quoi que ce soit (il n'est
   # pas hydraté), puis l'élément quitte le document — ce qui appelle
-  # `disconnect()`, donc le flush. `valeur: nil` = la `value` n'existe même pas.
-  def dehydrate_and_disconnect!(selector, valeur:)
-    page.execute_script(<<~JS, selector, valeur)
+  # `disconnect()`, donc le flush. `value: nil` = la `value` n'existe même pas.
+  def dehydrate_and_disconnect!(selector, value:)
+    page.execute_script(<<~JS, selector, value)
       const [ selecteur, valeur ] = [ arguments[0], arguments[1] ]
       const section = document.querySelector(selecteur)
       const editor = section.querySelector("lexxy-editor")

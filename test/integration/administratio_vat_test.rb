@@ -2,7 +2,7 @@ require "test_helper"
 
 # TVA (audit comptable 2026-10-20, priorité 5) : les gestes de la page TVA : fichier
 # Intervat, dépôt inscrit, paiement, retrait ; et les mêmes gestes à l'API.
-# La PAGE (`tva#show`) est celle de l'écran React : ce qu'elle montrait (échéance, dépôt, écart des
+# La PAGE (`vat#show`) est celle de l'écran React : ce qu'elle montrait (échéance, dépôt, écart des
 # pièces, régularisations, verrou d'exercice, liens) est lu par `GET /my/administration/vat`
 # (`api_my_administration_vat_test.rb`) et rendu par `Tva.test.tsx`. Ici, les gestes (POST, PATCH,
 # DELETE), les fichiers et la redirection (`react_redirects_test.rb`) restent servis par la v1.
@@ -73,7 +73,7 @@ class AdministratioVatFilingTest < ActionDispatch::IntegrationTest
     year = @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31))
     year.update_columns(status: "closed")
 
-    # La page ne montre plus ni formulaire ni « Retirer » (`depot.regularisations.modifiables` à l'API).
+    # La page ne montre plus ni formulaire ni « Retirer » (`upload.regularisations.modifiables` à l'API).
     post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "62", amount: "10", reason: "Trop déclaré" } }
     assert_match "clôturé", flash[:alert]
     delete destroy_regularisation_administratio_tva_path(@params.merge(adjustment_id: adj.id))
@@ -214,7 +214,7 @@ class AdministratioClientListingTest < ActionDispatch::IntegrationTest
   # La page est celle de l'écran React (`/app/administration/vat/listing`) : ce que la v1 montrait
   # (clients, à compléter, néant, fichier prêt ou non) est lu par `GET /my/administration/vat/listing`
   # (`api_my_administration_vat_listing_test.rb`) et rendu par `TvaListing.test.tsx`. Le lien de la page TVA
-  # vers le listing est `liens.listing` de `GET /my/administration/vat`. Ici, la redirection et le fichier
+  # vers le listing est `links.listing` de `GET /my/administration/vat`. Ici, la redirection et le fichier
   # XML, qui reste servi par la v1.
   test "la page du listing mène à l'écran React ; le fichier XML reste servi" do
     get listing_administratio_tva_path(@params)

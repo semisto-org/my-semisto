@@ -70,7 +70,7 @@ class UploadsController < ApplicationController
     # Le contraire — tout annuler — ferait recommencer un travail déjà fait.
     if failures.any?
       redirect_to vault_return_path(vault),
-                  alert: t("flash.uploads.partial", ok: set.size, echecs: failures.join(" · "))
+                  alert: t("flash.uploads.partial", ok: set.size, failures: failures.join(" · "))
     else
       redirect_to vault_return_path(vault), notice: t("flash.uploads.added_count", count: set.size)
     end
@@ -133,7 +133,7 @@ class UploadsController < ApplicationController
       # 403 de `ApplicationController`.
       raise
     rescue StandardError => e
-      failures << t("flash.uploads.failed_one", name: name_of(entry), reason: raison(e))
+      failures << t("flash.uploads.failed_one", name: name_of(entry), reason: reason(e))
     end
 
     [ set, failures ]
@@ -150,7 +150,7 @@ class UploadsController < ApplicationController
     t("ui.fichier")
   end
 
-  def raison(error)
+  def reason(error)
     return error.record.errors.full_messages.to_sentence if error.respond_to?(:record) && error.record
 
     error.message.truncate(120)

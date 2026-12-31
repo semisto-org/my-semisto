@@ -15,7 +15,7 @@ module SeasonsHelper
   # « Automne · la saison des plantations commence »
   def season_phrase(date = hub_today)
     season = day_season(date)
-    t("accueils.saisons.ligne", nom: t("accueils.saisons.#{season}.nom"), geste: t("accueils.saisons.#{season}.geste"))
+    t("accueils.saisons.ligne", name: t("accueils.saisons.#{season}.nom"), gesture: t("accueils.saisons.#{season}.geste"))
   end
 
   private

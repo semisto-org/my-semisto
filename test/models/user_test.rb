@@ -143,13 +143,13 @@ class UserTest < ActiveSupport::TestCase
 
   test "en_ligne? : vu il y a moins de EN_LIGNE, oui ; plus, ou jamais, non" do
     user = users(:one)
-    assert_not user.en_ligne?, "jamais vu → hors ligne"
+    assert_not user.online?, "jamais vu → hors ligne"
     user.update_column(:last_seen_at, 1.minute.ago)
-    assert user.en_ligne?
-    assert_includes User.en_ligne, user
+    assert user.online?
+    assert_includes User.online, user
     user.update_column(:last_seen_at, User::INLINE.ago - 1.second)
-    assert_not user.en_ligne?
-    assert_not_includes User.en_ligne, user
+    assert_not user.online?
+    assert_not_includes User.online, user
   end
 
   test "record_seen! avec le throttle du battement réécrit après une minute" do

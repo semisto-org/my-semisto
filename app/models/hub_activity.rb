@@ -6,7 +6,7 @@
 # `Api::V1::MyHubActivitiesController` exactement comme l'écran v1.
 #
 # La différence avec l'onglet d'un projet : une journée touche plusieurs projets.
-# Ses lignes sont donc rangées PAR PROJET (`projets`), dans l'ordre du résumé v1
+# Ses lignes sont donc rangées PAR PROJET (`projects`), dans l'ordre du résumé v1
 # (les projets étoilés d'abord, puis par nom), chacun avec sa pastille de pôle.
 # Les lignes elles-mêmes sont celles de l'onglet du projet (`ProjectActivity.lignes`).
 #
@@ -22,52 +22,52 @@ class HubActivity
 
   attr_reader :hub
 
-  # `jours` : `build_days` ; `suite` : `next_event_cursor` ; `continuation` :
-  # `continuation_of?` ; `projets`, `personnes` : les choix des filtres ;
-  # `filtres` : ce qui a réellement été appliqué.
-  def initialize(hub, jours:, suite:, continuation:, projets:, personnes:, filtres:)
+  # `days` : `build_days` ; `more_available` : `next_event_cursor` ; `continuation` :
+  # `continuation_of?` ; `projects`, `people` : les choix des filtres ;
+  # `filters` : ce qui a réellement été appliqué.
+  def initialize(hub, days:, more_available:, continuation:, projects:, people:, filters:)
     @hub = hub
-    @days = jours
-    @next_part = suite
+    @days = days
+    @next_part = more_available
     @continuation = continuation
-    @projects = projets
-    @people = personnes
-    @filters = filtres
+    @projects = projects
+    @people = people
+    @filters = filters
   end
 
   def as_json(*)
     {
-      filtres: @filters,
-      projets: @projects.map { |p| { id: p.id, name: p.name, pole: ProjectActivity.pole(p.pole) } },
-      personnes: @people.map { |u| { id: u.id, name: u.display_name } },
-      jours: @days.each_with_index.map { |day, index| jour(day, suite: @continuation && index.zero?) },
-      suite: @next_part && { cursor_at: @next_part[:at], cursor_id: @next_part[:id], after_day: @next_part[:day] }
+      filters: @filters,
+      projects: @projects.map { |p| { id: p.id, name: p.name, pole: ProjectActivity.pole(p.pole) } },
+      people: @people.map { |u| { id: u.id, name: u.display_name } },
+      days: @days.each_with_index.map { |day, index| day(day, more_available: @continuation && index.zero?) },
+      more_available: @next_part && { cursor_at: @next_part[:at], cursor_id: @next_part[:id], after_day: @next_part[:day] }
     }
   end
 
   private
 
-  def jour(day, suite:)
+  def day(day, more_available:)
     events = day[:events]
     in_trash = ProjectActivity.discarded(events)
     groups = Array(day[:wrap_up]).filter_map do |block|
       project = block[:project]
-      rows = ProjectActivity.lignes(events, [ block ], in_trash)
+      rows = ProjectActivity.rows(events, [ block ], in_trash)
       next if project.nil? || rows.empty?
 
-      { id: project.id, name: project.name, pole: ProjectActivity.pole(project.pole), starred: block[:starred] == true, lignes: rows }
+      { id: project.id, name: project.name, pole: ProjectActivity.pole(project.pole), starred: block[:starred] == true, rows: rows }
     end
     # Les personnes actives se comptent sur ce qui reste visible (corbeille exclue).
     visible = groups.empty? ? [] : events.reject { |e| e.target_type == "Recording" && in_trash.include?(e.target_id) }
     people = visible.map(&:actor).compact.uniq
     {
       date: day[:date].iso8601,
-      suite: suite,
+      more_available: more_available,
       silence: day[:silence].to_i,
-      actifs: visible.map(&:actor_id).uniq.size,
-      personnes: people.first(MAX_PEOPLE).map { |u| { id: u.id, name: u.display_name } },
-      clocking: suite ? nil : ProjectActivity.clocking(day[:clocking]),
-      projets: groups
+      active: visible.map(&:actor_id).uniq.size,
+      people: people.first(MAX_PEOPLE).map { |u| { id: u.id, name: u.display_name } },
+      clocking: more_available ? nil : ProjectActivity.clocking(day[:clocking]),
+      projects: groups
     }
   end
 end

@@ -51,10 +51,10 @@ class ProjectSettingsMenuColumnsTest < ApplicationSystemTestCase
     open_menu!
 
     m = measure
-    left, right = m["colonnes"]
+    left, right = m["columns"]
     assert_operator right["x"], :>, left["x"], "les deux colonnes doivent être côte à côte : #{m.inspect}"
     assert_equal left["y"], right["y"], "les deux colonnes doivent partir du même haut : #{m.inspect}"
-    assert_operator m["bas"], :<=, m["barre"], "le panneau passe sous la My Bar : #{m.inspect}"
+    assert_operator m["bas"], :<=, m["bar"], "le panneau passe sous la My Bar : #{m.inspect}"
 
     capture_frame!(Rails.root.join("tmp", "screenshots", "project-settings-columns-portable.png").to_s,
       { "x" => 0, "y" => 0, "width" => PORTABLE[0], "height" => PORTABLE[1] })
@@ -68,7 +68,7 @@ class ProjectSettingsMenuColumnsTest < ApplicationSystemTestCase
     on_mobile do
       open_menu!
       m = measure
-      assert_operator m["bas"], :<=, m["barre"], "le panneau passe sous la My Bar : #{m.inspect}"
+      assert_operator m["bas"], :<=, m["bar"], "le panneau passe sous la My Bar : #{m.inspect}"
       # 2026-10-28 — le panneau a maigri (pôle, image et bascules d'outils sont
       # partis dans « Réglages du projet ») : il ne défile que s'il en a besoin.
 

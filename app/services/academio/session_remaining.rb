@@ -29,7 +29,7 @@ module Academio
       return [] if stage == "closed"
 
       found = []
-      found.push(price, place, seance) if stage == "preparing" || stage == "open"
+      found.push(price, place, class_session) if stage == "preparing" || stage == "open"
       found.push(opening) if stage == "preparing"
       found.push(session_to_confirm) if %w[preparing open].include?(stage)
       found.push(registrations_to_confirm, stale_registrations) if ALIVE.include?(stage)
@@ -59,7 +59,7 @@ module Academio
     end
 
     def place = @activity.training_location_id ? nil : item("place", "settings")
-    def seance = @class_sessions.any? ? nil : item("seance", "classes/new")
+    def class_session = @class_sessions.any? ? nil : item("seance", "classes/new")
     def opening = @activity.registration_mode == "open" ? nil : item("opening", "settings")
 
     def session_to_confirm

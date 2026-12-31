@@ -10,96 +10,96 @@
 class Administratio::ScheduleView
   PATHS = Rails.application.routes.url_helpers
 
-  attr_reader :structure, :annee, :calendar
+  attr_reader :structure, :year, :calendar
 
   # `accueil` : la vue de la coquille, qui sait traduire un écran v1 en son
   # adresse v2 quand il est refait (la TVA du trimestre, par exemple).
-  def initialize(structure:, annee:, accueil:, today: Date.current)
-    @structure, @annee, @home = structure, annee, accueil
-    @calendar = structure && AdministrativeCalendar.new(structure, annee, today: today)
+  def initialize(structure:, year:, accueil:, today: Date.current)
+    @structure, @year, @home = structure, year, accueil
+    @calendar = structure && AdministrativeCalendar.new(structure, year, today: today)
   end
 
   def as_json(*)
-    return vide unless calendar
+    return empty unless calendar
     {
-      structure: { id: structure.id, nom: structure.name },
-      exercice: { annee: annee, libelle: fiscal_year_label, du: calendar.range.begin.iso8601, au: calendar.range.end.iso8601 },
+      structure: { id: structure.id, name: structure.name },
+      fiscal_year: { year: year, label: fiscal_year_label, from: calendar.range.begin.iso8601, until: calendar.range.end.iso8601 },
       subtitle: t("subtitle", structure: structure.name, label: fiscal_year_label),
       no_structure: nil,
       franchise: calendar.vat_liable? ? nil : t("franchise_note", structure: structure.name),
-      compteurs: compteurs,
-      prochaine: prochaine,
-      mois: mois,
-      ecartees: ecartees
+      counts: counts,
+      next_one: next_one,
+      month: month,
+      dismissed: dismissed
     }
   end
 
   private
 
-  def vide
-    { structure: nil, exercice: { annee: annee, libelle: annee.to_s, du: nil, au: nil }, subtitle: "",
+  def empty
+    { structure: nil, fiscal_year: { year: year, label: year.to_s, from: nil, until: nil }, subtitle: "",
       no_structure: I18n.t("administratif.echeancier.aucune_structure"), franchise: nil,
-      compteurs: { faites: 0, a_faire: 0, en_retard: 0, without_object: 0, progression: 100 },
-      prochaine: nil, mois: [], ecartees: [] }
+      counts: { done: 0, to_do: 0, overdue: 0, without_object: 0, progress: 100 },
+      next_one: nil, month: [], dismissed: [] }
   end
 
-  def fiscal_year_label = calendar.fiscal_year&.label || annee.to_s
+  def fiscal_year_label = calendar.fiscal_year&.label || year.to_s
 
-  def compteurs
+  def counts
     c = calendar.counts
-    { faites: c[:done], a_faire: c[:open], en_retard: c[:late], without_object: c[:not_applicable], progression: calendar.progress }
+    { done: c[:done], to_do: c[:open], overdue: c[:late], without_object: c[:not_applicable], progress: calendar.progress }
   end
 
-  def prochaine
+  def next_one
     item = calendar.next_open
-    item && { id: item.id, titre: item.title, echeance: item.due_on&.iso8601 }
+    item && { id: item.id, title: item.title, due_date: item.due_on&.iso8601 }
   end
 
   # Les échéances groupées par mois, dans l'ordre du calendrier ; celles sans
   # date (un conseil inchangé) à la fin, sous « Sans date ».
-  def mois
+  def month
     calendar.items.group_by { |i| i.due_on&.beginning_of_month }.map do |start, items|
       {
-        cle: start ? start.strftime("%Y-%m") : "sans-date",
-        libelle: start ? I18n.l(start, format: "%B %Y").capitalize : t("no_date"),
-        echeances: items.map { |i| echeance(i) }
+        key: start ? start.strftime("%Y-%m") : "sans-date",
+        label: start ? I18n.l(start, format: "%B %Y").capitalize : t("no_date"),
+        due_dates: items.map { |i| due_date(i) }
       }
     end
   end
 
-  def echeance(item)
+  def due_date(item)
     row = item.record
     {
       id: item.id,
-      cle: item.key,
-      periode: item.period,
-      titre: item.title,
+      key: item.key,
+      period: item.period,
+      title: item.title,
       detail: item.detail.presence,
       help: item.hint.presence,
-      echeance: item.due_on&.iso8601,
-      etat: item.state.to_s,
+      due_date: item.due_on&.iso8601,
+      state: item.state.to_s,
       state_label: t("states.#{item.state}"),
       source: item.source&.to_s,
-      provenance: provenance(item),
+      origin: origin(item),
       done_on: item.done_on&.iso8601,
       done_by: item.done_by&.full_name,
       note: (row&.notes.presence unless item.custom?),
       own: item.custom?,
       row_id: row&.id,
-      lien: lien(item.link),
-      gestes: {
-        fait: item.open?,
+      link: link(item.link),
+      gestures: {
+        done: item.open?,
         without_object: item.open?,
-        ecarter: item.open? && AdministrativeCalendar::EXCLUDABLE.include?(item.key),
-        rouvrir: !item.open? && item.source == :manual,
-        supprimer: item.custom? && item.open?,
-        modifier: item.custom? && item.open?
+        dismiss: item.open? && AdministrativeCalendar::EXCLUDABLE.include?(item.key),
+        reopen: !item.open? && item.source == :manual,
+        delete_item: item.custom? && item.open?,
+        edit: item.custom? && item.open?
       }
     }
   end
 
   # La ligne grise de la v1 (`_item`) : qui a coché, ou que les données le disent.
-  def provenance(item)
+  def origin(item)
     if item.done? && item.source == :manual
       date = I18n.l(item.done_on)
       item.done_by ? t("source.done_manual", date: date, name: item.done_by.full_name) : t("source.done_manual_anonymous", date: date)
@@ -114,25 +114,25 @@ class Administratio::ScheduleView
     end
   end
 
-  def ecartees
+  def dismissed
     rows = AdministrativeDeadline.where(structure_id: structure.id, year: AdministrativeDeadline::ALWAYS, status: "not_applicable").index_by(&:key)
     calendar.excluded_keys.map do |key|
-      { cle: key, libelle: t("excluded.labels.#{key}"), row_id: rows[key]&.id }
+      { key: key, label: t("excluded.labels.#{key}"), row_id: rows[key]&.id }
     end
   end
 
   # Le lien « Ouvrir » d'une échéance : l'écran v2 quand il existe, sinon
   # l'écran v1, avec la structure et l'exercice. Un lien vers une fiche (un
   # exercice, un subside) ouvre cette fiche dans la liste v2 qui la porte.
-  def lien(link)
+  def link(link)
     return nil unless link
     route, arg = link
-    return @home.lien(route, **arg) if arg.is_a?(Hash)
+    return @home.link(route, **arg) if arg.is_a?(Hash)
     case route
     when :administratio_fiscal_year_path
-      @home.lien(:administratio_fiscal_years_path, structure_id: arg.structure_id, record: arg.id)
+      @home.link(:administratio_fiscal_years_path, structure_id: arg.structure_id, record: arg.id)
     when :administratio_subsidy_path
-      @home.lien(:administratio_subsidies_path, structure_id: arg.structure_id, record: arg.id)
+      @home.link(:administratio_subsidies_path, structure_id: arg.structure_id, record: arg.id)
     else
       PATHS.public_send(route, arg)
     end

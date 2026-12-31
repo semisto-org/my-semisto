@@ -4,7 +4,7 @@
 # chronologique, chacune avec ses retours du plus récent au plus ancien.
 class AcademySessionFeedbackResource
   class << self
-    def call(page, scope:, lecture:)
+    def call(page, scope:, reading:)
       activity = page.activity
       list = page.list
       class_sessions = class_sessions(activity, scope).to_a
@@ -14,14 +14,14 @@ class AcademySessionFeedbackResource
       {
         academy_session_feedbacks: {
           id: list.id,
-          entete: { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
-                    reglages: "/app/academy/sessions/#{list.id}/settings" },
-          can_write: !lecture && class_sessions.any?,
+          header: { session: AcademySessionResource.session(page), tabs: AcademySessionResource.tabs(page, false),
+                    settings: "/app/academy/sessions/#{list.id}/settings" },
+          can_write: !reading && class_sessions.any?,
           notes: SessionFeedback::RATING_RANGE.map { |n| { value: n, label: I18n.t("training.feedbacks.rating_option", count: n) } },
           class_sessions: class_sessions.map do |rec|
             the_list = feedback[rec.recordable_id] || []
             { id: rec.id, label: label(rec), count_label: I18n.t("training.feedbacks.count", count: the_list.size),
-              retours: the_list.map { |r| retour(r) } }
+              feedbacks: the_list.map { |r| return_to(r) } }
           end
         }
       }
@@ -45,7 +45,7 @@ class AcademySessionFeedbackResource
       [ rec.title.presence, date ].compact.join(" · ")
     end
 
-    def retour(rec)
+    def return_to(rec)
       fb = rec.recordable
       {
         id: rec.id,

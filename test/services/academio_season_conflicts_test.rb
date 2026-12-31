@@ -11,35 +11,35 @@ class AcademioSeasonConflictsTest < ActiveSupport::TestCase
 
   test "deux séances d'une MÊME session ne se gênent jamais" do
     project = academy("Focus", location: @venue)
-    a = seance(project, @day, 9, 12)
-    b = seance(project, @day, 10, 13)
+    a = class_session(project, @day, 9, 12)
+    b = class_session(project, @day, 10, 13)
 
     assert_empty Academio::SeasonConflicts.for([ a, b ], hub: @hub)
   end
 
   test "même lieu : seulement si les heures se chevauchent" do
-    morning = seance(academy("Taille", location: @venue), @day, 9, 12)
-    aprem = seance(academy("Greffe", location: @venue), @day, 13, 17)
+    morning = class_session(academy("Taille", location: @venue), @day, 9, 12)
+    aprem = class_session(academy("Greffe", location: @venue), @day, 13, 17)
     assert_empty Academio::SeasonConflicts.for([ morning, aprem ], hub: @hub)
 
-    day = seance(academy("Visite", location: @venue), @day, nil, nil, all_day: true)
+    day = class_session(academy("Visite", location: @venue), @day, nil, nil, all_day: true)
     conflicts = Academio::SeasonConflicts.for([ morning, aprem, day ], hub: @hub)
     assert_equal %i[location location], conflicts[day.id].map(&:kind)
     assert_equal [ "Visite" ], conflicts[morning.id].map(&:detail)
   end
 
   test "le lieu écrit sur la séance prime sur celui de la session, sauf un lien de visio" do
-    a = seance(academy("Taille", location: @venue), @day, 9, 12, location: "Ahinvaux")
-    b = seance(academy("Greffe", location: @venue), @day, 9, 12)
+    a = class_session(academy("Taille", location: @venue), @day, 9, 12, location: "Ahinvaux")
+    b = class_session(academy("Greffe", location: @venue), @day, 9, 12)
     assert_empty Academio::SeasonConflicts.for([ a, b ], hub: @hub)
 
-    c = seance(academy("Visio", location: @venue), @day, 9, 12, location: "https://meet.google.com/abc")
+    c = class_session(academy("Visio", location: @venue), @day, 9, 12, location: "https://meet.google.com/abc")
     assert_equal [ :location ], Academio::SeasonConflicts.for([ b, c ], hub: @hub)[c.id].map(&:kind)
   end
 
   test "un congé du hub ne compte plus comme conflit (visible sur la frise seulement)" do
     TrainingHoliday.create_period!(hub: @hub, starts_on: @day + 1, label: "Pont")
-    two_days = seance(academy("Focus"), @day, nil, nil, all_day: true, ends: @day + 1)
+    two_days = class_session(academy("Focus"), @day, nil, nil, all_day: true, ends: @day + 1)
 
     assert_empty Academio::SeasonConflicts.for([ two_days ], hub: @hub)
   end
@@ -50,7 +50,7 @@ class AcademioSeasonConflictsTest < ActiveSupport::TestCase
     Project.create!(hub: @hub, name: name, kind: "academy", creator: @user, training_location: location)
   end
 
-  def seance(project, day, from, to, all_day: false, ends: nil, location: nil)
+  def class_session(project, day, from, to, all_day: false, ends: nil, location: nil)
     schedule = project.tools.find_by(kind: "schedule")&.root_recording ||
                project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     starts = all_day ? day.in_time_zone : day.in_time_zone.change(hour: from)

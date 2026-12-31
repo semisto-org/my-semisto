@@ -17,16 +17,16 @@ module Api
         person = Current.hub.users.where(kind: "human").find(params[:id])
         q = params[:q].to_s.strip
         days = (params[:days].presence&.to_i || 30).clamp(1, 365)
-        events = after_event_cursor(MyActivity.evenements(Current.user, Current.hub, q: q, actor: person, depuis: days.days.ago))
+        events = after_event_cursor(MyActivity.events(Current.user, Current.hub, q: q, actor: person, since: days.days.ago))
                        .limit(MyActivity::PAGE_LIMIT).to_a
         rest = next_event_cursor(events, MyActivity::PAGE_LIMIT)
         discarded = ProjectActivity.discarded(events)
         shown = events.reject { |e| e.target_type == "Recording" && discarded.include?(e.target_id) }
         days_list = build_days(shown, fold_creations: true)
-        view = MyActivity.new(jours: days_list, suite: rest, continuation: continuation_of?(days_list))
+        view = MyActivity.new(days: days_list, more_available: rest, continuation: continuation_of?(days_list))
         render json: {
           person_activity: view.as_json.merge(
-            days: days,
+            period_days: days,
             person: { id: person.id, name: person.full_name, display_name: person.display_name, me: person.id == Current.user.id }
           )
         }

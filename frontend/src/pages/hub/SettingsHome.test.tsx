@@ -7,26 +7,26 @@ import { renderPage, stub } from "../../test/hubSettings";
 const URL = "/api/v1/my/hub/settings/overview";
 
 const overview: SettingsOverview = {
-  hub: { id: 1, nom: "Semisto Wallonie" },
+  hub: { id: 1, name: "Semisto Wallonie" },
   navigation: [
     {
-      cle: "hub",
-      libelle: "Le hub",
-      entrees: [
-        { cle: "general", libelle: "Général", url: "/app/hub/settings" },
-        { cle: "language", libelle: "Langue", url: "/app/hub/settings/language" },
-        { cle: "conges", libelle: "Congés scolaires", url: "/app/school-holidays" },
+      key: "hub",
+      label: "Le hub",
+      entries: [
+        { key: "general", label: "Général", url: "/app/hub/settings" },
+        { key: "language", label: "Langue", url: "/app/hub/settings/language" },
+        { key: "conges", label: "Congés scolaires", url: "/app/school-holidays" },
       ],
     },
     {
-      cle: "semos",
-      libelle: "Semos et Marketplace",
-      entrees: [
-        { cle: "debouches", libelle: "Débouchés Semos", url: "/app/hub/settings/semos-outlets" },
-        { cle: "marketplace", libelle: "Marketplace", url: "/app/hub/settings/marketplace" },
+      key: "semos",
+      label: "Semos et Marketplace",
+      entries: [
+        { key: "debouches", label: "Débouchés Semos", url: "/app/hub/settings/semos-outlets" },
+        { key: "marketplace", label: "Marketplace", url: "/app/hub/settings/marketplace" },
       ],
     },
-    { cle: "vide", libelle: "Vide", entrees: [{ cle: "general", libelle: "Général", url: "/app/hub/settings" }] },
+    { key: "vide", label: "Vide", entries: [{ key: "general", label: "Général", url: "/app/hub/settings" }] },
   ],
   states: {
     language: { text: "Français", attention: false },

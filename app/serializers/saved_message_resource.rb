@@ -24,5 +24,5 @@ class SavedMessageResource
       several ? "#{project.name} · #{channel.title}" : project.name
     end
   end
-  attribute(:thread_root_id) { |s| s.message && !s.message.dans_le_flux? ? s.message.thread_parent_id : nil }
+  attribute(:thread_root_id) { |s| s.message && !s.message.in_flow? ? s.message.thread_parent_id : nil }
 end

@@ -25,7 +25,7 @@ const FILE = {
   access: { folder: { id: 71, title: "Gouvernance" }, groups: [{ id: 5, name: "Bureau" }] },
   previous: { id: 79, title: "Annexe.pdf", type: "upload" }, next: { id: 81, title: "Charte", type: "document" },
   position: { index: 2, total: 3 },
-  commentaires: [], boosts: [], subscribers: [], abonne: false, references: [],
+  comments: [], boosts: [], subscribers: [], subscriber: false, references: [],
 };
 
 const WORD = {
@@ -39,7 +39,7 @@ const DISCARDED = [
   { id: 61, title: "Brouillon.pdf", type: "upload", created_at: "2026-11-01T10:00:00Z", updated_at: "2026-11-01T10:00:00Z", trashed_at: "2026-12-12T10:00:00Z", folder: { id: 71, title: "Gouvernance", path: ["Bibliothèque"] }, file: { byte_size: 4096 } },
 ];
 
-type Call = { chemin: string; corps: unknown };
+type Call = { path: string; body: unknown };
 
 function renderPage(entry: string, files: unknown[] = [FILE]) {
   const calls: Call[] = [];
@@ -47,7 +47,7 @@ function renderPage(entry: string, files: unknown[] = [FILE]) {
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const path = url.replace(/^.*\/api\/v1/, "");
-      if ((init.method ?? "GET") !== "GET") calls.push({ chemin: path, corps: JSON.parse(String(init.body ?? "{}")) });
+      if ((init.method ?? "GET") !== "GET") calls.push({ path: path, body: JSON.parse(String(init.body ?? "{}")) });
       const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return json(ME);
       if (path === "/my/library/uploads/80") return json({ upload: files.length > 1 ? files.shift() : files[0] });
@@ -107,7 +107,7 @@ describe("Bibliothèque : la fiche d'un fichier", () => {
     const { calls, router } = renderPage("/library/files/80");
     fireEvent.click(await screen.findByRole("button", { name: "Corbeille" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/library/folders/71"));
-    expect(calls).toContainEqual({ chemin: "/my/library/trash", corps: { ids: [80] } });
+    expect(calls).toContainEqual({ path: "/my/library/trash", body: { ids: [80] } });
   });
 });
 
@@ -126,7 +126,7 @@ describe("Bibliothèque : convertir un fichier Word en PDF", () => {
     const { calls } = renderPage("/library/files/80", [WORD, PDF]);
     fireEvent.click(await screen.findByRole("button", { name: "Convertir en PDF" }));
     expect(await screen.findByRole("button", { name: "Conversion en cours…" })).toBeDisabled();
-    expect(calls).toContainEqual({ chemin: "/my/library/uploads/80/convert_to_pdf", corps: {} });
+    expect(calls).toContainEqual({ path: "/my/library/uploads/80/convert_to_pdf", body: {} });
     expect(await screen.findByText(/^Converti en PDF\./, {}, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Convertir|Conversion/ })).toBeNull();
     expect(screen.getByText("Contrat.docx", { selector: "a span" }).closest("a")).toHaveAttribute("href", "https://exemple.org/dl/v2");
@@ -161,7 +161,7 @@ describe("Bibliothèque : la corbeille", () => {
     expect(screen.getByText(/Dossier, avec ce qu'il contient/)).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Restaurer" })[1]!);
     expect(await screen.findByText("« Brouillon.pdf » est revenu dans « Gouvernance ».")).toBeInTheDocument();
-    expect(calls).toContainEqual({ chemin: "/my/library/restore", corps: { ids: [61] } });
+    expect(calls).toContainEqual({ path: "/my/library/restore", body: { ids: [61] } });
   });
 
   it("supprime définitivement après confirmation, et vide la corbeille", async () => {
@@ -170,10 +170,10 @@ describe("Bibliothèque : la corbeille", () => {
     const modal = screen.getByRole("alertdialog", { name: "Supprimer « Brouillon.pdf » définitivement ?" });
     fireEvent.click(within(modal).getByRole("button", { name: "Supprimer définitivement" }));
     expect(await screen.findByText("1 élément supprimé définitivement.")).toBeInTheDocument();
-    expect(calls).toContainEqual({ chemin: "/my/library/purge", corps: { ids: [61] } });
+    expect(calls).toContainEqual({ path: "/my/library/purge", body: { ids: [61] } });
 
     fireEvent.click(screen.getByRole("button", { name: "Vider la corbeille" }));
     fireEvent.click(within(screen.getByRole("alertdialog", { name: "Vider la corbeille ?" })).getByRole("button", { name: "Vider la corbeille" }));
-    await waitFor(() => expect(calls).toContainEqual({ chemin: "/my/library/purge", corps: { all: true } }));
+    await waitFor(() => expect(calls).toContainEqual({ path: "/my/library/purge", body: { all: true } }));
   });
 });

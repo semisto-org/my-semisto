@@ -11,29 +11,29 @@ import { api } from "./client";
 
 export type PreviewClassSession = {
   id: number;
-  titre: string;
-  lieu: string | null;
+  title: string;
+  location: string | null;
   meeting_point: string | null;
-  annulee: boolean;
+  canceled: boolean;
   logistics: boolean;
-  debut: string;
-  fin: string | null;
-  journee: boolean;
+  start: string;
+  finish: string | null;
+  all_day: boolean;
   url: string;
 };
 
 export type SessionRecord = {
-  nom: string;
-  du: string | null;
-  au: string | null;
-  type: { id: number; nom: string; couleur: string | null } | null;
-  lieu: { id: number; nom: string } | null;
+  name: string;
+  from: string | null;
+  until: string | null;
+  type: { id: number; name: string; color: string | null } | null;
+  location: { id: number; name: string } | null;
   places: number;
   mode: string;
   mode_label: string;
-  statut: string;
+  status: string;
   status_label: string;
-  formateurs: Person[];
+  trainers: Person[];
 };
 
 // One line of « Ce qu'il reste à faire pour cette étape »: the server says what, how many and where; the screen writes it.
@@ -53,10 +53,10 @@ export type Remaining = {
 
 export type PreviewPage = {
   id: number;
-  projet_id: number;
-  lecture: boolean;
-  entete: ApiSessionHeader;
-  emails_auto: { planned: { genre: string; libelle: string; date: string }[]; url: string };
+  project_id: number;
+  reading: boolean;
+  header: ApiSessionHeader;
+  emails_auto: { planned: { kind: string; label: string; date: string }[]; url: string };
   remaining: Remaining[];
   other_tasks: number;
   seats: { taken: number; capacity: number | null; free: number | null };
@@ -65,8 +65,8 @@ export type PreviewPage = {
   note: string;
   class_sessions: PreviewClassSession[];
   add_class_session: string | null;
-  fiche: SessionRecord;
-  formulaire: { types: Person[]; lieux: Person[]; statuses: Choice[]; modes: Choice[]; offerable_trainers: Person[] } | null;
+  record_sheet: SessionRecord;
+  form: { types: Person[]; locations: Person[]; statuses: Choice[]; modes: Choice[]; offerable_trainers: Person[] } | null;
 };
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
@@ -75,7 +75,7 @@ export function usePreview(id: string | undefined) {
   return useQuery({
     queryKey: ["academy", "apercu", id],
     queryFn: ({ signal }) =>
-      api<{ academy_session_apercu: PreviewPage }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/overview`, { signal }).then((r) => r.academy_session_apercu),
+      api<{ academy_session_preview: PreviewPage }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}/overview`, { signal }).then((r) => r.academy_session_preview),
     enabled: valid(id),
     retry: false,
   });

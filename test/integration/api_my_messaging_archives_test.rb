@@ -30,7 +30,7 @@ class ApiMyMessagingArchivesTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def write(verb, path, **params) = send(verb, path, params:, headers: ORIGIN, as: :json)
 
-  def envoi(name = "couverture.png", bytes = "png", type: "image/png", user: @me, hub: @hub)
+  def sending(name = "couverture.png", bytes = "png", type: "image/png", user: @me, hub: @hub)
     blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: name, byte_size: bytes.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
     blob.upload(StringIO.new(bytes))
@@ -43,7 +43,7 @@ class ApiMyMessagingArchivesTest < ActionDispatch::IntegrationTest
     assert json.dig("ping", "archived")
 
     get "/api/v1/my/messaging"
-    assert_not_includes json.dig("messagerie", "directs").map { _1["id"] }, @group.id
+    assert_not_includes json.dig("messaging", "directs").map { _1["id"] }, @group.id
     get "/api/v1/my/messaging/pings/#{@group.id}"
     assert_response :not_found
 
@@ -63,19 +63,19 @@ class ApiMyMessagingArchivesTest < ActionDispatch::IntegrationTest
   end
 
   test "la couverture d'un groupe : poser, montrer, changer, retirer" do
-    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: envoi)
+    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: sending)
     assert_response :success
     assert json.dig("ping", "cover")
     first = @group.reload.cover.blob
 
     get "/api/v1/my/messaging/pings/#{@group.id}"
-    assert_match %r{\A/rails/active_storage/representations/}, json.dig("conversation", "couverture")
+    assert_match %r{\A/rails/active_storage/representations/}, json.dig("conversation", "cover")
     get "/api/v1/my/messaging"
-    row = json.dig("messagerie", "directs").find { _1["id"] == @group.id }
-    assert row["couverture"].present?
-    assert_nil json.dig("messagerie", "directs").find { _1["id"] == @for_two.id }["couverture"]
+    row = json.dig("messaging", "directs").find { _1["id"] == @group.id }
+    assert row["cover"].present?
+    assert_nil json.dig("messaging", "directs").find { _1["id"] == @for_two.id }["cover"]
 
-    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: envoi("autre.jpg", "jpg", type: "image/jpeg"))
+    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: sending("autre.jpg", "jpg", type: "image/jpeg"))
     assert_response :success
     assert_not_equal first.id, @group.reload.cover.blob.id
 
@@ -84,29 +84,29 @@ class ApiMyMessagingArchivesTest < ActionDispatch::IntegrationTest
     assert_not json.dig("ping", "cover")
     assert_not @group.reload.cover.attached?
     get "/api/v1/my/messaging/pings/#{@group.id}"
-    assert_nil json.dig("conversation", "couverture")
+    assert_nil json.dig("conversation", "cover")
   end
 
   test "la couverture : refusée à deux, hors image, pour le fichier d'un autre ou d'un autre hub, et chez autrui" do
-    write(:patch, "/api/v1/pings/#{@for_two.id}/cover", cover: envoi)
+    write(:patch, "/api/v1/pings/#{@for_two.id}/cover", cover: sending)
     assert_response :unprocessable_content
     assert_equal "not_a_group", json.dig("error", "code")
 
-    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: envoi("plan.pdf", "%PDF", type: "application/pdf"))
+    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: sending("plan.pdf", "%PDF", type: "application/pdf"))
     assert_equal "not_an_image", json.dig("error", "code")
-    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: envoi("dessin.svg", "<svg/>", type: "image/svg+xml"))
+    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: sending("dessin.svg", "<svg/>", type: "image/svg+xml"))
     assert_equal "not_an_image", json.dig("error", "code")
 
-    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: envoi(user: @other_one))
+    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: sending(user: @other_one))
     assert_equal "invalid_signed_id", json.dig("error", "code")
-    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: envoi(hub: hubs(:catalunya)))
+    write(:patch, "/api/v1/pings/#{@group.id}/cover", cover: sending(hub: hubs(:catalunya)))
     assert_equal "invalid_signed_id", json.dig("error", "code")
     assert_not @group.reload.cover.attached?
 
     four = User.create!(email_address: "quatre-archives@exemple.org", password: "motdepasse-123", first_name: "Quatre", last_name: "Exemple")
     Membership.create!(user: four, hub: @hub, role: "member")
     other = PingConversation.one_on_one(hub: @hub, users: [ @other_one, @third_party, four ])
-    write(:patch, "/api/v1/pings/#{other.id}/cover", cover: envoi)
+    write(:patch, "/api/v1/pings/#{other.id}/cover", cover: sending)
     assert_response :not_found
     write(:delete, "/api/v1/pings/#{other.id}/cover")
     assert_response :not_found
@@ -116,7 +116,7 @@ class ApiMyMessagingArchivesTest < ActionDispatch::IntegrationTest
     elsewhere = hubs(:catalunya)
     [ @me, @other_one, @third_party ].each { |u| Membership.find_or_create_by!(user: u, hub: elsewhere) { |m| m.role = "member" } }
     distant = PingConversation.one_on_one(hub: elsewhere, users: [ @me, @other_one, @third_party ])
-    write(:patch, "/api/v1/pings/#{distant.id}/cover", cover: envoi)
+    write(:patch, "/api/v1/pings/#{distant.id}/cover", cover: sending)
     assert_response :not_found
     write(:post, "/api/v1/pings/#{distant.id}/archive")
     assert_response :not_found
@@ -143,12 +143,12 @@ class ApiMyMessagingArchivesTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/messaging/pings/#{@for_two.id}/files"
     assert_response :success
-    assert_equal %w[photo.jpg plan.pdf], json["fichiers"].map { _1["nom"] }
-    photo = json["fichiers"].first
-    assert_equal "image", photo["genre"]
+    assert_equal %w[photo.jpg plan.pdf], json["files"].map { _1["name"] }
+    photo = json["files"].first
+    assert_equal "image", photo["kind"]
     assert_equal answer.id, photo["message_id"]
     assert_equal root.id, photo["root_thread_id"]
-    assert_equal false, photo["dans_le_flux"]
+    assert_equal false, photo["in_flow"]
     assert_equal @me.id, photo.dig("author", "id")
     assert_match %r{disposition=attachment}, photo["download"]
     assert_equal @for_two.id, json.dig("conversation", "id")

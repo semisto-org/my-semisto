@@ -16,14 +16,14 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def session!(name, jours: [], statut: "planned", membre: true, type: @type, places: nil, journee: false)
-    project = Project.create!(hub: @hub, name: name, kind: "academy", academy_status: statut, registration_mode: "closed",
+  def session!(name, days: [], status: "planned", member: true, type: @type, places: nil, all_day: false)
+    project = Project.create!(hub: @hub, name: name, kind: "academy", academy_status: status, registration_mode: "closed",
                              creator: @me, access: "invite_only", training_type: type, max_participants: places.to_i)
-    project.project_memberships.create!(user: membre ? @me : @other_one)
-    unless jours.empty?
+    project.project_memberships.create!(user: member ? @me : @other_one)
+    unless days.empty?
       calendar = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
-      jours.each_with_index do |day, i|
-        entry = journee ? ScheduleEntry.new(starts_at: day.in_time_zone, all_day: true)
+      days.each_with_index do |day, i|
+        entry = all_day ? ScheduleEntry.new(starts_at: day.in_time_zone, all_day: true)
                          : ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: 9), ends_at: day.in_time_zone.change(hour: 17))
         Recording.compose!(bucket: project, creator: @me, parent: calendar, recordable: entry, title: "Jour #{i + 1}")
       end
@@ -56,18 +56,18 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
 
     p = read
     t = p["type"]
-    assert_equal [ @type.id, "Taille", "#EF4444" ], t.values_at("id", "nom", "couleur")
+    assert_equal [ @type.id, "Taille", "#EF4444" ], t.values_at("id", "name", "color")
     assert_equal "Tailler les fruitiers", t["description"], "le HTML importé est retiré, comme en v1"
     assert_equal "https://www.semisto.org/taille", t["site_web"]
     assert_includes t["notes_html"], "<em>sécateurs</em>"
     assert_includes t["notes_html"], "<h3>Matériel</h3>", "les titres des notes passent sous ceux de la page"
-    assert_equal 1, t["etapes"]
-    assert_equal({ "catalogue" => "/app/academy/types", "fiche" => "/app/academy/types/#{@type.id}",
+    assert_equal 1, t["steps"]
+    assert_equal({ "catalogue" => "/app/academy/types", "record_sheet" => "/app/academy/types/#{@type.id}",
                    "workflow" => "/app/academy/types/#{@type.id}/workflow",
-                   "modele_couts" => "/app/academy/types/#{@type.id}/costs",
-                   "organize" => "/app/academy/sessions/new?type=#{@type.id}" }, p["liens"])
-    assert_nil p.dig("modele_couts", "price_cents"), "sans modèle de coûts, pas de prix (v1)"
-    assert_equal "/app/academy/types", p["sous_onglets"].find { |o| o["cle"] == "types" }["url"]
+                   "cost_model" => "/app/academy/types/#{@type.id}/costs",
+                   "organize" => "/app/academy/sessions/new?type=#{@type.id}" }, p["links"])
+    assert_nil p.dig("cost_model", "price_cents"), "sans modèle de coûts, pas de prix (v1)"
+    assert_equal "/app/academy/types", p["subtabs"].find { |o| o["key"] == "types" }["url"]
   end
 
   test "sans site ni notes : rien" do
@@ -86,54 +86,54 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
   test "le modèle de coûts renseigné : son prix TVAC, celui de la v1" do
     estimation = @type.save_cost_model!("participants" => 12, "margin_percent" => 30,
                                         "lines" => [ { "kind" => "trainer", "per" => "session", "quantity" => "2", "unit_euros" => "300" } ])
-    assert_equal estimation.price_incl_vat_cents, read.dig("modele_couts", "price_cents")
-    assert read.dig("modele_couts", "price_cents").positive?
+    assert_equal estimation.price_incl_vat_cents, read.dig("cost_model", "price_cents")
+    assert read.dig("cost_model", "price_cents").positive?
   end
 
   test "ses sessions seulement : à venir par date, passées (faites ou annulées) à part, inscrits et places" do
-    late = session!("Taille de printemps", jours: [ Date.current + 60 ], places: 12)
-    early = session!("Taille d'hiver", jours: [ Date.current + 10 ])
-    done = session!("Taille d'automne", jours: [ Date.current - 40 ], statut: "done")
-    cancelled = session!("Taille annulée", jours: [ Date.current + 5 ], statut: "cancelled")
-    session!("Greffe de mars", jours: [ Date.current + 3 ], type: @graft)
+    late = session!("Taille de printemps", days: [ Date.current + 60 ], places: 12)
+    early = session!("Taille d'hiver", days: [ Date.current + 10 ])
+    done = session!("Taille d'automne", days: [ Date.current - 40 ], status: "done")
+    cancelled = session!("Taille annulée", days: [ Date.current + 5 ], status: "cancelled")
+    session!("Greffe de mars", days: [ Date.current + 3 ], type: @graft)
     without = session!("Sans séance")
     register!(late, "registered")
     register!(late, "confirmed")
     register!(late, "cancelled")
 
     p = read
-    assert_equal [ early.id, late.id, without.id ], p["a_venir"].map { |s| s["id"] }, "triées par séance ; sans séance, en dernier (valeur nil)"
-    assert_nil p["a_venir"].last["du"], "« date à fixer » : pas de date"
-    assert_equal [ cancelled.id, done.id ].sort, p["passees"].map { |s| s["id"] }.sort
-    spring = p["a_venir"].find { |s| s["id"] == late.id }
-    assert_equal [ 2, 12 ], spring.values_at("inscrits", "capacity")
-    assert_equal({ "id" => @type.id, "nom" => "Taille" }, spring["type"])
-    assert p["passees"].find { |s| s["id"] == cancelled.id }["annulee"]
+    assert_equal [ early.id, late.id, without.id ], p["upcoming"].map { |s| s["id"] }, "triées par séance ; sans séance, en dernier (valeur nil)"
+    assert_nil p["upcoming"].last["from"], "« date à fixer » : pas de date"
+    assert_equal [ cancelled.id, done.id ].sort, p["past"].map { |s| s["id"] }.sort
+    spring = p["upcoming"].find { |s| s["id"] == late.id }
+    assert_equal [ 2, 12 ], spring.values_at("registrants", "capacity")
+    assert_equal({ "id" => @type.id, "name" => "Taille" }, spring["type"])
+    assert p["past"].find { |s| s["id"] == cancelled.id }["canceled"]
   end
 
   test "seulement les sessions que je peux ouvrir, comme la v1 (simple membre du hub)" do
-    session!("Taille de l'équipe", jours: [ Date.current + 10 ], membre: false)
+    session!("Taille de l'équipe", days: [ Date.current + 10 ], member: false)
     memberships(:one_wallonie).update_column(:role, "member")
     p = read
-    assert_empty p["a_venir"]
+    assert_empty p["upcoming"]
     assert_empty p["next_class_sessions"]
   end
 
   test "les prochaines séances : cinq au plus, par date, ni passées ni d'une session annulée, ni d'un autre type" do
-    long = session!("Taille longue", jours: (1..6).map { |i| Date.current + (i * 7) })
-    session!("Taille passée", jours: [ Date.current - 3 ], statut: "done")
-    session!("Taille annulée", jours: [ Date.current + 1 ], statut: "cancelled")
-    session!("Greffe", jours: [ Date.current + 2 ], type: @graft)
-    day = session!("Taille d'un jour", jours: [ Date.current + 8 ], journee: true)
+    long = session!("Taille longue", days: (1..6).map { |i| Date.current + (i * 7) })
+    session!("Taille passée", days: [ Date.current - 3 ], status: "done")
+    session!("Taille annulée", days: [ Date.current + 1 ], status: "cancelled")
+    session!("Greffe", days: [ Date.current + 2 ], type: @graft)
+    day = session!("Taille d'un jour", days: [ Date.current + 8 ], all_day: true)
 
     class_sessions = read["next_class_sessions"]
     assert_equal 5, class_sessions.size
     assert_equal [ "Taille longue", "Taille d'un jour", "Taille longue", "Taille longue", "Taille longue" ], class_sessions.map { |s| s["session"] }
     first = class_sessions.first
-    assert_equal "Jour 1", first["titre"]
-    assert_equal false, first["journee"]
-    assert_equal (Date.current + 7).in_time_zone.change(hour: 9).iso8601, first["debut"]
-    assert_equal true, class_sessions.second["journee"]
+    assert_equal "Jour 1", first["title"]
+    assert_equal false, first["all_day"]
+    assert_equal (Date.current + 7).in_time_zone.change(hour: 9).iso8601, first["start"]
+    assert_equal true, class_sessions.second["all_day"]
     assert_equal AcademyActivitiesResource.session_link(long), first["url"]
     assert_equal AcademyActivitiesResource.session_link(day), class_sessions.second["url"]
   end

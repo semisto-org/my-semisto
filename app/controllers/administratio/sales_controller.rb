@@ -6,14 +6,14 @@
 # 2026-11-01 (Michael) — tableau « façon Airtable » : colonnes choisies par
 # personne, sans pagination, total en pied. Une vente s'ouvre dans le panneau
 # latéral et s'y corrige (Administratio::DrawerEditing) ; la date, le moyen de
-# paiement et la note se corrigent aussi depuis leur cellule (`champ`).
+# paiement et la note se corrigent aussi depuis leur cellule (`field`).
 class Administratio::SalesController < Administratio::BaseController
   include Administratio::DrawerEditing
 
   INLINE_FIELDS = %w[sold_at payment_method note].freeze
 
   before_action :set_products, only: %i[new create edit update]
-  before_action :set_sale, only: %i[show edit update destroy champ]
+  before_action :set_sale, only: %i[show edit update destroy field]
   before_action :set_contacts, only: %i[new create edit update]
 
   def index
@@ -25,7 +25,7 @@ class Administratio::SalesController < Administratio::BaseController
   # La date, le moyen de paiement ou la note, depuis sa cellule. Mêmes règles que
   # la correction : la recette et la caisse suivent (`resync!`), un exercice
   # clôturé fige la vente.
-  def champ
+  def field
     field = params[:field].to_s
     return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     message = locked_message if @sale.fiscal_locked?
@@ -39,9 +39,9 @@ class Administratio::SalesController < Administratio::BaseController
         @sale.reload
       end
     end
-    error = ({ field: field, message: message, valeur: params[:value] } if message)
+    error = ({ field: field, message: message, value: params[:value] } if message)
     stream = [ turbo_stream.replace(helpers.dom_id(@sale, :rangee), partial: "rangee",
-                                  locals: { sale: @sale, courante: params[:courante].present?, enregistre: (field unless error), erreur: error }) ]
+                                  locals: { sale: @sale, current: params[:courante].present?, saved: (field unless error), error: error }) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
     render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end
@@ -69,7 +69,7 @@ class Administratio::SalesController < Administratio::BaseController
     render :new, status: :unprocessable_entity
   end
 
-  # « Corriger » est le tiroir en mode `modifier`. Une vente d'un exercice clôturé n'a pas de formulaire : la
+  # « Corriger » est le tiroir en mode `edit`. Une vente d'un exercice clôturé n'a pas de formulaire : la
   # fiche (elle aussi au tiroir) dit pourquoi.
   def edit
     return redirect_to(administratio_sale_path(@sale), alert: locked_message) if @sale.fiscal_locked?

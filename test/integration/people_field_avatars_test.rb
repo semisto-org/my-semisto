@@ -31,7 +31,7 @@ class PeopleFieldAvatarsTest < ActionDispatch::IntegrationTest
       assert_match %r{/rails/active_storage/}, with["data-avatar"]
       assert_equal "", without["data-avatar"].to_s
       # Les initiales de la pastille de secours viennent du nom COMPLET.
-      assert_equal initiales(@user), with["data-initial"]
+      assert_equal initials(@user), with["data-initial"]
     end
   end
 
@@ -47,7 +47,7 @@ class PeopleFieldAvatarsTest < ActionDispatch::IntegrationTest
 
   private
 
-  def initiales(user)
+  def initials(user)
     ApplicationController.helpers.initials_for(user.full_name)
   end
 end

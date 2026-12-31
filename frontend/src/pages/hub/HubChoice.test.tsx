@@ -23,7 +23,7 @@ const me = (current: number) => ({
 
 type Call = { url: string; method: string; body?: unknown };
 
-function stub({ refus: refusal = false }: { refus?: boolean } = {}) {
+function stub({ refusal: refusal = false }: { refusal?: boolean } = {}) {
   const calls: Call[] = [];
   let current = 1;
   vi.stubGlobal(
@@ -84,7 +84,7 @@ describe("Mes hubs", () => {
   });
 
   it("un hub qu'on a quitté se dit, sans rien changer", async () => {
-    stub({ refus: true });
+    stub({ refusal: true });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Choisir le hub Semisto Catalunya" }));
     expect(await screen.findByTestId("hubs-erreur")).toHaveTextContent("Tu n'es plus membre de « Semisto Catalunya ».");

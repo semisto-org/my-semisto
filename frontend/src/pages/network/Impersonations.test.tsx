@@ -17,7 +17,7 @@ const self = (extra: Record<string, unknown> = {}) => ({
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "admin", default: true }],
     grants: [],
-    espace_membre: false,
+    member_space: false,
     superadmin: true,
     impersonation: null,
     ...extra,
@@ -66,11 +66,11 @@ type Call = { url: string; method: string; body: unknown };
 
 function stub({
   me = self(),
-  liste: list = (q: string) => ({ status: 200, json: { impersonations: q ? { ...EMPTY, query: q, results: [CAMILLE] } : EMPTY } as unknown }),
+  list: list = (q: string) => ({ status: 200, json: { impersonations: q ? { ...EMPTY, query: q, results: [CAMILLE] } : EMPTY } as unknown }),
   write: write = { status: 201, json: { redirect: "/app", message: "Tu agis maintenant en tant que Camille." } as unknown },
 }: {
   me?: unknown;
-  liste?: (q: string) => { status: number; json: unknown };
+  list?: (q: string) => { status: number; json: unknown };
   write?: { status: number; json: unknown };
 } = {}) {
   const calls: Call[] = [];
@@ -111,7 +111,7 @@ afterEach(() => {
 
 describe("Prendre l'identité d'un utilisateur", () => {
   it("les sessions en cours (une oubliée est signalée) et le journal, avec le rôle de la cible", async () => {
-    stub({ liste: () => ({ status: 200, json: { impersonations: WITH } }) });
+    stub({ list: () => ({ status: 200, json: { impersonations: WITH } }) });
     renderPage("/network/impersonations");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Prendre l'identité d'un utilisateur"));
     const open = screen.getByTestId("prise-identite-ouverte");
@@ -157,7 +157,7 @@ describe("Prendre l'identité d'un utilisateur", () => {
 
   it("un membre non actif (juste l'Espace Membre) est trouvé, et « Ouvrir son Espace Membre » suit l'adresse du portail", async () => {
     const { calls, assign } = stub({
-      liste: (q) => ({ status: 200, json: { impersonations: { ...EMPTY, query: q, results: [CAMILLE], portal_results: [NOAH] } } }),
+      list: (q) => ({ status: 200, json: { impersonations: { ...EMPTY, query: q, results: [CAMILLE], portal_results: [NOAH] } } }),
       write: { status: 201, json: { redirect: "/my/auth/verify?token=abc" } },
     });
     renderPage("/network/impersonations?q=a");
@@ -175,7 +175,7 @@ describe("Prendre l'identité d'un utilisateur", () => {
   });
 
   it("seuls des membres non actifs : pas de « aucune personne », la liste de l'Espace Membre suffit", async () => {
-    stub({ liste: (q) => ({ status: 200, json: { impersonations: { ...EMPTY, query: q, portal_results: [NOAH] } } }) });
+    stub({ list: (q) => ({ status: 200, json: { impersonations: { ...EMPTY, query: q, portal_results: [NOAH] } } }) });
     renderPage("/network/impersonations?q=noah");
     expect(await screen.findByTestId("prise-identite-membre")).toBeTruthy();
     expect(screen.queryByTestId("prises-identite-aucun")).toBeNull();
@@ -183,19 +183,19 @@ describe("Prendre l'identité d'un utilisateur", () => {
   });
 
   it("une recherche sans résultat le dit ; une recherche qui déborde aussi", async () => {
-    stub({ liste: (q) => ({ status: 200, json: { impersonations: { ...EMPTY, query: q } } }) });
+    stub({ list: (q) => ({ status: 200, json: { impersonations: { ...EMPTY, query: q } } }) });
     renderPage("/network/impersonations?q=zzz");
     expect((await screen.findByTestId("prises-identite-aucun")).textContent).toBe("Aucune personne ne correspond à cette recherche.");
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ liste: (q) => ({ status: 200, json: { impersonations: { ...EMPTY, query: q, results: [CAMILLE], truncated: true } } }) });
+    stub({ list: (q) => ({ status: 200, json: { impersonations: { ...EMPTY, query: q, results: [CAMILLE], truncated: true } } }) });
     renderPage("/network/impersonations?q=a");
     expect((await screen.findByTestId("prises-identite-tronque")).textContent).toBe("Plus de 50 personnes correspondent : affine la recherche.");
   });
 
   it("à qui n'est pas superadmin, la page le dit, sans « Réessayer », et la rail ne la propose pas", async () => {
-    stub({ me: self({ superadmin: false }), liste: () => ({ status: 403, json: { error: { code: "forbidden" } } }) });
+    stub({ me: self({ superadmin: false }), list: () => ({ status: 403, json: { error: { code: "forbidden" } } }) });
     renderPage("/network/impersonations");
     expect((await screen.findByTestId("prises-identite-refus")).textContent).toBe("Cette page est réservée aux superadmins.");
     expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();

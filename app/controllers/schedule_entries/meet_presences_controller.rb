@@ -15,7 +15,7 @@ module ScheduleEntries
       recording = visible_recording!("ScheduleEntry", params[:schedule_entry_id])
       @entry = recording.recordable
       @frame_id = frame_id
-      @count = GoogleMeet.presents(@entry.meeting_url) if @entry.meet_presence_window?
+      @count = GoogleMeet.attendees(@entry.meeting_url) if @entry.meet_presence_window?
       render layout: false
     end
 

@@ -7,38 +7,38 @@ class AcademyTasksResource
 
   root_key :academy_tasks
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:filtre) { |h| { miennes: h[:miennes], session_id: h[:chosen]&.id } }
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+  attribute(:filter) { |h| { mine: h[:mine], session_id: h[:chosen]&.id } }
   # Filtre « session » : à venir / en cours d'abord, puis les passées (date
   # décroissante). Le projet du pôle (sans dates) reste en tête du premier groupe.
-  attribute(:sessions) { |h| self.class.filter_sessions(h[:projets]) }
+  attribute(:sessions) { |h| self.class.filter_sessions(h[:projects]) }
   # « Dans » : les projets où l'on peut poser une tâche.
   attribute(:destinations) do |h|
-    h[:projets].select { |p| p.writable_by?(Current.user) }.map { |p| { id: p.id, nom: p.name } }
+    h[:projects].select { |p| p.writable_by?(Current.user) }.map { |p| { id: p.id, name: p.name } }
   end
-  attribute(:personnes) { |h| h[:personnes].map { |u| { id: u.id, nom: u.full_name } } }
-  attribute(:projets) { |h| h[:blocs].map { |project, tasks| self.class.bloc(project, tasks) } }
+  attribute(:people) { |h| h[:people].map { |u| { id: u.id, name: u.full_name } } }
+  attribute(:projects) { |h| h[:blocks].map { |project, tasks| self.class.block(project, tasks) } }
 
-  def self.bloc(project, tasks)
+  def self.block(project, tasks)
     academy = project.kind == "academy"
     root = academy ? project.training_root : nil
     {
       id: project.id,
-      nom: project.name,
-      couleur: project.training_type&.color.presence,
-      du: (project.academy_first_day&.iso8601 if academy),
-      au: (project.academy_last_day&.iso8601 if academy),
-      ouvrir: ouvrir(root),
+      name: project.name,
+      color: project.training_type&.color.presence,
+      from: (project.academy_first_day&.iso8601 if academy),
+      until: (project.academy_last_day&.iso8601 if academy),
+      open_action: open_action(root),
       **tasks
     }
   end
 
   # Une session mène à son onglet Tâches. Le projet du pôle n'offre plus de lien
   # « Ouvrir le projet » (on y travaille déjà ici).
-  def self.ouvrir(root)
+  def self.open_action(root)
     return unless root
 
-    { libelle: I18n.t("academio.tasks.open_session"), url: Academio::ReactLinks.session(root.id, "tasks") }
+    { label: I18n.t("academio.tasks.open_session"), url: Academio::ReactLinks.session(root.id, "tasks") }
   end
 
   def self.filter_sessions(projects)
@@ -63,10 +63,10 @@ class AcademyTasksResource
     academy = project.academy?
     {
       id: project.id,
-      nom: project.name,
-      du: (project.academy_first_day&.iso8601 if academy),
-      au: (project.academy_last_day&.iso8601 if academy),
-      groupe: group
+      name: project.name,
+      from: (project.academy_first_day&.iso8601 if academy),
+      until: (project.academy_last_day&.iso8601 if academy),
+      group: group
     }
   end
 end

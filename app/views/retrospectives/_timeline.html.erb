@@ -1,13 +1,13 @@
 <%= render layout: "retrospectives/section", locals: { anchor: "etape-1", number: 1, title: t("retrospectives.show.steps.timeline"),
       minutes: 20, intro: t("retrospectives.show.timeline.intro") } do %>
   <ol class="mt-3 max-w-3xl list-decimal space-y-1 pl-5 text-sm text-loam-700">
-    <% t("retrospectives.show.timeline.steps").each do |etape| %><li><%= etape %></li><% end %>
+    <% t("retrospectives.show.timeline.steps").each do |step| %><li><%= step %></li><% end %>
   </ol>
 
   <div class="mt-4 grid gap-4 md:grid-cols-2">
-    <% { "high" => "text-feuille-700", "low" => "text-danger-600" }.each do |kind, couleur| %>
+    <% { "high" => "text-feuille-700", "low" => "text-danger-600" }.each do |kind, color| %>
       <div class="rounded-lg bg-loam-50 p-3" data-testid="retro-column-<%= kind %>">
-        <h3 class="text-sm font-semibold <%= couleur %>"><%= t("retrospectives.show.timeline.#{kind}") %></h3>
+        <h3 class="text-sm font-semibold <%= color %>"><%= t("retrospectives.show.timeline.#{kind}") %></h3>
         <div class="mt-2 space-y-2">
           <% Array(notes[kind]).each do |note| %>
             <%= render "retrospectives/note", note: note, ro: ro %>

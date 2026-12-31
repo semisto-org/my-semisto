@@ -11,27 +11,27 @@
 # et se modifie dans l'écran v2 `/app/academy/sessions/:id/classes/…` ; qui ne
 # fait que lire l'ouvre dans le Calendrier du projet (v1).
 #
-# `lecture` : la personne ne fait que LIRE la session ; ni « Modifier », ni
+# `reading` : la personne ne fait que LIRE la session ; ni « Modifier », ni
 # « Ajouter une séance », ni listes de choix, comme la v1.
 class AcademySessionPreviewResource
   include Alba::Resource
 
 
-  root_key :academy_session_apercu
+  root_key :academy_session_preview
 
   attribute(:id) { |p| p.list.id }
-  attribute(:projet_id) { |p| p.activity.id }
-  attribute(:lecture) { |p| p.lecture }
+  attribute(:project_id) { |p| p.activity.id }
+  attribute(:reading) { |p| p.reading }
 
-  attribute :entete do |p|
-    { session: AcademySessionResource.session(p), onglets: AcademySessionResource.onglets(p, p.lecture),
-      reglages: p.lecture ? nil : "/app/academy/sessions/#{p.list.id}/settings" }
+  attribute :header do |p|
+    { session: AcademySessionResource.session(p), tabs: AcademySessionResource.tabs(p, p.reading),
+      settings: p.reading ? nil : "/app/academy/sessions/#{p.list.id}/settings" }
   end
 
   attribute :emails_auto do |p|
     {
       planned: p.header.upcoming_emails.map do |e|
-        { genre: e.kind.to_s, libelle: I18n.t("academio.session.auto_emails.kinds.#{e.kind}"), date: e.date.iso8601 }
+        { kind: e.kind.to_s, label: I18n.t("academio.session.auto_emails.kinds.#{e.kind}"), date: e.date.iso8601 }
       end,
       url: "/app/academy/sessions/#{p.list.id}/emails"
     }
@@ -39,8 +39,8 @@ class AcademySessionPreviewResource
 
   # The overview of 2026-12-30: what is left for the current step, the two gauges
   # and the price. Whoever only reads the session has nothing left to do in it.
-  attribute(:remaining) { |p| p.lecture ? [] : remaining(p).items }
-  attribute(:other_tasks) { |p| p.lecture ? 0 : remaining(p).other_tasks }
+  attribute(:remaining) { |p| p.reading ? [] : remaining(p).items }
+  attribute(:other_tasks) { |p| p.reading ? 0 : remaining(p).other_tasks }
 
   attribute :seats do |p|
     capacity = p.header.capacity
@@ -63,51 +63,51 @@ class AcademySessionPreviewResource
       s = rec.recordable
       {
         id: rec.id,
-        titre: rec.title,
-        lieu: s.location.presence,
+        title: rec.title,
+        location: s.location.presence,
         meeting_point: s.meeting_point.presence,
-        annulee: s.cancelled? ? true : false,
+        canceled: s.cancelled? ? true : false,
         logistics: !s.cancelled? && s.logistics? ? true : false,
-        debut: s.starts_at.iso8601,
-        fin: s.ends_at&.iso8601,
-        journee: s.all_day ? true : false,
-        url: p.lecture ? Academio::ReactLinks.evenement(rec.id) : Academio::ReactLinks.seance(p.list.id, rec.id)
+        start: s.starts_at.iso8601,
+        finish: s.ends_at&.iso8601,
+        all_day: s.all_day ? true : false,
+        url: p.reading ? Academio::ReactLinks.event(rec.id) : Academio::ReactLinks.class_session(p.list.id, rec.id)
       }
     end
   end
 
-  attribute(:add_class_session) { |p| p.calendrier && !p.lecture ? Academio::ReactLinks.new_class_session(p.list.id) : nil }
+  attribute(:add_class_session) { |p| p.calendar && !p.reading ? Academio::ReactLinks.new_class_session(p.list.id) : nil }
 
-  attribute :fiche do |p|
+  attribute :record_sheet do |p|
     a = p.activity
     type = a.training_type
     {
-      nom: a.name,
-      du: a.starts_on&.iso8601,
-      au: a.ends_on&.iso8601,
-      type: type && { id: type.id, nom: type.name, couleur: type.color.presence },
-      lieu: a.training_location && { id: a.training_location.id, nom: a.training_location.name },
+      name: a.name,
+      from: a.starts_on&.iso8601,
+      until: a.ends_on&.iso8601,
+      type: type && { id: type.id, name: type.name, color: type.color.presence },
+      location: a.training_location && { id: a.training_location.id, name: a.training_location.name },
       places: a.max_participants.to_i,
       mode: a.registration_mode.to_s,
       mode_label: I18n.t("academio.registration_mode.#{a.registration_mode}", default: a.registration_mode.to_s),
-      statut: a.academy_status.to_s,
+      status: a.academy_status.to_s,
       status_label: I18n.t("academio.status.#{a.academy_status}", default: a.academy_status.to_s),
-      formateurs: p.header.facilitators.map { |c| { id: c.id, nom: c.display_name } }
+      trainers: p.header.facilitators.map { |c| { id: c.id, name: c.display_name } }
     }
   end
 
   # Les listes des champs à choix, comme dans les Réglages de la formation (v1
   # `load_referentials`). Rien pour qui ne fait que lire.
-  attribute :formulaire do |p|
-    next nil if p.lecture
+  attribute :form do |p|
+    next nil if p.reading
 
     hub = p.activity.hub
     {
-      types: hub.training_types.order(:name).map { |t| { id: t.id, nom: t.name } },
-      lieux: hub.training_locations.order(:name).map { |l| { id: l.id, nom: l.name } },
-      statuses: Project::ACADEMY_STATUSES.map { |s| { cle: s, libelle: I18n.t("academio.status.#{s}", default: s.humanize) } },
-      modes: Project::REGISTRATION_MODES.map { |m| { cle: m, libelle: I18n.t("academio.registration_mode.#{m}", default: m.humanize) } },
-      offerable_trainers: Contact.offerable_facilitators(hub, p.activity.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
+      types: hub.training_types.order(:name).map { |t| { id: t.id, name: t.name } },
+      locations: hub.training_locations.order(:name).map { |l| { id: l.id, name: l.name } },
+      statuses: Project::ACADEMY_STATUSES.map { |s| { key: s, label: I18n.t("academio.status.#{s}", default: s.humanize) } },
+      modes: Project::REGISTRATION_MODES.map { |m| { key: m, label: I18n.t("academio.registration_mode.#{m}", default: m.humanize) } },
+      offerable_trainers: Contact.offerable_facilitators(hub, p.activity.facilitator_ids).map { |c| { id: c.id, name: c.display_name } }
     }
   end
 end

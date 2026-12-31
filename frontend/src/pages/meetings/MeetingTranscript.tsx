@@ -215,7 +215,7 @@ function TranscriptUpload({ m, feedback }: { m: MeetingPage; feedback: Feedback 
   const fileRef = useRef<HTMLInputElement>(null);
   const pasteRef = useRef<HTMLTextAreaElement>(null);
   // L'erreur se rattache au champ d'où vient le contenu : le fichier, ou le JSON collé.
-  const [error, setError] = useState<{ champ: "fichier" | "coller"; texte: string } | null>(null);
+  const [error, setError] = useState<{ field: "fichier" | "coller"; text: string } | null>(null);
   const send = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (upload.isPending) return;
@@ -225,7 +225,7 @@ function TranscriptUpload({ m, feedback }: { m: MeetingPage; feedback: Feedback 
     const text = file ? await file.text() : (pasteRef.current?.value ?? "");
     const field: "fichier" | "coller" = file ? "fichier" : "coller";
     if (!text.trim()) {
-      setError({ champ: "fichier", texte: "Choisis un fichier JSON, ou colle son contenu." });
+      setError({ field: "fichier", text: "Choisis un fichier JSON, ou colle son contenu." });
       fileRef.current?.focus();
       return;
     }
@@ -238,7 +238,7 @@ function TranscriptUpload({ m, feedback }: { m: MeetingPage; feedback: Feedback 
         document.getElementById("meeting-transcript")?.focus();
       },
       onError: (err) => {
-        setError({ champ: field, texte: refusal(err) });
+        setError({ field: field, text: refusal(err) });
         (field === "coller" ? pasteRef : fileRef).current?.focus();
       },
     });
@@ -253,8 +253,8 @@ function TranscriptUpload({ m, feedback }: { m: MeetingPage; feedback: Feedback 
         id={`${id}-fichier`}
         type="file"
         accept="application/json,.json"
-        aria-invalid={error?.champ === "fichier" ? true : undefined}
-        aria-describedby={`${id}-aide${error?.champ === "fichier" ? ` ${id}-erreur` : ""}`}
+        aria-invalid={error?.field === "fichier" ? true : undefined}
+        aria-describedby={`${id}-aide${error?.field === "fichier" ? ` ${id}-erreur` : ""}`}
         className={fieldClass}
         onChange={() => setError(null)}
       />
@@ -268,14 +268,14 @@ function TranscriptUpload({ m, feedback }: { m: MeetingPage; feedback: Feedback 
         ref={pasteRef}
         id={`${id}-coller`}
         rows={3}
-        aria-invalid={error?.champ === "coller" ? true : undefined}
-        aria-describedby={error?.champ === "coller" ? `${id}-erreur` : undefined}
+        aria-invalid={error?.field === "coller" ? true : undefined}
+        aria-describedby={error?.field === "coller" ? `${id}-erreur` : undefined}
         className={`${fieldClass} font-mono text-xs`}
         onChange={() => setError(null)}
       />
       {error && (
         <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {error.texte}
+          {error.text}
         </p>
       )}
       <div>

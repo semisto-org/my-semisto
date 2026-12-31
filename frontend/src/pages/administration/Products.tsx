@@ -40,8 +40,8 @@ const SCREEN: Screen = {
   singulier: "produit",
   plural: "produits",
   Name: "Produit",
-  recherche: "",
-  vide: "Ajoute les produits vendus au comptoir : ils seront proposés à la saisie de vente.",
+  search_query: "",
+  empty: "Ajoute les produits vendus au comptoir : ils seront proposés à la saisie de vente.",
   masculin: true,
 };
 const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
@@ -54,13 +54,13 @@ export function Products() {
   const query = useProducts(params, lens === true);
   const fresh = params.get("record") === "new";
   const record = fresh ? null : Number(params.get("record")) || null;
-  const t = useRecordTable({ screen: SCREEN, liste: query.data, cle: "produits", recordKey: "produit", saveField: saveProductField });
+  const t = useRecordTable({ screen: SCREEN, list: query.data, key: "produits", recordKey: "produit", saveField: saveProductField });
 
   return (
     <AdministrationFrame
-      titre="Produits"
+      title="Produits"
       screen="products"
-      lentille={lens}
+      lens={lens}
       query={query}
       actions={() => (
         <Link to={withIt(params, { record: "new" })} className={`${buttonClass} bg-encre text-white hover:bg-encre-douce`}>
@@ -73,35 +73,35 @@ export function Products() {
         return (
           <div className="flex min-w-0 flex-col gap-4" aria-busy={query.isPlaceholderData || undefined}>
             <p role="status" className="sr-only" data-testid="annonce">
-              {t.annonce}
+              {t.announcement}
             </p>
-            {l.lignes.length === 0 ? (
+            {l.rows.length === 0 ? (
               <div className={`${cardClass} p-6`} data-testid="liste-vide">
                 <h2 className="m-0 text-lg font-black text-encre">Aucun produit</h2>
-                <p className="mb-0 mt-1 text-encre-douce">{SCREEN.vide}</p>
+                <p className="mb-0 mt-1 text-encre-douce">{SCREEN.empty}</p>
               </div>
             ) : (
               <Table<ProductRow>
-                legende="Produits"
-                colonnes={l.colonnes}
+                caption="Produits"
+                columns={l.columns}
                 definitions={definitions(l, params, cell)}
-                lignes={l.lignes}
-                cle={(d) => d.id}
+                rows={l.rows}
+                itemKey={(d) => d.id}
                 current={record}
                 labelFooter={`Total · ${account(l.total)}`}
                 onColumns={t.setColumns}
                 onOpen={(d) => navigate(withIt(params, { record: String(d.id) }))}
-                ouvrir={(d) => <OpenDetail to={withIt(params, { record: String(d.id) })} nom={d.name} />}
+                open_action={(d) => <OpenDetail to={withIt(params, { record: String(d.id) })} name={d.name} />}
               />
             )}
             {(record !== null || fresh) && (
               <ProductDrawer
-                produit={record === null ? null : (l.lignes.find((d) => d.id === record) ?? "absent")}
+                product={record === null ? null : (l.rows.find((d) => d.id === record) ?? "absent")}
                 options={l.options}
                 announce={t.setAnnouncement}
                 onClose={t.closeDrawer}
                 onDeleted={t.deleted}
-                retour={t.retour}
+                return_to={t.return_to}
               />
             )}
           </div>
@@ -115,16 +115,16 @@ export function Products() {
 
 function definitions(list: ProductList, params: URLSearchParams, cell: Cells<ProductRow, ProductOptions>): Record<string, DefinitionColumn<ProductRow>> {
   const o = cell.options;
-  const editable = editableFields<ProductRow>(list.colonnes.labels, cell);
+  const editable = editableFields<ProductRow>(list.columns.labels, cell);
   const record = (d: ProductRow) => withIt(params, { record: String(d.id) });
   const state = (d: ProductRow) => (
     <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${d.active ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{d.active ? "Actif" : "Inactif"}</span>
   );
   return {
-    name: { render: editable("name", "name", (d) => <OpeningLabel to={record(d)} nom={d.name} />, (d) => d.valeurs.name, { type: "texte" }, { trigger: "crayon" }) },
-    sku: { render: editable("sku", "sku", (d) => d.sku && <span className="font-mono text-xs text-encre-douce">{d.sku}</span>, (d) => d.valeurs.sku, { type: "texte" }) },
-    vat_rate: { render: editable("vat_rate", "vat_rate", (d) => d.vat_rate, (d) => d.valeurs.vat_rate, o && { type: "choix", options: o.rate }) },
-    price: { right: true, render: editable("price", "price_euros", (d) => <strong className="tabular-nums">{euros(d.price)}</strong>, (d) => d.valeurs.price_euros, { type: "montant" }) },
+    name: { render: editable("name", "name", (d) => <OpeningLabel to={record(d)} name={d.name} />, (d) => d.field_values.name, { type: "texte" }, { trigger: "crayon" }) },
+    sku: { render: editable("sku", "sku", (d) => d.sku && <span className="font-mono text-xs text-encre-douce">{d.sku}</span>, (d) => d.field_values.sku, { type: "texte" }) },
+    vat_rate: { render: editable("vat_rate", "vat_rate", (d) => d.vat_rate, (d) => d.field_values.vat_rate, o && { type: "choix", options: o.rate }) },
+    price: { right: true, render: editable("price", "price_euros", (d) => <strong className="tabular-nums">{euros(d.price)}</strong>, (d) => d.field_values.price_euros, { type: "montant" }) },
     stock: {
       right: true,
       render: editable(
@@ -136,14 +136,14 @@ function definitions(list: ProductList, params: URLSearchParams, cell: Cells<Pro
             {!d.in_stock && <span className="ml-1 text-xs">(rupture)</span>}
           </span>
         ),
-        (d) => d.valeurs.stock_quantity,
+        (d) => d.field_values.stock_quantity,
         { type: "montant" },
       ),
-      total: list.totaux.stock.toLocaleString("fr-BE"),
+      total: list.totals.stock.toLocaleString("fr-BE"),
     },
-    value: { right: true, render: (d) => <span className="tabular-nums">{euros(d.value)}</span>, total: euros(list.totaux.value) },
-    stock_kind: { render: editable("stock_kind", "stock_kind", (d) => d.stock_kind, (d) => d.valeurs.stock_kind, o && { type: "choix", options: o.types_stock }) },
-    active: { render: editable("active", "active", state, (d) => d.valeurs.active, o && { type: "choix", options: o.states }) },
+    value: { right: true, render: (d) => <span className="tabular-nums">{euros(d.value)}</span>, total: euros(list.totals.value) },
+    stock_kind: { render: editable("stock_kind", "stock_kind", (d) => d.stock_kind, (d) => d.field_values.stock_kind, o && { type: "choix", options: o.types_stock }) },
+    active: { render: editable("active", "active", state, (d) => d.field_values.active, o && { type: "choix", options: o.states }) },
     description: { render: (d) => d.description && <span className="block max-w-72 truncate text-encre-douce">{d.description}</span> },
   };
 }
@@ -151,24 +151,24 @@ function definitions(list: ProductList, params: URLSearchParams, cell: Cells<Pro
 // ── Le tiroir : le formulaire du produit ─────────────────────────────────────
 
 function ProductDrawer({
-  produit: product,
+  product: product,
   options,
   announce,
   onClose,
   onDeleted,
-  retour: back,
+  return_to: back,
 }: {
   // null : un nouveau produit ; "absent" : l'adresse vise un produit qui n'est pas (plus) là.
-  produit: ProductRow | null | "absent";
+  product: ProductRow | null | "absent";
   options: ProductOptions;
   announce: (text: string) => void;
   onClose: () => void;
   onDeleted: (id: number) => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
 }) {
   const titleId = useId();
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       {product === "absent" ? (
         <div className="flex flex-col gap-3 p-6">
           <div className="flex justify-end">
@@ -182,21 +182,21 @@ function ProductDrawer({
           </p>
         </div>
       ) : (
-        <ProductForm key={product?.id ?? "nouveau"} produit={product} options={options} titleId={titleId} announce={announce} onClose={onClose} onDeleted={onDeleted} />
+        <ProductForm key={product?.id ?? "nouveau"} product={product} options={options} titleId={titleId} announce={announce} onClose={onClose} onDeleted={onDeleted} />
       )}
     </SideDrawer>
   );
 }
 
 function ProductForm({
-  produit: product,
+  product: product,
   options,
   titleId,
   announce,
   onClose,
   onDeleted,
 }: {
-  produit: ProductRow | null;
+  product: ProductRow | null;
   options: ProductOptions;
   titleId: string;
   announce: (text: string) => void;
@@ -205,7 +205,7 @@ function ProductForm({
 }) {
   const uid = useId();
   const client = useQueryClient();
-  const initial: ProductValues = product?.valeurs ?? {
+  const initial: ProductValues = product?.field_values ?? {
     name: "",
     sku: "",
     price_euros: "",
@@ -290,8 +290,8 @@ function ProductForm({
             TVA
             <select value={v.vat_rate} onChange={(e) => set("vat_rate", e.target.value)} className={fieldClass} {...aria("vat_rate")}>
               {options.rate.map((o) => (
-                <option key={o.cle} value={o.cle}>
-                  {o.libelle}
+                <option key={o.key} value={o.key}>
+                  {o.label}
                 </option>
               ))}
             </select>
@@ -310,7 +310,7 @@ function ProductForm({
           </label>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Choice libelle="Type de stock" valeur={v.stock_kind} options={options.types_stock} onChange={(x) => set("stock_kind", x)} />
+          <Choice label="Type de stock" value={v.stock_kind} options={options.types_stock} onChange={(x) => set("stock_kind", x)} />
           <label className="flex items-start gap-2 text-sm text-encre sm:col-span-2 sm:pt-5">
             <input
               type="checkbox"
@@ -338,8 +338,8 @@ function ProductForm({
         <div className="px-6 pb-[max(2rem,env(safe-area-inset-bottom))]">
           <Deletion
             screen={SCREEN}
-            fiche={{ id: product.id, libelle: product.name, suppression: { possible: true, reason_required: false, refus: null } }}
-            supprimer={(id) => deleteProduct(id)}
+            record_sheet={{ id: product.id, label: product.name, deletion: { possible: true, reason_required: false, refusal: null } }}
+            delete_item={(id) => deleteProduct(id)}
             explanation="Le produit quitte le catalogue. Les ventes passées gardent son nom, son prix et son taux."
             announce={announce}
             onDeleted={() => onDeleted(product.id)}

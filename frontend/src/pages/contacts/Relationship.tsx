@@ -153,9 +153,9 @@ const dueLabel = (due: string | null) =>
 
 export function RelationshipTab({ d }: { d: CrmContactRecord }) {
   const query = useRelationship(d.contact.id);
-  if (initialFailure(query)) return <Failure quoi="la relation" query={query} />;
+  if (initialFailure(query)) return <Failure what="la relation" query={query} />;
   if (!query.data)
-    return <Skeleton lignes={6} label="Chargement de la relation" />;
+    return <Skeleton rows={6} label="Chargement de la relation" />;
   return (
     <ToastProvider>
       <RelationshipView r={query.data} d={d} />
@@ -171,12 +171,12 @@ function RelationshipView({ r, d }: { r: Relationship; d: CrmContactRecord }) {
       r.people
         .filter((p) => p.id !== r.me)
         .map((p) => ({
-          nom: p.name,
+          name: p.name,
           insert: p.handle,
-          cherche: `${p.name} ${p.handle}`,
-          nombre: null,
+          searched: `${p.name} ${p.handle}`,
+          number: null,
           label: null,
-          genre: "personne",
+          kind: "personne",
         })),
     [r.people, r.me],
   );
@@ -334,8 +334,8 @@ function Composer({
         label="Ce qui s'est dit"
         placeholder="Ce qui s'est dit, ce qui a été promis…"
         initial=""
-        mentionnables={mentionables}
-        hauteur="min-h-20"
+        mentionables={mentionables}
+        height="min-h-20"
         fixedBar
         invalid={!!error}
         describedBy={error ? `${name}-error` : undefined}
@@ -640,10 +640,10 @@ function InteractionRow({
         (removing ? (
           <div className="mt-2">
             <ConfirmationOnline
-              texte="Supprimer cet échange ?"
-              libelle="Supprimer"
+              text="Supprimer cet échange ?"
+              label="Supprimer"
               danger
-              envoi={remove.isPending}
+              sending={remove.isPending}
               onCancel={() => setRemoving(false)}
               onConfirm={() =>
                 remove.mutate(item.interaction_id, {
@@ -727,8 +727,8 @@ function InteractionEditor({
           id={`${name}-body`}
           label="Ce qui s'est dit"
           initial={item.body_source_html}
-          mentionnables={mentionables}
-          hauteur="min-h-20"
+          mentionables={mentionables}
+          height="min-h-20"
           fixedBar
         />
         {error && (
@@ -924,10 +924,10 @@ function CardLead({ r }: { r: Relationship }) {
           visibleLabel={LABEL}
           compact
           options={[
-            { valeur: NOBODY, libelle: "Personne" },
-            ...r.people.map((p) => ({ valeur: String(p.id), libelle: p.name })),
+            { value: NOBODY, label: "Personne" },
+            ...r.people.map((p) => ({ value: String(p.id), label: p.name })),
           ]}
-          valeur={ref ? String(ref.id) : NOBODY}
+          value={ref ? String(ref.id) : NOBODY}
           onChoose={(v) =>
             set.mutate(v === NOBODY ? null : Number(v), {
               onSuccess: () => {
@@ -1109,11 +1109,11 @@ function NextActionDrawer({
         />
         {initialFailure(seats) ? (
           <div className="px-4 py-5 md:px-7">
-            <Failure quoi="les projets et les listes" query={seats} />
+            <Failure what="les projets et les listes" query={seats} />
           </div>
         ) : !seats.data ? (
           <div className="px-4 py-5 md:px-7">
-            <Skeleton lignes={5} label="Chargement" />
+            <Skeleton rows={5} label="Chargement" />
           </div>
         ) : (
           <NextActionForm
@@ -1127,8 +1127,8 @@ function NextActionDrawer({
       </div>
       {leaving && (
         <ConfirmationModal
-          titre="Fermer sans fixer l'action ?"
-          libelle="Fermer"
+          title="Fermer sans fixer l'action ?"
+          label="Fermer"
           onConfirm={onClose}
           onCancel={() => setLeaving(false)}
         >
@@ -1199,7 +1199,7 @@ function NextActionForm({
             setTitle(e.target.value);
             onChanged();
           }}
-          erreur={
+          error={
             tried && !title.trim() ? "Écris ce qu'il y a à faire." : undefined
           }
         />
@@ -1208,11 +1208,11 @@ function NextActionForm({
           visibleLabel={LABEL}
           compact
           options={seats.map((p) => ({
-            valeur: p.value,
-            libelle: p.name ?? "Mes tâches",
-            groupe: GROUPS[p.kind],
+            value: p.value,
+            label: p.name ?? "Mes tâches",
+            group: GROUPS[p.kind],
           }))}
-          valeur={place}
+          value={place}
           onChoose={(v) => {
             setPlace(v);
             onChanged();
@@ -1220,22 +1220,22 @@ function NextActionForm({
         />
         {place !== MINE &&
           (initialFailure(people) ? (
-            <Failure quoi="les personnes" query={people} />
+            <Failure what="les personnes" query={people} />
           ) : !people.data ? (
-            <Skeleton lignes={1} label="Chargement des personnes" />
+            <Skeleton rows={1} label="Chargement des personnes" />
           ) : (
             <SearchableList
               label="Pour qui"
               visibleLabel={LABEL}
               compact
               options={[
-                { valeur: NOBODY, libelle: "Personne pour l'instant" },
+                { value: NOBODY, label: "Personne pour l'instant" },
                 ...people.data.map((p) => ({
-                  valeur: String(p.id),
-                  libelle: p.name,
+                  value: String(p.id),
+                  label: p.name,
                 })),
               ]}
-              valeur={given}
+              value={given}
               onChoose={(v) => {
                 setAssigned(v);
                 onChanged();

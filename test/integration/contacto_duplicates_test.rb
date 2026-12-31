@@ -21,7 +21,7 @@ class ContactoDuplicatesTest < ActionDispatch::IntegrationTest
   end
 
   test "fusionner le groupe garde la fiche choisie et y range la recette" do
-    post contacto_doublons_path, params: { garder_id: @former.id, absorber_ids: [ @stripe.id ] }
+    post contacto_doublons_path, params: { keep_id: @former.id, absorbed_ids: [ @stripe.id ] }
 
     assert_redirected_to contacto_doublons_path(anchor: "groupes")
     assert_not Contact.exists?(@stripe.id)
@@ -30,7 +30,7 @@ class ContactoDuplicatesTest < ActionDispatch::IntegrationTest
   end
 
   test "rien de coché : rien ne bouge" do
-    post contacto_doublons_path, params: { garder_id: @former.id }
+    post contacto_doublons_path, params: { keep_id: @former.id }
 
     assert_redirected_to contacto_doublons_path
     assert Contact.exists?(@stripe.id)

@@ -16,7 +16,7 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def corps = JSON.parse(response.body)
+  def body = JSON.parse(response.body)
 
   test "un membre non admin : 403 sur chaque lecture" do
     sign_in_as users(:two)
@@ -29,7 +29,7 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
 
   test "la navigation mène aux écrans v2 de l'organisation" do
     get "#{BASE}/poles"
-    entries = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    entries = body["hub_settings_poles"]["navigation"].flat_map { |g| g["entries"] }.to_h { |e| [ e["key"], e["url"] ] }
     assert_equal "/app/hub/settings/poles", entries["poles"]
     assert_equal "/app/hub/settings/tools", entries["outils"]
     assert_equal "/app/hub/settings/message-categories", entries["categories_messages"]
@@ -39,26 +39,26 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
   test "la tuile des catégories financières : l'écran complet de l'Administratif avec la lentille administratio, l'écran des Réglages sans elle" do
     InterfaceGrant.where(user: @admin, interface: "administratio", hub: @hub).delete_all
     get "#{BASE}/poles"
-    entries = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    entries = body["hub_settings_poles"]["navigation"].flat_map { |g| g["entries"] }.to_h { |e| [ e["key"], e["url"] ] }
     assert_equal "/app/hub/settings/finance-categories", entries["finance_categories"]
 
     InterfaceGrant.create!(user: @admin, interface: "administratio", hub: @hub, granted_by: @admin)
     get "#{BASE}/poles"
-    entries = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    entries = body["hub_settings_poles"]["navigation"].flat_map { |g| g["entries"] }.to_h { |e| [ e["key"], e["url"] ] }
     assert_equal "/app/administration/categories", entries["finance_categories"]
   end
 
   test "Pôles : créés d'office, avec leurs règles et ce qui se retire" do
     get "#{BASE}/poles"
     assert_response :success
-    poles = corps["hub_reglages_poles"]["poles"]
+    poles = body["hub_settings_poles"]["poles"]
     assert_equal @hub.poles.count, poles.size
     assert poles.size.positive?
     pole = @hub.poles.order(:position).first
     rule = @hub.contribution_rules.create!(pole: pole, rate_percent: 30, effective_from: Date.new(2026, 1, 1), created_by: @admin)
 
     get "#{BASE}/poles"
-    row = corps["hub_reglages_poles"]["poles"].find { |p| p["id"] == pole.id }
+    row = body["hub_settings_poles"]["poles"].find { |p| p["id"] == pole.id }
     assert_equal [ { "id" => rule.id, "rate" => 30, "pole_rate" => 70, "starting_on" => "2026-01-01", "retirable" => true } ], row["rules"]
   end
 
@@ -85,14 +85,14 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
     @hub.disable_tool!("campfire")
     get "#{BASE}/tools"
     assert_response :success
-    tools = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
-    assert_equal Tool::KINDS, corps["hub_reglages_outils"]["outils"].map { |o| o["cle"] }
-    assert_equal "Annonces", tools["message_board"]["nom"]
+    tools = body["hub_settings_tools"]["tools"].index_by { |o| o["key"] }
+    assert_equal Tool::KINDS, body["hub_settings_tools"]["tools"].map { |o| o["key"] }
+    assert_equal "Annonces", tools["message_board"]["name"]
     assert_equal "Annonces", tools["message_board"]["custom_name"]
-    assert_equal false, tools["campfire"]["actif"]
+    assert_equal false, tools["campfire"]["active"]
     assert tools["campfire"]["consequence"].present?
     assert_equal false, tools["palette"]["togglable"]
-    assert_nil tools["palette"]["projets"]
+    assert_nil tools["palette"]["projects"]
   end
 
   # Les règles que portait la page v1 des outils (`hub_settings_tools_test`), lues sur ce que
@@ -104,7 +104,7 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
     @hub.rename_tool!("campfire", "Le feu de camp")
 
     get "#{BASE}/tools"
-    tools = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
+    tools = body["hub_settings_tools"]["tools"].index_by { |o| o["key"] }
 
     Tool::KINDS.each do |kind|
       assert_equal @hub.default_tool_name_for(kind), tools[kind]["default_name"], "nom d'origine de #{kind}"
@@ -114,21 +114,21 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
 
     Tool.togglable_kinds.each do |kind|
       assert_equal true, tools[kind]["togglable"], "bascule manquante pour #{kind}"
-      assert_kind_of Integer, tools[kind]["projets"], "compteur manquant pour #{kind}"
+      assert_kind_of Integer, tools[kind]["projects"], "compteur manquant pour #{kind}"
     end
     Tool::UNINSTALLABLE_KINDS.each do |kind|
       assert_equal false, tools[kind]["togglable"], "#{kind} ne porte pas de bascule"
-      assert_nil tools[kind]["projets"]
+      assert_nil tools[kind]["projects"]
     end
 
     expected = @hub.projects_using_tool_counts.fetch("card_table", 0)
     assert expected.positive?, "le projet qu'on vient d'outiller doit compter"
-    assert_equal expected, tools["card_table"]["projets"]
+    assert_equal expected, tools["card_table"]["projects"]
 
     assert tools["schedule"]["consequence"].present?
     assert tools["campfire"]["consequence"].present?
     assert_nil tools["card_table"]["consequence"], "un outil sans conséquence hors projet n'en invente pas"
-    assert_equal true, tools["card_table"]["actif"], "card_table est actif par défaut"
+    assert_equal true, tools["card_table"]["active"], "card_table est actif par défaut"
   end
 
   test "Catégories financières : la liste ordonnée du hub, avec le côté et l'état, sans la lentille administratio" do
@@ -141,11 +141,11 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
 
     get "#{BASE}/finance-categories"
     assert_response :success
-    c = corps["hub_reglages_categories_financieres"]
-    assert_equal [ [ "Loyer", "expense" ], [ "Ventes de plants", "revenue" ] ], c["categories"].map { |x| [ x["libelle"], x["cote"] ] }
-    assert_equal [ true, false ], c["categories"].map { |x| x["actif"] }
+    c = body["hub_settings_financial_categories"]
+    assert_equal [ [ "Loyer", "expense" ], [ "Ventes de plants", "revenue" ] ], c["categories"].map { |x| [ x["label"], x["side"] ] }
+    assert_equal [ true, false ], c["categories"].map { |x| x["active"] }
     assert_equal FinanceCategory::KINDS, c["sides"]
-    assert_equal "/app/hub/settings/finance-categories", c["navigation"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "finance_categories" }["url"]
+    assert_equal "/app/hub/settings/finance-categories", c["navigation"].flat_map { |g| g["entries"] }.find { |e| e["key"] == "finance_categories" }["url"]
   end
 
   test "Catégories financières : un membre non admin a un 403, et les écritures restent celles de /hub_settings" do
@@ -157,12 +157,12 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
 
   test "Catégories de messages : la liste du hub et les cinq d'origine" do
     get "#{BASE}/message-categories"
-    c = corps["hub_reglages_categories"]
+    c = body["hub_settings_categories"]
     assert_equal false, c["personnalisees"]
     assert_equal 5, c["origin"].size
     @hub.replace_message_categories!([ { name: "Annonces", emoji: "📣" } ])
     get "#{BASE}/message-categories"
-    c = corps["hub_reglages_categories"]
+    c = body["hub_settings_categories"]
     assert c["personnalisees"]
     assert_equal [ { "emoji" => "📣", "name" => "Annonces" } ], c["categories"]
   end
@@ -175,10 +175,10 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
 
     get "#{BASE}/meeting-types"
     assert_response :success
-    types = corps["hub_reglages_types_reunion"]["types"]
-    assert_equal [ "Semisto Day" ], types.map { |t| t["nom"] }
-    assert_equal %w[Dossier Visio], types.first["liens"].map { |l| l["libelle"] }
-    assert_equal [ true, false ], types.first["liens"].map { |l| l["interne"] }
+    types = body["hub_settings_meeting_types"]["types"]
+    assert_equal [ "Semisto Day" ], types.map { |t| t["name"] }
+    assert_equal %w[Dossier Visio], types.first["links"].map { |l| l["label"] }
+    assert_equal [ true, false ], types.first["links"].map { |l| l["internal"] }
     assert_equal 0, types.first["meetings"]
   end
 

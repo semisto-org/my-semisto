@@ -12,9 +12,9 @@ const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 
 type HubName = (id: number) => string | null;
 
-export function QGBanner({ projet: p, hubName }: { projet: Project; hubName: HubName }) {
+export function QGBanner({ project: p, hubName }: { project: Project; hubName: HubName }) {
   const hub = hubName(p.hub_id);
-  const remainder = p.members_total - p.membres.length;
+  const remainder = p.members_total - p.members.length;
   return (
     <Link
       to={`/projects/${p.id}`}
@@ -27,9 +27,9 @@ export function QGBanner({ projet: p, hubName }: { projet: Project; hubName: Hub
           Accessible à toutes et tous{hub ? ` · ${hub}` : ""}
         </span>
       </div>
-      {p.membres.length > 0 && (
-        <span className="flex flex-none items-center -space-x-1.5" role="img" aria-label={`Membres : ${p.membres.map((m) => m.name).join(", ")}${remainder > 0 ? ` et ${remainder} autre${remainder > 1 ? "s" : ""}` : ""}`}>
-          {p.membres.map((m) => (
+      {p.members.length > 0 && (
+        <span className="flex flex-none items-center -space-x-1.5" role="img" aria-label={`Membres : ${p.members.map((m) => m.name).join(", ")}${remainder > 0 ? ` et ${remainder} autre${remainder > 1 ? "s" : ""}` : ""}`}>
+          {p.members.map((m) => (
             <Avatar key={m.id} name={m.name} size={28} />
           ))}
           {remainder > 0 && <span className="pl-3 text-xs text-white/80">+{remainder}</span>}
@@ -39,7 +39,7 @@ export function QGBanner({ projet: p, hubName }: { projet: Project; hubName: Hub
   );
 }
 
-export function FeaturedPut({ projets: projects, hubName }: { projets: Project[]; hubName: HubName }) {
+export function FeaturedPut({ projects: projects, hubName }: { projects: Project[]; hubName: HubName }) {
   if (projects.length === 0) return null;
   return (
     <section aria-labelledby="t-mis-en-avant">
@@ -75,7 +75,7 @@ export function FeaturedPut({ projets: projects, hubName }: { projets: Project[]
 }
 
 // « N personnes actives ces dernières 24 h » : a quiet mention per hub on `/` (Accueil); nothing when nobody moved.
-export function ActivePeople({ actifs: active, hubName }: { actifs: ProjectHome["actifs"]; hubName: HubName }) {
+export function ActivePeople({ active: active, hubName }: { active: ProjectHome["active"]; hubName: HubName }) {
   const rows = active.filter((a) => a.total > 0);
   if (rows.length === 0) return null;
   return (
@@ -85,14 +85,14 @@ export function ActivePeople({ actifs: active, hubName }: { actifs: ProjectHome[
         return (
           <li key={a.hub_id} className="flex items-center gap-2.5">
             <span className="flex flex-none -space-x-1.5" aria-hidden="true">
-              {a.personnes.map((u) => (
+              {a.people.map((u) => (
                 <Avatar key={u.id} name={u.name} size={26} />
               ))}
             </span>
             <span className="text-sm text-encre-douce">
               {a.total} personne{a.total > 1 ? "s" : ""} active{a.total > 1 ? "s" : ""} ces dernières 24 h
               {hub ? ` (${hub})` : ""}
-              <span className="sr-only"> : {a.personnes.map((u) => u.name).join(", ")}</span>
+              <span className="sr-only"> : {a.people.map((u) => u.name).join(", ")}</span>
             </span>
           </li>
         );
@@ -103,7 +103,7 @@ export function ActivePeople({ actifs: active, hubName }: { actifs: ProjectHome[
 
 // « Créer à partir d'un modèle » : un lien par modèle actif du hub, vers le formulaire qui garde le
 // choix du modèle (le nom du nouveau projet s'y donne, comme dans la v1).
-export function FromATemplate({ modeles: templates, hubName }: { modeles: ProjectHome["modeles"]; hubName: HubName }) {
+export function FromATemplate({ templates: templates, hubName }: { templates: ProjectHome["templates"]; hubName: HubName }) {
   if (templates.length === 0) return null;
   return (
     <section aria-labelledby="t-modeles" className="flex flex-col gap-2">
@@ -132,7 +132,7 @@ export function FromATemplate({ modeles: templates, hubName }: { modeles: Projec
 
 // « Récemment visités » (v1 H4) : les projets que j'ai ouverts, du plus récent, en raccourcis sous les bandeaux.
 // Rien quand je n'en ai ouvert aucun ; dix au plus (le serveur les borne).
-export function VisitRecently({ projets: projects, hubName }: { projets: ProjectHome["recents"]; hubName: HubName }) {
+export function VisitRecently({ projects: projects, hubName }: { projects: ProjectHome["recent"]; hubName: HubName }) {
   if (projects.length === 0) return null;
   return (
     <section aria-labelledby="t-recents" className="flex flex-col gap-2">

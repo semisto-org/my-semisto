@@ -50,7 +50,7 @@ export function EventMinutes({ m, feedback }: { m: MeetingPage; feedback: Feedba
         <RichText html={c.html} />
         {signature && <p className="m-0 mt-3 text-xs text-texte-discret">{signature}</p>}
       </div>
-      {c.public_link && <PublicLink id={m.id} lien={c.public_link.link} feedback={feedback} />}
+      {c.public_link && <PublicLink id={m.id} link={c.public_link.link} feedback={feedback} />}
     </section>
   );
 }
@@ -352,7 +352,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
         </div>
       )}
 
-      {g?.public_link && !editing && <PublicLink id={m.id} lien={g.public_link.link} feedback={feedback} />}
+      {g?.public_link && !editing && <PublicLink id={m.id} link={g.public_link.link} feedback={feedback} />}
     </section>
   );
 }
@@ -369,7 +369,7 @@ function linkRefusal(error: unknown): string {
   return refusal(error);
 }
 
-export function PublicLink({ id, lien: link, feedback }: { id: number; lien: { active: boolean; path: string } | null; feedback: Feedback }) {
+export function PublicLink({ id, link: link, feedback }: { id: number; link: { active: boolean; path: string } | null; feedback: Feedback }) {
   const create = useCreateMinutesLink(id);
   const toggle = useToggleMinutesLink(id);
   const refocus = useRefocus();
@@ -426,7 +426,7 @@ export function PublicLink({ id, lien: link, feedback }: { id: number; lien: { a
             className={`min-h-11 w-full min-w-0 rounded-xl border border-filet-champ bg-fond-vide px-3 text-sm text-encre-douce sm:w-auto sm:flex-1 ${focusVisible}`}
             data-testid="minutes-link-url"
           />
-          <CopyLink url={url} quoi="public du compte rendu" feedback={feedback} testId="minutes-link-copy" focusName="minutes-link-copy" />
+          <CopyLink url={url} what="public du compte rendu" feedback={feedback} testId="minutes-link-copy" focusName="minutes-link-copy" />
           <a href={link.path} target="_blank" rel="noopener noreferrer" className={neutralClass} data-testid="minutes-link-open">
             Ouvrir<span className="sr-only"> le compte rendu public (s'ouvre dans un nouvel onglet)</span>
           </a>

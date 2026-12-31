@@ -21,14 +21,14 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     @academy = @hub.poles.find_by(canonical_key: "academy")
-    @cursus = projet("Cursus 2026-2027", pole: @academy)
-    @without_pole = projet("Ateliers du samedi")
+    @cursus = project("Cursus 2026-2027", pole: @academy)
+    @without_pole = project("Ateliers du samedi")
   end
 
   # ── ISC-869 — LE SÉLECTEUR DE PROJET, PARTOUT LE MÊME ──────────────────────
 
   test "le filtre par projet est le sélecteur partagé, groupé par pôle et coloré" do
-    evenement(@cursus, "Inscriptions ouvertes")
+    event(@cursus, "Inscriptions ouvertes")
 
     get activity_feed_path
     assert_response :success
@@ -56,8 +56,8 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   # le formulaire soumet reste un `<select>` — et, comme le filtre du fil compte
   # sur `onchange` pour partir, un bouton de secours l'accompagne.
   test "le sélecteur de projet fonctionne sans JavaScript" do
-    evenement(@cursus, "Inscriptions ouvertes")
-    evenement(@without_pole, "Programme d'automne")
+    event(@cursus, "Inscriptions ouvertes")
+    event(@without_pole, "Programme d'automne")
 
     get activity_feed_path
     assert_select "select[name=project_id][data-testid=activity-project-select]", 1
@@ -125,7 +125,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   # champ n'aurait cherché que dans les 100 dernières lignes et se serait tu sur
   # tout le reste — et la première page aurait eu l'air juste.
   test "les filtres portent sur TOUT le fil, pas sur les cent dernières lignes" do
-    former = evenement(@cursus, "Aiguille dans la botte", at_time: 3.days.ago)
+    former = event(@cursus, "Aiguille dans la botte", at_time: 3.days.ago)
     board = @without_pole.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     Event.insert_all(
       Array.new(ActivityController::PAGE_LIMIT + 20) do |i|
@@ -153,7 +153,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   # ── ISC-873 — LA DATE PREND LA FORME D'UNE DATE D'ÉVÉNEMENT ────────────────
 
   test "chaque journée porte la pastille de date, et son infobulle dit la date entière" do
-    evenement(@cursus, "Inscriptions ouvertes")
+    event(@cursus, "Inscriptions ouvertes")
 
     get activity_feed_path
     assert_select "[data-testid=activity-day] [data-testid=date-chip]", 1
@@ -167,8 +167,8 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   test "le compte de personnes actives est suivi de leurs visages" do
     Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @cursus.project_memberships.find_or_create_by!(user: @other_one)
-    evenement(@cursus, "Par moi")
-    evenement(@cursus, "Par elle", actor: @other_one)
+    event(@cursus, "Par moi")
+    event(@cursus, "Par elle", actor: @other_one)
 
     get activity_feed_path
     assert_select "[data-testid=activity-actors]", text: I18n.t("ui.activity_actors", count: 2)
@@ -181,8 +181,8 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   # ── ISC-875 — CHAQUE LIGNE PORTE L'ICÔNE DE SON TYPE ───────────────────────
 
   test "chaque ligne du résumé porte l'icône de son type" do
-    evenement(@cursus, "Inscriptions ouvertes")
-    evenement(@cursus, "Guide de plantation", recordable: Document.new)
+    event(@cursus, "Inscriptions ouvertes")
+    event(@cursus, "Guide de plantation", recordable: Document.new)
 
     get activity_feed_path
     assert_select "[data-testid=wrapup-item]", 2
@@ -249,13 +249,13 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
 
   private
 
-  def projet(name, pole: nil)
+  def project(name, pole: nil)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, pole: pole)
     p.project_memberships.find_or_create_by!(user: @user)
     p
   end
 
-  def evenement(project, title, actor: @user, at_time: nil, recordable: nil)
+  def event(project, title, actor: @user, at_time: nil, recordable: nil)
     board = (@boards ||= {})[project.id] ||=
       project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     recording = Recording.compose!(bucket: project, creator: actor, parent: board,

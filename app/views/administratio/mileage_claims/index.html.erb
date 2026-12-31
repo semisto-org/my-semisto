@@ -24,9 +24,9 @@
   <%= t("administratio.mileage_claims.auto_notice") %>
 </p>
 
-<% onglets = [ [ nil, t("administratio.mileage_claims.filter_all"), @count_all ] ] +
+<% tabs = [ [ nil, t("administratio.mileage_claims.filter_all"), @count_all ] ] +
      MileageClaim::STATUSES.map { |s| [ s, t("administratio.mileage_claims.status_label.#{s}"), @counts_by_status[s] ] } %>
-<%= render "administratio/liste_onglets", path: ->(p) { administratio_mileage_claims_path(p) }, current: @status, onglets: onglets, keep: {}, testid: "mileage-status-filters" %>
+<%= render "administratio/liste_onglets", path: ->(p) { administratio_mileage_claims_path(p) }, current: @status, tabs: tabs, keep: {}, testid: "mileage-status-filters" %>
 <p class="mt-3 text-xs text-loam-500" data-testid="mileage-total">
   <%= t("administratio.mileage_claims.tableau.notes", count: @total_count) %> ·
   <%= t("administratio.mileage_claims.total") %> <span class="font-semibold tabular-nums text-loam-800"><%= eur_cents(@total_cents) %></span>
@@ -50,13 +50,13 @@
       </thead>
       <tbody>
         <% @claims.each do |claim| %>
-          <%= render "rangee", claim: claim, courante: false %>
+          <%= render "rangee", claim: claim, current: false %>
         <% end %>
       </tbody>
       <%= render "administratio/table_columns_footer", table: "mileage_claims", count: @total_count, label_col: "reference",
             count_label: t("administratio.mileage_claims.tableau.notes", count: @total_count),
             td: "px-3 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8",
-            totaux: { "amount" => @total_cents },
+            totals: { "amount" => @total_cents },
             extras: { "kilometers" => "#{number_with_precision(@total_kilometers, precision: 1, strip_insignificant_zeros: true, separator: ",", delimiter: " ")} km" } %>
     </table>
   </div>
@@ -69,4 +69,4 @@
 
 <div id="liste-annonce" class="sr-only" aria-live="polite" role="status"></div>
 <%# La note ouverte dans le panneau latéral ; `?piece=<id>` la rouvre au chargement. %>
-<%= turbo_frame_tag "document_modal", src: (administratio_mileage_claim_path(@piece) if @piece) %>
+<%= turbo_frame_tag "document_modal", src: (administratio_mileage_claim_path(@record) if @record) %>

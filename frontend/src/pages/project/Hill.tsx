@@ -12,7 +12,7 @@ export function hillHeight(position: number): number {
 const yHill = (position: number) => 48 - hillHeight(position) * 44;
 const CURVE = Array.from({ length: 51 }, (_, i) => `${i * 2},${yHill(i * 2).toFixed(2)}`).join(" ");
 
-type PointDrawn = { id: number; position: number; label: string; couleur: string };
+type PointDrawn = { id: number; position: number; label: string; color: string };
 
 export function Hill({
   points,
@@ -65,7 +65,7 @@ export function Hill({
                 }
                 onPointerMove={onMove ? (e) => e.buttons === 1 && move(e, pt.id) : undefined}
                 className={`absolute block -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white ${compact ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} ${onMove ? "cursor-grab touch-none" : ""}`}
-                style={{ left: `${p}%`, top, backgroundColor: pt.couleur }}
+                style={{ left: `${p}%`, top, backgroundColor: pt.color }}
               />
             </div>
           );

@@ -3,11 +3,11 @@
 
 export type Season = "printemps" | "ete" | "automne" | "hiver";
 
-const SEASONS: Record<Season, { nom: string; geste: string }> = {
-  printemps: { nom: "Printemps", geste: "on suit la reprise et on greffe" },
-  ete: { nom: "Été", geste: "on paille, on arrose, on observe" },
-  automne: { nom: "Automne", geste: "la saison des plantations commence" },
-  hiver: { nom: "Hiver", geste: "on taille, on conçoit, on prépare les commandes" },
+const SEASONS: Record<Season, { name: string; gesture: string }> = {
+  printemps: { name: "Printemps", gesture: "on suit la reprise et on greffe" },
+  ete: { name: "Été", gesture: "on paille, on arrose, on observe" },
+  automne: { name: "Automne", gesture: "la saison des plantations commence" },
+  hiver: { name: "Hiver", gesture: "on taille, on conçoit, on prépare les commandes" },
 };
 
 export function seasonOf(iso: string): Season {
@@ -21,5 +21,5 @@ export function seasonOf(iso: string): Season {
 // « Automne · la saison des plantations commence »
 export function seasonSentence(iso: string): string {
   const s = SEASONS[seasonOf(iso)];
-  return `${s.nom} · ${s.geste}`;
+  return `${s.name} · ${s.gesture}`;
 }

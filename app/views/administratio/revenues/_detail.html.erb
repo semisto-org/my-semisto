@@ -4,9 +4,9 @@
     tiroir (panneau : en-tête collé, ×, justificatif dans la fiche), attachments. %>
 <% badge_cls, status_label = revenue_status_badge(revenue.status) %>
 <% attachments = local_assigns[:attachments] || [] %>
-<% fait = "text-xs text-loam-500" %>
+<% done = "text-xs text-loam-500" %>
 
-<header class="<%= tiroir ? "sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]" : "border-b border-loam-100 pb-4" %>">
+<header class="<%= drawer ? "sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]" : "border-b border-loam-100 pb-4" %>">
   <div class="flex items-center gap-2 text-xs text-loam-600">
     <%# Audit comptable 2026-10-20 — le numéro de pièce (journal chronologique). %>
     <% if revenue.numbered? %>
@@ -21,7 +21,7 @@
     <% if revenue.cash? %>
       <span class="inline-flex flex-none items-center gap-1 rounded-md bg-humus-50 px-1.5 font-medium leading-5 text-humus-700"><%= dash_icon("package", size: 11) %><%= t("administratio.revenues.paid_cash") %></span>
     <% end %>
-    <% if tiroir %>
+    <% if drawer %>
       <span class="ml-auto flex flex-none items-center gap-1">
         <%= link_to administratio_revenue_path(revenue), target: "_top", title: t("administratio.fiche.ouvrir_en_page"),
               class: "link-plain flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
@@ -34,7 +34,7 @@
     <% end %>
   </div>
   <h2 id="revenue-detail-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none"
-      <%= "data-piece-drawer-target=title" if tiroir %> data-testid="revenue-detail-name"><%= revenue.name.presence || "–" %></h2>
+      <%= "data-piece-drawer-target=title" if drawer %> data-testid="revenue-detail-name"><%= revenue.name.presence || "–" %></h2>
   <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
     <div data-testid="revenue-detail-amounts">
       <p class="text-2xl font-bold tabular-nums text-loam-900" data-testid="revenue-detail-ttc"><%= eur_cents(revenue.total_incl_vat_cents) %></p>
@@ -69,14 +69,14 @@
               data: { turbo_frame: "_top", testid: "revenue-detail-duplicate" } %>
       <% end %>
       <%# 2026-11-01 (Michael) — dans le panneau, « Modifier » y ouvre le formulaire. %>
-      <%= link_to t("ui.modifier"), edit_administratio_revenue_path(revenue), target: (tiroir ? nil : "_top"),
+      <%= link_to t("ui.modifier"), edit_administratio_revenue_path(revenue), target: (drawer ? nil : "_top"),
             class: "link-plain inline-flex h-9 items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink",
-            data: { turbo_frame: (tiroir ? "document_modal" : "_top"), testid: "revenue-detail-edit" } %>
+            data: { turbo_frame: (drawer ? "document_modal" : "_top"), testid: "revenue-detail-edit" } %>
     </div>
   </div>
 </header>
 
-<div class="<%= tiroir ? "px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" : "pt-4" %>">
+<div class="<%= drawer ? "px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" : "pt-4" %>">
   <%# Ventilation par taux quand la pièce est multi-taux. %>
   <% if revenue.vat_rate == Revenue::MULTI_RATE && revenue.lines.any? %>
     <h3 class="mb-2 text-sm font-semibold text-loam-900"><%= t("administratio.fiche.lignes") %></h3>
@@ -93,19 +93,19 @@
   <%# ── Rattachements et dates ── %>
   <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
     <div>
-      <dt class="<%= fait %>"><%= t("administratio.revenues.date") %></dt>
+      <dt class="<%= done %>"><%= t("administratio.revenues.date") %></dt>
       <dd class="tabular-nums text-loam-800"><%= revenue.date ? revenue.date.strftime("%d/%m/%Y") : "–" %></dd>
     </div>
     <div>
-      <dt class="<%= fait %>"><%= t("administratio.revenues.received_at") %></dt>
+      <dt class="<%= done %>"><%= t("administratio.revenues.received_at") %></dt>
       <dd class="tabular-nums text-loam-800"><%= revenue.received_at ? revenue.received_at.strftime("%d/%m/%Y") : "–" %></dd>
     </div>
     <div>
-      <dt class="<%= fait %>"><%= t("administratio.revenues.category") %></dt>
+      <dt class="<%= done %>"><%= t("administratio.revenues.category") %></dt>
       <dd class="text-loam-800"><%= revenue.category.presence || "–" %></dd>
     </div>
     <div>
-      <dt class="<%= fait %>"><%= t("administratio.revenues.pole") %></dt>
+      <dt class="<%= done %>"><%= t("administratio.revenues.pole") %></dt>
       <dd class="text-loam-800">
         <% if revenue.pole %>
           <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full" style="background:<%= pole_color_of(revenue.pole) %>" aria-hidden="true"></span><%= revenue.pole.label %></span>
@@ -114,18 +114,18 @@
     </div>
     <% if revenue.structure && revenue.hub.structures.many? %>
       <div>
-        <dt class="<%= fait %>"><%= t("administratio.fiche.structure") %></dt>
+        <dt class="<%= done %>"><%= t("administratio.fiche.structure") %></dt>
         <dd class="text-loam-800"><%= revenue.structure.name %></dd>
       </div>
     <% end %>
     <div>
-      <dt class="<%= fait %>"><%= t("administratio.revenues.contribution") %></dt>
+      <dt class="<%= done %>"><%= t("administratio.revenues.contribution") %></dt>
       <dd class="tabular-nums text-loam-800" data-testid="revenue-detail-contribution"><%= revenue.contribution_cents.to_i.positive? ? eur_cents(revenue.contribution_cents) : "–" %></dd>
     </div>
     <%# Vide, la ventilation ne prend pas une ligne pour un « — » (revue PR 4). %>
     <% if revenue.allocations.any? %>
       <div class="col-span-2">
-        <dt class="<%= fait %>"><%= t("administratio.revenues.allocations") %></dt>
+        <dt class="<%= done %>"><%= t("administratio.revenues.allocations") %></dt>
         <dd class="text-loam-800" data-testid="revenue-detail-allocations">
           <%= revenue.allocations.map { |a| "#{a.project.name} : #{eur_cents(a.amount_cents)}" }.join(" · ") %>
         </dd>
@@ -133,7 +133,7 @@
     <% end %>
   </dl>
 
-  <% if tiroir %>
+  <% if drawer %>
     <%= render "administratio/fiche_justificatif", attachments: attachments, testid_prefix: "revenue",
           ajouter_path: edit_administratio_revenue_path(revenue) %>
   <% end %>
@@ -141,6 +141,6 @@
   <%= render "administratio/document_transactions", transactions: transactions,
         reconciled_cents: reconciled_cents, total_cents: revenue.total_incl_vat_cents %>
 
-  <%= render "administratio/piece_journal", piece: revenue %>
-  <%= render "administratio/piece_deletion", piece: revenue, path: administratio_revenue_path(revenue), kind: :piece %>
+  <%= render "administratio/piece_journal", record: revenue %>
+  <%= render "administratio/piece_deletion", record: revenue, path: administratio_revenue_path(revenue), kind: :piece %>
 </div>

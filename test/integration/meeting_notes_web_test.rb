@@ -23,7 +23,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
     @entry = @recording.recordable
   end
 
-  def flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :notes ])
+  def flow = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :notes ])
 
   def connected(user)
     sign_in_as user
@@ -43,7 +43,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
     connected(@first_one)
 
     assert_difference -> { MeetingNote.count }, 1 do
-      assert_broadcasts flux, 2 do
+      assert_broadcasts flow, 2 do
         patch schedule_entry_meeting_note_path(@recording),
               params: { meeting_note: { body: "<div>Parcelle sud — le devis est arrivé.</div>" } }
       end
@@ -55,7 +55,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
     # Seconde sauvegarde : pas de nouvelle ligne — la note est réécrite, et la
     # liste + le corps de SA modale repartent chez tous les abonnés.
     assert_no_difference -> { MeetingNote.count } do
-      assert_broadcasts flux, 2 do
+      assert_broadcasts flow, 2 do
         patch schedule_entry_meeting_note_path(@recording),
               params: { meeting_note: { body: "<div>Parcelle sud — second devis à demander à Ciney.</div>" } }
       end
@@ -77,7 +77,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
 
     assert_difference -> { MeetingNote.count }, 1 do
       # Mêmes deux diffusions que l'autosave : la liste + la modale appendue.
-      assert_broadcasts flux, 2 do
+      assert_broadcasts flow, 2 do
         post import_schedule_entry_meeting_note_path(@recording), params: { file: docx },
              headers: { "Accept" => "text/vnd.turbo-stream.html" }
       end
@@ -144,8 +144,8 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
   test "un fichier trop lourd est refusé par son poids, avant d'être lu" do
     connected(@first_one)
     # La taille est stubbée plutôt que commiter 10 Mo de fixture : c'est la
-    # RÈGLE qu'on teste, et elle vit dans `WordImport.taille`.
-    stub_singleton(WordImport, :taille, ->(_file) { WordImport::MAX_BYTES + 1 }) do
+    # RÈGLE qu'on teste, et elle vit dans `WordImport.size`.
+    stub_singleton(WordImport, :size, ->(_file) { WordImport::MAX_BYTES + 1 }) do
       post import_schedule_entry_meeting_note_path(@recording), params: { file: docx },
            headers: { "Accept" => "text/vnd.turbo-stream.html" }
     end

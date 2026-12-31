@@ -12,29 +12,29 @@ import type { ProposedCategory, ProjectMessage } from "./projectMessage";
 export type HubGroup = { id: number; name: string; mine: boolean };
 export type MessageGroup = { id: number; name: string };
 
-export type OnlineCollectiveMessage = TableMessage & { groupes: MessageGroup[] };
+export type OnlineCollectiveMessage = TableMessage & { groups: MessageGroup[] };
 
 export type CollectiveMessages = {
-  projet: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean; collectif: true };
-  tableau: { id: number; title: string };
+  project: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean; collective: true };
+  table: { id: number; title: string };
   admin: boolean;
   archives: boolean;
   categories: { id: number; label: string }[];
-  groupes: HubGroup[];
+  groups: HubGroup[];
   messages: OnlineCollectiveMessage[];
 };
 
 export type CollectiveMessage = Omit<ProjectMessage, "message" | "edit"> & {
   admin: boolean;
-  message: ProjectMessage["message"] & { groupes: MessageGroup[] };
-  edit: (NonNullable<ProjectMessage["edit"]> & { groupes: HubGroup[] }) | null;
+  message: ProjectMessage["message"] & { groups: MessageGroup[] };
+  edit: (NonNullable<ProjectMessage["edit"]> & { groups: HubGroup[] }) | null;
 };
 
 export type CollectiveComposer = {
-  projet: CollectiveMessages["projet"];
+  project: CollectiveMessages["project"];
   board: { id: number; title: string };
   categories: ProposedCategory[];
-  groupes: HubGroup[];
+  groups: HubGroup[];
   active_members: number;
 };
 

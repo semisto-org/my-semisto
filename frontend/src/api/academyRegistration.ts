@@ -55,7 +55,7 @@ export type Registration = {
   id: number;
   session: { id: number; name: string; url: string };
   // Un outil Participants posé sur un projet qui n'est pas une session Academy : son projet et son titre ; null pour une session.
-  outil?: { projet: { id: number; nom: string }; titre: string } | null;
+  tool?: { project: { id: number; name: string }; title: string } | null;
   writable: boolean;
   contact: RegistrationContact;
   fields: RegistrationFields;
@@ -79,7 +79,7 @@ export type Registration = {
   emails: {
     journal_url: string | null;
     can_resend: boolean;
-    sent: { id: number; kind: string; label: string; seance: string | null; manual: boolean; sent_at: string | null }[];
+    sent: { id: number; kind: string; label: string; class_session: string | null; manual: boolean; sent_at: string | null }[];
   };
   answers: {
     source: string;

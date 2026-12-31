@@ -20,7 +20,7 @@ module Api
         in_project_hub do |project, hub|
           next render_read_only_project unless project.writable_by?(Current.user)
 
-          folder = ProjectVaults.new(project, hub).dossier!(params[:id])
+          folder = ProjectVaults.new(project, hub).folder!(params[:id])
           batch = VaultBulk.new(vault: folder, actor: Current.user, scope: visible_recordings)
           selection = batch.selection(Array(params[:ids]))
           next render_error("empty_selection", :unprocessable_content) if selection.empty?

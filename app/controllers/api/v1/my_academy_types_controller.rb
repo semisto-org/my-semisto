@@ -28,7 +28,7 @@ module Api
       end
 
       def show
-        render json: AcademyTypeResource.new(fiche(find_type)).serialize
+        render json: AcademyTypeResource.new(record_sheet(find_type)).serialize
       end
 
       def workflow
@@ -54,10 +54,10 @@ module Api
 
       def find_type = Current.hub.training_types.find(params[:id])
 
-      Catalogue = Data.define(:types, :a_venir, :etapes)
+      Catalogue = Data.define(:types, :upcoming, :steps)
       NewItem = Data.define(:type, :proposable)
-      RecordView = Data.define(:type, :sessions_rattachees, :proposable, :etapes)
-      PageSessions = Data.define(:type, :accueil, :etapes)
+      RecordView = Data.define(:type, :attached_sessions, :proposable, :steps)
+      PageSessions = Data.define(:type, :accueil, :steps)
 
       # « À venir » : les sessions ni faites ni annulées que la personne peut
       # ouvrir (la définition de l'accueil v1), comptées par type.
@@ -72,7 +72,7 @@ module Api
 
       # Le décompte de la confirmation de suppression est celui de l'écran v1 :
       # les sessions actives du hub qui portent ce type (elles le perdront).
-      def fiche(type)
+      def record_sheet(type)
         attached = Current.hub.projects.active
                             .where(kind: "academy", is_template: false, training_type_id: type.id).count
         RecordView.new(type, attached, Contact.offerable_facilitators(Current.hub, type.trainer_ids).to_a,

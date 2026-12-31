@@ -28,23 +28,23 @@ const FILTER_WAITING = 300;
 function labels(name: string | null, days?: number) {
   if (name === null) {
     return {
-      titre: "Mon activité",
-      filtre: "Filtrer mon activité",
-      quoi: "ton activité",
-      aucun: (q: string) => `Rien dans ton activité ne correspond à « ${q} ».`,
-      vide: "Rien encore : ce que tu feras dans les projets de ce hub s'inscrira ici, jour par jour.",
+      title: "Mon activité",
+      filter: "Filtrer mon activité",
+      what: "ton activité",
+      none: (q: string) => `Rien dans ton activité ne correspond à « ${q} ».`,
+      empty: "Rien encore : ce que tu feras dans les projets de ce hub s'inscrira ici, jour par jour.",
       section: "Mon activité, jour par jour",
-      suite: "Impossible de charger la suite de ton activité.",
+      more_available: "Impossible de charger la suite de ton activité.",
     };
   }
   return {
-    titre: `Ce que ${name} a fait récemment`,
-    filtre: "Filtrer son activité",
-    quoi: "cette activité",
-    aucun: (q: string) => `Rien dans son activité ne correspond à « ${q} ».`,
-    vide: `${name} n'a rien fait ${days ? `ces ${days} derniers jours ` : ""}dans les projets de ce hub que tu peux voir.`,
+    title: `Ce que ${name} a fait récemment`,
+    filter: "Filtrer son activité",
+    what: "cette activité",
+    none: (q: string) => `Rien dans son activité ne correspond à « ${q} ».`,
+    empty: `${name} n'a rien fait ${days ? `ces ${days} derniers jours ` : ""}dans les projets de ce hub que tu peux voir.`,
     section: `Activité de ${name}, jour par jour`,
-    suite: "Impossible de charger la suite de cette activité.",
+    more_available: "Impossible de charger la suite de cette activité.",
   };
 }
 
@@ -63,10 +63,10 @@ export function PersonActivity() {
   const [params] = useSearchParams();
   const hubId = Number(params.get("hub")) || null;
   const days = periodOf(params.get("days"));
-  return <MyActivity key={`${id}-${hubId}`} personne={{ id, hubId, days }} />;
+  return <MyActivity key={`${id}-${hubId}`} person={{ id, hubId, days }} />;
 }
 
-export function MyActivity({ personne: person }: { personne?: AimedPerson } = {}) {
+export function MyActivity({ person }: { person?: AimedPerson } = {}) {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const [input, setInput] = useState(q);
@@ -97,16 +97,16 @@ export function MyActivity({ personne: person }: { personne?: AimedPerson } = {}
   }, [input, q, setParams]);
 
   const pages = query.data?.pages ?? [];
-  const days = reattach(pages.flatMap((p) => p.jours));
-  const entries = days.reduce((n, j) => n + j.entrees.length, 0);
+  const days = reattach(pages.flatMap((p) => p.days));
+  const entries = days.reduce((n, j) => n + j.entries.length, 0);
   const who = pages[0]?.person;
   // Tant que la personne n'est pas connue, le titre reste neutre.
   const l = labels(!person || who?.me ? null : (who?.display_name ?? "cette personne"), person?.days);
-  const title = person && !who ? "Activité" : l.titre;
+  const title = person && !who ? "Activité" : l.title;
 
   return (
     <div className={`flex min-w-0 flex-col gap-5 ${person?.enRapport ? "" : "max-w-3xl pb-10"}`}>
-      {!person?.enRapport && <Breadcrumb items={[{ libelle: title }]} />}
+      {!person?.enRapport && <Breadcrumb items={[{ label: title }]} />}
       {person?.enRapport ? (
         <h2 className="m-0 text-xl font-black text-encre [overflow-wrap:anywhere]">{title}</h2>
       ) : (
@@ -125,10 +125,10 @@ export function MyActivity({ personne: person }: { personne?: AimedPerson } = {}
           </Link>
         </p>
       )}
-      {person?.days && <Period valeur={person.days} />}
+      {person?.days && <Period value={person.days} />}
       <form role="search" onSubmit={(e) => e.preventDefault()} className="flex min-w-0 flex-col gap-1">
         <label htmlFor={filterId} className="text-sm font-bold text-encre">
-          {l.filtre}
+          {l.filter}
         </label>
         <input
           id={filterId}
@@ -146,22 +146,22 @@ export function MyActivity({ personne: person }: { personne?: AimedPerson } = {}
       </form>
 
       {initialFailure(query) ? (
-        <Failure quoi={l.quoi} query={query} testId="mon-activite-echec" />
+        <Failure what={l.what} query={query} testId="mon-activite-echec" />
       ) : query.isPending ? null : days.length === 0 && !query.hasNextPage ? (
         <p className="m-0 rounded-2xl bg-white p-5 text-encre-douce ring-1 ring-inset ring-encre/10" data-testid="mon-activite-vide">
-          {q ? l.aucun(q) : l.vide}
+          {q ? l.none(q) : l.empty}
         </p>
       ) : (
         <Thread
           // Un autre filtre, un autre fil : un focus en attente de la tranche précédente ne le suit pas.
           key={`${q}-${person?.days ?? ""}`}
-          jours={days}
+          days={days}
           section={l.section}
-          continuationMessage={l.suite}
-          suite={query.hasNextPage}
+          continuationMessage={l.more_available}
+          more_available={query.hasNextPage}
           inProgress={query.isFetchingNextPage}
-          echec={query.isFetchNextPageError}
-          seeMore={() => query.fetchNextPage().then((r) => (r.isFetchNextPageError ? null : reattach((r.data?.pages ?? []).flatMap((p) => p.jours)).length))}
+          failure={query.isFetchNextPageError}
+          seeMore={() => query.fetchNextPage().then((r) => (r.isFetchNextPageError ? null : reattach((r.data?.pages ?? []).flatMap((p) => p.days)).length))}
         />
       )}
     </div>
@@ -170,7 +170,7 @@ export function MyActivity({ personne: person }: { personne?: AimedPerson } = {}
 
 // Le choix de la période vit dans l'adresse (`?days=`), comme le filtre ;
 // le serveur ne rend que les événements de la période.
-function Period({ valeur: value }: { valeur: number }) {
+function Period({ value }: { value: number }) {
   const [, setParams] = useSearchParams();
   const choose = (n: number) =>
     setParams(
@@ -206,9 +206,9 @@ function reattach(days: MyActivityDay[]): MyActivityDay[] {
   const result: MyActivityDay[] = [];
   for (const day of days) {
     const previous = result[result.length - 1];
-    if (day.suite && previous && previous.date === day.date) {
-      const seen = new Set(previous.entrees.map((e) => e.id));
-      result[result.length - 1] = { ...previous, entrees: [...previous.entrees, ...day.entrees.filter((e) => !seen.has(e.id))] };
+    if (day.more_available && previous && previous.date === day.date) {
+      const seen = new Set(previous.entries.map((e) => e.id));
+      result[result.length - 1] = { ...previous, entries: [...previous.entries, ...day.entries.filter((e) => !seen.has(e.id))] };
     } else {
       result.push(day);
     }
@@ -217,20 +217,20 @@ function reattach(days: MyActivityDay[]): MyActivityDay[] {
 }
 
 function Thread({
-  jours: days,
+  days,
   section,
   continuationMessage,
-  suite: continuation,
+  more_available: continuation,
   inProgress,
-  echec: failure,
+  failure,
   seeMore,
 }: {
-  jours: MyActivityDay[];
+  days: MyActivityDay[];
   section: string;
   continuationMessage: string;
-  suite: boolean;
+  more_available: boolean;
   inProgress: boolean;
-  echec: boolean;
+  failure: boolean;
   seeMore: () => Promise<number | null>; // le nombre de journées une fois la tranche arrivée, null en cas d'échec
 }) {
   const list = useRef<HTMLDivElement>(null);
@@ -239,16 +239,16 @@ function Thread({
   const [failures, setFailures] = useState(0);
   // Après « Voir plus », le focus va à la première journée arrivée (ou reste
   // sur la dernière si la tranche n'a fait que la prolonger).
-  const [toFocus, setToFocus] = useState<{ rang: number; expected: number; depuis: Element | null } | null>(null);
+  const [toFocus, setToFocus] = useState<{ rank: number; expected: number; since: Element | null } | null>(null);
   useEffect(() => {
     if (toFocus === null || days.length !== toFocus.expected) return;
     // Seulement si personne n'a déplacé le focus entre-temps (le filtre, un lien) :
     // il est encore là où il était au clic, sur le bouton, ou perdu avec lui.
     const active = document.activeElement;
-    const intact = !active || active === document.body || !active.isConnected || active === continuationButton.current || active === toFocus.depuis;
+    const intact = !active || active === document.body || !active.isConnected || active === continuationButton.current || active === toFocus.since;
     if (!intact) return setToFocus(null);
     const titles = list.current?.querySelectorAll<HTMLElement>("h2[data-day]");
-    titles?.[Math.min(toFocus.rang, titles.length - 1)]?.focus();
+    titles?.[Math.min(toFocus.rank, titles.length - 1)]?.focus();
     setToFocus(null);
   }, [toFocus, days.length]);
 
@@ -256,7 +256,7 @@ function Thread({
     <section aria-label={section} className="flex min-w-0 flex-col gap-6">
       <div ref={list} className="flex min-w-0 flex-col gap-6">
         {days.map((j) => (
-          <Day key={j.date} jour={j} />
+          <Day key={j.date} day={j} />
         ))}
       </div>
       {failure && !inProgress && (
@@ -274,7 +274,7 @@ function Thread({
               if (inProgress) return;
               const before = days.length;
               const from = document.activeElement;
-              void seeMore().then((expected) => (expected === null ? setFailures((n) => n + 1) : setToFocus({ rang: before, expected, depuis: from })));
+              void seeMore().then((expected) => (expected === null ? setFailures((n) => n + 1) : setToFocus({ rank: before, expected, since: from })));
             }}
             className={`${buttonClass} bg-white text-prune ring-1 ring-inset ring-encre/15 aria-disabled:cursor-wait`}
             data-testid="mon-activite-voir-plus"
@@ -292,7 +292,7 @@ function Thread({
 
 const longDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long" });
 
-function Day({ jour: day }: { jour: MyActivityDay }) {
+function Day({ day }: { day: MyActivityDay }) {
   const date = longDate(day.date);
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="mon-activite-jour">
@@ -309,7 +309,7 @@ function Day({ jour: day }: { jour: MyActivityDay }) {
         {day.today ? `Aujourd'hui, ${date}` : date}
       </h2>
       <ul className="m-0 flex min-w-0 list-none flex-col gap-2 p-0">
-        {day.entrees.map((e) => (
+        {day.entries.map((e) => (
           <li key={e.id} className="flex min-w-0 gap-2" data-testid="mon-activite-entree">
             <span aria-hidden="true" className="mt-3 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-vert-action text-white">
               <Checkmark />
@@ -330,7 +330,7 @@ function Checkmark() {
   );
 }
 
-function AppLink({ lien: link, className, children }: { lien: ActivityLink; className: string; children: ReactNode }) {
+function AppLink({ link, className, children }: { link: ActivityLink; className: string; children: ReactNode }) {
   return "app" in link ? (
     <Link to={link.app} className={className}>
       {children}
@@ -346,13 +346,13 @@ function Entry({ entry }: { entry: ActivityEntry }) {
   const body = (
     <>
       <span className="text-[15px] text-encre [overflow-wrap:anywhere]">{entry.sentence}</span>
-      <span className="text-sm text-texte-discret [overflow-wrap:anywhere]">{[entry.contexte, entry.heure].filter(Boolean).join(" · ")}</span>
+      <span className="text-sm text-texte-discret [overflow-wrap:anywhere]">{[entry.context, entry.hour].filter(Boolean).join(" · ")}</span>
     </>
   );
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
-      {entry.lien ? (
-        <AppLink lien={entry.lien} className={entryLinkClass}>
+      {entry.link ? (
+        <AppLink link={entry.link} className={entryLinkClass}>
           {body}
         </AppLink>
       ) : (
@@ -371,14 +371,14 @@ function Entry({ entry }: { entry: ActivityEntry }) {
                 <span aria-hidden="true" className="flex h-4 w-4 flex-none items-center justify-center rounded border border-encre/30 text-ton-succes">
                   {el.checkmark && <Checkmark />}
                 </span>
-                <span className="text-sm text-encre [overflow-wrap:anywhere]">{el.titre}</span>
+                <span className="text-sm text-encre [overflow-wrap:anywhere]">{el.title}</span>
                 {el.checkmark && <span className="sr-only">, faite</span>}
               </span>
             );
             return (
               <li key={el.id}>
-                {el.lien ? (
-                  <AppLink lien={el.lien} className={`flex min-h-11 min-w-0 items-center rounded-lg px-2 no-underline hover:bg-survol-liste ${focus}`}>
+                {el.link ? (
+                  <AppLink link={el.link} className={`flex min-h-11 min-w-0 items-center rounded-lg px-2 no-underline hover:bg-survol-liste ${focus}`}>
                     {content}
                   </AppLink>
                 ) : (

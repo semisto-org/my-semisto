@@ -73,7 +73,7 @@ class Library < ApplicationRecord
         bucket: self,
         creator: creator,
         recordable: MessageBoard.new,
-        title: CollectiveMessages.titre
+        title: CollectiveMessages.title
       )
       update!(message_board_recording: board)
       board
@@ -85,7 +85,7 @@ class Library < ApplicationRecord
   def seed_message_categories
     seed = hub.seed_message_categories.dup
     [ { emoji: "🔭", name: I18n.t("messages_du_collectif.categories.veille") },
-      { emoji: "📣", name: MySemisto::MonthlyNews.categorie } ].each do |extra|
+      { emoji: "📣", name: MySemisto::MonthlyNews.category_name } ].each do |extra|
       seed << extra unless seed.any? { |c| c[:name].to_s.casecmp?(extra[:name]) }
     end
     seed
@@ -100,7 +100,7 @@ class Library < ApplicationRecord
   # Qui peut-on assigner, prévenir, mentionner : tous les membres actifs du
   # hub, sans restriction (Michael, 2026-12-15). Même rôle que
   # `Project#assignable_users`, la borne de `TodoComposer`.
-  def assignable_users = LibraryAccess.active_members(hub).par_nom
+  def assignable_users = LibraryAccess.active_members(hub).by_name
 
   def mentionable_users = LibraryAccess.active_members(hub)
 

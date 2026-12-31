@@ -26,7 +26,7 @@ export function Venues() {
   return (
     <Frame
       subtab="venues"
-      lentille={allowed}
+      lens={allowed}
       query={request}
       phoneHeader={
         <header className="flex items-center justify-between px-1 md:hidden">
@@ -73,7 +73,7 @@ function Content({ d, c }: { d: VenueList; c: Criteria }) {
   const lost = d.locating ? [] : venues.filter((v) => v.address && !v.point);
 
   if (d.venues.length === 0) {
-    return <EmptyState titre="Aucun lieu pour l'instant" sentence="Ajoute le premier : son nom et son adresse suffisent pour le voir sur la carte." />;
+    return <EmptyState title="Aucun lieu pour l'instant" sentence="Ajoute le premier : son nom et son adresse suffisent pour le voir sur la carte." />;
   }
 
   const groups = (["fits", "check", "unfit"] as Verdict[]).map((verdict) => ({ verdict, venues: listed.filter((v) => v.verdict === verdict) })).filter((g) => g.venues.length);

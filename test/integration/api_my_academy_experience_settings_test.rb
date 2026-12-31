@@ -20,14 +20,14 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
-  def personne(hub, first_name, email: "#{first_name.downcase}@exemple.org")
+  def person(hub, first_name, email: "#{first_name.downcase}@exemple.org")
     hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: email)
   end
 
   test "les formateur·rices : tri par nom, adhésion, propositions vivantes, lien, candidat·es de l'annuaire Academy" do
-    zoe = ExperienceTrainer.for_contact!(hub: @hub, contact: personne(@hub, "Zoé"))
+    zoe = ExperienceTrainer.for_contact!(hub: @hub, contact: person(@hub, "Zoé"))
     zoe.update!(invitation_sent_at: Time.zone.local(2026, 10, 1, 9))
-    alix = ExperienceTrainer.for_contact!(hub: @hub, contact: personne(@hub, "Alix", email: nil))
+    alix = ExperienceTrainer.for_contact!(hub: @hub, contact: person(@hub, "Alix", email: nil))
     type = @hub.training_types.create!(name: "Semisto Experience", experience: true)
     agreement = @hub.experience_agreements.create!(body: "<p>Article 1</p>")
     [ "submitted", "declined" ].each_with_index do |status, i|
@@ -36,33 +36,33 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
                                         agreement_accepted_at: Time.current, title: "Greffer", summary: "Une journée.", max_participants: 12,
                                         billing_name: "Zoé Exemple", billing_number: "BE0000000000")
     end
-    candidate = personne(@hub, "Basile")
+    candidate = person(@hub, "Basile")
     candidate.file_in_academy!
-    personne(@hub, "Hors annuaire")
-    ExperienceTrainer.for_contact!(hub: @elsewhere, contact: personne(@elsewhere, "Núria"))
+    person(@hub, "Hors annuaire")
+    ExperienceTrainer.for_contact!(hub: @elsewhere, contact: person(@elsewhere, "Núria"))
 
     get "/api/v1/my/academy/experience/trainers"
     assert_response :success
-    f = JSON.parse(response.body)["academy_experience_formateurs"]
-    assert_equal [ alix.id, zoe.id ], f["formateurs"].map { |t| t["id"] }, "tri par nom, rien d'un autre hub"
-    z = f["formateurs"].last
-    assert_equal({ "cle" => "none", "libelle" => "Pas encore membre" }, z["adhesion"])
-    assert_equal 1, z["propositions"], "une proposition déclinée ne compte pas"
+    f = JSON.parse(response.body)["academy_experience_trainers"]
+    assert_equal [ alix.id, zoe.id ], f["trainers"].map { |t| t["id"] }, "tri par nom, rien d'un autre hub"
+    z = f["trainers"].last
+    assert_equal({ "key" => "none", "label" => "Pas encore membre" }, z["membership"])
+    assert_equal 1, z["proposals"], "une proposition déclinée ne compte pas"
     assert_equal "1 proposition", z["proposals_label"]
     assert_equal "2026-10-01", z["invitation_sent_on"]
     assert_equal "zoé@exemple.org", z["email"]
-    assert_match %r{/experience/#{zoe.reload.token}\z}, z["lien"]
-    a = f["formateurs"].first
+    assert_match %r{/experience/#{zoe.reload.token}\z}, z["link"]
+    a = f["trainers"].first
     assert_nil a["email"]
     assert_nil a["proposals_label"]
     assert_equal [ candidate.id ], f["candidates"].map { |c| c["id"] }, "l'annuaire Academy, sans les personnes déjà invitées"
-    assert_equal "/app/academy/experience/trainers", f["volets"].find { |v| v["cle"] == "trainers" }["url"]
+    assert_equal "/app/academy/experience/trainers", f["panes"].find { |v| v["key"] == "trainers" }["url"]
   end
 
   test "la convention : la version en vigueur, son texte, les versions et qui les a publiées" do
     get "/api/v1/my/academy/experience/convention"
     assert_response :success
-    c = JSON.parse(response.body)["academy_experience_convention"]
+    c = JSON.parse(response.body)["academy_experience_agreement"]
     assert_nil c["in_force"]
     assert_equal [], c["versions"]
 
@@ -71,11 +71,11 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
     @hub.experience_agreements.create!(body: "<p>Article 2</p>")
     @elsewhere.experience_agreements.create!(body: "<p>Article ailleurs</p>")
     get "/api/v1/my/academy/experience/convention"
-    c = JSON.parse(response.body)["academy_experience_convention"]
+    c = JSON.parse(response.body)["academy_experience_agreement"]
     assert_equal 2, c.dig("in_force", "version")
-    assert_equal "2026-10-09", c.dig("in_force", "depuis")
+    assert_equal "2026-10-09", c.dig("in_force", "since")
     assert_includes c.dig("in_force", "body_html"), "Article 2"
-    assert_equal [ [ 2, "2026-10-09", nil ], [ 1, "2026-10-07", @me.display_name ] ], c["versions"].map { |v| [ v["version"], v["date"], v["par"] ] }
+    assert_equal [ [ 2, "2026-10-09", nil ], [ 1, "2026-10-07", @me.display_name ] ], c["versions"].map { |v| [ v["version"], v["date"], v["by"] ] }
   end
 
   # Durcissement : le texte servi par l'API passe au crible d'ActionText, comme
@@ -93,16 +93,16 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
   test "la convention sert un HTML assaini" do
     @hub.experience_agreements.create!(body: %(<p onclick="alert(1)">Article 1</p><script>alert(2)</script><img src="x" onerror="alert(3)">), published_by: @me)
     get "/api/v1/my/academy/experience/convention"
-    html = JSON.parse(response.body).dig("academy_experience_convention", "in_force", "body_html")
+    html = JSON.parse(response.body).dig("academy_experience_agreement", "in_force", "body_html")
     assert_includes html, "Article 1"
     assert_no_match(/<script|onclick|onerror/, html)
   end
 
   test "la répartition : en vigueur, le modèle du formulaire, les projets du hub, l'historique" do
     get "/api/v1/my/academy/experience/share-rules"
-    r = JSON.parse(response.body)["academy_experience_repartition"]
+    r = JSON.parse(response.body)["academy_experience_breakdown"]
     assert_nil r["in_force"]
-    assert_equal({ "depuis" => "2026-10-07", "formateur" => 70, "pole" => 20, "projet" => 10, "pot_id" => nil }, r["modele"])
+    assert_equal({ "since" => "2026-10-07", "trainer" => 70, "pole" => 20, "project" => 10, "pot_id" => nil }, r["template"])
 
     Current.set(session: nil, user: @me) do
       @garden = @hub.projects.create!(name: "Jardin pédagogique", kind: "circle", creator: @me, status: "active")
@@ -114,17 +114,17 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
     @elsewhere.experience_share_rules.create!(effective_from: Date.new(2026, 6, 1), trainer_percent: 60, pole_percent: 20, project_percent: 20)
 
     get "/api/v1/my/academy/experience/share-rules"
-    r = JSON.parse(response.body)["academy_experience_repartition"]
-    assert_equal({ "libelle" => "70 / 20 / 10", "depuis" => "2026-01-01", "pot" => "Jardin pédagogique" }, r["in_force"], "la règle à venir n'est pas en vigueur")
-    assert_equal @garden.id, r.dig("modele", "pot_id")
-    assert_includes r["projets"], { "id" => @garden.id, "nom" => "Jardin pédagogique" }
-    names = r["projets"].map { |p| p["nom"] }
+    r = JSON.parse(response.body)["academy_experience_breakdown"]
+    assert_equal({ "label" => "70 / 20 / 10", "since" => "2026-01-01", "pot" => "Jardin pédagogique" }, r["in_force"], "la règle à venir n'est pas en vigueur")
+    assert_equal @garden.id, r.dig("template", "pot_id")
+    assert_includes r["projects"], { "id" => @garden.id, "name" => "Jardin pédagogique" }
+    names = r["projects"].map { |p| p["name"] }
     assert_not_includes names, "Une session"
     assert_not_includes names, "Projet clos"
-    assert_equal Project.where(hub: @hub, status: "active").where.not(kind: "academy").count, r["projets"].size, "rien d'un autre hub"
+    assert_equal Project.where(hub: @hub, status: "active").where.not(kind: "academy").count, r["projects"].size, "rien d'un autre hub"
     assert_equal "sans projet", r["without_pot"]
     assert_equal [ [ "50 / 30 / 20", "2027-01-01", nil ], [ "70 / 20 / 10", "2026-01-01", "Jardin pédagogique" ] ],
-                 r["historique"].map { |h| [ h["libelle"], h["depuis"], h["pot"] ] }
+                 r["history"].map { |h| [ h["label"], h["since"], h["pot"] ] }
   end
 
   test "les gestes de l'écran passent par les routes de la lentille, avec la session de l'écran" do
@@ -137,7 +137,7 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
     post "/api/v1/academio/experience_trainers", params: { first_name: "Inès", last_name: "Exemple", email: "ines@exemple.org" }, headers: ORIGIN, as: :json
     assert_response :created
     get "/api/v1/my/academy/experience/trainers"
-    assert_equal [ "Inès EXEMPLE" ], JSON.parse(response.body).dig("academy_experience_formateurs", "formateurs").map { |t| t["nom"] }
+    assert_equal [ "Inès EXEMPLE" ], JSON.parse(response.body).dig("academy_experience_trainers", "trainers").map { |t| t["name"] }
   end
 
   test "sans le grant academio : 403 sur les trois lectures" do

@@ -10,7 +10,7 @@ import appleTree from "../../../../app/assets/images/my_semisto/pommier.webp";
 
 const PLANTS: Record<string, string> = { alisma, oxalis, pommier: appleTree };
 
-export function EmptyHerbarium({ activites: activities }: { activites: boolean }) {
+export function EmptyHerbarium({ activities: activities }: { activities: boolean }) {
   return (
     <div className="hb-empty" data-testid="herbier-vide">
       <span className="hb-empty__discs" aria-hidden="true">
@@ -48,22 +48,22 @@ export function HerbariumStamp({ t, i }: { t: Stamp; i: number }) {
           "?"
         ) : (
           <>
-            <span className="hb-stamp__year">{t.annee}</span>
+            <span className="hb-stamp__year">{t.year}</span>
             <img src={PLANTS[t.plant]} alt="" loading="lazy" className={`hb-stamp__plant hb-stamp__plant--${t.plant}`} />
           </>
         )}
       </span>
       <span className="sr-only">{POLES[t.pole]} :</span>
-      <b className="hb-stamp__title">{t.titre}</b>
+      <b className="hb-stamp__title">{t.title}</b>
       <span className="hb-stamp__date">{t.date}</span>
     </>
   );
-  return t.lien ? (
-    <a href={t.lien} className={classes} style={style} title={t.titre} data-testid={testid} data-pole={t.pole}>
+  return t.link ? (
+    <a href={t.link} className={classes} style={style} title={t.title} data-testid={testid} data-pole={t.pole}>
       {content}
     </a>
   ) : (
-    <div className={classes} style={style} title={t.titre} data-testid={testid} data-pole={t.pole}>
+    <div className={classes} style={style} title={t.title} data-testid={testid} data-pole={t.pole}>
       {content}
     </div>
   );

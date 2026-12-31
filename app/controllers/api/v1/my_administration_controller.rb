@@ -39,46 +39,46 @@ module Api
       # pièces récentes, et la coquille (barre, structures, exercices).
       def accueil
         view = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: requested_structure,
-                                              annee: requested_fiscal_year, period_key: params[:period])
+                                              year: requested_fiscal_year, period_key: params[:period])
         render json: { administration_home: view.as_json }
       end
 
       # Les dépenses : la liste filtrée (paramètres de l'écran v1), ses comptes,
       # ses totaux, les colonnes de la personne, et la coquille.
-      def depenses
+      def expenses
         year = requested_fiscal_year
         structure = requested_structure
-        list = ::Administratio::ExpensesView.new(hub: current_hub, user: Current.user, structure: structure, annee: year, params: params)
-        render json: { administratif_depenses: cadre(structure, year).merge(list.as_json) }
+        list = ::Administratio::ExpensesView.new(hub: current_hub, user: Current.user, structure: structure, year: year, params: params)
+        render json: { administration_expenses: framed(structure, year).merge(list.as_json) }
       end
 
       # Les frais kilométriques : les notes que la personne voit sur l'exercice,
       # les onglets de statut, les colonnes de la personne, et la coquille. La
       # fiche et les gestes passent par /administratio/mileage_claims (#72).
       def mileage
-        home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: requested_structure, annee: requested_fiscal_year)
-        list = ::Administratio::MileageView.new(hub: current_hub, user: Current.user, periode: home.fiscal_year_period, params: params)
-        render json: { administration_mileage: home.cadre.merge(list.as_json) }
+        home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: requested_structure, year: requested_fiscal_year)
+        list = ::Administratio::MileageView.new(hub: current_hub, user: Current.user, period: home.fiscal_year_period, params: params)
+        render json: { administration_mileage: home.framed.merge(list.as_json) }
       end
 
       # La fiche d'une dépense de ce hub (404 sinon), pour le tiroir.
-      def depense
+      def expense
         expense = current_hub.expenses.includes(:poles, :lines, :supplier_contact, :structure).find(params[:id])
-        render json: { depense: ::Administratio::ExpenseRecord.new(expense).as_json }
+        render json: { expense: ::Administratio::ExpenseRecord.new(expense).as_json }
       end
 
       # Les fournisseurs : le répertoire filtré (paramètres de l'écran v1), ses
       # totaux, les colonnes de la personne, et la coquille. La période est
       # l'exercice choisi (celui de la structure s'il a le sien).
-      def fournisseurs
-        home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: requested_structure, annee: requested_fiscal_year)
+      def suppliers
+        home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: requested_structure, year: requested_fiscal_year)
         list = ::Administratio::SuppliersView.new(hub: current_hub, user: Current.user, structure: home.structure,
-                                                    periode: home.fiscal_year_period, params: params)
-        render json: { administration_suppliers: home.cadre.merge(list.as_json) }
+                                                    period: home.fiscal_year_period, params: params)
+        render json: { administration_suppliers: home.framed.merge(list.as_json) }
       end
 
       # La fiche d'un fournisseur pour le tiroir : un contact du hub (404 sinon)…
-      def fournisseur
+      def supplier
         supplier_record(contact: current_hub.contacts.find(params[:id]))
       end
 
@@ -87,12 +87,12 @@ module Api
         name = params[:name].to_s.squish
         return render_error("name_required", :unprocessable_content) if name.blank?
         contact = AdministratioSupplier.contact_named(current_hub, name)
-        contact ? supplier_record(contact: contact) : supplier_record(nom: name)
+        contact ? supplier_record(contact: contact) : supplier_record(name: name)
       end
 
       # Modifier la fiche de facturation d'un contact du hub (404 sinon), comme
       # la v1 (`Administratio::SuppliersController#update` et la cellule
-      # `champ`) : seuls les champs de la fiche de facturation
+      # `field`) : seuls les champs de la fiche de facturation
       # (`InvoiceBuyersController::FIELDS`) s'écrivent, un autre est ignoré ;
       # mêmes validations et même normalisation du n° de TVA. Un contact ne
       # porte pas de date de pièce : aucun exercice ne le verrouille. Rend la
@@ -117,7 +117,7 @@ module Api
         # Un mouvement que l'écran ne rapprocherait pas est refusé (422 nommé), pas prérempli.
         transaction, refuse = transaction_to_prefill("out") unless expense || source
         return if refuse
-        render json: { formulaire: ::Administratio::ExpenseForm.new(hub: current_hub, expense: expense, source: source, transaction: transaction).as_json }
+        render json: { form: ::Administratio::ExpenseForm.new(hub: current_hub, expense: expense, source: source, transaction: transaction).as_json }
       end
 
       # Nouvelle dépense, ou copie d'une autre : les champs du formulaire v1
@@ -128,7 +128,7 @@ module Api
         expense = current_hub.expenses.new(expense_params)
         documents.each { |file| expense.documents.attach(file) }
         expense.save!
-        render json: { depense: fiche(expense) }, status: :created
+        render json: { expense: record_sheet(expense) }, status: :created
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record)
       end
@@ -138,7 +138,7 @@ module Api
         documents = record_documents_param
         expense.update!(expense_params(expense))
         documents.each { |file| expense.documents.attach(file) }
-        render json: { depense: fiche(expense.reload) }
+        render json: { expense: record_sheet(expense.reload) }
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record)
       end
@@ -159,7 +159,7 @@ module Api
       def remove_receipt
         expense = current_hub.expenses.find(params[:id])
         expense.remove_document!(params[:attachment_id])
-        render json: { depense: fiche(expense.reload) }
+        render json: { expense: record_sheet(expense.reload) }
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record)
       end
@@ -172,7 +172,7 @@ module Api
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless EXPENSE_FIELDS.include?(field)
         ::Administratio::RecordField.new(expense, hub: current_hub).appliquer!(field, params[:value])
-        render json: { ligne: ::Administratio::ExpensesView.single_row(expense.reload) }
+        render json: { row: ::Administratio::ExpensesView.single_row(expense.reload) }
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record, field: field)
       end
@@ -182,17 +182,17 @@ module Api
       # « toutes »), sa caisse créée à la demande comme en v1, le solde sur
       # toutes les dates, les mouvements de l'exercice. La saisie, la cellule et
       # la suppression passent par `/administratio/transactions`.
-      def caisse
+      def cash_register
         structure = requested_structure || ::Structure.default_for(current_hub)
-        home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: structure, annee: requested_fiscal_year)
-        view = ::Administratio::CashRegisterView.new(hub: current_hub, user: Current.user, structure: structure, periode: home.fiscal_year_period)
-        render json: { administration_cash_register: home.cadre.merge(view.as_json) }
+        home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: structure, year: requested_fiscal_year)
+        view = ::Administratio::CashRegisterView.new(hub: current_hub, user: Current.user, structure: structure, period: home.fiscal_year_period)
+        render json: { administration_cash_register: home.framed.merge(view.as_json) }
       end
 
       # Les colonnes d'un tableau, choisies par personne (comme
       # `Administratio::TableColumnsController`) : PATCH order[] et hidden[],
       # DELETE pour revenir aux colonnes par défaut.
-      def colonnes
+      def columns
         table = params[:table].to_s
         return render_error("not_found", :not_found) unless ::Administratio::TableColumns::TABLES.key?(table)
         columns =
@@ -202,7 +202,7 @@ module Api
           else
             ::Administratio::TableColumns.save!(Current.user, table, order: Array(params[:order]).map(&:to_s), hidden: Array(params[:hidden]).map(&:to_s))
           end
-        render json: { colonnes: ::Administratio::ExpensesView.columns_json(columns, table) }
+        render json: { columns: ::Administratio::ExpensesView.columns_json(columns, table) }
       end
 
       private
@@ -218,7 +218,7 @@ module Api
       EXPENSE_FIELDS = %w[category status payment_date pole_ids supplier_contact_id invoice_date name
                           amount_excl_vat total_incl_vat vat_rate project_id payment_type].freeze
 
-      def fiche(expense) = ::Administratio::ExpenseRecord.new(expense).as_json
+      def record_sheet(expense) = ::Administratio::ExpenseRecord.new(expense).as_json
 
       # Les champs du formulaire v1 (`Administratio::ExpensesController#expense_params`).
       # Un identifiant d'un autre hub ne s'accroche à rien : 404.
@@ -238,11 +238,11 @@ module Api
         attrs
       end
 
-      def supplier_record(contact: nil, nom: nil)
-        home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: requested_structure, annee: requested_fiscal_year)
-        f = AdministratioSupplier.new(current_hub, contact: contact, nom: nom, structure: home.structure,
-                                         annee: home.annee, periode: home.fiscal_year_period)
-        render json: { fournisseur: ::Administratio::SupplierRecord.new(f).as_json }
+      def supplier_record(contact: nil, name: nil)
+        home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: requested_structure, year: requested_fiscal_year)
+        f = AdministratioSupplier.new(current_hub, contact: contact, name: name, structure: home.structure,
+                                         year: home.year, period: home.fiscal_year_period)
+        render json: { supplier: ::Administratio::SupplierRecord.new(f).as_json }
       end
     end
   end

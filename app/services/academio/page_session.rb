@@ -34,23 +34,23 @@ module Academio
                     .order(:created_at).to_a
     end
 
-    def groupes = @groups ||= recs.group_by { |r| r.recordable.status }
+    def groups = @groups ||= recs.group_by { |r| r.recordable.status }
 
     # Le vivant : confirmées puis inscrites, comme la v1 ; « À traiter » en sort.
-    def live = @live ||= groupes.fetch("confirmed", []) + groupes.fetch("registered", [])
-    def a_traiter = @to_process ||= live.select { |r| r.recordable.stale_deposit? }
-    def inscriptions = live - a_traiter
-    def waiting_list = groupes.fetch("waitlist", [])
-    def annulees = groupes.fetch("cancelled", [])
+    def live = @live ||= groups.fetch("confirmed", []) + groups.fetch("registered", [])
+    def to_process = @to_process ||= live.select { |r| r.recordable.stale_deposit? }
+    def registrations = live - to_process
+    def waiting_list = groups.fetch("waitlist", [])
+    def canceled = groups.fetch("cancelled", [])
 
     def counted = @counted ||= live.map(&:recordable)
     def expected_cents = counted.sum(&:expected_cents)
     def collected_cents = counted.sum(&:paid_cents)
 
     # #1076 : le reste en deux populations, l'acompte reçu et le rien reçu.
-    def reste = @remainder ||= counted.select { |pa| pa.expected_cents > pa.paid_cents }
-    def partial_remainder = reste.count { |pa| pa.paid_cents.positive? }
-    def remainder_without_payment = reste.size - partial_remainder
+    def remaining = @remainder ||= counted.select { |pa| pa.expected_cents > pa.paid_cents }
+    def partial_remainder = remaining.count { |pa| pa.paid_cents.positive? }
+    def remainder_without_payment = remaining.size - partial_remainder
 
     def places = @places ||= SeatCounts.from(counted)
 

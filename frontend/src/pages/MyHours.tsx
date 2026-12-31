@@ -47,10 +47,10 @@ const PRESETS: [Preset, string][] = [
   ["all", "Tout"],
 ];
 
-const KINDS: Record<Kind, { libelle: string; tint: string }> = {
-  billable: { libelle: "Facturable", tint: "bg-tuile-lavande text-prune" },
-  beyond_package: { libelle: "Facturable · hors forfait", tint: "bg-tuile-lavande text-prune ring-1 ring-inset ring-prune/40" },
-  volunteer: { libelle: "Bénévole", tint: "bg-tuile-ble text-ton-attention" },
+const KINDS: Record<Kind, { label: string; tint: string }> = {
+  billable: { label: "Facturable", tint: "bg-tuile-lavande text-prune" },
+  beyond_package: { label: "Facturable · hors forfait", tint: "bg-tuile-lavande text-prune ring-1 ring-inset ring-prune/40" },
+  volunteer: { label: "Bénévole", tint: "bg-tuile-ble text-ton-attention" },
 };
 
 const BEYOND_PACKAGE_HELP = "Il s'agit d'heures que je ne facturerai pas car tout le forfait est épuisé.";
@@ -64,27 +64,27 @@ const number = (raw: string) => raw.trim().replace(",", ".");
 // Une erreur posée SUR un champ : aria-invalid, aria-describedby, le focus sur
 // le champ et un message `role=alert` sous lui, redit à chaque nouvel essai
 // (`n` en clé). Le focus suit un compteur, jamais l'état seul.
-type Error = { champ: string; texte: string; n: number } | null;
+type Error = { field: string; text: string; n: number } | null;
 function useFieldError() {
   const [error, setError] = useState<Error>(null);
   const tour = error?.n;
   useEffect(() => {
-    if (tour !== undefined && error) document.getElementById(error.champ)?.focus();
+    if (tour !== undefined && error) document.getElementById(error.field)?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tour]);
   return {
-    erreur: error,
-    set: (field: string, text: string) => setError((e) => ({ champ: field, texte: text, n: (e?.n ?? 0) + 1 })),
+    error: error,
+    set: (field: string, text: string) => setError((e) => ({ field: field, text: text, n: (e?.n ?? 0) + 1 })),
     clear: () => setError(null),
     described: (field: string, other?: string) => {
-      const faulty = error?.champ === field;
+      const faulty = error?.field === field;
       const ids = [faulty ? `${field}-erreur` : null, other].filter(Boolean).join(" ");
       return { "aria-invalid": faulty || undefined, "aria-describedby": ids || undefined };
     },
     message: (field: string) =>
-      error?.champ === field ? (
+      error?.field === field ? (
         <p key={error.n} id={`${field}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {error.texte}
+          {error.text}
         </p>
       ) : null,
   };
@@ -92,18 +92,18 @@ function useFieldError() {
 
 // Ce que le serveur refuse, rendu au champ qu'il nomme (`error.fields`), ou à
 // un champ choisi pour les refus du projet.
-function serverRefusal(e: unknown, fields: Partial<Record<string, string>>, project?: string): { champ: string | null; texte: string } {
+function serverRefusal(e: unknown, fields: Partial<Record<string, string>>, project?: string): { field: string | null; text: string } {
   if (e instanceof ApiError) {
     const err = (e.details as { error?: { messages?: string[]; fields?: string[] } }).error;
-    if (e.code === "time_tracking_disabled") return { champ: project ?? null, texte: "Le suivi du temps est désactivé pour ce projet." };
-    if (e.code === "project_archived") return { champ: project ?? null, texte: "Ce projet est archivé : on n'y pointe plus d'heures." };
+    if (e.code === "time_tracking_disabled") return { field: project ?? null, text: "Le suivi du temps est désactivé pour ce projet." };
+    if (e.code === "project_archived") return { field: project ?? null, text: "Ce projet est archivé : on n'y pointe plus d'heures." };
     if (e.code === "invalid") {
       const field = (err?.fields ?? []).map((f) => fields[f]).find(Boolean) ?? null;
-      return { champ: field, texte: err?.messages?.join(" ") || "Ces heures n'ont pas pu être enregistrées." };
+      return { field: field, text: err?.messages?.join(" ") || "Ces heures n'ont pas pu être enregistrées." };
     }
-    if (e.status === 404) return { champ: null, texte: "Cette ligne n'existe plus." };
+    if (e.status === 404) return { field: null, text: "Cette ligne n'existe plus." };
   }
-  return { champ: null, texte: "Ces heures n'ont pas pu être enregistrées. Réessaie dans un instant." };
+  return { field: null, text: "Ces heures n'ont pas pu être enregistrées. Réessaie dans un instant." };
 }
 
 export function MyHours() {
@@ -132,7 +132,7 @@ export function MyHours() {
 
   return (
     <div className="flex min-w-0 max-w-4xl flex-col gap-5 pb-10">
-      <Breadcrumb items={[{ libelle: "Mes heures" }]} />
+      <Breadcrumb items={[{ label: "Mes heures" }]} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Mes heures
@@ -178,7 +178,7 @@ export function MyHours() {
         <>
           <Range d={d} inProgress={query.isFetching} />
           {d.by_project.length > 0 && <ByProject d={d} />}
-          <RatioHours r={d.ratio} titre="Facturé vs bénévole" intro={`Du ${shortDate(d.from)} au ${shortDate(d.to)}.`} testId="mes-heures-ratio" />
+          <RatioHours r={d.ratio} title="Facturé vs bénévole" intro={`Du ${shortDate(d.from)} au ${shortDate(d.to)}.`} testId="mes-heures-ratio" />
           <Detail entries={d.entries} announce={setAnnouncement} fallback={h1} />
         </>
       )}
@@ -189,7 +189,7 @@ export function MyHours() {
 // La plage : quatre presets, ou deux dates libres. Les deux vivent dans l'adresse.
 function Range({ d, inProgress }: { d: MyTimesheets; inProgress: boolean }) {
   const [, setParams] = useSearchParams();
-  const [du, setFrom] = useState(d.from);
+  const [from, setFrom] = useState(d.from);
   const [to, setTo] = useState(d.to);
   const errors = useFieldError();
   const id = useId();
@@ -204,11 +204,11 @@ function Range({ d, inProgress }: { d: MyTimesheets; inProgress: boolean }) {
 
   const show = (e: FormEvent) => {
     e.preventDefault();
-    if (unreadable(idOf) || !du) return errors.set(idOf, "Choisis le premier jour de la plage.");
+    if (unreadable(idOf) || !from) return errors.set(idOf, "Choisis le premier jour de la plage.");
     if (unreadable(idTo) || !to) return errors.set(idTo, "Choisis le dernier jour de la plage.");
-    if (to < du) return errors.set(idTo, "Le dernier jour ne peut pas précéder le premier.");
+    if (to < from) return errors.set(idTo, "Le dernier jour ne peut pas précéder le premier.");
     errors.clear();
-    setParams({ from: du, to: to });
+    setParams({ from: from, to: to });
   };
   const field = (key: string, label: string, value: string, change: (v: string) => void) => (
     <div className="flex min-w-0 flex-col gap-1">
@@ -219,7 +219,7 @@ function Range({ d, inProgress }: { d: MyTimesheets; inProgress: boolean }) {
         id={key}
         type="date"
         value={value}
-        onChange={(e) => (change(e.target.value), errors.erreur?.champ === key && errors.clear())}
+        onChange={(e) => (change(e.target.value), errors.error?.field === key && errors.clear())}
         {...errors.described(key)}
         className={`${inputClass} w-auto`}
         data-testid={`mes-heures-${key === idOf ? "du" : "au"}`}
@@ -243,7 +243,7 @@ function Range({ d, inProgress }: { d: MyTimesheets; inProgress: boolean }) {
         ))}
       </nav>
       <form onSubmit={show} noValidate className="flex min-w-0 flex-wrap items-start gap-3" aria-label="Plage de dates">
-        {field(idOf, "Du", du, setFrom)}
+        {field(idOf, "Du", from, setFrom)}
         {field(idTo, "Au", to, setTo)}
         <button type="submit" className={`${secondaryClass} sm:mt-6`}>
           Afficher
@@ -329,9 +329,9 @@ function Detail({ entries, announce, fallback }: { entries: TimesheetEntry[]; an
   // id : tout de suite (le formulaire qui l'avait disparaît), puis une fois la
   // liste relue, parce qu'une date déplace la ligne d'un mois à l'autre et que
   // le bouton est alors un autre élément. Sans bouton, le titre de la page.
-  const [target, setTarget] = useState<{ id: string; avant: TimesheetEntry[] } | null>(null);
+  const [target, setTarget] = useState<{ id: string; before: TimesheetEntry[] } | null>(null);
   useEffect(() => {
-    if (!target || entries === target.avant) return;
+    if (!target || entries === target.before) return;
     setTarget(null);
     const el = document.getElementById(target.id);
     if (el) el.focus();
@@ -339,7 +339,7 @@ function Detail({ entries, announce, fallback }: { entries: TimesheetEntry[]; an
   }, [target, entries, fallback]);
   const aim = (id: string) => {
     document.getElementById(id)?.focus();
-    setTarget({ id, avant: entries });
+    setTarget({ id, before: entries });
   };
 
   if (entries.length === 0) {
@@ -414,7 +414,7 @@ function Row({
   const edit = useRef<HTMLButtonElement>(null);
   const remove = useRef<HTMLButtonElement>(null);
   const discard = useTrashTimesheet();
-  const [refusal, setRefusal] = useState<{ texte: string; n: number } | null>(null);
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
 
   const confirm = () =>
     discard.mutate(l.id, {
@@ -429,7 +429,7 @@ function Row({
         }
         setMode("lire");
         setRefusal((r) => ({
-          texte:
+          text:
             e instanceof ApiError && e.code === "not_trashable"
               ? "Ces heures sont reprises dans une note de frais : elles ne peuvent plus être supprimées."
               : "Ces heures n'ont pas pu être supprimées. Réessaie dans un instant.",
@@ -449,7 +449,7 @@ function Row({
           </span>
           {l.description && <span className="text-[15px] text-encre [overflow-wrap:anywhere]">{l.description}</span>}
         </div>
-        <span className={`rounded-md px-1.5 text-xs font-bold leading-5 ${n.tint}`}>{n.libelle}</span>
+        <span className={`rounded-md px-1.5 text-xs font-bold leading-5 ${n.tint}`}>{n.label}</span>
         {l.kilometers > 0 && (
           <span className="text-sm text-encre-douce">
             {l.kilometers} km{l.kilometers_locked && <span className="text-texte-discret"> (déjà remboursés dans une note de frais)</span>}
@@ -484,15 +484,15 @@ function Row({
       </div>
       {refusal && mode === "lire" && (
         <p key={refusal.n} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {refusal.texte}
+          {refusal.text}
         </p>
       )}
       {mode === "supprimer" && (
         <ConfirmationOnline
-          texte={`Supprimer ces heures (${hours(l.hours)}, ${date}) ?`}
-          libelle="Supprimer"
+          text={`Supprimer ces heures (${hours(l.hours)}, ${date}) ?`}
+          label="Supprimer"
           danger
-          envoi={discard.isPending}
+          sending={discard.isPending}
           namedByQuestion
           onConfirm={confirm}
           onCancel={() => {
@@ -529,12 +529,12 @@ function Correction({ l, close: close, corrected }: { l: TimesheetEntry; close: 
   const [v, setV] = useState({ worked_on: l.worked_on, description: l.description ?? "", hours: String(l.hours).replace(".", ","), nature: l.nature, kilometers: String(l.kilometers) });
   const errors = useFieldError();
   const correct = useUpdateTimesheet();
-  const [general, setGeneral] = useState<{ texte: string; n: number } | null>(null);
+  const [general, setGeneral] = useState<{ text: string; n: number } | null>(null);
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => first.current?.focus(), []);
   const change = (key: keyof typeof v, value: string) => {
     setV((x) => ({ ...x, [key]: value }));
-    if (errors.erreur?.champ === ids[key]) errors.clear();
+    if (errors.error?.field === ids[key]) errors.clear();
   };
 
   const send = (e: FormEvent) => {
@@ -560,8 +560,8 @@ function Correction({ l, close: close, corrected }: { l: TimesheetEntry; close: 
         onSuccess: corrected,
         onError: (err) => {
           const r = serverRefusal(err, { worked_on: ids.worked_on, hours: ids.hours, kilometers: ids.kilometers, description: ids.description, billable: ids.nature, beyond_package: ids.nature });
-          if (r.champ) errors.set(r.champ, r.texte);
-          else setGeneral((g) => ({ texte: r.texte, n: (g?.n ?? 0) + 1 }));
+          if (r.field) errors.set(r.field, r.text);
+          else setGeneral((g) => ({ text: r.text, n: (g?.n ?? 0) + 1 }));
         },
       },
     );
@@ -597,7 +597,7 @@ function Correction({ l, close: close, corrected }: { l: TimesheetEntry; close: 
         <select id={ids.nature} value={v.nature} onChange={(e) => change("nature", e.target.value)} {...errors.described(ids.nature)} className={inputClass}>
           {(Object.keys(KINDS) as Kind[]).map((key) => (
             <option key={key} value={key}>
-              {KINDS[key].libelle}
+              {KINDS[key].label}
             </option>
           ))}
         </select>,
@@ -627,7 +627,7 @@ function Correction({ l, close: close, corrected }: { l: TimesheetEntry; close: 
       {field("description", "Notes ou phase", <input id={ids.description} type="text" value={v.description} onChange={(e) => change("description", e.target.value)} {...errors.described(ids.description)} className={inputClass} />, true)}
       {general && (
         <p key={general.n} role="alert" className="m-0 text-sm font-bold text-alerte sm:col-span-2">
-          {general.texte}
+          {general.text}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
@@ -712,7 +712,7 @@ function NewTimesheet({ announce, close: close, initialProject }: { announce: (t
 function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t: string) => void; initialProject: number | null }) {
   const id = useId();
   const ids = { worked_on: `${id}-date`, project: `${id}-projet`, hours: `${id}-heures`, kilometers: `${id}-km`, description: `${id}-note`, nature: `${id}-nature` };
-  const empty = { hours: "", kilometers: "", description: "", facturable: false, beyondPackage: false };
+  const empty = { hours: "", kilometers: "", description: "", billable: false, beyondPackage: false };
   const [worked, setWorked] = useState(f.today);
   // Un projet demandé dans l'adresse n'est retenu que s'il a le suivi du temps activé ici (il est dans la liste).
   const knownRequestProject = initialProject !== null && f.groups.some((g) => g.projects.some((p) => p.id === initialProject));
@@ -721,7 +721,7 @@ function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t
   const [v, setV] = useState(empty);
   const errors = useFieldError();
   const create = useCreateTimesheet();
-  const [general, setGeneral] = useState<{ texte: string; n: number } | null>(null);
+  const [general, setGeneral] = useState<{ text: string; n: number } | null>(null);
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => first.current?.focus(), []);
 
@@ -734,13 +734,13 @@ function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t
     return Promise.resolve(
       f.groups
         .map((g) => ({
-          libelle: g.label,
-          options: g.projects.filter((p) => !searched || flat(p.name).includes(searched)).map((p) => ({ cle: String(p.id), libelle: p.name })),
+          label: g.label,
+          options: g.projects.filter((p) => !searched || flat(p.name).includes(searched)).map((p) => ({ key: String(p.id), label: p.name })),
         }))
         .filter((g) => g.options.length > 0),
     );
   };
-  const clear = (field: string) => errors.erreur?.champ === field && errors.clear();
+  const clear = (field: string) => errors.error?.field === field && errors.clear();
 
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -758,9 +758,9 @@ function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t
         hours: number(v.hours),
         kilometers: v.kilometers.trim() || "0",
         description: v.description.trim(),
-        billable: v.facturable,
+        billable: v.billable,
         // La case ne veut rien dire sur du Semos : elle ne part que sur du facturable.
-        beyond_package: v.facturable && v.beyondPackage,
+        beyond_package: v.billable && v.beyondPackage,
       },
       {
         onSuccess: () => {
@@ -771,8 +771,8 @@ function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t
         },
         onError: (err) => {
           const r = serverRefusal(err, { worked_on: ids.worked_on, hours: ids.hours, kilometers: ids.kilometers, description: ids.description, billable: ids.nature, beyond_package: ids.nature }, ids.project);
-          if (r.champ) errors.set(r.champ, r.texte);
-          else setGeneral((g) => ({ texte: r.texte, n: (g?.n ?? 0) + 1 }));
+          if (r.field) errors.set(r.field, r.text);
+          else setGeneral((g) => ({ text: r.text, n: (g?.n ?? 0) + 1 }));
         },
       },
     );
@@ -821,10 +821,10 @@ function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t
         <span className={labelClass}>Projet</span>
         <SearchedChoice
           id={ids.project}
-          valeur={project}
-          libelle={projectName}
+          value={project}
+          chosenLabel={projectName}
           search={searchProject}
-          vide="Choisir un projet…"
+          empty="Choisir un projet…"
           label="Projet"
           invalid={errors.described(ids.project)["aria-invalid"]}
           describedBy={errors.described(ids.project)["aria-describedby"]}
@@ -853,20 +853,20 @@ function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t
         <SegmentedControl
           id={ids.nature}
           label="Nature de la prestation"
-          valeur={v.facturable ? "facturable" : "semos"}
-          choix={[
-            { valeur: "facturable", libelle: "Facturable" },
-            { valeur: "semos", libelle: "Semos" },
+          value={v.billable ? "facturable" : "semos"}
+          choice={[
+            { value: "facturable", label: "Facturable" },
+            { value: "semos", label: "Semos" },
           ]}
           invalid={errors.described(ids.nature)["aria-invalid"]}
           describedBy={errors.described(ids.nature)["aria-describedby"]}
           onChange={(choice) => {
             const billable = choice === "facturable";
-            setV((x) => ({ ...x, facturable: billable, beyondPackage: billable ? x.beyondPackage : false }));
+            setV((x) => ({ ...x, billable: billable, beyondPackage: billable ? x.beyondPackage : false }));
             clear(ids.nature);
           }}
         />
-        {v.facturable && (
+        {v.billable && (
           <label className="flex min-h-11 items-start gap-2 text-[15px] text-encre">
             <input
               type="checkbox"
@@ -888,7 +888,7 @@ function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t
 
       {general && (
         <p key={general.n} role="alert" className="m-0 text-sm font-bold text-alerte sm:col-span-3">
-          {general.texte}
+          {general.text}
         </p>
       )}
       <div className="sm:col-span-3">

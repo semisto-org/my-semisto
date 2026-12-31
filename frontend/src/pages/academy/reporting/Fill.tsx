@@ -18,7 +18,7 @@ export function Fill() {
 }
 
 function Content({ r }: { r: AcademyFill }) {
-  if (r.groupes.length === 0) {
+  if (r.groups.length === 0) {
     return (
       <div className={`${cardClass} flex flex-col gap-2 p-6`} data-testid="vide">
         <h2 className="m-0 text-xl font-black text-encre">Rien à agréger pour l'instant</h2>
@@ -26,7 +26,7 @@ function Content({ r }: { r: AcademyFill }) {
       </div>
     );
   }
-  const t = r.totaux;
+  const t = r.totals;
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <section aria-labelledby="remplissage-totaux">
@@ -34,20 +34,20 @@ function Content({ r }: { r: AcademyFill }) {
           Totaux du hub
         </h2>
         <dl className="m-0 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="totaux">
-          <Tile libelle="Activités actives" valeur={String(t.activites)} tint="text-prune" />
-          <Tile libelle="Total inscrits" valeur={String(t.inscrits)} tint="text-prune" />
-          <Tile libelle="Remplissage moyen" valeur={t.remplissage === null ? <span aria-hidden="true">–</span> : rate(t.remplissage)} tint="text-prune" help={t.remplissage === null ? "Non calculable." : undefined} />
-          <Tile libelle="Présence moyenne" valeur={t.presence === null ? <span aria-hidden="true">–</span> : rate(t.presence)} tint="text-prune" help={t.presence === null ? "Non calculable." : undefined} />
+          <Tile label="Activités actives" value={String(t.activities)} tint="text-prune" />
+          <Tile label="Total inscrits" value={String(t.registrants)} tint="text-prune" />
+          <Tile label="Remplissage moyen" value={t.filling === null ? <span aria-hidden="true">–</span> : rate(t.filling)} tint="text-prune" help={t.filling === null ? "Non calculable." : undefined} />
+          <Tile label="Présence moyenne" value={t.presence === null ? <span aria-hidden="true">–</span> : rate(t.presence)} tint="text-prune" help={t.presence === null ? "Non calculable." : undefined} />
         </dl>
       </section>
 
-      {r.groupes.map((g) => (
+      {r.groups.map((g) => (
         <Group key={g.type?.id ?? "sans-type"} g={g} />
       ))}
 
       <div className="flex flex-col items-start gap-1 text-sm leading-relaxed text-texte-discret">
         <p className="m-0">Les « places » sont celles déclarées sur l'activité ; à défaut, la somme des quotas de catégories.</p>
-        <AppLink url={r.liens.finances} className={`inline-flex min-h-11 items-center font-bold text-prune underline underline-offset-2 ${focus}`}>
+        <AppLink url={r.links.finances} className={`inline-flex min-h-11 items-center font-bold text-prune underline underline-offset-2 ${focus}`}>
           L'argent attendu et encaissé est dans Finances.
         </AppLink>
       </div>
@@ -57,7 +57,7 @@ function Content({ r }: { r: AcademyFill }) {
 
 // Un taux en pourcentage, et sa barre (décorative) ; la barre du remplissage est
 // bornée à 100 %, le chiffre ne l'est pas.
-function Rate({ valeur: value, bound }: { valeur: number | null; bound: boolean }) {
+function Rate({ value: value, bound }: { value: number | null; bound: boolean }) {
   if (value === null) return <WithoutRate />;
   const width = Math.round((bound ? Math.min(value, 1) : value) * 100);
   return (
@@ -74,7 +74,7 @@ function Rate({ valeur: value, bound }: { valeur: number | null; bound: boolean 
 // le Jour J) : le lien d'une séance ne fuit pas dans un tableau d'agrégats.
 const online = (venue: string) => /^https?:\/\//i.test(venue.trim());
 
-function RegistrantsOnSeats({ inscrits: registrants, places: seats }: { inscrits: number; places: number }) {
+function RegistrantsOnSeats({ registrants: registrants, places: seats }: { registrants: number; places: number }) {
   return (
     <>
       {registrants}
@@ -93,7 +93,7 @@ const columnsClass = "grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-[minmax(0,2f
 const columnLabelClass = "text-xs font-bold uppercase tracking-[0.08em] text-texte-discret md:sr-only";
 const HEADERS = ["Dates", "Lieu", "Inscrits", "Remplissage", "Séances", "Présence"];
 
-function Cell({ libelle: label, children, right = false }: { libelle: string; children: ReactNode; right?: boolean }) {
+function Cell({ label: label, children, right = false }: { label: string; children: ReactNode; right?: boolean }) {
   return (
     <div className={`flex min-w-0 flex-col ${right ? "md:text-right" : ""}`}>
       <dt className={columnLabelClass}>{label}</dt>
@@ -103,28 +103,28 @@ function Cell({ libelle: label, children, right = false }: { libelle: string; ch
 }
 
 function Group({ g }: { g: FillGroup }) {
-  const name = g.type?.nom ?? "Sans type";
+  const name = g.type?.name ?? "Sans type";
   return (
     <section aria-labelledby={`groupe-${g.type?.id ?? "sans-type"}`} className={`${cardClass} overflow-hidden`} data-testid="groupe">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-encre/10 bg-encre/[.03] px-5 py-3">
         <h2 id={`groupe-${g.type?.id ?? "sans-type"}`} className="m-0 flex min-w-0 items-center gap-2 text-lg font-black text-encre">
-          <Badge couleur={g.type?.couleur ?? null} />
+          <Badge color={g.type?.color ?? null} />
           <span className="[overflow-wrap:anywhere]">{name}</span>
           <span className="text-sm font-normal text-texte-discret">
-            {g.activites} {plural(g.activites, "activité", "activités")}
+            {g.activities} {plural(g.activities, "activité", "activités")}
           </span>
         </h2>
         <dl className="m-0 flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px]">
           <div className="flex items-baseline gap-1.5">
             <dt className="text-sm text-texte-discret">Inscrits</dt>
             <dd className="m-0 font-bold tabular-nums text-encre" data-testid="groupe-inscrits">
-              <RegistrantsOnSeats inscrits={g.inscrits} places={g.places} />
+              <RegistrantsOnSeats registrants={g.registrants} places={g.places} />
             </dd>
           </div>
           <div className="flex items-baseline gap-1.5">
             <dt className="text-sm text-texte-discret">Remplissage</dt>
             <dd className="m-0">
-              <Rate valeur={g.remplissage} bound />
+              <Rate value={g.filling} bound />
             </dd>
           </div>
         </dl>
@@ -138,7 +138,7 @@ function Group({ g }: { g: FillGroup }) {
         ))}
       </div>
       <ul className="m-0 list-none p-0">
-        {g.lignes.map((l) => (
+        {g.rows.map((l) => (
           <Row key={l.id} l={l} />
         ))}
       </ul>
@@ -148,7 +148,7 @@ function Group({ g }: { g: FillGroup }) {
 
 function Row({ l }: { l: FillRow }) {
   return (
-    <li className={`border-b border-encre/10 px-5 py-3 last:border-0 ${l.annulee ? "bg-encre/[.03]" : ""}`} data-testid="ligne" data-cancelled-item={l.annulee || undefined}>
+    <li className={`border-b border-encre/10 px-5 py-3 last:border-0 ${l.canceled ? "bg-encre/[.03]" : ""}`} data-testid="ligne" data-cancelled-item={l.canceled || undefined}>
       <dl className={`m-0 ${columnsClass}`}>
         <div className="col-span-2 min-w-0 md:col-span-1">
           <dt className="sr-only">Activité</dt>
@@ -156,42 +156,42 @@ function Row({ l }: { l: FillRow }) {
             <AppLink
               url={l.url}
               className={`inline-flex min-h-11 items-center font-bold underline-offset-2 hover:underline [overflow-wrap:anywhere] ${focus} ${
-                l.annulee ? "text-texte-discret line-through decoration-encre/40" : "text-encre"
+                l.canceled ? "text-texte-discret line-through decoration-encre/40" : "text-encre"
               }`}
             >
-              {l.nom}
+              {l.name}
             </AppLink>
-            {l.annulee && <span className="whitespace-nowrap rounded-full bg-encre/10 px-2 py-0.5 text-xs font-bold text-encre-douce">Annulée</span>}
+            {l.canceled && <span className="whitespace-nowrap rounded-full bg-encre/10 px-2 py-0.5 text-xs font-bold text-encre-douce">Annulée</span>}
           </dd>
         </div>
-        <Cell libelle="Dates">{l.dates ?? <span className="text-texte-discret">Pas de date</span>}</Cell>
-        <Cell libelle="Lieu">
-          {l.lieu ? (
-            online(l.lieu) ? (
+        <Cell label="Dates">{l.dates ?? <span className="text-texte-discret">Pas de date</span>}</Cell>
+        <Cell label="Lieu">
+          {l.location ? (
+            online(l.location) ? (
               "En visio"
             ) : (
-              l.lieu
+              l.location
             )
           ) : (
             <Empty />
           )}
         </Cell>
-        <Cell libelle="Inscrits" right>
-          <RegistrantsOnSeats inscrits={l.inscrits} places={l.places} />
+        <Cell label="Inscrits" right>
+          <RegistrantsOnSeats registrants={l.registrants} places={l.places} />
           {l.awaiting_deposit > 0 && (
             <span className="block text-sm text-ton-attention">
               +{l.awaiting_deposit} en attente d'acompte
             </span>
           )}
         </Cell>
-        <Cell libelle="Remplissage" right>
-          <Rate valeur={l.remplissage} bound />
+        <Cell label="Remplissage" right>
+          <Rate value={l.filling} bound />
         </Cell>
-        <Cell libelle="Séances" right>
+        <Cell label="Séances" right>
           {l.class_sessions}
         </Cell>
-        <Cell libelle="Présence" right>
-          <Rate valeur={l.presence} bound={false} />
+        <Cell label="Présence" right>
+          <Rate value={l.presence} bound={false} />
         </Cell>
       </dl>
     </li>

@@ -50,20 +50,20 @@ export function ExperienceThread() {
 
   return (
     <PaneFrame
-      titre={p ? `Messages avec ${p.fil.inscrit}` : "Messages"}
-      breadcrumb={p ? p.fil.inscrit : "Fil"}
-      parent={{ libelle: "Messages", to: "/academy/experience/messages" }}
-      actif="conversations"
-      quoi="du fil"
-      lentille={lens}
+      title={p ? `Messages avec ${p.thread.registrant}` : "Messages"}
+      breadcrumb={p ? p.thread.registrant : "Fil"}
+      parent={{ label: "Messages", to: "/academy/experience/messages" }}
+      active="conversations"
+      what="du fil"
+      lens={lens}
       query={page}
-      annonce={announcement}
+      announcement={announcement}
       titleRef={title}
       subtitle={
         p && (
           <p className="m-0 -mt-3 break-words text-encre-douce">
-            {p.fil.session}
-            {p.fil.formateur && ` · formateur·rice : ${p.fil.formateur}`}
+            {p.thread.session}
+            {p.thread.trainer && ` · formateur·rice : ${p.thread.trainer}`}
           </p>
         )
       }
@@ -73,7 +73,7 @@ export function ExperienceThread() {
           <Messages p={p} />
           <Answer
             p={p}
-            envoye={setAnnouncement}
+            sent={setAnnouncement}
           />
         </>
       )}
@@ -102,8 +102,8 @@ function Messages({ p }: { p: ThreadPage }) {
                 </span>
                 <span className="text-texte-discret">{dateAndHour(m.le)}</span>
               </div>
-              {m.objet && <p className="m-0 mt-1 break-words font-bold text-encre">{m.objet}</p>}
-              <p className="m-0 mt-1 whitespace-pre-line break-words text-[15px] text-encre">{m.corps}</p>
+              {m.subject && <p className="m-0 mt-1 break-words font-bold text-encre">{m.subject}</p>}
+              <p className="m-0 mt-1 whitespace-pre-line break-words text-[15px] text-encre">{m.body}</p>
               {m.attachments && <p className="m-0 mt-2 text-sm text-texte-discret">{m.attachments}</p>}
             </li>
           );
@@ -114,8 +114,8 @@ function Messages({ p }: { p: ThreadPage }) {
 }
 
 // Après l'envoi, le focus reste sur « Envoyer » ; l'envoi est annoncé.
-function Answer({ p, envoye: sent }: { p: ThreadPage; envoye: (announcement: string) => void }) {
-  const answer = useAnswer(p.fil.id);
+function Answer({ p, sent: sent }: { p: ThreadPage; sent: (announcement: string) => void }) {
+  const answer = useAnswer(p.thread.id);
   const [object, setObject] = useState("");
   const [body, setBody] = useState("");
   const [missing, setMissing] = useState(false);
@@ -141,8 +141,8 @@ function Answer({ p, envoye: sent }: { p: ThreadPage; envoye: (announcement: str
         onSuccess: (r) => {
           setObject("");
           setBody("");
-          setConfirmed(r.annonce);
-          sent(r.annonce);
+          setConfirmed(r.announcement);
+          sent(r.announcement);
         },
         onError: (x) =>
           setError(
@@ -157,10 +157,10 @@ function Answer({ p, envoye: sent }: { p: ThreadPage; envoye: (announcement: str
       <h2 id="fil-repondre" className="m-0 text-lg font-bold text-encre">
         Répondre à la place du ou de la formateur·rice
       </h2>
-      {p.reponse.possible ? (
+      {p.reply.possible ? (
         <form onSubmit={send} noValidate aria-labelledby="fil-repondre" aria-describedby="fil-repondre-aide" className="flex flex-col gap-3">
           <p id="fil-repondre-aide" className="m-0 text-sm text-texte-discret">
-            Ton message part à {p.fil.inscrit} au nom de la coordination Semisto, sans montrer ton adresse. Le ou la formateur·rice en reçoit une copie
+            Ton message part à {p.thread.registrant} au nom de la coordination Semisto, sans montrer ton adresse. Le ou la formateur·rice en reçoit une copie
             et le retrouve dans son fil.
           </p>
           <div className="flex flex-col gap-1">
@@ -207,7 +207,7 @@ function Answer({ p, envoye: sent }: { p: ThreadPage; envoye: (announcement: str
           </div>
         </form>
       ) : (
-        <p className="m-0 font-bold text-ton-attention">{p.reponse.refus}</p>
+        <p className="m-0 font-bold text-ton-attention">{p.reply.refusal}</p>
       )}
     </section>
   );

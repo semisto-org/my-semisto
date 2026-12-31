@@ -205,15 +205,15 @@ class Contact < ApplicationRecord
   # L'e-mail est FACULTATIF : on connaît rarement l'adresse d'un invité de visio,
   # et l'unicité d'e-mail par hub ne se déclenche que sur un e-mail présent —
   # deux contacts sans adresse cohabitent donc sans se gêner.
-  def self.find_or_create_person!(hub:, nom:, email: nil)
-    nom = nom.to_s.squish
-    raise ArgumentError, "un contact a besoin d'un nom" if nom.blank?
+  def self.find_or_create_person!(hub:, name:, email: nil)
+    name = name.to_s.squish
+    raise ArgumentError, "un contact a besoin d'un nom" if name.blank?
 
     email = email.to_s.strip.presence
-    found = by_email(hub, email) || by_displayed_name(hub, nom)
+    found = by_email(hub, email) || by_displayed_name(hub, name)
     return found if found
 
-    first_name, family_name = nom.split(" ", 2)
+    first_name, family_name = name.split(" ", 2)
     hub.contacts.create!(kind: "person", first_name: first_name, last_name: family_name, email: email)
   end
 
@@ -242,7 +242,7 @@ class Contact < ApplicationRecord
   # sociale, e-mail. Une seule définition, partagée par tous les typeaheads (#390
   # finances, porteur du projet) : deux recherches divergentes, ce sont deux
   # listes différentes pour la même frappe.
-  scope :recherche, ->(query) {
+  scope :search_query, ->(query) {
     reason = "%#{sanitize_sql_like(query.to_s.strip)}%"
     where("contacts.organisation_name ILIKE :p OR contacts.first_name ILIKE :p " \
           "OR contacts.last_name ILIKE :p OR contacts.email ILIKE :p " \
@@ -253,7 +253,7 @@ class Contact < ApplicationRecord
   # efficace qui cherche dans tous les champs texte d'un contact ». Les champs de
   # la fiche (noms, e-mail, téléphone, région, LinkedIn), ses notes, ses
   # étiquettes et les organisations auxquelles une personne est liée. Insensible
-  # aux accents comme aux majuscules. `recherche` (plus haut) reste la recherche
+  # aux accents comme aux majuscules. `search_query` (plus haut) reste la recherche
   # par NOM des typeaheads : là, une frappe ne doit pas remonter un contact parce
   # que le mot figure dans ses notes.
   FULL_SEARCH_SQL = <<~SQL.squish.freeze
@@ -265,7 +265,7 @@ class Contact < ApplicationRecord
     OR unaccent(COALESCE(contacts.email, '')) ILIKE unaccent(:p)
     OR EXISTS (SELECT 1 FROM contact_emails ce WHERE ce.contact_id = contacts.id AND ce.email ILIKE :p)
     OR unaccent(COALESCE(contacts.phone, '')) ILIKE unaccent(:p)
-    OR (:chiffres <> '' AND regexp_replace(COALESCE(contacts.phone, ''), '[^0-9]', '', 'g') LIKE :c)
+    OR (:figures <> '' AND regexp_replace(COALESCE(contacts.phone, ''), '[^0-9]', '', 'g') LIKE :c)
     OR unaccent(COALESCE(contacts.region, '')) ILIKE unaccent(:p)
     OR unaccent(COALESCE(contacts.linkedin_url, '')) ILIKE unaccent(:p)
     OR unaccent(COALESCE(contacts.website_url, '')) ILIKE unaccent(:p)
@@ -279,7 +279,7 @@ class Contact < ApplicationRecord
   SQL
   scope :complete_search, ->(query) {
     figures = phone_figures(query)
-    where(FULL_SEARCH_SQL, p: "%#{sanitize_sql_like(query.to_s.strip)}%", chiffres: figures, c: "%#{figures}%")
+    where(FULL_SEARCH_SQL, p: "%#{sanitize_sql_like(query.to_s.strip)}%", figures: figures, c: "%#{figures}%")
   }
 
   # 2026-10-08 (Michael) — retrouver quelqu'un par son numéro, quelle que soit la

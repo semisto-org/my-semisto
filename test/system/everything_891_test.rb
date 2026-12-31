@@ -8,26 +8,26 @@ class Everything891SystemTest < ApplicationSystemTestCase
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.memberships.where.not(hub_id: @hub.id).delete_all
     @user.update!(full_name: "Michael Brasseur")
-    @projet = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
-    @projet.project_memberships.find_or_create_by!(user: @user)
+    @project = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
+    @project.project_memberships.find_or_create_by!(user: @user)
 
-    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    msg = Recording.compose!(bucket: @projet, creator: @user, parent: board,
+    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    msg = Recording.compose!(bucket: @project, creator: @user, parent: board,
                              recordable: Message.new(body: "Le point de la semaine, avec un corps assez long pour être tronqué proprement dans la ligne"),
                              title: "Point météo de la semaine — préparation du chantier d'automne")
-    Recording.compose!(bucket: @projet, creator: @user, parent: msg,
+    Recording.compose!(bucket: @project, creator: @user, parent: msg,
                        recordable: Comment.new(body: "Bien noté, je m'en occupe"), title: "Comment")
 
-    todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    list = Recording.compose!(bucket: @projet, creator: @user, parent: todoset,
+    todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Chantier d'automne")
-    t = Recording.compose!(bucket: @projet, creator: @user, parent: list,
+    t = Recording.compose!(bucket: @project, creator: @user, parent: list,
                            recordable: Todo.new(due_on: Date.current + 3),
                            title: "Tailler les pommiers de la parcelle nord avant les gelées")
     TodoAssignment.create!(todo: t.recordable, user: @user, assigner: @user)
 
-    vault = @projet.install_tool!(kind: "vault", name: "Coffre", creator: @user).root_recording
-    Recording.compose!(bucket: @projet, creator: @user, parent: vault,
+    vault = @project.install_tool!(kind: "vault", name: "Coffre", creator: @user).root_recording
+    Recording.compose!(bucket: @project, creator: @user, parent: vault,
                        recordable: Document.new, title: "Compte-rendu du chantier participatif")
   end
 

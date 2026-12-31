@@ -16,12 +16,12 @@ class AdministratioMemberTableTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
   end
 
-  def membre(email, montant: nil)
+  def member(email, amount: nil)
     enrollment = MemberEnrollment.create!(member: Member.create!(email: email, name: email.split("@").first.capitalize, locale: "fr"),
                                           hub: @hub, status: "active", joined_on: Date.new(2026, 3, 1))
-    if montant
+    if amount
       enrollment.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
-                                         amount_cents: montant, source: "paid_online", status: "pending")
+                                         amount_cents: amount, source: "paid_online", status: "pending")
     end
     enrollment
   end
@@ -29,14 +29,14 @@ class AdministratioMemberTableTest < ActionDispatch::IntegrationTest
   # Les membres, les cotisations à régler en pied et l'absence de pagination : `api_my_administration_members_test.rb`
   # (« la liste : triée par nom… », « la liste ne porte que les adhésions du hub, sans pagination »).
   test "les colonnes retenues par personne se gardent" do
-    membre("anna@example.com", montant: 20_00)
+    member("anna@example.com", amount: 20_00)
     patch administratio_table_columns_path("members"), params: { order: %w[fee member], hidden: %w[member type] }, as: :json
     assert_response :no_content
     assert_equal %w[type], @user.reload.view_preference("administratio:columns:members")["hidden"]
   end
 
   test "la fiche s'ouvre dans le panneau ; hors panneau, la liste la rouvre" do
-    e = membre("carla@example.com", montant: 20_00)
+    e = member("carla@example.com", amount: 20_00)
     get administratio_member_path(e)
     assert_redirected_to administratio_members_path(piece: e.id)
     get administratio_member_path(e), headers: FRAME
@@ -46,7 +46,7 @@ class AdministratioMemberTableTest < ActionDispatch::IntegrationTest
   end
 
   test "type, cotisation et registre se gèrent dans le panneau" do
-    e = membre("dora@example.com", montant: 20_00)
+    e = member("dora@example.com", amount: 20_00)
     get edit_type_administratio_member_path(e), headers: FRAME
     assert_select "[data-testid=member-type-drawer] [data-testid=change-type-form]"
     patch change_type_administratio_member_path(e), params: { member_enrollment: { membership_type: "effectif", effective_on: "2026-10-01" } },
@@ -71,7 +71,7 @@ class AdministratioMemberTableTest < ActionDispatch::IntegrationTest
   end
 
   test "en ligne : date d'adhésion et domicile, avec leurs refus" do
-    e = membre("emile@example.com")
+    e = member("emile@example.com")
     patch champ_administratio_member_path(e), params: { field: "joined_on", value: "2025-09-20" }, headers: STREAM
     assert_response :success
     assert_equal Date.new(2025, 9, 20), e.reload.joined_on

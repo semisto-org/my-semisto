@@ -28,7 +28,7 @@ class DesignClientMembershipTest < ActionDispatch::IntegrationTest
     ProjectHolder.create!(project: @design, contact: @contact, primary: true)
   end
 
-  def facture(status: "confirmed", on: Date.current, project: @design, amount: 250_000)
+  def invoice(status: "confirmed", on: Date.current, project: @design, amount: 250_000)
     Revenue.create!(hub: @hub, project: project, structure: @structure, name: "Facture d'acompte",
                     date: on, status: status, payment_method: "bank_transfer",
                     vat_rate: "21", amount_excl_vat_cents: amount, category: "Prestation de design")
@@ -38,7 +38,7 @@ class DesignClientMembershipTest < ActionDispatch::IntegrationTest
     issued = Date.new(2026, 3, 12)
 
     assert_difference -> { MemberEnrollment.count }, 1 do
-      facture(on: issued)
+      invoice(on: issued)
     end
 
     member = Member.find_by(email: "claire@example.org")
@@ -59,7 +59,7 @@ class DesignClientMembershipTest < ActionDispatch::IntegrationTest
 
   test "the contact is linked to the member, and the welcome mail goes out" do
     assert_enqueued_emails 1 do
-      facture
+      invoice
     end
 
     assert_equal Member.find_by(email: "claire@example.org").id, @contact.reload.member_id
@@ -67,12 +67,12 @@ class DesignClientMembershipTest < ActionDispatch::IntegrationTest
 
   test "a draft revenue is an intention, not an invoice" do
     assert_no_difference -> { MemberEnrollment.count } do
-      facture(status: "draft")
+      invoice(status: "draft")
     end
   end
 
   test "confirming a draft later grants the membership then" do
-    revenue = facture(status: "draft")
+    revenue = invoice(status: "draft")
 
     assert_difference -> { MemberEnrollment.count }, 1 do
       revenue.update!(status: "confirmed")
@@ -80,10 +80,10 @@ class DesignClientMembershipTest < ActionDispatch::IntegrationTest
   end
 
   test "the second invoice changes nothing — it is the FIRST that counts" do
-    facture(on: Date.new(2026, 3, 12))
+    invoice(on: Date.new(2026, 3, 12))
 
     assert_no_difference -> { MemberEnrollment.count } do
-      facture(on: Date.new(2026, 6, 30))
+      invoice(on: Date.new(2026, 6, 30))
     end
     assert_equal Date.new(2026, 3, 12),
                  Member.find_by(email: "claire@example.org").member_enrollments.sole.joined_on
@@ -98,7 +98,7 @@ class DesignClientMembershipTest < ActionDispatch::IntegrationTest
                                        starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31))
 
     assert_no_difference -> { MembershipFee.count } do
-      facture
+      invoice
     end
     assert_equal "effectif", enrollment.reload.membership_type, "on n'adhère pas quelqu'un qui adhère déjà"
   end
@@ -107,7 +107,7 @@ class DesignClientMembershipTest < ActionDispatch::IntegrationTest
     academy = Project.create!(hub: @hub, name: "Formation sol vivant", kind: "academy", creator: @user)
 
     assert_no_difference -> { MemberEnrollment.count } do
-      facture(project: academy)
+      invoice(project: academy)
     end
   end
 
@@ -115,13 +115,13 @@ class DesignClientMembershipTest < ActionDispatch::IntegrationTest
     ProjectHolder.where(project: @design).destroy_all
 
     assert_no_difference -> { MemberEnrollment.count } do
-      revenue = facture
+      revenue = invoice
       assert_predicate revenue, :persisted?, "la compta passe d'abord"
     end
   end
 
   test "the offered year is distinguishable from a paid one" do
-    facture
+    invoice
     fee = Member.find_by(email: "claire@example.org").member_enrollments.sole.membership_fees.sole
     enrollment = fee.member_enrollment
 
@@ -131,7 +131,7 @@ class DesignClientMembershipTest < ActionDispatch::IntegrationTest
   end
 
   test "the backfill catches the gardens billed before the rule existed" do
-    revenue = facture(status: "confirmed", on: Date.new(2025, 9, 1))
+    revenue = invoice(status: "confirmed", on: Date.new(2025, 9, 1))
     Member.find_by(email: "claire@example.org").member_enrollments.destroy_all
 
     # Simulation : rien n'est écrit.
@@ -157,7 +157,7 @@ class DesignClientMembershipTest < ActionDispatch::IntegrationTest
     assert_not member.asbl_member?
     assert member.design_holder?, "avant la facture, il entre par la porte du porteur"
 
-    facture
+    invoice
 
     assert member.reload.asbl_member?, "après la facture, c'est un membre à part entière"
   end

@@ -60,7 +60,7 @@ module MyTasksHelper
   # une sous-tâche (son parent est une tâche, elle vit dans un tiroir) ou une
   # tâche terminée (rangée sous le pli des accomplies). Une carte ouvre sa fiche.
   # Les parents sont préchargés (voir `assigned_task_place`) : aucune requête.
-  def my_task_open_path(recording, termine: false)
+  def my_task_open_path(recording, finished: false)
     return card_path(recording) if recording.recordable_type == "Card"
 
     # L'écran React existe : la page de la tâche, où elle se modifie (la page de liste React n'ouvre
@@ -70,7 +70,7 @@ module MyTasksHelper
 
     parent = recording.parent
     list = recording.ancestor_todolist
-    unless !termine && list && parent && Recording::TODO_CONTAINER_TYPES.include?(parent.recordable_type)
+    unless !finished && list && parent && Recording::TODO_CONTAINER_TYPES.include?(parent.recordable_type)
       return todo_path(recording)
     end
 

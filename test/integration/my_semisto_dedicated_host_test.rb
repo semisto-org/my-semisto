@@ -64,7 +64,7 @@ class MySemistoDedicatedHostTest < ActionDispatch::IntegrationTest
 
     { "accueil" => "/", "annuaire" => "/directory", "academy" => "/academy",
       "profil" => "/profile", "catalogue" => "/nursery", "panier" => "/nursery/cart",
-      "commandes" => "/nursery/orders",
+      "orders" => "/nursery/orders",
       # Base de données botanique (ISC-320→326) : mêmes règles, mêmes gardes.
       "base de données" => "/database", "palettes" => "/database/palettes" }.each do |label, path|
       get path

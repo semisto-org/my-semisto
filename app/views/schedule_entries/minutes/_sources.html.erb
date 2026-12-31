@@ -12,7 +12,7 @@
 <% points = Array(s["points"]) %>
 <% notes_points = points.count { |p| p["note"] } %>
 <% transcript = s["transcript"] %>
-<% puce = lambda do |present, texte, testid| %>
+<% puce = lambda do |present, text, testid| %>
   <li class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs <%= present ? 'bg-brand-50 text-brand-800' : 'border border-loam-200 text-loam-500' %>"
       data-testid="<%= testid %>" data-present="<%= present %>">
     <% if present %>
@@ -20,7 +20,7 @@
     <% else %>
       <svg class="h-3.5 w-3.5 flex-none" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 10h10"/></svg>
     <% end %>
-    <%= texte %>
+    <%= text %>
   </li>
 <% end %>
 <div class="border-b border-loam-100 px-5 py-3" data-testid="meeting-minutes-sources">
@@ -36,7 +36,7 @@
       <% puce.call(notes_points.positive?, notes_points.positive? ? t("meeting_minutes.sources.points.oui", n: notes_points, total: points.size) : t("meeting_minutes.sources.points.non"), "meeting-minutes-source-points") %>
     <% end %>
     <% if Array(s["notes_by"]).any? %>
-      <% puce.call(true, t("meeting_minutes.sources.notes_de", noms: s["notes_by"].to_sentence), "meeting-minutes-source-notes") %>
+      <% puce.call(true, t("meeting_minutes.sources.notes_de", names: s["notes_by"].to_sentence), "meeting-minutes-source-notes") %>
     <% end %>
     <% if s["actions"].to_i.positive? %>
       <% puce.call(true, t("meeting_minutes.sources.actions", count: s["actions"].to_i), "meeting-minutes-source-actions") %>

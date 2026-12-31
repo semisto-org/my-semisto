@@ -22,24 +22,24 @@ const me = (grants: string[]) => ({
 
 const rowOf = (id: number, name: string, remainder: Partial<ContactRow> = {}): ContactRow => ({
   id,
-  nom: name,
-  initiales: name
+  name: name,
+  initials: name
     .split(" ")
     .map((m) => m[0])
     .join(""),
   organisation: false,
-  ligne: null,
+  row: null,
   url: `/app/contacts/${id}`,
   organisations: [],
   labels: [],
-  acces: null,
-  derniere_visite: null,
+  access: null,
+  last_visit: null,
   never_came: false,
-  mis_a_jour: new Date().toISOString(),
+  updated: new Date().toISOString(),
   logo_url: null,
   site: null,
   city: null,
-  personnes: null,
+  people: null,
   ...remainder,
 });
 import { findDialog } from "../../test/waitFor";
@@ -60,33 +60,33 @@ function list(
             logo_url: "/logo-exemple.png",
             site: "https://www.exemple.org/fr/",
             city: "Namur",
-            personnes: 2,
+            people: 2,
           }),
-          rowOf(21, "Ferme Exemple", { organisation: true, personnes: 0 }),
+          rowOf(21, "Ferme Exemple", { organisation: true, people: 0 }),
         ]
       : [
           rowOf(5, "Alice EXEMPLE", {
-            ligne: "alice@exemple.org",
+            row: "alice@exemple.org",
             organisations: ["Coopérative Exemple"],
             labels: ["bénévole", "forêt comestible", "pépinière", "presse"],
-            acces: admin ? "membre" : null,
-            derniere_visite: new Date(Date.now() - 2 * 86400000).toISOString(),
+            access: admin ? "membre" : null,
+            last_visit: new Date(Date.now() - 2 * 86400000).toISOString(),
           }),
-          rowOf(6, "Bruno EXEMPLE", { ligne: "bruno@exemple.org", acces: admin ? (promoted ? "membre" : "promouvoir") : null, never_came: false }),
-          rowOf(7, "Chloé EXEMPLE", { acces: admin ? "sans_email" : null }),
+          rowOf(6, "Bruno EXEMPLE", { row: "bruno@exemple.org", access: admin ? (promoted ? "membre" : "promouvoir") : null, never_came: false }),
+          rowOf(7, "Chloé EXEMPLE", { access: admin ? "sans_email" : null }),
         ];
   return {
     type,
-    filtres: {
+    filters: {
       q,
       tag_id: p.get("tag_id") ? Number(p.get("tag_id")) : null,
-      acces: (p.get("access") as "on" | "off" | null) ?? null,
-      tri: sort,
+      access: (p.get("access") as "on" | "off" | null) ?? null,
+      sort_order: sort,
       direction: p.get("direction") === "asc" ? "asc" : "desc",
     },
     labels: [
-      { id: 3, nom: "bénévole" },
-      { id: 4, nom: "fournisseur" },
+      { id: 3, name: "bénévole" },
+      { id: 4, name: "fournisseur" },
     ],
     total: rows.length,
     page: Number(p.get("page") ?? 1),
@@ -95,44 +95,44 @@ function list(
     export_max: exportMax,
     other_family: q ? 2 : null,
     admin,
-    liens: {
-      nouveau: type === "organisation" ? "/app/contacts/new?kind=organisation" : "/app/contacts/new",
-      doublons: "/app/contacts/duplicates",
-      fusion: "/app/contacts/merge",
+    links: {
+      new_item: type === "organisation" ? "/app/contacts/new?kind=organisation" : "/app/contacts/new",
+      duplicates: "/app/contacts/duplicates",
+      merging: "/app/contacts/merge",
     },
-    lignes: rows,
+    rows: rows,
   };
 }
 
 const brunoRecord = {
   contact: {
     id: 6,
-    nom: "Bruno EXEMPLE",
-    initiales: "BE",
+    name: "Bruno EXEMPLE",
+    initials: "BE",
     organisation: false,
     email: "bruno@exemple.org",
-    autres_emails: [],
-    telephone: "0470 00 00 00",
-    tva: null,
+    other_emails: [],
+    phone: "0470 00 00 00",
+    vat: null,
     linkedin: null,
     site: null,
     logo_url: null,
     searchable_logo: false,
     region: "Namur",
-    derniere_visite: null,
+    last_visit: null,
     stage: null,
     membership_declined: null,
     labels: ["bénévole"],
-    liees: { titre: "Organisations liées", contacts: [{ id: 20, nom: "Coopérative Exemple", url: "/app/contacts/20", logo_url: null }] },
+    linked: { title: "Organisations liées", contacts: [{ id: 20, name: "Coopérative Exemple", url: "/app/contacts/20", logo_url: null }] },
     notes_html: "",
   },
-  liens: { modifier: "/app/contacts/6/edit", fusion: "/app/contacts/merge?contact_id=6" },
+  links: { edit: "/app/contacts/6/edit", merging: "/app/contacts/merge?contact_id=6" },
   access_tab: true,
   academy: null,
   bookmarked: false,
   commentable: true,
-  commentaires: [],
-  activite: [],
+  comments: [],
+  activity: [],
 };
 
 function stub({

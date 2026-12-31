@@ -90,13 +90,13 @@ module ScheduleEntryComposition
   # « following » date sa coupe sur l'occurrence ÉDITÉE, telle qu'elle était
   # avant l'écriture sur la série.
   #
-  # `cible` (un Project, résolu AVANT par `requested_target_project`) : changer
+  # `target` (un Project, résolu AVANT par `requested_target_project`) : changer
   # de projet (Michael, 2026-09-30). Une série déménage entière — la règle et
   # toutes ses occurrences : une série ne vit que dans un projet, et « et les
   # suivants » ne la coupe pas en deux (il ne le fait pas non plus pour les
   # horaires). Seule « cet événement » d'une série déménage seule, déjà détachée
   # par `detach_instance`.
-  def update_schedule_entry!(recording, entry, scope:, cible: nil)
+  def update_schedule_entry!(recording, entry, scope:, target: nil)
     p = entry_params
     target_series = series_for(entry)
     # 2026-11-02 — la RÈGLE d'une série n'est pas un événement à elle seule :
@@ -118,9 +118,9 @@ module ScheduleEntryComposition
       apply_attributes(entry, p, retitle: recording)
     end
 
-    if cible
+    if target
       to_move = %w[all following].include?(scope) ? target_series : recording
-      to_move.move_to_project!(cible, actor: Current.user)
+      to_move.move_to_project!(target, actor: Current.user)
       recording.reload
     end
 

@@ -13,14 +13,14 @@ class UrlWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def personne!(**attrs)
+  def person!(**attrs)
     @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea#{SecureRandom.hex(3)}@exemple.org", **attrs)
   end
 
   test "Contact : vide ou http(s), une saisie sans schéma reçoit https://" do
-    assert_equal "https://www.linkedin.com/in/lea", personne!(linkedin_url: " www.linkedin.com/in/lea ").linkedin_url
-    assert_equal "http://linkedin.com/in/lea", personne!(linkedin_url: "http://linkedin.com/in/lea").linkedin_url
-    assert personne!(linkedin_url: "").valid?
+    assert_equal "https://www.linkedin.com/in/lea", person!(linkedin_url: " www.linkedin.com/in/lea ").linkedin_url
+    assert_equal "http://linkedin.com/in/lea", person!(linkedin_url: "http://linkedin.com/in/lea").linkedin_url
+    assert person!(linkedin_url: "").valid?
 
     [ TRAP, "JavaScript:alert(1)", "data:text/html,<script>alert(1)</script>", "vbscript:msgbox", "https://", "https://exemple .org" ].each do |url|
       contact = @hub.contacts.new(kind: "person", first_name: "Léa", last_name: "Exemple", linkedin_url: url)
@@ -30,7 +30,7 @@ class UrlWebTest < ActionDispatch::IntegrationTest
   end
 
   test "Contact : une ligne ancienne invalide n'empêche pas d'enregistrer le reste de la fiche" do
-    contact = personne!
+    contact = person!
     contact.update_columns(linkedin_url: TRAP)
     assert contact.reload.update(region: "Namur")
     assert_not contact.update(linkedin_url: "javascript:void(0)")
@@ -56,7 +56,7 @@ class UrlWebTest < ActionDispatch::IntegrationTest
 
   test "v1 Contacto : enregistrer un LinkedIn javascript: est refusé" do
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
-    contact = personne!(linkedin_url: "https://www.linkedin.com/in/lea")
+    contact = person!(linkedin_url: "https://www.linkedin.com/in/lea")
     patch contacto_contact_path(contact), params: { contact: { kind: "person", first_name: "Léa", last_name: "Exemple", linkedin_url: TRAP } }
     assert_equal "https://www.linkedin.com/in/lea", contact.reload.linkedin_url
   end
@@ -98,7 +98,7 @@ class UrlWebTest < ActionDispatch::IntegrationTest
   test "formulaires : un LinkedIn ancien renvoyé tel quel ne bloque pas la fiche" do
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
-    contact = personne!
+    contact = person!
     Contact.where(id: contact.id).update_all([ "linkedin_url = ?", "voir son profil" ]) # brut, comme une ligne ancienne
 
     patch contacto_contact_path(contact), params: { contact: { kind: "person", first_name: "Léa", last_name: "Exemple",

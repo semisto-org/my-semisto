@@ -17,20 +17,20 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
     @hub.ensure_default_poles!
     @pole = @hub.poles.find_by!(canonical_key: "academy")
-    @projet = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user, pole: @pole,
+    @project = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user, pole: @pole,
                               featured: true, access: "invite_only")
-    @projet.project_memberships.create!(user: @user)
-    @vault = @projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    @project.project_memberships.create!(user: @user)
+    @vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
   end
 
-  def lien(title, parent: @vault)
-    Recording.compose!(bucket: @projet, creator: @user, parent: parent,
+  def link(title, parent: @vault)
+    Recording.compose!(bucket: @project, creator: @user, parent: parent,
                        recordable: CloudLink.new(url: "https://docs.google.com/spreadsheets/d/x", service: "google_drive"),
                        title: title)
   end
 
   test "l'onglet Documents rend le coffre du projet Academy" do
-    lien("Suivi des inscriptions 2027")
+    link("Suivi des inscriptions 2027")
 
     get academio_documents_path(ancienne: 1)
     assert_response :success
@@ -46,7 +46,7 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     Project.create!(hub: @hub, name: "Bootcamp", kind: "circle", creator: @user, pole: @pole)
     Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user, pole: @pole)
 
-    assert_equal @projet, @pole.home_project
+    assert_equal @project, @pole.home_project
   end
 
   test "un lien cloud posé depuis la lentille est dans le coffre du projet, et y ramène" do
@@ -65,7 +65,7 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     assert_match "Budget 2027", response.body
     assert_match "Budget 2028", response.body
 
-    # Sans `retour`, le geste ramène au coffre du projet, comme avant.
+    # Sans `return_to`, le geste ramène au coffre du projet, comme avant.
     post vault_cloud_links_path(@vault),
          params: { cloud_link: { url: "https://exemple.test/z", title: "Autre", service: "other" } }
     assert_redirected_to vault_path(@vault)
@@ -85,9 +85,9 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un sous-dossier s'ouvre dans la lentille ; un coffre étranger retombe sur la racine" do
-    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    folder = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Conventions")
-    lien("Convention Experience v1", parent: folder)
+    link("Convention Experience v1", parent: folder)
 
     get academio_documents_path(ancienne: 1)
     assert_select "a[href='#{academio_documents_path(dossier: folder.id, ancienne: 1)}']"
@@ -100,7 +100,7 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     assert_match "Convention Experience v1", response.body
 
     # Deux crans plus bas, le dossier parent s'intercale dans le fil.
-    subfolder = Recording.compose!(bucket: @projet, creator: @user, parent: folder,
+    subfolder = Recording.compose!(bucket: @project, creator: @user, parent: folder,
                                       recordable: Vault.new, title: "Archives")
     get academio_documents_path(dossier: subfolder.id, ancienne: 1)
     assert_select "[data-testid=perma-crumbs]", text: /Academy\s*›\s*Documents\s*›\s*Conventions/
@@ -109,7 +109,7 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     other = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
     other.project_memberships.create!(user: @user)
     foreign_vault = other.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    lien("Secret du verger", parent: foreign_vault)
+    link("Secret du verger", parent: foreign_vault)
 
     get academio_documents_path(dossier: foreign_vault.id, ancienne: 1)
     assert_response :success
@@ -118,7 +118,7 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "sans projet du pôle, la page le dit" do
-    @projet.update!(pole: nil)
+    @project.update!(pole: nil)
 
     get academio_documents_path(ancienne: 1)
     assert_response :success
@@ -126,7 +126,7 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "sans outil Docs et fichiers, la page le dit" do
-    @projet.tools.where(kind: "vault").update_all(enabled: false)
+    @project.tools.where(kind: "vault").update_all(enabled: false)
 
     get academio_documents_path(ancienne: 1)
     assert_response :success
@@ -139,7 +139,7 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     other = User.create!(full_name: "Mohammad", email_address: "mohammad@example.test", password: "secret-123456")
     @hub.memberships.create!(user: other, role: "member")
     InterfaceGrant.create!(user: other, interface: "academio", hub: @hub)
-    lien("Suivi des inscriptions 2027")
+    link("Suivi des inscriptions 2027")
     sign_in_as other
     post switch_hub_path(@hub)
 
@@ -179,7 +179,7 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un sous-dossier mène à son écran React ; un coffre étranger retombe sur la racine, comme la page v1" do
-    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault, recordable: Vault.new, title: "Conventions")
+    folder = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Vault.new, title: "Conventions")
     get academio_documents_path(dossier: folder.id)
     assert_redirected_to "/app/academy/documents/#{folder.id}"
     get academio_documents_path(dossier: @vault.id)
@@ -203,16 +203,16 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "sans projet ou sans coffre, la page absente passe aussi à l'écran React, qui dit lequel" do
-    @projet.tools.where(kind: "vault").update_all(enabled: false)
+    @project.tools.where(kind: "vault").update_all(enabled: false)
     get academio_documents_path
     assert_redirected_to "/app/academy/documents"
-    @projet.update!(pole: nil)
+    @project.update!(pole: nil)
     get academio_documents_path
     assert_redirected_to "/app/academy/documents"
   end
 
   test "un dossier à la corbeille garde la page v1 (l'écran React ne le lit pas)" do
-    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault, recordable: Vault.new, title: "Vieux plans")
+    folder = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Vault.new, title: "Vieux plans")
     folder.update!(status: "trashed")
     get academio_documents_path(dossier: folder.id)
     assert_response :success

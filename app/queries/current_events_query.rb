@@ -51,7 +51,7 @@ class CurrentEventsQuery
     return @windows if defined?(@windows)
     return @windows = [] if @user.nil? || @hub.nil?
 
-    @windows = lignes.filter_map { |row| pane(*row) }
+    @windows = rows.filter_map { |row| pane(*row) }
                      .reject { |f| f.closes_at <= @now } # déjà refermée : elle ne rouvrira pas
                      .sort_by { |f| -f.starts_at.to_i }
   end
@@ -74,7 +74,7 @@ class CurrentEventsQuery
   # les annulés (même arbitrage qu'ISC-1040 pour le bandeau imminent : envoyer
   # quelqu'un à une réunion qui n'a pas lieu est pire que se taire) et
   # `not_in_cancelled_activity` les événements d'une activité Academy annulée.
-  def lignes
+  def rows
     Recording.visible_to(@user, @hub)
              .active
              .without_cancelled_events

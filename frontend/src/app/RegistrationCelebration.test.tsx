@@ -16,7 +16,7 @@ function moveUp(fresh: NotifRow[], active = true) {
   client.setQueryData(["my-notifications"], data);
   return render(
     <QueryClientProvider client={client}>
-      <RegistrationCelebration userId={7} actif={active} />
+      <RegistrationCelebration userId={7} active={active} />
     </QueryClientProvider>,
   );
 }

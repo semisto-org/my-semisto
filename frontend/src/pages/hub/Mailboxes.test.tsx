@@ -12,8 +12,8 @@ function stubMailboxes(d: Partial<HubMailboxes>, role = "admin") {
   const { calls } = stub({ role });
   const base = globalThis.fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>;
   const data: HubMailboxes = {
-    hub: { id: 1, nom: "Semisto Wallonie" },
-    navigation: [{ cle: "connexions", libelle: "Connexions", entrees: [{ cle: "mailboxes", libelle: "Boîtes mail", url: "/app/hub/settings/mailboxes" }] }],
+    hub: { id: 1, name: "Semisto Wallonie" },
+    navigation: [{ key: "connexions", label: "Connexions", entries: [{ key: "mailboxes", label: "Boîtes mail", url: "/app/hub/settings/mailboxes" }] }],
     available: true, colors: ["plum", "lime"], mailboxes: [], people: [], ...d,
   };
   const answer = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));

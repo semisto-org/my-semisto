@@ -8,17 +8,17 @@ import type { AdministrationHome, Columns } from "./administration";
 // l'année, et la fiche d'une personne pour le tiroir. Un admin du hub voit
 // tout le monde et enregistre ou retire un forfait ; un membre voit sa ligne.
 
-export type Check = { cle: "tarif" | "plafond_annuel" | "cumul" | "km" | "ok"; libelle: string; ton: "alerte" | "attention" | "ok" };
+export type Check = { key: "tarif" | "plafond_annuel" | "cumul" | "km" | "ok"; label: string; tone: "alerte" | "attention" | "ok" };
 
 export type VolunteerRow = {
-  cle: string;
-  nom: string;
+  key: string;
+  name: string;
   email: string | null;
-  paiements: number;
-  forfait_cents: number | null;
+  payments: number;
+  flat_rate_cents: number | null;
   km: number;
   amount_cents: number;
-  controles: Check[];
+  checks: Check[];
 };
 
 export type VolunteeringRateScale = {
@@ -27,56 +27,56 @@ export type VolunteeringRateScale = {
   car_km_to: string | null;
   hub_rate_cents: number;
   hub_rate_above: boolean | null;
-  forfait: { day_cents: number; an_cents: number; an_majore_cents: number; bike: string | null } | null;
+  flat_rate: { day_cents: number; an_cents: number; an_majore_cents: number; bike: string | null } | null;
   unknown_flat_rate: string | null;
   max_cumulated_km: number;
-  cumul: string;
+  running_total: string;
 };
 
 export type FlatRateForm = {
-  membres: { id: number; nom: string }[];
-  structures: { id: number; nom: string }[];
+  members: { id: number; name: string }[];
+  structures: { id: number; name: string }[];
   structure_id: number | null;
   day_cents: number | null;
 };
 
-export type VolunteerList = Pick<AdministrationHome, "contexte" | "barre"> & {
-  annee: number;
+export type VolunteerList = Pick<AdministrationHome, "context" | "bar"> & {
+  year: number;
   subtitle: string;
-  bareme: VolunteeringRateScale;
+  fee_scale: VolunteeringRateScale;
   obligations: string[];
-  totaux: { personnes: number; km: number; amount_cents: number; forfait_cents: number; paiements: number };
-  colonnes: Columns;
-  lignes: VolunteerRow[];
-  vide: string | null;
+  totals: { people: number; km: number; amount_cents: number; flat_rate_cents: number; payments: number };
+  columns: Columns;
+  rows: VolunteerRow[];
+  empty: string | null;
   csv: string;
-  gestes: { ajouter: boolean };
-  formulaire: FlatRateForm | null;
+  gestures: { add: boolean };
+  form: FlatRateForm | null;
 };
 
 export type VolunteerPayment = {
   date: string;
   reference: string;
   regime: "km" | "forfait";
-  jours: number | null;
+  days: number | null;
   km: number | null;
   rate_cents: number | null;
   amount_cents: number;
   above: boolean;
-  objet: string | null;
+  subject: string | null;
   special_category: boolean | null;
   flat_rate_id: number | null;
   retirable: boolean;
 };
 
 export type VolunteerRecord = {
-  cle: string;
-  nom: string;
+  key: string;
+  name: string;
   email: string | null;
-  annee: number;
-  faits: { km: number; amount_cents: number; forfait_cents: number | null; paiements: number };
-  controles: Check[];
-  paiements: VolunteerPayment[];
+  year: number;
+  done: { km: number; amount_cents: number; flat_rate_cents: number | null; payments: number };
+  checks: Check[];
+  payments: VolunteerPayment[];
 };
 
 export const VOLUNTEER_FILTERS = ["structure_id", "fiscal_year"] as const;
@@ -106,7 +106,7 @@ export function useVolunteer(key: string | null, params: URLSearchParams) {
   const path = `/my/administration/volunteers/person?${filters(params, { key: key ?? "" })}`;
   return useQuery<VolunteerRecord>({
     queryKey: ["administratif", "volontaire", path],
-    queryFn: ({ signal }) => api<{ volontaire: VolunteerRecord }>(path, { signal }).then((r) => r.volontaire),
+    queryFn: ({ signal }) => api<{ volunteer: VolunteerRecord }>(path, { signal }).then((r) => r.volunteer),
     enabled: key !== null,
     retry: false,
   });
@@ -127,7 +127,7 @@ export type FlatRateInput = {
 // Le montant part tel qu'on l'a tapé : le serveur le lit (`EnteredAmount`) et
 // refuse ce qui ne se lit pas, comme ce qui sort du barème.
 export function createFlatRate(input: FlatRateInput) {
-  return api<{ forfait: { id: number; cle: string; annee: number }; message: string }>("/my/administration/volunteers/allowances", {
+  return api<{ flat_rate: { id: number; key: string; year: number }; message: string }>("/my/administration/volunteers/allowances", {
     method: "POST",
     body: input,
   });

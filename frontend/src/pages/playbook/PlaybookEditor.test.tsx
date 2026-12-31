@@ -19,43 +19,43 @@ const ME = {
   },
 };
 
-const TABLE_OF_CONTENTS = { chapters: [], gestion: true };
-const HOME: PlaybookHome = { sommaire: TABLE_OF_CONTENTS, to_read: [], to_read_title: null, gestion: true };
+const TABLE_OF_CONTENTS = { chapters: [], management: true };
+const HOME: PlaybookHome = { toc: TABLE_OF_CONTENTS, to_read: [], to_read_title: null, management: true };
 
 const CHAPTER: PlaybookChapter = {
-  sommaire: TABLE_OF_CONTENTS, id: 10, titre: "Notre gouvernance", description_html: null, coauthors: [], pages: [],
-  gestes: { write: true, modifier: true },
+  toc: TABLE_OF_CONTENTS, id: 10, title: "Notre gouvernance", description_html: null, coauthors: [], pages: [],
+  gestures: { write: true, edit: true },
 };
 
-const MEMBERS = [{ id: 2, nom: "Léa Martin" }, { id: 3, nom: "Noé Lambert" }, { id: 4, nom: "Iris Dubois" }];
+const MEMBERS = [{ id: 2, name: "Léa Martin" }, { id: 3, name: "Noé Lambert" }, { id: 4, name: "Iris Dubois" }];
 
 const CHAPTER_EDITING: ChapterEditing = {
-  id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10",
+  id: 10, title: "Notre gouvernance", link: "/app/playbook/chapters/10",
   description: { editable: true, source_html: "<p>Comment nous décidons.</p>" }, v1: "/playbook/chapters/10/edit",
-  coauthors: [{ id: 3, nom: "Noé Lambert" }], candidates: [{ id: 4, nom: "Iris Dubois" }],
-  rang: { position: 1, total: 3 },
+  coauthors: [{ id: 3, name: "Noé Lambert" }], candidates: [{ id: 4, name: "Iris Dubois" }],
+  rank: { position: 1, total: 3 },
 };
 
 const STATUSES = [
-  { cle: "draft" as const, libelle: "Brouillon" },
-  { cle: "review" as const, libelle: "En relecture" },
-  { cle: "published" as const, libelle: "Publiée" },
+  { key: "draft" as const, label: "Brouillon" },
+  { key: "review" as const, label: "En relecture" },
+  { key: "published" as const, label: "Publiée" },
 ];
 
-const NEW: NewPage = { chapitre: { id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10" }, statuses: STATUSES, membres: MEMBERS, authors: [2] };
+const NEW: NewPage = { chapter: { id: 10, title: "Notre gouvernance", link: "/app/playbook/chapters/10" }, statuses: STATUSES, members: MEMBERS, authors: [2] };
 
 const PAGE_EDITING: PageEditing = {
-  id: 12, titre: "Nos valeurs", lien: "/app/playbook/pages/12", chapitre: NEW.chapitre,
-  corps: { editable: true, source_html: "<p>Le vivant d'abord.</p>" }, v1: "/playbook/pages/12/edit",
-  statut: "published", page_key: false, reviewed_on: null, authors: [2], statuses: STATUSES, membres: MEMBERS,
+  id: 12, title: "Nos valeurs", link: "/app/playbook/pages/12", chapter: NEW.chapter,
+  body: { editable: true, source_html: "<p>Le vivant d'abord.</p>" }, v1: "/playbook/pages/12/edit",
+  status: "published", page_key: false, reviewed_on: null, authors: [2], statuses: STATUSES, members: MEMBERS,
 };
 
 const TRASH: Trash = {
   intro: "Ce qui a été supprimé du Playbook. Rien n'est jamais purgé.",
-  vide: "La corbeille est vide.",
+  empty: "La corbeille est vide.",
   elements: [
-    { id: 20, titre: "Ancienne charte", genre: "Page", chapitre: "Notre gouvernance", deleted_on: "supprimée le 2 décembre 2026" },
-    { id: 21, titre: "Outils", genre: "Chapitre", chapitre: null, deleted_on: "supprimé le 1 décembre 2026" },
+    { id: 20, title: "Ancienne charte", kind: "Page", chapter: "Notre gouvernance", deleted_on: "supprimée le 2 décembre 2026" },
+    { id: 21, title: "Outils", kind: "Chapitre", chapter: null, deleted_on: "supprimé le 1 décembre 2026" },
   ],
 };
 
@@ -120,7 +120,7 @@ describe("Écrire le Playbook", () => {
   });
 
   it("nouveau chapitre : un membre qui n'est pas admin ne voit pas le formulaire", async () => {
-    stub((url) => (url.endsWith("/my/playbook") ? { status: 200, body: { playbook: { ...HOME, gestion: false } } } : undefined));
+    stub((url) => (url.endsWith("/my/playbook") ? { status: 200, body: { playbook: { ...HOME, management: false } } } : undefined));
     renderPage("/playbook/chapters/new");
     await waitFocus("heading", { level: 1, name: "Nouveau chapitre" });
     expect(screen.getByText("Seuls les admins du hub gèrent les chapitres du Playbook.")).toBeInTheDocument();
@@ -147,7 +147,7 @@ describe("Écrire le Playbook", () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/chapters/10/edit")) return { status: 200, body: { playbook_chapter_edit: state } };
       if (url.endsWith("/chapters/10/coauthors") && method === "POST") {
-        state = { ...state, coauthors: [...state.coauthors, { id: 4, nom: "Iris Dubois" }], candidates: [] };
+        state = { ...state, coauthors: [...state.coauthors, { id: 4, name: "Iris Dubois" }], candidates: [] };
         return { status: 200, body: { playbook_chapter_edit: state, notice: "Iris Dubois est co-autrice." } };
       }
       if (url.endsWith("/chapters/10/coauthors/3") && method === "DELETE") {
@@ -183,10 +183,10 @@ describe("Écrire le Playbook", () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/chapters/10/edit")) return { status: 200, body: { playbook_chapter_edit: state } };
       if (url.endsWith("/chapters/10/move")) {
-        state = { ...state, rang: { position: 2, total: 3 } };
+        state = { ...state, rank: { position: 2, total: 3 } };
         return { status: 200, body: { playbook_chapter_edit: state, notice: "Ordre enregistré." } };
       }
-      if (url.endsWith("/chapters/10") && method === "DELETE") return { status: 200, body: { notice: "Le chapitre est supprimé.", lien: "/app/playbook" } };
+      if (url.endsWith("/chapters/10") && method === "DELETE") return { status: 200, body: { notice: "Le chapitre est supprimé.", link: "/app/playbook" } };
       if (url.endsWith("/my/playbook")) return { status: 200, body: { playbook: HOME } };
       return undefined;
     });
@@ -203,7 +203,7 @@ describe("Écrire le Playbook", () => {
     await waitFor(() => expect(document.activeElement).toHaveTextContent("Supprimer le chapitre"));
     fireEvent.click(document.activeElement!);
     await waitFor(() => expect(router.state.location.pathname).toBe("/playbook"));
-    expect(router.state.location.state).toEqual({ annonce: "Le chapitre est supprimé." });
+    expect(router.state.location.state).toEqual({ announcement: "Le chapitre est supprimé." });
   });
 
   it("une présentation avec pièces jointes reste telle quelle, et n'est pas renvoyée", async () => {
@@ -226,7 +226,7 @@ describe("Écrire le Playbook", () => {
   it("nouvelle page : ses réglages partent avec elle, et on arrive sur la page", async () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/chapters/10/pages/new")) return { status: 200, body: { playbook_page_new: NEW } };
-      if (url.endsWith("/chapters/10/pages") && method === "POST") return { status: 201, body: { lien: "/app/playbook/pages/30", notice: "La page est créée." } };
+      if (url.endsWith("/chapters/10/pages") && method === "POST") return { status: 201, body: { link: "/app/playbook/pages/30", notice: "La page est créée." } };
       return undefined;
     });
     const router = renderPage("/playbook/chapters/10/pages/new");
@@ -239,7 +239,7 @@ describe("Écrire le Playbook", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/playbook/pages/30"));
     expect(written(calls)[0]!.body).toMatchObject({ title: "Accueillir un stagiaire", status: "review", key_page: true, review_on: "2027-03-01", author_ids: [2, 3] });
-    expect(router.state.location.state).toEqual({ annonce: "La page est créée." });
+    expect(router.state.location.state).toEqual({ announcement: "La page est créée." });
   });
 
   it("modifier une page : une date refusée par le serveur se dit au champ, qui prend le focus", async () => {

@@ -94,7 +94,7 @@
       </summary>
       <div class="absolute bottom-full left-0 z-30 mb-2 w-60 overflow-hidden rounded-2xl border border-loam-200 bg-white py-1 shadow-lg">
         <div class="px-4 pb-1.5 pt-2.5 text-[15px] text-brand-600"><%= t("my_bar.my_account") %></div>
-        <% entrees = [["user", t("my_bar.my_profile"), account_path, nil],
+        <% entries = [["user", t("my_bar.my_profile"), account_path, nil],
             # #742 — « Mon activité » pointait `activity_path`, le fil du HUB
             # ENTIER : un libellé qui ment. Il mène désormais à la même page
             # que « Voir tout » du panneau et que ⇧Y.
@@ -106,10 +106,10 @@
             panneau de recherche pour ce menu, réservés aux comptes de
             `User::PREVIEW_EMAILS` tant qu'ils ne sont pas prêts. %>
         <% if Current.user.preview_screens? %>
-          <% entrees += [["reports", t("nav.reports"), reports_path, "my-bar-reports"],
+          <% entries += [["reports", t("nav.reports"), reports_path, "my-bar-reports"],
                          ["everything", t("nav.everything"), everything_path, "my-bar-everything"]] %>
         <% end %>
-        <% entrees.each do |icon, label, path, testid| %>
+        <% entries.each do |icon, label, path, testid| %>
           <%= link_to path, class: "flex items-center gap-3 border-t border-loam-100 px-4 py-2.5 text-sm text-loam-700 transition hover:bg-loam-50", data: { testid: testid } do %>
             <span class="text-loam-400"><%= %w[reports everything].include?(icon) ? nav_icon(icon, size: 16) : dash_icon(icon, size: 16) %></span><%= label %>
           <% end %>
@@ -136,10 +136,10 @@
       <%= dash_icon("check-square", size: 18) %>
       <span class="tn-my-bar-libelle"><%= t("my_bar.tasks") %></span>
     <% end %>
-    <% reunion = my_bar_upcoming_meeting %>
+    <% meeting = my_bar_upcoming_meeting %>
     <%= render "shared/my_bar_tray", key: "events", icon: "calendar", label: t("my_bar.events"),
           src: my_events_tray_path, path: calendar_path(view: "agenda"),
-          boule: (t("my_bar.prochain", titre: reunion.title.truncate(28), heure: when_hour(reunion.starts_at)) if reunion) %>
+          boule: (t("my_bar.prochain", title: meeting.title.truncate(28), hour: when_hour(meeting.starts_at)) if meeting) %>
     <%# #883 — un SIGNET, pas une étoile. Le geste s'appelle « Bookmark »
         partout dans l'app et se dessinait ici autrement : deux symboles
         pour un même sens apprennent qu'il s'agit de deux gestes.
@@ -203,7 +203,7 @@
       <%# Sous `lg`, l'en-tête du haut reste là et porte son lanceur : la cloche
           ne s'y double pas, et la rangée tient à 390 px (#1269). %>
       <span class="tn-my-bar-cloche hidden lg:inline-flex" data-testid="my-bar-cloche">
-        <%= render "shared/notifications_launcher", cadre: true %>
+        <%= render "shared/notifications_launcher", framed: true %>
       </span>
     <% end %>
   </div>

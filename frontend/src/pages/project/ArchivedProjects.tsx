@@ -35,7 +35,7 @@ export function ArchivedProjectsPage() {
   }, [after, d]);
   const err = query.error instanceof ApiError ? query.error : null;
 
-  const resume = (p: ProjectRow) => {
+  const digest = (p: ProjectRow) => {
     if (unarchive.isPending) return;
     setAlert(null);
     unarchive.mutate(p.id, {
@@ -59,15 +59,15 @@ export function ArchivedProjectsPage() {
           <span aria-hidden="true">←</span>
           Projets
         </Link>
-        {d?.dossier && (
+        {d?.folder && (
           <>
             <span aria-hidden="true" className="text-texte-discret">›</span>
             <Link
-              to={`/projects/folders/${d.dossier.id}?hub=${d.hub.id}`}
+              to={`/projects/folders/${d.folder.id}?hub=${d.hub.id}`}
               className={`inline-flex min-h-11 items-center font-bold text-prune no-underline hover:underline ${focus}`}
               data-testid="archives-dossier"
             >
-              Dossier : {d.dossier.name}
+              Dossier : {d.folder.name}
             </Link>
           </>
         )}
@@ -118,12 +118,12 @@ export function ArchivedProjectsPage() {
                     <Link to={`/projects/${p.id}`} className={`inline-flex min-h-11 items-center font-bold text-encre hover:text-encre ${focus}`}>
                       {p.name}
                     </Link>
-                    {p.dossier && <span className="ml-2 text-xs text-texte-discret">{p.dossier}</span>}
+                    {p.folder && <span className="ml-2 text-xs text-texte-discret">{p.folder}</span>}
                   </div>
                   {p.can_unarchive && (
                     <button
                       type="button"
-                      onClick={() => resume(p)}
+                      onClick={() => digest(p)}
                       aria-disabled={unarchive.isPending || undefined}
                       aria-label={`Désarchiver ${p.name}`}
                       className={`${buttonClass} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`}
@@ -135,7 +135,7 @@ export function ArchivedProjectsPage() {
               ))}
             </ul>
           )}
-          {d.hub_admin && d.corbeille.length > 0 && (
+          {d.hub_admin && d.trash.length > 0 && (
             <section aria-labelledby="projets-corbeille" className="flex flex-col gap-2" data-testid="archives-trash-section">
               <h2 id="projets-corbeille" className="m-0 text-lg font-bold text-encre">
                 Projets à la corbeille
@@ -144,7 +144,7 @@ export function ArchivedProjectsPage() {
                 Réservé aux admins du hub. Un projet jeté est supprimé pour de bon après {d.trash_days} jours ; d'ici là, il se restaure depuis la corbeille du hub.
               </p>
               <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0">
-                {d.corbeille.map((p) => (
+                {d.trash.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center gap-3 py-2" data-testid="trashed-project-row">
                     <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: p.pole_color }} />
                     <div className="min-w-0 flex-1">

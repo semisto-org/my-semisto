@@ -18,15 +18,15 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
 
-    @table = @projet.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    @table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
     @columns = @table.children.where(recordable_type: "CardColumn").order(:position, :created_at).to_a
   end
 
   test "les rapports s'ouvrent quand le hub contient une carte" do
-    carte("Réparer la serre", @columns.first, due_on: Date.current + 2, assignee: @user)
+    card("Réparer la serre", @columns.first, due_on: Date.current + 2, assignee: @user)
 
     %i[upcoming_report_path overdue_report_path unassigned_report_path].each do |route|
       get send(route, ancienne: 1)
@@ -35,21 +35,21 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
   end
 
   test "une carte à échéance proche apparaît dans « à venir »" do
-    carte("Commander les greffons", @columns.first, due_on: Date.current + 3, assignee: @user)
+    card("Commander les greffons", @columns.first, due_on: Date.current + 3, assignee: @user)
 
     get upcoming_report_path(ancienne: 1)
     assert_match "Commander les greffons", response.body
   end
 
   test "une carte en retard apparaît dans « en retard »" do
-    carte("Bâcher le tas", @columns.first, due_on: Date.current - 5, assignee: @user)
+    card("Bâcher le tas", @columns.first, due_on: Date.current - 5, assignee: @user)
 
     get overdue_report_path(ancienne: 1)
     assert_match "Bâcher le tas", response.body
   end
 
   test "une carte sans personne apparaît dans « sans assigné »" do
-    carte("Personne dessus", @columns.first, due_on: Date.current + 1)
+    card("Personne dessus", @columns.first, due_on: Date.current + 1)
 
     get unassigned_report_path(ancienne: 1)
     assert_match "Personne dessus", response.body
@@ -62,8 +62,8 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
     done = @columns.find { |c| c.recordable.done? }
     assert done, "le tableau doit avoir une colonne terminée"
 
-    carte("Déjà fait", done, due_on: Date.current + 2, assignee: @user)
-    carte("Encore à faire", @columns.first, due_on: Date.current + 2, assignee: @user)
+    card("Déjà fait", done, due_on: Date.current + 2, assignee: @user)
+    card("Encore à faire", @columns.first, due_on: Date.current + 2, assignee: @user)
 
     get upcoming_report_path(ancienne: 1)
     assert_match "Encore à faire", response.body
@@ -72,8 +72,8 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
 
   private
 
-  def carte(title, column, due_on:, assignee: nil)
-    recording = Recording.compose!(bucket: @projet, creator: @user, parent: column,
+  def card(title, column, due_on:, assignee: nil)
+    recording = Recording.compose!(bucket: @project, creator: @user, parent: column,
                                    recordable: Card.new(due_on: due_on), title: title)
     recording.recordable.assignees << assignee if assignee
     recording

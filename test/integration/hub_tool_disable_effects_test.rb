@@ -96,7 +96,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     form = JSON.parse(response.body)["new_project"]
-    kinds = form["outils"].map { _1["kind"] }
+    kinds = form["tools"].map { _1["kind"] }
     assert_not_includes kinds, "card_table"
     assert_includes kinds, "message_board"
   end
@@ -135,9 +135,9 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
                                recordable: Card.new, title: "Appeler le pépiniériste")
 
     before = {
-      outil: @table.id, racine: @table.root_recording_id, colonne: column.id,
-      carte: card.id, titre: card.title,
-      colonnes: @table.root_recording.children.order(:position).pluck(:id, :title),
+      tool: @table.id, root: @table.root_recording_id, column: column.id,
+      card: card.id, title: card.title,
+      columns: @table.root_recording.children.order(:position).pluck(:id, :title),
       colonne_dock: [ @table.column, @table.position ]
     }
     tools_before = Tool.count
@@ -152,15 +152,15 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     reactivated "card_table"
 
     after = @project.reload.tools.find_by(kind: "card_table")
-    assert_equal before[:outil], after.id
-    assert_equal before[:racine], after.root_recording_id
-    assert_equal before[:colonnes], after.root_recording.children.order(:position).pluck(:id, :title)
+    assert_equal before[:tool], after.id
+    assert_equal before[:root], after.root_recording_id
+    assert_equal before[:columns], after.root_recording.children.order(:position).pluck(:id, :title)
     assert_equal [ after.column, after.position ], before[:colonne_dock],
       "même position dans le dock qu'avant"
 
     card.reload
-    assert_equal before[:carte], card.id
-    assert_equal before[:titre], card.title
+    assert_equal before[:card], card.id
+    assert_equal before[:title], card.title
     assert_equal "active", card.status
 
     get project_path(@project, ancienne: 1)

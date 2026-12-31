@@ -24,22 +24,22 @@ const VIRTUAL_THRESHOLD = 200;
 const MARGIN = 15;
 
 export function Table<T>({
-  legende: caption,
-  colonnes: columns,
+  caption: caption,
+  columns: columns,
   definitions,
-  lignes: rows,
-  cle: key,
+  rows: rows,
+  itemKey: key,
   current,
   labelFooter,
   onColumns,
   onOpen,
-  ouvrir: open,
+  open_action: open,
 }: {
-  legende: string;
-  colonnes: Columns;
+  caption: string;
+  columns: Columns;
   definitions: Record<string, DefinitionColumn<T>>;
-  lignes: T[];
-  cle: (row: T) => number;
+  rows: T[];
+  itemKey: (row: T) => number;
   current?: number | null;
   labelFooter: string;
   onColumns: (c: Columns) => void;
@@ -48,7 +48,7 @@ export function Table<T>({
   onOpen?: (row: T) => void;
   // L'icône d'ouverture du tiroir en tête de chaque rangée (v1 `table_open_cell`,
   // règle de tous les tableaux Administratif).
-  ouvrir?: (row: T) => ReactNode;
+  open_action?: (row: T) => ReactNode;
 }) {
   const visible = columns.order.filter((c) => !columns.hidden.includes(c) && definitions[c]);
   const pane = usePane(rows.length);
@@ -59,7 +59,7 @@ export function Table<T>({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex justify-end">
-        <ColumnMenu colonnes={columns} onColumns={onColumns} />
+        <ColumnMenu columns={columns} onColumns={onColumns} />
       </div>
       {/* `relative` : les textes pour lecteur d'écran (absolus) restent dans la zone qui défile. */}
       <div className="relative -mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
@@ -97,7 +97,7 @@ export function Table<T>({
                   aria-rowindex={start + i + 2}
                   aria-current={current === id ? "true" : undefined}
                   data-testid="rangee"
-                  data-cle={String(id)}
+                  data-key={String(id)}
                   onClick={(e) => {
                     if (onOpen && !(e.target as HTMLElement).closest("a, button, input, label")) onOpen(row);
                   }}
@@ -189,7 +189,7 @@ function usePane(number: number) {
 // tableau suit tout de suite, et le choix part en arrière-plan (retenu pour la
 // personne, comme le menu de la v1). Une colonne requise reste affichée.
 
-function ColumnMenu({ colonnes: columns, onColumns }: { colonnes: Columns; onColumns: (c: Columns) => void }) {
+function ColumnMenu({ columns: columns, onColumns }: { columns: Columns; onColumns: (c: Columns) => void }) {
   const [open, setOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
@@ -211,7 +211,7 @@ function ColumnMenu({ colonnes: columns, onColumns }: { colonnes: Columns; onCol
     );
   };
 
-  const change = (order: string[], hidden: string[]) => save({ ...columns, order: order, hidden: hidden, defaut: false }, { order: order, hidden: hidden });
+  const change = (order: string[], hidden: string[]) => save({ ...columns, order: order, hidden: hidden, default: false }, { order: order, hidden: hidden });
 
   const move = (c: string, direction: -1 | 1) => {
     const i = columns.order.indexOf(c);
@@ -297,7 +297,7 @@ function ColumnMenu({ colonnes: columns, onColumns }: { colonnes: Columns; onCol
               );
             })}
           </ul>
-          {!columns.defaut && (
+          {!columns.default && (
             <button
               type="button"
               onClick={() => {

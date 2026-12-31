@@ -8,15 +8,15 @@ class TimesheetRatioTest < ApplicationSystemTestCase
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user, time_tracking_enabled: true)
     @project.project_memberships.find_or_create_by!(user: @user)
-    heure(hours: 6, billable: true, rate_cents: 5_000)
-    heure(hours: 2, billable: true)
-    heure(hours: 2, billable: false)
+    hour(hours: 6, billable: true, rate_cents: 5_000)
+    hour(hours: 2, billable: true)
+    hour(hours: 2, billable: false)
     # Hors plage « ce mois-ci » : sert à prouver que le preset borne vraiment.
-    heure(hours: 40, billable: false, worked_on: 3.months.ago.to_date)
+    hour(hours: 40, billable: false, worked_on: 3.months.ago.to_date)
     sign_in_as @user
   end
 
-  def heure(hours:, billable:, worked_on: Date.current, rate_cents: nil)
+  def hour(hours:, billable:, worked_on: Date.current, rate_cents: nil)
     Recording.compose!(bucket: @project, creator: @user, parent: nil,
                        recordable: Timesheet.new(user: @user, hours: hours, billable: billable,
                                                  worked_on: worked_on, rate_cents: rate_cents),

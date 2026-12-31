@@ -16,10 +16,10 @@
 class ProjectInvitation
   Result = Struct.new(:added, :failed, keyword_init: true)
 
-  def initialize(project:, hub:, invite:, role: "member")
+  def initialize(project:, hub:, invitee:, role: "member")
     @project = project
     @hub = hub
-    @invite = invite
+    @invitee = invitee
     @role = Membership::ROLES.include?(role.to_s) ? role.to_s : "member"
   end
 
@@ -64,7 +64,7 @@ class ProjectInvitation
     @project.project_memberships.create!(user: user)
     # ISC-614 — période calme : l'invitation ne part pas vers un membre
     # pendant la configuration d'avant-rentrée (levée auto le 5/09).
-    ProjectInvitationMailer.invite(user, @project, @invite).deliver_later unless user.quiet_email?
+    ProjectInvitationMailer.invite(user, @project, @invitee).deliver_later unless user.quiet_email?
     true
   end
 end

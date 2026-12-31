@@ -5,7 +5,7 @@
 <% attachments = @expense.documents.attachments.to_a %>
 <% detail_locals = { expense: @expense, transactions: @transactions, reconciled_cents: @reconciled_cents } %>
 <%= render layout: "administratio/tiroir_piece",
-      locals: { labelledby: "expense-detail-title", testid: "expense-detail-modal", piece_id: @expense.id,
+      locals: { labelledby: "expense-detail-title", testid: "expense-detail-modal", record_id: @expense.id,
                 url: administratio_expense_path(@expense) } do %>
-  <%= render "detail", **detail_locals, tiroir: true, attachments: attachments %>
+  <%= render "detail", **detail_locals, drawer: true, attachments: attachments %>
 <% end %>

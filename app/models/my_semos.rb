@@ -47,7 +47,7 @@ class MySemos
     @charter = policy && SemosCharter.new(policy)
   end
 
-  def etat
+  def state
     if wallet then "portefeuille"
     elsif charter then "activation"
     else "pas_ouvert"
@@ -56,23 +56,23 @@ class MySemos
 
   def as_json(*)
     {
-      etat: etat,
+      state: state,
       today: Date.current,
-      portefeuille: (portefeuille if wallet),
-      activation: (activation if etat == "activation")
+      wallet_card: (wallet_card if wallet),
+      activation: (activation if state == "activation")
     }
   end
 
   # Le relevé, page par page. `nil` sans portefeuille.
-  def releve(limit:, offset:)
+  def statement(limit:, offset:)
     return nil unless wallet
     rows = Semos::Wallet.statement(wallet)
-    { lignes: rows.drop(offset).first(limit).map { ligne(_1) }, total: rows.size, limit: limit, offset: offset }
+    { rows: rows.drop(offset).first(limit).map { row(_1) }, total: rows.size, limit: limit, offset: offset }
   end
 
   private
 
-  def portefeuille
+  def wallet_card
     demurrage = Semos::MonthEnd.next_demurrage(wallet)
     {
       status: wallet.status,
@@ -106,7 +106,7 @@ class MySemos
     { charter_version: charter.version, initial_credit_cents: (credit if credit.positive? && first) }
   end
 
-  def ligne(line)
+  def row(line)
     { id: line.entry.id, occurred_on: line.entry.occurred_on, kind: line.entry.kind, label: line.label,
       detail: line.detail.presence, amount_cents: line.amount_cents, balance_after_cents: line.balance_cents }
   end

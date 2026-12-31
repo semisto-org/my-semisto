@@ -23,10 +23,10 @@ const COMPACT_REM = 2.25;
 const columnsClass = "grid grid-cols-[3.25rem_repeat(7,minmax(0,1fr))]";
 
 type Props = {
-  jours: string[];
+  days: string[];
   data: Agenda;
-  evenements: Event[];
-  taches: DatedTask[];
+  events: Event[];
+  tasks: DatedTask[];
   today: string;
   hubName: (id: number) => string | null;
   // Absent on the home week: no « + » there, the agenda keeps the composer.
@@ -35,10 +35,10 @@ type Props = {
 
 // « 9:00 à 11:00 », or how the event looks on a day it does not start or end on.
 export function daySchedule(e: Event, day: string): string {
-  const [du, to] = daysOf(e);
-  if (e.all_day || (day > du && day < to)) return "journée";
-  if (day > du) return e.ends_at ? `jusqu'à ${hour(e.ends_at)}` : "suite";
-  if (to > du) return `dès ${hour(e.starts_at)}`;
+  const [from, to] = daysOf(e);
+  if (e.all_day || (day > from && day < to)) return "journée";
+  if (day > from) return e.ends_at ? `jusqu'à ${hour(e.ends_at)}` : "suite";
+  if (to > from) return `dès ${hour(e.starts_at)}`;
   return e.ends_at ? `${hour(e.starts_at)} à ${hour(e.ends_at)}` : hour(e.starts_at);
 }
 
@@ -62,7 +62,7 @@ export function accessibleName(e: Event, day: string, hubName: (id: number) => s
     e.participants > 0 ? (e.participants === 1 ? "1 participant" : `${e.participants} participants`) : null,
     hubName(e.hub_id),
     pole ? `pôle ${pole}` : null,
-    e.in_progress_meeting && !e.cancelled ? "réunion en cours" : e.en_cours && !e.cancelled ? "en cours" : null,
+    e.in_progress_meeting && !e.cancelled ? "réunion en cours" : e.in_progress && !e.cancelled ? "en cours" : null,
     past && !e.cancelled ? "passé" : null,
     e.mine ? "tu y participes" : e.organizes ? "tu organises" : null,
     !e.openable && e.website_url ? "page de l'activité, nouvel onglet" : null,
@@ -74,7 +74,7 @@ export function accessibleName(e: Event, day: string, hubName: (id: number) => s
 
 function isPast(e: Event, currentNow: Date): boolean {
   const end = new Date(e.ends_at ?? e.starts_at).getTime();
-  return end < currentNow.getTime() && !e.en_cours && !e.in_progress_meeting;
+  return end < currentNow.getTime() && !e.in_progress && !e.in_progress_meeting;
 }
 
 // Where a click on an event leads: its page, else the public page of the activity (a showcase Academy session).
@@ -94,7 +94,7 @@ function useNow(): Date {
   return currentNow;
 }
 
-export function WeekGrid({ jours: days, data, evenements: events, taches: tasks, today: today, hubName, onAdd }: Props) {
+export function WeekGrid({ days: days, data, events: events, tasks: tasks, today: today, hubName, onAdd }: Props) {
   const currentNow = useNow();
   const click = usePanelClick();
   const monday = days[0]!;
@@ -116,7 +116,7 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
     click(e)?.(ev);
   };
   const source = drag.sourceId == null ? undefined : events.find((e) => e.id === drag.sourceId);
-  const ghost = source && drag.apercu ? { ...source, starts_at: drag.apercu.cacheStarts, ends_at: drag.apercu.cacheEnds, all_day: drag.apercu.all_day } : null;
+  const ghost = source && drag.preview ? { ...source, starts_at: drag.preview.cacheStarts, ends_at: drag.preview.cacheEnds, all_day: drag.preview.all_day } : null;
 
   const dayColumn = days.indexOf(dayOf(currentNow));
   const minuteCurrent = minutesOf(currentNow);
@@ -124,18 +124,18 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
 
   // The row above the hours: one item per span, laid out by the grid. The DOM (and so the Tab order) follows the
   // columns, left to right; on one day, holidays first, then events, birthdays and tasks.
-  const columnOf = (du: string, to: string) => {
-    const a = days.indexOf(du < monday ? monday : du);
+  const columnOf = (from: string, to: string) => {
+    const a = days.indexOf(from < monday ? monday : from);
     const b = days.indexOf(to > sunday ? sunday : to);
     return `${a + 2} / ${b + 3}`;
   };
-  const row: { cle: string; colonne: string; contenu: ReactNode }[] = ([
-    ...data.conges
-      .filter((c) => c.au >= monday && c.du <= sunday)
+  const row: { key: string; column: string; content: ReactNode }[] = ([
+    ...data.holidays
+      .filter((c) => c.until >= monday && c.from <= sunday)
       .map((c) => ({
-        cle: `c${c.hub_id}-${c.du}`,
-        colonne: columnOf(c.du, c.au),
-        contenu: (
+        key: `c${c.hub_id}-${c.from}`,
+        column: columnOf(c.from, c.until),
+        content: (
           <span className="block truncate rounded-icone bg-bande-conge px-2 py-0.5 text-pastille text-encre-douce" data-testid="grille-conge">
             {c.label ?? "Congé scolaire"}
             {hubName(c.hub_id) && ` (${hubName(c.hub_id)})`}
@@ -143,12 +143,12 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
         ),
       })),
     ...onTop.map((e) => {
-      const [du, to] = daysOf(e);
-      const day = du < monday ? monday : du;
+      const [from, to] = daysOf(e);
+      const day = from < monday ? monday : from;
       return {
-        cle: `e${e.id}`,
-        colonne: columnOf(du, to),
-        contenu: (
+        key: `e${e.id}`,
+        column: columnOf(from, to),
+        content: (
           <span
             className={`block h-7 ${drag.sourceId === e.id ? "grille-source" : ""}`}
             data-movable={movable(e) ? "true" : undefined}
@@ -156,11 +156,11 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
             onDragStart={movable(e) ? (ev: DragEvent) => ev.preventDefault() : undefined}
           >
             <AgendaEvent
-              titre={e.title}
-              heure={e.all_day ? undefined : daySchedule(e, day)}
+              heading={e.title}
+              hour={e.all_day ? undefined : daySchedule(e, day)}
               pole={poleFromKey(e.pole)}
-              taille="compact"
-              ongoing={e.en_cours}
+              size="compact"
+              ongoing={e.in_progress}
               inProgressMeeting={e.in_progress_meeting}
               past={isPast(e, currentNow)}
               cancelled={e.cancelled}
@@ -179,14 +179,14 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
     ...data.birthdays
       .filter((a) => days.includes(a.date))
       .map((a) => ({
-        cle: `a${a.date}-${a.name}`,
-        colonne: columnOf(a.date, a.date),
-        contenu: <span className="block truncate px-1 text-pastille text-texte-discret">Anniversaire de {a.name}</span>,
+        key: `a${a.date}-${a.name}`,
+        column: columnOf(a.date, a.date),
+        content: <span className="block truncate px-1 text-pastille text-texte-discret">Anniversaire de {a.name}</span>,
       })),
     ...tasks.map((t) => ({
-      cle: `t${t.id}`,
-      colonne: columnOf(t.due_on, t.due_on),
-      contenu: (
+      key: `t${t.id}`,
+      column: columnOf(t.due_on, t.due_on),
+      content: (
         <a
           href={openRecording(t.id)}
           data-testid="agenda-tache"
@@ -199,9 +199,9 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
         </a>
       ),
     })),
-  ] as { cle: string; colonne: string; contenu: ReactNode }[])
+  ] as { key: string; column: string; content: ReactNode }[])
     .map((r, order) => ({ ...r, order: order }))
-    .sort((a, b) => parseInt(a.colonne, 10) - parseInt(b.colonne, 10) || a.order - b.order);
+    .sort((a, b) => parseInt(a.column, 10) - parseInt(b.column, 10) || a.order - b.order);
 
   const size = (height: number): EventSize => (height >= LARGE_REM ? "grand" : height < COMPACT_REM ? "compact" : "normal");
 
@@ -248,8 +248,8 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
             <div className="relative">
               <ul aria-label="Journées, congés et tâches" className={`${columnsClass} m-0 list-none gap-y-0.5 border-b border-encre/10 p-0 py-1 [grid-auto-flow:row_dense]`}>
                 {row.map((r) => (
-                  <li key={r.cle} className="min-w-0 px-0.5" style={{ gridColumn: r.colonne }}>
-                    {r.contenu}
+                  <li key={r.key} className="min-w-0 px-0.5" style={{ gridColumn: r.column }}>
+                    {r.content}
                   </li>
                 ))}
               </ul>
@@ -257,11 +257,11 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
                 <div className={`${columnsClass} pointer-events-none absolute inset-0`} aria-hidden="true" data-testid="grille-apercu">
                   <span className="block h-7 px-0.5" style={{ gridColumn: columnOf(...daysOf(ghost)) }}>
                     <AgendaEvent
-                      titre={ghost.title}
-                      heure={ghost.all_day ? undefined : daySchedule(ghost, dayOf(ghost.starts_at))}
+                      heading={ghost.title}
+                      hour={ghost.all_day ? undefined : daySchedule(ghost, dayOf(ghost.starts_at))}
                       pole={poleFromKey(ghost.pole)}
-                      taille="compact"
-                      ongoing={ghost.en_cours}
+                      size="compact"
+                      ongoing={ghost.in_progress}
                       inProgressMeeting={ghost.in_progress_meeting}
                       past={isPast(ghost, currentNow)}
                       cancelled={ghost.cancelled}
@@ -300,29 +300,29 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
                   ))}
                   <ul aria-label={longDate(j)} className="m-0 list-none p-0">
                     {seats.map((p) => {
-                      const height = Math.max(rem(p.fin) - Math.max(0, rem(p.debut)), (30 / 60) * REM_HOUR);
-                      const top = Math.min(Math.max(0, rem(p.debut)), totaleHeight - height);
-                      const width = 100 / p.colonnes;
+                      const height = Math.max(rem(p.finish) - Math.max(0, rem(p.start)), (30 / 60) * REM_HOUR);
+                      const top = Math.min(Math.max(0, rem(p.start)), totaleHeight - height);
+                      const width = 100 / p.columns;
                       const e = p.e;
                       return (
                         <li
                           key={e.id}
                           className={`absolute z-[1] px-0.5 py-px ${drag.sourceId === e.id ? "grille-source" : ""}`}
-                          style={{ top: `${top}rem`, height: `${height}rem`, left: `${width * p.colonne}%`, width: `${width}%` }}
+                          style={{ top: `${top}rem`, height: `${height}rem`, left: `${width * p.column}%`, width: `${width}%` }}
                           data-testid="grille-evenement"
                           data-movable={movable(e) ? "true" : undefined}
                           onPointerDown={movable(e) ? (ev) => drag.start(ev, e) : undefined}
                           onDragStart={movable(e) ? (ev) => ev.preventDefault() : undefined}
                         >
                           <AgendaEvent
-                            titre={e.title}
-                            heure={e.ends_at && size(height) !== "compact" ? `${hour(e.starts_at)} à ${hour(e.ends_at)}` : hour(e.starts_at)}
-                            lieu={readableVenue(e)}
+                            heading={e.title}
+                            hour={e.ends_at && size(height) !== "compact" ? `${hour(e.starts_at)} à ${hour(e.ends_at)}` : hour(e.starts_at)}
+                            location={readableVenue(e)}
                             pole={poleFromKey(e.pole)}
-                            taille={size(height)}
-                            personnes={e.people ?? e.organizers}
+                            size={size(height)}
+                            people={e.people ?? e.organizers}
                             total={e.people_count}
-                            ongoing={e.en_cours}
+                            ongoing={e.in_progress}
                             inProgressMeeting={e.in_progress_meeting}
                             past={isPast(e, currentNow)}
                             cancelled={e.cancelled}
@@ -354,7 +354,7 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
         </div>
       </div>
       <p role="status" className="sr-only">
-        {drag.annonce}
+        {drag.announcement}
       </p>
     </section>
   );
@@ -364,8 +364,8 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
     if (!place) return null;
     const index = days.indexOf(dayOf(e.starts_at));
     if (index < 0) return null;
-    const height = Math.max(rem(place.fin) - Math.max(0, rem(place.debut)), (30 / 60) * REM_HOUR);
-    const top = Math.min(Math.max(0, rem(place.debut)), totaleHeight - height);
+    const height = Math.max(rem(place.finish) - Math.max(0, rem(place.start)), (30 / 60) * REM_HOUR);
+    const top = Math.min(Math.max(0, rem(place.start)), totaleHeight - height);
     const when = e.ends_at && size(height) !== "compact" ? `${hour(e.starts_at)} à ${hour(e.ends_at)}` : hour(e.starts_at);
     return (
       <div
@@ -375,14 +375,14 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
         style={{ top: `${top}rem`, height: `${height}rem`, left: `calc(3.25rem + (100% - 3.25rem) / 7 * ${index})`, width: `calc((100% - 3.25rem) / 7)` }}
       >
         <AgendaEvent
-          titre={e.title}
-          heure={when}
-          lieu={readableVenue(e)}
+          heading={e.title}
+          hour={when}
+          location={readableVenue(e)}
           pole={poleFromKey(e.pole)}
-          taille={size(height)}
-          personnes={e.people ?? e.organizers}
+          size={size(height)}
+          people={e.people ?? e.organizers}
           total={e.people_count}
-          ongoing={e.en_cours}
+          ongoing={e.in_progress}
           inProgressMeeting={e.in_progress_meeting}
           past={isPast(e, currentNow)}
           cancelled={e.cancelled}

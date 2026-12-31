@@ -13,8 +13,8 @@
                 all_label: t("ui.tray_timesheet_toutes"),
                 frame_id: "tray-timesheets", empty: nil, no_empty: true, modal: true,
                 head: capture { render "my_timesheets/tray_form",
-                                       projects: @projects, saisie: @input,
+                                       projects: @projects, input: @input,
                                        selected_project_id: @selected_project_id,
-                                       erreur: @error_message, confirmation: @confirmation,
+                                       error: @error_message, confirmation: @confirmation,
                                        today: @today } } do %>
 <% end %>

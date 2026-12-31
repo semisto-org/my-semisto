@@ -19,23 +19,23 @@ class ContactAccess
     @reader = reader
   end
 
-  def membre
+  def member
     return @member if defined?(@member)
 
     @member = contact.member || (contact.email.present? ? Member.find_by_any_email(contact.email.downcase) : nil)
   end
 
-  def compte
+  def account
     return @account if defined?(@account)
 
-    @account = membre&.user || (contact.email.present? ? User.find_by_any_email(contact.email) : nil)
+    @account = member&.user || (contact.email.present? ? User.find_by_any_email(contact.email) : nil)
   end
 
-  def adhesion = @membership ||= compte && hub.memberships.find_by(user: compte)
+  def membership = @membership ||= account && hub.memberships.find_by(user: account)
 
   # L'adresse par laquelle on l'invite dans le hub : celle de son compte s'il en
   # a un (sinon `HubInvitation` créerait un second compte), sinon celle du contact.
-  def invitation_address = compte&.email_address.presence || contact.email.presence
+  def invitation_address = account&.email_address.presence || contact.email.presence
 
   # La v1 n'ouvre My Semisto au nom de quelqu'un que s'il a un e-mail ET un
   # membre RELIÉ (`contact.member`, pas celui retrouvé par e-mail).
@@ -48,22 +48,22 @@ class ContactAccess
   # la même que « Prendre l'identité » du réseau, réservée aux superadmins, avec
   # ses refus écrits une fois (`ImpersonationSession.refus`) et son journal.
   def possible_team_impersonation?
-    adhesion.present? && reader.superadmin? &&
-      ImpersonationSession.refus(superadmin: reader, target: compte, hub: hub).nil?
+    membership.present? && reader.superadmin? &&
+      ImpersonationSession.refusal(superadmin: reader, target: account, hub: hub).nil?
   end
 
   def possible_impersonation? = possible_team_impersonation? || possible_portal_impersonation?
 
   def as_json(*)
     {
-      contact: { id: contact.id, nom: contact.display_name, prenom: contact.first_name.presence || contact.display_name },
+      contact: { id: contact.id, name: contact.display_name, first_name: contact.first_name.presence || contact.display_name },
       my_semisto: my_semisto,
-      compte: compte.present?,
+      account: account.present?,
       hub: hub_block,
-      lenses: InterfaceGrant::MANAGEABLE_FROM_HUB.map { |key| { cle: key, libelle: I18n.t("interface.#{key}") } },
-      projets: adhesion ? projets : [],
-      addable_projects: adhesion ? addable_projects : [],
-      activer: { possible: invitation_address.present?, new_account: compte.nil? },
+      lenses: InterfaceGrant::MANAGEABLE_FROM_HUB.map { |key| { key: key, label: I18n.t("interface.#{key}") } },
+      projects: membership ? projects : [],
+      addable_projects: membership ? addable_projects : [],
+      enable: { possible: invitation_address.present?, new_account: account.nil? },
       impersonation: impersonation,
       sees: sees
     }
@@ -78,52 +78,52 @@ class ContactAccess
   def impersonation
     team = possible_team_impersonation?
     { possible: possible_impersonation?, mode: team ? "team" : "member",
-      partielle: !team && adhesion.present? && possible_portal_impersonation? }
+      partielle: !team && membership.present? && possible_portal_impersonation? }
   end
 
   # `contacts/_portal_toggle` : membre de l'ASBL, à promouvoir, ou sans e-mail.
   def my_semisto
     state = if contact.email.blank? then "sans_email"
-    elsif membre&.asbl_member? then "membre"
+    elsif member&.asbl_member? then "membre"
     else "promouvoir"
     end
-    { etat: state }
+    { state: state }
   end
 
   def hub_block
-    base = { id: hub.id, nom: hub.name, actif: adhesion.present? }
-    return base unless adhesion
+    base = { id: hub.id, name: hub.name, active: membership.present? }
+    return base unless membership
 
-    base.merge(membership_id: adhesion.id, user_id: compte.id, role: adhesion.role, projects_access: adhesion.projects_access,
-               only_admin: adhesion.last_admin?,
-               moi: compte.id == reader.id, lenses: governed_lenses)
+    base.merge(membership_id: membership.id, user_id: account.id, role: membership.role, projects_access: membership.projects_access,
+               only_admin: membership.last_admin?,
+               me: account.id == reader.id, lenses: governed_lenses)
   end
 
   def governed_lenses
-    InterfaceGrant::MANAGEABLE_FROM_HUB.select { |key| InterfaceGrant.governed_by(hub, compte, key) }
+    InterfaceGrant::MANAGEABLE_FROM_HUB.select { |key| InterfaceGrant.governed_by(hub, account, key) }
   end
 
   def their_projects
     @their_projects ||= hub.projects.where.not(status: "trashed").where(is_template: false)
-                        .where(id: ProjectMembership.where(user_id: compte.id).select(:project_id)).order(:name).to_a
+                        .where(id: ProjectMembership.where(user_id: account.id).select(:project_id)).order(:name).to_a
   end
 
   # Ses projets du hub. « Retirer » suit les gardes de l'API des projets
   # (`Api::V1::PeopleController#destroy`) : pas le dernier humain, et pas tant
   # qu'un groupe lié la porte.
-  def projets
-    roles = ProjectMembership.where(user_id: compte.id, project_id: their_projects.map(&:id)).pluck(:project_id, :role).to_h
+  def projects
+    roles = ProjectMembership.where(user_id: account.id, project_id: their_projects.map(&:id)).pluck(:project_id, :role).to_h
     their_projects.map do |p|
-      holders = p.holder_groups(compte).pluck(:name)
-      { id: p.id, nom: p.name, url: "/app/projects/#{p.id}", archive: p.status == "archived",
-        role: roles[p.id], last_human: p.last_human_member?(compte), groupes: holders }
+      holders = p.holder_groups(account).pluck(:name)
+      { id: p.id, name: p.name, url: "/app/projects/#{p.id}", archive: p.status == "archived",
+        role: roles[p.id], last_human: p.last_human_member?(account), groups: holders }
     end
   end
 
   # Un admin du hub ajoute à N'IMPORTE QUEL projet actif du hub, même sans en
   # être membre : les projets de l'étape « dans quels projets ? » (`HubInvitation.affecter!`).
   def addable_projects
-    hub.projects.active.where(is_template: false).where.not(id: their_projects.map(&:id)).order(:name).map { |p| { id: p.id, nom: p.name } }
+    hub.projects.active.where(is_template: false).where.not(id: their_projects.map(&:id)).order(:name).map { |p| { id: p.id, name: p.name } }
   end
 
   # « Ce que X voit » : l'espace membre, l'application de l'équipe dans ce hub,
@@ -131,12 +131,12 @@ class ContactAccess
   # « Tous les projets », C0), ses lentilles et les réglages du hub s'il en est admin.
   def sees
     {
-      espace_membre: my_semisto[:etat] == "membre",
-      application: adhesion.present?,
-      admin: adhesion&.admin? || false,
-      projets: adhesion ? their_projects.size : 0,
-      readable_projects: adhesion ? Project.readable_in_hub(compte, hub).count : 0,
-      lenses: adhesion ? governed_lenses.map { |key| I18n.t("interface.#{key}") } : []
+      member_space: my_semisto[:state] == "membre",
+      application: membership.present?,
+      admin: membership&.admin? || false,
+      projects: membership ? their_projects.size : 0,
+      readable_projects: membership ? Project.readable_in_hub(account, hub).count : 0,
+      lenses: membership ? governed_lenses.map { |key| I18n.t("interface.#{key}") } : []
     }
   end
 end

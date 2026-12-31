@@ -18,12 +18,12 @@ const linkClass = `font-bold text-prune underline ${focus}`;
 const fieldClass = `block min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 py-2 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
 const number = new Intl.NumberFormat("fr-BE");
 
-const STATS: { cle: keyof HubStats; libelle: string; testId: string; valeur: (n: number) => string }[] = [
-  { cle: "active_members", libelle: "Membres actifs", testId: "stat-active-members", valeur: (n) => number.format(n) },
-  { cle: "active_projects", libelle: "Projets actifs", testId: "stat-active-projects", valeur: (n) => number.format(n) },
-  { cle: "recordings_last_30d", libelle: "Activité (30 j)", testId: "stat-recordings-30d", valeur: (n) => number.format(n) },
-  { cle: "nova_tokens", libelle: "Usage Nova (jetons)", testId: "stat-nova-tokens", valeur: (n) => number.format(n) },
-  { cle: "storage_bytes", libelle: "Stockage", testId: "stat-storage", valeur: size },
+const STATS: { key: keyof HubStats; label: string; testId: string; value: (n: number) => string }[] = [
+  { key: "active_members", label: "Membres actifs", testId: "stat-active-members", value: (n) => number.format(n) },
+  { key: "active_projects", label: "Projets actifs", testId: "stat-active-projects", value: (n) => number.format(n) },
+  { key: "recordings_last_30d", label: "Activité (30 j)", testId: "stat-recordings-30d", value: (n) => number.format(n) },
+  { key: "nova_tokens", label: "Usage Nova (jetons)", testId: "stat-nova-tokens", value: (n) => number.format(n) },
+  { key: "storage_bytes", label: "Stockage", testId: "stat-storage", value: size },
 ];
 
 const superadminRefusal = (err: unknown) => err instanceof ApiError && err.status === 403;
@@ -97,7 +97,7 @@ export function HubNetwork() {
       {refuse ? (
         <Refusal />
       ) : failure ? (
-        <Failure quoi="le réseau des hubs" query={query} testId="reseau-echec" />
+        <Failure what="le réseau des hubs" query={query} testId="reseau-echec" />
       ) : query.isPending ? (
         <Loading />
       ) : d ? (
@@ -131,8 +131,8 @@ export function HubNetwork() {
                     Hub
                   </th>
                   {STATS.map((s) => (
-                    <th key={s.cle} scope="col" className="px-4 py-3 text-right">
-                      {s.libelle}
+                    <th key={s.key} scope="col" className="px-4 py-3 text-right">
+                      {s.label}
                     </th>
                   ))}
                 </tr>
@@ -147,8 +147,8 @@ export function HubNetwork() {
                       <span className="text-xs text-texte-discret">{hub.slug}</span>
                     </th>
                     {STATS.map((s) => (
-                      <td key={s.cle} className="whitespace-nowrap px-4 py-3 text-right tabular-nums" data-testid={s.testId}>
-                        {s.valeur(hub.stats[s.cle])}
+                      <td key={s.key} className="whitespace-nowrap px-4 py-3 text-right tabular-nums" data-testid={s.testId}>
+                        {s.value(hub.stats[s.key])}
                       </td>
                     ))}
                   </tr>
@@ -193,7 +193,7 @@ export function HubRecord() {
           Ce hub n'existe pas.
         </p>
       ) : failure ? (
-        <Failure quoi="ce hub" query={query} testId="hub-echec" />
+        <Failure what="ce hub" query={query} testId="hub-echec" />
       ) : query.isPending ? (
         <Loading />
       ) : hub ? (
@@ -201,7 +201,7 @@ export function HubRecord() {
           <dl className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-sm text-encre-douce">
             <div>
               <dt className="inline font-semibold text-texte-discret">Langue :</dt>{" "}
-              <dd className="inline">{LANGUAGES.find((l) => l.valeur === hub.default_locale)?.libelle ?? hub.default_locale}</dd>
+              <dd className="inline">{LANGUAGES.find((l) => l.value === hub.default_locale)?.label ?? hub.default_locale}</dd>
             </div>
             <div>
               <dt className="inline font-semibold text-texte-discret">Pays :</dt> <dd className="inline">{hub.country || "non renseigné"}</dd>
@@ -213,9 +213,9 @@ export function HubRecord() {
 
           <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 lg:grid-cols-5">
             {STATS.map((s) => (
-              <li key={s.cle} className={`${cardClass} p-4`} data-testid={s.testId}>
-                <p className="m-0 text-xs font-semibold uppercase tracking-wide text-texte-discret">{s.libelle}</p>
-                <p className="m-0 mt-1 text-2xl font-semibold tabular-nums text-encre">{s.valeur(hub.stats[s.cle])}</p>
+              <li key={s.key} className={`${cardClass} p-4`} data-testid={s.testId}>
+                <p className="m-0 text-xs font-semibold uppercase tracking-wide text-texte-discret">{s.label}</p>
+                <p className="m-0 mt-1 text-2xl font-semibold tabular-nums text-encre">{s.value(hub.stats[s.key])}</p>
               </li>
             ))}
           </ul>
@@ -236,8 +236,8 @@ export function HubRecord() {
 }
 
 const LANGUAGES = [
-  { valeur: "fr", libelle: "Français" },
-  { valeur: "en", libelle: "English" },
+  { value: "fr", label: "Français" },
+  { value: "en", label: "English" },
 ];
 const FIELDS: (keyof NewHub)[] = ["name", "slug", "default_locale", "country", "currency", "admin_email", "admin_name"];
 const EMPTY: NewHub = { name: "", slug: "", default_locale: "fr", country: "", currency: "EUR", admin_email: "", admin_name: "" };
@@ -299,7 +299,7 @@ export function NewHubPage() {
     setInvalid([]);
     setError(null);
     create.mutate(input, {
-      onSuccess: (hub) => void navigate(`/network/hubs/${hub.id}`, { state: { annonce: `Hub « ${hub.name} » créé. L'admin initial a reçu son invitation.` } }),
+      onSuccess: (hub) => void navigate(`/network/hubs/${hub.id}`, { state: { announcement: `Hub « ${hub.name} » créé. L'admin initial a reçu son invitation.` } }),
       onError: (err) => refuse(fieldsOf(err), sentenceOf(err)),
     });
   };
@@ -349,8 +349,8 @@ export function NewHubPage() {
             {label("default_locale", "Langue")}
             <select {...attributes("default_locale")}>
               {LANGUAGES.map((l) => (
-                <option key={l.valeur} value={l.valeur} lang={l.valeur}>
-                  {l.libelle}
+                <option key={l.value} value={l.value} lang={l.value}>
+                  {l.label}
                 </option>
               ))}
             </select>

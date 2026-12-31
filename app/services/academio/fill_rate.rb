@@ -66,7 +66,7 @@ module Academio
             ends_on: activity.starts_on ? activity.ends_on : span[:ends_on],
             location: activity.training_location&.name.presence || span[:location],
             cancelled: activity.academy_cancelled?,
-            inscrits: i,
+            registrants: i,
             awaiting_deposit: counts.awaiting,
             quota: q,
             fill_rate: (q.positive? ? i.to_f / q : nil),
@@ -101,11 +101,11 @@ module Academio
     # Agrégats pondérés sur un ensemble de lignes : la tête du hub et chaque groupe de
     # type partagent la même arithmétique (Σ inscrits / Σ places).
     def aggregate(rows)
-      registrants = rows.sum { |r| r[:inscrits] }
+      registrants = rows.sum { |r| r[:registrants] }
       quota    = rows.sum { |r| r[:quota] }
       {
         activities: rows.size,
-        inscrits: registrants,
+        registrants: registrants,
         awaiting_deposit: rows.sum { |r| r[:awaiting_deposit] },
         quota: quota,
         fill_rate: (quota.positive? ? registrants.to_f / quota : nil)

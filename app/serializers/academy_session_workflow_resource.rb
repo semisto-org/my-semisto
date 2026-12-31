@@ -5,7 +5,7 @@
 #
 # Les libellés sortent traduits (i18n v1). Les gestes passent par les portes
 # existantes `/api/v1/participant_lists/:id/workflow/…`, qui refusent qui ne fait
-# que lire (403 `read_only_project`) ; `lecture` dit à l'écran de ne pas les offrir.
+# que lire (403 `read_only_project`) ; `reading` dit à l'écran de ne pas les offrir.
 class AcademySessionWorkflowResource
   include Alba::Resource
 
@@ -14,19 +14,19 @@ class AcademySessionWorkflowResource
   root_key :academy_session_workflow
 
   attribute(:id) { |h| h[:list].id }
-  attribute(:lecture) { |h| h[:lecture] }
-  attribute :entete do |h|
+  attribute(:reading) { |h| h[:reading] }
+  attribute :header do |h|
     ps = h[:page_session]
     {
       session: AcademySessionResource.session(ps),
-      onglets: AcademySessionResource.onglets(ps, h[:lecture]),
-      reglages: h[:lecture] ? nil : "/app/academy/sessions/#{h[:list].id}/settings"
+      tabs: AcademySessionResource.tabs(ps, h[:reading]),
+      settings: h[:reading] ? nil : "/app/academy/sessions/#{h[:list].id}/settings"
     }
   end
 
   attribute :type do |h|
     type = h[:activity].training_type
-    type && { nom: type.name, workflow_url: Academio::ReactLinks.type_workflow(type.id),
+    type && { name: type.name, workflow_url: Academio::ReactLinks.type_workflow(type.id),
               subtitle: I18n.t("#{WF}.session.subtitle", type: type.name) }
   end
 
@@ -34,19 +34,19 @@ class AcademySessionWorkflowResource
   attribute(:published_on) { |h| h[:activity].workflow_published_at&.to_date&.iso8601 }
 
   # Avant le lancement : les étapes du type, leur moment et ce qu'elles créent.
-  attribute :etapes do |h|
+  attribute :steps do |h|
     next [] if h[:activity].workflow_started_at
 
     steps = h[:activity].training_type ? h[:activity].training_type.workflow_steps.includes(:actions).to_a : []
     steps.map do |step|
       kinds = step.actions.map { |a| I18n.t("#{WF}.kinds.#{a.kind}") }.tally.map { |k, n| "#{n} #{k.downcase}" }
-      { id: step.id, moment: step.moment_label, titre: step.title, cree: kinds.join(" · ") }
+      { id: step.id, moment: step.moment_label, title: step.title, created: kinds.join(" · ") }
     end
   end
 
   attribute :checks do |h|
     ::Academio::SessionWorkflow.checks(h[:activity]).map do |key, ok|
-      { cle: key.to_s, libelle: I18n.t("#{WF}.auto_checks.#{key}"), ok: ok ? true : false }
+      { key: key.to_s, label: I18n.t("#{WF}.auto_checks.#{key}"), ok: ok ? true : false }
     end
   end
 
@@ -56,19 +56,19 @@ class AcademySessionWorkflowResource
       holder = ::Academio::WorkflowRoles.holder(a, role)
       default = ::Academio::WorkflowRoles.holder(a, role, session: false)
       {
-        cle: role, libelle: I18n.t("#{WF}.roles.#{role}"),
+        key: role, label: I18n.t("#{WF}.roles.#{role}"),
         holder: holder&.full_name,
         chosen_id: ::Academio::WorkflowRoles.chosen_id(a, role),
-        defaut: I18n.t("#{WF}.session.role_default", name: default&.full_name)
+        default: I18n.t("#{WF}.session.role_default", name: default&.full_name)
       }
     end
   end
 
   # Les personnes du hub à qui confier un rôle (seulement à qui écrit, comme la v1).
-  attribute :personnes do |h|
-    next [] if h[:lecture]
+  attribute :people do |h|
+    next [] if h[:reading]
 
-    h[:activity].hub.users.where(kind: "human").par_nom.map { |u| { id: u.id, nom: u.full_name } }
+    h[:activity].hub.users.where(kind: "human").by_name.map { |u| { id: u.id, name: u.full_name } }
   end
 
   attribute :phases do |h|
@@ -77,11 +77,11 @@ class AcademySessionWorkflowResource
       list = runs[phase]
       next if list.blank?
 
-      { cle: phase, libelle: I18n.t("#{WF}.phases.#{phase}"), echeances: list.map { |r| self.class.echeance(h, r) } }
+      { key: phase, label: I18n.t("#{WF}.phases.#{phase}"), due_dates: list.map { |r| self.class.due_date(h, r) } }
     end
   end
 
-  def self.echeance(h, run)
+  def self.due_date(h, run)
     a = h[:activity]
     action = run.action
     detail =
@@ -95,25 +95,25 @@ class AcademySessionWorkflowResource
     task = run.todo_recording if run.todo_recording&.status == "active"
     {
       id: run.id,
-      genre: run.kind,
+      kind: run.kind,
       kind_label: I18n.t("#{WF}.kinds.#{run.kind}"),
-      titre: run.title,
+      title: run.title,
       at_time: at_time(run),
-      echeance: run.due_at&.iso8601,
-      en_retard: run.overdue?,
-      statut: run.display_status,
+      due_date: run.due_at&.iso8601,
+      overdue: run.overdue?,
+      status: run.display_status,
       status_label: I18n.t("#{WF}.session.statuses.#{run.display_status}"),
       detail: detail,
       shifted: (I18n.t("#{WF}.session.shifted", count: run.shift_days) if run.shift_days.nonzero?),
       remark: remark(run),
-      apercu: (apercu(run) if run.review? && action),
+      preview: (preview(run) if run.review? && action),
       task_id: task&.id,
       message_url: message && "/app/academy/sessions/#{h[:list].id}/messages/#{message.id}",
-      gestes: {
+      gestures: {
         send_out: (if run.review? then "send" elsif run.failed? then "retry" end),
         shift_lines: (run.planned? || run.review? || run.blocked?) && run.due_at.present?,
         pass: run.open?,
-        retablir: run.skipped?
+        restore: run.skipped?
       }
     }
   end
@@ -135,10 +135,10 @@ class AcademySessionWorkflowResource
 
   # L'email tel qu'il partira, avec un prénom d'exemple (v1). Le corps est
   # nettoyé comme à l'écran v1 (`sanitize`).
-  def self.apercu(run)
+  def self.preview(run)
     vars = ::Academio::WorkflowVariables.new(run)
     first_name = I18n.t("#{WF}.session.example_first_name")
-    { sujet: vars.subject(run.action, first_name: first_name),
+    { topic: vars.subject(run.action, first_name: first_name),
       body_html: ActionController::Base.helpers.sanitize(vars.body(run.action, first_name: first_name)) }
   end
 end

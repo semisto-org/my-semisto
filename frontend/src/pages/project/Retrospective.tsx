@@ -268,7 +268,7 @@ function Thread({ data, feedback }: { data: RetrospectivePage; feedback: Feedbac
         recordingId={r.id}
         hubId={data.project.hub_id}
         writable={data.project.writable}
-        genre="rétrospective"
+        kind="rétrospective"
         feminine
         archive={null}
         page={retrospectiveKey(data.project.id, r.id)}
@@ -276,7 +276,7 @@ function Thread({ data, feedback }: { data: RetrospectivePage; feedback: Feedbac
         output={retrosPath(data.project.id, data.board.id)}
         announce={feedback.announce}
       />
-      <ItemActions recordingId={r.id} hubId={data.project.hub_id} announce={feedback.announce} nom="cette rétrospective" />
+      <ItemActions recordingId={r.id} hubId={data.project.hub_id} announce={feedback.announce} name="cette rétrospective" />
       <MeetingComments m={r} feedback={feedback} place={place} />
     </>
   );
@@ -406,8 +406,8 @@ function Prep({ data, autosave, href, go }: { data: RetrospectivePage; autosave:
             <SearchableList
               label="Facilitateur·rice"
               inputId="retro-facilitator"
-              options={[{ valeur: "", libelle: "À désigner" }, ...people.map((m) => ({ valeur: String(m.id), libelle: m.name }))]}
-              valeur={facilitator}
+              options={[{ value: "", label: "À désigner" }, ...people.map((m) => ({ value: String(m.id), label: m.name }))]}
+              value={facilitator}
               onChoose={(v) => {
                 setFacilitator(v);
                 autosave.now("facilitator_id", { facilitator_id: v ? Number(v) : "" });

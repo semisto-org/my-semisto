@@ -11,7 +11,7 @@ class AdminlandPolesTest < ActionDispatch::IntegrationTest
       get "/api/v1/my/hub/settings/poles"
     end
     assert_response :success
-    labels = JSON.parse(response.body).dig("hub_reglages_poles", "poles").map { |p| p["libelle"] }
+    labels = JSON.parse(response.body).dig("hub_settings_poles", "poles").map { |p| p["label"] }
     assert_includes labels, "Design Lab"
     assert_includes labels, "Pépinière-école"
   end

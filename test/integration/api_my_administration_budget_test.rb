@@ -16,12 +16,12 @@ class ApiMyAdministrationBudgetTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @member, interface: "administratio", hub: @hub)
     @structure = Structure.default_for(@hub)
     @academy = @hub.poles.create!(label: "Academy", canonical_key: "academy", position: 0)
-    @annee = Date.current.year
+    @year = Date.current.year
     Current.user = @admin
     @hub.revenues.create!(name: "Formation", amount_excl_vat_euros: "8000", vat_rate: "21", status: "received",
-                          date: Date.new(@annee - 1, 3, 1), category: "Formations", pole: @academy, structure: @structure)
+                          date: Date.new(@year - 1, 3, 1), category: "Formations", pole: @academy, structure: @structure)
     @hub.expenses.create!(name: "Imprévu", amount_excl_vat_euros: "300", vat_rate: "21", status: "paid",
-                          invoice_date: Date.new(@annee, 1, 2), category: "Réparations", pole_ids: [ @academy.id ], structure: @structure)
+                          invoice_date: Date.new(@year, 1, 2), category: "Réparations", pole_ids: [ @academy.id ], structure: @structure)
     Current.reset
   end
 
@@ -31,63 +31,63 @@ class ApiMyAdministrationBudgetTest < ActionDispatch::IntegrationTest
   end
 
   def read(params = {})
-    get "/api/v1/my/administration/budget", params: { structure_id: @structure.id, year: @annee }.merge(params)
+    get "/api/v1/my/administration/budget", params: { structure_id: @structure.id, year: @year }.merge(params)
     assert_response :success
     JSON.parse(response.body)["administration_budget"]
   end
 
-  def geste(verb, path, params = {})
+  def gesture(verb, path, params = {})
     send(verb, "/api/v1/my/administration/budget#{path}", params: params, as: :json, headers: ORIGIN)
     JSON.parse(response.body)
   end
 
-  def creer(preremplir: true) = geste(:post, "", { structure_id: @structure.id, annee: @annee, preremplir: preremplir })
-  def budget = @hub.budgets.find_by!(structure: @structure, year: @annee)
-  def rows(view, direction) = view.dig("budget", "sections").find { |s| s["cle"] == direction }["lignes"]
+  def create(prefill: true) = gesture(:post, "", { structure_id: @structure.id, year: @year, prefill: prefill })
+  def budget = @hub.budgets.find_by!(structure: @structure, year: @year)
+  def rows(view, direction) = view.dig("budget", "sections").find { |s| s["key"] == direction }["rows"]
 
   test "pas encore de budget : la coquille, les années, les deux façons de le créer" do
     sign_in
     l = read
-    assert l["barre"] && l["contexte"]
-    assert_equal [ @structure.id, @annee, true ], [ l.dig("structure", "id"), l["annee"], l["admin"] ]
-    assert_includes l["annees"], @annee + 1
+    assert l["bar"] && l["context"]
+    assert_equal [ @structure.id, @year, true ], [ l.dig("structure", "id"), l["year"], l["admin"] ]
+    assert_includes l["years"], @year + 1
     assert_nil l["budget"]
-    assert_match "Pré-remplir avec le réalisé #{@annee - 1}", l.dig("vide", "preremplir")
+    assert_match "Pré-remplir avec le réalisé #{@year - 1}", l.dig("empty", "prefill")
     assert_not_includes response.body, "—"
   end
 
   test "l'échéancier ouvre le budget de l'année dans l'écran v2 ; l'API lit aussi `year`" do
     sign_in
-    get "/api/v1/my/administration/deadlines", params: { structure_id: @structure.id, fiscal_year: @annee }
+    get "/api/v1/my/administration/deadlines", params: { structure_id: @structure.id, fiscal_year: @year }
     assert_response :success
-    links = response.body.scan(%r{"lien":"(/app/administration/budget\?[^"]*)"}).flatten
+    links = response.body.scan(%r{"link":"(/app/administration/budget\?[^"]*)"}).flatten
     assert links.any?, "un lien d'échéance vers le budget v2"
-    assert_match(/year=#{@annee + 1}/, links.first)
-    get "/api/v1/my/administration/budget", params: { structure_id: @structure.id, year: @annee + 1 }
-    assert_equal @annee + 1, JSON.parse(response.body).dig("administration_budget", "annee")
+    assert_match(/year=#{@year + 1}/, links.first)
+    get "/api/v1/my/administration/budget", params: { structure_id: @structure.id, year: @year + 1 }
+    assert_equal @year + 1, JSON.parse(response.body).dig("administration_budget", "year")
   end
 
   test "pré-remplir, puis le suivi contre le réalisé et le hors budget" do
     sign_in
-    r = creer
+    r = create
     assert_response :success
-    assert_equal "Budget pré-rempli avec le réalisé #{@annee - 1}.", r["message"]
+    assert_equal "Budget pré-rempli avec le réalisé #{@year - 1}.", r["message"]
     revenue = rows(r["budget"], "revenue").first
-    assert_equal [ "Formations", "Academy", 800_000, false ], revenue.values_at("categorie", "pole_label", "budget_cents", "outside_budget")
+    assert_equal [ "Formations", "Academy", 800_000, false ], revenue.values_at("category", "pole_label", "budget_cents", "outside_budget")
     unplanned = rows(r["budget"], "expense").find { |x| x["outside_budget"] }
-    assert_equal [ "Réparations", 0, 30_000, 30_000, true ], unplanned.values_at("categorie", "budget_cents", "actual_cents", "budgeter_cents", "unfavourable")
-    assert_equal({ "lignes" => true, "notes" => true, "preremplir" => true, "approuver" => true, "retirer" => false }, r.dig("budget", "budget", "gestes"))
-    assert_equal "draft", r.dig("budget", "budget", "statut", "cle")
+    assert_equal [ "Réparations", 0, 30_000, 30_000, true ], unplanned.values_at("category", "budget_cents", "actual_cents", "budgeter_cents", "unfavourable")
+    assert_equal({ "rows" => true, "notes" => true, "prefill" => true, "approve" => true, "remove" => false }, r.dig("budget", "budget", "gestures"))
+    assert_equal "draft", r.dig("budget", "budget", "status", "key")
 
     l = read
     assert_equal budget.id, l.dig("budget", "id")
-    assert_equal 30_000, l.dig("budget", "indicateurs").find { |i| i["cle"] == "expenses" }["actual_cents"]
+    assert_equal 30_000, l.dig("budget", "indicators").find { |i| i["key"] == "expenses" }["actual_cents"]
   end
 
   test "les lignes : ajouter, corriger le montant (lu comme partout), retirer" do
     sign_in
-    creer(preremplir: false)
-    r = geste(:post, "/#{budget.id}/lines", { direction: "expense", pole_id: @academy.id, categorie: "Réparations", montant: "1.234,50" })
+    create(prefill: false)
+    r = gesture(:post, "/#{budget.id}/lines", { direction: "expense", pole_id: @academy.id, category: "Réparations", amount: "1.234,50" })
     assert_response :success
     row = BudgetLine.find(r["row_id"])
     assert_equal 123_450, row.amount_cents
@@ -95,19 +95,19 @@ class ApiMyAdministrationBudgetTest < ActionDispatch::IntegrationTest
     assert_empty rows(r["budget"], "expense").select { |x| x["outside_budget"] }
 
     %w[1.234 12,345 abc -5].each do |unreadable|
-      r = geste(:patch, "/lines/#{row.id}", { montant: unreadable })
+      r = gesture(:patch, "/lines/#{row.id}", { amount: unreadable })
       assert_response :unprocessable_content
       assert_equal "invalid_amount", r.dig("error", "code"), unreadable
     end
     assert_equal 123_450, row.reload.amount_cents
-    geste(:post, "/#{budget.id}/lines", { direction: "expense", montant: "" })
+    gesture(:post, "/#{budget.id}/lines", { direction: "expense", amount: "" })
     assert_response :unprocessable_content
 
-    r = geste(:patch, "/lines/#{row.id}", { montant: "9 000,50" })
+    r = gesture(:patch, "/lines/#{row.id}", { amount: "9 000,50" })
     assert_equal 900_050, row.reload.amount_cents
     assert_equal [ "Réparations", @academy.id ], [ row.category, row.pole_id ], "seules les clés envoyées changent"
 
-    r = geste(:delete, "/lines/#{row.id}")
+    r = gesture(:delete, "/lines/#{row.id}")
     assert_response :success
     assert_not BudgetLine.exists?(row.id)
     assert rows(r["budget"], "expense").any? { |x| x["outside_budget"] }
@@ -115,54 +115,54 @@ class ApiMyAdministrationBudgetTest < ActionDispatch::IntegrationTest
 
   test "approuvé par l'AG, le budget se fige ; retirer l'approbation le rend modifiable" do
     sign_in
-    creer
+    create
     row = budget.lines.first
-    r = geste(:patch, "/#{budget.id}/approval", { assembly_id: "" })
+    r = gesture(:patch, "/#{budget.id}/approval", { assembly_id: "" })
     assert_response :unprocessable_content
     assert budget.reload.draft?
 
-    ag = @hub.general_assemblies.create!(held_on: Date.new(@annee, 3, 15), structure: @structure, title: "AG ordinaire")
-    assert_equal [ { "cle" => ag.id.to_s, "libelle" => "AG ordinaire" } ], read.dig("budget", "approbation", "assemblees")
-    r = geste(:patch, "/#{budget.id}/approval", { assembly_id: ag.id })
+    ag = @hub.general_assemblies.create!(held_on: Date.new(@year, 3, 15), structure: @structure, title: "AG ordinaire")
+    assert_equal [ { "key" => ag.id.to_s, "label" => "AG ordinaire" } ], read.dig("budget", "approval", "assemblies")
+    r = gesture(:patch, "/#{budget.id}/approval", { assembly_id: ag.id })
     assert_response :success
     assert budget.reload.approved?
-    assert_equal({ "lignes" => false, "notes" => false, "preremplir" => false, "approuver" => false, "retirer" => true }, r.dig("budget", "budget", "gestes"))
-    assert_match "AG ordinaire", r.dig("budget", "budget", "bandeau", "titre")
+    assert_equal({ "rows" => false, "notes" => false, "prefill" => false, "approve" => false, "remove" => true }, r.dig("budget", "budget", "gestures"))
+    assert_match "AG ordinaire", r.dig("budget", "budget", "banner", "title")
 
-    r = geste(:patch, "/lines/#{row.id}", { montant: "1" })
+    r = gesture(:patch, "/lines/#{row.id}", { amount: "1" })
     assert_equal "budget_approved", r.dig("error", "code")
-    r = geste(:delete, "/lines/#{row.id}")
+    r = gesture(:delete, "/lines/#{row.id}")
     assert_equal "budget_approved", r.dig("error", "code")
-    r = geste(:patch, "/#{budget.id}", { notes: "x" })
+    r = gesture(:patch, "/#{budget.id}", { notes: "x" })
     assert_equal "budget_approved", r.dig("error", "code")
-    r = creer
+    r = create
     assert_equal "budget_approved", r.dig("error", "code")
     assert BudgetLine.exists?(row.id)
-    r = creer(preremplir: false)
+    r = create(prefill: false)
     assert_response :unprocessable_content
     assert_equal "already_exists", r.dig("error", "code")
     assert_not_includes response.body, "Budget créé."
 
-    r = geste(:delete, "/#{budget.id}/approval")
+    r = gesture(:delete, "/#{budget.id}/approval")
     assert_response :success
     assert budget.reload.draft?
-    geste(:patch, "/#{budget.id}", { notes: "Hypothèse prudente" })
+    gesture(:patch, "/#{budget.id}", { notes: "Hypothèse prudente" })
     assert_equal "Hypothèse prudente", budget.reload.notes
   end
 
   test "un membre ajuste les lignes mais n'approuve pas (403)" do
     sign_in(@member)
-    creer
+    create
     l = read
     assert_not l["admin"]
-    assert_equal({ "lignes" => true, "notes" => true, "preremplir" => true, "approuver" => false, "retirer" => false }, l.dig("budget", "gestes"))
-    assert l.dig("budget", "approbation", "admins_seulement")
-    ag = @hub.general_assemblies.create!(held_on: Date.new(@annee, 3, 15), structure: @structure)
-    r = geste(:patch, "/#{budget.id}/approval", { assembly_id: ag.id })
+    assert_equal({ "rows" => true, "notes" => true, "prefill" => true, "approve" => false, "remove" => false }, l.dig("budget", "gestures"))
+    assert l.dig("budget", "approval", "admins_only")
+    ag = @hub.general_assemblies.create!(held_on: Date.new(@year, 3, 15), structure: @structure)
+    r = gesture(:patch, "/#{budget.id}/approval", { assembly_id: ag.id })
     assert_response :forbidden
     assert_equal "forbidden", r.dig("error", "code")
     budget.approve!(ag)
-    geste(:delete, "/#{budget.id}/approval")
+    gesture(:delete, "/#{budget.id}/approval")
     assert_response :forbidden
     assert budget.reload.approved?
   end
@@ -170,29 +170,29 @@ class ApiMyAdministrationBudgetTest < ActionDispatch::IntegrationTest
   test "isolation : budget, ligne, pôle, structure ou AG d'un autre hub" do
     other = hubs(:catalunya)
     structure = other.structures.first || other.structures.create!(name: "Structure Exemple")
-    foreign = Budget.for(structure, @annee).tap(&:save!)
+    foreign = Budget.for(structure, @year).tap(&:save!)
     foreign_row = foreign.lines.create!(kind: "expense", amount_cents: 100)
     pole_foreign = other.poles.create!(label: "Ailleurs", canonical_key: "ailleurs", position: 0)
     sign_in
-    geste(:patch, "/#{foreign.id}", { notes: "x" })
+    gesture(:patch, "/#{foreign.id}", { notes: "x" })
     assert_response :not_found
-    geste(:post, "/#{foreign.id}/lines", { direction: "expense", montant: "1" })
+    gesture(:post, "/#{foreign.id}/lines", { direction: "expense", amount: "1" })
     assert_response :not_found
-    geste(:delete, "/lines/#{foreign_row.id}")
+    gesture(:delete, "/lines/#{foreign_row.id}")
     assert_response :not_found
     assert BudgetLine.exists?(foreign_row.id)
 
     l = read(structure_id: structure.id)
     assert_equal @structure.id, l.dig("structure", "id")
-    geste(:post, "", { structure_id: structure.id, annee: @annee, preremplir: true })
+    gesture(:post, "", { structure_id: structure.id, year: @year, prefill: true })
     assert_response :not_found
-    assert_nil @hub.budgets.find_by(year: @annee), "la structure par défaut n'est pas touchée"
+    assert_nil @hub.budgets.find_by(year: @year), "la structure par défaut n'est pas touchée"
 
-    creer(preremplir: false)
-    geste(:post, "/#{budget.id}/lines", { direction: "expense", pole_id: pole_foreign.id, montant: "1" })
+    create(prefill: false)
+    gesture(:post, "/#{budget.id}/lines", { direction: "expense", pole_id: pole_foreign.id, amount: "1" })
     assert_response :unprocessable_content
-    ag = other.general_assemblies.create!(structure: structure, held_on: Date.new(@annee, 6, 13))
-    geste(:patch, "/#{budget.id}/approval", { assembly_id: ag.id })
+    ag = other.general_assemblies.create!(structure: structure, held_on: Date.new(@year, 6, 13))
+    gesture(:patch, "/#{budget.id}/approval", { assembly_id: ag.id })
     assert_response :unprocessable_content
     assert budget.reload.draft?
   end
@@ -205,8 +205,8 @@ class ApiMyAdministrationBudgetTest < ActionDispatch::IntegrationTest
     sign_out rescue nil
 
     sign_in
-    post "/api/v1/my/administration/budget", params: { structure_id: @structure.id, year: @annee }, as: :json
+    post "/api/v1/my/administration/budget", params: { structure_id: @structure.id, year: @year }, as: :json
     assert_response :forbidden
-    assert_nil @hub.budgets.find_by(structure: @structure, year: @annee)
+    assert_nil @hub.budgets.find_by(structure: @structure, year: @year)
   end
 end

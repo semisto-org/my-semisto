@@ -5,42 +5,42 @@ module Academio
   # Les deux écrans lisent ici l'année montrée d'office, les années proposées et
   # le modèle d'une date à ouvrir.
   class ExperienceCalendar
-    attr_reader :hub, :annee
+    attr_reader :hub, :year
 
-    def initialize(hub:, annee: nil)
+    def initialize(hub:, year: nil)
       @hub = hub
-      @annee = (annee.presence || default_year).to_i
+      @year = (year.presence || default_year).to_i
     end
 
     def types = hub.training_types.where(experience: true).order(:name)
-    def lieux = hub.training_locations.order(:name)
+    def locations = hub.training_locations.order(:name)
 
     def dates
-      @dates ||= hub.experience_slots.in_year(annee).chronological
+      @dates ||= hub.experience_slots.in_year(year).chronological
                     .includes(:training_location, :training_type, :project).to_a
     end
 
     # Les propositions à examiner, par date.
-    def propositions
+    def proposals
       @proposals ||= hub.experience_proposals.where(status: "submitted", experience_slot_id: dates.map(&:id))
                            .group(:experience_slot_id).count
     end
 
     # Les années qui portent des dates, plus l'année en cours et la suivante.
-    def annees
+    def years
       done = hub.experience_slots.pluck(Arel.sql("DISTINCT EXTRACT(YEAR FROM date)::int"))
-      (done + [ Date.current.year, Date.current.year + 1, annee ]).uniq.sort
+      (done + [ Date.current.year, Date.current.year + 1, year ]).uniq.sort
     end
 
     # Ouvrir d'un geste les deuxièmes samedis : seulement pour l'année en cours
     # et les suivantes.
-    def second_saturdays? = annee >= Date.current.year
+    def second_saturdays? = year >= Date.current.year
 
     # Le formulaire d'ouverture reprend le lieu, les heures et le type de la
     # dernière date ouverte : on ouvre souvent douze dates d'affilée au même
     # endroit. Le lieu d'office est les Jardins d'ici, et la date proposée le
     # prochain deuxième samedi libre (test du 2026-10-12).
-    def modele
+    def template
       last = hub.experience_slots.order(:created_at).last
       hub.experience_slots.new(
         training_type_id: last&.training_type_id || types.first&.id,

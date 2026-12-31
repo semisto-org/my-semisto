@@ -12,7 +12,7 @@ class ApiMyLibraryTest < ActionDispatch::IntegrationTest
   test "GET root lists the library for an active member" do
     get "/api/v1/my/library", headers: @headers
     assert_response :success
-    body = JSON.parse(response.body)["bibliotheque"]
+    body = JSON.parse(response.body)["library"]
     assert body["root"]
     assert body["writable"]
     assert_kind_of Array, body["items"]
@@ -30,7 +30,7 @@ class ApiMyLibraryTest < ActionDispatch::IntegrationTest
          params: { title: "Bureau" },
          headers: @headers, as: :json
     assert_response :created
-    folder_id = JSON.parse(response.body).dig("dossier", "id")
+    folder_id = JSON.parse(response.body).dig("folder", "id")
 
     group = Group.create!(hub: @hub, name: "Comité")
     GroupMembership.create!(group: group, user: @user)
@@ -150,7 +150,7 @@ class ApiMyLibraryTest < ActionDispatch::IntegrationTest
     patch "/api/v1/my/library/folders/#{folder.id}",
           params: { group_ids: [] }, headers: @headers, as: :json
     assert_response :success
-    assert_equal [], JSON.parse(response.body).dig("bibliotheque", "groups")
+    assert_equal [], JSON.parse(response.body).dig("library", "groups")
   end
 
   test "a subfolder says which ancestor restricts it" do
@@ -163,7 +163,7 @@ class ApiMyLibraryTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/library/folders/#{child.id}", headers: @headers
     assert_response :success
-    heritage = JSON.parse(response.body).dig("bibliotheque", "inherited_restriction")
+    heritage = JSON.parse(response.body).dig("library", "inherited_restriction")
     assert_equal parent.id, heritage.dig("folder", "id")
     assert_equal [ "Comité" ], heritage["groups"].map { |g| g["name"] }
   end
@@ -210,7 +210,7 @@ class ApiMyLibraryTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/library", headers: @headers
     assert_response :success
-    tile = JSON.parse(response.body).dig("bibliotheque", "items").find { |i| i["id"] == governance.id }
+    tile = JSON.parse(response.body).dig("library", "items").find { |i| i["id"] == governance.id }
     assert_equal({ "folders" => 1, "files" => 1 }, tile["contents"], "le sous-dossier fermé ne se compte pas")
     assert_equal @user.display_name, tile.dig("creator", "name")
 
@@ -342,7 +342,7 @@ class ApiMyLibraryTest < ActionDispatch::IntegrationTest
     end
     assert_response :accepted
     get "/api/v1/my/library/folders/#{governance.id}", headers: @headers
-    assert_equal "preparing", JSON.parse(response.body).dig("bibliotheque", "archive", "state")
+    assert_equal "preparing", JSON.parse(response.body).dig("library", "archive", "state")
 
     VaultZipJob.perform_now(vault_recording_id: governance.id, user_id: @user.id)
     names = []
@@ -354,7 +354,7 @@ class ApiMyLibraryTest < ActionDispatch::IntegrationTest
     assert_equal [ "Charte.html" ], names
     assert doc
     get "/api/v1/my/library/folders/#{governance.id}", headers: @headers
-    assert_equal "ready", JSON.parse(response.body).dig("bibliotheque", "archive", "state")
+    assert_equal "ready", JSON.parse(response.body).dig("library", "archive", "state")
   end
 
   test "a file page says where it lives, who sees it, and its neighbours by name" do
@@ -364,8 +364,8 @@ class ApiMyLibraryTest < ActionDispatch::IntegrationTest
     group = Group.create!(hub: @hub, name: "Bureau seul")
     GroupMembership.create!(group: group, user: @user)
     VaultGroupGrant.create!(recording: governance, group: group)
-    a = fichier(governance, "Annexe.pdf")
-    b = fichier(governance, "Budget.pdf")
+    a = file(governance, "Annexe.pdf")
+    b = file(governance, "Budget.pdf")
     Document.post!(governance, creator: @user, title: "Charte", body: "<p>x</p>", notify: "none")
 
     get "/api/v1/my/library/uploads/#{b.id}", headers: @headers
@@ -381,7 +381,7 @@ class ApiMyLibraryTest < ActionDispatch::IntegrationTest
 
   test "a new version keeps the old file in the history" do
     page = HubLibrary.new(@user, @hub)
-    f = fichier(page.library.root_recording, "Plan.pdf")
+    f = file(page.library.root_recording, "Plan.pdf")
     sign = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("v2"), filename: "Plan v2.pdf", content_type: "application/pdf",
                                                     metadata: { "api_upload" => { "user_id" => @user.id, "hub_id" => @hub.id } }).signed_id
 
@@ -423,7 +423,7 @@ class ApiMyLibraryTest < ActionDispatch::IntegrationTest
 
   private
 
-  def fichier(folder, name)
+  def file(folder, name)
     r = Recording.compose!(bucket: folder.bucket, creator: @user, parent: folder, recordable: Upload.new, title: name)
     r.recordable.file.attach(io: StringIO.new("x"), filename: name, content_type: "application/pdf")
     r.recordable.save!

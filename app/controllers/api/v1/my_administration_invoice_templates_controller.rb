@@ -20,12 +20,12 @@ module Api
         structures = current_hub.structures.ordered
         poles = current_hub.poles.where(enabled: true).order(:position)
         templates = current_hub.invoice_email_templates.includes(:rich_text_body).index_by { [ _1.structure_id, _1.pole_id ] }
-        render json: { administration_invoice_templates: cadre(requested_structure, requested_fiscal_year).merge(
+        render json: { administration_invoice_templates: framed(requested_structure, requested_fiscal_year).merge(
           structures: structures.map do |s|
-            { id: s.id, nom: s.name, modele: template_json(templates[[ s.id, nil ]]),
-              poles: poles.map { |p| { id: p.id, nom: p.label, modele: template_json(templates[[ s.id, p.id ]]) } } }
+            { id: s.id, name: s.name, template: template_json(templates[[ s.id, nil ]]),
+              poles: poles.map { |p| { id: p.id, name: p.label, template: template_json(templates[[ s.id, p.id ]]) } } }
           end,
-          defaut: { subject: InvoiceEmailTemplate.default_subject, body: InvoiceEmailTemplate.default_body },
+          default: { subject: InvoiceEmailTemplate.default_subject, body: InvoiceEmailTemplate.default_body },
           variables: InvoiceEmailTemplate::VARIABLES
         ) }
       end
@@ -38,11 +38,11 @@ module Api
         own = current_hub.invoice_email_templates.find_by(structure: structure, pole: pole)
         inherited = pole && current_hub.invoice_email_templates.find_by(structure: structure, pole: nil)
         source = own || inherited
-        render json: { modele: {
+        render json: { template: {
           structure_id: structure.id, pole_id: pole&.id, own: own.present?,
           subject: source&.subject || InvoiceEmailTemplate.default_subject,
           body: source&.body&.body&.to_html || InvoiceEmailTemplate.default_body,
-          apercu: apercu(structure, pole, own || InvoiceEmailTemplate.new(subject: source&.subject || InvoiceEmailTemplate.default_subject,
+          preview: preview(structure, pole, own || InvoiceEmailTemplate.new(subject: source&.subject || InvoiceEmailTemplate.default_subject,
                                                                               body: source&.body&.body&.to_html || InvoiceEmailTemplate.default_body))
         } }
       end
@@ -51,7 +51,7 @@ module Api
       def text_preview
         structure, pole = scope
         template = InvoiceEmailTemplate.new(subject: params[:subject].to_s, body: params[:body].to_s)
-        render json: { apercu: apercu(structure, pole, template) }
+        render json: { preview: preview(structure, pole, template) }
       end
 
       def upsert
@@ -59,7 +59,7 @@ module Api
         template = current_hub.invoice_email_templates.find_by(structure: structure, pole: pole) ||
                  current_hub.invoice_email_templates.new(structure: structure, pole: pole)
         if template.update(subject: params[:subject], body: params[:body])
-          render json: { modele: template_json(template) }
+          render json: { template: template_json(template) }
         else
           render_error("invalid", :unprocessable_content, messages: template.errors.full_messages, fields: template.errors.to_hash.transform_keys(&:to_s))
         end
@@ -91,10 +91,10 @@ module Api
         template && { id: template.id, subject: template.subject, body: template.body&.body&.to_html.to_s, updated_at: template.updated_at }
       end
 
-      def apercu(structure, pole, template)
+      def preview(structure, pole, template)
         invoice = exemple(structure, pole)
         render = InvoiceEmailTemplate.render(invoice, template)
-        { subject: render[:subject], html: render[:html], facture: invoice.persisted? ? invoice.label : nil }
+        { subject: render[:subject], html: render[:html], invoice: invoice.persisted? ? invoice.label : nil }
       end
 
       # La dernière facture émise du périmètre, sinon une fictive (comme la v1).

@@ -57,7 +57,7 @@ export type Venue = VenueCard & {
   history: (VenueSession & { upcoming: boolean; cancelled: boolean; people: number })[];
 };
 
-type Tabs = { onglets: Tab[]; sous_onglets: Tab[] };
+type Tabs = { tabs: Tab[]; subtabs: Tab[] };
 export type VenueList = Tabs & { venues: VenueCard[]; sessions: OpenSession[]; locating: boolean };
 export type VenueSheet = Tabs & { venue: Venue; types: VenueType[]; sessions: OpenSession[]; attached_sessions: number };
 

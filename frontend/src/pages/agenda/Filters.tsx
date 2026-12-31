@@ -4,7 +4,7 @@ import type { ChoiceFilters } from "../../api/agenda";
 // retient rien) ne compte pas.
 export function knownProjects(ids: number[], choice: ChoiceFilters | undefined): number {
   if (!choice) return ids.length;
-  const known = new Set(choice.projets.map((p) => p.id));
+  const known = new Set(choice.projects.map((p) => p.id));
   return ids.filter((i) => known.has(i)).length;
 }
 

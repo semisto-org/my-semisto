@@ -57,7 +57,7 @@ module Api
         target = requested_target_project(entry_recording)
         scope = recurring_scope
         complete_absent_fields!(entry_recording.recordable, scope)
-        update_schedule_entry!(entry_recording, entry_recording.recordable, scope: scope, cible: target)
+        update_schedule_entry!(entry_recording, entry_recording.recordable, scope: scope, target: target)
         render json: RecordingResource.new(entry_recording.reload).serialize
       end
 

@@ -70,9 +70,9 @@ export function WelcomeQuest() {
     <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-5 pb-10" data-testid="welcome-day">
       <Breadcrumb
         items={[
-          { libelle: "Accueil", to: "/" },
-          { libelle: "Missions", to: "/member/missions" },
-          { libelle: d?.title ?? "Welcome Day : la quête de Semeur" },
+          { label: "Accueil", to: "/" },
+          { label: "Missions", to: "/member/missions" },
+          { label: d?.title ?? "Welcome Day : la quête de Semeur" },
         ]}
       />
       <header className="flex flex-col gap-1">
@@ -160,7 +160,7 @@ export function WelcomeQuest() {
           )}
         </>
       ) : initialFailure(query) ? (
-        (memberRefusal(code) ?? <Failure quoi="la quête du Welcome Day" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />)
+        (memberRefusal(code) ?? <Failure what="la quête du Welcome Day" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />)
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…

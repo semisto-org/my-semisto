@@ -37,31 +37,31 @@ export type Actions = {
   keep: () => void;
   // Poser un emoji en réaction, ou retirer le sien s'il y est déjà.
   react?: (emoji: string) => void;
-  modifier: (html: string) => Promise<boolean>;
-  supprimer: () => void;
+  edit: (html: string) => Promise<boolean>;
+  delete_item: () => void;
   hide: () => void;
   goA: (id: number) => boolean;
 };
 
 type Props = {
   m: Message;
-  ecriture: boolean;
+  writing: boolean;
   busy: boolean;
   actions: Actions;
-  mentionnables?: Mentionable[];
+  mentionables?: Mentionable[];
   loadMentionables?: () => void;
   // Flèche haut dans le champ d'envoi vide : ouvrir la modification de ce message.
   editNow?: boolean;
   onOpenEditing?: () => void;
   // Vrai si le Fil a repris le focus (édition ouverte par flèche haut).
-  renderFocus?: () => boolean;
+  returnFocus?: () => boolean;
   inThread?: boolean;
   // Same author a few minutes after the previous message: no avatar nor
   // name line, the time shows in the gutter on hover (Slack-like grouping).
-  suite?: boolean;
+  more_available?: boolean;
 };
 
-export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: mentionables, loadMentionables, editNow, onOpenEditing, renderFocus, inThread, suite: continuation = false }: Props) {
+export function ThreadRow({ m, writing, busy, actions, mentionables, loadMentionables, editNow, onOpenEditing, returnFocus, inThread, more_available: continuation = false }: Props) {
   const name = m.author?.name ?? "Quelqu'un";
   const [editing, setEditing] = useState<string | null>(null);
   const [failure, setFailure] = useState(false);
@@ -79,7 +79,7 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
   const cancel = () => {
     setEditing(null);
     setFailure(false);
-    if (!renderFocus?.()) menu.current?.focus();
+    if (!returnFocus?.()) menu.current?.focus();
   };
   const save = (e?: FormEvent) => {
     e?.preventDefault();
@@ -87,7 +87,7 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
     if (!textOf(html) || busy) return;
     if (html === departure.current) return cancel();
     setFailure(false);
-    void actions.modifier(html).then((ok) => {
+    void actions.edit(html).then((ok) => {
       if (ok) setEditing(null);
       else setFailure(true);
     });
@@ -96,7 +96,7 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
   const openEditing = () => {
     setFailure(false);
     setEmptyEditing(false);
-    setEditing(m.edit_body ?? textInHtml(m.corps));
+    setEditing(m.edit_body ?? textInHtml(m.body));
   };
   useEffect(() => {
     if (!editNow) return;
@@ -160,7 +160,7 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
             </Link>
           </p>
         )}
-        {m.reponse_a && <MessageQuote quote={m.reponse_a} goA={actions.goA} />}
+        {m.reply_to && <MessageQuote quote={m.reply_to} goA={actions.goA} />}
         {editing === null ? (
           m.body_html && <div className={richBodyClass} dangerouslySetInnerHTML={{ __html: m.body_html }} />
         ) : (
@@ -176,7 +176,7 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
                 cancel();
                 return true;
               }}
-              mentionnables={mentionables}
+              mentionables={mentionables}
               loadMentionables={loadMentionables}
             />
             {failure && (
@@ -195,13 +195,13 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
           </form>
         )}
         {m.voice_note && <VoiceNoteReader note={m.voice_note} />}
-        <MessageFiles fichiers={m.fichiers} />
-        {m.apercus.map((a) => (
+        <MessageFiles files={m.files} />
+        {m.previews.map((a) => (
           <div key={a.url} className="mt-2 flex max-w-xl gap-3 border-l-4 border-encre/10 py-0.5 pl-3">
             <div className="min-w-0 flex-1">
               <p className="m-0 truncate text-sm font-semibold text-texte-discret">{a.site}</p>
               <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className={`block leading-snug [overflow-wrap:anywhere] ${linkClass}`}>
-                {a.titre || a.url}
+                {a.title || a.url}
               </a>
               {a.description && <p className="m-0 mt-0.5 line-clamp-3 text-sm text-encre-douce [overflow-wrap:anywhere]">{a.description}</p>}
               {m.preview_hideable && writing && (
@@ -213,14 +213,14 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
             {a.image && <img src={a.image} alt="" loading="lazy" className="h-16 w-16 flex-none rounded-md border border-encre/10 object-cover sm:h-24 sm:w-32" />}
           </div>
         ))}
-        <ReactionBadges m={m} ecriture={writing} react={actions.react} />
-        {!inThread && m.reponses > 0 && actions.threadLink && (
+        <ReactionBadges m={m} writing={writing} react={actions.react} />
+        {!inThread && m.replies > 0 && actions.threadLink && (
           // Le résumé de `_resume_fil` : les derniers répondants, « N réponses »,
           // l'heure de la dernière. Il ouvre le fil.
           <Link
             to={actions.threadLink(m.id)}
             data-thread-summary={m.id}
-            aria-label={`${plural(m.reponses, "réponse", "réponses")} dans le fil${m.last_answer_at ? `, dernière ${itYa(m.last_answer_at)}` : ""}`}
+            aria-label={`${plural(m.replies, "réponse", "réponses")} dans le fil${m.last_answer_at ? `, dernière ${itYa(m.last_answer_at)}` : ""}`}
             className={`group/fil mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-ligne border border-transparent py-1 pl-1 pr-3 text-pastille no-underline hover:border-encre/10 hover:bg-white md:min-h-8 ${focus}`}
           >
             <span aria-hidden="true" className="flex flex-none -space-x-1">
@@ -228,7 +228,7 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
                 <Avatar key={p.id} name={p.name} size={22} />
               ))}
             </span>
-            <span className="flex-none whitespace-nowrap font-black text-prune">{plural(m.reponses, "réponse", "réponses")}</span>
+            <span className="flex-none whitespace-nowrap font-black text-prune">{plural(m.replies, "réponse", "réponses")}</span>
             {m.last_answer_at && <span className="min-w-0 truncate text-texte-discret">Dernière réponse {itYa(m.last_answer_at)}</span>}
             <span aria-hidden="true" className="hidden text-prune group-hover/fil:inline">
               Voir le fil ›
@@ -254,18 +254,18 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
         </button>
         <MessageMenu
         m={m}
-        nom={name}
-        ecriture={writing}
-        bouton={menu}
+        name={name}
+        writing={writing}
+        button={menu}
         actions={actions}
-        modifier={openEditing}
+        edit={openEditing}
         />
       </div>
     </article>
   );
 }
 
-function MessageQuote({ quote, goA }: { quote: NonNullable<Message["reponse_a"]>; goA: (id: number) => boolean }) {
+function MessageQuote({ quote, goA }: { quote: NonNullable<Message["reply_to"]>; goA: (id: number) => boolean }) {
   return (
     <p className="m-0">
       <span className="sr-only">En réponse à </span>
@@ -288,14 +288,14 @@ function MessageQuote({ quote, goA }: { quote: NonNullable<Message["reponse_a"]>
 
 type PropsMenu = {
   m: Message;
-  nom: string;
-  ecriture: boolean;
-  bouton: RefObject<HTMLButtonElement | null>;
+  name: string;
+  writing: boolean;
+  button: RefObject<HTMLButtonElement | null>;
   actions: Actions;
-  modifier: () => void;
+  edit: () => void;
 };
 
-function MessageMenu({ m, nom: name, ecriture: writing, bouton: button, actions, modifier: edit }: PropsMenu) {
+function MessageMenu({ m, name, writing, button, actions, edit }: PropsMenu) {
   const [reactionChoice, setReactionChoice] = useState(false);
   const editable = writing && m.editable;
   const item = menuItemClass;
@@ -308,7 +308,7 @@ function MessageMenu({ m, nom: name, ecriture: writing, bouton: button, actions,
         // La grille de la v1 (`Boost::QUICK_MENU`) : huit emojis en tête du menu.
         <div role="group" aria-label="Réagir" className="grid grid-cols-4 gap-0.5 border-b border-encre/10 px-2 pb-1">
           {REACTIONS_QUICK.map((e) => {
-            const set = m.boosts.some((b) => b.mine && b.contenu === e);
+            const set = m.boosts.some((b) => b.mine && b.content === e);
             return (
               <button
                 key={e}
@@ -351,7 +351,7 @@ function MessageMenu({ m, nom: name, ecriture: writing, bouton: button, actions,
           </button>
         )}
         {m.destroyable && (
-          <button type="button" role="menuitem" onClick={choose(actions.supprimer)} className={`${item} text-alerte!`}>
+          <button type="button" role="menuitem" onClick={choose(actions.delete_item)} className={`${item} text-alerte!`}>
             Supprimer
           </button>
         )}
@@ -361,7 +361,7 @@ function MessageMenu({ m, nom: name, ecriture: writing, bouton: button, actions,
 
   return (
     <div className="flex">
-      <FloatingMenu messageId={m.id} label={`Actions sur ${author}`} bouton={button}>
+      <FloatingMenu messageId={m.id} label={`Actions sur ${author}`} button={button}>
         {content}
       </FloatingMenu>
       {reactionChoice && react && (

@@ -81,8 +81,8 @@ export function useLibrary(folderId?: string) {
     queryKey: key(folderId),
     queryFn: ({ signal }) =>
       folderId
-        ? api<{ bibliotheque: LibraryFolder }>(`/my/library/folders/${folderId}`, { signal }).then((r) => r.bibliotheque)
-        : api<{ bibliotheque: LibraryFolder }>("/my/library", { signal }).then((r) => r.bibliotheque),
+        ? api<{ library: LibraryFolder }>(`/my/library/folders/${folderId}`, { signal }).then((r) => r.library)
+        : api<{ library: LibraryFolder }>("/my/library", { signal }).then((r) => r.library),
     // Un zip se prépare en arrière-plan : on relit le dossier jusqu'à ce qu'il soit prêt.
     refetchInterval: (q) => (q.state.data?.archive?.state === "preparing" ? 3000 : false),
   });
@@ -92,7 +92,7 @@ export function useCreateFolder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (p: { title: string; parent_id?: number | null; color?: string | null }) =>
-      api<{ dossier: LibraryItem }>("/my/library/folders", { method: "POST", body: p }),
+      api<{ folder: LibraryItem }>("/my/library/folders", { method: "POST", body: p }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
   });
 }
@@ -162,17 +162,17 @@ const BATCH = 50;
 export function useDropLibraryFiles() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ parentId, hubId, fichiers: files, progres: progress }: { parentId: number; hubId: number; fichiers: File[]; progres?: (fraction: number) => void }) => {
-      const sent: { signedId: string; nom: string }[] = [];
-      const failures: { nom: string; code: string }[] = [];
+    mutationFn: async ({ parentId, hubId, files, progress }: { parentId: number; hubId: number; files: File[]; progress?: (fraction: number) => void }) => {
+      const sent: { signedId: string; name: string }[] = [];
+      const failures: { name: string; code: string }[] = [];
       for (const [i, f] of files.entries()) {
         try {
           sent.push({
-            signedId: await sendFile(f, { hubId, usage: "project_upload", progres: (x) => progress?.((i + x) / files.length) }),
-            nom: f.name,
+            signedId: await sendFile(f, { hubId, usage: "project_upload", progress: (x) => progress?.((i + x) / files.length) }),
+            name: f.name,
           });
         } catch (e) {
-          failures.push({ nom: f.name, code: e instanceof ApiError ? e.code : "upload_failed" });
+          failures.push({ name: f.name, code: e instanceof ApiError ? e.code : "upload_failed" });
         }
       }
       const set: LibraryItem[] = [];
@@ -184,12 +184,12 @@ export function useDropLibraryFiles() {
             { method: "POST", hubId, body: { parent_id: parentId, signed_ids: batch.map((e) => e.signedId) } },
           );
           set.push(...r.uploads);
-          failures.push(...r.failures.map((f) => ({ nom: batch.find((x) => x.signedId === f.signed_id)?.nom ?? "Un fichier", code: f.code })));
+          failures.push(...r.failures.map((f) => ({ name: batch.find((x) => x.signedId === f.signed_id)?.name ?? "Un fichier", code: f.code })));
         } catch (e) {
-          failures.push(...batch.map((x) => ({ nom: x.nom, code: e instanceof ApiError ? e.code : "upload_failed" })));
+          failures.push(...batch.map((x) => ({ name: x.name, code: e instanceof ApiError ? e.code : "upload_failed" })));
         }
       }
-      return { poses: set, echecs: failures };
+      return { placed: set, failures: failures };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
   });
@@ -242,7 +242,7 @@ export function useFolderAccess() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (p: { id: number; group_ids: number[] }) =>
-      api<{ bibliotheque: LibraryFolder }>(`/my/library/folders/${p.id}`, { method: "PATCH", body: { group_ids: p.group_ids } }),
+      api<{ library: LibraryFolder }>(`/my/library/folders/${p.id}`, { method: "PATCH", body: { group_ids: p.group_ids } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
   });
 }
@@ -308,8 +308,8 @@ export function useArchiveSelection() {
 export function useNewVersion() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, hubId, fichier: file, progres: progress }: { id: number; hubId: number; fichier: File; progres?: (x: number) => void }) => {
-      const signedId = await sendFile(file, { hubId, usage: "project_upload", progres: progress });
+    mutationFn: async ({ id, hubId, file, progress }: { id: number; hubId: number; file: File; progress?: (x: number) => void }) => {
+      const signedId = await sendFile(file, { hubId, usage: "project_upload", progress: progress });
       return api<{ upload: DetailFile }>(`/my/library/uploads/${id}/version`, { method: "POST", hubId, body: { signed_id: signedId } });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),

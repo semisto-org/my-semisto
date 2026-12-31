@@ -149,9 +149,9 @@ function Form({ activityId, sessionId, onGiven }: { activityId: number; sessionI
         <legend className={labelClass}>Recommanderais-tu cette session ?</legend>
         <div className="mt-1.5 flex items-center gap-2">
           {[
-            { v: true, libelle: "Oui" },
-            { v: false, libelle: "Non" },
-          ].map(({ v, libelle: label }) => (
+            { v: true, label: "Oui" },
+            { v: false, label: "Non" },
+          ].map(({ v, label: label }) => (
             <label
               key={label}
               className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${

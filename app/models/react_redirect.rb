@@ -306,7 +306,7 @@ module ReactRedirect
       roles.empty? ? base : "#{base}#{base.include?("?") ? "&" : "?"}#{{ "roles" => roles }.to_query}"
     },
     "administratio/suppliers#show" => ->(p, id) { avec("#{ADMINISTRATION}/suppliers", p.merge("contact" => id.to_s), "structure_id", "fiscal_year", "contact") },
-    "administratio/suppliers#par_nom" => ->(p, _id) { avec("#{ADMINISTRATION}/suppliers", p, "structure_id", "fiscal_year", "name") },
+    "administratio/suppliers#by_name" => ->(p, _id) { avec("#{ADMINISTRATION}/suppliers", p, "structure_id", "fiscal_year", "name") },
     # La liste des Membres : les filtres de la v1 (`membership_type`, `fee_status`, `structure_id`) et le membre ouvert
     # (`piece`) sont ceux de l'écran React. Les panneaux (Turbo Frame), les gestes et les pages de promotion restent servis.
     "administratio/members#index" => ->(p, _id) { avec("#{ADMINISTRATION}/members", p, "structure_id", "membership_type", "fee_status", "record") },
@@ -627,12 +627,12 @@ module ReactRedirect
     # La v1 dit `hero-du-mois`, l'écran React `hero-month`. Le hub est celui que la garde a retenu.
     "my_semisto/heroes_together#hero_month" => ->(p, _id) { avec("#{MEMBER}/missions/hero-month", p, "hub_id") },
     "my_semisto/welcome_quest#index" => ->(p, _id) { avec("#{MEMBER}/missions/welcome", p, "q") },
-    "my_semisto/mission_team#engagement" => ->(_p, id) { "#{MEMBER}/missions/#{id}/engagement" },
+    "my_semisto/mission_team#commitment" => ->(_p, id) { "#{MEMBER}/missions/#{id}/engagement" },
     "my_semisto/trainer#show" => ->(_p, id) { "#{MEMBER}/trainer/#{id}" },
     "my_semisto/trainer#index" => ->(_p, _id) { "#{MEMBER}/trainer" },
     "my_semisto/experience#index" => ->(_p, _id) { "#{MEMBER}/experience" },
     "my_semisto/experience#show" => ->(_p, id) { "#{MEMBER}/experience/#{id}" },
-    "my_semisto/experience#conversation" => ->(p, id) { "#{MEMBER}/experience/#{id}/messages/#{p["relais"].to_i}" },
+    "my_semisto/experience#conversation" => ->(p, id) { "#{MEMBER}/experience/#{id}/messages/#{p["relay_id"].to_i}" },
     "my_semisto/experience#expenses" => ->(_p, id) { "#{MEMBER}/experience/#{id}/expenses" },
     "my_semisto/experience#attendance" => ->(_p, id) { "#{MEMBER}/experience/#{id}/attendance" },
     "my_semisto/semos#show" => ->(_p, _id) { SEMOS },
@@ -659,7 +659,7 @@ module ReactRedirect
     # défaut quand aucune n'est demandée, l'année d'un exercice) : il PRIME sur les
     # paramètres de la requête ; nil dit « la garde n'a rien retenu » : le paramètre de
     # la requête (une structure d'un autre hub, une personne hors liste) tombe.
-    def chemin(key, params = {}, id: nil, **retained)
+    def path(key, params = {}, id: nil, **retained)
       params = (params.respond_to?(:to_unsafe_h) ? params.to_unsafe_h : params.to_h).stringify_keys
       params = LegacyPathRedirect.current_params(params)
       LegacyPathRedirect.current_params(retained.stringify_keys)

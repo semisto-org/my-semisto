@@ -32,7 +32,7 @@ function serve(tasks: ReturnType<typeof task>[]) {
           my_tasks: {
             date: "2026-12-01",
             hubs: [{ id: 1, name: "Semisto Wallonie" }],
-            taches: tasks,
+            tasks: tasks,
             reminders: [],
           },
         });
@@ -65,7 +65,7 @@ describe("Tasks panel of the My Bar", () => {
 
   it("the title of a React to-do links to /projects/:id/todos/:todoId (same as Mes tâches)", async () => {
     serve([
-      task(21, "Confirmer les outils", { lien: "/projects/7/todos/21", in_todoset: true }),
+      task(21, "Confirmer les outils", { link: "/projects/7/todos/21", in_todoset: true }),
       task(22, "Préparer le terrain", { in_todoset: true, project_id: 7 }),
       task(23, "Action de rétro", { project_id: 7, in_todoset: false }),
     ]);

@@ -17,7 +17,7 @@ class ApiMyAdministrationMileageTest < ActionDispatch::IntegrationTest
     sign_in(@admin)
   end
 
-  teardown { Administratio::MileageView.plafond = Administratio::MileageView::CAP }
+  teardown { Administratio::MileageView.cap = Administratio::MileageView::CAP }
 
   def sign_in(user)
     sign_in_as user
@@ -47,22 +47,22 @@ class ApiMyAdministrationMileageTest < ActionDispatch::IntegrationTest
     b.approve!(by: @admin)
     note(km: 10, created_at: Time.zone.local(2025, 12, 31, 12))
 
-    l = read(exercice: 2026)
+    l = read(fiscal_year: 2026)
     assert_equal [ 2, false ], l.values_at("total", "truncated")
-    assert_equal({ "amount" => 6_321, "kilometers" => 150.5 }, l["totaux"])
-    assert_equal [ [ nil, 2 ], [ "submitted", 1 ], [ "approved", 1 ], [ "paid", 0 ], [ "rejected", 0 ] ], l["onglets"].map { _1.values_at("cle", "nombre") }
-    assert_equal "mileage_claims", l.dig("colonnes", "table")
-    assert_equal "Tarif par km", l.dig("colonnes", "labels", "rate")
+    assert_equal({ "amount" => 6_321, "kilometers" => 150.5 }, l["totals"])
+    assert_equal [ [ nil, 2 ], [ "submitted", 1 ], [ "approved", 1 ], [ "paid", 0 ], [ "rejected", 0 ] ], l["tabs"].map { _1.values_at("key", "number") }
+    assert_equal "mileage_claims", l.dig("columns", "table")
+    assert_equal "Tarif par km", l.dig("columns", "labels", "rate")
     assert l["admin"]
-    first = l["lignes"].find { _1["id"] == a.id }
+    first = l["rows"].find { _1["id"] == a.id }
     assert_equal [ "KM-#{a.sequence_number}", 100, 42, 4_200, "submitted", "À valider", %w[period journey kilometers] ],
-                 [ first["reference"], first["kilometers"], first["rate_cents"], first["amount_cents"], *first["status"].values_at("cle", "libelle"), first["edit_fields"] ]
+                 [ first["reference"], first["kilometers"], first["rate_cents"], first["amount_cents"], *first["status"].values_at("key", "label"), first["edit_fields"] ]
     # Un trajet sur plusieurs lignes se corrige dans la fiche, pas dans sa cellule.
-    assert_equal %w[period kilometers], l["lignes"].find { _1["id"] == b.id }["edit_fields"]
+    assert_equal %w[period kilometers], l["rows"].find { _1["id"] == b.id }["edit_fields"]
 
-    assert_equal [ a.id ], read(exercice: 2026, status: "submitted")["lignes"].map { _1["id"] }
-    assert_equal 3, read(exercice: "tous")["total"]
-    entry = l.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "mileage_claims" }
+    assert_equal [ a.id ], read(fiscal_year: 2026, status: "submitted")["rows"].map { _1["id"] }
+    assert_equal 3, read(fiscal_year: "all")["total"]
+    entry = l.dig("bar", "groups").flat_map { _1["entries"] }.find { _1["key"] == "mileage_claims" }
     assert_match %r{\A/app/administration/mileage\?}, entry["url"]
   end
 
@@ -74,7 +74,7 @@ class ApiMyAdministrationMileageTest < ActionDispatch::IntegrationTest
       period: "11/2024 à 03/2025", status: "paid", paid_on: Date.new(2025, 4, 23),
       journey: "- 15.03.2025 Formation taille 30 km\n- 19.03.2025 Formation greffe 65,5 km\n\nRéf. Tally : tAlLy01"
     )
-    row = read(exercice: "tous")["lignes"].find { _1["id"] == history.id }
+    row = read(fiscal_year: "all")["rows"].find { _1["id"] == history.id }
     assert_equal [ "Camille Exemple", 95.5, 4_011 ], row.values_at("requester", "kilometers", "amount_cents")
     get "/api/v1/administratio/mileage_claims/#{history.id}"
     record = response.parsed_body["mileage_claim"]
@@ -87,16 +87,16 @@ class ApiMyAdministrationMileageTest < ActionDispatch::IntegrationTest
     at_me.approve!(by: @admin)
     note(km: 30, user: @admin)
     sign_in(@member)
-    l = read(exercice: 2026)
-    assert_equal [ at_me.id ], l["lignes"].map { _1["id"] }
-    assert_equal [ false, [] ], [ l["admin"], l["lignes"].sole["edit_fields"] ]
+    l = read(fiscal_year: 2026)
+    assert_equal [ at_me.id ], l["rows"].map { _1["id"] }
+    assert_equal [ false, [] ], [ l["admin"], l["rows"].sole["edit_fields"] ]
   end
 
   test "au-delà du plafond, la liste s'arrête et le dit ; les totaux portent sur tout le filtre" do
     3.times { note(km: 1) }
-    Administratio::MileageView.plafond = 2
-    l = read(exercice: 2026)
-    assert_equal [ 3, 2, true, 2, 3 ], [ l["total"], l["plafond"], l["truncated"], l["lignes"].size, l.dig("totaux", "kilometers") ]
+    Administratio::MileageView.cap = 2
+    l = read(fiscal_year: 2026)
+    assert_equal [ 3, 2, true, 2, 3 ], [ l["total"], l["cap"], l["truncated"], l["rows"].size, l.dig("totals", "kilometers") ]
   end
 
   # Règle portée de la v1 (2026-11-01, Michael) : tableau « façon Airtable », plus de pagination, toutes les notes
@@ -105,9 +105,9 @@ class ApiMyAdministrationMileageTest < ActionDispatch::IntegrationTest
     former = note(km: 1)
     former.update_columns(created_at: 2.years.ago)
     Administratio::BaseController::PER_PAGE.times { note(km: 1) }
-    l = read(exercice: "tous")
-    assert_equal [ Administratio::BaseController::PER_PAGE + 1, false ], [ l["lignes"].size, l["truncated"] ]
-    assert_includes l["lignes"].map { _1["id"] }, former.id
+    l = read(fiscal_year: "all")
+    assert_equal [ Administratio::BaseController::PER_PAGE + 1, false ], [ l["rows"].size, l["truncated"] ]
+    assert_includes l["rows"].map { _1["id"] }, former.id
   end
 
   test "l'exercice propre d'une structure (non civil) borne la liste" do
@@ -115,7 +115,7 @@ class ApiMyAdministrationMileageTest < ActionDispatch::IntegrationTest
     @hub.fiscal_years.create!(structure: asbl, starts_on: Date.new(2025, 7, 1), ends_on: Date.new(2026, 6, 30))
     inside = note(km: 5, created_at: Time.zone.local(2026, 3, 1, 12))
     note(km: 6, created_at: Time.zone.local(2025, 3, 1, 12))
-    assert_equal [ inside.id ], read(exercice: 2025, structure_id: asbl.id)["lignes"].map { _1["id"] }
+    assert_equal [ inside.id ], read(fiscal_year: 2025, structure_id: asbl.id)["rows"].map { _1["id"] }
   end
 
   test "corriger : kilomètres et tarif se lisent strictement, jamais arrondis ni mis à 0" do

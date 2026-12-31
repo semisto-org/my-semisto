@@ -27,7 +27,7 @@ module Api
       def show
         in_project_hub do |project, hub|
           page = ProjectFile.new(Current.user, project, hub, params[:id])
-          note_visit(page.fichier)
+          note_visit(page.file)
           render json: { project_upload: page.as_json }
         end
       end
@@ -39,7 +39,7 @@ module Api
         in_project_hub do |project, hub|
           next render_read_only_project unless project.writable_by?(Current.user)
 
-          vault = ProjectVaults.new(project, hub).dossier!(params[:vault_id])
+          vault = ProjectVaults.new(project, hub).folder!(params[:vault_id])
           ids = Array(params[:signed_ids]).compact_blank
           next render_error("files_required", :unprocessable_content) if ids.empty?
           next render_error("too_many_files", :unprocessable_content, max: MAX_FILES) if ids.size > MAX_FILES
@@ -63,7 +63,7 @@ module Api
           next render_error("title_required", :unprocessable_content) if params.key?(:title) && params[:title].to_s.strip.empty?
           next render_error("notes_not_editable", :unprocessable_content) if params.key?(:notes) && !page.notes_editable?
 
-          recording = page.fichier
+          recording = page.file
           upload = recording.recordable
           Recording.transaction do
             recording.update!(title: params[:title].to_s.strip) if params.key?(:title)
@@ -87,9 +87,9 @@ module Api
           next render_read_only_project unless project.writable_by?(Current.user)
 
           blob = ApiDirectUpload.blob_for!(params.require(:signed_id), user: Current.user, hub: hub, purpose: ApiDirectUpload::PROJECT_UPLOAD_PURPOSE)
-          page.fichier.recordable.replace_with!(blob, author: Current.user)
-          page.fichier.record_event!(actor: Current.user, action: "updated")
-          render json: { project_upload: ProjectFile.new(Current.user, project, hub, page.fichier.id).as_json }
+          page.file.recordable.replace_with!(blob, author: Current.user)
+          page.file.record_event!(actor: Current.user, action: "updated")
+          render json: { project_upload: ProjectFile.new(Current.user, project, hub, page.file.id).as_json }
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content)
         rescue ActiveRecord::RecordInvalid

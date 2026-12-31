@@ -10,68 +10,68 @@ import type { Tab } from "./academy";
 
 export type Identity = {
   id: number;
-  nom: string;
-  initiales: string;
+  name: string;
+  initials: string;
   organisation: boolean;
-  ligne: string | null;
+  row: string | null;
   url: string;
 };
 
-export type ShortSession = { id: number; nom: string; url: string; du: string | null; au: string | null };
+export type ShortSession = { id: number; name: string; url: string; from: string | null; until: string | null };
 
-type Frame = { onglets: Tab[]; sous_onglets: Tab[] };
+type Frame = { tabs: Tab[]; subtabs: Tab[] };
 type Pages = { total: number; page: number; pages: number };
 
 export type Participant = {
   contact: Identity;
-  activites: { id: number; nom: string; url: string }[];
-  activites_en_plus: number;
-  retours: number;
-  solde_du_cents: number;
-  membre_asbl: boolean;
-  derniere_visite: string | null;
+  activities: { id: number; name: string; url: string }[];
+  more_activities: number;
+  feedbacks: number;
+  balance_due_cents: number;
+  asbl_member: boolean;
+  last_visit: string | null;
 };
 
 export type Participants = Frame &
   Pages & {
-    filtres: {
+    filters: {
       q: string;
       type_id: number | null;
       session_id: number | null;
-      types: { id: number; nom: string }[];
-      sessions: { id: number; nom: string; du: string | null }[];
+      types: { id: number; name: string }[];
+      sessions: { id: number; name: string; from: string | null }[];
     };
-    personnes: Participant[];
+    people: Participant[];
   };
 
 export type Trainer = {
   contact: Identity;
-  prochaine: ShortSession | null;
-  a_venir: number;
-  passees: number;
-  types: { id: number; nom: string; couleur: string }[];
+  next_one: ShortSession | null;
+  upcoming: number;
+  past: number;
+  types: { id: number; name: string; color: string }[];
 };
 
-export type Trainers = Frame & Pages & { actions: { ajouter: string }; personnes: Trainer[] };
+export type Trainers = Frame & Pages & { actions: { add: string }; people: Trainer[] };
 
 export type NetworkContact = {
   contact: Identity;
   labels: string[];
-  membre_asbl: boolean;
-  derniere_visite: string | null;
-  commentaires: number;
+  asbl_member: boolean;
+  last_visit: string | null;
+  comments: number;
 };
 
 export type OutsideDirectory = {
   total: number;
-  contacts: { id: number; nom: string; initiales: string; organisation: boolean; email: string | null; telephone: string | null; labels: string[] }[];
+  contacts: { id: number; name: string; initials: string; organisation: boolean; email: string | null; phone: string | null; labels: string[] }[];
   create_url: string;
 };
 
 export type Network = Frame &
   Pages & {
-    actions: { ajouter: string };
-    filtres: { q: string; tag_id: number | null; labels: { id: number; nom: string }[] };
+    actions: { add: string };
+    filters: { q: string; tag_id: number | null; labels: { id: number; name: string }[] };
     contacts: NetworkContact[];
     outside_directory: OutsideDirectory | null;
   };
@@ -95,7 +95,7 @@ export function useDirectory<V extends DirectoryView>(view: V, params: URLSearch
 export function useAddToNetwork() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api<{ contact: { id: number; nom: string }; message: string }>(`/my/academy/directory/network/${id}/add`, { method: "POST" }),
+    mutationFn: (id: number) => api<{ contact: { id: number; name: string }; message: string }>(`/my/academy/directory/network/${id}/add`, { method: "POST" }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy", "annuaire"] }),
   });
 }

@@ -39,7 +39,7 @@ const BASE: MemberCard = {
   can_edit: true,
 };
 
-function stub(card: MemberCard, { chargement: loading = 200, phraseRefusee: refusedSentence = false } = {}) {
+function stub(card: MemberCard, { loading = 200, refusedSentence = false } = {}) {
   const calls: { url: string; method: string; body?: Record<string, unknown> }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -126,7 +126,7 @@ describe("Ma carte de membre (Espace Membre v2)", () => {
   });
 
   it("une phrase refusée : le champ le dit, le décrit et prend le focus, à chaque refus", async () => {
-    stub(BASE, { phraseRefusee: true });
+    stub(BASE, { refusedSentence: true });
     renderPage("/member/card");
     const sentence = await screen.findByRole("textbox", { name: "Ta phrase" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -140,7 +140,7 @@ describe("Ma carte de membre (Espace Membre v2)", () => {
   });
 
   it("hors de l'association, la page le dit et mène aux designs", async () => {
-    stub(BASE, { chargement: 403 });
+    stub(BASE, { loading: 403 });
     renderPage("/member/card");
     expect(await screen.findByTestId("profile-reserve")).toHaveTextContent("La carte de membre est réservée aux membres de l'association.");
   });

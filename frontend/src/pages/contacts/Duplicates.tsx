@@ -33,7 +33,7 @@ export function Duplicates() {
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
       <Header
-        titre="Doublons"
+        title="Doublons"
         titleRef={title}
         subtitle={d && !refuse ? (d.total === 0 ? "Aucun doublon repéré" : plural(d.total, "groupe de fiches qui se ressemblent", "groupes de fiches qui se ressemblent")) : undefined}
         actions={
@@ -73,12 +73,12 @@ export function Duplicates() {
             raison sociale. Choisis la fiche à garder et coche celles à fusionner : leurs inscriptions, recettes, dépenses, ventes, factures, subsides,
             designs, rôles Academy, étiquettes, liens et commentaires passent sur la fiche gardée, ses champs vides sont complétés, puis elles sont supprimées. C'est définitif.
           </p>
-          {d.groupes.length === 0 ? (
-            <EmptyState titre="Aucun doublon" texte="Aucune fiche ne ressemble à une autre dans ce hub." />
+          {d.groups.length === 0 ? (
+            <EmptyState title="Aucun doublon" text="Aucune fiche ne ressemble à une autre dans ce hub." />
           ) : (
             <ul className="m-0 flex list-none flex-col gap-4 p-0" data-testid="doublons-groupes">
-              {d.groupes.map((g) => (
-                <li key={g.cle}>
+              {d.groups.map((g) => (
+                <li key={g.key}>
                   <Group g={g} onMerged={announce} />
                 </li>
               ))}
@@ -92,15 +92,15 @@ export function Duplicates() {
 
 function Group({ g, onMerged }: { g: DuplicateGroup; onMerged: (message: string) => void }) {
   const [keep, setKeep] = useState(g.proposed_id);
-  const [absorb, setAbsorb] = useState<Set<number>>(() => new Set(g.fiches.filter((f) => f.id !== g.proposed_id).map((f) => f.id)));
+  const [absorb, setAbsorb] = useState<Set<number>>(() => new Set(g.records.filter((f) => f.id !== g.proposed_id).map((f) => f.id)));
   const [confirm, setConfirm] = useState(false);
-  const [error, setError] = useState<{ texte: string; n: number } | null>(null);
+  const [error, setError] = useState<{ text: string; n: number } | null>(null);
   const merge = useMerge();
   const trigger = useRef<HTMLButtonElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
-  const titleId = `${g.cle}-titre`;
-  const kept = g.fiches.find((f) => f.id === keep)!;
-  const checked = g.fiches.filter((f) => f.id !== keep && absorb.has(f.id));
+  const titleId = `${g.key}-titre`;
+  const kept = g.records.find((f) => f.id === keep)!;
+  const checked = g.records.filter((f) => f.id !== keep && absorb.has(f.id));
 
   useEffect(() => {
     if (error) alert.current?.focus();
@@ -124,7 +124,7 @@ function Group({ g, onMerged }: { g: DuplicateGroup; onMerged: (message: string)
       return s;
     });
   };
-  const refuse = (text: string) => setError((before) => ({ texte: text, n: (before?.n ?? 0) + 1 }));
+  const refuse = (text: string) => setError((before) => ({ text: text, n: (before?.n ?? 0) + 1 }));
 
   const launch = () => {
     if (checked.length === 0) return refuse("Coche au moins une fiche à fusionner.");
@@ -134,7 +134,7 @@ function Group({ g, onMerged }: { g: DuplicateGroup; onMerged: (message: string)
 
   const validate = () => {
     merge.mutate(
-      { garder_id: keep, absorber_ids: checked.map((f) => f.id) },
+      { keep_id: keep, absorbed_ids: checked.map((f) => f.id) },
       {
         onSuccess: (r) => onMerged(r.message),
         onError: (e) => {
@@ -147,14 +147,14 @@ function Group({ g, onMerged }: { g: DuplicateGroup; onMerged: (message: string)
   };
 
   return (
-    <section aria-labelledby={titleId} className={`${cardClass} p-4 sm:p-5`} data-testid="groupe-doublons" data-cluster={g.cle}>
+    <section aria-labelledby={titleId} className={`${cardClass} p-4 sm:p-5`} data-testid="groupe-doublons" data-cluster={g.key}>
       <h2 id={titleId} className="m-0 text-lg font-black text-encre [overflow-wrap:anywhere]">
-        {g.fiches.map((f) => f.nom).join(", ")}
+        {g.records.map((f) => f.name).join(", ")}
       </h2>
       <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0" aria-label="Pourquoi elles se ressemblent">
         {g.reasons.map((r) => (
-          <li key={r.cle} className="rounded-full bg-encre/5 px-2.5 py-0.5 text-xs font-semibold text-encre-douce">
-            {r.libelle}
+          <li key={r.key} className="rounded-full bg-encre/5 px-2.5 py-0.5 text-xs font-semibold text-encre-douce">
+            {r.label}
           </li>
         ))}
       </ul>
@@ -162,14 +162,14 @@ function Group({ g, onMerged }: { g: DuplicateGroup; onMerged: (message: string)
       <fieldset className="m-0 mt-3 border-0 p-0">
         <legend className="sr-only">Fiche à garder et fiches à fusionner</legend>
         <ul className="m-0 list-none divide-y divide-encre/7 p-0">
-          {g.fiches.map((f) => {
+          {g.records.map((f) => {
             const keptHere = f.id === keep;
             return (
               <li key={f.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4" data-testid="fiche-doublon" data-record-id={f.id}>
-                <SummaryRecord fiche={f} />
+                <SummaryRecord record_sheet={f} />
                 <div className="flex flex-wrap items-center gap-2 sm:flex-none">
                   <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-semibold ${keptHere ? "border-prune bg-tuile-lavande text-encre" : "border-encre/14 text-encre-douce"}`}>
-                    <input type="radio" name={`garder-${g.cle}`} checked={keptHere} onChange={() => chooseKept(f.id)} aria-label={`Garder ${f.nom}${f.id === g.proposed_id ? " (proposée)" : ""}`} className={`h-5 w-5 accent-prune ${focus}`} />
+                    <input type="radio" name={`garder-${g.key}`} checked={keptHere} onChange={() => chooseKept(f.id)} aria-label={`Garder ${f.name}${f.id === g.proposed_id ? " (proposée)" : ""}`} className={`h-5 w-5 accent-prune ${focus}`} />
                     Garder
                     {f.id === g.proposed_id && <span className="text-xs font-normal text-texte-discret">{" (proposée)"}</span>}
                   </label>
@@ -177,7 +177,7 @@ function Group({ g, onMerged }: { g: DuplicateGroup; onMerged: (message: string)
                     <span className="inline-flex min-h-11 items-center px-3 text-sm text-texte-discret">absorbe les fiches cochées</span>
                   ) : (
                     <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-encre/14 px-3 text-sm font-semibold text-encre-douce">
-                      <input type="checkbox" checked={absorb.has(f.id)} onChange={() => toggle(f.id)} aria-label={`Fusionner ${f.nom}`} className={`h-5 w-5 accent-alerte ${focus}`} />
+                      <input type="checkbox" checked={absorb.has(f.id)} onChange={() => toggle(f.id)} aria-label={`Fusionner ${f.name}`} className={`h-5 w-5 accent-alerte ${focus}`} />
                       Fusionner
                     </label>
                   )}
@@ -190,24 +190,24 @@ function Group({ g, onMerged }: { g: DuplicateGroup; onMerged: (message: string)
 
       {error && (
         <p key={error.n} ref={alert} tabIndex={-1} role="alert" className="m-0 mt-2 text-sm font-semibold text-alerte focus:outline-none" data-testid="groupe-erreur">
-          {error.texte}
+          {error.text}
         </p>
       )}
 
       <div className="mt-3 flex flex-col items-stretch gap-3 sm:items-end">
         {confirm ? (
           <Confirmation
-            titre={`Fusionner ${plural(checked.length, "fiche", "fiches")} dans « ${kept.nom} » ?`}
+            title={`Fusionner ${plural(checked.length, "fiche", "fiches")} dans « ${kept.name} » ?`}
             inProgress={merge.isPending}
             onConfirm={validate}
             onCancel={() => {
               setConfirm(false);
               window.setTimeout(() => trigger.current?.focus(), 0);
             }}
-            testId={`confirmer-${g.cle}`}
+            testId={`confirmer-${g.key}`}
           >
             <p className="m-0">
-              {checked.map((f) => `« ${f.nom} »`).join(", ")} {checked.length > 1 ? "passeront" : "passera"} sur la fiche gardée, puis{" "}
+              {checked.map((f) => `« ${f.name} »`).join(", ")} {checked.length > 1 ? "passeront" : "passera"} sur la fiche gardée, puis{" "}
               {checked.length > 1 ? "seront supprimées" : "sera supprimée"}. C'est définitif.
             </p>
           </Confirmation>

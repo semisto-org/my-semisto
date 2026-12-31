@@ -21,9 +21,9 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
     @entry = edit!("Semisto Day — automne", 2.days.from_now)
   end
 
-  def edit!(title, start, finish = nil, lieu: "Les 4 Sources — grande salle")
+  def edit!(title, start, finish = nil, location: "Les 4 Sources — grande salle")
     recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
-                                   recordable: ScheduleEntry.new(starts_at: start, ends_at: finish, location: lieu),
+                                   recordable: ScheduleEntry.new(starts_at: start, ends_at: finish, location: location),
                                    title: title)
     entry = recording.recordable
     entry.designate_organizers!([ @organizer.id ])
@@ -37,7 +37,7 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
   end
 
   # La fiche vit dans l'app React : on lit ce que l'écran lit, `GET /api/v1/my/meetings/:id`.
-  def fiche
+  def record_sheet
     get "/api/v1/my/meetings/#{@entry.recording.id}"
     assert_response :success
     JSON.parse(response.body).fetch("meeting")
@@ -51,7 +51,7 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
 
   test "ISC-1451 — « Rejoindre » se rend avant la fin, plus après ; la valeur reste en base" do
     yesterday = edit!("CA de rentrée", 1.day.ago.change(hour: 9), 1.day.ago.change(hour: 11),
-                   lieu: "Salle du bas · #{MEET}")
+                   location: "Salle du bas · #{MEET}")
     sign_in @organizer
 
     yesterday.start_meeting!(@organizer)
@@ -77,7 +77,7 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
       # Le lien saisi à la main est bien LE lien de la visio, avec son bouton
       # « Rejoindre » — exactement comme avant cette tranche.
       assert_equal "https://us02web.zoom.us/j/123456789", @entry.reload.meeting_url
-      meeting = fiche
+      meeting = record_sheet
       assert_equal "https://us02web.zoom.us/j/123456789", meeting["video_url"]
       # Et l'offre d'obtention s'efface : il y a déjà une porte.
       assert_nil meeting["meeting_link_offer"]
@@ -95,7 +95,7 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
       assert_redirected_to schedule_entry_path(@entry.recording)
       assert_equal MEET, @entry.reload.meeting_url
 
-      meeting = fiche
+      meeting = record_sheet
       assert_equal MEET, meeting["video_url"]
       # L'offre d'obtention a disparu : une réunion n'a qu'une porte.
       assert_nil meeting["meeting_link_offer"]
@@ -146,9 +146,9 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
     @entry.start_meeting!(@organizer)
     with_google_configured do
       sign_in @reader
-      assert fiche["meet_presence"], "la pastille vit à côté de « Rejoindre la visio »"
+      assert record_sheet["meet_presence"], "la pastille vit à côté de « Rejoindre la visio »"
 
-      stub_singleton(GoogleMeet, :presents, ->(url) { url == MEET ? 3 : nil }) do
+      stub_singleton(GoogleMeet, :attendees, ->(url) { url == MEET ? 3 : nil }) do
         get "/api/v1/my/meetings/#{@entry.recording.id}/meet_presence"
       end
       assert_response :success
@@ -162,7 +162,7 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
     with_google_configured do
       sign_in @organizer
       [ 0, nil ].each do |value|
-        stub_singleton(GoogleMeet, :presents, ->(_url) { value }) do
+        stub_singleton(GoogleMeet, :attendees, ->(_url) { value }) do
           get count_schedule_entry_meet_presence_path(@entry.recording, slot: "banner")
         end
         assert_response :success
@@ -177,7 +177,7 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
       sign_in @organizer
 
       calls = 0
-      stub_singleton(GoogleMeet, :presents, ->(_url) { calls += 1 }) do
+      stub_singleton(GoogleMeet, :attendees, ->(_url) { calls += 1 }) do
         get count_schedule_entry_meet_presence_path(@entry.recording)
       end
       assert_equal 0, calls

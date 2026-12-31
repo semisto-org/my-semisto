@@ -25,7 +25,7 @@ class HqProtectedTest < ActionDispatch::IntegrationTest
     @ordinary.project_memberships.find_or_create_by!(user: @user)
   end
 
-  def etat(project) = project.reload.slice(:status, :trashed_at)
+  def state(project) = project.reload.slice(:status, :trashed_at)
 
   # ── Côté serveur : refusé, et sans trace ────────────────────────────────
   test "« Enregistrer comme modèle » sur le QG est refusé, pas une 500" do
@@ -43,7 +43,7 @@ class HqProtectedTest < ActionDispatch::IntegrationTest
 
     assert_response :redirect
     assert_equal I18n.t("flash.projects.hq_protected"), flash[:alert]
-    assert_equal({ "status" => "active", "trashed_at" => nil }, etat(@qg))
+    assert_equal({ "status" => "active", "trashed_at" => nil }, state(@qg))
   end
 
   test "archiver le QG par PATCH est refusé côté serveur" do

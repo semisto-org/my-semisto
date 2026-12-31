@@ -34,13 +34,13 @@ export function ExperienceTrainers() {
 
   return (
     <PaneFrame
-      titre="Formateur·rices Semisto Experience"
+      title="Formateur·rices Semisto Experience"
       breadcrumb="Formateur·rices"
-      actif="trainers"
-      quoi="des formateur·rices"
-      lentille={lens}
+      active="trainers"
+      what="des formateur·rices"
+      lens={lens}
       query={page}
-      annonce={announcement}
+      announcement={announcement}
       titleRef={title}
       action={
         <button ref={trigger} type="button" aria-expanded={isOpen} aria-controls="formateur-inviter" onClick={() => (isOpen ? close() : open())} className={`${buttonClass} bg-encre text-white`}>
@@ -55,14 +55,14 @@ export function ExperienceTrainers() {
             <Invite
               candidates={p.candidates}
               close={close}
-              invite={(id, name) => {
+              invitee={(id, name) => {
                 setOpen(false);
                 setAnnouncement(`${name} est invité·e. Copie son lien ou envoie-le par email.`);
                 focusOn(`formateur-${id}`);
               }}
             />
           )}
-          {p.formateurs.length === 0 ? (
+          {p.trainers.length === 0 ? (
             <section aria-labelledby="formateurs-vide" className={`${cardClass} p-6`}>
               <h2 id="formateurs-vide" className="m-0 text-xl font-black text-encre">
                 Aucun·e formateur·rice invité·e
@@ -78,7 +78,7 @@ export function ExperienceTrainers() {
             </section>
           ) : (
             <ul aria-label="Formateur·rices invité·es" className={`${cardClass} m-0 list-none divide-y divide-encre/10 p-0`}>
-              {p.formateurs.map((f) => (
+              {p.trainers.map((f) => (
                 <Row key={f.id} f={f} announce={setAnnouncement} focus={focusOn} />
               ))}
             </ul>
@@ -135,23 +135,23 @@ function PublicLink({ publicPage }: { publicPage: string }) {
   );
 }
 
-function Invite({ candidates: candidates, close: close, invite: guest }: { candidates: { id: number; nom: string }[]; close: () => void; invite: (id: number, name: string) => void }) {
-  const invite = useInvite();
+function Invite({ candidates: candidates, close: close, invitee: guest }: { candidates: { id: number; name: string }[]; close: () => void; invitee: (id: number, name: string) => void }) {
+  const invitee = useInvite();
   const title = useRef<HTMLHeadingElement>(null);
   const firstNameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const [contact, setContact] = useState(candidates[0] ? String(candidates[0].id) : "");
   const [fresh, setNew] = useState({ first_name: "", last_name: "", email: "" });
   const [missing, setMissing] = useState<"first_name" | "email" | null>(null);
-  const [error, setError] = useState<{ cle: "annuaire" | "nouveau"; messages: string[] } | null>(null);
+  const [error, setError] = useState<{ key: "annuaire" | "nouveau"; messages: string[] } | null>(null);
   useEffect(() => title.current?.focus(), []);
 
   const send = (key: "annuaire" | "nouveau", v: Invitation) => {
-    if (invite.isPending) return;
+    if (invitee.isPending) return;
     setError(null);
-    invite.mutate(v, {
+    invitee.mutate(v, {
       onSuccess: (r) => guest(r.experience_trainer.id, r.experience_trainer.name),
-      onError: (e) => setError({ cle: key, messages: errorMessages(e, "L'invitation n'est pas partie. Réessaie.") }),
+      onError: (e) => setError({ key: key, messages: errorMessages(e, "L'invitation n'est pas partie. Réessaie.") }),
     });
   };
 
@@ -172,7 +172,7 @@ function Invite({ candidates: candidates, close: close, invite: guest }: { candi
   };
 
   const failure = (key: "annuaire" | "nouveau") =>
-    error?.cle === key && (
+    error?.key === key && (
       <Refusal>
         Pas invité·e : {error.messages.join(" ")}
       </Refusal>
@@ -195,12 +195,12 @@ function Invite({ candidates: candidates, close: close, invite: guest }: { candi
             <select id="inviter-contact" value={contact} onChange={(e) => setContact(e.target.value)} className={fieldClass}>
               {candidates.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nom}
+                  {c.name}
                 </option>
               ))}
             </select>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" aria-disabled={invite.isPending || undefined} className={`${buttonClass} bg-encre text-white`}>
+              <button type="submit" aria-disabled={invitee.isPending || undefined} className={`${buttonClass} bg-encre text-white`}>
                 Inviter
               </button>
               {failure("annuaire")}
@@ -265,7 +265,7 @@ function Invite({ candidates: candidates, close: close, invite: guest }: { candi
             )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" aria-disabled={invite.isPending || undefined} className={`${buttonClass} bg-encre text-white`}>
+            <button type="submit" aria-disabled={invitee.isPending || undefined} className={`${buttonClass} bg-encre text-white`}>
               Inviter
             </button>
             {failure("nouveau")}
@@ -279,7 +279,7 @@ function Invite({ candidates: candidates, close: close, invite: guest }: { candi
   );
 }
 
-const BADGE: Record<Trainer["adhesion"]["cle"], string> = {
+const BADGE: Record<Trainer["membership"]["key"], string> = {
   member: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
   requested: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   none: "bg-fond-vide text-encre-douce ring-encre/10",
@@ -290,13 +290,13 @@ function Row({ f, announce, focus: focusOn }: { f: Trainer; announce: (s: string
   const fresh = useNewLink();
   const [copied, setCopy] = useState<"" | "ok" | "echec">("");
   const [confirm, setConfirm] = useState(false);
-  const [error, setError] = useState<{ cle: "envoi" | "lien"; message: string } | null>(null);
+  const [error, setError] = useState<{ key: "envoi" | "lien"; message: string } | null>(null);
   const question = useRef<HTMLParagraphElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(f.lien);
+      await navigator.clipboard.writeText(f.link);
       setCopy("ok");
     } catch {
       setCopy("echec");
@@ -310,7 +310,7 @@ function Row({ f, announce, focus: focusOn }: { f: Trainer; announce: (s: string
       onSuccess: () => announce(`Lien envoyé à ${f.email}.`),
       onError: (e) =>
         setError({
-          cle: "envoi",
+          key: "envoi",
           message:
             e instanceof ApiError && e.code === "trainer_without_email"
               ? "Pas envoyé : pas d'email. Copie le lien et transmets-le."
@@ -326,10 +326,10 @@ function Row({ f, announce, focus: focusOn }: { f: Trainer; announce: (s: string
       onSuccess: () => {
         setConfirm(false);
         setCopy("");
-        announce(`Nouveau lien pour ${f.nom} : l'ancien ne fonctionne plus.`);
+        announce(`Nouveau lien pour ${f.name} : l'ancien ne fonctionne plus.`);
         focusOn(`formateur-lien-${f.id}`);
       },
-      onError: () => setError({ cle: "lien", message: "Pas de nouveau lien : l'ancien fonctionne toujours. Réessaie." }),
+      onError: () => setError({ key: "lien", message: "Pas de nouveau lien : l'ancien fonctionne toujours. Réessaie." }),
     });
   };
 
@@ -337,9 +337,9 @@ function Row({ f, announce, focus: focusOn }: { f: Trainer; announce: (s: string
     <li className="flex flex-col gap-3 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 id={`formateur-${f.id}`} tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
-          {f.nom}
+          {f.name}
         </h2>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${BADGE[f.adhesion.cle]}`}>{f.adhesion.libelle}</span>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${BADGE[f.membership.key]}`}>{f.membership.label}</span>
         {f.proposals_label && <span className="text-sm text-texte-discret">{f.proposals_label}</span>}
       </div>
       <p className="m-0 break-words text-sm text-texte-discret">
@@ -348,17 +348,17 @@ function Row({ f, announce, focus: focusOn }: { f: Trainer; announce: (s: string
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={`formateur-lien-${f.id}`} className="sr-only">
-          Lien personnel de {f.nom}
+          Lien personnel de {f.name}
         </label>
         <input
           id={`formateur-lien-${f.id}`}
           type="text"
           readOnly
-          value={f.lien}
+          value={f.link}
           onFocus={(e) => e.currentTarget.select()}
           className={`min-h-11 min-w-0 grow basis-60 rounded-xl border border-filet-champ bg-white px-3 font-mono text-xs ${focus}`}
         />
-        <button type="button" onClick={() => void copy()} aria-label={copied === "ok" ? undefined : `Copier le lien de ${f.nom}`} className={`${buttonClass} border border-encre/20 text-encre`}>
+        <button type="button" onClick={() => void copy()} aria-label={copied === "ok" ? undefined : `Copier le lien de ${f.name}`} className={`${buttonClass} border border-encre/20 text-encre`}>
           {copied === "ok" ? "Lien copié" : "Copier le lien"}
         </button>
         {f.email && (
@@ -366,7 +366,7 @@ function Row({ f, announce, focus: focusOn }: { f: Trainer; announce: (s: string
             type="button"
             onClick={sendLink}
             aria-disabled={send.isPending || undefined}
-            aria-label={`Envoyer par email à ${f.nom}`}
+            aria-label={`Envoyer par email à ${f.name}`}
             className={`${buttonClass} border border-encre/20 text-encre`}
           >
             {send.isPending ? "Envoi…" : "Envoyer par email"}
@@ -382,21 +382,21 @@ function Row({ f, announce, focus: focusOn }: { f: Trainer; announce: (s: string
               setError(null);
               window.requestAnimationFrame(() => question.current?.focus());
             }}
-            aria-label={`Nouveau lien pour ${f.nom}`}
+            aria-label={`Nouveau lien pour ${f.name}`}
             className={`${buttonClass} text-texte-discret hover:bg-survol-liste`}
           >
             Nouveau lien
           </button>
         )}
         <p role="status" className={copied === "echec" ? "m-0 basis-full text-sm font-semibold text-encre" : "sr-only"}>
-          {copied === "ok" ? `Lien de ${f.nom} copié.` : copied === "echec" ? "Le lien n'a pas pu être copié : sélectionne-le dans le champ." : ""}
+          {copied === "ok" ? `Lien de ${f.name} copié.` : copied === "echec" ? "Le lien n'a pas pu être copié : sélectionne-le dans le champ." : ""}
         </p>
-        {error?.cle === "envoi" && <Refusal>{error.message}</Refusal>}
+        {error?.key === "envoi" && <Refusal>{error.message}</Refusal>}
       </div>
       {confirm && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
           <p ref={question} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
-            L'ancien lien de {f.nom} cessera de fonctionner. Continuer ?
+            L'ancien lien de {f.name} cessera de fonctionner. Continuer ?
           </p>
           <button type="button" onClick={regenerate} aria-disabled={fresh.isPending || undefined} className={`${buttonClass} bg-encre text-white`}>
             {fresh.isPending ? "Nouveau lien…" : "Donner un nouveau lien"}
@@ -412,7 +412,7 @@ function Row({ f, announce, focus: focusOn }: { f: Trainer; announce: (s: string
           >
             Annuler
           </button>
-          {error?.cle === "lien" && <Refusal>{error.message}</Refusal>}
+          {error?.key === "lien" && <Refusal>{error.message}</Refusal>}
         </div>
       )}
     </li>

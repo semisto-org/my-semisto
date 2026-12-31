@@ -19,7 +19,7 @@ module Api
       end
 
       def show
-        record = @directory.fiche(params[:id])
+        record = @directory.record_sheet(params[:id])
         return render_not_found if record.nil?
         render json: { member: record }
       end

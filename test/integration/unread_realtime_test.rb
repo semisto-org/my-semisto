@@ -29,7 +29,7 @@ class UnreadRealtimeTest < ActionDispatch::IntegrationTest
   # Le flux RÉEL sur lequel Turbo diffuse (non signé), obtenu comme le fait
   # Turbo lui-même — le recopier à la main ferait passer le test le jour où
   # Turbo changerait sa forme. Même méthode que `notifications_realtime_test`.
-  def flux(user = @me, hub = @hub)
+  def flow(user = @me, hub = @hub)
     Turbo::StreamsChannel.send(:stream_name_from, [ user, hub, :notifications ])
   end
 
@@ -38,7 +38,7 @@ class UnreadRealtimeTest < ActionDispatch::IntegrationTest
   # ── L'arrivée ──────────────────────────────────────────────────────────────
 
   test "un ping diffuse LES DEUX surfaces au destinataire, en UN SEUL message" do
-    diffusions = capture_broadcasts(flux(@other_one)) do
+    diffusions = capture_broadcasts(flow(@other_one)) do
       @conversation.ping_messages.create!(creator: @me, body: "Tu as deux minutes ?")
     end
 
@@ -55,20 +55,20 @@ class UnreadRealtimeTest < ActionDispatch::IntegrationTest
   test "la boule diffusée porte le nombre de CE destinataire" do
     3.times { |i| @conversation.ping_messages.create!(creator: @me, body: "m#{i}") }
 
-    diffusions = capture_broadcasts(flux(@other_one)) do
+    diffusions = capture_broadcasts(flow(@other_one)) do
       @conversation.ping_messages.create!(creator: @me, body: "et de quatre")
     end
     assert_match(/my-bar-pings-badge[^>]*>4</, charge_of(diffusions))
   end
 
   test "l'AUTEUR ne reçoit rien — son propre message ne lui est pas non lu" do
-    assert_no_broadcasts flux(@me) do
+    assert_no_broadcasts flow(@me) do
       @conversation.ping_messages.create!(creator: @me, body: "C'est moi qui parle")
     end
   end
 
   test "le flux visé est celui du HUB de la conversation, pas un autre" do
-    assert_no_broadcasts flux(@other_one, @elsewhere) do
+    assert_no_broadcasts flow(@other_one, @elsewhere) do
       @conversation.ping_messages.create!(creator: @me, body: "Wallonie seulement")
     end
   end
@@ -82,7 +82,7 @@ class UnreadRealtimeTest < ActionDispatch::IntegrationTest
 
     diffusions = nil
     pushes = capturing_pushes do
-      diffusions = capture_broadcasts(flux(@other_one)) do
+      diffusions = capture_broadcasts(flow(@other_one)) do
         @conversation.ping_messages.create!(creator: @me, body: "Pendant le silence")
       end
     end

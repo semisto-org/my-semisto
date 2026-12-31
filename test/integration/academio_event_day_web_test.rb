@@ -18,8 +18,8 @@ class AcademioEventDayWebTest < ActionDispatch::IntegrationTest
     @list = @activity.install_tool!(kind: "participant_list", name: "Formation", creator: @user).root_recording
     @schedule = @activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
 
-    @yesterday = seance("Jour 1", 1.day.ago.change(hour: 9))
-    @today = seance("Jour 2", Time.current.change(hour: 9))
+    @yesterday = class_session("Jour 1", 1.day.ago.change(hour: 9))
+    @today = class_session("Jour 2", Time.current.change(hour: 9))
     @alice = register("Alice", "Dupont", remarks: "Végétarienne, allergie aux noix", email: "alice@example.com")
     @bob = register("Bob", "Martin", email: "bob@example.com")
     register("Zoé", "Attente", status: "waitlist")
@@ -52,7 +52,7 @@ class AcademioEventDayWebTest < ActionDispatch::IntegrationTest
 
   private
 
-  def seance(title, starts_at)
+  def class_session(title, starts_at)
     Recording.compose!(bucket: @activity, creator: @user, parent: @schedule,
                        recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: starts_at + 3.hours), title: title)
   end

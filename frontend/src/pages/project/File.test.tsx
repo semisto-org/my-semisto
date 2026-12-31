@@ -15,7 +15,7 @@ vi.mock("../../api/directUpload", async (original) => {
   const { ApiError } = await import("../../api/client");
   return {
     ...(await original<typeof import("../../api/directUpload")>()),
-    sendFile: vi.fn(async (file: File, { progres: progress }: { progres?: (f: number) => void }) => {
+    sendFile: vi.fn(async (file: File, { progress }: { progress?: (f: number) => void }) => {
       await new Promise((ok) => setTimeout(ok, 5));
       if (file.name === "coupure.pdf") throw new ApiError(0, "upload_failed");
       progress?.(1);
@@ -54,9 +54,9 @@ const sign = (filename: string, content_type = "application/pdf") => ({
 });
 
 const FILE: ProjectFile = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
-  dossier: { id: 101, title: "Plans" },
-  fichier: {
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
+  folder: { id: 101, title: "Plans" },
+  file: {
     id: 202,
     title: "Plan cadastral",
     status: "active",
@@ -69,10 +69,10 @@ const FILE: ProjectFile = {
   },
   versions: [{ id: 501, filename: "scan0007.pdf", author: JULIE, created_at: "2026-11-18T09:00:00Z", file: sign("scan0007.pdf") }],
   neighbours: { previous: { id: 201, title: "Bornage.pdf" }, following: null },
-  commentaires: [],
+  comments: [],
   boosts: [],
   subscribers: [JULIE],
-  abonne: false,
+  subscriber: false,
   edit: { notes_editable: true, notes_source_html: "<p>Vient du géomètre.</p>" },
 };
 
@@ -86,9 +86,9 @@ const COMPOSER: DocumentComposer = {
 type Call = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
 type Transcrit = { transcript: Record<string, unknown>; documents: { id: number; document_recording_id: number; created_at: string }[] };
 type Options = {
-  fichier?: ProjectFile;
+  file?: ProjectFile;
   composer?: DocumentComposer | number;
-  refus?: Record<string, { status: number; code: string; extra?: object }>;
+  refusal?: Record<string, { status: number; code: string; extra?: object }>;
   // La transcription du fichier : rien (404 transcript_not_found) ou son état.
   transcription?: Transcrit | null;
 };
@@ -106,7 +106,7 @@ const TRANSCRIPT = (override: Record<string, unknown> = {}) => ({
   ...override,
 });
 
-function stub({ fichier: file = FILE, composer = COMPOSER, refus: refusal = {}, transcription = null }: Options = {}) {
+function stub({ file = FILE, composer = COMPOSER, refusal = {}, transcription = null }: Options = {}) {
   const calls: Call[] = [];
   const state = structuredClone(file);
   let tr: Transcrit | null = transcription ? structuredClone(transcription) : null;
@@ -140,21 +140,21 @@ function stub({ fichier: file = FILE, composer = COMPOSER, refus: refusal = {}, 
       if (url.endsWith("/replace")) {
         state.versions.unshift({
           id: 502,
-          filename: state.fichier.file!.filename,
+          filename: state.file.file!.filename,
           author: { id: 1, name: "Léa Martin" },
           created_at: "2026-12-03T10:00:00Z",
-          file: state.fichier.file,
+          file: state.file.file,
         });
-        state.fichier.file = sign("plan-v2.pdf");
+        state.file.file = sign("plan-v2.pdf");
         return json({ project_upload: structuredClone(state) });
       }
       if (method === "PATCH") {
-        state.fichier.title = body.title;
-        state.fichier.caption = body.caption || null;
+        state.file.title = body.title;
+        state.file.caption = body.caption || null;
         return json({ project_upload: structuredClone(state) });
       }
       if (url.endsWith("/archive") || url.endsWith("/restore")) {
-        state.fichier.status = url.endsWith("/archive") ? "archived" : "active";
+        state.file.status = url.endsWith("/archive") ? "archived" : "active";
         return json({ id: 202 });
       }
       if (method === "DELETE") return json({ id: 202 });
@@ -192,8 +192,8 @@ describe("La page d'un fichier", () => {
     const h1 = await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     await waitFor(() => expect(h1).toHaveFocus());
     expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projects/7/documents/101");
-    expect(screen.getByRole("link", { name: "Télécharger plan.pdf" })).toHaveAttribute("href", FILE.fichier.file!.download_url);
-    expect(document.querySelector("embed")).toHaveAttribute("src", FILE.fichier.file!.preview_url);
+    expect(screen.getByRole("link", { name: "Télécharger plan.pdf" })).toHaveAttribute("href", FILE.file.file!.download_url);
+    expect(document.querySelector("embed")).toHaveAttribute("src", FILE.file.file!.preview_url);
     expect(screen.getByText("Version signée")).toBeInTheDocument();
     expect(screen.getByText("2,4 Mo")).toBeInTheDocument();
     expect(screen.getByText("Vient du géomètre.")).toBeInTheDocument();
@@ -216,14 +216,14 @@ describe("La page d'un fichier", () => {
 
   it("une image s'affiche avec son nom en alternative ; un type inconnu n'a pas d'aperçu", async () => {
     const image = structuredClone(FILE);
-    image.fichier.file = sign("haie.jpg", "image/jpeg");
-    stub({ fichier: image });
+    image.file.file = sign("haie.jpg", "image/jpeg");
+    stub({ file: image });
     renderPage("/projects/7/documents/file/202");
     expect(await screen.findByRole("img", { name: "Plan cadastral" })).toHaveAttribute("src", sign("haie.jpg").preview_url);
     cleanup();
     const other = structuredClone(FILE);
-    other.fichier.file = sign("plan.dwg", "application/acad");
-    stub({ fichier: other });
+    other.file.file = sign("plan.dwg", "application/acad");
+    stub({ file: other });
     renderPage("/projects/7/documents/file/202");
     expect(await screen.findByText("Aperçu indisponible.")).toBeInTheDocument();
   });
@@ -232,8 +232,8 @@ describe("La page d'un fichier", () => {
     window.localStorage.removeItem("terranova:playback-rate");
     for (const type of ["audio/mp4", "audio/mpeg", "audio/x-caf"]) {
       const f = structuredClone(FILE);
-      f.fichier.file = sign("note.m4a", type);
-      stub({ fichier: f });
+      f.file.file = sign("note.m4a", type);
+      stub({ file: f });
       renderPage("/projects/7/documents/file/202");
       await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
       const reader = document.querySelector("audio");
@@ -244,8 +244,8 @@ describe("La page d'un fichier", () => {
       cleanup();
     }
     const video = structuredClone(FILE);
-    video.fichier.file = sign("visite.mp4", "video/quicktime");
-    stub({ fichier: video });
+    video.file.file = sign("visite.mp4", "video/quicktime");
+    stub({ file: video });
     renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     const v = document.querySelector("video");
@@ -271,13 +271,13 @@ describe("La page d'un fichier", () => {
     cleanup();
 
     // Une autre page de fichier reprend la vitesse gardée ; une valeur trafiquée retombe sur ×1.
-    stub({ fichier: video });
+    stub({ file: video });
     renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     expect(within(screen.getByRole("group", { name: "Vitesse de lecture" })).getByRole("button", { name: "Vitesse 1,5 fois" })).toHaveAttribute("aria-pressed", "true");
     cleanup();
     window.localStorage.setItem("terranova:playback-rate", "7");
-    stub({ fichier: video });
+    stub({ file: video });
     renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     expect(within(screen.getByRole("group", { name: "Vitesse de lecture" })).getByRole("button", { name: "Vitesse 1 fois" })).toHaveAttribute("aria-pressed", "true");
@@ -337,7 +337,7 @@ describe("La page d'un fichier", () => {
   it("des notes à pièce jointe restent hors de l'éditeur : seuls le nom et la légende partent", async () => {
     const f = structuredClone(FILE);
     f.edit = { notes_editable: false, notes_source_html: null };
-    const calls = stub({ fichier: f });
+    const calls = stub({ file: f });
     renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     fireEvent.click(screen.getByRole("button", { name: "Renommer ou annoter" }));
@@ -370,11 +370,11 @@ describe("La page d'un fichier", () => {
   it("remplacer par un gros fichier : l'envoi direct `project_upload` dit sa progression, sans renvoi vers l'ancienne version", async () => {
     stub();
     vi.mocked(sendFile).mockImplementationOnce(async (_f, options) => {
-      options.etape?.("empreinte");
-      options.etape?.("envoi");
-      options.progres?.(0.5);
+      options.step?.("empreinte");
+      options.step?.("envoi");
+      options.progress?.(0.5);
       await new Promise((ok) => setTimeout(ok, 30));
-      options.progres?.(1);
+      options.progress?.(1);
       return "signed-gros";
     });
     renderPage("/projects/7/documents/file/202");
@@ -399,7 +399,7 @@ describe("La page d'un fichier", () => {
     vi.mocked(sendFile).mockImplementationOnce(
       (_f, options) =>
         new Promise((_ok, ko) => {
-          options.progres?.(0.25);
+          options.progress?.(0.25);
           options.signal?.addEventListener("abort", () => ko(new DOMException("Envoi annulé", "AbortError")));
         }),
     );
@@ -430,7 +430,7 @@ describe("La page d'un fichier", () => {
   });
 
   it("remplacer : une panne du serveur s'annonce sans marquer le champ invalide ; un fichier trop lourd le marque", async () => {
-    stub({ refus: { "POST /my/projects/7/uploads/202/replace": { status: 500, code: "internal_error" } } });
+    stub({ refusal: { "POST /my/projects/7/uploads/202/replace": { status: 500, code: "internal_error" } } });
     renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     const region = screen.getByRole("region", { name: "Remplacer par une nouvelle version" });
@@ -476,14 +476,14 @@ describe("La page d'un fichier", () => {
     const group = screen.getByRole("group", { name: "Mettre ce fichier à la corbeille ?" });
     fireEvent.click(within(group).getByRole("button", { name: "Mettre à la corbeille" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
-    expect(router.state.location.state).toMatchObject({ annonce: "Fichier mis à la corbeille." });
+    expect(router.state.location.state).toMatchObject({ announcement: "Fichier mis à la corbeille." });
   });
 
   it("lecteur : tout se lit et se télécharge, aucun geste d'écriture", async () => {
     const f = structuredClone(FILE);
-    f.projet.writable = false;
+    f.project.writable = false;
     f.edit = null;
-    stub({ fichier: f });
+    stub({ file: f });
     renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     expect(screen.getByRole("link", { name: "Télécharger plan.pdf" })).toBeInTheDocument();
@@ -494,14 +494,14 @@ describe("La page d'un fichier", () => {
 
   const audio = (writable = true) => {
     const f = structuredClone(FILE);
-    f.fichier.file = sign("note.m4a", "audio/mp4");
-    f.fichier.transcribable = true;
-    f.projet.writable = writable;
+    f.file.file = sign("note.m4a", "audio/mp4");
+    f.file.transcribable = true;
+    f.project.writable = writable;
     return f;
   };
 
   it("audio transcriptible : on lance la transcription, l'état se suit, le focus reste dans la page", async () => {
-    const calls = stub({ fichier: audio() });
+    const calls = stub({ file: audio() });
     renderPage("/projects/7/documents/file/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     expect(document.querySelector("audio")).toHaveAttribute("src", sign("note.m4a").preview_url);
@@ -524,7 +524,7 @@ describe("La page d'un fichier", () => {
 
   it("transcription prête : le document s'ouvre, « Retranscrire » en lance une autre, les prêtes se listent", async () => {
     const calls = stub({
-      fichier: audio(),
+      file: audio(),
       transcription: {
         transcript: TRANSCRIPT({ status: "ready", duration_seconds: 754, document_recording_id: 700 }),
         documents: [
@@ -548,7 +548,7 @@ describe("La page d'un fichier", () => {
 
   it("transcription en échec : la phrase de l'écran, et « Relancer la transcription » passe par /retry", async () => {
     const calls = stub({
-      fichier: audio(),
+      file: audio(),
       transcription: {
         transcript: TRANSCRIPT({ status: "failed", error_code: "whisper_failed", failure_message: "La reconnaissance de la parole s'est arrêtée en route." }),
         documents: [],
@@ -563,7 +563,7 @@ describe("La page d'un fichier", () => {
   });
 
   it("transcription refusée par le serveur : l'erreur est dite, rien ne se perd", async () => {
-    stub({ fichier: audio(), refus: { "POST /uploads/202/transcript": { status: 422, code: "not_transcribable" } } });
+    stub({ file: audio(), refusal: { "POST /uploads/202/transcript": { status: 422, code: "not_transcribable" } } });
     renderPage("/projects/7/documents/file/202");
     const region = await screen.findByRole("region", { name: "Transcription" });
     await within(region).findByText("Ce fichier n'a pas encore été transcrit.");
@@ -572,7 +572,7 @@ describe("La page d'un fichier", () => {
   });
 
   it("lecteur : la transcription se lit, mais aucun geste ne la lance", async () => {
-    stub({ fichier: audio(false) });
+    stub({ file: audio(false) });
     renderPage("/projects/7/documents/file/202");
     const region = await screen.findByRole("region", { name: "Transcription" });
     await within(region).findByText("Ce fichier n'a pas été transcrit.");
@@ -606,7 +606,7 @@ describe("Envoyer des fichiers", () => {
       signed_ids: ["signed-a.pdf", "signed-b.pdf"],
       caption: "Chantier",
     });
-    expect(router.state.location.state).toMatchObject({ annonce: "2 fichiers ajoutés." });
+    expect(router.state.location.state).toMatchObject({ announcement: "2 fichiers ajoutés." });
   });
 
   it("un envoi coupé n'empêche pas les autres ; l'annonce le nomme", async () => {
@@ -615,12 +615,12 @@ describe("Envoyer des fichiers", () => {
     choose(await screen.findByLabelText("Fichiers"), [pdf("a.pdf"), pdf("coupure.pdf")]);
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
-    expect(router.state.location.state).toMatchObject({ annonce: "1 fichier ajouté. Ce fichier n'a pas pu être ajouté : coupure.pdf (envoi interrompu)." });
+    expect(router.state.location.state).toMatchObject({ announcement: "1 fichier ajouté. Ce fichier n'a pas pu être ajouté : coupure.pdf (envoi interrompu)." });
   });
 
   it("aucun fichier posé : l'alerte nomme chacun, on reste sur l'écran", async () => {
     stub({
-      refus: {
+      refusal: {
         "POST /my/projects/7/uploads": {
           status: 422,
           code: "no_file_added",
@@ -658,11 +658,11 @@ describe("Envoyer des fichiers", () => {
   it("un fichier de plus de 100 Mo part par l'envoi direct `project_upload`, avec sa barre de progression", async () => {
     const calls = stub();
     vi.mocked(sendFile).mockImplementationOnce(async (_f, options) => {
-      options.etape?.("empreinte");
-      options.etape?.("envoi");
-      options.progres?.(0.4);
+      options.step?.("empreinte");
+      options.step?.("envoi");
+      options.progress?.(0.4);
       await new Promise((ok) => setTimeout(ok, 30));
-      options.progres?.(1);
+      options.progress?.(1);
       return "signed-gros";
     });
     const router = renderPage("/projects/7/documents/files/new?folder=101");
@@ -683,7 +683,7 @@ describe("Envoyer des fichiers", () => {
     vi.mocked(sendFile).mockImplementationOnce(
       (_f, options) =>
         new Promise((_ok, ko) => {
-          options.progres?.(0.1);
+          options.progress?.(0.1);
           options.signal?.addEventListener("abort", () => ko(new DOMException("Envoi annulé", "AbortError")));
         }),
     );

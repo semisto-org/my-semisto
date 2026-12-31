@@ -70,13 +70,13 @@ class TopbarNewsPillMobileTest < ApplicationSystemTestCase
         "le banc mesure une autre largeur que celle qu'il a demandée"
 
       assert_equal 0, g["recouvrement"],
-        "la pastille (#{g['pastille']['gauche']}–#{g['pastille']['droite']}) recouvre encore le titre " \
-        "(#{g['titre']['gauche']}–#{g['titre']['droite']}) sur #{g['recouvrement']} px"
+        "la pastille (#{g['badge']['gauche']}–#{g['badge']['droite']}) recouvre encore le titre " \
+        "(#{g['title']['gauche']}–#{g['title']['droite']}) sur #{g['recouvrement']} px"
 
       # 181 px avant correctif, sur une barre de 390 : la moitié de l'écran pour
       # un lanceur qui a déjà un point rouge pour parler.
-      assert_operator g["pastille"]["largeur"], :<, width / 3,
-        "la pastille prend #{g['pastille']['largeur']} px de large : elle n'a pas pris sa forme compacte"
+      assert_operator g["badge"]["largeur"], :<, width / 3,
+        "la pastille prend #{g['badge']['largeur']} px de large : elle n'a pas pris sa forme compacte"
     end
   end
 

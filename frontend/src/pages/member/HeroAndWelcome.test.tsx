@@ -49,7 +49,7 @@ const QUEST: WelcomeDayQuest = {
 
 type Answer = { status: number; body: unknown };
 
-function stub({ hero = HERO, quest = QUEST, refus: refusal = null as Answer | null, vote = null as Answer | null, clocking: clocking = null as Answer | null } = {}) {
+function stub({ hero = HERO, quest = QUEST, refusal: refusal = null as Answer | null, vote = null as Answer | null, clocking: clocking = null as Answer | null } = {}) {
   const calls: { url: string; method: string; body?: unknown }[] = [];
   // Le serveur se souvient : une relecture après le vote rend la voix et la rencontre.
   let hero_ = hero;
@@ -153,7 +153,7 @@ describe("Le Hero du mois", () => {
   });
 
   it("hors de l'association : la page le dit", async () => {
-    stub({ refus: { status: 403, body: { error: { code: "not_a_member" } } } });
+    stub({ refusal: { status: 403, body: { error: { code: "not_a_member" } } } });
     renderPage("/member/missions/hero-month");
     expect(await screen.findByTestId("missions-hors-asbl")).toBeInTheDocument();
   });
@@ -198,7 +198,7 @@ describe("Welcome Day : la quête de Semeur", () => {
   });
 
   it("un membre qui n'est pas admin : page introuvable", async () => {
-    stub({ refus: { status: 404, body: { error: { code: "not_found" } } } });
+    stub({ refusal: { status: 404, body: { error: { code: "not_found" } } } });
     renderPage("/member/missions/welcome");
     expect(await screen.findByRole("heading", { name: "Page introuvable" })).toBeInTheDocument();
   });

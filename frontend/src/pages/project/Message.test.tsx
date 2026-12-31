@@ -18,21 +18,21 @@ const ME = {
 const JULIE = { id: 2, name: "Julie Exemple" };
 
 const DATA: ProjectMessage = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
-  tableau: { id: 72, title: "Tableau de messages", premier: true },
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
+  table: { id: 72, title: "Tableau de messages", leading: true },
   message: {
     id: 101, title: "Plantation samedi", status: "active", category: { id: 10, label: "📢 Annonce" }, author: JULIE,
     created_at: "2026-11-20T10:00:00Z",
     body_html: '<div class="trix-content"><p>On commence à 9 h. <a href="https://exemple.org/plan">Le plan</a></p></div>',
     pinned: false, voice_note: null,
   },
-  commentaires: [
+  comments: [
     { id: 201, author: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les <strong>bêches</strong>.</p>", nature: "internal", voice_note: null },
-    { id: 202, author: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: null, nature: "internal", voice_note: { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 } },
+    { id: 202, author: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: null, nature: "internal", voice_note: { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", size: 2048 } },
   ],
   boosts: [{ id: 5, content: "👏", author: JULIE }],
   subscribers: [JULIE],
-  abonne: false,
+  subscriber: false,
   edit: null,
 };
 
@@ -64,19 +64,19 @@ function stub(departure: ProjectMessage | number = DATA, { writingRefusal = null
       if (method === "GET" && check.getFailed && url.includes("/my/projects/")) return json({ error: { code: "boom" } }, 500);
       if (url.endsWith("/comments") && state) {
         const text = JSON.parse(init.body as string).body as string;
-        state.commentaires.push({ id: 300 + state.commentaires.length, author: { id: 1, name: "Léa Martin" }, created_at: "2026-11-22T09:00:00Z", body_html: text, nature: "internal", voice_note: null });
+        state.comments.push({ id: 300 + state.comments.length, author: { id: 1, name: "Léa Martin" }, created_at: "2026-11-22T09:00:00Z", body_html: text, nature: "internal", voice_note: null });
         return json({ id: 300 }, 201);
       }
       if (url.endsWith("/subscription") && state) {
-        state.abonne = method === "POST";
-        state.subscribers = state.abonne ? [JULIE, { id: 1, name: "Léa Martin" }] : [JULIE];
+        state.subscriber = method === "POST";
+        state.subscribers = state.subscriber ? [JULIE, { id: 1, name: "Léa Martin" }] : [JULIE];
         return Promise.resolve(new Response(null, { status: 204 }));
       }
       if (typeof departure === "number") return json({ error: { code: "not_found" } }, departure);
       return json({ project_message: structuredClone(state) });
     }),
   );
-  return Object.assign(calls, { controle: check });
+  return Object.assign(calls, { check: check });
 }
 
 function renderPage(entry: string, client = makeQueryClient()) {
@@ -132,20 +132,20 @@ describe("Page d'un message", () => {
     const calls = stub();
     const client = makeQueryClient();
     const row = (id: number, read: boolean) => ({ id, title: `Message ${id}`, read });
-    const tool = (id: number, kind: string, preview: HomeTool["apercu"]): HomeTool =>
-      ({ id, kind, name: kind, description: null, racine: id, url: null, apercu: preview });
+    const tool = (id: number, kind: string, preview: HomeTool["preview"]): HomeTool =>
+      ({ id, kind, name: kind, description: null, root: id, url: null, preview: preview });
     const home = {
-      outils: [tool(72, "message_board", [row(101, false), row(102, false)]), tool(73, "todoset", [row(101, false)])],
+      tools: [tool(72, "message_board", [row(101, false), row(102, false)]), tool(73, "todoset", [row(101, false)])],
     } as unknown as ProjectHome;
     client.setQueryData(projectHomeKey(7), home);
 
     renderPage("/projects/7/messages/101", client);
     await waitFor(() => expect(calls.some((a) => a.url.endsWith("/recordings/101/read") && a.method === "POST")).toBe(true));
-    await waitFor(() => expect(client.getQueryData<ProjectHome>(projectHomeKey(7))?.outils[0]?.apercu[0]?.read).toBe(true));
+    await waitFor(() => expect(client.getQueryData<ProjectHome>(projectHomeKey(7))?.tools[0]?.preview[0]?.read).toBe(true));
     const after = client.getQueryData<ProjectHome>(projectHomeKey(7))!;
     // Only the opened message, only in a Messages card; the home is due for a re-read.
-    expect(after.outils[0]!.apercu[1]!.read).toBe(false);
-    expect(after.outils[1]!.apercu[0]!.read).toBe(false);
+    expect(after.tools[0]!.preview[1]!.read).toBe(false);
+    expect(after.tools[1]!.preview[0]!.read).toBe(false);
     expect(client.getQueryState(projectHomeKey(7))?.isInvalidated).toBe(true);
   });
 
@@ -208,7 +208,7 @@ describe("Page d'un message", () => {
   });
 
   it("projet en lecture seule : ni composeur, ni Suivre, mais tout se lit", async () => {
-    stub({ ...structuredClone(DATA), projet: { ...DATA.projet, writable: false } });
+    stub({ ...structuredClone(DATA), project: { ...DATA.project, writable: false } });
     renderPage("/projects/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(screen.queryByLabelText("Ajouter un commentaire")).toBeNull();
@@ -217,7 +217,7 @@ describe("Page d'un message", () => {
   });
 
   it("second tableau : le retour mène à son onglet", async () => {
-    stub({ ...structuredClone(DATA), tableau: { id: 73, title: "Annonces", premier: false } });
+    stub({ ...structuredClone(DATA), table: { id: 73, title: "Annonces", leading: false } });
     renderPage("/projects/7/messages/101");
     expect(await screen.findByRole("link", { name: /Annonces/ })).toHaveAttribute("href", "/projects/7/messages?board=73");
   });
@@ -231,7 +231,7 @@ describe("Page d'un message", () => {
   });
 
   it("refus pendant la saisie, projet passé en lecture seule : annoncé, focus sur le titre du fil", async () => {
-    stub(DATA, { writingRefusal: { status: 403, code: "read_only_project" }, afterRefusal: (e) => { e.projet.writable = false; } });
+    stub(DATA, { writingRefusal: { status: 403, code: "read_only_project" }, afterRefusal: (e) => { e.project.writable = false; } });
     renderPage("/projects/7/messages/101");
     set(await screen.findByLabelText("Ajouter un commentaire"), "<p>Bonjour</p>");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
@@ -241,7 +241,7 @@ describe("Page d'un message", () => {
   });
 
   it("Suivre refusé, projet passé en lecture seule : annoncé, focus sur la phrase des abonnés", async () => {
-    stub(DATA, { writingRefusal: { status: 403, code: "read_only_project" }, afterRefusal: (e) => { e.projet.writable = false; } });
+    stub(DATA, { writingRefusal: { status: 403, code: "read_only_project" }, afterRefusal: (e) => { e.project.writable = false; } });
     renderPage("/projects/7/messages/101");
     fireEvent.click(await screen.findByRole("button", { name: "Suivre ce message" }));
     await waitFor(() => expect(statusValue()).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire."));
@@ -254,7 +254,7 @@ describe("Page d'un message", () => {
     renderPage("/projects/7/messages/101");
     const field = await screen.findByLabelText("Ajouter un commentaire");
     set(field, "<p>Brouillon</p>");
-    calls.controle.getFailed = true;
+    calls.check.getFailed = true;
     fireEvent.click(screen.getByRole("button", { name: "Suivre ce message" }));
     await waitFor(() => expect(calls.filter((a) => a.url.endsWith("/messages/101")).length).toBeGreaterThan(1));
     // Le rechargement échoue après ses deux reprises (environ 3 s).
@@ -275,7 +275,7 @@ describe("Page d'un message", () => {
   });
 
   it("note vocale du message : un lecteur audio sous le corps, pas de lecteur sans note", async () => {
-    stub({ ...structuredClone(DATA), message: { ...DATA.message, voice_note: { url: "/rails/active_storage/blobs/message.webm", type: "audio/webm", taille: 4096 } } });
+    stub({ ...structuredClone(DATA), message: { ...DATA.message, voice_note: { url: "/rails/active_storage/blobs/message.webm", type: "audio/webm", size: 4096 } } });
     renderPage("/projects/7/messages/101");
     const title = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     const reader = within(title.closest("article")!).getByLabelText("Note vocale");
@@ -306,7 +306,7 @@ describe("Page d'un message", () => {
   });
 
   it("projet en lecture seule : aucun geste du message, ni « Modifier », ni composeur", async () => {
-    stub({ ...structuredClone(DATA), projet: { ...DATA.projet, writable: false } });
+    stub({ ...structuredClone(DATA), project: { ...DATA.project, writable: false } });
     renderPage("/projects/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(screen.queryByRole("list", { name: "Gestes sur le message" })).toBeNull();

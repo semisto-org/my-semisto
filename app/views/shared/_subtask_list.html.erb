@@ -2,7 +2,7 @@
     to-do ET la fiche carte : cocher, éditer, réordonner et ajouter sont des
     écritures sur le projet. La LISTE, elle, se lit — c'est la variable `lecture`
     qui circule dans le partial, pas un `return` sec. %>
-<% lecture = read_only?(parent) %>
+<% reading = read_only?(parent) %>
 <%# ISC-126 — liste de sous-tâches d'un recording (carte ou to-do : dans les deux
     cas des `Todo` enfants, un seul modèle, un seul `SubtasksController`).
 
@@ -51,11 +51,11 @@
       <span class="rounded-full bg-loam-100 px-1.5 text-xs text-loam-600" data-testid="subtask-progress"><%= subtasks.count { |s| s.recordable.completed? } %>/<%= subtasks.size %></span>
     <% end %>
   </div>
-  <div class="mt-2" <% unless lecture %>data-controller="subtask-reorder" data-subtask-reorder-url-value="<%= reorder_url %>"<% end %>>
+  <div class="mt-2" <% unless reading %>data-controller="subtask-reorder" data-subtask-reorder-url-value="<%= reorder_url %>"<% end %>>
     <ul class="space-y-px" data-subtask-reorder-target="list" data-testid="subtask-list">
       <% subtasks.each do |s| %>
         <% st = s.recordable %>
-        <li class="group flex items-start gap-2 rounded-lg py-1 pl-1 pr-1.5 transition hover:bg-loam-50" <% unless lecture %>draggable="true"
+        <li class="group flex items-start gap-2 rounded-lg py-1 pl-1 pr-1.5 transition hover:bg-loam-50" <% unless reading %>draggable="true"
             data-subtask-reorder-target="row" data-key="<%= s.id %>"
             data-action="dragstart->subtask-reorder#dragStart dragend->subtask-reorder#dragEnd dragover->subtask-reorder#dragOver drop->subtask-reorder#drop"<% end %>
             data-testid="subtask-row">
@@ -65,7 +65,7 @@
               motion.md) : le SVG est rendu dans les DEUX états, sans
               condition de vue autour — `check_controller` calcule la
               longueur réelle du tracé et rejoue le dessin au montage. %>
-          <% if lecture %>
+          <% if reading %>
             <span class="mt-0.5 shrink-0" role="img" data-testid="subtask-check-lecture"
                   aria-label="<%= st.completed? ? t("ui.todo_state_done") : t("ui.todo_state_open") %>">
               <span class="flex h-5 w-5 items-center justify-center rounded-full border-2 <%= st.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300" %>" data-testid="subtask-check">
@@ -101,7 +101,7 @@
                 <span class="inline-flex flex-none items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium <%= st.due_on < Date.current && !st.completed? ? "bg-danger-50 text-danger-600" : "bg-humus-100 text-humus-700" %>"><%= l(st.due_on, format: :short) %></span>
               <% end %>
           <% end %>
-          <% if lecture %>
+          <% if reading %>
           <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-sm" data-testid="subtask-row-lecture"><%= contenu_ligne %></div>
           <% else %>
           <details class="min-w-0 flex-1" data-testid="subtask-edit">
@@ -153,7 +153,7 @@
         cercle pointillé, champ nu, Entrée. Le bouton n'apparaît qu'au focus (il
         reste atteignable au clavier et sans JavaScript, jamais masqué à
         `display: none`). %>
-    <% unless lecture %>
+    <% unless reading %>
     <%= tn_form_with model: Todo.new, url: add_url, method: :post, scope: :todo,
           class: "group/add mt-0.5", data: { testid: "subtask-add-form", action: "submit->subtask-composer#armFocus" } do |f| %>
       <div class="flex items-center gap-2 rounded-lg py-1 pl-1 pr-1.5 transition focus-within:bg-loam-50">

@@ -56,7 +56,7 @@
   <%= turbo_stream_from entry, :minutes %>
   <%= render "schedule_entries/fold_header", title: t("meeting_minutes.titre"), testid: "meeting-minutes",
         count: meeting_section_count(entry, :minutes),
-        gestes: capture {
+        gestures: capture {
           if organizer && entry.nova_minutes?
             # ISC-832 — re-prévenir tout le monde après une retouche : la
             # notification part du mécanisme de la spine, jamais d'un canal à part.

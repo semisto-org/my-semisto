@@ -22,7 +22,7 @@ class MyTasks
   # celui du PROJET, sauf quand la personne n'en est pas membre (le projet
   # builder, visible de tous les hubs) : on donne alors le hub depuis lequel
   # elle le voit, sinon ses gestes (X-Hub-Id) seraient refusés.
-  def self.ligne(recording, priority: false, hub_id: recording.bucket&.hub_id, detail: false)
+  def self.row(recording, priority: false, hub_id: recording.bucket&.hub_id, detail: false)
     list = recording.recordable_type == "Todo" ? recording.ancestor_todolist : nil
     list = nil if list&.recordable.try(:loose)
     {
@@ -31,7 +31,7 @@ class MyTasks
       due_on: recording.recordable.try(:due_on),
       project: (recording.bucket.is_a?(Library) ? recording.ancestor_todoset&.title : recording.bucket&.name),
       project_id: (recording.bucket_id if recording.bucket.is_a?(Project)), hub_id: hub_id,
-      collectif: recording.bucket.is_a?(Library),
+      collective: recording.bucket.is_a?(Library),
       list: list&.title, priority: priority,
       completable: recording.recordable_type == "Todo",
       # A to-do under a project's To-dos tool opens on its React page; a card
@@ -50,15 +50,15 @@ class MyTasks
       # Les pastilles de la v1 (`my_tasks/_row`) : les personnes assignées, le prénom en pastille.
       assignees: assignees_of(recording),
       # Le sous-groupe de la v1 (`MyTasksController#subgroup`) : sa liste, ou la colonne d'une carte
-      # (« Table de cartes : <colonne> » côté écran). `carte` dit que la ligne est une carte.
-      carte: recording.recordable_type == "Card",
-      colonne: recording.recordable_type == "Card" ? recording.recordable.try(:column)&.display_name.to_s.presence : nil,
+      # (« Table de cartes : <colonne> » côté écran). `card` dit que la ligne est une carte.
+      card: recording.recordable_type == "Card",
+      column: recording.recordable_type == "Card" ? recording.recordable.try(:column)&.display_name.to_s.presence : nil,
       # Le pôle du projet : la pastille colorée du groupement projet puis liste (`pole_color`, encre lisible).
       pole: pole_of(recording.bucket),
       # Où mène le titre du sous-groupe (la liste, le tableau) : la page React quand elle existe (`LinkV2`).
-      lieu: venue_of(recording),
+      location: venue_of(recording),
       # L'adresse React de la ligne (une carte, une to-do d'un autre outil) quand elle en a une.
-      lien: LinkV2.app_path(recording)
+      link: LinkV2.app_path(recording)
     }
   end
 
@@ -85,24 +85,24 @@ class MyTasks
 
   # Ouvertes : ce qui m'est assigné + ce que j'ai mis dans « ma journée », et
   # mes rappels. `priority` dit ce qui est dans « ma journée ».
-  def ouvertes
+  def opened
     to_follow = by_hub { |hub| UpNextItem.recordings_for(user, hub) }
     ids_to_follow = to_follow.map { |r, _| r.id }.to_set
     assigned = by_hub { |hub| MyTasksQuery.new(user, hub).open_recordings }
     ids_assigned = assigned.map { |r, _| r.id }.to_set
     outside_list = to_follow.reject { |r, _| ids_assigned.include?(r.id) }
 
-    tasks = (assigned + outside_list).map { |r, hub| ligne(r, hub, priority: ids_to_follow.include?(r.id)) }
-    { taches: sort_rows(tasks), reminders: reminders(ouverts: true) }
+    tasks = (assigned + outside_list).map { |r, hub| row(r, hub, priority: ids_to_follow.include?(r.id)) }
+    { tasks: sort_rows(tasks), reminders: reminders(opened: true) }
   end
 
   # Les dernières terminées, toutes origines, la plus récente en tête : la même
   # borne que la v1 (`MyTasksQuery::COMPLETED_LIMIT`), sur l'ensemble des hubs.
-  def terminees
+  def completed
     recs = by_hub { |hub| MyTasksQuery.new(user, hub).completed_recordings }
     recs = recs.sort_by { |r, _| r.recordable.completed_at || Time.at(0) }.reverse.first(MyTasksQuery::COMPLETED_LIMIT)
-    { taches: recs.map { |r, hub| faite(r, hub) },
-      reminders: reminders(ouverts: false) }
+    { tasks: recs.map { |r, hub| done(r, hub) },
+      reminders: reminders(opened: false) }
   end
 
   # « Assignées par moi » : groupées par la personne à qui JE l'ai confiée (la
@@ -117,7 +117,7 @@ class MyTasks
     pairs = entrusted_of(:completed_delegated_pairs)
                .sort_by { |_, r, _| r.recordable.completed_at || Time.at(0) }.reverse
                .first(MyTasksQuery::COMPLETED_LIMIT)
-    group(pairs, faites: true) { |rows| rows }
+    group(pairs, done: true) { |rows| rows }
   end
 
   private
@@ -139,12 +139,12 @@ class MyTasks
     end
   end
 
-  def ligne(recording, hub, priority: false)
+  def row(recording, hub, priority: false)
     hub_project = recording.bucket&.hub_id
-    self.class.ligne(recording, priority: priority, hub_id: ids_member.include?(hub_project) ? hub_project : hub.id, detail: true)
+    self.class.row(recording, priority: priority, hub_id: ids_member.include?(hub_project) ? hub_project : hub.id, detail: true)
   end
 
-  def faite(recording, hub) = ligne(recording, hub).merge(completed_at: recording.recordable.completed_at&.iso8601)
+  def done(recording, hub) = row(recording, hub).merge(completed_at: recording.recordable.completed_at&.iso8601)
 
   def entrusted_of(method)
     triplets = hubs.flat_map { |hub| MyTasksQuery.new(user, hub).public_send(method).map { |person, r| [ person, r, hub ] } }
@@ -153,18 +153,18 @@ class MyTasks
     triplets
   end
 
-  def group(pairs, faites: false)
+  def group(pairs, done: false)
     pairs.group_by(&:first).map do |person, triplets|
-      rows = triplets.map { |_, r, hub| faites ? faite(r, hub) : ligne(r, hub) }
-      { person: { id: person.id, name: person.full_name }, taches: yield(rows) }
+      rows = triplets.map { |_, r, hub| done ? done(r, hub) : row(r, hub) }
+      { person: { id: person.id, name: person.full_name }, tasks: yield(rows) }
     end.sort_by { |g| g[:person][:name].to_s.downcase }
   end
 
   def sort_rows(rows) = rows.sort_by { |t| [ t[:due_on] || Date.new(9999), t[:id] ] }
 
-  def reminders(ouverts:)
+  def reminders(opened:)
     base = PersonalReminder.where(user: user, hub_id: hubs.map(&:id)).preload(:saved_message, :rich_text_notes)
-    base = ouverts ? base.open.ordered : base.completed.order(completed_at: :desc).limit(MyTasksQuery::COMPLETED_LIMIT)
+    base = opened ? base.open.ordered : base.completed.order(completed_at: :desc).limit(MyTasksQuery::COMPLETED_LIMIT)
     base.map do |p|
       { id: p.id, title: p.title, due_on: p.due_on, hub_id: p.hub_id, completed_at: p.completed_at&.iso8601,
         # « Voir le message » : un rappel né d'un message gardé de côté ramène au message (porte `/open/saved_message`).

@@ -23,9 +23,9 @@
                   data: { testid: "proposal-postpone-confirm" } %>
           </div>
         <% else %>
-          <% erreur = AgendaProposal::NoNextMeeting.new(@entry.meeting_type) %>
+          <% error = AgendaProposal::NoNextMeeting.new(@entry.meeting_type) %>
           <p class="mb-5 rounded-lg border border-humus-200 bg-humus-50 px-3 py-2.5 text-sm text-humus-700" role="alert" data-testid="proposal-postpone-impossible">
-            <%= erreur.message %>
+            <%= error.message %>
           </p>
           <div class="flex flex-wrap items-center justify-end gap-3">
             <% if @entry.meeting_type && !@entry.cancelled? %>

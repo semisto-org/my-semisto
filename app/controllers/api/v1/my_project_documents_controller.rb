@@ -37,7 +37,7 @@ module Api
         in_project_hub do |project, hub|
           composer = DocumentComposer.new(Current.user, project, hub, vault_id: params[:vault_id])
           draft = resumed_draft(hub, "document", composer.vault)
-          next resume_draft(draft, hub, publie: :document, destination: composer.vault) if draft
+          next resume_draft(draft, hub, published_kind: :document, destination: composer.vault) if draft
 
           resolve_body_files(hub)
           # Le brouillon ne garde que titre et corps (comme en v1) : une note vocale

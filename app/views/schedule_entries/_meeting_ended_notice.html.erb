@@ -35,7 +35,7 @@
        class="t-toast fixed inset-x-3 bottom-16 z-40 rounded-xl bg-white px-4 py-3.5 shadow-lg print:hidden sm:left-auto sm:right-6 sm:w-[26rem]"
        data-testid="meeting-ended-banner">
     <p class="text-sm font-semibold leading-snug text-loam-800" data-testid="meeting-ended-message">
-      <%= t("meeting_ended_notice.annonce", qui: ended_by&.display_name || t("meeting_ended_notice.quelqu_un")) %>
+      <%= t("meeting_ended_notice.annonce", who: ended_by&.display_name || t("meeting_ended_notice.quelqu_un")) %>
     </p>
     <p class="mt-1 text-xs leading-relaxed text-loam-500"><%= t("meeting_ended_notice.garantie") %></p>
     <div class="mt-3 flex flex-wrap items-center justify-end gap-2">

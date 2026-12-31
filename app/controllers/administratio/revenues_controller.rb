@@ -4,7 +4,7 @@ class Administratio::RevenuesController < Administratio::BaseController
   include Administratio::InlineEditing
   include Administratio::DrawerEditing
   include Administratio::ToReact
-  before_action :set_revenue, only: %i[show edit update destroy remove_document champ]
+  before_action :set_revenue, only: %i[show edit update destroy remove_document field]
   before_action :set_referentials, only: %i[new create edit update]
 
   # La liste est en React (`/app/administration/revenues`, API `my/administration/revenues`) :
@@ -114,7 +114,7 @@ class Administratio::RevenuesController < Administratio::BaseController
   end
 
   def safe_return_to
-    InternalPath.sur(params[:return_to])
+    InternalPath.on_dark(params[:return_to])
   end
 
   def set_referentials

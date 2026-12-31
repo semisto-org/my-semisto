@@ -132,7 +132,7 @@ class ApiAdministratioRevenuesTransactionsTest < ActionDispatch::IntegrationTest
                                      source: "manual", status: "unmatched", currency: "EUR")
 
     get "/api/v1/administratio/transactions/#{tx.id}/proposals", headers: @auth
-    proposal = response.parsed_body["propositions"].sole
+    proposal = response.parsed_body["proposals"].sole
     assert_equal [ "vat_declaration", declaration.id, true ], proposal.values_at("kind", "id", "obvious")
     assert_equal({ "document_type" => "VatDeclaration", "document_id" => declaration.id }, proposal.dig("action", "params"))
 

@@ -4,11 +4,11 @@ module FrameHelper
   # Les tracés Lucide des entrées. Ceux de l'espace membre sont ceux du portail.
   ICON_FRAME = MySemistoHelper::MY_SEMISTO_NAV_ICONS.merge(
     membership:    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M16 11l2 2 4-4",
-    projets:       "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
-    messagerie:    "M7.9 20A9 9 0 1 0 4 16.1L2 22Z",
+    projects:       "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+    messaging:    "M7.9 20A9 9 0 1 0 4 16.1L2 22Z",
     agenda:        "M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
-    heures:        "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2",
-    activite:      "M22 12h-4l-3 9L9 3l-3 9H2",
+    hours:        "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2",
+    activity:      "M22 12h-4l-3 9L9 3l-3 9H2",
     playbook:      "M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z",
     academio:      MySemistoHelper::MY_SEMISTO_NAV_ICONS[:academy],
     financio:      MySemistoHelper::MY_SEMISTO_NAV_ICONS[:semos],
@@ -17,12 +17,12 @@ module FrameHelper
     network:       "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M2 12h20 M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z",
     conceptio:     MySemistoHelper::MY_SEMISTO_NAV_ICONS[:design],
     planto:        MySemistoHelper::MY_SEMISTO_NAV_ICONS[:database],
-    sondages:      "M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
+    polls:      "M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
     # 2026-10-28 — l'interrupteur « Membre / Hub » : une personne, une grille.
-    espace_membre: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+    member_space: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
     hub:           "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z",
     # 2026-10-28 — « Outils d'équipe » : une clé à molette.
-    outils_equipe: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+    team_tools: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
   ).freeze
 
   # Dans le portail, la personne est le membre connecté (et son compte) ; dans
@@ -47,7 +47,7 @@ module FrameHelper
 
   def frame_active?
     return @frame_active if defined?(@frame_active)
-    @frame_active = Frame.actif?(user_frame)
+    @frame_active = Frame.active?(user_frame)
   end
 
   # Refonte, étape 5 — l'écran courant est-il dans le cadre (tous, sauf

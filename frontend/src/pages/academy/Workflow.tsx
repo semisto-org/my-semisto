@@ -41,7 +41,7 @@ export const shortDay = (iso: string) =>
   new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 
 // Ce que la v1 dit après chaque geste (`academio.workflow.session.flash`).
-const SUCCESS: Record<WorkflowAction["geste"], string> = {
+const SUCCESS: Record<WorkflowAction["gesture"], string> = {
   start: "Le workflow est lancé.",
   publish: "La session est publiée.",
   roles: "Les rôles sont enregistrés.",
@@ -57,11 +57,11 @@ export function failureMessage(g: WorkflowAction, e: unknown, page: PageWorkflow
     if (e.code === "no_steps") return "Le workflow de l'activité est vide.";
     if (e.code === "prerequisites_missing") {
       const missing = ((e.details as { error?: { missing?: string[] } }).error?.missing ?? [])
-        .map((c) => page?.checks.find((v) => v.cle === c)?.libelle ?? c)
+        .map((c) => page?.checks.find((v) => v.key === c)?.label ?? c)
         .join(", ");
       return `Pas encore. À compléter d'abord : ${missing}.`;
     }
-    if (e.code === "refused" && g.geste === "deliver") return "L'email n'est pas parti. Le détail est sur la ligne.";
+    if (e.code === "refused" && g.gesture === "deliver") return "L'email n'est pas parti. Le détail est sur la ligne.";
     if (e.code === "refused" || e.code === "invalid_days") return "Ce geste n'est pas possible sur cette échéance.";
     if (e.status === 404) return "Cette échéance est introuvable, ou tu n'y as pas accès.";
   }
@@ -75,7 +75,7 @@ export function Workflow() {
 
   return (
     <div className="flex max-w-page flex-col gap-6 pb-10">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Workflow" />
+      <SessionThread id={id} name={page.data?.header.session.name} page="Workflow" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du workflow…
@@ -93,7 +93,7 @@ export function Workflow() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="workflow" />
+          <SessionHeader header={page.data.header} active="workflow" />
           <Content page={page.data} id={id} />
         </>
       )}
@@ -106,7 +106,7 @@ function Content({ page, id }: { page: PageWorkflow; id: string | undefined }) {
   const [announcement, setAnnouncement] = useState("");
   // Un refus s'affiche près du bouton qui a agi (sa ligne, ou son bloc) : en
   // haut de l'onglet, il tomberait hors de l'écran au téléphone.
-  const [error, setError] = useState<{ cle: string; message: string } | null>(null);
+  const [error, setError] = useState<{ key: string; message: string } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -139,21 +139,21 @@ function Content({ page, id }: { page: PageWorkflow; id: string | undefined }) {
     setError(null);
     action.mutate(g, {
       onSuccess: () => {
-        announce(name ? `${name} : ${SUCCESS[g.geste].toLowerCase()}` : SUCCESS[g.geste]);
+        announce(name ? `${name} : ${SUCCESS[g.gesture].toLowerCase()}` : SUCCESS[g.gesture]);
         target.current = { id: "run" in g ? `echeance-${g.run}` : "titre-workflow", page };
         setTour((t) => t + 1);
       },
       onError: (e) => {
-        setError({ cle: refusalKey(g), message: failureMessage(g, e, page) });
+        setError({ key: refusalKey(g), message: failureMessage(g, e, page) });
         const active = document.activeElement;
         if (!active || active === document.body || !active.isConnected) title.current?.focus();
       },
     });
   };
 
-  const reading = page.lecture;
+  const reading = page.reading;
   const busy = action.isPending;
-  const refusal = (key: string) => (error?.cle === key ? error.message : null);
+  const refusal = (key: string) => (error?.key === key ? error.message : null);
 
   return (
     <section aria-labelledby="titre-workflow" className="flex min-w-0 flex-col gap-6">
@@ -182,21 +182,21 @@ function Content({ page, id }: { page: PageWorkflow; id: string | undefined }) {
       </div>
 
       {!page.launched_on ? (
-        <Launch page={page} busy={busy} refus={refusal("start")} onLaunch={() => act({ geste: "start" }, "")} />
+        <Launch page={page} busy={busy} refusal={refusal("start")} onLaunch={() => act({ gesture: "start" }, "")} />
       ) : (
         <>
           <div className="grid gap-4 lg:grid-cols-2">
-            <Publication page={page} busy={busy} refus={refusal("publish")} onPublish={() => act({ geste: "publish" }, "")} />
-            <Roles page={page} busy={busy} refus={refusal("roles")} onSave={(roles) => act({ geste: "roles", roles }, "")} />
+            <Publication page={page} busy={busy} refusal={refusal("publish")} onPublish={() => act({ gesture: "publish" }, "")} />
+            <Roles page={page} busy={busy} refusal={refusal("roles")} onSave={(roles) => act({ gesture: "roles", roles }, "")} />
           </div>
           {page.phases.map((phase) => (
-            <section key={phase.cle} aria-labelledby={`phase-${phase.cle}`} className="flex flex-col gap-2">
-              <h3 id={`phase-${phase.cle}`} className="m-0 text-sm font-bold uppercase tracking-wide text-texte-discret">
-                {phase.libelle}
+            <section key={phase.key} aria-labelledby={`phase-${phase.key}`} className="flex flex-col gap-2">
+              <h3 id={`phase-${phase.key}`} className="m-0 text-sm font-bold uppercase tracking-wide text-texte-discret">
+                {phase.label}
               </h3>
               <ol className={`${cardClass} m-0 list-none divide-y divide-encre/7 p-0`}>
-                {phase.echeances.map((e) => (
-                  <DueDate key={e.id} e={e} lecture={reading} busy={busy} agir={act} refus={refusal(`run-${e.id}`)} />
+                {phase.due_dates.map((e) => (
+                  <DueDate key={e.id} e={e} reading={reading} busy={busy} can_act={act} refusal={refusal(`run-${e.id}`)} />
                 ))}
               </ol>
             </section>
@@ -208,7 +208,7 @@ function Content({ page, id }: { page: PageWorkflow; id: string | undefined }) {
 }
 
 // La clé d'un refus : la ligne de l'échéance, sinon le geste de son bloc.
-const refusalKey = (g: WorkflowAction) => ("run" in g ? `run-${g.run}` : g.geste);
+const refusalKey = (g: WorkflowAction) => ("run" in g ? `run-${g.run}` : g.gesture);
 
 function Refusal({ message, className = "" }: { message: string | null; className?: string }) {
   if (!message) return null;
@@ -219,7 +219,7 @@ function Refusal({ message, className = "" }: { message: string | null; classNam
   );
 }
 
-function Launch({ page, busy, refus: refusal, onLaunch }: { page: PageWorkflow; busy: boolean; refus: string | null; onLaunch: () => void }) {
+function Launch({ page, busy, refusal: refusal, onLaunch }: { page: PageWorkflow; busy: boolean; refusal: string | null; onLaunch: () => void }) {
   return (
     <section aria-labelledby="titre-lancer" className={`${cardClass} flex flex-col gap-3 p-5`}>
       <h3 id="titre-lancer" className="m-0 text-lg font-bold text-encre">
@@ -229,18 +229,18 @@ function Launch({ page, busy, refus: refusal, onLaunch }: { page: PageWorkflow; 
         Rien ne part tant que tu n'as pas lancé le workflow. Une fois lancé, les tâches naissent dans l'onglet Tâches, les événements dans le calendrier
         du QG Academy et les emails partent à l'heure dite. Un email dont la date est déjà passée ne part jamais.
       </p>
-      {page.etapes.length > 0 ? (
+      {page.steps.length > 0 ? (
         <>
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm text-encre-douce">
-            {page.etapes.map((s) => (
+            {page.steps.map((s) => (
               <li key={s.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className="rounded-full border border-encre/10 bg-fond-vide px-2 py-0.5 text-xs font-semibold tabular-nums text-encre">{s.moment}</span>
-                <span className="[overflow-wrap:anywhere]">{s.titre}</span>
-                {s.cree && <span className="text-texte-discret">{s.cree}</span>}
+                <span className="[overflow-wrap:anywhere]">{s.title}</span>
+                {s.created && <span className="text-texte-discret">{s.created}</span>}
               </li>
             ))}
           </ul>
-          {!page.lecture && (
+          {!page.reading && (
             <div>
               <button type="button" aria-disabled={busy} onClick={onLaunch} className={`${buttonClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
                 Lancer le workflow
@@ -256,7 +256,7 @@ function Launch({ page, busy, refus: refusal, onLaunch }: { page: PageWorkflow; 
   );
 }
 
-function Publication({ page, busy, refus: refusal, onPublish }: { page: PageWorkflow; busy: boolean; refus: string | null; onPublish: () => void }) {
+function Publication({ page, busy, refusal: refusal, onPublish }: { page: PageWorkflow; busy: boolean; refusal: string | null; onPublish: () => void }) {
   const ready = page.checks.every((v) => v.ok);
   return (
     <section aria-labelledby="titre-publier" className={`${cardClass} flex flex-col gap-2 p-5`}>
@@ -269,19 +269,19 @@ function Publication({ page, busy, refus: refusal, onPublish }: { page: PageWork
         <>
           <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
             {page.checks.map((v) => (
-              <li key={v.cle} className={`flex items-center gap-2 ${v.ok ? "text-encre-douce" : "text-texte-discret"}`}>
+              <li key={v.key} className={`flex items-center gap-2 ${v.ok ? "text-encre-douce" : "text-texte-discret"}`}>
                 <span
                   aria-hidden="true"
                   className={`grid h-4 w-4 flex-none place-items-center rounded-full text-xs leading-none ${v.ok ? "bg-vert-action text-white" : "border border-filet-champ"}`}
                 >
                   {v.ok ? "✓" : ""}
                 </span>
-                {v.libelle}
+                {v.label}
                 <span className="sr-only">{v.ok ? ", fait" : ", à faire"}</span>
               </li>
             ))}
           </ul>
-          {!page.lecture && (
+          {!page.reading && (
             <div className="flex flex-col items-start gap-1">
               <button
                 type="button"
@@ -309,15 +309,15 @@ function Publication({ page, busy, refus: refusal, onPublish }: { page: PageWork
 function Roles({
   page,
   busy,
-  refus: refusal,
+  refusal: refusal,
   onSave,
 }: {
   page: PageWorkflow;
   busy: boolean;
-  refus: string | null;
+  refusal: string | null;
   onSave: (roles: Record<string, string>) => void;
 }) {
-  const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(page.roles.map((r) => [r.cle, r.chosen_id ? String(r.chosen_id) : ""])));
+  const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(page.roles.map((r) => [r.key, r.chosen_id ? String(r.chosen_id) : ""])));
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (!busy) onSave(choice);
@@ -327,11 +327,11 @@ function Roles({
       <h3 id="titre-roles" className="m-0 text-lg font-bold text-encre">
         Qui fait quoi
       </h3>
-      {page.lecture ? (
+      {page.reading ? (
         <dl className="m-0 grid grid-cols-2 gap-1 text-sm">
           {page.roles.map((r) => (
-            <div key={r.cle} className="contents">
-              <dt className="text-texte-discret">{r.libelle}</dt>
+            <div key={r.key} className="contents">
+              <dt className="text-texte-discret">{r.label}</dt>
               <dd className="m-0 text-encre">{r.holder ?? "Personne"}</dd>
             </div>
           ))}
@@ -339,17 +339,17 @@ function Roles({
       ) : (
         <form onSubmit={send} className="grid gap-3 sm:grid-cols-2">
           {page.roles.map((r) => (
-            <label key={r.cle} className="flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret">
-              {r.libelle}
+            <label key={r.key} className="flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret">
+              {r.label}
               <select
-                value={choice[r.cle] ?? ""}
-                onChange={(e) => setChoice((c) => ({ ...c, [r.cle]: e.target.value }))}
+                value={choice[r.key] ?? ""}
+                onChange={(e) => setChoice((c) => ({ ...c, [r.key]: e.target.value }))}
                 className={`min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`}
               >
-                <option value="">{r.defaut}</option>
-                {page.personnes.map((p) => (
+                <option value="">{r.default}</option>
+                {page.people.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.nom}
+                    {p.name}
                   </option>
                 ))}
               </select>
@@ -372,39 +372,39 @@ function Roles({
 
 function DueDate({
   e,
-  lecture: reading,
+  reading: reading,
   busy,
-  agir: act,
-  refus: refusal,
+  can_act: act,
+  refusal: refusal,
 }: {
   e: WorkflowDueDate;
-  lecture: boolean;
+  reading: boolean;
   busy: boolean;
-  agir: (g: WorkflowAction, name: string) => void;
-  refus: string | null;
+  can_act: (g: WorkflowAction, name: string) => void;
+  refusal: string | null;
 }) {
-  const g = e.gestes;
-  const name = `« ${e.titre} »`;
-  const actions = !reading && (g.send_out || g.shift_lines || g.pass || g.retablir);
+  const g = e.gestures;
+  const name = `« ${e.title} »`;
+  const actions = !reading && (g.send_out || g.shift_lines || g.pass || g.restore);
   return (
-    <li className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3 sm:px-5" data-standing={e.statut}>
-      <p className={`m-0 w-36 flex-none text-sm tabular-nums ${e.en_retard ? "font-semibold text-ton-erreur" : "text-texte-discret"}`}>
-        {e.en_retard && <span className="sr-only">En retard, </span>}
+    <li className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3 sm:px-5" data-standing={e.status}>
+      <p className={`m-0 w-36 flex-none text-sm tabular-nums ${e.overdue ? "font-semibold text-ton-erreur" : "text-texte-discret"}`}>
+        {e.overdue && <span className="sr-only">En retard, </span>}
         {e.at_time}
       </p>
       <div className="min-w-0 flex-1 basis-56">
         <p id={`echeance-${e.id}`} tabIndex={-1} className="m-0 flex flex-wrap items-center gap-2 outline-none">
-          <span className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${KIND[e.genre] ?? KIND.task}`}>{e.kind_label}</span>
-          <span className="font-semibold text-encre [overflow-wrap:anywhere]">{e.titre}</span>
-          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[e.statut] ?? "bg-encre/7 text-encre-douce"}`}>{e.status_label}</span>
+          <span className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${KIND[e.kind] ?? KIND.task}`}>{e.kind_label}</span>
+          <span className="font-semibold text-encre [overflow-wrap:anywhere]">{e.title}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[e.status] ?? "bg-encre/7 text-encre-douce"}`}>{e.status_label}</span>
         </p>
         {(e.detail || e.shifted) && <p className="m-0 mt-0.5 text-sm text-texte-discret">{[e.detail, e.shifted].filter(Boolean).join(" · ")}</p>}
-        {e.remark && <p className={`m-0 mt-1 text-sm ${e.statut === "done" ? "text-texte-discret" : "text-ton-erreur"}`}>{e.remark}</p>}
-        {e.apercu && (
+        {e.remark && <p className={`m-0 mt-1 text-sm ${e.status === "done" ? "text-texte-discret" : "text-ton-erreur"}`}>{e.remark}</p>}
+        {e.preview && (
           <details className="mt-2 rounded-lg border border-encre/10 bg-fond-vide px-3 text-sm">
             <summary className={`flex min-h-11 cursor-pointer items-center font-bold text-encre ${focus}`}>Aperçu de l'email</summary>
-            <p className="m-0 font-semibold text-encre">{e.apercu.sujet}</p>
-            <div className={richBodyClass} dangerouslySetInnerHTML={{ __html: sanitize(e.apercu.body_html) }} />
+            <p className="m-0 font-semibold text-encre">{e.preview.topic}</p>
+            <div className={richBodyClass} dangerouslySetInnerHTML={{ __html: sanitize(e.preview.body_html) }} />
           </details>
         )}
       </div>
@@ -425,7 +425,7 @@ function DueDate({
               type="button"
               aria-disabled={busy}
               aria-label={`${g.send_out === "send" ? "Envoyer" : "Réessayer"} ${name}`}
-              onClick={() => act({ geste: "deliver", run: e.id }, name)}
+              onClick={() => act({ gesture: "deliver", run: e.id }, name)}
               className={`${smallClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
             >
               {g.send_out === "send" ? "Envoyer" : "Réessayer"}
@@ -439,18 +439,18 @@ function DueDate({
                 type="button"
                 aria-disabled={busy}
                 aria-label={`${days < 0 ? "1 jour plus tôt" : "1 jour plus tard"} : ${name}`}
-                onClick={() => act({ geste: "shift", run: e.id, jours: days }, name)}
+                onClick={() => act({ gesture: "shift", run: e.id, days: days }, name)}
                 className={`${smallClass} border border-encre/14 bg-white text-encre-douce aria-disabled:cursor-wait aria-disabled:opacity-70`}
               >
                 {days < 0 ? "1 jour plus tôt" : "1 jour plus tard"}
               </button>
             ))}
-          {!reading && (g.pass || g.retablir) && (
+          {!reading && (g.pass || g.restore) && (
             <button
               type="button"
               aria-disabled={busy}
               aria-label={`${g.pass ? "Passer" : "Rétablir"} ${name}`}
-              onClick={() => act({ geste: g.pass ? "skip" : "restore", run: e.id }, name)}
+              onClick={() => act({ gesture: g.pass ? "skip" : "restore", run: e.id }, name)}
               className={`${smallClass} border border-encre/14 bg-white text-encre-douce aria-disabled:cursor-wait aria-disabled:opacity-70`}
             >
               {g.pass ? "Passer" : "Rétablir"}

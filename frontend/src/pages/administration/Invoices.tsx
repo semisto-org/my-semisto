@@ -58,8 +58,8 @@ const SCREEN: Screen = {
   singulier: "facture",
   plural: "factures",
   Name: "Facture",
-  recherche: "Rechercher un client, un objet, un numéro",
-  vide: "Une facture se prépare en brouillon, puis s'émet : elle reçoit alors son numéro, son PDF et sa recette.",
+  search_query: "Rechercher un client, un objet, un numéro",
+  empty: "Une facture se prépare en brouillon, puis s'émet : elle reçoit alors son numéro, son PDF et sa recette.",
 };
 const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
 const account = (n: number) => (n === 1 ? "1 facture" : `${n.toLocaleString("fr-BE")} factures`);
@@ -83,13 +83,13 @@ export function Invoices() {
   const fresh = params.get("record") === "new";
   const record = fresh ? null : Number(params.get("record")) || null;
   const edit = params.get("mode") === "edit";
-  const t = useRecordTable({ screen: SCREEN, liste: query.data, cle: "factures", recordKey: "facture", saveField: saveInvoiceField, nom: (l) => l.title });
+  const t = useRecordTable({ screen: SCREEN, list: query.data, key: "factures", recordKey: "facture", saveField: saveInvoiceField, name: (l) => l.title });
 
   return (
     <AdministrationFrame
-      titre="Factures"
+      title="Factures"
       screen="sales_invoices"
-      lentille={lens}
+      lens={lens}
       query={query}
       notFilter
       subtitle={() => "Les factures de vente, écrites et émises ici. Le numéro est attribué à l'émission ; la recette suit."}
@@ -112,48 +112,48 @@ export function Invoices() {
               {query.isPlaceholderData ? "Mise à jour de la liste…" : ""}
             </p>
             <p role="status" className="sr-only" data-testid="annonce">
-              {t.annonce}
+              {t.announcement}
             </p>
-            <Tabs screen={SCREEN} liste={l} />
-            <Search valeur={l.filtres.q ?? ""} issued={l.totaux.issued_ttc_cents} />
-            {l.lignes.length === 0 ? (
+            <Tabs screen={SCREEN} list={l} />
+            <Search value={l.filters.q ?? ""} issued={l.totals.issued_ttc_cents} />
+            {l.rows.length === 0 ? (
               <div className={`${cardClass} p-6`} data-testid="liste-vide">
                 <h2 className="m-0 text-lg font-black text-encre">Aucune facture</h2>
-                <p className="mb-0 mt-1 text-encre-douce">{l.aucune ? SCREEN.vide : "Aucune facture ne correspond à ce filtre."}</p>
+                <p className="mb-0 mt-1 text-encre-douce">{l.none ? SCREEN.empty : "Aucune facture ne correspond à ce filtre."}</p>
               </div>
             ) : (
               <>
                 {l.truncated && (
                   <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
-                    Les {l.plafond.toLocaleString("fr-BE")} factures les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Les totaux portent sur tout le filtre.
+                    Les {l.cap.toLocaleString("fr-BE")} factures les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Les totaux portent sur tout le filtre.
                   </p>
                 )}
                 <Table<InvoiceRow>
-                  legende="Factures"
-                  colonnes={l.colonnes}
+                  caption="Factures"
+                  columns={l.columns}
                   definitions={definitions(l, params, cell)}
-                  lignes={l.lignes}
-                  cle={(d) => d.id}
+                  rows={l.rows}
+                  itemKey={(d) => d.id}
                   current={record}
                   labelFooter={`Total · ${account(l.total)}`}
                   onColumns={t.setColumns}
                   onOpen={(d) => navigate(withIt(params, { record: String(d.id), mode: null }))}
-                  ouvrir={(d) => <OpenDetail to={withIt(params, { record: String(d.id), mode: null })} nom={d.title} />}
+                  open_action={(d) => <OpenDetail to={withIt(params, { record: String(d.id), mode: null })} name={d.title} />}
                 />
               </>
             )}
             {(record !== null || fresh) && (
               <InvoiceDrawer
                 id={record}
-                modifier={edit}
-                recette={params.get("revenue")}
+                edit={edit}
+                revenue={params.get("revenue")}
                 duplicate={params.get("duplicate")}
-                titre={l.lignes.find((d) => d.id === record)?.label ?? null}
+                title={l.rows.find((d) => d.id === record)?.label ?? null}
                 go={(changes) => navigate(withIt(params, { mode: null, revenue: null, duplicate: null, ...changes }), { replace: true })}
                 announce={t.setAnnouncement}
                 onClose={t.closeDrawer}
                 onDeleted={t.deleted}
-                retour={t.retour}
+                return_to={t.return_to}
               />
             )}
           </div>
@@ -165,7 +165,7 @@ export function Invoices() {
 
 // ── La recherche ─────────────────────────────────────────────────────────────
 
-function Search({ valeur: value, issued }: { valeur: string; issued: number }) {
+function Search({ value: value, issued }: { value: string; issued: number }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [q, setQ] = useState(value);
@@ -185,7 +185,7 @@ function Search({ valeur: value, issued }: { valeur: string; issued: number }) {
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder={SCREEN.recherche}
+        placeholder={SCREEN.search_query}
         className={`min-h-11 min-w-0 flex-[1_1_16rem] rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
       />
       <button type="submit" className={`${buttonClass} bg-encre text-white`}>
@@ -208,13 +208,13 @@ function Search({ valeur: value, issued }: { valeur: string; issued: number }) {
 const FROZEN = "facture émise : elle ne se corrige que par une note de crédit";
 
 function definitions(list: InvoiceList, params: URLSearchParams, cell: Cells<InvoiceRow, null>): Record<string, DefinitionColumn<InvoiceRow>> {
-  const editable = editableFields<InvoiceRow>(list.colonnes.labels, cell);
+  const editable = editableFields<InvoiceRow>(list.columns.labels, cell);
   const record = (d: InvoiceRow) => withIt(params, { record: String(d.id), mode: null });
   const frozen = (d: InvoiceRow) => (d.status === "draft" ? null : FROZEN);
   const object = (d: InvoiceRow) => (
     <span className="flex min-w-0 max-w-[28rem] items-center gap-2">
       <span className="min-w-0 truncate">
-        <OpeningLabel to={record(d)} nom={d.kind === "credit_note" ? `Note de crédit · ${d.title}` : d.title} />
+        <OpeningLabel to={record(d)} name={d.kind === "credit_note" ? `Note de crédit · ${d.title}` : d.title} />
       </span>
     </span>
   );
@@ -231,9 +231,9 @@ function definitions(list: InvoiceList, params: URLSearchParams, cell: Cells<Inv
     amount_excl_vat: {
       right: true,
       render: (d) => <span className="tabular-nums">{euros(d.kind === "credit_note" ? -d.amount_excl_vat_cents : d.amount_excl_vat_cents)}</span>,
-      total: euros(list.totaux.ht_cents),
+      total: euros(list.totals.ht_cents),
     },
-    total: { right: true, render: (d) => <strong className="tabular-nums">{euros(d.signed_total_incl_vat_cents)}</strong>, total: euros(list.totaux.ttc_cents) },
+    total: { right: true, render: (d) => <strong className="tabular-nums">{euros(d.signed_total_incl_vat_cents)}</strong>, total: euros(list.totals.ttc_cents) },
   };
 }
 
@@ -254,38 +254,38 @@ function Delivery({ f }: { f: InvoiceRow }) {
 
 function InvoiceDrawer({
   id,
-  modifier: edit,
-  recette: revenue,
+  edit: edit,
+  revenue: revenue,
   duplicate: duplicate,
-  titre: title,
+  title: title,
   go,
   announce,
   onClose,
   onDeleted,
-  retour: back,
+  return_to: back,
 }: {
   id: number | null;
-  modifier: boolean;
-  recette: string | null;
+  edit: boolean;
+  revenue: string | null;
   duplicate: string | null;
-  titre: string | null;
+  title: string | null;
   go: Go;
   announce: (text: string) => void;
   onClose: () => void;
   onDeleted: (id: number) => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
 }) {
   const query = useInvoice(id);
   const titleId = useId();
   const form = id === null || (edit && query.data?.status === "draft");
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       {form ? (
         <InvoiceForm
-          fiche={id === null ? null : query.data!}
-          source={{ recette: revenue, duplicate: duplicate }}
+          record_sheet={id === null ? null : query.data!}
+          source={{ revenue: revenue, duplicate: duplicate }}
           titleId={titleId}
-          entete={<Close onClose={onClose} />}
+          header={<Close onClose={onClose} />}
           onSaved={(fresh, created) => {
             announce(created ? "Brouillon de facture enregistré." : "Brouillon enregistré.");
             go({ record: String(fresh) });
@@ -293,9 +293,9 @@ function InvoiceDrawer({
           onCancel={() => (id === null ? onClose() : go({ record: String(id) }))}
         />
       ) : query.data ? (
-        <RecordView fiche={query.data} titleId={titleId} go={go} announce={announce} onClose={onClose} onDeleted={() => onDeleted(query.data!.id)} />
+        <RecordView record_sheet={query.data} titleId={titleId} go={go} announce={announce} onClose={onClose} onDeleted={() => onDeleted(query.data!.id)} />
       ) : (
-        <RecordLoading titleId={titleId} titre={title ?? "Facture"} erreur={query.isError ? "Impossible de charger cette facture." : null} onClose={onClose} />
+        <RecordLoading titleId={titleId} title={title ?? "Facture"} error={query.isError ? "Impossible de charger cette facture." : null} onClose={onClose} />
       )}
     </SideDrawer>
   );
@@ -304,14 +304,14 @@ function InvoiceDrawer({
 type Request = "issue" | "send" | "credit-note" | "supprimer" | "remove-mention" | null;
 
 function RecordView({
-  fiche: record,
+  record_sheet: record,
   titleId,
   go,
   announce,
   onClose,
   onDeleted,
 }: {
-  fiche: InvoiceRecord;
+  record_sheet: InvoiceRecord;
   titleId: string;
   go: Go;
   announce: (text: string) => void;
@@ -439,9 +439,9 @@ function RecordView({
           <section aria-label="Émission" className="flex flex-col gap-2">
             {requested === "issue" ? (
               <ConfirmationOnline
-                texte={note ? "Émettre la note de crédit ? Elle reçoit son numéro et ne pourra plus être modifiée." : "Émettre la facture ? Elle reçoit son numéro et ne pourra plus être modifiée."}
-                libelle={note ? "Émettre la note de crédit" : "Émettre la facture"}
-                envoi={sending}
+                text={note ? "Émettre la note de crédit ? Elle reçoit son numéro et ne pourra plus être modifiée." : "Émettre la facture ? Elle reçoit son numéro et ne pourra plus être modifiée."}
+                label={note ? "Émettre la note de crédit" : "Émettre la facture"}
+                sending={sending}
                 onConfirm={() => perform("issue", note ? "Note de crédit émise." : "Facture émise : son numéro est attribué, la recette est en compta.")}
                 onCancel={cancel}
                 testId="confirmer-emission"
@@ -459,9 +459,9 @@ function RecordView({
             {record.creditable_cents !== null && <p className="m-0 text-sm text-encre-douce">Reste à créditer : {euros(record.creditable_cents)}</p>}
             {requested === "credit-note" ? (
               <ConfirmationOnline
-                texte="Créer un brouillon de note de crédit pour cette facture ? Il reprend toutes ses lignes ; tu pourras les ajuster avant de l'émettre."
-                libelle="Créer la note de crédit"
-                envoi={sending}
+                text="Créer un brouillon de note de crédit pour cette facture ? Il reprend toutes ses lignes ; tu pourras les ajuster avant de l'émettre."
+                label="Créer la note de crédit"
+                sending={sending}
                 onConfirm={() => perform("credit-note", "Brouillon de note de crédit créé.", undefined, (n) => go({ record: String(n.id), mode: "edit" }))}
                 onCancel={cancel}
                 testId="confirmer-note"
@@ -616,9 +616,9 @@ function RecordView({
 
         {!draft && (
           <Sending
-            fiche={record}
+            record_sheet={record}
             request={requested}
-            envoi={sending}
+            sending={sending}
             askFor={request}
             cancel={cancel}
             perform={perform}
@@ -629,10 +629,10 @@ function RecordView({
           <section aria-label="Suppression">
             {requested === "supprimer" ? (
               <ConfirmationOnline
-                texte="Supprimer ce brouillon ? Aucun numéro n'a été pris."
-                libelle="Supprimer le brouillon"
+                text="Supprimer ce brouillon ? Aucun numéro n'a été pris."
+                label="Supprimer le brouillon"
                 danger
-                envoi={sending}
+                sending={sending}
                 onConfirm={remove}
                 onCancel={cancel}
                 testId="confirmer-suppression"
@@ -652,16 +652,16 @@ function RecordView({
 // ── L'envoi (Peppol ou courriel, « Marquer comme envoyée ») ─────────────────
 
 function Sending({
-  fiche: record,
+  record_sheet: record,
   request: requested,
-  envoi: sending,
+  sending: sending,
   askFor: request,
   cancel,
   perform,
 }: {
-  fiche: InvoiceRecord;
+  record_sheet: InvoiceRecord;
   request: Request;
-  envoi: boolean;
+  sending: boolean;
   askFor: (d: Request) => (e: { currentTarget: HTMLElement }) => void;
   cancel: () => void;
   perform: (action: InvoiceAction, message: string, body?: Record<string, unknown>) => void;
@@ -735,9 +735,9 @@ function Sending({
 
       {requested === "send" ? (
         <ConfirmationOnline
-          texte={sendingText}
-          libelle={sent && !manual ? "Renvoyer" : "Envoyer"}
-          envoi={sending}
+          text={sendingText}
+          label={sent && !manual ? "Renvoyer" : "Envoyer"}
+          sending={sending}
           onConfirm={() => perform("send", record.direct_email ? "Facture envoyée par courriel." : "Facture envoyée.")}
           onCancel={cancel}
           testId="confirmer-envoi"
@@ -797,9 +797,9 @@ function Sending({
       {a.unmark_sent &&
         (requested === "remove-mention" ? (
           <ConfirmationOnline
-            texte="Retirer la mention « envoyée » ? La facture redevient « pas encore envoyée »."
-            libelle="Retirer la mention"
-            envoi={sending}
+            text="Retirer la mention « envoyée » ? La facture redevient « pas encore envoyée »."
+            label="Retirer la mention"
+            sending={sending}
             onConfirm={() => perform("unmark-sent", "Mention « envoyée » retirée.")}
             onCancel={cancel}
             testId="confirmer-retrait"

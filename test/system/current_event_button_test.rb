@@ -15,7 +15,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   end
 
   test "le bouton mène à la page de l'événement en cours" do
-    recording = evenement(titre: "Journée de plantation à la pépinière")
+    recording = event(title: "Journée de plantation à la pépinière")
 
     sign_in_as @user
     visit root_path(ancienne: 1)
@@ -50,12 +50,12 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # Ici le remède ne peut PAS être `travel_to` : il y a DEUX horloges, celle du
   # serveur Ruby et celle de Chrome, et figer la première sans la seconde les
   # ferait diverger de plusieurs mois — le bouton ne s'ouvrirait jamais. On pose
-  # donc l'événement par le décor le plus sûr qui soit (celui d'`evenement` par
+  # donc l'événement par le décor le plus sûr qui soit (celui d'`event` par
   # défaut, `10.minutes.ago → 50.minutes.from_now`, qui CHEVAUCHE toujours la
   # journée courante quelle que soit l'heure, minuit compris), et c'est
   # l'horloge du NAVIGATEUR — la seule dont parle ISC-1272 — qu'on déplace.
   test "il apparaît tout seul quand l'heure arrive, sans recharger la page" do
-    evenement(titre: "Réunion de coordination")
+    event(title: "Réunion de coordination")
 
     sign_in_as @user
     shift_browser_clock!(-40 * 60 * 1000)
@@ -83,7 +83,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # 2026-11-27 (Michael) — la pastille vit DANS la My Bar : elle ne couvre plus
   # rien de la page, et tient dans la barre en desktop comme à 390 px.
   test "elle vit dans la My Bar, sans rien recouvrir de la page" do
-    evenement(titre: "Réunion d'équipe")
+    event(title: "Réunion d'équipe")
 
     sign_in_as @user
     visit root_path(ancienne: 1)
@@ -100,7 +100,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # 2026-11-27 (Michael) — « Bientôt » avant l'heure prévue, puis « En cours »
   # tout seul quand l'heure arrive, sans recharger.
   test "Bientôt avant l'heure prévue, puis En cours quand elle arrive" do
-    evenement(titre: "Réunion de coordination")
+    event(title: "Réunion de coordination")
 
     sign_in_as @user
     # Pour le navigateur, l'événement commence dans 5 minutes : la fenêtre
@@ -128,7 +128,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # mesuré `transform: none` là où elle attendait le battement. On garde donc les
   # deux mesures, chacune sous son média émulé.
   test "prefers-reduced-motion coupe le battement, et le bouton reste visible" do
-    evenement(titre: "Réunion d'équipe")
+    event(title: "Réunion d'équipe")
 
     sign_in_as @user
     emulate_motion!("reduce")
@@ -151,7 +151,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # Animations plutôt qu'attrapée au vol — une capture qui dépend d'attraper 4 %
   # d'un cycle de 20 s est une capture qui rougit une fois sur vingt-cinq.
   test "capture du repos et du pic de l'effet, desktop et mobile" do
-    evenement(titre: "Journée de terrain — verger conservatoire")
+    event(title: "Journée de terrain — verger conservatoire")
 
     sign_in_as @user
     # Sans ça, Chrome headless rend la page en mode « mouvement réduit » et il
@@ -223,12 +223,12 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # Dans les deux cas la fenêtre est rendue, et elle n'est jamais refermée
   # (`closes_at` = maintenant + 50 min). Tous les tests de ce fichier s'appuient
   # sur ce décor par défaut ; aucun autre n'écrit ses propres bornes.
-  def evenement(debut: 10.minutes.ago, fin: 50.minutes.from_now, titre: "Réunion d'équipe")
+  def event(start: 10.minutes.ago, finish: 50.minutes.from_now, title: "Réunion d'équipe")
     recording = write_as(@user) do
       Recording.compose!(
         bucket: @project, creator: @user, parent: @schedule,
-        recordable: ScheduleEntry.new(starts_at: debut, ends_at: fin),
-        title: titre
+        recordable: ScheduleEntry.new(starts_at: start, ends_at: finish),
+        title: title
       )
     end
     recording.recordable.schedule_entry_participants.create!(user: @user)

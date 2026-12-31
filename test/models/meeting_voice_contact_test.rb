@@ -21,7 +21,7 @@ class MeetingVoiceContactTest < ActiveSupport::TestCase
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Visio avec Coralie Haddadi")
     @entry = @recording.recordable
     @entry.designate_participants!([ @michael.id, @eric.id ])
-    @transcript = MeetingTranscript.drop_json!(entry: @entry, by: @michael, contenu: [
+    @transcript = MeetingTranscript.drop_json!(entry: @entry, by: @michael, content: [
       { "speaker" => "speaker_0", "text" => "On attaque la parcelle sud." },
       { "speaker" => "speaker_1", "text" => "Le devis est arrivé." },
       { "speaker" => "speaker_2", "text" => "De mon côté, la pépinière suit." }
@@ -31,7 +31,7 @@ class MeetingVoiceContactTest < ActiveSupport::TestCase
     @voice_c = @transcript.speakers.third
   end
 
-  def empreinte = [ 1.0, 0.2, 0.1, 0.0 ]
+  def fingerprint = [ 1.0, 0.2, 0.1, 0.0 ]
 
   # ── ISC-1021 — la voix se pose sur un contact ───────────────────────────────
 
@@ -155,7 +155,7 @@ class MeetingVoiceContactTest < ActiveSupport::TestCase
   # ── ISC-1024 — l'empreinte reste aux utilisateurs ──────────────────────────
 
   test "attribuer un contact n'enrôle AUCUNE empreinte, même quand la voix en porte une" do
-    @voice_c.update!(embedding: empreinte)
+    @voice_c.update!(embedding: fingerprint)
 
     assert_no_difference -> { VoicePrint.count } do
       @voice_c.assign!("contact:#{@coralie.id}")
@@ -163,7 +163,7 @@ class MeetingVoiceContactTest < ActiveSupport::TestCase
   end
 
   test "une voix de contact n'est jamais « reconnue » — le badge est inatteignable" do
-    @voice_c.update!(embedding: empreinte, recognized: true, similarity: 0.91)
+    @voice_c.update!(embedding: fingerprint, recognized: true, similarity: 0.91)
     @voice_c.assign!("contact:#{@coralie.id}")
 
     @voice_c.reload
@@ -172,7 +172,7 @@ class MeetingVoiceContactTest < ActiveSupport::TestCase
   end
 
   test "l'empreinte d'un utilisateur, elle, s'enrôle toujours (D16 intacte)" do
-    @voice_c.update!(embedding: empreinte)
+    @voice_c.update!(embedding: fingerprint)
 
     assert_difference -> { VoicePrint.where(hub: @hub).count }, 1 do
       @voice_c.assign!(@eric.id)
@@ -197,7 +197,7 @@ class MeetingVoiceContactTest < ActiveSupport::TestCase
     other = Recording.compose!(bucket: other_project, creator: @michael, parent: calendar,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Reunió")
     other_transcript = MeetingTranscript.drop_json!(entry: other.recordable, by: @michael,
-      contenu: [ { "speaker" => "speaker_0", "text" => "Hola." } ])
+      content: [ { "speaker" => "speaker_0", "text" => "Hola." } ])
     other_transcript.speakers.first.assign!("contact:#{elsewhere.id}")
 
     assert_not_includes @transcript.reload.contact_candidates.map(&:id), elsewhere.id

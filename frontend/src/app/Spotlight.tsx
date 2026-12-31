@@ -32,11 +32,11 @@ function hourDate(iso: string): string {
 
 // An event says its full date, year included (« 19 mai 2026 · 09h30 », Michael 2026-12-16):
 // a search spans years, « 19 mai » alone does not say which one.
-function when(e: NonNullable<Result["evenement"]>): string | null {
-  if (!e.debut) return null;
-  const day = longDay.format(new Date(e.debut));
+function when(e: NonNullable<Result["event"]>): string | null {
+  if (!e.start) return null;
+  const day = longDay.format(new Date(e.start));
   if (e.all_day) return `${day} · Toute la journée`;
-  const parts = hours.formatToParts(new Date(e.debut));
+  const parts = hours.formatToParts(new Date(e.start));
   const h = parts.find((p) => p.type === "hour")?.value ?? "";
   const m = parts.find((p) => p.type === "minute")?.value ?? "";
   return `${day} · ${h}h${m}`;
@@ -61,7 +61,7 @@ function useDeferredValue(value: string, delay: number) {
 // its own query and never rewrites the page the person is reading.
 function criteriaOf(q: string, params: URLSearchParams | null, localPeriod: Period | null): Criteria {
   if (!params) {
-    return { q, outil: null, tri: "best_match", periode: localPeriod ?? "last_12_months", personne: "", sansChats: false, archives: false, projets: [], hub: "" };
+    return { q, tool: null, sort_order: "best_match", period: localPeriod ?? "last_12_months", person: "", sansChats: false, archives: false, projects: [], hub: "" };
   }
   const tool = params.get("tool");
   const sort: Sort = params.get("sort") === "most_recent" ? "most_recent" : "best_match";
@@ -70,31 +70,31 @@ function criteriaOf(q: string, params: URLSearchParams | null, localPeriod: Peri
   const hub = /^\d{1,12}$/.test(params.get("hub") ?? "") ? (params.get("hub") ?? "") : "";
   return {
     q,
-    outil: isTool(tool) ? tool : null,
-    tri: sort,
-    periode: period,
-    personne: person,
+    tool: isTool(tool) ? tool : null,
+    sort_order: sort,
+    period: period,
+    person: person,
     sansChats: params.get("without_chats") === "1",
     archives: params.get("archived") === "1",
-    projets: ids(params.get("projects")),
+    projects: ids(params.get("projects")),
     hub,
   };
 }
 
 function activeFilters(c: Criteria) {
-  return !!c.outil || !!c.personne || c.sansChats || c.archives || c.projets.length > 0 || !!c.hub || c.tri !== "best_match" || c.periode !== "last_12_months";
+  return !!c.tool || !!c.person || c.sansChats || c.archives || c.projects.length > 0 || !!c.hub || c.sort_order !== "best_match" || c.period !== "last_12_months";
 }
 
 type AppLink = {
-  cle: string;
+  key: string;
   id: string;
   href: string;
-  interne: string | null;
-  titre: string;
+  internal: string | null;
+  title: string;
   node: ReactNode;
 };
 
-type Group = { titre: string; liens: AppLink[] };
+type Group = { title: string; links: AppLink[] };
 
 function conversationPath(url: string) {
   const withoutBase = url.replace(/^\/app(?=\/)/, "");
@@ -185,7 +185,7 @@ export function SpotlightSearch({
 
   const severalHubs = (data?.hubs.length ?? 0) > 1;
   const hubName = (id: number) => (severalHubs && !data?.hub_id ? (data?.hubs.find((h) => h.id === id)?.name ?? null) : null);
-  const results = data?.resultats ?? [];
+  const results = data?.results ?? [];
   const projects = data?.found_projects ?? [];
   const conversations = data?.conversations ?? [];
   const contacts = data?.contacts ?? [];
@@ -208,74 +208,74 @@ export function SpotlightSearch({
   const recent = q ? [] : recentVisits(me, here);
   const groups: Group[] = [
     {
-      titre: "Récemment visités",
-      liens: recent.map((v) => ({
-        cle: `visite-${v.path}`,
+      title: "Récemment visités",
+      links: recent.map((v) => ({
+        key: `visite-${v.path}`,
         id: idOf(`visite-${v.path}`),
         href: v.path,
-        interne: v.path,
-        titre: v.title,
-        node: <Body titre={v.title} badges={[sectionOf(v.path) === v.title ? null : sectionOf(v.path)]} />,
+        internal: v.path,
+        title: v.title,
+        node: <Body title={v.title} badges={[sectionOf(v.path) === v.title ? null : sectionOf(v.path)]} />,
       })),
     },
     {
-      titre: "Projets",
-      liens: projects.map((p) => ({
-        cle: `projet-${p.id}`,
+      title: "Projets",
+      links: projects.map((p) => ({
+        key: `projet-${p.id}`,
         id: idOf(`projet-${p.id}`),
         href: openProject(p.id),
-        interne: null,
-        titre: p.name,
-        node: <Body titre={p.name} badges={[hubName(p.hub_id)]} />,
+        internal: null,
+        title: p.name,
+        node: <Body title={p.name} badges={[hubName(p.hub_id)]} />,
       })),
     },
     {
-      titre: "Contenus",
-      liens: results.map((r) => ({
-        cle: `contenu-${r.id}`,
+      title: "Contenus",
+      links: results.map((r) => ({
+        key: `contenu-${r.id}`,
         id: idOf(`contenu-${r.id}`),
         href: openRecording(r.id),
-        interne: null,
-        titre: r.title || "Sans titre",
+        internal: null,
+        title: r.title || "Sans titre",
         node: <ResultBody r={r} hub={hubName(r.hub_id)} />,
       })),
     },
     {
-      titre: "Conversations",
-      liens: conversations.map((c) => ({
-        cle: `conversation-${c.url}`,
+      title: "Conversations",
+      links: conversations.map((c) => ({
+        key: `conversation-${c.url}`,
         id: idOf(`conversation-${c.url}`),
         href: conversationPath(c.url),
-        interne: conversationPath(c.url),
-        titre: c.lieu,
+        internal: conversationPath(c.url),
+        title: c.location,
         node: <ConversationBody c={c} hub={hubName(c.hub_id)} />,
       })),
     },
     {
-      titre: "Contacts",
-      liens: contacts.map((c) => ({
-        cle: `contact-${c.hub_id}-${c.id}`,
+      title: "Contacts",
+      links: contacts.map((c) => ({
+        key: `contact-${c.hub_id}-${c.id}`,
         id: idOf(`contact-${c.hub_id}-${c.id}`),
         href: "",
-        interne: null,
-        titre: c.nom,
+        internal: null,
+        title: c.name,
         node: (
           <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-bold text-encre [overflow-wrap:anywhere]">{c.nom}</span>
+            <span className="font-bold text-encre [overflow-wrap:anywhere]">{c.name}</span>
             {c.email && <span className="text-sm text-encre-douce [overflow-wrap:anywhere]">{c.email}</span>}
             {hubName(c.hub_id) && <Badge>{hubName(c.hub_id)}</Badge>}
           </span>
         ),
       })),
     },
-  ].filter((g) => g.liens.length > 0);
+  ].filter((g) => g.links.length > 0);
   // Show only one kind of result (Michael 2026-12-16): « Tout » by default, then one chip per kind present
   // (Projets, each content type, Conversations, Contacts). Filtered here, on what the search returned.
-  const types: { cle: string; libelle: string; n: number }[] = [];
+  const types: { key: string; label: string; n: number }[] = [];
   const count = (key: string, label: string) => {
-    const t = types.find((x) => x.cle === key);
+    const t = types.find((x) => x.key === key);
     if (t) t.n += 1;
-    else types.push({ cle: key, libelle: label, n: 1 });
+    else types.push({ key: key, label: label, n: 1 });
   };
   if (q) {
     projects.forEach(() => count("projets", "Projets"));
@@ -283,19 +283,19 @@ export function SpotlightSearch({
     conversations.forEach(() => count("conversations", "Conversations"));
     contacts.forEach(() => count("contacts", "Contacts"));
   }
-  const retainedType = chosenType && types.some((t) => t.cle === chosenType) ? chosenType : null;
+  const retainedType = chosenType && types.some((t) => t.key === chosenType) ? chosenType : null;
   const seenGroups = !retainedType
     ? groups
     : retainedType.startsWith("contenu:")
       ? groups
-          .filter((g) => g.titre === "Contenus")
+          .filter((g) => g.title === "Contenus")
           .map((g) => {
             const guard = new Set(results.filter((r) => `contenu:${r.type}` === retainedType).map((r) => `contenu-${r.id}`));
-            return { ...g, liens: g.liens.filter((l) => guard.has(l.cle)) };
+            return { ...g, links: g.links.filter((l) => guard.has(l.key)) };
           })
-      : groups.filter((g) => g.titre.toLowerCase() === retainedType);
-  const links = seenGroups.flatMap((g) => g.liens);
-  const signature = links.map((l) => l.cle).join("\n");
+      : groups.filter((g) => g.title.toLowerCase() === retainedType);
+  const links = seenGroups.flatMap((g) => g.links);
+  const signature = links.map((l) => l.key).join("\n");
   const [followed, setFollowed] = useState({ signature, index: 0 });
   if (signature !== followed.signature) setFollowed({ signature, index: 0 });
   const index = links.length === 0 ? -1 : Math.min(signature === followed.signature ? followed.index : 0, links.length - 1);
@@ -430,22 +430,22 @@ export function SpotlightSearch({
 
       {types.length > 1 && (
         <div role="group" aria-label="Type de résultat" className="flex gap-1.5 overflow-x-auto border-b border-encre/10 px-3 py-2 [scrollbar-width:none]" data-testid="recherche-types">
-          {[{ cle: null as string | null, libelle: "Tout", n: total }, ...types].map((t) => {
-            const active = retainedType === t.cle;
+          {[{ key: null as string | null, label: "Tout", n: total }, ...types].map((t) => {
+            const active = retainedType === t.key;
             return (
               <button
-                key={t.cle ?? "tout"}
+                key={t.key ?? "tout"}
                 type="button"
                 aria-pressed={active}
                 onClick={() => {
-                  setChosenType(t.cle);
+                  setChosenType(t.key);
                   field.current?.focus();
                 }}
                 className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune max-md:h-11 ${
                   active ? "bg-prune text-white" : "bg-white text-encre-douce ring-1 ring-inset ring-encre/14 hover:text-encre"
                 }`}
               >
-                {t.libelle}
+                {t.label}
                 <span className={`tabular-nums ${active ? "text-white/80" : "text-texte-discret"}`}>{t.n}</span>
               </button>
             );
@@ -476,9 +476,9 @@ export function SpotlightSearch({
             <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">
               Aucun résultat pour «{"\u00a0"}
               {q}
-              {"\u00a0"}»{filters || criteria.periode === "last_12_months" ? " avec ces filtres." : "."}
+              {"\u00a0"}»{filters || criteria.period === "last_12_months" ? " avec ces filtres." : "."}
             </p>
-            {criteria.periode === "last_12_months" && (
+            {criteria.period === "last_12_months" && (
               <button
                 type="button"
                 onClick={extendPeriod}
@@ -491,13 +491,13 @@ export function SpotlightSearch({
         ) : (
           <ul id={`${base}-liste`} role="listbox" aria-label="Résultats" className="m-0 flex list-none flex-col gap-1 p-0">
             {seenGroups.map((g) => (
-              <li key={g.titre} role="presentation">
+              <li key={g.title} role="presentation">
                 <h2 className="m-0 px-3 pt-2 pb-1 text-sm font-semibold text-encre-douce">
-                  {q ? `${g.titre} (${g.liens.length})` : g.titre}
+                  {q ? `${g.title} (${g.links.length})` : g.title}
                 </h2>
-                <ul role="group" aria-label={q ? `${g.titre} (${g.liens.length})` : g.titre} className="m-0 flex list-none flex-col p-0">
-                  {g.liens.map((link) => {
-                    const i = links.findIndex((l) => l.cle === link.cle);
+                <ul role="group" aria-label={q ? `${g.title} (${g.links.length})` : g.title} className="m-0 flex list-none flex-col p-0">
+                  {g.links.map((link) => {
+                    const i = links.findIndex((l) => l.key === link.key);
                     const active = i === index;
                     const shared = {
                       id: link.id,
@@ -508,10 +508,10 @@ export function SpotlightSearch({
                       onMouseEnter: () => choose(i),
                     };
                     return (
-                      <li key={link.cle} role="presentation">
-                        {link.interne ? (
+                      <li key={link.key} role="presentation">
+                        {link.internal ? (
                           <Link
-                            to={link.interne}
+                            to={link.internal}
                             {...shared}
                             onClick={(e) => {
                               if (followModifier(e)) return;
@@ -565,7 +565,7 @@ function Badge({ children }: { children: ReactNode }) {
   return <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">{children}</span>;
 }
 
-function Body({ titre: title, badges }: { titre: string; badges: (string | null)[] }) {
+function Body({ title: title, badges }: { title: string; badges: (string | null)[] }) {
   return (
     <span className="flex flex-wrap items-center gap-2">
       <span className="text-[15px] font-bold text-encre [overflow-wrap:anywhere]">{title}</span>
@@ -582,10 +582,10 @@ function Excerpt({ segments }: { segments: Segment[] }) {
       {segments.map((m, i) =>
         m.found ? (
           <mark key={i} className="rounded bg-tuile-ble px-0.5 font-bold text-encre">
-            {m.texte}
+            {m.text}
           </mark>
         ) : (
-          <span key={i}>{m.texte}</span>
+          <span key={i}>{m.text}</span>
         ),
       )}
     </span>
@@ -598,22 +598,22 @@ function ResultBody({ r, hub }: { r: Result; hub: string | null }) {
       <span className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-encre/7 px-2 py-0.5 text-xs font-bold text-encre-douce">{r.type_label}</span>
         {hub && <Badge>{hub}</Badge>}
-        {r.annule && <span className="rounded-full bg-encre/7 px-2 py-0.5 text-xs font-bold tracking-wide text-encre-douce uppercase">Annulé</span>}
+        {r.canceled && <span className="rounded-full bg-encre/7 px-2 py-0.5 text-xs font-bold tracking-wide text-encre-douce uppercase">Annulé</span>}
       </span>
-      <span className={`text-[15px] font-bold [overflow-wrap:anywhere] ${r.annule ? "text-texte-discret line-through" : "text-encre"}`}>
+      <span className={`text-[15px] font-bold [overflow-wrap:anywhere] ${r.canceled ? "text-texte-discret line-through" : "text-encre"}`}>
         {r.title || "Sans titre"}
-        {r.annule && <span className="sr-only"> (annulé)</span>}
+        {r.canceled && <span className="sr-only"> (annulé)</span>}
       </span>
       {r.excerpt && <Excerpt segments={r.excerpt} />}
-      {r.evenement && when(r.evenement) && <span className="text-sm text-encre-douce">{when(r.evenement)}</span>}
-      {r.tache && (
+      {r.event && when(r.event) && <span className="text-sm text-encre-douce">{when(r.event)}</span>}
+      {r.task && (
         <span className="text-sm text-encre-douce [overflow-wrap:anywhere]">
-          {r.tache.faite ? "Faite" : "À faire"}
-          {r.tache.assigned.length > 0 && ` · ${r.tache.assigned.join(", ")}`}
+          {r.task.done ? "Faite" : "À faire"}
+          {r.task.assigned.length > 0 && ` · ${r.task.assigned.join(", ")}`}
         </span>
       )}
       <span className="text-xs text-texte-discret [overflow-wrap:anywhere]">
-        {r.projet.name}
+        {r.project.name}
         {r.contenant && ` · ${r.contenant}`}
         {r.author && ` · ${r.author}`}
         {" · "}
@@ -630,7 +630,7 @@ function ConversationBody({ c, hub }: { c: Conversation; hub: string | null }) {
         <span className="rounded-full bg-encre/7 px-2 py-0.5 text-xs font-bold text-encre-douce">{c.label}</span>
         {hub && <Badge>{hub}</Badge>}
       </span>
-      <span className="text-[15px] font-bold text-encre [overflow-wrap:anywhere]">{c.lieu}</span>
+      <span className="text-[15px] font-bold text-encre [overflow-wrap:anywhere]">{c.location}</span>
       <Excerpt segments={c.excerpt} />
       <span className="text-xs text-texte-discret">
         {c.author && `${c.author} · `}

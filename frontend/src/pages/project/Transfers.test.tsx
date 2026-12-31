@@ -58,10 +58,10 @@ const TRANSFER: ProjectTransfer = {
     attachments: [{ id: 9, name: "devis.pdf", size: 2048, url: "/rails/active_storage/blobs/redirect/xyz/devis.pdf?disposition=attachment" }],
   },
   can_reply: true,
-  commentaires: [],
+  comments: [],
   boosts: [],
   subscribers: [JULIE],
-  abonne: false,
+  subscriber: false,
 };
 
 const ACTIONS: RecordingActions = {
@@ -86,10 +86,10 @@ type Call = { url: string; method: string; body?: Record<string, unknown>; hub?:
 function stub({
   box = BOX,
   transfer: transfer = TRANSFER,
-  statut: statusValue = 200,
-  echecs: failures = 0,
-  gestes: actions = ACTIONS,
-}: { box?: ProjectBox; transfer?: ProjectTransfer; statut?: number; echecs?: number; gestes?: RecordingActions } = {}) {
+  status: statusValue = 200,
+  failures: failures = 0,
+  gestures: actions = ACTIONS,
+}: { box?: ProjectBox; transfer?: ProjectTransfer; status?: number; failures?: number; gestures?: RecordingActions } = {}) {
   const calls: Call[] = [];
   let remaining = failures;
   vi.stubGlobal(
@@ -216,7 +216,7 @@ describe("Les transferts d'e-mails d'un projet", () => {
   });
 
   it("un échec de chargement : « Réessayer » garde le focus pendant l'essai, puis le titre le prend quand l'e-mail arrive", async () => {
-    stub({ echecs: 1 });
+    stub({ failures: 1 });
     renderPage("/projects/7/forwards/61");
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger l'e-mail.");
     const retry = screen.getByRole("button", { name: "Réessayer" });
@@ -227,7 +227,7 @@ describe("Les transferts d'e-mails d'un projet", () => {
   });
 
   it("introuvable : le titre le dit et prend le focus", async () => {
-    stub({ statut: 404 });
+    stub({ status: 404 });
     renderPage("/projects/7/forwards/61");
     const h1 = await screen.findByRole("heading", { level: 1, name: "E-mail introuvable" });
     await waitFor(() => expect(h1).toHaveFocus());
@@ -275,7 +275,7 @@ describe("Les transferts d'e-mails d'un projet", () => {
   it("en lecture seule : ni archiver ni corbeille, mais le signet, le lien et l'historique restent", async () => {
     stub({
       transfer: { ...TRANSFER, project: { ...PROJECT, writable: false }, can_reply: false },
-      gestes: { ...ACTIONS, writable: false, movable: false, copyable: false, spotlightable: false, notified: null, bookmarked: true },
+      gestures: { ...ACTIONS, writable: false, movable: false, copyable: false, spotlightable: false, notified: null, bookmarked: true },
     });
     renderPage("/projects/7/forwards/61");
     await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });

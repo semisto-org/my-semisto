@@ -25,20 +25,20 @@ export function IdeaPage() {
   return (
     <ChromeLens<IdeaRecord>
       tab="ideas"
-      fil={[
-        { libelle: "Idées", to: "/academy/ideas" },
-        { libelle: id === null ? "Noter une idée" : "Modifier l'idée" },
+      thread={[
+        { label: "Idées", to: "/academy/ideas" },
+        { label: id === null ? "Noter une idée" : "Modifier l'idée" },
       ]}
       // eslint-disable-next-line react-hooks/rules-of-hooks
       query={(active) => useIdeaRecord(id, active)}
       load="Chargement de l'idée…"
-      echec="Impossible de charger l'idée."
+      failure="Impossible de charger l'idée."
       notFound="Cette idée n'est pas dans le carnet de ce hub."
     >
       {(d) => (
         <>
-          <h2 className="m-0 break-words text-[clamp(1.6rem,4vw,2.2rem)] font-black leading-tight text-encre">{d.idee ? d.idee.titre : "Noter une idée"}</h2>
-          <Form key={d.idee?.id ?? "nouvelle"} d={d} />
+          <h2 className="m-0 break-words text-[clamp(1.6rem,4vw,2.2rem)] font-black leading-tight text-encre">{d.idea ? d.idea.title : "Noter une idée"}</h2>
+          <Form key={d.idea?.id ?? "nouvelle"} d={d} />
         </>
       )}
     </ChromeLens>
@@ -46,9 +46,9 @@ export function IdeaPage() {
 }
 
 function Form({ d }: { d: IdeaRecord }) {
-  const idea = d.idee;
-  const [title, setTitle] = useState(idea?.titre ?? "");
-  const [category, setCategory] = useState(idea?.categorie ?? "");
+  const idea = d.idea;
+  const [title, setTitle] = useState(idea?.title ?? "");
+  const [category, setCategory] = useState(idea?.category ?? "");
   const [tags, setTags] = useState((idea?.tags ?? []).join(", "));
   const notes = useRef(idea?.notes_source_html ?? "");
   const [titleError, setTitleError] = useState(false);
@@ -76,7 +76,7 @@ function Form({ d }: { d: IdeaRecord }) {
         ...(editableFields ? { notes: notes.current } : {}),
       },
       {
-        onSuccess: () => navigate(d.retour.replace(/^\/app/, ""), { state: { annonce: idea ? "Idée mise à jour." : "Idée notée dans le carnet." } }),
+        onSuccess: () => navigate(d.return_to.replace(/^\/app/, ""), { state: { announcement: idea ? "Idée mise à jour." : "Idée notée dans le carnet." } }),
         onError: (err) => {
           const details = err instanceof ApiError ? (err.details as { error?: { messages?: string[] } }) : undefined;
           const messages = details?.error?.messages;

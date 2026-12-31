@@ -110,10 +110,10 @@
       <p class="mb-4 text-sm text-loam-500"><%= t("adresses_secondaires.ui.account_intro") %></p>
       <%= render "member_emails/manager", member: @user.member, new_email: @new_email,
             add_url: emails_account_path,
-            url_for_email: ->(member_email, geste) {
+            url_for_email: ->(member_email, gesture) {
               { remove: email_account_path(email_id: member_email.id),
                 resend: resend_email_account_path(email_id: member_email.id),
-                primary: primary_email_account_path(email_id: member_email.id) }.fetch(geste)
+                primary: primary_email_account_path(email_id: member_email.id) }.fetch(gesture)
             } %>
     </section>
   <% end %>

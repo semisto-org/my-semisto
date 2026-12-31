@@ -28,7 +28,7 @@ module DiscussionThread
 
     # Le flux principal : les messages hors fil, plus les réponses envoyées
     # « aussi dans le canal ».
-    scope :dans_le_flux, -> { where(thread_parent_id: nil).or(where(also_in_channel: true)) }
+    scope :in_flow, -> { where(thread_parent_id: nil).or(where(also_in_channel: true)) }
 
     before_validation :attach_to_root
     validate :thread_in_same_channel
@@ -38,7 +38,7 @@ module DiscussionThread
 
   def thread_answer? = thread_parent_id.present?
 
-  def dans_le_flux? = !thread_answer? || also_in_channel?
+  def in_flow? = !thread_answer? || also_in_channel?
 
   def thread_root? = !thread_answer? && thread_replies_count.positive?
 

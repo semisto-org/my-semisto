@@ -207,8 +207,8 @@ module BasesOfTest
   end
 
   # Les noms de base qu'aucune passe ne doit toucher.
-  def self.protected_ones(racines: live_roots, current_base: nil)
-    names = racines.map { |r| name_for(r) }
+  def self.protected_ones(roots: live_roots, current_base: nil)
+    names = roots.map { |r| name_for(r) }
     names << current_base if current_base
     # `TEST_DATABASE` prime sur le nommage par chemin (#968) : si quelqu'un vise
     # une base précise, elle est vivante par définition.
@@ -219,8 +219,8 @@ module BasesOfTest
   # ── La règle de parenté (reprise telle quelle de #968) ─────────────────────
   # `…_0`, `…_1`, `…_queue`, `…_queue_2` appartiennent à leur base mère : on les
   # protège avec elle, et on les ramasse avec elle.
-  def self.orphaned(noms:, protected_ones:)
-    noms.reject { |d| protected_ones.any? { |p| d == p || d.start_with?("#{p}_") } }
+  def self.orphaned(names:, protected_ones:)
+    names.reject { |d| protected_ones.any? { |p| d == p || d.start_with?("#{p}_") } }
   end
 
   # La base MÈRE d'un nom : `X_queue_3` → `X_queue` → `X`, `X_0` → `X`.
@@ -245,7 +245,7 @@ module BasesOfTest
     DEFAULT_BUDGET
   end
 
-  def self.actif?
+  def self.active?
     return false if ENV["TN_PURGE_BASES"] == "0"
     return false if ENV["CI"].present? # runner jetable : rien à ramasser
 
@@ -276,16 +276,16 @@ module BasesOfTest
     nil
   end
 
-  def self.space_alert(free: nil, seuil: nil, chemin: monitored_path)
-    free = octets_libres(chemin) if free.nil?
-    seuil ||= space_threshold_bytes
-    return nil if free.nil? || free >= seuil
+  def self.space_alert(free: nil, threshold: nil, path: monitored_path)
+    free = octets_libres(path) if free.nil?
+    threshold ||= space_threshold_bytes
+    return nil if free.nil? || free >= threshold
 
     format(
       "[espace] ALERTE — %.1f Go libres sur %s (seuil %.1f Go). Une suite peut mourir en " \
       "PG::DiskFull en cours de route. À faire MAINTENANT : " \
       "bin/rails runner script/purge_bases_test.rb (liste), puis CONFIRM=oui-supprimer pour libérer.",
-      free.to_f / 1024**3, chemin, seuil.to_f / 1024**3
+      free.to_f / 1024**3, path, threshold.to_f / 1024**3
     )
   end
 
@@ -313,15 +313,15 @@ module BasesOfTest
   # lecture de `mtime`. Chemin de passe : UNE requête d'inventaire (10 ms pour
   # 784 bases, mesuré le 2026-09-12), et rien de plus s'il n'y a pas
   # d'orpheline.
-  def self.collect_if_needed(racine: Rails.root.to_s, now: Time.now)
-    return announce_disabled_collection unless actif?
+  def self.collect_if_needed(root: Rails.root.to_s, now: Time.now)
+    return announce_disabled_collection unless active?
 
-    save_root(racine)
+    save_root(root)
     return nil unless past_due?(now)
 
     mark_past(now)
-    report = PastView.new(racine: racine, now: now, worktrees: :auto).run_code
-    puts report.resume if report&.something_to_say?
+    report = PastView.new(root: root, now: now, worktrees: :auto).run_code
+    puts report.digest if report&.something_to_say?
     report
   rescue StandardError => e
     # ISC-1203 — le ramassage ne fait JAMAIS échouer ce à quoi il s'accroche.
@@ -366,21 +366,21 @@ module BasesOfTest
   end
 
   # ── Ce qu'une passe a fait ────────────────────────────────────────────────
-  ReportView = Struct.new(:examinees, :protected_ones, :orphaned, :too_young, :deleted, :octets, :echecs, :remaining, :worktrees, keyword_init: true) do
-    def something_to_say? = deleted.any? || echecs.any? || worktrees&.something_to_say?
+  ReportView = Struct.new(:examinees, :protected_ones, :orphaned, :too_young, :deleted, :bytes, :failures, :remaining, :worktrees, keyword_init: true) do
+    def something_to_say? = deleted.any? || failures.any? || worktrees&.something_to_say?
 
     def readable_bytes
       units = [ [ 1024**3, "Go" ], [ 1024**2, "Mo" ], [ 1024, "ko" ] ]
-      threshold, unit = units.find { |s, _| octets >= s }
-      threshold ? format("%.1f %s", octets.to_f / threshold, unit) : "#{octets} o"
+      threshold, unit = units.find { |s, _| bytes >= s }
+      threshold ? format("%.1f %s", bytes.to_f / threshold, unit) : "#{bytes} o"
     end
 
-    def resume
+    def digest
       rows = []
-      rows << worktrees.resume if worktrees&.something_to_say?
-      if deleted.any? || echecs.any?
+      rows << worktrees.digest if worktrees&.something_to_say?
+      if deleted.any? || failures.any?
         chunks = [ "[bases] #{deleted.size} base(s) de test orpheline(s) supprimée(s), #{readable_bytes} rendus" ]
-        chunks << "#{echecs.size} refus (notés dans #{BasesOfTest.journal_file})" if echecs.any?
+        chunks << "#{failures.size} refus (notés dans #{BasesOfTest.journal_file})" if failures.any?
         chunks << "#{remaining} restante(s) pour la prochaine passe" if remaining.to_i.positive?
         rows << chunks.join(" · ")
       end
@@ -397,7 +397,7 @@ module BasesOfTest
   # défaire. Un `PG::Connection` ouvert puis refermé dans la foulée n'a aucune
   # de ces conséquences.
   class SignIn
-    def self.ouvrir(configuration)
+    def self.open_action(configuration)
       require "pg"
       params = {
         host: configuration[:host], port: configuration[:port],
@@ -409,7 +409,7 @@ module BasesOfTest
 
     def initialize(pg) = @pg = pg
 
-    def lignes(sql) = @pg.exec(sql).values
+    def rows(sql) = @pg.exec(sql).values
     def run_code(sql) = @pg.exec(sql)
     def escape(value) = "'#{@pg.escape_string(value.to_s)}'"
     def close = @pg.close
@@ -425,17 +425,17 @@ module BasesOfTest
 
   # ── La passe elle-même ────────────────────────────────────────────────────
   class PastView
-    def initialize(racine:, now: Time.now, connexion: nil, motif: PATTERN,
-                   jours: nil, budget: nil, racines: nil, current_base: nil,
+    def initialize(root:, now: Time.now, connexion: nil, reason: PATTERN,
+                   days: nil, budget: nil, roots: nil, current_base: nil,
                    worktrees: nil)
-      @root = racine
+      @root = root
       @now = now
       @connection = connexion
       @provided_connection = !connexion.nil?
-      @pattern = motif
-      @days = jours || BasesOfTest.grace_days
+      @pattern = reason
+      @days = days || BasesOfTest.grace_days
       @budget = budget || BasesOfTest.budget_seconds
-      @roots = racines
+      @roots = roots
       @current_base = current_base
       # `:auto` = la vraie passe, et SEUL `collect_if_needed` la demande ; un
       # rapport tout fait = un banc qui injecte ; `nil` (défaut) = on ne touche
@@ -453,13 +453,13 @@ module BasesOfTest
       # c'est-à-dire avant 24 h.
       wt_ratio = collect_worktrees
 
-      connection = @connection ||= BasesOfTest::SignIn.ouvrir(BasesOfTest.configuration_serveur)
+      connection = @connection ||= BasesOfTest::SignIn.open_action(BasesOfTest.configuration_serveur)
       inventory = inventorier(connection)
       protected = BasesOfTest.protected_ones(
-        racines: @roots || BasesOfTest.live_roots(current_root: @root),
+        roots: @roots || BasesOfTest.live_roots(current_root: @root),
         current_base: @current_base
       )
-      orphaned = BasesOfTest.orphaned(noms: inventory.keys, protected_ones: protected)
+      orphaned = BasesOfTest.orphaned(names: inventory.keys, protected_ones: protected)
       mature, young = separate_by_age(orphaned, inventory)
 
       # Les bases des worktrees que CETTE passe vient de retirer n'ont pas à
@@ -474,12 +474,12 @@ module BasesOfTest
       mature = (mature + blocked).uniq
       young -= blocked
 
-      deleted, bytes, failures, remaining = supprimer(connection, mature)
+      deleted, bytes, failures, remaining = delete_item(connection, mature)
 
       report = ReportView.new(
         examinees: inventory.size, protected_ones: protected.size, orphaned: orphaned.size,
-        too_young: young.size, deleted: deleted, octets: bytes,
-        echecs: failures, remaining: remaining, worktrees: wt_ratio
+        too_young: young.size, deleted: deleted, bytes: bytes,
+        failures: failures, remaining: remaining, worktrees: wt_ratio
       )
       tracer(report)
       report
@@ -490,7 +490,7 @@ module BasesOfTest
     def collect_worktrees
       return @worktrees unless @worktrees == :auto
 
-      BasesOfTest::Worktrees.ramasser(depot: @root, now: @now)
+      BasesOfTest::Worktrees.ramasser(upload: @root, now: @now)
     rescue StandardError => e
       # ISC-1203, étendu : le ramassage des worktrees ne peut pas davantage
       # faire échouer une suite que celui des bases.
@@ -501,7 +501,7 @@ module BasesOfTest
     # Seules les bases DÉJÀ classées orphelines sont concernées : on ne
     # court-circuite que la fenêtre d'âge, jamais le calcul des protections.
     def removed_worktree_databases(wt_ratio, orphaned)
-      removed = wt_ratio.respond_to?(:supprimes) ? wt_ratio.supprimes.to_a : []
+      removed = wt_ratio.respond_to?(:deleted) ? wt_ratio.deleted.to_a : []
       return [] if removed.empty?
 
       families = removed.map { |path| BasesOfTest.name_for(path) }
@@ -520,7 +520,7 @@ module BasesOfTest
         where d.datname like #{connection.escape(@pattern)}
         order by 1
       SQL
-      connection.lignes(sql).to_h { |name, epoch| [ name, epoch.to_s.empty? ? nil : Time.at(epoch.to_f) ] }
+      connection.rows(sql).to_h { |name, epoch| [ name, epoch.to_s.empty? ? nil : Time.at(epoch.to_f) ] }
     rescue StandardError => e
       # `pg_stat_file` demande le superutilisateur (ou `pg_read_server_files`).
       # Sans date, on ne sait pas si une base dort depuis un mois ou depuis une
@@ -546,7 +546,7 @@ module BasesOfTest
       (@now - dates.max) > @days * 24 * 60 * 60
     end
 
-    def supprimer(connection, names)
+    def delete_item(connection, names)
       deleted, failures, bytes = [], [], 0
       start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       remaining = 0
@@ -577,7 +577,7 @@ module BasesOfTest
     end
 
     def size_of(connection, name)
-      connection.lignes("select pg_database_size(#{connection.escape(name)})").flatten.first.to_i
+      connection.rows("select pg_database_size(#{connection.escape(name)})").flatten.first.to_i
     rescue StandardError
       0
     end
@@ -591,7 +591,7 @@ module BasesOfTest
         now: @now
       )
       report.deleted.each { |name| BasesOfTest.record_log("  supprimée : #{name}", now: @now) }
-      report.echecs.each { |name, reason| BasesOfTest.record_log("  refusée : #{name} — #{reason}", now: @now) }
+      report.failures.each { |name, reason| BasesOfTest.record_log("  refusée : #{name} — #{reason}", now: @now) }
     end
   end
 end

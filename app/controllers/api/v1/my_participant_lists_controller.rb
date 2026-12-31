@@ -9,14 +9,14 @@ module Api
     # lentille : scope `projecto` et la liste OUVRABLE par la personne (`openable_recordings`, comme `visible_recording!`),
     # sans aucun grant. Un projet qui est une session Academy a son propre écran (404 ici), comme un gabarit, le projet
     # du Builder, un outil éteint ou masqué par le hub (la page v1 reste servie). Une liste simplement lisible sort en
-    # `lecture: true`, sans geste. Les gestes passent par les points d'API de la fiche Academy (PATCH /participants/:id,
+    # `reading: true`, sans geste. Les gestes passent par les points d'API de la fiche Academy (PATCH /participants/:id,
     # POST /payments, ...), qui ne regardent pas le genre du projet.
     class MyParticipantListsController < TrainingToolController
       def show
         list = tool_list!
         reading = !list.bucket.writable_by?(Current.user)
         page = ::Academio::PageSession.new(list)
-        render json: AcademySessionResource.new(page, params: { lecture: reading, base_url: request.base_url }).serialize
+        render json: AcademySessionResource.new(page, params: { reading: reading, base_url: request.base_url }).serialize
       end
 
       def registration

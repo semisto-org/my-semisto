@@ -16,84 +16,84 @@ const me = (grants: string[]) => ({
 });
 
 const expense = (id: number, label: string, extra: Partial<ExpenseRecord> = {}): ExpenseRecord => ({
-  sorte: "depense", id, date: "2026-08-03", libelle: label, contrepartie: "Pépinière Exemple", vat_number: null,
-  rate: { valeur: "21", libelle: "21 %", multi: false }, zone: "belgium", zone_label: "Belgique", nature: null, kind_label: null,
-  autoliquidation: null, type: "services_and_goods", type_label: "Biens et services", categorie: "Plants", poles: [], statut: "paid", status_label: "Payée",
-  documents: [], receipt_required: true, origine_interne: null, internal_origin_label: null, ht: 10_000, tva: 2_100, vat_reverse_charged: 0, ttc: 12_100,
-  numero: `D-2026-000${id}`, manques: [], locked: false,
+  kind: "depense", id, date: "2026-08-03", label: label, counterpart: "Pépinière Exemple", vat_number: null,
+  rate: { value: "21", label: "21 %", multi: false }, zone: "belgium", zone_label: "Belgique", nature: null, kind_label: null,
+  autoliquidation: null, type: "services_and_goods", type_label: "Biens et services", category: "Plants", poles: [], status: "paid", status_label: "Payée",
+  documents: [], receipt_required: true, origine_interne: null, internal_origin_label: null, ht: 10_000, vat: 2_100, vat_reverse_charged: 0, ttc: 12_100,
+  number: `D-2026-000${id}`, missing: [], locked: false,
   fields: ["invoice_date", "contrepartie", "vat_number", "category", "pole_ids", "expense_type", "vat_rate", "billing_zone", "eu_vat_rate", "status"],
   url: `/app/administration/expenses?record=${id}`, ...extra,
 });
 
 const revenue = (id: number, label: string, extra: Partial<RevenueRecord> = {}): RevenueRecord => ({
-  sorte: "recette", id, date: "2026-08-10", libelle: label, contrepartie: null, vat_number: null, rate: { valeur: "0", libelle: "0 %", multi: false },
-  section: "cotisations", section_label: "Cotisations", categorie: null, pole: null, statut: "received", status_label: "Encaissée",
+  kind: "recette", id, date: "2026-08-10", label: label, counterpart: null, vat_number: null, rate: { value: "0", label: "0 %", multi: false },
+  section: "cotisations", section_label: "Cotisations", category: null, pole: null, status: "received", status_label: "Encaissée",
   documents: [], receipt_required: false, origine_interne: "inscription", internal_origin_label: "Pièce interne : paiement d'inscription",
-  ht: 5_000, tva: 0, ttc: 5_000, numero: null, manques: [], locked: false,
+  ht: 5_000, vat: 0, ttc: 5_000, number: null, missing: [], locked: false,
   fields: ["date", "contrepartie", "vat_number", "category", "pole_id", "legal_rubric", "vat_rate", "status"], url: `/app/administration/revenues?record=${id}`, ...extra,
 });
 import { findDialog } from "../../test/waitFor";
 
-const choice = (...v: [string, string][]) => v.map(([value, label]) => ({ valeur: value, libelle: label }));
+const choice = (...v: [string, string][]) => v.map(([value, label]) => ({ value: value, label: label }));
 
 const VAT: Vat = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Pépinière-école ASBL" }], structure: { id: 1, nom: "Semisto ASBL" }, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [{ cle: "rapports", libelle: "Rapports", entrees: [{ cle: "tva", libelle: "TVA", url: "/app/administration/vat?fiscal_year=2026&structure_id=1" }] }],
-    reglages: [],
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }, { id: 2, name: "Pépinière-école ASBL" }], structure: { id: 1, name: "Semisto ASBL" }, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: true },
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [{ key: "rapports", label: "Rapports", entries: [{ key: "tva", label: "TVA", url: "/app/administration/vat?fiscal_year=2026&structure_id=1" }] }],
+    settings: [],
   },
   subtitle: "",
-  filtres: {
-    structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Pépinière-école ASBL" }], structure_id: 1, exercice: 2026, exercices: [{ annee: 2026, cloture: false }],
-    quarters: [{ cle: "2026-T4", libelle: "T4 2026" }, { cle: "2026-T3", libelle: "T3 2026" }],
-    trimestre: { cle: "2026-T3", libelle: "T3 2026", debut: "2026-07-01", fin: "2026-09-30", echeance: "2026-10-25" },
+  filters: {
+    structures: [{ id: 1, name: "Semisto ASBL" }, { id: 2, name: "Pépinière-école ASBL" }], structure_id: 1, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }],
+    quarters: [{ key: "2026-T4", label: "T4 2026" }, { key: "2026-T3", label: "T3 2026" }],
+    quarter: { key: "2026-T3", label: "T3 2026", start: "2026-07-01", finish: "2026-09-30", due_date: "2026-10-25" },
   },
   franchise: null,
-  verrou: null,
-  synthese: {
-    recettes_ht: 25_001, revenues_incl_vat: 26_201, depenses_ht: 15_144, expenses_incl_vat: 17_736, result_excl_vat: 9_857, solde: -1_392, direction: "a_recuperer",
-    balance_label: "TVA due par l'État [72]", verdict: { texte: "TVA à récupérer pour T3 2026 : 13,92 €", compte: null },
+  lock: null,
+  summary: {
+    revenues_excl_vat: 25_001, revenues_incl_vat: 26_201, expenses_excl_vat: 15_144, expenses_incl_vat: 17_736, result_excl_vat: 9_857, balance: -1_392, direction: "a_recuperer",
+    balance_label: "TVA due par l'État [72]", verdict: { text: "TVA à récupérer pour T3 2026 : 13,92 €", account: null },
   },
   completeness: {
-    prete: false, message: null,
-    controles: [{ cle: "missing_documents", libelle: "Dépenses sans justificatif joint", nombre: 1, elements: [{ sorte: "depense", id: 1, libelle: "Plants de haie", montant: 12_100, url: "/app/administration/expenses?mode=edit&record=1" }], autres: 0 }],
+    ready: false, message: null,
+    checks: [{ key: "missing_documents", label: "Dépenses sans justificatif joint", number: 1, elements: [{ kind: "depense", id: 1, label: "Plants de haie", amount: 12_100, url: "/app/administration/expenses?mode=edit&record=1" }], other: 0 }],
   },
   grids: {
-    sorties: [{ code: "01", libelle: "Opérations à 6 %", montant: 20_001, total: false }, { code: "54", libelle: "TVA due sur les sorties", montant: 1_200, total: true }],
-    entrees: [{ code: "82", libelle: "Services et biens divers", montant: 15_144, total: false }, { code: "59", libelle: "TVA déductible", montant: 2_802, total: true }],
-    out_of_scope: { libelle: "Hors champ, non déclaré", montant: 5_000 },
-    balances: [{ code: "71", libelle: "Taxe due à l'État", montant: 0, total: true }, { code: "72", libelle: "Somme due par l'État", montant: 1_392, total: true }],
+    exits: [{ code: "01", label: "Opérations à 6 %", amount: 20_001, total: false }, { code: "54", label: "TVA due sur les sorties", amount: 1_200, total: true }],
+    entries: [{ code: "82", label: "Services et biens divers", amount: 15_144, total: false }, { code: "59", label: "TVA déductible", amount: 2_802, total: true }],
+    out_of_scope: { label: "Hors champ, non déclaré", amount: 5_000 },
+    balances: [{ code: "71", label: "Taxe due à l'État", amount: 0, total: true }, { code: "72", label: "Somme due par l'État", amount: 1_392, total: true }],
     note: "Autoliquidation : le taux saisi sur la dépense fait foi.",
   },
-  ventilation: {
-    lignes: [{ rate: "21", libelle: "21 %", depenses_ht: 12_345, depenses_tva: 2_592, recettes_ht: 0, revenues_vat: 0 }, { rate: "non_deductible", libelle: "TVA non déductible", depenses_ht: 1_799, depenses_tva: 0, recettes_ht: 0, revenues_vat: 0 }],
-    total: { depenses_ht: 14_144, depenses_tva: 2_592, recettes_ht: 0, revenues_vat: 0 }, vide: null,
+  allocation: {
+    rows: [{ rate: "21", label: "21 %", expenses_excl_vat: 12_345, expenses_vat: 2_592, revenues_excl_vat: 0, revenues_vat: 0 }, { rate: "non_deductible", label: "TVA non déductible", expenses_excl_vat: 1_799, expenses_vat: 0, revenues_excl_vat: 0, revenues_vat: 0 }],
+    total: { expenses_excl_vat: 14_144, expenses_vat: 2_592, revenues_excl_vat: 0, revenues_vat: 0 }, empty: null,
   },
-  depot: {
-    echeance: "2026-10-25", past_due_date: true,
-    regularisations: { lignes: [{ id: 7, grille: "61", libelle: "Régularisations en faveur de l'État", montant: 2_950, motif: "Écart du T2" }], grids: [{ code: "61", libelle: "En faveur de l'État" }, { code: "62", libelle: "En faveur du déclarant" }], editable: true },
+  upload: {
+    due_date: "2026-10-25", past_due_date: true,
+    adjustments: { rows: [{ id: 7, grid: "61", label: "Régularisations en faveur de l'État", amount: 2_950, reason: "Écart du T2" }], grids: [{ code: "61", label: "En faveur de l'État" }, { code: "62", label: "En faveur du déclarant" }], editable: true },
     declaration: null,
-    intervat: { pret: true, manques: [], url: "/api/v1/administratio/vat/intervat?quarter=2026-T3&structure_id=1" },
+    intervat: { ready: true, missing: [], url: "/api/v1/administratio/vat/intervat?quarter=2026-T3&structure_id=1" },
   },
-  pieces: {
+  records: {
     tab: "expenses", to_fix: false,
-    colonnes: {
+    columns: {
       table: "tva_depenses",
       order: ["repere", "date", "name", "contrepartie", "vat_number", "vat_rate", "billing_zone", "supply_nature", "eu_vat_rate", "expense_type", "category", "poles", "status", "piece", "ht", "tva", "ttc", "numero"],
-      hidden: [], required: ["repere", "name"], defaut: true,
+      hidden: [], required: ["repere", "name"], default: true,
       labels: { repere: "État", date: "Date", name: "Libellé", contrepartie: "Fournisseur", vat_number: "N° TVA", vat_rate: "Taux TVA", billing_zone: "Zone", supply_nature: "Nature", eu_vat_rate: "Autoliquidation", expense_type: "Type", category: "Catégorie", poles: "Pôles", status: "Statut", piece: "Pièce", ht: "HT", tva: "TVA", ttc: "TTC", numero: "N° pièce" },
     },
-    onglets: [{ cle: "expenses", libelle: "Dépenses", nombre: 2, to_fix: 1 }, { cle: "revenues", libelle: "Recettes", nombre: 1, to_fix: 0 }, { cle: "shop", libelle: "Ventes shop", nombre: 0, to_fix: 0 }],
-    lignes: [
-      expense(1, "Plants de haie", { manques: [{ cle: "missing_document", niveau: "bloque", libelle: "Sans justificatif", help: "Aucun justificatif joint : ouvre la pièce pour l'ajouter.", fields: [] }] }),
+    tabs: [{ key: "expenses", label: "Dépenses", number: 2, to_fix: 1 }, { key: "revenues", label: "Recettes", number: 1, to_fix: 0 }, { key: "shop", label: "Ventes shop", number: 0, to_fix: 0 }],
+    rows: [
+      expense(1, "Plants de haie", { missing: [{ key: "missing_document", level: "bloque", label: "Sans justificatif", help: "Aucun justificatif joint : ouvre la pièce pour l'ajouter.", fields: [] }] }),
       expense(2, "Google Workspace", {
-        zone: "intra_eu", zone_label: "Intra-UE", nature: "services", kind_label: "Services", rate: { valeur: "0", libelle: "0 %", multi: false },
-        documents: [{ id: 3, nom: "facture.pdf", url: "/rails/active_storage/blobs/x/facture.pdf" }], receipt_required: true,
+        zone: "intra_eu", zone_label: "Intra-UE", nature: "services", kind_label: "Services", rate: { value: "0", label: "0 %", multi: false },
+        documents: [{ id: 3, name: "facture.pdf", url: "/rails/active_storage/blobs/x/facture.pdf" }], receipt_required: true,
         fields: ["invoice_date", "contrepartie", "vat_number", "category", "pole_ids", "expense_type", "vat_rate", "billing_zone", "supply_nature", "eu_vat_rate", "status"],
       }),
     ],
-    vide: null,
+    empty: null,
   },
   options: {
     expense_rate: choice(["0", "0 %"], ["6", "6 %"], ["21", "21 %"], ["non_deductible", "TVA non déductible"]),
@@ -106,19 +106,19 @@ const VAT: Vat = {
     expense_statuses: choice(["planned", "Planifiée"], ["paid", "Payée"]),
     revenue_statuses: choice(["draft", "Brouillon"], ["received", "Encaissée"]),
     sections: choice(["cotisations", "Cotisations"], ["autres", "Autres recettes"]),
-    poles: [{ id: 4, libelle: "Academy" }],
+    poles: [{ id: 4, label: "Academy" }],
     expense_categories: ["Plants"], revenue_categories: [], contacts: ["Pépinière Exemple"],
   },
-  gestes: { correct_records: true, submit: true },
-  liens: {
-    depenses: "/app/administration/expenses?quarter=2026-T3", recettes: "/app/administration/revenues?quarter=2026-T3", listing: "/app/administration/vat/listing?structure_id=1",
+  gestures: { correct_records: true, submit: true },
+  links: {
+    expenses: "/app/administration/expenses?quarter=2026-T3", revenues: "/app/administration/revenues?quarter=2026-T3", listing: "/app/administration/vat/listing?structure_id=1",
     intervat: "/api/v1/administratio/vat/intervat?quarter=2026-T3&structure_id=1", intervat_refund: "/api/v1/administratio/vat/intervat?quarter=2026-T3&refund=1&structure_id=1", structures: "/app/administration/structures",
   },
 };
 
 type Call = { url: string; method: string; body?: string };
 
-function stub({ grants = ["administratio"], tva: vat = VAT, patch, apres: after }: { grants?: string[]; tva?: Vat; patch?: () => Promise<Response>; apres?: Vat } = {}) {
+function stub({ grants = ["administratio"], vat = VAT, patch, after }: { grants?: string[]; vat?: Vat; patch?: () => Promise<Response>; after?: Vat } = {}) {
   const calls: Call[] = [];
   let written = false;
   vi.stubGlobal(
@@ -132,15 +132,15 @@ function stub({ grants = ["administratio"], tva: vat = VAT, patch, apres: after 
       if (url.includes("/my/administration/vat/records/")) {
         if (patch) return patch();
         const body = JSON.parse(init!.body as string);
-        const record = { ...vat.pieces.lignes[0]!, rate: { valeur: body.valeur, libelle: `${body.valeur} %`, multi: false } };
-        return ok({ piece: record, tva: { ...vat, pieces: { ...vat.pieces, lignes: [record, ...vat.pieces.lignes.slice(1)] } }, message: "Enregistré." });
+        const record = { ...vat.records.rows[0]!, rate: { value: body.value, label: `${body.value} %`, multi: false } };
+        return ok({ record: record, vat: { ...vat, records: { ...vat.records, rows: [record, ...vat.records.rows.slice(1)] } }, message: "Enregistré." });
       }
       if (url.includes("/administratio/vat-adjustments")) return init?.method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : ok({}, 201);
       if (url.includes("/administratio/vat-declarations")) {
         written = true;
         return init?.method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : ok({}, init?.method === "POST" ? 201 : 200);
       }
-      if (url.includes("/my/administration/vat")) return ok({ tva: (written && after) || vat });
+      if (url.includes("/my/administration/vat")) return ok({ vat: (written && after) || vat });
       return ok({});
     }),
   );
@@ -241,14 +241,14 @@ describe("Administratif, TVA du trimestre", () => {
     await waitFor(() => expect(screen.getByText("Enregistré.")).toBeInTheDocument());
     const patch = calls.find((a) => a.method === "PATCH")!;
     expect(patch.url).toBe("/api/v1/my/administration/vat/records/expense/1");
-    expect(JSON.parse(patch.body!)).toEqual({ structure_id: "1", quarter: "2026-T3", champ: "vat_rate", valeur: "6" });
+    expect(JSON.parse(patch.body!)).toEqual({ structure_id: "1", quarter: "2026-T3", field: "vat_rate", value: "6" });
     const button = await within(row("Plants de haie")).findByRole("button", { name: /^6 %, Taux TVA/ });
     await waitFor(() => expect(button).toHaveFocus());
   });
 
   it("Échap annule sans rien envoyer ; un refus du serveur s'affiche et se lit sur la cellule", async () => {
     const calls = stub({
-      patch: () => Promise.resolve(new Response(JSON.stringify({ error: { code: "fiscal_year_closed", champ: "vat_rate", message: "L'exercice 2026 est clôturé." } }), { status: 422 })),
+      patch: () => Promise.resolve(new Response(JSON.stringify({ error: { code: "fiscal_year_closed", field: "vat_rate", message: "L'exercice 2026 est clôturé." } }), { status: 422 })),
     });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=1");
     await screen.findByTestId("synthese");
@@ -286,7 +286,7 @@ describe("Administratif, TVA du trimestre", () => {
     fireEvent.change(status, { target: { value: "planned" } });
     expect(calls.some((a) => a.method === "PATCH")).toBe(false);
     fireEvent.blur(status);
-    await waitFor(() => expect(calls.filter((a) => a.method === "PATCH").map((a) => JSON.parse(a.body!).champ)).toEqual(["status"]));
+    await waitFor(() => expect(calls.filter((a) => a.method === "PATCH").map((a) => JSON.parse(a.body!).field)).toEqual(["status"]));
     fireEvent.click(within(drawer).getByRole("button", { name: "Fermer" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(table().getByRole("link", { name: "Plants de haie" })).toHaveFocus());
@@ -330,10 +330,10 @@ describe("Administratif, TVA du trimestre", () => {
 
   it("après le dépôt, le fichier retéléchargé reprend la restitution demandée ; sans crédit, pas de case", async () => {
     stub({
-      tva: {
+      vat: {
         ...VAT,
-        depot: { ...VAT.depot!, declaration: { id: 1, filed_on: "2026-10-20", paid_on: null, balance_cents: -1392, restitution_requested: true, notes: null, due_on: "2026-10-25", en_retard: false, a_payer: false, paid: false, ecarts: [] } },
-        liens: { ...VAT.liens, intervat: "/api/v1/administratio/vat/intervat?quarter=2026-T3&refund=1&structure_id=1", intervat_refund: null },
+        upload: { ...VAT.upload!, declaration: { id: 1, filed_on: "2026-10-20", paid_on: null, balance_cents: -1392, restitution_requested: true, notes: null, due_on: "2026-10-25", overdue: false, to_pay: false, paid: false, gaps: [] } },
+        links: { ...VAT.links, intervat: "/api/v1/administratio/vat/intervat?quarter=2026-T3&refund=1&structure_id=1", intervat_refund: null },
       },
     });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=1");
@@ -344,7 +344,7 @@ describe("Administratif, TVA du trimestre", () => {
   });
 
   it("inscrire le dépôt dans la page : la date et les notes partent à l'API, sans quitter l'écran, et l'inscription s'annonce", async () => {
-    const calls = stub({ tva: { ...VAT, depot: { ...VAT.depot!, declaration: null } } });
+    const calls = stub({ vat: { ...VAT, upload: { ...VAT.upload!, declaration: null } } });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=1");
     await screen.findByTestId("synthese");
     const form = screen.getByRole("form", { name: "Inscrire le dépôt" });
@@ -358,10 +358,10 @@ describe("Administratif, TVA du trimestre", () => {
   });
 
   it("après l'inscription du dépôt, « Payée le » est vide (jamais la date de dépôt) et enregistrer des notes seules n'envoie pas paid_on", async () => {
-    const declaration = { id: 7, filed_on: "2026-10-20", paid_on: null, balance_cents: 1_000, restitution_requested: false, notes: null, due_on: "2026-10-25", en_retard: false, a_payer: true, paid: false, ecarts: [] };
+    const declaration = { id: 7, filed_on: "2026-10-20", paid_on: null, balance_cents: 1_000, restitution_requested: false, notes: null, due_on: "2026-10-25", overdue: false, to_pay: true, paid: false, gaps: [] };
     const calls = stub({
-      tva: { ...VAT, depot: { ...VAT.depot!, declaration: null } },
-      apres: { ...VAT, depot: { ...VAT.depot!, declaration } },
+      vat: { ...VAT, upload: { ...VAT.upload!, declaration: null } },
+      after: { ...VAT, upload: { ...VAT.upload!, declaration } },
     });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=1");
     await screen.findByTestId("synthese");
@@ -379,8 +379,8 @@ describe("Administratif, TVA du trimestre", () => {
   });
 
   it("retirer l'inscription du dépôt : une confirmation d'abord, rien n'est envoyé avant elle", async () => {
-    const declaration = { id: 5, filed_on: "2026-10-20", paid_on: "2026-10-22", balance_cents: 1_000, restitution_requested: false, notes: null, due_on: "2026-10-25", en_retard: false, a_payer: false, paid: true, ecarts: [] };
-    const calls = stub({ tva: { ...VAT, depot: { ...VAT.depot!, declaration } } });
+    const declaration = { id: 5, filed_on: "2026-10-20", paid_on: "2026-10-22", balance_cents: 1_000, restitution_requested: false, notes: null, due_on: "2026-10-25", overdue: false, to_pay: false, paid: true, gaps: [] };
+    const calls = stub({ vat: { ...VAT, upload: { ...VAT.upload!, declaration } } });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=1");
     await screen.findByTestId("synthese");
     fireEvent.click(screen.getByRole("button", { name: "Retirer l'inscription du dépôt" }));
@@ -392,15 +392,15 @@ describe("Administratif, TVA du trimestre", () => {
   it("un membre voit les régularisations sans les gestes ; une recette interne porte son badge", async () => {
     const vat: Vat = {
       ...VAT,
-      gestes: { correct_records: true, submit: false },
-      depot: { ...VAT.depot!, regularisations: { ...VAT.depot!.regularisations, editable: false } },
-      pieces: {
-        ...VAT.pieces, tab: "revenues",
-        colonnes: { ...VAT.pieces.colonnes, table: "tva_recettes", order: ["repere", "date", "name", "contrepartie", "legal_rubric", "pole", "status", "piece", "ttc"] },
-        lignes: [revenue(5, "Inscription atelier")],
+      gestures: { correct_records: true, submit: false },
+      upload: { ...VAT.upload!, adjustments: { ...VAT.upload!.adjustments, editable: false } },
+      records: {
+        ...VAT.records, tab: "revenues",
+        columns: { ...VAT.records.columns, table: "tva_recettes", order: ["repere", "date", "name", "contrepartie", "legal_rubric", "pole", "status", "piece", "ttc"] },
+        rows: [revenue(5, "Inscription atelier")],
       },
     };
-    stub({ tva: vat });
+    stub({ vat: vat });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=1&tab=revenues");
     await screen.findByTestId("synthese");
     const block = screen.getByTestId("regularisations");
@@ -415,10 +415,10 @@ describe("Administratif, TVA du trimestre", () => {
   it("exercice clôturé : un admin voit le verrou et les régularisations, sans pouvoir en ajouter ni en retirer", async () => {
     const vat: Vat = {
       ...VAT,
-      verrou: { exercice: "2026", message: "L'exercice 2026 de Semisto ASBL est clôturé." },
-      depot: { ...VAT.depot!, regularisations: { ...VAT.depot!.regularisations, editable: false } },
+      lock: { fiscal_year: "2026", message: "L'exercice 2026 de Semisto ASBL est clôturé." },
+      upload: { ...VAT.upload!, adjustments: { ...VAT.upload!.adjustments, editable: false } },
     };
-    stub({ tva: vat });
+    stub({ vat: vat });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=1");
     await screen.findByTestId("synthese");
     expect(screen.getByText(/exercice 2026 de Semisto ASBL est clôturé/)).toBeInTheDocument();
@@ -430,9 +430,9 @@ describe("Administratif, TVA du trimestre", () => {
 
   it("avant le dépôt : l'aide pour Intervat, l'échéance à venir, et ce qui manque au fichier avec le lien vers la structure", async () => {
     stub({
-      tva: {
+      vat: {
         ...VAT,
-        depot: { ...VAT.depot!, past_due_date: false, intervat: { pret: false, manques: ["Le numéro d'entreprise de Semisto ASBL manque."], url: "" } },
+        upload: { ...VAT.upload!, past_due_date: false, intervat: { ready: false, missing: ["Le numéro d'entreprise de Semisto ASBL manque."], url: "" } },
       },
     });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=1");
@@ -449,10 +449,10 @@ describe("Administratif, TVA du trimestre", () => {
   it("un dépôt inscrit, payé, dont les pièces ont changé : l'écart par grille, la date de paiement et le retard", async () => {
     const declaration = {
       id: 3, filed_on: "2026-10-30", paid_on: "2026-10-31", balance_cents: 21_000, restitution_requested: false, notes: "Accusé 123", due_on: "2026-10-25",
-      en_retard: true, a_payer: true, paid: true,
-      ecarts: [{ code: "03", libelle: "Opérations à 21 %", depose: 100_000, computed: 110_000 }],
+      overdue: true, to_pay: true, paid: true,
+      gaps: [{ code: "03", label: "Opérations à 21 %", filed: 100_000, computed: 110_000 }],
     };
-    stub({ tva: { ...VAT, depot: { ...VAT.depot!, declaration } } });
+    stub({ vat: { ...VAT, upload: { ...VAT.upload!, declaration } } });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=1");
     await screen.findByTestId("synthese");
     const upload = screen.getByTestId("depot");
@@ -465,9 +465,9 @@ describe("Administratif, TVA du trimestre", () => {
 
   it("à payer : le verdict rappelle le compte du SPF Finances ; en franchise, ni grilles ni dépôt", async () => {
     stub({
-      tva: {
+      vat: {
         ...VAT,
-        synthese: { ...VAT.synthese, solde: 21_000, direction: "a_payer", balance_label: "TVA due à l'État [71]", verdict: { texte: "TVA à payer pour T3 2026 : 210,00 €", compte: "Compte SPF Finances : BE00 0000 0000 0000" } },
+        summary: { ...VAT.summary, balance: 21_000, direction: "a_payer", balance_label: "TVA due à l'État [71]", verdict: { text: "TVA à payer pour T3 2026 : 210,00 €", account: "Compte SPF Finances : BE00 0000 0000 0000" } },
       },
     });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=1");
@@ -479,7 +479,7 @@ describe("Administratif, TVA du trimestre", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ tva: { ...VAT, franchise: { titre: "Pépinière-école ASBL est en franchise de TVA.", help: "Pas de déclaration périodique." }, grids: null, depot: null } });
+    stub({ vat: { ...VAT, franchise: { title: "Pépinière-école ASBL est en franchise de TVA.", help: "Pas de déclaration périodique." }, grids: null, upload: null } });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=2");
     await screen.findByTestId("franchise");
     expect(screen.getByTestId("franchise")).toHaveTextContent("Pas de déclaration périodique.");
@@ -492,8 +492,8 @@ describe("Administratif, TVA du trimestre", () => {
   });
 
   it("les onglets et le filtre « À corriger » gardent l'adresse ; un onglet vide dit pourquoi ; les listes du trimestre sont à un lien", async () => {
-    const empty = { ...VAT.pieces, tab: "shop" as const, lignes: [], vide: "Aucune vente shop dans ce trimestre." };
-    stub({ tva: { ...VAT, pieces: empty } });
+    const empty = { ...VAT.records, tab: "shop" as const, rows: [], empty: "Aucune vente shop dans ce trimestre." };
+    stub({ vat: { ...VAT, records: empty } });
     renderPage("/administration/vat?quarter=2026-T3&structure_id=1&tab=shop");
     await screen.findByTestId("synthese");
     expect(screen.getByTestId("pieces-vide")).toHaveTextContent("Aucune vente shop dans ce trimestre.");

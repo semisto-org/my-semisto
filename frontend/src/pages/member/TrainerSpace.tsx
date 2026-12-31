@@ -52,7 +52,7 @@ export function TrainerSpace() {
           L'Espace formateur est réservé aux membres de l'association.
         </p>
       ) : initialFailure(query) ? (
-        <Failure quoi="ton Espace formateur" query={query} testId="formateur-echec" />
+        <Failure what="ton Espace formateur" query={query} testId="formateur-echec" />
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement de ton Espace formateur…
@@ -95,7 +95,7 @@ function Content({ d }: { d: Data }) {
                         .filter((item) => item.href)
                         .map((item, j) => (
                           <li key={item.id}>
-                            <Resource r={item} couleur={COLORS[j % COLORS.length]!} />
+                            <Resource r={item} color={COLORS[j % COLORS.length]!} />
                           </li>
                         ))}
                     </ul>
@@ -133,7 +133,7 @@ function Content({ d }: { d: Data }) {
   );
 }
 
-function Resource({ r, couleur: color }: { r: TrainerResource; couleur: string }) {
+function Resource({ r, color: color }: { r: TrainerResource; color: string }) {
   const file = r.kind === "file";
   return (
     <a

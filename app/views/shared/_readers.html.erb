@@ -5,9 +5,9 @@
     seconde liste) vit dans `RecordingReaders`, pas ici.
 
     locals : recording. %>
-<% lecteurs = RecordingReaders.new(recording) %>
-<% seen = lecteurs.seen %>
-<% not_seen = lecteurs.not_seen %>
+<% readers = RecordingReaders.new(recording) %>
+<% seen = readers.seen %>
+<% not_seen = readers.not_seen %>
 <% return if seen.empty? && not_seen.empty? %>
 <div class="flex flex-wrap items-center gap-2" data-testid="readers-bar">
   <% if seen.any? %>

@@ -5,7 +5,7 @@
 module AdministratioListHelper
   LIST_PARAMS = %w[q quarter structure_id pole_id project_id justificatif montant_min montant_max status].freeze
   # 2026-10-22 — un lien de la liste qui ne porte AUCUN filtre le dit, pour ne
-  # pas être pris pour un retour sur la liste (même marqueur que l'écran React, `filtres=aucun`).
+  # pas être pris pour un retour sur la liste (même marqueur que l'écran React, `filters=aucun`).
   NO_FILTER_MARKER = { filtres: "aucun" }.freeze
 
   # Les filtres courants à reporter dans un lien (sans `page` ni `except`).
@@ -20,7 +20,7 @@ module AdministratioListHelper
     return t("administratio.liste.resultats", count: total) if total <= per
     start = (page - 1) * per + 1
     finish = [ page * per, total ].min
-    t("administratio.liste.plage", debut: start, fin: finish, total: total)
+    t("administratio.liste.plage", start: start, finish: finish, total: total)
   end
 
   def list_active_filters?(*keys)
@@ -82,8 +82,8 @@ module AdministratioListHelper
     @table_columns[table.to_s] ||= Administratio::TableColumns.for(Current.user, table)
   end
 
-  # Un libellé propre à une table (`colonnes.<table>.<colonne>`) l'emporte sur
-  # le libellé commun (`colonnes.noms.<colonne>`).
+  # Un libellé propre à une table (`columns.<table>.<colonne>`) l'emporte sur
+  # le libellé commun (`columns.noms.<colonne>`).
   def table_column_label(column, table = nil)
     shared = t("administratio.liste.colonnes.noms.#{column}")
     table ? t("administratio.liste.colonnes.tables.#{table}.#{column}", default: shared) : shared
@@ -136,9 +136,9 @@ module AdministratioListHelper
   # ouvre la page du contact ; un nom tapé, la page par nom (qui renvoie vers le
   # contact s'il n'y en a qu'un de ce nom). `_top` : depuis le panneau latéral,
   # la page remplace l'écran au lieu de s'ouvrir dans le cadre.
-  def list_supplier_link(label, contact: nil, nom: nil, testid: nil, classe: "truncate")
-    path = if contact then administratio_fournisseur_path(contact)
-    elsif nom.present? then par_nom_administratio_fournisseurs_path(nom: nom.squish)
+  def list_supplier_link(label, contact: nil, name: nil, testid: nil, classe: "truncate")
+    path = if contact then administratio_supplier_path(contact)
+    elsif name.present? then by_name_administratio_suppliers_path(nom: name.squish)
     end
     return tag.span(label, class: classe) unless path
     link_to label, path, class: "link-plain #{classe} underline-offset-2 hover:text-adm-ink hover:underline",
@@ -151,7 +151,7 @@ module AdministratioListHelper
   def list_allocation(record, prefix)
     names = record.allocations.map { |a| a.project&.name }.compact
     allocated = record.allocations.any?
-    title = allocated ? t("administratio.liste.ventilation.oui", projets: names.join(", ")) : t("administratio.liste.ventilation.non")
+    title = allocated ? t("administratio.liste.ventilation.oui", projects: names.join(", ")) : t("administratio.liste.ventilation.non")
     svg_box = if allocated
       %(<rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" stroke="currentColor"/><path d="m8 12.5 3 3 5-6" stroke="#fff"/>)
     else

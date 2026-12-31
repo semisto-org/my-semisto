@@ -24,8 +24,8 @@ const ME = {
   },
 };
 
-const SETTINGS = (extra: Partial<ProjectSettings> = {}, project: Partial<ProjectSettings["projet"]> = {}): ProjectSettings => ({
-  projet: {
+const SETTINGS = (extra: Partial<ProjectSettings> = {}, project: Partial<ProjectSettings["project"]> = {}): ProjectSettings => ({
+  project: {
     id: 7, name: "Verger des Sources", hub_id: 2, kind: "Standard", access: "invite_only", hq: false, archived: false,
     description_editable: true, description_html: "<p>Un verger <strong>haute tige</strong>.</p>",
     starts_on: null, ends_on: null, nova_watch: false, pole_id: null, folder_id: null, image_url: null, ...project,
@@ -34,9 +34,9 @@ const SETTINGS = (extra: Partial<ProjectSettings> = {}, project: Partial<Project
   poles: [],
   addable: [],
   tools_outside_tabs: [],
-  outils: [
-    { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false, url_kind: false, description: null, reglages: [] },
-    { id: 72, kind: "vault", name: "Docs et fichiers", enabled: false, custom_name: "", default_name: "Docs et fichiers", url: null, removable: false, url_kind: false, description: null, reglages: [] },
+  tools: [
+    { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false, url_kind: false, description: null, settings: [] },
+    { id: 72, kind: "vault", name: "Docs et fichiers", enabled: false, custom_name: "", default_name: "Docs et fichiers", url: null, removable: false, url_kind: false, description: null, settings: [] },
   ],
   can_archive: true,
   can_trash: false,
@@ -46,9 +46,9 @@ const SETTINGS = (extra: Partial<ProjectSettings> = {}, project: Partial<Project
 
 type Call = { url: string; method: string; body: unknown; hub: string | null };
 
-function stub(state: { reglages?: ProjectSettings; refus?: [unknown, number]; ecriture?: [unknown, number] } = {}) {
+function stub(state: { settings?: ProjectSettings; refusal?: [unknown, number]; writing?: [unknown, number] } = {}) {
   const calls: Call[] = [];
-  let r = structuredClone(state.reglages ?? SETTINGS());
+  let r = structuredClone(state.settings ?? SETTINGS());
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
@@ -58,33 +58,33 @@ function stub(state: { reglages?: ProjectSettings; refus?: [unknown, number]; ec
       calls.push({ url, method, body, hub: headers["X-Hub-Id"] ?? null });
       const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return json(ME);
-      if (url.endsWith("/my/projects/7/settings")) return state.refus ? json(...state.refus) : json({ project_settings: r });
-      if (method !== "GET" && state.ecriture) return json(...state.ecriture);
+      if (url.endsWith("/my/projects/7/settings")) return state.refusal ? json(...state.refusal) : json({ project_settings: r });
+      if (method !== "GET" && state.writing) return json(...state.writing);
       if (method === "PATCH" && url.endsWith("/projects/7")) {
-        r = { ...r, projet: { ...r.projet, ...(body.access ? { access: body.access } : {}), ...(body.status ? { archived: body.status === "archived" } : {}), ...(body.name ? { name: body.name } : {}), ...(body.icon ? { image_url: "/rails/image.png" } : {}), ...(body.remove_icon ? { image_url: null } : {}) } };
+        r = { ...r, project: { ...r.project, ...(body.access ? { access: body.access } : {}), ...(body.status ? { archived: body.status === "archived" } : {}), ...(body.name ? { name: body.name } : {}), ...(body.icon ? { image_url: "/rails/image.png" } : {}), ...(body.remove_icon ? { image_url: null } : {}) } };
         return json({ project: { id: 7 } });
       }
       if (method === "PATCH" && url.endsWith("/projects/7/tools/reorder")) {
         const order = (body.order as { id: number }[]).map((x) => x.id);
-        r = { ...r, outils: order.map((id) => r.outils.find((o) => o.id === id)!) };
+        r = { ...r, tools: order.map((id) => r.tools.find((o) => o.id === id)!) };
         return Promise.resolve(new Response(null, { status: 204 }));
       }
       if (method === "POST" && url.endsWith("/projects/7/tools")) {
-        r = { ...r, outils: [...r.outils, { id: 99, kind: body.kind, name: body.name ?? body.url, enabled: true, custom_name: body.name ?? "", default_name: body.url, url: body.url, removable: true, url_kind: true, description: null, reglages: [] }] };
+        r = { ...r, tools: [...r.tools, { id: 99, kind: body.kind, name: body.name ?? body.url, enabled: true, custom_name: body.name ?? "", default_name: body.url, url: body.url, removable: true, url_kind: true, description: null, settings: [] }] };
         return json({ tool: { id: 99 } }, 201);
       }
       if (method === "DELETE" && /\/projects\/7\/tools\/\d+$/.test(url)) {
         const toolId = Number(url.match(/tools\/(\d+)$/)?.[1]);
-        r = { ...r, outils: r.outils.filter((o) => o.id !== toolId) };
+        r = { ...r, tools: r.tools.filter((o) => o.id !== toolId) };
         return Promise.resolve(new Response(null, { status: 204 }));
       }
       if (method === "PATCH" && /\/projects\/7\/tools\/(\d+)$/.test(url)) {
         const toolId = Number(url.match(/tools\/(\d+)$/)?.[1]);
-        r = { ...r, outils: r.outils.map((o) => (o.id === toolId ? { ...o, ...(body.enabled === undefined ? { custom_name: body.name, name: body.name || o.default_name } : { enabled: body.enabled }) } : o)) };
+        r = { ...r, tools: r.tools.map((o) => (o.id === toolId ? { ...o, ...(body.enabled === undefined ? { custom_name: body.name, name: body.name || o.default_name } : { enabled: body.enabled }) } : o)) };
         return json({ tool: { id: toolId } });
       }
       if (method === "POST" && url.endsWith("/projects/7/trash")) return Promise.resolve(new Response(null, { status: 204 }));
-      if (url.includes("/my/projects?view=")) return json({ my_projects: { vue: "mine", hubs: [], projets: [] } });
+      if (url.includes("/my/projects?view=")) return json({ my_projects: { view: "mine", hubs: [], projects: [] } });
       return json({}, 404);
     }),
   );
@@ -164,7 +164,7 @@ describe("Réglages du projet", () => {
   });
 
   it("une description au contenu que l'éditeur ne garde pas ne s'édite pas ici : seul le nom part", async () => {
-    const calls = stub({ reglages: SETTINGS({}, { description_editable: false, description_html: "<table><tr><td>Un tableau de plantes</td></tr></table>" }) });
+    const calls = stub({ settings: SETTINGS({}, { description_editable: false, description_html: "<table><tr><td>Un tableau de plantes</td></tr></table>" }) });
     renderPage();
     await screen.findByRole("textbox", { name: "Nom" });
     expect(screen.getByText(/La description porte un élément que cet écran ne sait pas garder/)).toBeInTheDocument();
@@ -178,7 +178,7 @@ describe("Réglages du projet", () => {
 
   it("une description avec une vidéo ou un cadre intégré s'édite : le bloc gardé repart tel quel", async () => {
     const token = `<bloc-garde cle="bloc:${"c".repeat(64)}" genre="video"></bloc-garde>`;
-    const calls = stub({ reglages: SETTINGS({}, { description_editable: true, description_source_html: `<p>Un verger.</p>${token}` }) });
+    const calls = stub({ settings: SETTINGS({}, { description_editable: true, description_source_html: `<p>Un verger.</p>${token}` }) });
     renderPage();
     const zone = await screen.findByRole("textbox", { name: "Description" });
     expect(within(zone).getByRole("group", { name: "Vidéo, conservé tel quel" })).toBeInTheDocument();
@@ -205,7 +205,7 @@ describe("Réglages du projet", () => {
   });
 
   it("le QG : pas de bascule d'accès, pas d'archivage", async () => {
-    stub({ reglages: SETTINGS({ can_archive: false, can_trash: false }, { hq: true }) });
+    stub({ settings: SETTINGS({ can_archive: false, can_trash: false }, { hq: true }) });
     renderPage();
     const section = await screen.findByRole("region", { name: "Accès" });
     expect(within(section).queryByRole("button")).not.toBeInTheDocument();
@@ -249,7 +249,7 @@ describe("Réglages du projet", () => {
   });
 
   it("la corbeille n'est offerte qu'à l'admin du hub, confirmée avec son délai, puis retour aux projets", async () => {
-    const calls = stub({ reglages: SETTINGS({ can_trash: true }) });
+    const calls = stub({ settings: SETTINGS({ can_trash: true }) });
     const router = renderPage();
     const end = await screen.findByRole("region", { name: "Archiver ou jeter" });
     fireEvent.click(within(end).getByRole("button", { name: "Mettre le projet à la corbeille" }));
@@ -270,7 +270,7 @@ describe("Réglages du projet", () => {
   });
 
   it("un Membre du projet : les réglages sont fermés, avec le chemin du retour", async () => {
-    stub({ refus: [{ error: { code: "project_admins_only" } }, 403] });
+    stub({ refusal: [{ error: { code: "project_admins_only" } }, 403] });
     renderPage();
     expect(await screen.findByText(/Seuls les admins du projet, ou du hub, ouvrent ses réglages./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Revenir au projet" })).toHaveAttribute("href", "/projects/7");
@@ -278,7 +278,7 @@ describe("Réglages du projet", () => {
 
   it("les dates, le pôle et la veille de Nova partent avec le nom ; une date vidée efface la date", async () => {
     const calls = stub({
-      reglages: SETTINGS({ poles: [{ id: 3, label: "Jardin" }, { id: 4, label: "Académie" }] }, { starts_on: "2026-03-01", ends_on: "2026-09-30" }),
+      settings: SETTINGS({ poles: [{ id: 3, label: "Jardin" }, { id: 4, label: "Académie" }] }, { starts_on: "2026-03-01", ends_on: "2026-09-30" }),
     });
     renderPage();
     const start = await screen.findByLabelText("Début du projet");
@@ -299,7 +299,7 @@ describe("Réglages du projet", () => {
 
   it("le dossier se choisit dans une liste qui se cherche, et part avec le nom ; « Aucun dossier » sort le projet du dossier", async () => {
     const folders = [{ id: 11, name: "Vergers" }, { id: 12, name: "Pépinière-école" }];
-    const calls = stub({ reglages: SETTINGS({ folders: folders }) });
+    const calls = stub({ settings: SETTINGS({ folders: folders }) });
     renderPage();
     const list = await screen.findByRole("combobox", { name: "Dossier" });
     expect(list).toHaveValue("Aucun dossier");
@@ -313,7 +313,7 @@ describe("Réglages du projet", () => {
 
   it("un projet déjà rangé montre son dossier ; le retirer envoie folder_id null", async () => {
     const folders = [{ id: 11, name: "Vergers" }];
-    const calls = stub({ reglages: SETTINGS({ folders: folders }, { folder_id: 11 }) });
+    const calls = stub({ settings: SETTINGS({ folders: folders }, { folder_id: 11 }) });
     renderPage();
     const list = await screen.findByRole("combobox", { name: "Dossier" });
     expect(list).toHaveValue("Vergers");
@@ -374,7 +374,7 @@ describe("Réglages du projet", () => {
   });
 
   it("ajouter un lien externe : l'adresse manquante est signalée sur le champ, puis le lien s'ajoute et se retire", async () => {
-    const calls = stub({ reglages: SETTINGS({ addable: [{ kind: "external_link", label: "Lien externe", url_required: true }] }) });
+    const calls = stub({ settings: SETTINGS({ addable: [{ kind: "external_link", label: "Lien externe", url_required: true }] }) });
     renderPage();
     const tabs = await screen.findByRole("region", { name: "Onglets" });
     fireEvent.click(within(tabs).getByRole("button", { name: "Ajouter" }));
@@ -398,8 +398,8 @@ describe("Réglages du projet", () => {
 
   it("ajouter une carte du Designer : champ d'adresse dédié, adresse manquante et adresse refusée dites sur le champ", async () => {
     stub({
-      reglages: SETTINGS({ addable: [{ kind: "designer_map", label: "Semisto Designer", url_required: true }, { kind: "card_table", label: "Tableau de cartes", url_required: false }] }),
-      ecriture: [{ error: { code: "invalid", messages: ["Url doit être l'adresse d'une carte du Semisto Designer."] } }, 422],
+      settings: SETTINGS({ addable: [{ kind: "designer_map", label: "Semisto Designer", url_required: true }, { kind: "card_table", label: "Tableau de cartes", url_required: false }] }),
+      writing: [{ error: { code: "invalid", messages: ["Url doit être l'adresse d'une carte du Semisto Designer."] } }, 422],
     });
     renderPage();
     const tabs = await screen.findByRole("region", { name: "Onglets" });
@@ -418,10 +418,10 @@ describe("Réglages du projet", () => {
 
   it("annuler le retrait d'un lien externe (bouton ou Échap) rend le focus à « Retirer … »", async () => {
     stub({
-      reglages: SETTINGS({
-        outils: [
-          { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false, url_kind: false, description: null, reglages: [] },
-          { id: 98, kind: "external_link", name: "Plan du site", enabled: true, custom_name: "Plan du site", default_name: "https://exemple.org/plan", url: "https://exemple.org/plan", removable: true, url_kind: true, description: null, reglages: [] },
+      settings: SETTINGS({
+        tools: [
+          { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false, url_kind: false, description: null, settings: [] },
+          { id: 98, kind: "external_link", name: "Plan du site", enabled: true, custom_name: "Plan du site", default_name: "https://exemple.org/plan", url: "https://exemple.org/plan", removable: true, url_kind: true, description: null, settings: [] },
         ],
       }),
     });
@@ -438,7 +438,7 @@ describe("Réglages du projet", () => {
   });
 
   it("ajouter le dernier outil ajoutable rend le focus au titre « Onglets »", async () => {
-    stub({ reglages: SETTINGS({ addable: [{ kind: "retrospective", label: "Rétrospective", url_required: false }] }) });
+    stub({ settings: SETTINGS({ addable: [{ kind: "retrospective", label: "Rétrospective", url_required: false }] }) });
     renderPage();
     const tabs = await screen.findByRole("region", { name: "Onglets" });
     fireEvent.click(within(tabs).getByRole("button", { name: "Ajouter" }));
@@ -447,7 +447,7 @@ describe("Réglages du projet", () => {
   });
 
   it("un refus du serveur se dit en alerte, en français", async () => {
-    stub({ ecriture: [{ error: { code: "project_admins_only" } }, 403] });
+    stub({ writing: [{ error: { code: "project_admins_only" } }, 403] });
     renderPage();
     const section = await screen.findByRole("region", { name: "Accès" });
     fireEvent.click(within(section).getByRole("button", { name: "Passer en accès à tout le hub" }));
@@ -480,7 +480,7 @@ describe("Réglages du projet", () => {
     });
 
     it("retirer l'image : le geste part, la pastille revient et le focus reste sur un bouton", async () => {
-      const calls = stub({ reglages: SETTINGS({}, { image_url: "/rails/image.png" }) });
+      const calls = stub({ settings: SETTINGS({}, { image_url: "/rails/image.png" }) });
       renderPage();
       fireEvent.click(await screen.findByRole("button", { name: "Retirer l'image" }));
       await screen.findByRole("button", { name: "Choisir une image" });

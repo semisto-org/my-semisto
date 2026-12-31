@@ -17,10 +17,10 @@ const ME = {
 };
 
 const WALLET: MySemos = {
-  etat: "portefeuille",
+  state: "portefeuille",
   today: "2026-10-20",
   activation: null,
-  portefeuille: {
+  wallet_card: {
     status: "active",
     balance_cents: 123450,
     floor_cents: -500,
@@ -39,7 +39,7 @@ const row = (id: number, extra: Partial<SemoRow> = {}): SemoRow => ({
 });
 
 const STATEMENT: StatementPage = {
-  lignes: [row(2), row(1, { kind: "initial_grant", label: "Crédit d'activation", detail: null, amount_cents: 500, balance_after_cents: 500, occurred_on: "2026-10-01" })],
+  rows: [row(2), row(1, { kind: "initial_grant", label: "Crédit d'activation", detail: null, amount_cents: 500, balance_after_cents: 500, occurred_on: "2026-10-01" })],
   total: 2, limit: 200, offset: 0,
 };
 
@@ -110,7 +110,7 @@ describe("Mes Semos", () => {
   });
 
   it("un historique vide le dit", async () => {
-    stub(ok(WALLET), () => ({ status: 200, body: { my_semos_entries: { lignes: [], total: 0, limit: 200, offset: 0 } } }));
+    stub(ok(WALLET), () => ({ status: 200, body: { my_semos_entries: { rows: [], total: 0, limit: 200, offset: 0 } } }));
     renderPage();
     expect(await screen.findByText("Aucun mouvement pour l'instant.")).toBeInTheDocument();
   });
@@ -118,7 +118,7 @@ describe("Mes Semos", () => {
   it("« Voir plus » charge la page suivante du relevé", async () => {
     const calls = stub(ok(WALLET), (offset) => ({
       status: 200,
-      body: { my_semos_entries: offset === 0 ? { ...structuredClone(STATEMENT), total: 3 } : { lignes: [row(9, { label: "Fonte", kind: "demurrage", detail: null })], total: 3, limit: 200, offset } },
+      body: { my_semos_entries: offset === 0 ? { ...structuredClone(STATEMENT), total: 3 } : { rows: [row(9, { label: "Fonte", kind: "demurrage", detail: null })], total: 3, limit: 200, offset } },
     }));
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Voir plus" }));
@@ -130,9 +130,9 @@ describe("Mes Semos", () => {
 
   it("l'historique reconnu, une nouvelle charte à accepter et un portefeuille gelé", async () => {
     const d = structuredClone(WALLET);
-    d.portefeuille!.status = "frozen";
-    d.portefeuille!.new_charter = 2;
-    d.portefeuille!.recognized_history = {
+    d.wallet_card!.status = "frozen";
+    d.wallet_card!.new_charter = 2;
+    d.wallet_card!.recognized_history = {
       cutoff_on: "2026-09-30", hours_cents: 12000, total_cents: 12000, granted_cents: 1000, left_cents: 11000,
       spread_months: 12, spread_text: "1 an", months_elapsed: 1, next_on: "2026-10-21", next_cents: 1000,
     };
@@ -149,7 +149,7 @@ describe("Mes Semos", () => {
   });
 
   it("pas encore activé : la charte et l'activation s'ouvrent en v2", async () => {
-    stub(ok({ etat: "activation", today: "2026-10-20", portefeuille: null, activation: { charter_version: 1, initial_credit_cents: 500 } }));
+    stub(ok({ state: "activation", today: "2026-10-20", wallet_card: null, activation: { charter_version: 1, initial_credit_cents: 500 } }));
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Activer mon portefeuille" })).toBeInTheDocument();
     expect(screen.getByText("À l'activation, tu reçois 5 Semos pour commencer.")).toBeInTheDocument();
@@ -160,7 +160,7 @@ describe("Mes Semos", () => {
   });
 
   it("Semos pas encore ouverts", async () => {
-    stub(ok({ etat: "pas_ouvert", today: "2026-10-20", portefeuille: null, activation: null }));
+    stub(ok({ state: "pas_ouvert", today: "2026-10-20", wallet_card: null, activation: null }));
     renderPage();
     expect(await screen.findByText(/Les Semos ne sont pas encore ouverts/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /activer/i })).toBeNull();

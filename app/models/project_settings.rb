@@ -19,39 +19,39 @@
 # - archiver, désarchiver (jamais le QG) et jeter (admin du hub seulement,
 #   jamais le QG), avec le délai de la corbeille.
 class ProjectSettings
-  attr_reader :user, :projet, :hub
+  attr_reader :user, :project, :hub
 
   def initialize(user, project)
     @user = user
-    @projet = project
+    @project = project
     @hub = project.hub
   end
 
   def as_json(*)
     {
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        kind: I18n.t("enums.project_kind.#{projet.kind}", default: projet.kind),
-        access: projet.access,
-        hq: projet.hq?,
-        archived: projet.status == "archived",
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        kind: I18n.t("enums.project_kind.#{project.kind}", default: project.kind),
+        access: project.access,
+        hq: project.hq?,
+        archived: project.status == "archived",
         description_editable: description_editable?,
         description_html: description_html,
-        description_source_html: (html_source_with_attachments(projet.description) if description_editable?),
-        starts_on: projet.starts_on&.iso8601,
-        ends_on: projet.ends_on&.iso8601,
-        nova_watch: projet.nova_watch,
-        pole_id: projet.pole_id,
-        folder_id: projet.folder_id,
+        description_source_html: (html_source_with_attachments(project.description) if description_editable?),
+        starts_on: project.starts_on&.iso8601,
+        ends_on: project.ends_on&.iso8601,
+        nova_watch: project.nova_watch,
+        pole_id: project.pole_id,
+        folder_id: project.folder_id,
         image_url: image_url
       },
       folders: hub.folders.ordered.map { |f| { id: f.id, name: f.name } },
       poles: hub.poles.where(enabled: true).order(:position).map { |po| { id: po.id, label: po.label } },
-      outils: outils,
+      tools: tools,
       tools_outside_tabs: tools_outside_tabs,
-      addable: addable(outils),
-      can_archive: !projet.hq?,
-      can_trash: hub_admin? && !projet.hq?,
+      addable: addable(tools),
+      can_archive: !project.hq?,
+      can_trash: hub_admin? && !project.hq?,
       trash_days: TrashPurgeJob::RETENTION.in_days.to_i
     }
   end
@@ -75,15 +75,15 @@ class ProjectSettings
 
   private
 
-  def outils
-    @tools ||= projet.settings_tools(hub).map { |t| tool_json(t) }
+  def tools
+    @tools ||= project.settings_tools(hub).map { |t| tool_json(t) }
   end
 
   # Le Chat (ses salons) et le Calendrier : hors des onglets, donc hors de la
   # liste ci-dessus, mais leurs réglages (`tools#edit` en v1 : nom, case propre
   # au type, retrait d'une instance vide) sont ceux de n'importe quel outil.
   def tools_outside_tabs
-    @tools_outside_tabs ||= projet.tools.where(kind: OUTSIDE_TABS).ordered.map { |t| tool_json(t) }
+    @tools_outside_tabs ||= project.tools.where(kind: OUTSIDE_TABS).ordered.map { |t| tool_json(t) }
   end
 
   def tool_json(t)
@@ -96,25 +96,25 @@ class ProjectSettings
       # type (`Tool::SETTING_DEFAULTS`) avec leurs libellés.
       url_kind: t.url_kind?,
       description: (t.description.to_s if t.kind == "external_link"),
-      reglages: t.setting_keys.map do |key|
-        { cle: key, actif: t.setting(key) != false,
-          libelle: I18n.t("tool_settings.#{key}.label"), help: I18n.t("tool_settings.#{key}.hint") }
+      settings: t.setting_keys.map do |key|
+        { key: key, active: t.setting(key) != false,
+          label: I18n.t("tool_settings.#{key}.label"), help: I18n.t("tool_settings.#{key}.hint") }
       end }
   end
 
   # L'image du projet (`projects#edit` en v1, ISC-596) : la variante carrée que
   # sert la pastille, ou nil (la pastille d'initiale colorée par pôle reste le défaut).
   def image_url
-    return nil unless projet.icon.attached?
+    return nil unless project.icon.attached?
 
     paths = Rails.application.routes.url_helpers
-    projet.icon.variable? ? paths.rails_representation_path(projet.icon_variant, only_path: true) : paths.rails_blob_path(projet.icon, only_path: true)
+    project.icon.variable? ? paths.rails_representation_path(project.icon_variant, only_path: true) : paths.rails_blob_path(project.icon, only_path: true)
   end
 
   # Un outil unique ne s'ajoute qu'une fois ; les liens externes et les cartes
   # du Designer (`Tool::URL_KINDS`), à volonté.
   def addable(set)
-    allowed = projet.dock_installable_kinds(hub) & ADDABLE_TOOLS
+    allowed = project.dock_installable_kinds(hub) & ADDABLE_TOOLS
     allowed.reject { |k| Tool::URL_KINDS.exclude?(k) && set.any? { |o| o[:kind] == k } }
           .map { |k| { kind: k, label: I18n.t("ui.tool_#{k}", default: k.titleize), url_required: Tool::URL_KINDS.include?(k) } }
   end
@@ -122,11 +122,11 @@ class ProjectSettings
   # La description passe par l'éditeur de l'écran seulement s'il sait la
   # relire, fichiers joints et blocs gardés compris (`RichEditor`) ; sinon
   # elle reste en lecture seule.
-  def description_editable? = RichEditor.readable_back_with_attachments?(projet.description)
+  def description_editable? = RichEditor.readable_back_with_attachments?(project.description)
 
   def html_source_with_attachments(rich_text) = RichBodyWithAttachments.source_html(rich_text)
 
-  def description_html = ActionController::Base.helpers.sanitize(projet.description&.body&.to_html.to_s)
+  def description_html = ActionController::Base.helpers.sanitize(project.description&.body&.to_html.to_s)
 
   def hub_admin? = Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
 end

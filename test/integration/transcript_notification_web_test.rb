@@ -25,7 +25,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
     @transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @depositor, status: "processing")
   end
 
-  def lignes
+  def rows
     [ { "speaker" => "speaker_0", "text" => "On attaque la parcelle sud." },
       { "speaker" => "speaker_1", "text" => "Le goutte-à-goutte revient à 2 400 € posé." } ]
   end
@@ -43,7 +43,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
   # ── La ligne, telle qu'elle se lit ─────────────────────────────────────────
 
   test "la réussite se lit en français et dit combien de voix restent à attribuer" do
-    @transcript.mark_ready!(lines: lignes)
+    @transcript.mark_ready!(lines: rows)
     sign_in
     hey!
 
@@ -55,7 +55,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
   end
 
   test "rien à attribuer, rien à réclamer : pas de complément quand les voix sont toutes posées" do
-    @transcript.mark_ready!(lines: lignes)
+    @transcript.mark_ready!(lines: rows)
     @transcript.speakers.each_with_index { |voice, i| voice.update!(user_id: [ @depositor, @other_one ][i].id) }
     sign_in
     hey!
@@ -85,7 +85,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
   end
 
   test "sans acteur, aucun avatar ni nom ne s'invite en tête de ligne" do
-    @transcript.mark_ready!(lines: lignes)
+    @transcript.mark_ready!(lines: rows)
     sign_in
     hey!
 
@@ -98,7 +98,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
   test "une transcription relancée et réussie ne laisse plus la cause de l'échec réparé" do
     @transcript.mark_failed!(:whisper_failed, "arrêt en route")
     @transcript.start_processing!
-    @transcript.mark_ready!(lines: lignes)
+    @transcript.mark_ready!(lines: rows)
     sign_in
     hey!
 
@@ -109,7 +109,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
   # ── Où elle mène ───────────────────────────────────────────────────────────
 
   test "suivre la notification ouvre la page de la réunion, et la marque lue au passage" do
-    @transcript.mark_ready!(lines: lignes)
+    @transcript.mark_ready!(lines: rows)
     notif = Notification.where(recipient: @depositor, kind: "transcript_ready").sole
     sign_in
 
@@ -121,7 +121,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
   # ── L'isolation ────────────────────────────────────────────────────────────
 
   test "le « Hey ! » d'un participant qui n'a pas déposé l'audio reste muet" do
-    @transcript.mark_ready!(lines: lignes)
+    @transcript.mark_ready!(lines: rows)
     sign_in(@other_one)
     hey!
 

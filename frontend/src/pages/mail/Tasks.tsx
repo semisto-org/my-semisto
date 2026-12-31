@@ -31,15 +31,15 @@ export function NewTaskDrawer({ conversation, me, onClose, onCreated }: { conver
       <div className="flex h-full flex-col">
         <DrawerHead titleId={titleId} title="Nouvelle tâche" onClose={close} />
         {initialFailure(seats) ? (
-          <div className="px-4 py-5 md:px-7"><Failure quoi="les projets et les listes" query={seats} /></div>
+          <div className="px-4 py-5 md:px-7"><Failure what="les projets et les listes" query={seats} /></div>
         ) : !seats.data ? (
-          <div className="px-4 py-5 md:px-7"><Skeleton lignes={5} label="Chargement" /></div>
+          <div className="px-4 py-5 md:px-7"><Skeleton rows={5} label="Chargement" /></div>
         ) : (
           <TaskForm conversation={conversation} me={me} places={seats.data} onChanged={() => setChanged(true)} onCancel={close} onCreated={onCreated} />
         )}
       </div>
       {leaving && (
-        <ConfirmationModal titre="Fermer sans créer la tâche ?" libelle="Fermer" onConfirm={onClose} onCancel={() => setLeaving(false)}>
+        <ConfirmationModal title="Fermer sans créer la tâche ?" label="Fermer" onConfirm={onClose} onCancel={() => setLeaving(false)}>
           Ce que tu as écrit sera perdu.
         </ConfirmationModal>
       )}
@@ -50,7 +50,7 @@ export function NewTaskDrawer({ conversation, me, onClose, onCreated }: { conver
 const GROUPS: Record<MailPlace["kind"], string | undefined> = { mine: undefined, collective: "Tâches du collectif", library: "Bibliothèque", project: "Projets" };
 
 /** What `SearchableList` shows; `unnamed` is the place that has no name of its own. */
-export const placeOptions = (seats: MailPlace[], unnamed: string) => seats.map((p) => ({ valeur: p.value, libelle: p.name ?? unnamed, groupe: GROUPS[p.kind] }));
+export const placeOptions = (seats: MailPlace[], unnamed: string) => seats.map((p) => ({ value: p.value, label: p.name ?? unnamed, group: GROUPS[p.kind] }));
 
 function refusal(error: Error | null): string | null {
   if (!error) return null;
@@ -87,12 +87,12 @@ function TaskForm({ conversation, me, places: seats, onChanged, onCancel, onCrea
   return (
     <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 md:px-7 md:py-6">
-        <TextField label="Tâche" value={title} autoComplete="off" onChange={(e) => { setTitle(e.target.value); onChanged(); }} erreur={tried && !title.trim() ? "Écris ce qu'il y a à faire." : undefined} />
-        <SearchableList label="Où" visibleLabel={LABEL} compact options={placeOptions(seats, "Mes tâches")} valeur={place} onChoose={(v) => { setPlace(v); onChanged(); }} />
+        <TextField label="Tâche" value={title} autoComplete="off" onChange={(e) => { setTitle(e.target.value); onChanged(); }} error={tried && !title.trim() ? "Écris ce qu'il y a à faire." : undefined} />
+        <SearchableList label="Où" visibleLabel={LABEL} compact options={placeOptions(seats, "Mes tâches")} value={place} onChoose={(v) => { setPlace(v); onChanged(); }} />
         {place !== MINE && (
-          initialFailure(people) ? <Failure quoi="les personnes" query={people} />
-          : !people.data ? <Skeleton lignes={1} label="Chargement des personnes" />
-          : <SearchableList label="Pour qui" visibleLabel={LABEL} compact options={[{ valeur: NOBODY, libelle: "Personne pour l'instant" }, ...people.data.map((p) => ({ valeur: String(p.id), libelle: p.name }))]} valeur={given} onChoose={(v) => { setAssigned(v); onChanged(); }} />
+          initialFailure(people) ? <Failure what="les personnes" query={people} />
+          : !people.data ? <Skeleton rows={1} label="Chargement des personnes" />
+          : <SearchableList label="Pour qui" visibleLabel={LABEL} compact options={[{ value: NOBODY, label: "Personne pour l'instant" }, ...people.data.map((p) => ({ value: String(p.id), label: p.name }))]} value={given} onChoose={(v) => { setAssigned(v); onChanged(); }} />
         )}
         <TextField label="Échéance" type="date" className="max-w-52" value={dueOn} onChange={(e) => { setDueOn(e.target.value); onChanged(); }} />
         {error && <p role="alert" className="m-0 text-secondaire font-bold text-alerte">{error}</p>}

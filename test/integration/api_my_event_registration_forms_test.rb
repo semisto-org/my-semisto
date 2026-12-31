@@ -12,21 +12,21 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
   setup do
     @me = users(:one)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @me, access: "invite_only")
-    @projet.project_memberships.create!(user: @me)
-    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
-    @event = Recording.compose!(bucket: @projet, creator: @me, parent: agenda,
+    @project = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @me, access: "invite_only")
+    @project.project_memberships.create!(user: @me)
+    agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
+    @event = Recording.compose!(bucket: @project, creator: @me, parent: agenda,
       recordable: ScheduleEntry.new(starts_at: 10.days.from_now.change(hour: 9)), title: "Chantier participatif")
     sign_in_as @me
     post switch_hub_path(@hub)
   end
 
   def json = JSON.parse(response.body)
-  def chemin = "/api/v1/my/events/#{@event.id}/registration_form/editor"
-  def write(body) = patch(chemin, params: body, as: :json, headers: WRITE.merge("X-Hub-Id" => @hub.id.to_s))
+  def path = "/api/v1/my/events/#{@event.id}/registration_form/editor"
+  def write(body) = patch(path, params: body, as: :json, headers: WRITE.merge("X-Hub-Id" => @hub.id.to_s))
 
   test "sans formulaire : les valeurs par défaut, les types de champ et les textes d'exemple" do
-    get chemin
+    get path
     assert_response :success
     f = json["registration_form"]
     refute f["persisted"]
@@ -88,22 +88,22 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
 
   test "un lecteur du projet, un autre hub : 404 ; un jeton sans projecto : 403" do
     reader = users(:two)
-    refute @projet.writable_by?(reader)
+    refute @project.writable_by?(reader)
     assert Recording.openable_by(reader, @hub).exists?(@event.id)
     sign_in_as reader
     post switch_hub_path(@hub)
-    get chemin
+    get path
     assert_response :not_found
     write(title: "Pirate")
     assert_response :not_found
     assert_nil @event.recordable.reload.registration_form
 
     sign_in_as @me
-    get chemin, headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s }
+    get path, headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s }
     assert_response :not_found
 
     token = ApiToken.create!(user: @me, hub: @hub, name: "fin", scopes: [ "financio" ])
-    get chemin, headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    get path, headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end
 
@@ -113,7 +113,7 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
     sign_in_as admin
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: @me.id, hub_id: @hub.id }
-    get chemin
+    get path
     assert_response :success
     write(title: "Au nom de")
     assert_response :forbidden

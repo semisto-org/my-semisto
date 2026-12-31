@@ -62,7 +62,7 @@ module SchemaDumpGuard
 
   # Rend le message de refus, ou `nil` si le dump est permis. Fonction pure :
   # c'est elle qu'on teste, l'interception ci-dessous n'étant qu'un branchement.
-  def self.refus(base_name:, autorise: ENV["TN_DUMP_SCHEMA_AUTORISE"])
+  def self.refusal(base_name:, autorise: ENV["TN_DUMP_SCHEMA_AUTORISE"])
     return nil unless base_name.to_s == SHARED_DATABASE
     return nil if autorise.to_s == "1"
 
@@ -107,7 +107,7 @@ module SchemaDumpGuard
   # surveiller ; une garde posée sur les tâches rake en aurait eu un par chemin.
   module Interception
     def dump_schema(db_config, *args, **options)
-      message = SchemaDumpGuard.refus(base_name: db_config.database)
+      message = SchemaDumpGuard.refusal(base_name: db_config.database)
       raise SchemaDumpGuard::Refusal, message if message
 
       super

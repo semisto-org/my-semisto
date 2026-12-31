@@ -36,7 +36,7 @@ export function CoverDialog({ hubId, c, say, close: close }: { hubId: number | n
     try {
       const signedId = await sendFile(file, { hubId });
       await cover.mutateAsync(signedId);
-      say(c.couverture ? "Image de couverture changée." : "Image de couverture posée.");
+      say(c.cover ? "Image de couverture changée." : "Image de couverture posée.");
       close();
     } catch (x) {
       const code = x instanceof ApiError ? x.code : "";
@@ -61,9 +61,9 @@ export function CoverDialog({ hubId, c, say, close: close }: { hubId: number | n
   };
 
   return (
-    <Dialog titre="Image de couverture" close={close}>
-      {c.couverture ? (
-        <img src={c.couverture} alt="Image de couverture actuelle" className="h-24 w-24 self-center rounded-full object-cover" />
+    <Dialog title="Image de couverture" close={close}>
+      {c.cover ? (
+        <img src={c.cover} alt="Image de couverture actuelle" className="h-24 w-24 self-center rounded-full object-cover" />
       ) : (
         <p className="m-0 text-encre-douce">Ce groupe n'a pas encore d'image.</p>
       )}
@@ -71,7 +71,7 @@ export function CoverDialog({ hubId, c, say, close: close }: { hubId: number | n
         L'image qui représente cette conversation dans la liste des messages. Choisir un fichier l'applique aussitôt.
       </p>
       <label className={`${buttonClass} cursor-pointer bg-encre text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${busy ? "opacity-60" : ""}`}>
-        {sending ? "Envoi de l'image…" : c.couverture ? "Choisir une autre image" : "Choisir une image"}
+        {sending ? "Envoi de l'image…" : c.cover ? "Choisir une autre image" : "Choisir une image"}
         <input
           ref={field}
           type="file"
@@ -90,7 +90,7 @@ export function CoverDialog({ hubId, c, say, close: close }: { hubId: number | n
           {error}
         </p>
       )}
-      {c.couverture && (
+      {c.cover && (
         <button type="button" onClick={remove} aria-disabled={busy} className={`${buttonClass} text-alerte underline aria-disabled:opacity-60`}>
           Retirer la couverture
         </button>
@@ -107,12 +107,12 @@ export function FileDialog({ hubId, c, close: close }: { hubId: number | null; c
   const see = (f: ConversationFile) => {
     withoutBack.current = true;
     close();
-    navigate(f.dans_le_flux || !f.root_thread_id ? linkToMessage("direct", c.id, f.message_id, hubId) : threadLink("direct", c.id, f.root_thread_id, hubId, `message=${f.message_id}`));
+    navigate(f.in_flow || !f.root_thread_id ? linkToMessage("direct", c.id, f.message_id, hubId) : threadLink("direct", c.id, f.root_thread_id, hubId, `message=${f.message_id}`));
   };
-  const list = files.data?.fichiers ?? [];
+  const list = files.data?.files ?? [];
 
   return (
-    <Dialog titre="Fichiers de la conversation" close={close} withoutBack={withoutBack}>
+    <Dialog title="Fichiers de la conversation" close={close} withoutBack={withoutBack}>
       {files.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des fichiers…
@@ -136,23 +136,23 @@ export function FileDialog({ hubId, c, close: close }: { hubId: number | null; c
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {list.map((f) => (
               <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-encre/10 p-2">
-                {f.genre === "image" ? (
+                {f.kind === "image" ? (
                   <img src={f.url} alt="" loading="lazy" className="h-14 w-14 flex-none rounded-lg object-cover" />
                 ) : (
                   <span aria-hidden="true" className="flex h-14 w-14 flex-none items-center justify-center rounded-lg bg-tuile-lavande text-xs font-bold text-encre-douce">
-                    {f.genre === "pdf" ? "PDF" : "📎"}
+                    {f.kind === "pdf" ? "PDF" : "📎"}
                   </span>
                 )}
                 <div className="flex min-w-0 flex-1 basis-40 flex-col">
-                  <a href={f.download} download={f.nom} className={`min-h-11 content-center font-bold text-prune underline [overflow-wrap:anywhere] ${focus}`}>
-                    {f.nom}
+                  <a href={f.download} download={f.name} className={`min-h-11 content-center font-bold text-prune underline [overflow-wrap:anywhere] ${focus}`}>
+                    {f.name}
                     <span className="sr-only">, télécharger</span>
                   </a>
                   <span className="text-xs text-texte-discret [overflow-wrap:anywhere]">
-                    {[f.author?.name, longDate(dayOf(f.created_at)), readableSize(f.taille)].filter(Boolean).join(" · ")}
+                    {[f.author?.name, longDate(dayOf(f.created_at)), readableSize(f.size)].filter(Boolean).join(" · ")}
                   </span>
                 </div>
-                <button type="button" onClick={() => see(f)} aria-label={`Voir le message de ${f.nom}`} className={`${buttonClass} ml-auto flex-none px-2 text-sm text-prune underline`}>
+                <button type="button" onClick={() => see(f)} aria-label={`Voir le message de ${f.name}`} className={`${buttonClass} ml-auto flex-none px-2 text-sm text-prune underline`}>
                   Voir le message
                 </button>
               </li>

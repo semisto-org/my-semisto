@@ -6,7 +6,7 @@ import type { ScheduleDelay } from "../../api/academySession";
 
 const day = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 
-export const from = (r: ScheduleDelay) => (r.jours <= 1 ? "en retard depuis hier" : `en retard depuis ${r.jours} jours`);
+export const from = (r: ScheduleDelay) => (r.days <= 1 ? "en retard depuis hier" : `en retard depuis ${r.days} jours`);
 
 export function followUps(r: ScheduleDelay): string {
   const done =

@@ -12,15 +12,15 @@ class IcalFeedTest < ActiveSupport::TestCase
   setup do
     @user = users(:one)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle",
                               access: "all_access", creator: @user)
-    @schedule = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
   end
 
-  def poser(titre:, starts_at:, **attrs)
-    Recording.compose!(bucket: @projet, creator: @user, parent: @schedule,
+  def poser(title:, starts_at:, **attrs)
+    Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                        recordable: ScheduleEntry.new(starts_at: starts_at, **attrs),
-                       title: titre)
+                       title: title)
   end
 
   # Découpe le flux en VEVENT, chacun rendu comme la liste de ses lignes.
@@ -43,20 +43,20 @@ class IcalFeedTest < ActiveSupport::TestCase
   # porte sa PROPRE ligne DESCRIPTION, et un helper naïf rendait celle-là. Piège
   # trouvé en écrivant ces tests : l'assertion « pas de DESCRIPTION » lisait la
   # description d'une alarme et se croyait fondée.
-  def champ(vevent, name)
+  def field(vevent, name)
     finish = vevent.index("BEGIN:VALARM") || vevent.size
     row = vevent.first(finish).find { |x| x.start_with?("#{name}:") }
     row&.sub("#{name}:", "")
   end
 
   test "la DESCRIPTION porte le lien visio EN PREMIÈRE LIGNE, puis les notes" do
-    rec = poser(titre: "Comité de pilotage", starts_at: 3.days.from_now.change(hour: 14),
+    rec = poser(title: "Comité de pilotage", starts_at: 3.days.from_now.change(hour: 14),
                 location: "https://meet.jit.si/semisto")
     rec.recordable.notes = "<div>Ordre du jour : semis, budget</div>"
     rec.recordable.save!
 
     ev = vevents(IcalFeed.new(name: "Agenda", recordings: [ rec ]).to_s).first
-    description = champ(ev, "DESCRIPTION")
+    description = field(ev, "DESCRIPTION")
     assert description, "le VEVENT doit porter une DESCRIPTION"
 
     first = description.split("\\n").first
@@ -66,10 +66,10 @@ class IcalFeedTest < ActiveSupport::TestCase
   end
 
   test "l'URL mène à la fiche dans Terranova, pas au domaine des UID" do
-    rec = poser(titre: "Chantier", starts_at: 2.days.from_now.change(hour: 9))
+    rec = poser(title: "Chantier", starts_at: 2.days.from_now.change(hour: 9))
     ev = vevents(IcalFeed.new(name: "Agenda", recordings: [ rec ]).to_s).first
 
-    url = champ(ev, "URL")
+    url = field(ev, "URL")
     assert url, "sans URL, l'événement importé n'a aucun chemin de retour"
     assert_includes url, "/schedule_entries/#{rec.id}"
     # `DOMAIN` est le domaine des UID, gelé à dessein — s'il servait ici, un
@@ -79,7 +79,7 @@ class IcalFeedTest < ActiveSupport::TestCase
 
   test "les VALARM sont RELATIVES — sinon muettes dès la deuxième occurrence" do
     start = 5.days.from_now.change(hour: 10)
-    rec = poser(titre: "Réunion hebdo", starts_at: start, recurrence: "weekly")
+    rec = poser(title: "Réunion hebdo", starts_at: start, recurrence: "weekly")
     ev = vevents(IcalFeed.new(name: "Agenda", recordings: [ rec ]).to_s)
       .first
 
@@ -95,7 +95,7 @@ class IcalFeedTest < ActiveSupport::TestCase
   end
 
   test "chaque VALARM est complète et bien fermée" do
-    rec = poser(titre: "Visite", starts_at: 4.days.from_now.change(hour: 11))
+    rec = poser(title: "Visite", starts_at: 4.days.from_now.change(hour: 11))
     ev = vevents(IcalFeed.new(name: "Agenda", recordings: [ rec ]).to_s).first
 
     assert_equal ev.count { |l| l == "BEGIN:VALARM" }, ev.count { |l| l == "END:VALARM" }
@@ -106,18 +106,18 @@ class IcalFeedTest < ActiveSupport::TestCase
   end
 
   test "un événement sans notes ni visio n'émet pas de DESCRIPTION vide" do
-    rec = poser(titre: "Point rapide", starts_at: 1.day.from_now.change(hour: 8))
+    rec = poser(title: "Point rapide", starts_at: 1.day.from_now.change(hour: 8))
     ev = vevents(IcalFeed.new(name: "Agenda", recordings: [ rec ]).to_s).first
-    assert_nil champ(ev, "DESCRIPTION"), "une DESCRIPTION vide est du bruit"
+    assert_nil field(ev, "DESCRIPTION"), "une DESCRIPTION vide est du bruit"
   end
 
   test "l'échappement RFC 5545 tient sur la description" do
-    rec = poser(titre: "Atelier", starts_at: 6.days.from_now.change(hour: 15))
+    rec = poser(title: "Atelier", starts_at: 6.days.from_now.change(hour: 15))
     rec.recordable.notes = "<div>Apporter : sécateur, gants ; bottes</div>"
     rec.recordable.save!
 
     ev = vevents(IcalFeed.new(name: "Agenda", recordings: [ rec ]).to_s).first
-    description = champ(ev, "DESCRIPTION")
+    description = field(ev, "DESCRIPTION")
     assert_includes description, "\\,", "une virgule non échappée coupe le champ en deux"
     assert_includes description, "\;", "un point-virgule non échappé aussi"
   end

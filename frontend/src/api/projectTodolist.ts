@@ -17,10 +17,10 @@ import type { RecordingThread, Person } from "./recordingThread";
 
 export type ProjectTodolist = RecordingThread & {
   date: string;
-  projet: { id: number; name: string; hub_id: number; archived: boolean; read_only: boolean; writable: boolean };
+  project: { id: number; name: string; hub_id: number; archived: boolean; read_only: boolean; writable: boolean };
   // Pour qui écrit : à qui assigner une tâche, et les autres listes dont celle-ci peut devenir un groupe.
-  todoset: { id: number; title: string; personnes?: { id: number; name: string }[]; other_lists?: { id: number; title: string }[] };
-  liste: TaskList & {
+  todoset: { id: number; title: string; people?: { id: number; name: string }[]; other_lists?: { id: number; title: string }[] };
+  list: TaskList & {
     status: "active" | "archived";
     author: Person | null;
     created_at: string;

@@ -44,7 +44,7 @@ class UnreadBallTest < ApplicationSystemTestCase
         return { barre: barre.scrollWidth, document: document.documentElement.scrollWidth }
       })()
     JS
-    assert_kind_of Integer, measures["barre"], "la My Bar n'a pas été mesurée"
+    assert_kind_of Integer, measures["bar"], "la My Bar n'a pas été mesurée"
     assert_kind_of Integer, measures["document"]
     measures
   end
@@ -91,7 +91,7 @@ class UnreadBallTest < ApplicationSystemTestCase
       assert_no_selector "[data-testid=notif-launcher-dot]"
 
       after = overflows
-      assert_equal before["barre"], after["barre"],
+      assert_equal before["bar"], after["bar"],
         "la boule a élargi la My Bar — elle doit rester dans la boîte de son bouton"
       assert_equal before["document"], after["document"],
         "la boule a élargi le document"

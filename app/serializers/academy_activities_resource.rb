@@ -33,22 +33,22 @@ class AcademyActivitiesResource
 
   root_key :academy_activities
 
-  attribute(:onglets) { |_| self.class.onglets }
-  attribute(:sous_onglets) { |_| self.class.sous_onglets }
+  attribute(:tabs) { |_| self.class.tabs }
+  attribute(:subtabs) { |_| self.class.subtabs }
 
   attribute :actions do |_|
     { add_activity: "/app/academy/sessions/new", add_type: "/app/academy/types/new" }
   end
 
-  attribute(:a_venir) { |a| a.a_venir.map { |s| self.class.session(a, s) } }
-  attribute(:passees) { |a| a.passees.map { |s| self.class.session(a, s) } }
+  attribute(:upcoming) { |a| a.upcoming.map { |s| self.class.session(a, s) } }
+  attribute(:past) { |a| a.past.map { |s| self.class.session(a, s) } }
 
-  attribute :cette_semaine do |a|
-    runs = a.cette_semaine
-    { total: runs.size, echeances: runs.first(8).map { |r| self.class.echeance(r) } }
+  attribute :this_week do |a|
+    runs = a.this_week
+    { total: runs.size, due_dates: runs.first(8).map { |r| self.class.due_date(r) } }
   end
 
-  attribute(:frise) { |a| self.class.frise(a) }
+  attribute(:timeline) { |a| self.class.timeline(a) }
 
   # Les échéanciers en retard de toutes les sessions visibles, avec leurs
   # relances (Weekly Academy 2026-12-16).
@@ -58,28 +58,28 @@ class AcademyActivitiesResource
       root = activity.training_root
       {
         id: pa.recording.id,
-        nom: pa.contact&.display_name.presence || pa.contact&.email.to_s,
+        name: pa.contact&.display_name.presence || pa.contact&.email.to_s,
         session: activity.name,
-        couleur: self.class.couleur(activity),
-        url: root ? "#{Academio::ReactLinks.session(root.id)}?collect=#{pa.recording.id}" : Academio::ReactLinks.projet(activity.id),
-        retard: delay
+        color: self.class.color(activity),
+        url: root ? "#{Academio::ReactLinks.session(root.id)}?collect=#{pa.recording.id}" : Academio::ReactLinks.project(activity.id),
+        delay: delay
       }
     end
   end
 
-  def self.onglets
+  def self.tabs
     AcademioHelper::ACADEMIO_TABS.keys.map { |key| tab(key, I18n.t("academio.tabs.#{key}")) }
   end
 
-  def self.sous_onglets(section = :activities)
+  def self.subtabs(section = :activities)
     AcademioHelper::ACADEMIO_TABS.dig(section, :subs).map { |key| tab(key, I18n.t("academio.subtabs.#{key}")) }
   end
 
   def self.tab(key, label)
-    { cle: key.to_s, libelle: label, url: V2.fetch(key) }
+    { key: key.to_s, label: label, url: V2.fetch(key) }
   end
 
-  def self.couleur(project) = project.training_type&.color.presence || ApplicationHelper::POLE_HEX[project.kind.to_s] || "#5b5781"
+  def self.color(project) = project.training_type&.color.presence || ApplicationHelper::POLE_HEX[project.kind.to_s] || "#5b5781"
 
   # La page d'une session : sa page v2 (`/app/academy/sessions/:id`, l'outil
   # « Formation » du projet) ; sans outil Formation, la page React du projet.
@@ -89,18 +89,18 @@ class AcademyActivitiesResource
     type = project.training_type
     {
       id: project.id,
-      nom: project.name,
+      name: project.name,
       url: session_link(project),
-      type: type && { id: type.id, nom: type.name },
-      couleur: couleur(project),
-      du: project.academy_first_day&.iso8601,
-      au: project.academy_last_day&.iso8601,
-      statut: project.academy_status,
-      annulee: project.academy_cancelled?,
+      type: type && { id: type.id, name: type.name },
+      color: color(project),
+      from: project.academy_first_day&.iso8601,
+      until: project.academy_last_day&.iso8601,
+      status: project.academy_status,
+      canceled: project.academy_cancelled?,
       # Distinct places, chronological. Each séance contributes its location,
       # else its meeting point, else the project's training location.
-      lieu: session_venues(home.class_session_venues[project.id], project.training_location&.name),
-      inscrits: home.inscrits[project.id].to_i,
+      location: session_venues(home.class_session_venues[project.id], project.training_location&.name),
+      registrants: home.registrants[project.id].to_i,
       capacity: home.capacity(project),
       workflow: workflow(home.workflow[project.id])
     }
@@ -134,45 +134,45 @@ class AcademyActivitiesResource
 
     following = row.next_run
     {
-      etat: STATES.fetch(row.state),
+      state: STATES.fetch(row.state),
       phase: row.phase,
       phase_label: row.phase && I18n.t("academio.workflow.phases.#{row.phase}"),
-      prochaine: following && { titre: following.title, echeance: following.due_at&.to_date&.iso8601 },
-      a_traiter: row.attention
+      next_one: following && { title: following.title, due_date: following.due_at&.to_date&.iso8601 },
+      to_process: row.attention
     }
   end
 
-  def self.phases = WorkflowStep::PHASES.map { |p| { cle: p, libelle: I18n.t("academio.workflow.phases.#{p}") } }
+  def self.phases = WorkflowStep::PHASES.map { |p| { key: p, label: I18n.t("academio.workflow.phases.#{p}") } }
 
-  def self.echeance(run)
+  def self.due_date(run)
     root = run.project.training_root
     {
       id: run.id,
-      titre: run.title,
-      genre: run.kind,
+      title: run.title,
+      kind: run.kind,
       kind_label: I18n.t("academio.workflow.kinds.#{run.kind}"),
-      echeance: run.due_at&.to_date&.iso8601,
-      en_retard: run.overdue?,
+      due_date: run.due_at&.to_date&.iso8601,
+      overdue: run.overdue?,
       # Comme la v1 (`_this_week`) : un run qui n'est plus « prévu » (à relire,
       # retenu, en échec…) porte son état, c'est lui qui demande d'agir.
-      statut: run.display_status,
+      status: run.display_status,
       status_label: (I18n.t("academio.workflow.session.statuses.#{run.display_status}") unless run.planned?),
       session: run.project.name,
-      url: root ? Academio::ReactLinks.session_workflow(root.id) : Academio::ReactLinks.projet(run.project.id)
+      url: root ? Academio::ReactLinks.session_workflow(root.id) : Academio::ReactLinks.project(run.project.id)
     }
   end
 
-  def self.frise(home)
-    f = home.frise
+  def self.timeline(home)
+    f = home.timeline
     {
-      debut: f.debut.strftime("%Y-%m"),
-      fin: f.fin.iso8601,
-      previous: (f.debut << 3).strftime("%Y-%m"),
-      following: (f.debut >> 3).strftime("%Y-%m"),
-      mois: f.mois.map(&:iso8601),
+      start: f.start.strftime("%Y-%m"),
+      finish: f.finish.iso8601,
+      previous: (f.start << 3).strftime("%Y-%m"),
+      following: (f.start >> 3).strftime("%Y-%m"),
+      month: f.month.map(&:iso8601),
       phases: phases,
-      lignes: f.lignes.map { |l| timeline_row(home, l) },
-      conges: f.conges.map { |du, to, label| { du: du.iso8601, au: to.iso8601, libelle: label } }
+      rows: f.rows.map { |l| timeline_row(home, l) },
+      holidays: f.holidays.map { |du, to, label| { from: du.iso8601, until: to.iso8601, label: label } }
     }
   end
 
@@ -180,34 +180,34 @@ class AcademyActivitiesResource
     prop = row.owner
     type = prop.is_a?(TrainingType)
     {
-      nom: prop.name,
+      name: prop.name,
       url: type ? AcademyTypesResource.page(prop.id) : session_link(prop),
-      couleur: type ? prop.color.presence : nil,
-      class_sessions: row.class_sessions.map { |rec, conflicts| seance(home, rec, conflicts, type ? prop.color.presence : nil) }
+      color: type ? prop.color.presence : nil,
+      class_sessions: row.class_sessions.map { |rec, conflicts| class_session(home, rec, conflicts, type ? prop.color.presence : nil) }
     }
   end
 
-  def self.seance(home, rec, conflicts, row_color)
+  def self.class_session(home, rec, conflicts, row_color)
     entry = rec.recordable
     project = rec.bucket
-    people = (entry.facilitator_ids.presence || project.facilitator_ids).filter_map { |id| home.animateurs[id] }
+    people = (entry.facilitator_ids.presence || project.facilitator_ids).filter_map { |id| home.facilitators[id] }
     {
       id: rec.id,
       session_id: project.id,
       session: project.name,
       type: project.training_type&.name,
       url: session_link(project),
-      couleur: row_color || couleur(project),
-      du: entry.starts_at.to_date.iso8601,
-      au: (entry.ends_at || entry.starts_at).to_date.iso8601,
-      debut: entry.starts_at.iso8601,
-      fin: entry.ends_at&.iso8601,
-      journee: entry.all_day ? true : false,
+      color: row_color || color(project),
+      from: entry.starts_at.to_date.iso8601,
+      until: (entry.ends_at || entry.starts_at).to_date.iso8601,
+      start: entry.starts_at.iso8601,
+      finish: entry.ends_at&.iso8601,
+      all_day: entry.all_day ? true : false,
       session_from: project.starts_on&.iso8601,
       session_to: (project.ends_on || project.starts_on)&.iso8601,
-      lieu: venue_label(entry.location, entry.meeting_point, project.training_location&.name),
-      animateurs: people,
-      inscrits: home.timeline_registrants[project.id].to_i,
+      location: venue_label(entry.location, entry.meeting_point, project.training_location&.name),
+      facilitators: people,
+      registrants: home.timeline_registrants[project.id].to_i,
       capacity: home.capacity(project, home.timeline_quotas[project.id]),
       workflow: workflow(home.workflow_timeline[project.id]),
       conflicts: Array(conflicts).map { |c| I18n.t("academio.saison.conflict.#{c.kind}", detail: c.detail) }

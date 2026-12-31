@@ -40,7 +40,7 @@ export function SendSemos() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
-      <Breadcrumb items={[{ libelle: "Mes Semos", to: "/semos" }, { libelle: "Envoyer des Semos" }]} />
+      <Breadcrumb items={[{ label: "Mes Semos", to: "/semos" }, { label: "Envoyer des Semos" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Envoyer des Semos

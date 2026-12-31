@@ -39,7 +39,7 @@ class MunicipalityPositionTest < ActiveSupport::TestCase
     CityGeocoder.transport = nil
   end
 
-  # Un faux Nominatim : `lieux` donne, par requête, [lat, lng, type, adresse].
+  # Un faux Nominatim : `locations` donne, par requête, [lat, lng, type, adresse].
   # Parmi les lieux habités (`featureType=settlement`), seuls ceux-là sortent.
   def fake_nominatim(venues)
     queries = []

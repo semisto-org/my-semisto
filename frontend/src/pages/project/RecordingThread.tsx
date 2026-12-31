@@ -26,17 +26,17 @@ import { textOf } from "../messaging/rich";
 
 // Ce qu'il faut pour un geste sur le fil d'un élément (commenter, suivre).
 export type ThreadTarget = {
-  projet: { hub_id: number; writable: boolean };
+  project: { hub_id: number; writable: boolean };
   recordingId: number;
-  cles: readonly QueryKey[];
+  keys: readonly QueryKey[];
   // « Suivre ce message », « Suivre ce document », « Suivre ce fichier », « Suivre cette liste », « Suivre cette page ».
-  genre: "message" | "document" | "fichier" | "lien" | "liste" | "e-mail" | "page" | "carte" | "colonne" | "instantané" | "tâche";
+  kind: "message" | "document" | "fichier" | "lien" | "liste" | "e-mail" | "page" | "carte" | "colonne" | "instantané" | "tâche";
 };
 
 export type Target = RecordingThread & ThreadTarget;
 
 // « ce message », « cette liste ».
-const thisKind = (kind: ThreadTarget["genre"]) => `${kind === "liste" || kind === "page" || kind === "carte" || kind === "colonne" || kind === "tâche" ? "cette" : kind === "e-mail" || kind === "instantané" ? "cet" : "ce"} ${kind}`;
+const thisKind = (kind: ThreadTarget["kind"]) => `${kind === "liste" || kind === "page" || kind === "carte" || kind === "colonne" || kind === "tâche" ? "cette" : kind === "e-mail" || kind === "instantané" ? "cet" : "ce"} ${kind}`;
 
 const buttonClass = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton focus-visible:outline-2 focus-visible:outline-prune";
 
@@ -67,18 +67,18 @@ const refusal = (e: unknown, defaultValue: string) =>
 
 export type Announce = (t: string) => void;
 
-export function Subscribers({ cible: target, announce }: { cible: Target; announce: Announce }) {
-  const follow = useFollowRecording(target.recordingId, target.cles);
+export function Subscribers({ target, announce }: { target: Target; announce: Announce }) {
+  const follow = useFollowRecording(target.recordingId, target.keys);
   const [error, setError] = useState<string | null>(null);
   const sentence = useRef<HTMLParagraphElement>(null);
   const toggle = () => {
     if (follow.isPending) return;
     setError(null);
-    const wanted = !target.abonne;
+    const wanted = !target.subscriber;
     follow.mutate(
-      { hubId: target.projet.hub_id, suivre: wanted },
+      { hubId: target.project.hub_id, suivre: wanted },
       {
-        onSuccess: () => announce(wanted ? `Tu suis ${thisKind(target.genre)}.` : `Tu ne suis plus ${thisKind(target.genre)}.`),
+        onSuccess: () => announce(wanted ? `Tu suis ${thisKind(target.kind)}.` : `Tu ne suis plus ${thisKind(target.kind)}.`),
         onError: (e) => {
           const text = refusal(e, "Le changement n'a pas pu être enregistré.");
           setError(text);
@@ -95,17 +95,17 @@ export function Subscribers({ cible: target, announce }: { cible: Target; announ
   return (
     <div className="mt-5 flex flex-col gap-2 border-t border-encre/10 pt-4">
       <div className="flex flex-wrap items-center gap-3">
-        {target.projet.writable && (
+        {target.project.writable && (
           <button
             type="button"
             data-follow
-            aria-pressed={target.abonne}
+            aria-pressed={target.subscriber}
             aria-disabled={follow.isPending || undefined}
             onClick={toggle}
-            className={`${buttonClass} gap-2 ${target.abonne ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-prune/40"} aria-disabled:opacity-60 print:hidden`}
+            className={`${buttonClass} gap-2 ${target.subscriber ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-prune/40"} aria-disabled:opacity-60 print:hidden`}
           >
-            {target.abonne && <span aria-hidden="true">✓</span>}
-            Suivre {thisKind(target.genre)}
+            {target.subscriber && <span aria-hidden="true">✓</span>}
+            Suivre {thisKind(target.kind)}
           </button>
         )}
         <p ref={sentence} tabIndex={-1} className="m-0 text-sm text-encre-douce focus:outline-none">
@@ -126,7 +126,7 @@ export function Subscribers({ cible: target, announce }: { cible: Target; announ
           </ul>
         </details>
       )}
-      {error && target.projet.writable && (
+      {error && target.project.writable && (
         <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
@@ -136,18 +136,18 @@ export function Subscribers({ cible: target, announce }: { cible: Target; announ
 }
 
 // « Suivre cette liste » au niveau des commentaires, avec son aide : suivre, c'est être prévenu à chaque commentaire.
-function FollowThread({ cible: target, announce }: { cible: Target; announce: Announce }) {
-  const follow = useFollowRecording(target.recordingId, target.cles);
+function FollowThread({ target, announce }: { target: Target; announce: Announce }) {
+  const follow = useFollowRecording(target.recordingId, target.keys);
   const [error, setError] = useState<string | null>(null);
-  if (!target.projet.writable) return null;
+  if (!target.project.writable) return null;
   const toggle = () => {
     if (follow.isPending) return;
     setError(null);
-    const wanted = !target.abonne;
+    const wanted = !target.subscriber;
     follow.mutate(
-      { hubId: target.projet.hub_id, suivre: wanted },
+      { hubId: target.project.hub_id, suivre: wanted },
       {
-        onSuccess: () => announce(wanted ? `Tu suis ${thisKind(target.genre)}.` : `Tu ne suis plus ${thisKind(target.genre)}.`),
+        onSuccess: () => announce(wanted ? `Tu suis ${thisKind(target.kind)}.` : `Tu ne suis plus ${thisKind(target.kind)}.`),
         onError: (e) => setError(refusal(e, "Le changement n'a pas pu être enregistré.")),
       },
     );
@@ -157,16 +157,16 @@ function FollowThread({ cible: target, announce }: { cible: Target; announce: An
       <button
         type="button"
         data-follow
-        aria-pressed={target.abonne}
+        aria-pressed={target.subscriber}
         aria-disabled={follow.isPending || undefined}
         onClick={toggle}
-        className={`${buttonClass} gap-2 ${target.abonne ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-encre/14"} aria-disabled:opacity-60`}
+        className={`${buttonClass} gap-2 ${target.subscriber ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-encre/14"} aria-disabled:opacity-60`}
       >
-        {target.abonne && <span aria-hidden="true">✓</span>}
-        Suivre {thisKind(target.genre)}
+        {target.subscriber && <span aria-hidden="true">✓</span>}
+        Suivre {thisKind(target.kind)}
       </button>
-      <ContextualHelp label={`Que veut dire suivre ${thisKind(target.genre)} ?`}>
-        Suivre {thisKind(target.genre)}, c'est être prévenu à chaque nouveau commentaire publié.
+      <ContextualHelp label={`Que veut dire suivre ${thisKind(target.kind)} ?`}>
+        Suivre {thisKind(target.kind)}, c'est être prévenu à chaque nouveau commentaire publié.
       </ContextualHelp>
       {error && (
         <p role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
@@ -179,16 +179,16 @@ function FollowThread({ cible: target, announce }: { cible: Target; announce: An
 
 export { linkCommentId } from "../../lib/reachComment";
 
-const WITHOUT_VOICE_NOTE: ThreadTarget["genre"][] = ["document", "fichier", "lien"];
+const WITHOUT_VOICE_NOTE: ThreadTarget["kind"][] = ["document", "fichier", "lien"];
 
 type CommentProps = {
-  cible: Target;
+  target: Target;
   announce: Announce;
-  texte: string;
+  text: string;
   setText: (t: string) => void;
   // Sous un e-mail transféré dont l'expéditeur est connu : le commentaire peut
   // aussi lui partir en réponse (v1 `inbox_forwards/_comment_kind_fields`).
-  reponseA?: string | null;
+  answerTo?: string | null;
   // Le bouton pour suivre l'élément et son aide, au niveau du titre (la page d'une liste de tâches).
   followToTitle?: boolean;
   // L'éditeur reste un champ d'une ligne jusqu'au clic (la page d'un message du collectif), et le titre porte le compte.
@@ -210,10 +210,10 @@ export function References({ references }: { references: RecordingReference[] | 
           <li key={`${r.id}-${i}`}>
             Mentionné dans{" "}
             <a href={openRecording(r.id)} className="inline-flex min-h-11 items-center font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
-              « {r.titre} »
+              « {r.title} »
             </a>{" "}
             <span className="text-texte-discret">
-              · {r.genre} · {r.projet}
+              · {r.kind} · {r.project}
             </span>
           </li>
         ))}
@@ -223,16 +223,16 @@ export function References({ references }: { references: RecordingReference[] | 
   );
 }
 
-export function Comments({ cible: target, announce, texte: text, setText, reponseA: aAnswer, followToTitle = false, compact = false }: CommentProps) {
+export function Comments({ target, announce, text, setText, answerTo, followToTitle = false, compact = false }: CommentProps) {
   const [open, setOpen] = useState(!compact);
   const openField = () => {
     setOpen(true);
     window.setTimeout(() => editor.current?.focus());
   };
-  const comment = useCommentRecording(target.recordingId, target.cles);
+  const comment = useCommentRecording(target.recordingId, target.keys);
   // La note vocale du commentaire (v1 `shared/_voice_recorder`) : enregistrée,
   // envoyée tout de suite, elle part avec le texte, ou seule.
-  const note = useVoiceNote(target.projet.hub_id, announce, "commentaire");
+  const note = useVoiceNote(target.project.hub_id, announce, "commentaire");
   const [error, setError] = useState<string | null>(null);
   // Change à chaque refus : la même phrase deux fois de suite est redite.
   const [nError, setNError] = useState(0);
@@ -240,20 +240,20 @@ export function Comments({ cible: target, announce, texte: text, setText, repons
   const [focusLast, setFocusLast] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const write = target.projet.writable;
+  const write = target.project.writable;
   // Pas de note vocale sous un document, un fichier ou un lien.
-  const voice = !WITHOUT_VOICE_NOTE.includes(target.genre);
+  const voice = !WITHOUT_VOICE_NOTE.includes(target.kind);
   const [kind, setKind] = useState<"internal" | "reply">("internal");
 
   // Le lien direct `#comment-<id>` : défilement et focus sur le commentaire.
-  useReachComment(target.commentaires);
+  useReachComment(target.comments);
 
   // Le commentaire publié, une fois la page rechargée : le focus va sur lui.
   useEffect(() => {
     if (!focusLast) return;
     list.current?.querySelector<HTMLElement>("li:last-child")?.focus();
     setFocusLast(false);
-  }, [focusLast, target.commentaires.length]);
+  }, [focusLast, target.comments.length]);
 
   // The parent keeps the draft so a failed reload can put it back. The editor
   // applies `initial` only on mount, so an external wipe still has to clear it.
@@ -281,13 +281,13 @@ export function Comments({ cible: target, announce, texte: text, setText, repons
     }
     setError(null);
     comment.mutate(
-      { hubId: target.projet.hub_id, html: textOf(html) ? html : "", noteVocale: note.signedId, ...(aAnswer ? { kind: kind } : {}) },
+      { hubId: target.project.hub_id, html: textOf(html) ? html : "", noteVocale: note.signedId, ...(answerTo ? { kind: kind } : {}) },
       {
         onSuccess: () => {
           setText("");
           editor.current?.empty();
           note.empty();
-          announce(aAnswer && kind === "reply" ? `Réponse envoyée à ${aAnswer}.` : "Commentaire publié.");
+          announce(answerTo && kind === "reply" ? `Réponse envoyée à ${answerTo}.` : "Commentaire publié.");
           setKind("internal");
           setFocusLast(true);
         },
@@ -315,20 +315,20 @@ export function Comments({ cible: target, announce, texte: text, setText, repons
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 ref={title} id="t-commentaires" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
           Commentaires
-          {compact && target.commentaires.length > 0 && <span className="ml-2 font-bold text-texte-discret">{target.commentaires.length}</span>}
+          {compact && target.comments.length > 0 && <span className="ml-2 font-bold text-texte-discret">{target.comments.length}</span>}
         </h2>
-        {followToTitle && <FollowThread cible={target} announce={announce} />}
+        {followToTitle && <FollowThread target={target} announce={announce} />}
       </div>
-      {target.commentaires.length === 0 ? (
+      {target.comments.length === 0 ? (
         !compact && <p className="m-0 text-texte-discret">Aucun commentaire.</p>
       ) : (
         <ol ref={list} className="m-0 flex list-none flex-col gap-3 p-0">
-          {target.commentaires.map((c) => (
+          {target.comments.map((c) => (
             <Comment
               key={c.id}
               c={c}
-              hubId={target.projet.hub_id}
-              cles={target.cles}
+              hubId={target.project.hub_id}
+              keys={target.keys}
               announce={announce}
               onTrashed={() => title.current?.focus()}
             />
@@ -365,7 +365,7 @@ export function Comments({ cible: target, announce, texte: text, setText, repons
           <p id="aide-commentaire" className="m-0 text-xs text-texte-discret">
             La barre met en forme le commentaire. Pour citer quelqu'un, écris @ suivi de son identifiant (le début de son e-mail, avant le @).
           </p>
-          {aAnswer && (
+          {answerTo && (
             <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 text-[15px] text-encre">
               <legend className="mb-1 p-0 text-sm font-bold text-encre">Ce commentaire</legend>
               <label className="inline-flex min-h-11 items-center gap-2">
@@ -374,7 +374,7 @@ export function Comments({ cible: target, announce, texte: text, setText, repons
               </label>
               <label className="inline-flex min-h-11 items-center gap-2 [overflow-wrap:anywhere]" data-testid="comment-kind-reply">
                 <input type="radio" name="nature-commentaire" value="reply" checked={kind === "reply"} onChange={() => setKind("reply")} className="h-5 w-5 flex-none accent-prune" />
-                <span className="min-w-0">Part aussi en réponse à {aAnswer}</span>
+                <span className="min-w-0">Part aussi en réponse à {answerTo}</span>
               </label>
             </fieldset>
           )}
@@ -386,9 +386,9 @@ export function Comments({ cible: target, announce, texte: text, setText, repons
           {voice && <ComposerNote note={note} />}
           <div className="flex flex-wrap items-center gap-2">
             <button type="submit" aria-disabled={comment.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
-              {comment.isPending ? "Publication…" : aAnswer && kind === "reply" ? "Envoyer la réponse" : "Commenter"}
+              {comment.isPending ? "Publication…" : answerTo && kind === "reply" ? "Envoyer la réponse" : "Commenter"}
             </button>
-            {voice && note.possible && note.etat === "repos" && (
+            {voice && note.possible && note.state === "repos" && (
               <button ref={note.refs.microphone} type="button" onClick={() => void note.start()} className={`${buttonClass} gap-2 bg-white text-encre ring-1 ring-inset ring-encre/14`}>
                 <span aria-hidden="true">🎙</span>
                 Enregistrer une note vocale
@@ -403,11 +403,11 @@ export function Comments({ cible: target, announce, texte: text, setText, repons
 }
 
 function Comment({
-  c, hubId, cles: keys, announce, onTrashed,
+  c, hubId, keys, announce, onTrashed,
 }: {
   c: RecordingComment;
   hubId: number;
-  cles: readonly QueryKey[];
+  keys: readonly QueryKey[];
   announce: Announce;
   onTrashed: () => void;
 }) {
@@ -454,9 +454,9 @@ const shortDay = (iso: string) =>
 // message) : le compteur déplie les deux listes. La règle (auteur et Nova
 // exclus, les membres du projet seulement pour « Pas encore vu ») vient du
 // serveur, la page ne la refait pas.
-export function Readers({ lecteurs: readers }: { lecteurs: RecordingReaders | undefined }) {
+export function Readers({ readers }: { readers: RecordingReaders | undefined }) {
   if (!readers || (readers.seen.length === 0 && readers.not_seen.length === 0)) return null;
-  const { seen: seen, not_seen: notSeen } = readers;
+  const { seen, not_seen: notSeen } = readers;
   const summary =
     seen.length > 0
       ? `Vu par ${seen.length}${notSeen.length > 0 ? ` · ${notSeen.length} pas encore vu${notSeen.length > 1 ? "s" : ""}` : ""}`

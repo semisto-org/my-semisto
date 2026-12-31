@@ -30,7 +30,7 @@ class ActivityClockingTest < ActionDispatch::IntegrationTest
     pointer!(@user,  3.5, 2.days.ago.to_date)
     pointer!(@user,  1.5, 2.days.ago.to_date) # deux lignes, une seule pastille
     pointer!(@other_one, 2.0, 2.days.ago.to_date)
-    evenement!("Point météo", @user, 2.days.ago)
+    event!("Point météo", @user, 2.days.ago)
 
     get activity_feed_path
     assert_response :success
@@ -124,7 +124,7 @@ class ActivityClockingTest < ActionDispatch::IntegrationTest
 
   test "ISC-884 : le filtre TEXTE éteint l'encart plutôt que d'afficher un total qui ment" do
     pointer!(@user, 4.0, 1.day.ago.to_date)
-    evenement!("Point météo", @user, 1.day.ago)
+    event!("Point météo", @user, 1.day.ago)
 
     get activity_feed_path(q: "météo")
     assert_response :success
@@ -136,7 +136,7 @@ class ActivityClockingTest < ActionDispatch::IntegrationTest
 
   test "ISC-885 : une date SANS aucun événement mais AVEC des heures rend sa section" do
     pointer!(@user, 6.5, 4.days.ago.to_date)
-    evenement!("Point météo", @user, 1.day.ago)
+    event!("Point météo", @user, 1.day.ago)
 
     get activity_feed_path
     assert_response :success
@@ -153,9 +153,9 @@ class ActivityClockingTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-885 : la règle du silence compte l'union, pas les seuls événements" do
-    evenement!("Récent", @user, 1.day.ago)
+    event!("Récent", @user, 1.day.ago)
     pointer!(@user, 2.0, 6.days.ago.to_date)   # rompt le vide
-    evenement!("Ancien", @user, 12.days.ago)
+    event!("Ancien", @user, 12.days.ago)
 
     get activity_feed_path
     silences = css_select("[data-testid=activity-silence]").map { |n| n.text.strip }
@@ -168,7 +168,7 @@ class ActivityClockingTest < ActionDispatch::IntegrationTest
 
   test "ISC-885 : « Mon activité » ne change pas — l'ajout est opt-in" do
     pointer!(@user, 5.0, 1.day.ago.to_date)
-    evenement!("Point météo", @user, 1.day.ago)
+    event!("Point météo", @user, 1.day.ago)
 
     get my_activity_path(ancienne: 1)
     assert_response :success
@@ -193,8 +193,8 @@ class ActivityClockingTest < ActionDispatch::IntegrationTest
   test "ISC-885 : la tranche suivante ne duplique ni ne saute une journée pointée" do
     # 100 événements sur UNE journée (J-1) : la première tranche s'arrête donc
     # exactement à cette date, et la suivante reprend au même jour.
-    100.times { |i| evenement!("Ligne #{i}", @user, 1.day.ago - i.minutes) }
-    evenement!("Vieux", @user, 20.days.ago)
+    100.times { |i| event!("Ligne #{i}", @user, 1.day.ago - i.minutes) }
+    event!("Vieux", @user, 20.days.ago)
     pointer!(@user, 3.0, 1.day.ago.to_date)    # journée à cheval sur la frontière
     pointer!(@user, 4.0, 10.days.ago.to_date)  # journée pointée SEULE, dans le trou
 
@@ -230,7 +230,7 @@ class ActivityClockingTest < ActionDispatch::IntegrationTest
                        title: "#{user.display_name} — #{hours} h")
   end
 
-  def evenement!(title, actor, at_time)
+  def event!(title, actor, at_time)
     rec = Recording.compose!(bucket: @project, creator: actor, parent: @board,
                              recordable: Message.new, title: title)
     Event.create!(actor: actor, bucket: @project, target: rec, action: "created", created_at: at_time)

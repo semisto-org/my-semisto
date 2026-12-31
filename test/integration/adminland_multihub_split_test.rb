@@ -98,8 +98,8 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
     # La liste des projets est en React (la page v1 redirige) : c'est l'API qu'elle lit.
     get "/api/v1/my/hub/settings/projects"
     assert_response :success
-    p = JSON.parse(response.body)["hub_reglages_projets"]
-    names = (p["ouverts"] + p["invitation"] + p["archives"]).map { |x| x["nom"] }
+    p = JSON.parse(response.body)["hub_settings_projects"]
+    names = (p["opened"] + p["invitation"] + p["archives"]).map { |x| x["name"] }
     assert_includes names, here.name
     assert_not_includes names, foreign.name, "aucune donnée d'un autre hub ne fuit"
   end

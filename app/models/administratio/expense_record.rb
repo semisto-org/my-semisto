@@ -3,7 +3,7 @@
 # les montants, les lignes multi-taux, les dates, la catégorie, les pôles, la
 # structure, la ventilation, les justificatifs et les mouvements bancaires qui
 # la soldent, et le journal de la pièce (v1 `administratio/_piece_journal`).
-# `suppression` dit si la pièce se supprime et à quelle condition (motif exigé
+# `deletion` dit si la pièce se supprime et à quelle condition (motif exigé
 # pour une pièce numérotée, refus si elle est rapprochée ou dans un exercice
 # clôturé), comme la fiche v1.
 class Administratio::ExpenseRecord
@@ -21,47 +21,47 @@ class Administratio::ExpenseRecord
     reconciled = transactions.sum { |tx| tx.amount_cents.abs }
     {
       id: e.id,
-      numero: e.numbered? ? e.piece_reference : nil,
-      statut: { cle: e.status, libelle: H.expense_status_badge(e.status).last },
-      fournisseur: who && {
-        nom: who,
-        url: Administratio::ReactLinks.fournisseur(contact_id: e.supplier_contact&.id, name: who)
+      number: e.numbered? ? e.piece_reference : nil,
+      status: { key: e.status, label: H.expense_status_badge(e.status).last },
+      supplier: who && {
+        name: who,
+        url: Administratio::ReactLinks.supplier(contact_id: e.supplier_contact&.id, name: who)
       },
       species: e.cash?,
-      libelle: e.name.presence,
+      label: e.name.presence,
       ttc_cents: e.total_incl_vat_cents.to_i,
       ht_cents: e.amount_excl_vat_cents.to_i,
       vat_cents: e.vat_cents.to_i,
       rate: H.vat_rate_cell(e),
-      lignes: e.multi_rate? ? e.lines.map { |l| { libelle: l.label.presence, rate: H.vat_rate_label(l.vat_rate), ht_cents: l.amount_excl_vat_cents.to_i } } : [],
+      rows: e.multi_rate? ? e.lines.map { |l| { label: l.label.presence, rate: H.vat_rate_label(l.vat_rate), ht_cents: l.amount_excl_vat_cents.to_i } } : [],
       invoice_date: e.invoice_date&.iso8601,
       payment_date: e.payment_date&.iso8601,
-      categorie: e.category.presence,
-      poles: e.poles.sort_by(&:position).map { |p| { id: p.id, nom: p.label, couleur: H.pole_color_of(p) } },
+      category: e.category.presence,
+      poles: e.poles.sort_by(&:position).map { |p| { id: p.id, name: p.label, color: H.pole_color_of(p) } },
       structure: e.structure && e.hub.structures.many? ? e.structure.name : nil,
-      ventilation: e.allocations.includes(:project).map { |a| { projet: a.project&.name, amount_cents: a.amount_cents.to_i } },
-      justificatifs: e.documents.attachments.map do |a|
-        { id: a.id, nom: a.filename.to_s, type: a.content_type.to_s, url: PATHS.rails_blob_path(a, disposition: "inline", only_path: true) }
+      allocation: e.allocations.includes(:project).map { |a| { project: a.project&.name, amount_cents: a.amount_cents.to_i } },
+      receipts: e.documents.attachments.map do |a|
+        { id: a.id, name: a.filename.to_s, type: a.content_type.to_s, url: PATHS.rails_blob_path(a, disposition: "inline", only_path: true) }
       end,
       receipt_required: e.receipt_required?,
-      mouvements: transactions.map do |tx|
-        { id: tx.id, date: tx.date&.iso8601, compte: tx.cash_account&.name, libelle: tx.memo.presence || tx.counterpart.presence,
-          amount_cents: tx.amount_cents.to_i, url: Administratio::ReactLinks.mouvement(tx.id) }
+      transactions: transactions.map do |tx|
+        { id: tx.id, date: tx.date&.iso8601, account: tx.cash_account&.name, label: tx.memo.presence || tx.counterpart.presence,
+          amount_cents: tx.amount_cents.to_i, url: Administratio::ReactLinks.transaction(tx.id) }
       end,
       settled: transactions.any? && reconciled == e.total_incl_vat_cents.to_i.abs,
-      comptes: transactions.filter_map(&:cash_account).uniq.sort_by(&:id).map { |c| Administratio::ExpensesView.compte(c) },
+      accounts: transactions.filter_map(&:cash_account).uniq.sort_by(&:id).map { |c| Administratio::ExpensesView.account(c) },
       locked: e.fiscal_locked?,
-      suppression: {
+      deletion: {
         possible: transactions.empty? && !e.fiscal_locked?,
         reason_required: e.deletion_reason_required?,
-        refus: (if transactions.any? then "rapprochee"
-                elsif e.fiscal_locked? then "exercice_cloture"
-                end)
+        refusal: (if transactions.any? then "rapprochee"
+                  elsif e.fiscal_locked? then "exercice_cloture"
+                  end)
       },
       journal: journal,
-      liens: {
-        page: Administratio::ReactLinks.depense(e.id),
-        modifier: Administratio::ReactLinks.expense_to_edit(e.id),
+      links: {
+        page: Administratio::ReactLinks.expense(e.id),
+        edit: Administratio::ReactLinks.expense_to_edit(e.id),
         duplicate: Administratio::ReactLinks.new_expense(duplicate: e.id)
       }
     }
@@ -69,5 +69,5 @@ class Administratio::ExpenseRecord
 
   private
 
-  def journal = Administratio::RecordJournal.lignes(@e)
+  def journal = Administratio::RecordJournal.rows(@e)
 end

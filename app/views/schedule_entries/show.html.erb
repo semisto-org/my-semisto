@@ -7,14 +7,14 @@
     tête, titre barré, et aucun geste de réunion. Ce qui a déjà été écrit (ODJ,
     notes) reste lisible, et le fil de commentaires reste ouvert, c'est là
     qu'on discute du report. %>
-<% annule = @entry.cancelled? %>
+<% canceled = @entry.cancelled? %>
 <% if turbo_frame_request? %>
   <%= render layout: "shared/modal_frame",
         locals: { labelledby: "event-detail-title", testid: "event-detail-modal" } do %>
-    <% if annule %><%= render "schedule_entries/cancelled_banner", entry: @entry %><% end %>
+    <% if canceled %><%= render "schedule_entries/cancelled_banner", entry: @entry %><% end %>
     <div class="mb-4 flex items-start justify-between gap-4">
       <div class="min-w-0">
-        <h2 id="event-detail-title" class="font-sans text-xl font-semibold tracking-tight text-brand-600 <%= "line-through decoration-2" if annule %>" data-testid="event-title"><%= @recording.title %></h2>
+        <h2 id="event-detail-title" class="font-sans text-xl font-semibold tracking-tight text-brand-600 <%= "line-through decoration-2" if canceled %>" data-testid="event-title"><%= @recording.title %></h2>
         <% if recurring %>
           <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-500" data-testid="event-recurrence">↻ <%= @entry.recurrence_label %></span>
         <% end %>

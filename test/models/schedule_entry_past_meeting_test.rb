@@ -23,16 +23,16 @@ class ScheduleEntryPastMeetingTest < ActiveSupport::TestCase
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
   end
 
-  def evenement(starts_at:, ends_at: nil, titre: "CA du 17 août")
+  def event(starts_at:, ends_at: nil, title: "CA du 17 août")
     recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
                                    recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at),
-                                   title: titre)
+                                   title: title)
     entry = recording.recordable
     entry.designate_organizers!([ @organizer.id ])
     entry
   end
 
-  def past = @past ||= evenement(starts_at: 15.days.ago.change(hour: 18), ends_at: 15.days.ago.change(hour: 20))
+  def past = @past ||= event(starts_at: 15.days.ago.change(hour: 18), ends_at: 15.days.ago.change(hour: 20))
 
   # ── Le geste, et ce qu'il ouvre ─────────────────────────────────────────────
 
@@ -61,7 +61,7 @@ class ScheduleEntryPastMeetingTest < ActiveSupport::TestCase
   end
 
   test "sans heure de fin prévue, la fin plausible est une heure après le début — jamais « maintenant »" do
-    entry = evenement(starts_at: 30.days.ago.change(hour: 9), ends_at: nil)
+    entry = event(starts_at: 30.days.ago.change(hour: 9), ends_at: nil)
     entry.record_past_meeting!(@organizer)
 
     assert_equal 30.days.ago.change(hour: 10).to_i, entry.meeting_ended_at.to_i,
@@ -86,7 +86,7 @@ class ScheduleEntryPastMeetingTest < ActiveSupport::TestCase
   end
 
   test "une réunion À VENIR n'a pas eu lieu" do
-    entry = evenement(starts_at: 3.days.from_now.change(hour: 9), ends_at: 3.days.from_now.change(hour: 12))
+    entry = event(starts_at: 3.days.from_now.change(hour: 9), ends_at: 3.days.from_now.change(hour: 12))
 
     assert_not entry.can_record_past_meeting?
     error = assert_raises(ScheduleEntry::MeetingStateError) { entry.record_past_meeting!(@organizer) }

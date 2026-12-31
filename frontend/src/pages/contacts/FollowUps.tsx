@@ -94,9 +94,9 @@ function FollowUpsPage() {
           </p>
         </div>
       ) : initialFailure(list) ? (
-        <Failure quoi="les relances" query={list} />
+        <Failure what="les relances" query={list} />
       ) : !d ? (
-        <Skeleton lignes={5} label="Chargement des relances" />
+        <Skeleton rows={5} label="Chargement des relances" />
       ) : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="flex min-w-0 flex-col gap-3">
@@ -215,13 +215,13 @@ function Card({
                 visibleLabel="text-libelle font-black text-encre"
                 compact
                 options={[
-                  { valeur: "", libelle: "Choisir…" },
+                  { value: "", label: "Choisir…" },
                   ...days.map((n) => ({
-                    valeur: String(n),
-                    libelle: `${n} jours`,
+                    value: String(n),
+                    label: `${n} jours`,
                   })),
                 ]}
-                valeur=""
+                value=""
                 onChoose={(v) =>
                   v &&
                   postpone.mutate(Number(v), {

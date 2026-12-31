@@ -35,12 +35,12 @@ module Oauth
       auth_method = metadata["token_endpoint_auth_method"].to_s
       auth_method = "none" unless SECRET_METHODS.include?(auth_method)
 
-      client_id = verifier.generate({ "n" => name, "r" => uris, "a" => auth_method }, purpose: :oauth_client)
+      client_id = check.generate({ "n" => name, "r" => uris, "a" => auth_method }, purpose: :oauth_client)
       new(client_id: client_id, name: name, redirect_uris: uris, auth_method: auth_method)
     end
 
     def self.find(client_id)
-      data = verifier.verified(client_id.to_s, purpose: :oauth_client)
+      data = check.verified(client_id.to_s, purpose: :oauth_client)
       return nil unless data.is_a?(Hash)
       new(client_id: client_id, name: data["n"], redirect_uris: Array(data["r"]), auth_method: data["a"])
     rescue ActiveSupport::MessageVerifier::InvalidSignature
@@ -84,7 +84,7 @@ module Oauth
       false
     end
 
-    def self.verifier
+    def self.check
       @check ||= ActiveSupport::MessageVerifier.new(
         Rails.application.key_generator.generate_key("terranova mcp oauth client", 32),
         digest: "SHA256", serializer: JSON, url_safe: true

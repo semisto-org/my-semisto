@@ -32,7 +32,7 @@ export function Review() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-4 pb-10" data-testid="marketplace-review">
-      <Breadcrumb items={[{ libelle: "Marketplace", to: "/marketplace" }, { libelle: d?.title ?? "Annonces à relire" }]} />
+      <Breadcrumb items={[{ label: "Marketplace", to: "/marketplace" }, { label: d?.title ?? "Annonces à relire" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none">
           {d?.title ?? "Annonces à relire"}
@@ -74,7 +74,7 @@ export function Review() {
           </ul>
         )
       ) : initialFailure(query) ? (
-        <Failure quoi="les annonces à relire" query={query} />
+        <Failure what="les annonces à relire" query={query} />
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…

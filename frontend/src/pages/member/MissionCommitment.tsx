@@ -48,10 +48,10 @@ export function MissionCommitment() {
               </div>
             ))}
           </article>
-          {done || e.state === "active" ? <Done id={id} texte={done ?? e.accepted} right={done !== null} /> : <Accept id={id} tick={e.tick} onDone={setDone} />}
+          {done || e.state === "active" ? <Done id={id} text={done ?? e.accepted} right={done !== null} /> : <Accept id={id} tick={e.tick} onDone={setDone} />}
         </>
       ) : initialFailure(query) ? (
-        (memberRefusal(code) ?? <Failure quoi="la note d'engagement" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />)
+        (memberRefusal(code) ?? <Failure what="la note d'engagement" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />)
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…
@@ -61,7 +61,7 @@ export function MissionCommitment() {
   );
 }
 
-function Done({ id, texte: text, right }: { id: string; texte: string | null; right: boolean }) {
+function Done({ id, text: text, right }: { id: string; text: string | null; right: boolean }) {
   const link = useRef<HTMLAnchorElement>(null);
   // La relecture peut monter ce bloc avant que « fait » soit posé : le focus
   // suit donc le passage à « juste », pas seulement le montage.

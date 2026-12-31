@@ -263,7 +263,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/folders/#{folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    texts = JSON.parse(response.body).dig("my_folder", "activite").map { |a| a["texte"] }
+    texts = JSON.parse(response.body).dig("my_folder", "activity").map { |a| a["text"] }
     assert(texts.any? { |t| t.match?(/a mis en avant/) }, texts.inspect)
   end
 end

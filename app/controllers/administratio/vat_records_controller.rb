@@ -20,12 +20,12 @@ class Administratio::VatRecordsController < Administratio::BaseController
   def set_record
     @kind = params[:kind].to_s
     return head(:not_found) unless FIELDS.key?(@kind)
-    @piece = (@kind == "expense" ? current_hub.expenses : current_hub.revenues).find(params[:id])
+    @record = (@kind == "expense" ? current_hub.expenses : current_hub.revenues).find(params[:id])
     @quarter = VatReturn::Quarter.from_key(params[:quarter]) || VatReturn.default_quarter
     @structure = current_hub.structures.find_by(id: params[:structure_id]) || Structure.default_for(current_hub)
   end
 
-  def inline_record = @piece
+  def inline_record = @record
   def inline_fields = FIELDS.fetch(@kind)
 
   def inline_partial(record) = record.is_a?(Expense) ? "administratio/tva/rangee_depense" : "administratio/tva/rangee_recette"
@@ -33,7 +33,7 @@ class Administratio::VatRecordsController < Administratio::BaseController
 
   def row_locals(record)
     vat = vat_return
-    locals = { vat: vat, poles: current_hub.poles.where(enabled: true).order(:position), contexte: contexte }
+    locals = { vat: vat, poles: current_hub.poles.where(enabled: true).order(:position), context: context }
     record.is_a?(Expense) ? locals.merge(ex: record) : locals.merge(rev: record, shop: vat.shop_revenue?(record))
   end
 
@@ -52,5 +52,5 @@ class Administratio::VatRecordsController < Administratio::BaseController
   helper_method :hub_admin?
 
   def vat_return = @vat ||= VatReturn.new(current_hub, @quarter, structure: @structure)
-  def contexte = { quarter: @quarter.key, structure_id: @structure&.id, tab: params[:tab].presence, to_fix: params[:to_fix].presence }.compact
+  def context = { quarter: @quarter.key, structure_id: @structure&.id, tab: params[:tab].presence, to_fix: params[:to_fix].presence }.compact
 end

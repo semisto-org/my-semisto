@@ -39,13 +39,13 @@ export async function drawPage(
   url: string,
   index: number,
   canvas: HTMLCanvasElement,
-  box: { largeur: number; hauteur: number },
-  cancelled: { tache?: RenderTask | null },
-): Promise<{ largeur: number; hauteur: number }> {
+  box: { largeur: number; height: number },
+  cancelled: { task?: RenderTask | null },
+): Promise<{ largeur: number; height: number }> {
   const doc = await openPdf(url);
   const page = await doc.getPage(Math.min(doc.numPages, Math.max(1, index + 1)));
   const raw = page.getViewport({ scale: 1 });
-  const scale = Math.min(box.largeur / raw.width, box.hauteur / raw.height);
+  const scale = Math.min(box.largeur / raw.width, box.height / raw.height);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const view = page.getViewport({ scale: scale * dpr });
   canvas.width = Math.floor(view.width);
@@ -54,9 +54,9 @@ export async function drawPage(
   const height = Math.floor(raw.height * scale);
   canvas.style.width = `${width}px`;
   canvas.style.height = `${height}px`;
-  cancelled.tache?.cancel();
+  cancelled.task?.cancel();
   const task = page.render({ canvas: canvas, viewport: view });
-  cancelled.tache = task;
+  cancelled.task = task;
   await task.promise;
-  return { largeur: width, hauteur: height };
+  return { largeur: width, height: height };
 }

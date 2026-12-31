@@ -40,13 +40,13 @@ export function useLens() {
   return me.data ? me.data.grants.includes("academio") : null;
 }
 
-type Data = { onglets: Tab[]; sous_onglets?: Tab[] };
+type Data = { tabs: Tab[]; subtabs?: Tab[] };
 
 export function AcademyFrame<T extends Data>({
   section: section,
   tab: tab,
   subtab,
-  lentille: lens,
+  lens: lens,
   query,
   actions,
   children,
@@ -54,7 +54,7 @@ export function AcademyFrame<T extends Data>({
   section: string;
   tab: string;
   subtab?: string;
-  lentille: boolean | null;
+  lens: boolean | null;
   query: UseQueryResult<T>;
   actions?: (data: T) => ReactNode;
   children: (data: T) => ReactNode;
@@ -63,7 +63,7 @@ export function AcademyFrame<T extends Data>({
   const refuse = lens === false || (query.error instanceof ApiError && query.error.status === 403);
   const data = query.data;
   // Retour d'une fiche (idée, code promo) : ce qui vient de se passer, annoncé aux lecteurs d'écran.
-  const announcement = (useLocation().state as { annonce?: string } | null)?.annonce;
+  const announcement = (useLocation().state as { announcement?: string } | null)?.announcement;
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
@@ -104,7 +104,7 @@ export function AcademyFrame<T extends Data>({
         </div>
       ) : data ? (
         <>
-          <Tabs onglets={data.onglets} actif={tab} under={data.sous_onglets} underActive={subtab} section={section} />
+          <Tabs tabs={data.tabs} active={tab} under={data.subtabs} underActive={subtab} section={section} />
           {children(data)}
         </>
       ) : null}
@@ -112,9 +112,9 @@ export function AcademyFrame<T extends Data>({
   );
 }
 
-function Tabs({ onglets: tabs, actif: active, under, underActive, section: section }: { onglets: Tab[]; actif: string; under?: Tab[]; underActive?: string; section: string }) {
+function Tabs({ tabs: tabs, active: active, under, underActive, section: section }: { tabs: Tab[]; active: string; under?: Tab[]; underActive?: string; section: string }) {
   const to = (list: Tab[], key: string | undefined) =>
-    list.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === key }));
+    list.map((o) => ({ key: o.key, label: o.label, url: o.url, current: o.key === key }));
   return (
     <StackedSectionTabs
       primary={{ label: "Sections de l'Academy", items: to(tabs, active) }}

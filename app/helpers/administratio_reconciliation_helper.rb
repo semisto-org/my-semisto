@@ -22,10 +22,10 @@ module AdministratioReconciliationHelper
 
   # L'indice d'un mouvement dans la file : [libellé, ton] où ton ∈ sur/piste/faible/aucune.
   def reconciliation_index(engine, tx)
-    proposals = engine.pour(tx)
-    return [ t("administratio.reconciliation.deux_volets.indice.sur"), :sur ] if engine.evidente(tx)&.sur?
+    proposals = engine.for_record(tx)
+    return [ t("administratio.reconciliation.deux_volets.indice.sur"), :sur ] if engine.evidente(tx)&.on_dark?
 
-    tracks = proposals.reject(&:faible?).size
+    tracks = proposals.reject(&:weak?).size
     if tracks.positive?
       [ t("administratio.reconciliation.deux_volets.indice.pistes", count: tracks), :piste ]
     elsif proposals.any?

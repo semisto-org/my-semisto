@@ -28,7 +28,7 @@ export function Tools() {
       </header>
 
       {failure ? (
-        <Failure quoi="les outils d'équipe" query={query} testId="outils-echec" />
+        <Failure what="les outils d'équipe" query={query} testId="outils-echec" />
       ) : query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…

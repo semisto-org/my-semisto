@@ -19,16 +19,16 @@ const me = (role: string) => ({
 });
 
 const frame = {
-  hub: { id: 1, nom: "Semisto Wallonie" },
+  hub: { id: 1, name: "Semisto Wallonie" },
   navigation: [
     {
-      cle: "hub",
-      libelle: "Le hub",
-      entrees: [
-        { cle: "language", libelle: "Langue", url: "/app/hub/settings/language" },
-        { cle: "finances", libelle: "Finances", url: "/app/hub/settings/finances" },
-        { cle: "taxes", libelle: "Fiscalité", url: "/app/hub/settings/taxes" },
-        { cle: "finance_categories", libelle: "Catégories comptables", url: "/app/administration/categories" },
+      key: "hub",
+      label: "Le hub",
+      entries: [
+        { key: "language", label: "Langue", url: "/app/hub/settings/language" },
+        { key: "finances", label: "Finances", url: "/app/hub/settings/finances" },
+        { key: "taxes", label: "Fiscalité", url: "/app/hub/settings/taxes" },
+        { key: "finance_categories", label: "Catégories comptables", url: "/app/administration/categories" },
       ],
     },
   ],

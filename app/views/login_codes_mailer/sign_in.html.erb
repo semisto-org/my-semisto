@@ -11,7 +11,7 @@
 
 <p><%= t("mailers.login_code.code_intro") %></p>
 
-<p style="margin:12px 0 20px;padding:14px 16px;border-radius:12px;background-color:<%= tn_mail_color(:marque_clair) %>;color:<%= tn_mail_color(:encre) %>;font-size:28px;line-height:34px;font-weight:700;letter-spacing:8px;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;"><%= @code %></p>
+<p style="margin:12px 0 20px;padding:14px 16px;border-radius:12px;background-color:<%= tn_mail_color(:brand_light) %>;color:<%= tn_mail_color(:ink) %>;font-size:28px;line-height:34px;font-weight:700;letter-spacing:8px;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;"><%= @code %></p>
 
 <p style="<%= tn_mail(:meta) %>"><%= t("mailers.login_code.expiry", duration: t("mailers.login_code.hours", count: (@expires_in / 1.hour).to_i)) %></p>
 

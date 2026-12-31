@@ -9,14 +9,14 @@ import { useOrderTasks, type ProjectTask, type ProjectTasks } from "../../api/pr
 // suite (l'ordre est tenu à l'écran jusqu'au rechargement), puis le serveur reçoit
 // l'ordre complet du conteneur d'arrivée.
 
-type Dragged = { tache: ProjectTask; depuis: number; hauteur: number; largeur: number; xOffset: number; yOffset: number };
-type Target = { conteneurId: number; index: number };
+type Dragged = { task: ProjectTask; since: number; height: number; largeur: number; xOffset: number; yOffset: number };
+type Target = { containerId: number; index: number };
 
 type Drag = {
   // Le geste est offert (écran React, en écriture, sans filtre).
-  actif: boolean;
+  active: boolean;
   dragged: Dragged | null;
-  cible: Target | null;
+  target: Target | null;
   // L'ordre tenu à l'écran après un dépôt, par conteneur, jusqu'au rechargement.
   order: Record<number, number[]> | null;
   byId: Map<number, ProjectTask>;
@@ -27,9 +27,9 @@ type Drag = {
 };
 
 const DragCtx = createContext<Drag>({
-  actif: false,
+  active: false,
   dragged: null,
-  cible: null,
+  target: null,
   order: null,
   byId: new Map(),
   start: () => {},
@@ -45,24 +45,24 @@ function containersOf(data: ProjectTasks): Map<number, ProjectTask[]> {
   const m = new Map<number, ProjectTask[]>();
   const t = data.todoset;
   if (!t) return m;
-  if (t.free.list_id) m.set(t.free.list_id, t.free.taches);
+  if (t.free.list_id) m.set(t.free.list_id, t.free.tasks);
   for (const l of t.lists) {
-    m.set(l.id, l.taches);
-    for (const g of l.groupes) m.set(g.id, g.taches);
+    m.set(l.id, l.tasks);
+    for (const g of l.groups) m.set(g.id, g.tasks);
   }
   return m;
 }
 
 export function DragAndDrop({
   data,
-  projetId: projectId,
-  actif: active,
+  projectId,
+  active,
   announce,
   children,
 }: {
   data: ProjectTasks;
-  projetId: string;
-  actif: boolean;
+  projectId: string;
+  active: boolean;
   announce: (m: string) => void;
   children: ReactNode;
 }) {
@@ -107,8 +107,8 @@ export function DragAndDrop({
       }
     }
     const before = targetRef.current;
-    if (before && before.conteneurId === containerId && before.index === index) return;
-    targetRef.current = { conteneurId: containerId, index };
+    if (before && before.containerId === containerId && before.index === index) return;
+    targetRef.current = { containerId: containerId, index };
     setTarget(targetRef.current);
   }, []);
 
@@ -119,25 +119,25 @@ export function DragAndDrop({
       setTarget(null);
       targetRef.current = null;
       if (!c) return;
-      const id = g.tache.id;
-      const departure = idsOf(g.depuis);
-      const arrival = idsOf(c.conteneurId).filter((x) => x !== id);
+      const id = g.task.id;
+      const departure = idsOf(g.since);
+      const arrival = idsOf(c.containerId).filter((x) => x !== id);
       arrival.splice(Math.min(c.index, arrival.length), 0, id);
-      if (c.conteneurId === g.depuis && arrival.join() === departure.join()) return;
+      if (c.containerId === g.since && arrival.join() === departure.join()) return;
       const before = orderRef.current;
-      setOrder({ ...(before ?? {}), [g.depuis]: departure.filter((x) => x !== id), [c.conteneurId]: arrival });
+      setOrder({ ...(before ?? {}), [g.since]: departure.filter((x) => x !== id), [c.containerId]: arrival });
       order.mutate(
-        { conteneurId: c.conteneurId, ids: arrival, hubId: data.projet.hub_id },
+        { containerId: c.containerId, ids: arrival, hubId: data.project.hub_id },
         {
-          onSuccess: () => announce(`« ${g.tache.title} » déplacée : ${arrival.indexOf(id) + 1} sur ${arrival.length}.`),
+          onSuccess: () => announce(`« ${g.task.title} » déplacée : ${arrival.indexOf(id) + 1} sur ${arrival.length}.`),
           onError: () => {
             setOrder(before);
-            announce(`« ${g.tache.title} » n'a pas pu être déplacée. Rien n'a été modifié.`);
+            announce(`« ${g.task.title} » n'a pas pu être déplacée. Rien n'a été modifié.`);
           },
         },
       );
     },
-    [idsOf, order, data.projet.hub_id, announce],
+    [idsOf, order, data.project.hub_id, announce],
   );
 
   const start = useCallback(
@@ -167,9 +167,9 @@ export function DragAndDrop({
         if (!inProgress) {
           if (Math.hypot(ev.clientX - departure.x, ev.clientY - departure.y) < THRESHOLD) return;
           const r = row.getBoundingClientRect();
-          inProgress = { tache: t, depuis: containerId, hauteur: r.height, largeur: r.width, xOffset: departure.x - r.left, yOffset: departure.y - r.top };
+          inProgress = { task: t, since: containerId, height: r.height, largeur: r.width, xOffset: departure.x - r.left, yOffset: departure.y - r.top };
           hasDraggedRef.current = true;
-          targetRef.current = { conteneurId: containerId, index: idsOf(containerId).indexOf(t.id) };
+          targetRef.current = { containerId: containerId, index: idsOf(containerId).indexOf(t.id) };
           setDragged(inProgress);
           setTarget(targetRef.current);
           document.body.style.userSelect = "none";
@@ -183,7 +183,7 @@ export function DragAndDrop({
       const finish = (cancelled: boolean) => {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", release);
-        window.removeEventListener("pointercancel", abandon);
+        window.removeEventListener("pointercancel", stopped);
         window.removeEventListener("keydown", escape);
         cancelAnimationFrame(loop);
         document.body.style.userSelect = "";
@@ -196,13 +196,13 @@ export function DragAndDrop({
         } else drop(inProgress);
       };
       const release = () => finish(false);
-      const abandon = () => finish(true);
+      const stopped = () => finish(true);
       const escape = (ev: KeyboardEvent) => {
         if (ev.key === "Escape") finish(true);
       };
       window.addEventListener("pointermove", move, { passive: false });
       window.addEventListener("pointerup", release);
-      window.addEventListener("pointercancel", abandon);
+      window.addEventListener("pointercancel", stopped);
       window.addEventListener("keydown", escape);
     },
     [active, order.isPending, idsOf, aim, drop],
@@ -215,7 +215,7 @@ export function DragAndDrop({
   }, [dragged]);
 
   const value = useMemo<Drag>(
-    () => ({ actif: active, dragged, cible: target, order: ordering, byId, start, hasDragged: () => hasDraggedRef.current }),
+    () => ({ active: active, dragged, target: target, order: ordering, byId, start, hasDragged: () => hasDraggedRef.current }),
     [active, dragged, target, ordering, byId, start],
   );
 
@@ -228,11 +228,11 @@ export function DragAndDrop({
             ref={ghost}
             aria-hidden="true"
             data-ghost
-            style={{ width: dragged.largeur, height: dragged.hauteur }}
+            style={{ width: dragged.largeur, height: dragged.height }}
             className="pointer-events-none fixed left-0 top-0 z-50 flex items-center gap-3 rounded-xl border border-prune/20 bg-white px-3 shadow-[0_18px_40px_-12px_rgba(40,30,60,0.35)] ring-1 ring-prune/10"
           >
             <span className="flex h-5 w-5 flex-none rounded-md border-2 border-filet-champ" />
-            <span className="min-w-0 truncate text-encre">{dragged.tache.title}</span>
+            <span className="min-w-0 truncate text-encre">{dragged.task.title}</span>
           </div>,
           document.body,
         )}
@@ -241,7 +241,7 @@ export function DragAndDrop({
 }
 
 // L'empreinte de la tâche glissée, là où elle tombera.
-export function Fingerprint({ hauteur: height }: { hauteur: number }) {
+export function Fingerprint({ height }: { height: number }) {
   return (
     <li
       aria-hidden="true"

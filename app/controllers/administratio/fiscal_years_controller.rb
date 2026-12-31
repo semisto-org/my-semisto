@@ -3,7 +3,7 @@
 # clôture, puis la clôture et la réouverture (admins du hub). Tout le calcul
 # vit dans `FiscalYearReport`, tout le geste dans `FiscalYear`.
 class Administratio::FiscalYearsController < Administratio::BaseController
-  before_action :set_fiscal_year, only: %i[show close reopen comptes annex update_annex update_approval]
+  before_action :set_fiscal_year, only: %i[show close reopen accounts annex update_annex update_approval]
   before_action :require_hub_admin!, only: %i[close reopen update_annex update_approval]
 
   def index
@@ -36,7 +36,7 @@ class Administratio::FiscalYearsController < Administratio::BaseController
 
   # Priorité 3 — les comptes annuels en PDF : pour l'assemblée générale, puis
   # le dépôt au greffe. « Projet » sur chaque page tant que l'exercice est ouvert.
-  def comptes
+  def accounts
     pdf = FiscalYearAccountsPdf.new(@fiscal_year)
     send_data pdf.render, filename: pdf.filename, type: "application/pdf", disposition: "inline"
   end

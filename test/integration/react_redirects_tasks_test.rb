@@ -16,11 +16,11 @@ class ReactRedirectsTasksTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "invite_only")
-    @projet.project_memberships.create!(user: @user)
-    set = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @seedling = Recording.compose!(bucket: @projet, creator: @user, parent: set, recordable: Todolist.new, title: "Semis")
-    @planting = Recording.compose!(bucket: @projet, creator: @user, parent: set, recordable: Todolist.new, title: "Plantation")
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "invite_only")
+    @project.project_memberships.create!(user: @user)
+    set = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @seedling = Recording.compose!(bucket: @project, creator: @user, parent: set, recordable: Todolist.new, title: "Semis")
+    @planting = Recording.compose!(bucket: @project, creator: @user, parent: set, recordable: Todolist.new, title: "Plantation")
     @task = TodoComposer.add!(@seedling, creator: @user, attrs: { title: "Commander les graines", assignee_ids: [ @user.id ] })
   end
 

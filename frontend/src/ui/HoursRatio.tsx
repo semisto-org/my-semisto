@@ -25,18 +25,18 @@ export const euros = (cents: number) =>
 // section déjà titrée (le profil de « Compte et réglages »).
 export function RatioHours({
   r,
-  titre: title,
+  title: title,
   intro,
   footer,
   testId,
-  niveau: level = 2,
+  level: level = 2,
 }: {
   r: Ratio;
-  titre: string;
+  title: string;
   intro?: ReactNode;
   footer?: ReactNode;
   testId?: string;
-  niveau?: 2 | 3;
+  level?: 2 | 3;
 }) {
   const Title = level === 3 ? "h3" : "h2";
   const volumes: [string, number, string][] = [

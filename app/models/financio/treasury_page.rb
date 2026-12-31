@@ -60,7 +60,7 @@ module Financio
     def accounts_json
       total = [ treasury.available_cents, 1 ].max
       { title: t("#{T}.accounts"), total_label: t("#{T}.total"), total: eur(treasury.available_cents),
-        calcul: calculation_json(calculations.calcul_disponible(treasury)),
+        calculation: calculation_json(calculations.available_calculation(treasury)),
         items: treasury.accounts.map do |row|
           { id: row.account.id, name: row.account.name, structure: (row.account.structure&.name if structure.nil?),
             balance: eur(row.balance_cents), negative: row.balance_cents.negative?,
@@ -94,14 +94,14 @@ module Financio
           shown = if empty then "–" elsif sign == :plus then "+ #{eur(value)}" elsif sign == :minus then "− #{eur(value)}" else eur(value) end
           tone = if strong then "strong" elsif empty then "zero" else sign.to_s end
           explained = !empty || ALWAYS_EXPLAINED.include?(key)
-          { value: shown, tone: tone, calcul: (calculation_json(calculations.calcul_projection(treasury, key, m, i + 1)) if explained) }
+          { value: shown, tone: tone, calculation: (calculation_json(calculations.projection_calculation(treasury, key, m, i + 1)) if explained) }
         end }
     end
 
     def outstanding_json(key)
       items = treasury.public_send(key)
       { title: t("#{T}.#{key}.title"), total: eur(treasury.public_send(:"#{key}_cents")),
-        calcul: calculation_json(calculations.calcul_encours(treasury, key)), empty: t("#{T}.#{key}.empty"),
+        calculation: calculation_json(calculations.outstanding_calculation(treasury, key)), empty: t("#{T}.#{key}.empty"),
         items: items.first(LIST_LIMIT).map { |item| outstanding_item_json(item, key) },
         more: (t("#{T}.and_more", count: items.size - LIST_LIMIT) if items.size > LIST_LIMIT) }
     end

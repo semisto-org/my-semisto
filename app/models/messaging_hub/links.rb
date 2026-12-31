@@ -14,12 +14,12 @@ module MessagingHub::Links
   module_function
 
   # `message` ramène le message au milieu de la conversation (`?message=`).
-  def salon(recording_or_id, message: nil, hub: nil)
-    chemin("channel", recording_or_id, message: message, hub: hub)
+  def room(recording_or_id, message: nil, hub: nil)
+    path("channel", recording_or_id, message: message, hub: hub)
   end
 
   def direct(conversation_or_id, message: nil, hub: nil)
-    chemin("direct", conversation_or_id, message: message, hub: hub)
+    path("direct", conversation_or_id, message: message, hub: hub)
   end
 
   # Une ancienne adresse (`/campfires/:id`, `/pings/:id`) : on garde le hub
@@ -27,7 +27,7 @@ module MessagingHub::Links
   # Le reste de la query (`reply_to`, `edit`, `window`) n'a plus de sens.
   def from_former_address(venue, id, query)
     message, hub = message_and_hub(query)
-    venue == :salon ? salon(id, message: message, hub: hub) : direct(id, message: message, hub: hub)
+    venue == :salon ? room(id, message: message, hub: hub) : direct(id, message: message, hub: hub)
   end
 
   # L'accueil de la Messagerie, hub demandé gardé (`/messaging`).
@@ -37,7 +37,7 @@ module MessagingHub::Links
   end
 
   # Le panneau d'un fil ouvert à droite de sa conversation.
-  def fil(venue, target, root, hub: nil)
+  def thread(venue, target, root, hub: nil)
     id = target.respond_to?(:id) ? target.id : target
     root_id = root.respond_to?(:id) ? root.id : root
     query = { hub: hub }.compact.to_query
@@ -51,31 +51,31 @@ module MessagingHub::Links
   end
 
   # La vue « Fils » de la colonne.
-  def fils(hub: nil)
+  def threads(hub: nil)
     react_view("threads", hub: hub)
   end
 
   # La vue « Gardés de côté » ; `processed: true` pour ceux qu'on a traités.
-  def gardes(processed: false, hub: nil)
-    react_view("saved", hub: hub, statut: (processed ? "completed" : nil))
+  def saved_items(processed: false, hub: nil)
+    react_view("saved", hub: hub, status: (processed ? "completed" : nil))
   end
 
   # Une ancienne adresse de la Messagerie v1 (`/messaging/...`) : on garde le
   # hub, le message visé (`?message=` ou `?around=`) et l'état « traités » de
   # la vue des gardés (`?status=completed`) ; le reste n'a plus de sens.
-  def from_messaging(query, lieu: nil, id: nil, fil: nil, vue: nil)
+  def from_messaging(query, location: nil, id: nil, thread: nil, view: nil)
     message, hub = message_and_hub(query)
-    if vue == :fils
-      fils(hub: hub)
-    elsif vue == :gardes
-      gardes(processed: query["status"].to_s == "completed", hub: hub)
-    elsif lieu.nil?
+    if view == :fils
+      threads(hub: hub)
+    elsif view == :gardes
+      saved_items(processed: query["status"].to_s == "completed", hub: hub)
+    elsif location.nil?
       accueil(hub: hub)
     else
-      react_venue = lieu == :salon ? "channel" : "direct"
-      return fil(react_venue, id, fil, hub: hub) if fil.to_s.match?(/\A\d+\z/)
+      react_venue = location == :salon ? "channel" : "direct"
+      return thread(react_venue, id, thread, hub: hub) if thread.to_s.match?(/\A\d+\z/)
 
-      chemin(react_venue, id, message: message, hub: hub)
+      path(react_venue, id, message: message, hub: hub)
     end
   end
 
@@ -87,16 +87,16 @@ module MessagingHub::Links
     [ message, hub ]
   end
 
-  def react_view(name, hub:, statut: nil)
-    query = { hub: hub, status: statut }.compact.to_query
+  def react_view(name, hub:, status: nil)
+    query = { hub: hub, status: status }.compact.to_query
     "#{ROOT}/#{name}#{"?#{query}" if query.present?}"
   end
   private_class_method :react_view
 
-  def chemin(venue, target, message:, hub:)
+  def path(venue, target, message:, hub:)
     id = target.respond_to?(:id) ? target.id : target
     query = { hub: hub, message: message }.compact.to_query
     "#{ROOT}/#{venue}/#{id}#{"?#{query}" if query.present?}"
   end
-  private_class_method :chemin
+  private_class_method :path
 end

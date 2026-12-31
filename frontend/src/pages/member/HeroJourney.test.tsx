@@ -19,29 +19,29 @@ const ME = {
 };
 
 const JOURNEY: Journey = {
-  niveau: { cle: "pousse", nom: "Pousse", texte: "Trois mois déjà : tes racines prennent." },
+  level: { key: "pousse", name: "Pousse", text: "Trois mois déjà : tes racines prennent." },
   levels: [
-    { cle: "graine", nom: "Graine", reached: true },
-    { cle: "pousse", nom: "Pousse", reached: true },
-    { cle: "jeune_arbre", nom: "Jeune arbre", reached: false },
-    { cle: "arbre", nom: "Arbre", reached: false },
-    { cle: "foret", nom: "Forêt comestible", reached: false },
+    { key: "graine", name: "Graine", reached: true },
+    { key: "pousse", name: "Pousse", reached: true },
+    { key: "jeune_arbre", name: "Jeune arbre", reached: false },
+    { key: "arbre", name: "Arbre", reached: false },
+    { key: "foret", name: "Forêt comestible", reached: false },
   ],
   upcoming: "Prochain niveau, Jeune arbre : encore 2 mois.",
-  compteur: { nombre: 3, libelle: "mois où tu as semé", help: "Une heure pointée ou une nouvelle donnée suffit. Ce compteur ne redescend jamais." },
-  semaine: { intent: null, monday_email: false },
-  mercis: { total: 1, lignes: [{ texte: "Patrick Essai, pour « Grainothèque »", note: "Bravo" }] },
+  counter: { number: 3, label: "mois où tu as semé", help: "Une heure pointée ou une nouvelle donnée suffit. Ce compteur ne redescend jamais." },
+  week: { intent: null, monday_email: false },
+  mercis: { total: 1, rows: [{ text: "Patrick Essai, pour « Grainothèque »", note: "Bravo" }] },
   badges: {
     won: 1,
     total: 2,
-    liste: [
-      { cle: "premier_pas", nom: "Premier pas", comment: "Accepter ta première mission.", won: true, le: "Gagné le 18 novembre 2026" },
-      { cle: "pilier", nom: "Pilier", comment: "Un an de présence chez les Food Forest Heroes.", won: false, le: null },
+    list: [
+      { key: "premier_pas", name: "Premier pas", comment: "Accepter ta première mission.", won: true, le: "Gagné le 18 novembre 2026" },
+      { key: "pilier", name: "Pilier", comment: "Un an de présence chez les Food Forest Heroes.", won: false, le: null },
     ],
   },
-  crests: [{ mission_id: 4, titre: "Grainothèque", alt: "Écusson de la mission Grainothèque", image: "/rails/active_storage/representations/x.png" }],
-  missions: [{ id: 4, titre: "Grainothèque", periode: "depuis le 1 septembre 2026" }],
-  prive: "Ton parcours n'est visible que par toi. Il n'apparaît pas dans l'annuaire.",
+  crests: [{ mission_id: 4, title: "Grainothèque", alt: "Écusson de la mission Grainothèque", image: "/rails/active_storage/representations/x.png" }],
+  missions: [{ id: 4, title: "Grainothèque", period: "depuis le 1 septembre 2026" }],
+  is_private: "Ton parcours n'est visible que par toi. Il n'apparaît pas dans l'annuaire.",
 };
 
 type Answer = { status: number; body: unknown };
@@ -106,7 +106,7 @@ describe("Mon parcours de Hero", () => {
   it("ma semaine : l'intention et l'e-mail du lundi partent, « C'est noté. » se dit", async () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/my/missions/week") && method === "PATCH")
-        return { status: 200, body: { member_journey: { ...JOURNEY, semaine: { intent: "Trier les graines", monday_email: true } }, notice: "C'est noté." } };
+        return { status: 200, body: { member_journey: { ...JOURNEY, week: { intent: "Trier les graines", monday_email: true } }, notice: "C'est noté." } };
       if (url.endsWith("/my/missions/journey")) return { status: 200, body: { member_journey: JOURNEY } };
     });
     renderPage();
@@ -149,7 +149,7 @@ describe("Mon parcours de Hero", () => {
       attempts += 1;
       return attempts === 1
         ? { status: 422, body: { error: { code: "boom" } } }
-        : retained.then(() => ({ status: 200, body: { member_journey: { ...JOURNEY, missions: [], crests: [], mercis: { total: 0, lignes: [] } } } }));
+        : retained.then(() => ({ status: 200, body: { member_journey: { ...JOURNEY, missions: [], crests: [], mercis: { total: 0, rows: [] } } } }));
     });
     renderPage();
     const button = await screen.findByRole("button", { name: "Réessayer" });

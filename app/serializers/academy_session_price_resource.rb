@@ -8,21 +8,21 @@ class AcademySessionPriceResource
   include Alba::Resource
 
 
-  root_key :academy_session_prix
+  root_key :academy_session_price
 
   attribute(:id) { |r| r[:page_session].list.id }
-  attribute(:projet_id) { |r| r[:activity].id }
-  attribute(:entete) do |r|
+  attribute(:project_id) { |r| r[:activity].id }
+  attribute(:header) do |r|
     ps = r[:page_session]
-    { session: AcademySessionResource.session(ps), onglets: AcademySessionResource.onglets(ps, false),
-      reglages: "/app/academy/sessions/#{ps.list.id}/settings" }
+    { session: AcademySessionResource.session(ps), tabs: AcademySessionResource.tabs(ps, false),
+      settings: "/app/academy/sessions/#{ps.list.id}/settings" }
   end
 
   attribute :base do |r|
     base = r[:page_session].categories.first
-    base && tarif(base)
+    base && rate(base)
   end
-  attribute(:tva) { |r| r[:activity].vat_rate&.to_d&.to_f }
+  attribute(:vat) { |r| r[:activity].vat_rate&.to_d&.to_f }
   # 2026-12-16 — la personne peut-elle payer en plusieurs fois au formulaire ?
   attribute(:spread) { |r| r[:activity].installments_allowed? }
   attribute(:default_label) { |_| I18n.t("training.price.default_label") }
@@ -30,9 +30,9 @@ class AcademySessionPriceResource
   attribute :other_rates do |r|
     r[:page_session].categories.drop(1).map do |rec|
       reason, number = rec.recordable.removal_blocker
-      tarif(rec).merge(
+      rate(rec).merge(
         quota: rec.recordable.quota,
-        suppression: reason ? I18n.t("training.price.delete_blocked.#{reason}", count: number) : nil
+        deletion: reason ? I18n.t("training.price.delete_blocked.#{reason}", count: number) : nil
       )
     end
   end
@@ -40,7 +40,7 @@ class AcademySessionPriceResource
   # Les tarifs qu'un pack peut regrouper : `category_id` est l'id du TARIF
   # (recordable), celui des `items` d'un pack.
   attribute :pack_rates do |r|
-    r[:page_session].categories.map { |rec| { category_id: rec.recordable_id, libelle: rec.recordable.label, price_cents: rec.recordable.price_cents.to_i } }
+    r[:page_session].categories.map { |rec| { category_id: rec.recordable_id, label: rec.recordable.label, price_cents: rec.recordable.price_cents.to_i } }
   end
 
   # Les packs d'inscription (section « Packs » de l'écran v1) : l'état d'abord
@@ -51,13 +51,13 @@ class AcademySessionPriceResource
     r[:list].children.where(recordable_type: "TrainingPack").active.includes(:recordable).order(:created_at).map do |rec|
       pack = rec.recordable
       {
-        id: rec.id, nom: pack.name, price_cents: pack.price_cents.to_i, deposit_cents: pack.deposit_cents.to_i,
+        id: rec.id, name: pack.name, price_cents: pack.price_cents.to_i, deposit_cents: pack.deposit_cents.to_i,
         economie_cents: [ pack.savings_cents, 0 ].max, instead_of_cents: pack.individual_total_cents, places: pack.seats,
         composition: pack.training_pack_items.includes(:participant_category).map do |i|
-          { category_id: i.participant_category_id, libelle: i.participant_category.label, quantite: i.quantity }
+          { category_id: i.participant_category_id, label: i.participant_category.label, quantity: i.quantity }
         end,
-        ventes: pack.sales_count, revenue_cents: pack.revenue_cents.to_i,
-        selections: pack.active_registration_packs.includes(participant: :contact).map { |rp| { id: rp.id, nom: rp.participant.contact.display_name } }
+        sales: pack.sales_count, revenue_cents: pack.revenue_cents.to_i,
+        selections: pack.active_registration_packs.includes(participant: :contact).map { |rp| { id: rp.id, name: rp.participant.contact.display_name } }
       }
     end
   end
@@ -65,14 +65,14 @@ class AcademySessionPriceResource
   # Les inscriptions vivantes de la session, à qui ajouter un pack (comme la v1).
   attribute :participants do |r|
     r[:list].children.where(recordable_type: "Participant").active.includes(recordable: :contact).order(:created_at)
-            .map { |rec| { id: rec.id, nom: rec.recordable.contact.display_name } }
+            .map { |rec| { id: rec.id, name: rec.recordable.contact.display_name } }
   end
   # Le calcul du prix (section « Calcul du prix » de l'écran v1) : les entrées et
   # les résultats de `PriceEstimate#as_json` (mêmes chiffres que l'écran), d'où
   # il vient et ce qu'en dit l'écran, si l'on peut repartir du modèle du type,
   # le taux du pot commun (nil hors règle), les unités et le libellé par défaut
   # de chaque genre de ligne.
-  attribute :calcul do |r|
+  attribute :calculation do |r|
     a = r[:activity]
     estimate = a.price_estimate_view
     {
@@ -81,13 +81,13 @@ class AcademySessionPriceResource
       distribute: estimate.source == "session" && a.training_type&.cost_model.present?,
       shared_pot_rate: ApplicationController.helpers.price_estimate_contribution_rate(a)&.to_f,
       kinds: PriceEstimate::KINDS.to_h do |k|
-        [ k, { libelle: I18n.t("price_estimate.kinds.#{k}"), unit: I18n.t("price_estimate.units.#{k}", default: I18n.t("price_estimate.units.other")) } ]
+        [ k, { label: I18n.t("price_estimate.kinds.#{k}"), unit: I18n.t("price_estimate.units.#{k}", default: I18n.t("price_estimate.units.other")) } ]
       end
     }
   end
 
-  def tarif(rec)
+  def rate(rec)
     c = rec.recordable
-    { id: rec.id, libelle: c.label, price_cents: c.price_cents.to_i, deposit_cents: c.deposit_cents.to_i }
+    { id: rec.id, label: c.label, price_cents: c.price_cents.to_i, deposit_cents: c.deposit_cents.to_i }
   end
 end

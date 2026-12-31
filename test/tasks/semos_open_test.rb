@@ -1,17 +1,17 @@
 require "test_helper"
 require "rake"
 
-# `semos:ouvrir` — l'interrupteur des Semos d'un hub (epic #826, D9) : la
+# `semos:open` — l'interrupteur des Semos d'un hub (epic #826, D9) : la
 # première règle (réglages ratifiés) et les comptes. Simulation par défaut ;
 # jamais sur un hub qui a déjà une règle.
 class SemosOpenTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
-    Rails.application.load_tasks unless Rake::Task.task_defined?("semos:ouvrir")
+    Rails.application.load_tasks unless Rake::Task.task_defined?("semos:open")
   end
 
   def run_task(confirm: nil, hub: @hub.slug)
-    task = Rake::Task["semos:ouvrir"]
+    task = Rake::Task["semos:open"]
     task.reenable
     ENV["CONFIRM"] = confirm
     ENV["HUB"] = hub

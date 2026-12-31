@@ -15,33 +15,33 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url, account: null, balance_cents: null });
 const notes = [1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} / 5` }));
 
 const WITH: SessionFeedback = {
   id: 4,
-  entete: {
+  header: {
     session: {
-      projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: null,
+      project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "open", label: "Inscriptions ouvertes" }, type: null,
+      from: "2027-01-09", until: "2027-01-10", location: "Les 4 Sources", facilitators: [], canceled: false, day_of: null,
     },
-    onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("feedbacks", "Retours", "/app/academy/sessions/4/feedback")],
-    reglages: "/app/academy/sessions/4/settings",
+    tabs: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("feedbacks", "Retours", "/app/academy/sessions/4/feedback")],
+    settings: "/app/academy/sessions/4/settings",
   },
   can_write: true,
   notes,
   class_sessions: [
     {
       id: 31, label: "Week-end 1 · 9 janv. 2027", count_label: "1 retour",
-      retours: [{ id: 81, rating: 4, rating_label: "4 / 5", recommend: true, recommend_label: "Recommande", comment: "Très clair.", date_label: "10 janv. 2027" }],
+      feedbacks: [{ id: 81, rating: 4, rating_label: "4 / 5", recommend: true, recommend_label: "Recommande", comment: "Très clair.", date_label: "10 janv. 2027" }],
     },
-    { id: 32, label: "Week-end 2 · 6 févr. 2027", count_label: "Aucun retour", retours: [] },
+    { id: 32, label: "Week-end 2 · 6 févr. 2027", count_label: "Aucun retour", feedbacks: [] },
   ],
 };
 
 type Call = { url: string; method: string; body: unknown };
 
-function stub({ data = WITH, refus: refusal }: { data?: SessionFeedback; refus?: { status: number; code: string; field?: string } } = {}) {
+function stub({ data = WITH, refusal: refusal }: { data?: SessionFeedback; refusal?: { status: number; code: string; field?: string } } = {}) {
   const calls: Call[] = [];
   const state = structuredClone(data);
   vi.stubGlobal(
@@ -57,10 +57,10 @@ function stub({ data = WITH, refus: refusal }: { data?: SessionFeedback; refus?:
         const body = init.body ? JSON.parse(String(init.body)) : undefined;
         calls.push({ url: path, method, body });
         if (refusal) return ok({ error: { code: refusal.code, ...(refusal.field ? { field: refusal.field } : {}) } }, refusal.status);
-        const s = state.class_sessions.find((x) => x.id === body.seance_id)!;
-        s.retours.unshift({ id: 90 + calls.length, rating: body.rating, rating_label: `${body.rating} / 5`, recommend: body.would_recommend, recommend_label: null, comment: body.comment || null, date_label: "3 déc. 2026" });
-        s.count_label = `${s.retours.length} retour${s.retours.length > 1 ? "s" : ""}`;
-        return ok({ retour: { id: 90 + calls.length } }, 201);
+        const s = state.class_sessions.find((x) => x.id === body.class_session_id)!;
+        s.feedbacks.unshift({ id: 90 + calls.length, rating: body.rating, rating_label: `${body.rating} / 5`, recommend: body.would_recommend, recommend_label: null, comment: body.comment || null, date_label: "3 déc. 2026" });
+        s.count_label = `${s.feedbacks.length} retour${s.feedbacks.length > 1 ? "s" : ""}`;
+        return ok({ return_to: { id: 90 + calls.length } }, 201);
       }
       if (path === "/my/academy/sessions/4/feedbacks") return ok({ academy_session_feedbacks: state });
       return ok({ error: { code: "not_found" } }, 404);
@@ -116,7 +116,7 @@ describe("Academy, les retours de séance d'une session", () => {
     fireEvent.click(form.getByRole("button", { name: "Enregistrer le retour" }));
 
     await waitFor(() => expect(screen.getByTestId("retours-annonce")).toHaveTextContent("Retour enregistré pour Week-end 2 · 6 févr. 2027."));
-    expect(calls).toEqual([{ url: "/my/academy/sessions/4/feedbacks", method: "POST", body: { seance_id: 32, rating: 5, comment: "Belle journée.", would_recommend: true } }]);
+    expect(calls).toEqual([{ url: "/my/academy/sessions/4/feedbacks", method: "POST", body: { class_session_id: 32, rating: 5, comment: "Belle journée.", would_recommend: true } }]);
     const two = screen.getByRole("region", { name: "Week-end 2 · 6 févr. 2027" });
     expect(await within(two).findByRole("img", { name: "Note : 5 / 5" })).toBeInTheDocument();
     expect(form.queryByRole("alert")).not.toBeInTheDocument();
@@ -125,7 +125,7 @@ describe("Academy, les retours de séance d'une session", () => {
   });
 
   it("a refusal for a reader: an alert that takes the focus", async () => {
-    stub({ refus: { status: 403, code: "read_only_project" } });
+    stub({ refusal: { status: 403, code: "read_only_project" } });
     renderPage();
     const form = within(await screen.findByTestId("feedback-form"));
     fireEvent.change(form.getByRole("combobox", { name: "Note" }), { target: { value: "3" } });

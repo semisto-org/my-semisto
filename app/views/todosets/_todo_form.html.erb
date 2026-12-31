@@ -25,9 +25,9 @@
     personnes s'en servent pour leurs ids sans toucher à leur testid. %>
 <% uid = todo&.id || local_assigns[:uid] || SecureRandom.hex(4) %>
 <%= form_with url: url, method: http_method, class: "pb-2 pl-5 pt-1", data: { testid: "#{prefix}-form", controller: "repeat-row", turbo_frame: form_target }.compact do %>
-  <% contexte.each do |cle, valeur| %>
-    <% Array(valeur).each do |v| %>
-      <%= hidden_field_tag (valeur.is_a?(Array) ? "#{cle}[]" : cle.to_s), v, id: nil %>
+  <% context.each do |key, value| %>
+    <% Array(value).each do |v| %>
+      <%= hidden_field_tag (value.is_a?(Array) ? "#{key}[]" : key.to_s), v, id: nil %>
     <% end %>
   <% end %>
   <%# La case de la tâche, aux classes de celle d'une ligne (20 px, rayon 4

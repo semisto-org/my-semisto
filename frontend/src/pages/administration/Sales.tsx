@@ -45,8 +45,8 @@ const SCREEN: Screen = {
   singulier: "vente",
   plural: "ventes",
   Name: "Vente",
-  recherche: "",
-  vide: "Enregistre ici les ventes du comptoir : chacune alimente les recettes et la caisse.",
+  search_query: "",
+  empty: "Enregistre ici les ventes du comptoir : chacune alimente les recettes et la caisse.",
 };
 const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
 const account = (n: number) => (n === 1 ? "1 vente" : `${n.toLocaleString("fr-BE")} ventes`);
@@ -65,15 +65,15 @@ export function Sales() {
   const fresh = params.get("record") === "new";
   const record = fresh ? null : Number(params.get("record")) || null;
   const edit = params.get("mode") === "edit";
-  const t = useRecordTable({ screen: SCREEN, liste: query.data, cle: "ventes", recordKey: "vente", saveField: saveSaleField, nom: (l) => l.articles });
+  const t = useRecordTable({ screen: SCREEN, list: query.data, key: "ventes", recordKey: "vente", saveField: saveSaleField, name: (l) => l.articles });
 
   return (
     <AdministrationFrame
-      titre="Ventes"
+      title="Ventes"
       screen="sales"
-      lentille={lens}
+      lens={lens}
       query={query}
-      subtitle={(l) => [l.contexte.structure?.nom ?? "Toutes les structures", l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices"].join(" · ")}
+      subtitle={(l) => [l.context.structure?.name ?? "Toutes les structures", l.context.fiscal_year ? `Exercice ${l.context.fiscal_year}` : "Tous les exercices"].join(" · ")}
       actions={() => (
         <Link to={withIt(params, { record: "new", mode: null })} className={`${buttonClass.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
           <span aria-hidden="true">+</span>Nouvelle vente
@@ -88,44 +88,44 @@ export function Sales() {
               {query.isPlaceholderData ? "Mise à jour de la liste…" : ""}
             </p>
             <p role="status" className="sr-only" data-testid="annonce">
-              {t.annonce}
+              {t.announcement}
             </p>
-            {l.lignes.length === 0 ? (
+            {l.rows.length === 0 ? (
               <div className={`${cardClass} p-6`} data-testid="liste-vide">
                 <h2 className="m-0 text-lg font-black text-encre">Aucune vente</h2>
-                <p className="mb-0 mt-1 text-encre-douce">{l.aucune ? SCREEN.vide : "Aucune vente sur cet exercice."}</p>
+                <p className="mb-0 mt-1 text-encre-douce">{l.none ? SCREEN.empty : "Aucune vente sur cet exercice."}</p>
               </div>
             ) : (
               <>
                 {l.truncated && (
                   <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
-                    Les {l.plafond.toLocaleString("fr-BE")} ventes les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Le total porte sur tout l'exercice.
+                    Les {l.cap.toLocaleString("fr-BE")} ventes les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Le total porte sur tout l'exercice.
                   </p>
                 )}
                 <Table<SaleRow>
-                  legende="Ventes"
-                  colonnes={l.colonnes}
+                  caption="Ventes"
+                  columns={l.columns}
                   definitions={definitions(l, params, cell)}
-                  lignes={l.lignes}
-                  cle={(d) => d.id}
+                  rows={l.rows}
+                  itemKey={(d) => d.id}
                   current={record}
                   labelFooter={`Total · ${account(l.total)}`}
                   onColumns={t.setColumns}
                   onOpen={(d) => navigate(withIt(params, { record: String(d.id), mode: null }))}
-                  ouvrir={(d) => <OpenDetail to={withIt(params, { record: String(d.id), mode: null })} nom={d.articles} />}
+                  open_action={(d) => <OpenDetail to={withIt(params, { record: String(d.id), mode: null })} name={d.articles} />}
                 />
               </>
             )}
             {(record !== null || fresh) && (
               <SaleDrawer
                 id={record}
-                modifier={edit}
-                titre={l.lignes.find((d) => d.id === record)?.articles ?? null}
+                edit={edit}
+                title={l.rows.find((d) => d.id === record)?.articles ?? null}
                 go={(changes) => navigate(withIt(params, { mode: null, ...changes }), { replace: true })}
                 announce={t.setAnnouncement}
                 onClose={t.closeDrawer}
                 onDeleted={t.deleted}
-                retour={t.retour}
+                return_to={t.return_to}
               />
             )}
           </div>
@@ -139,17 +139,17 @@ export function Sales() {
 
 function definitions(list: SaleList, params: URLSearchParams, cell: Cells<SaleRow, SaleList["options"]>): Record<string, DefinitionColumn<SaleRow>> {
   const o = cell.options;
-  const editable = editableFields<SaleRow>(list.colonnes.labels, cell);
+  const editable = editableFields<SaleRow>(list.columns.labels, cell);
   const record = (d: SaleRow) => withIt(params, { record: String(d.id), mode: null });
   // Exercice clôturé : la vente ne se corrige plus (la raison est dite).
   const frozen = (d: SaleRow) => (d.frozen ? "exercice clôturé : la vente ne se corrige plus" : null);
   return {
-    date: { render: editable("date", "sold_at", (d) => <span className="tabular-nums">{day(d.date)}</span>, (d) => d.valeurs.sold_at ?? "", { type: "date" }, { frozen: frozen }) },
+    date: { render: editable("date", "sold_at", (d) => <span className="tabular-nums">{day(d.date)}</span>, (d) => d.field_values.sold_at ?? "", { type: "date" }, { frozen: frozen }) },
     articles: {
       render: (d) => (
         <span className="flex min-w-0 max-w-[28rem] items-center gap-2">
           <span className="min-w-0 truncate">
-            <OpeningLabel to={record(d)} nom={d.articles} />
+            <OpeningLabel to={record(d)} name={d.articles} />
           </span>
           {d.frozen && <span className="flex-none rounded-md bg-tuile-lavande px-1.5 text-xs font-bold leading-5 text-encre-douce">Exercice clôturé</span>}
         </span>
@@ -159,19 +159,19 @@ function definitions(list: SaleList, params: URLSearchParams, cell: Cells<SaleRo
       render: (d) =>
         d.buyer.url ? (
           <AppLink url={d.buyer.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}>
-            {d.buyer.nom}
+            {d.buyer.name}
           </AppLink>
         ) : (
-          <span className="text-encre-douce">{d.buyer.nom}</span>
+          <span className="text-encre-douce">{d.buyer.name}</span>
         ),
     },
-    payment_method: { render: editable("payment_method", "payment_method", (d) => d.payment_method, (d) => d.valeurs.payment_method, o && { type: "choix", options: o.paiements }, { frozen: frozen }) },
+    payment_method: { render: editable("payment_method", "payment_method", (d) => d.payment_method, (d) => d.field_values.payment_method, o && { type: "choix", options: o.payments }, { frozen: frozen }) },
     note: {
-      render: editable("note", "note", (d) => d.note && <span className="block max-w-72 truncate">{d.note}</span>, (d) => d.valeurs.note, { type: "texte" }, {
+      render: editable("note", "note", (d) => d.note && <span className="block max-w-72 truncate">{d.note}</span>, (d) => d.field_values.note, { type: "texte" }, {
         frozen: (d) => frozen(d) ?? (d.note_multiligne ? "note sur plusieurs lignes : elle se corrige depuis la fiche" : null),
       }),
     },
-    total: { right: true, render: (d) => <strong className="tabular-nums">{euros(d.total)}</strong>, total: euros(list.totaux.total) },
+    total: { right: true, render: (d) => <strong className="tabular-nums">{euros(d.total)}</strong>, total: euros(list.totals.total) },
   };
 }
 
@@ -179,22 +179,22 @@ function definitions(list: SaleList, params: URLSearchParams, cell: Cells<SaleRo
 
 function SaleDrawer({
   id,
-  modifier: edit,
-  titre: title,
+  edit: edit,
+  title: title,
   go,
   announce,
   onClose,
   onDeleted,
-  retour: back,
+  return_to: back,
 }: {
   id: number | null;
-  modifier: boolean;
-  titre: string | null;
+  edit: boolean;
+  title: string | null;
   go: Go;
   announce: (text: string) => void;
   onClose: () => void;
   onDeleted: (id: number) => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
 }) {
   const query = useSale(id);
   const titleId = useId();
@@ -202,35 +202,35 @@ function SaleDrawer({
     announce(created ? `Vente enregistrée : ${record.articles}, ${euros(record.total_cents)}.` : "Vente enregistrée.");
     go({ record: String(record.id) });
   };
-  const form = id === null || (edit && query.data && !query.data.exercice_cloture);
+  const form = id === null || (edit && query.data && !query.data.closed_fiscal_year);
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       {form ? (
         <SaleForm
-          fiche={id === null ? null : query.data!}
+          record_sheet={id === null ? null : query.data!}
           titleId={titleId}
-          entete={<Close onClose={onClose} />}
+          header={<Close onClose={onClose} />}
           onSaved={saved}
           onCancel={() => (id === null ? onClose() : go({ record: String(id) }))}
         />
       ) : query.data ? (
-        <RecordView fiche={query.data} titleId={titleId} go={go} announce={announce} onClose={onClose} onDeleted={() => onDeleted(query.data!.id)} />
+        <RecordView record_sheet={query.data} titleId={titleId} go={go} announce={announce} onClose={onClose} onDeleted={() => onDeleted(query.data!.id)} />
       ) : (
-        <RecordLoading titleId={titleId} titre={title ?? "Vente"} erreur={query.isError ? "Impossible de charger cette vente." : null} onClose={onClose} />
+        <RecordLoading titleId={titleId} title={title ?? "Vente"} error={query.isError ? "Impossible de charger cette vente." : null} onClose={onClose} />
       )}
     </SideDrawer>
   );
 }
 
 function RecordView({
-  fiche: record,
+  record_sheet: record,
   titleId,
   go,
   announce,
   onClose,
   onDeleted,
 }: {
-  fiche: SaleRecord;
+  record_sheet: SaleRecord;
   titleId: string;
   go: Go;
   announce: (text: string) => void;
@@ -244,13 +244,13 @@ function RecordView({
     <article className="flex flex-col" data-testid="fiche-vente">
       <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
-          <span>{record.paiement.libelle}</span>
+          <span>{record.payment.label}</span>
           {record.purchaser.url ? (
             <AppLink url={record.purchaser.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
-              {record.purchaser.nom}
+              {record.purchaser.name}
             </AppLink>
           ) : (
-            <span>{record.purchaser.nom}</span>
+            <span>{record.purchaser.name}</span>
           )}
           <span className="ml-auto">
             <Close onClose={onClose} />
@@ -260,9 +260,9 @@ function RecordView({
           {record.date ? `Vente du ${day(record.date)}` : "Vente"}
         </h2>
         <p className="m-0 mt-2 text-2xl font-black tabular-nums text-encre">{euros(record.total_cents)}</p>
-        {record.exercice_cloture ? (
+        {record.closed_fiscal_year ? (
           <p className="m-0 mt-2 rounded-xl bg-fond-vide px-3 py-2 text-sm text-encre-douce" data-testid="exercice-cloture">
-            {record.exercice_cloture}
+            {record.closed_fiscal_year}
           </p>
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">
@@ -277,12 +277,12 @@ function RecordView({
         <section>
           <h3 className="m-0 mb-2 text-sm font-black text-encre">Articles</h3>
           <ul className="m-0 list-none divide-y divide-encre/7 rounded-xl border border-encre/7 p-0 text-sm">
-            {record.lignes.map((l) => (
+            {record.rows.map((l) => (
               <li key={l.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2">
                 <span className="min-w-0 break-words">
-                  {l.produit}
+                  {l.product}
                   <span className="block text-xs text-encre-douce">
-                    {l.quantite} × {euros(l.price_cents)} · TVA {l.rate}
+                    {l.quantity} × {euros(l.price_cents)} · TVA {l.rate}
                   </span>
                 </span>
                 <strong className="flex-none tabular-nums">{euros(l.total_cents)}</strong>
@@ -291,7 +291,7 @@ function RecordView({
           </ul>
         </section>
 
-        {record.ventilation.length > 0 && (
+        {record.allocation.length > 0 && (
           <section>
             <h3 className="m-0 mb-2 text-sm font-black text-encre">TVA par taux</h3>
             <div className="overflow-x-auto rounded-xl border border-encre/7">
@@ -313,7 +313,7 @@ function RecordView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-encre/7">
-                  {record.ventilation.map((v) => (
+                  {record.allocation.map((v) => (
                     <tr key={v.rate}>
                       <th scope="row" className="px-3 py-2 text-left font-normal">
                         {v.rate}
@@ -336,11 +336,11 @@ function RecordView({
           </div>
           <div>
             <dt className={dt}>Moyen de paiement</dt>
-            <dd className="m-0">{record.paiement.libelle}</dd>
+            <dd className="m-0">{record.payment.label}</dd>
           </div>
           <div className="col-span-2">
             <dt className={dt}>Acheteur</dt>
-            <dd className="m-0">{record.purchaser.nom}</dd>
+            <dd className="m-0">{record.purchaser.name}</dd>
           </div>
           {record.note && (
             <div className="col-span-2">
@@ -352,18 +352,18 @@ function RecordView({
 
         <section>
           <h3 className="m-0 mb-2 text-sm font-black text-encre">Recettes liées</h3>
-          {record.recettes.length === 0 ? (
+          {record.revenues.length === 0 ? (
             <p className="m-0 text-sm text-encre-douce">Aucune recette liée à cette vente.</p>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
-              {record.recettes.map((r) => (
+              {record.revenues.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-3">
                   <span className="flex flex-wrap items-center gap-x-2">
                     <Link to={`/administration/revenues?record=${r.id}`} className={`inline-flex min-h-11 items-center ${linkClass}`}>
-                      {r.numero ?? "Sans numéro"}
+                      {r.number ?? "Sans numéro"}
                     </Link>
                     <span className="text-xs text-encre-douce">TVA {r.rate}</span>
-                    {r.rapprochee && <span className="rounded-md bg-tuile-pousse px-1.5 text-xs font-bold text-ton-succes">Rapprochée</span>}
+                    {r.reconciled && <span className="rounded-md bg-tuile-pousse px-1.5 text-xs font-bold text-ton-succes">Rapprochée</span>}
                   </span>
                   <span className="tabular-nums">{euros(r.total_cents)}</span>
                 </li>
@@ -374,9 +374,9 @@ function RecordView({
 
         <Deletion
           screen={SCREEN}
-          fiche={{ id: record.id, libelle: record.articles, suppression: record.suppression }}
-          supprimer={(id) => deleteSale(id)}
-          refus={REFUSAL}
+          record_sheet={{ id: record.id, label: record.articles, deletion: record.deletion }}
+          delete_item={(id) => deleteSale(id)}
+          refusal={REFUSAL}
           explanation="La vente quitte les comptes : ses recettes sont supprimées (le motif reste au journal), le stock est rendu et, en espèces, la caisse suit."
           announce={announce}
           onDeleted={onDeleted}

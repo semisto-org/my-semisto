@@ -18,28 +18,28 @@
       · `is-cancelled` — barré, gris (ISC-1040) ;
       · `is-live`      — en cours : fond feuille, anneau, « En cours ».
     Un clic ouvre la BULLE (ISC-1465) ; sans JS, la puce reste un lien. %>
-<% etat = if annule then "is-cancelled"
-          elsif en_cours then "is-live"
+<% state = if canceled then "is-cancelled"
+          elsif in_progress then "is-live"
           elsif mine then "is-mine"
           else "is-other"
           end %>
 <% people = Array(item[:people]) %>
 <%= link_to href,
-      class: "tn-cal-puce #{etat} #{"is-archived" if archive}",
-      style: (couleur ? "--tn-pole: #{couleur};" : nil),
+      class: "tn-cal-puce #{state} #{"is-archived" if archive}",
+      style: (color ? "--tn-pole: #{color};" : nil),
       title: infobulle,
       "aria-label": infobulle,
-      data: { calendar_item: "", testid: "cal-event", mine: (mine.nil? ? nil : mine.to_s), ongoing: (true if en_cours),
+      data: { calendar_item: "", testid: "cal-event", mine: (mine.nil? ? nil : mine.to_s), ongoing: (true if in_progress),
               action: "calendar-bubble#open", calendar_bubble_id_param: recording&.id } do %>
-  <span class="tn-cal-puce-titre line-clamp-2 <%= "line-through" if annule %>" data-testid="cal-event-title"><% if couleur %><span class="tn-cal-pastille" data-testid="cal-event-pole-dot" aria-hidden="true"></span><% end %><%= recording&.title %></span>
+  <span class="tn-cal-puce-titre line-clamp-2 <%= "line-through" if canceled %>" data-testid="cal-event-title"><% if color %><span class="tn-cal-pastille" data-testid="cal-event-pole-dot" aria-hidden="true"></span><% end %><%= recording&.title %></span>
   <span class="tn-cal-puce-meta">
-    <% if annule %>
+    <% if canceled %>
       <span class="tn-cal-etiquette is-cancelled" data-testid="cal-event-cancelled"><%= t("ui.event_cancelled_pill") %></span>
     <% end %>
     <% if archive %>
       <span class="tn-cal-etiquette is-archived" data-testid="cal-event-archived" title="<%= t("ui.event_archived_pill_title") %>"><%= t("ui.event_archived_pill") %></span>
     <% end %>
-    <% if en_cours %>
+    <% if in_progress %>
       <span class="tn-cal-etiquette is-live" title="<%= t("current_event.label") %>" data-testid="cal-event-ongoing"><%= t("current_event.label") %></span>
     <% end %>
     <% if item[:time_label] %>

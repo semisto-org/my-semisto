@@ -63,9 +63,9 @@ class MyTimesheetsReport
   # 1163 : l'export CSV des timesheets (parité Basecamp), écrit une fois pour
   # l'écran v1 (`/my/timesheets.csv`) et l'API v2.
   #
-  # ISC-1240 (#1242) : `hors_forfait` EN PLUS de `facturable`, jamais à sa
+  # ISC-1240 (#1242) : `beyond_package` EN PLUS de `billable`, jamais à sa
   # place : une heure hors forfait est facturable, les deux colonnes valent
-  # « oui » ensemble. Un tableur qui somme la colonne `facturable` continue
+  # « oui » ensemble. Un tableur qui somme la colonne `billable` continue
   # donc de donner le même total qu'avant cette colonne.
   def to_csv
     require "csv"

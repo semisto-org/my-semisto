@@ -26,7 +26,7 @@ export function Decide() {
   const [params] = useSearchParams();
   const query = useFinancesDecided(params.get("structure_id"), lens === true);
   return (
-    <FinanceFrame titre="Décider ensemble" lentille={lens} query={query} sameEmpty>
+    <FinanceFrame title="Décider ensemble" lens={lens} query={query} sameEmpty>
       {(page) => <Content page={page} />}
     </FinanceFrame>
   );

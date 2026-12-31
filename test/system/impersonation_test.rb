@@ -28,7 +28,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     assert_field "Nom, prénom ou e-mail"
     assert_no_selector "[data-testid=prise-identite-candidat]"
 
-    chercher!("delv")
+    search!("delv")
 
     # Une ligne par (personne, hub), rôle affiché, bouton « Entrer ».
     assert_selector "[data-testid=prise-identite-candidat]", count: 2
@@ -49,7 +49,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
                    document: document.documentElement.scrollWidth - document.documentElement.clientWidth }
         })()
       JS
-      assert_operator debord["ligne"], :<=, 0, "la rangée de résultat déborde à 390 px"
+      assert_operator debord["row"], :<=, 0, "la rangée de résultat déborde à 390 px"
       assert_operator debord["document"], :<=, 0, "la page déborde latéralement à 390 px"
     end
 
@@ -60,7 +60,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
   # dans la peau de quelqu'un ne voyait plus, sur /app, au nom de qui il agissait.
   test "dans l'app, le bandeau dit pour qui l'on agit, se replie, et « Quitter » rend la session" do
     sign_in_as @super
-    chercher!("camille.delvaux")
+    search!("camille.delvaux")
     js_click "[data-testid=prise-identite-entrer]"
     assert_selector "[data-testid=prise-identite-bandeau]" # l'accueil de l'app, rechargé
     assert_current_path "/app"
@@ -259,7 +259,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
                    atteint: !!(el && el.closest('[data-testid=canvas-zoom]')) }
         })()
       JS
-      assert_nil measure["erreur"], "#{context} : #{measure['erreur']}"
+      assert_nil measure["error"], "#{context} : #{measure['error']}"
       assert_operator measure["bas"], :<=, measure["pane"],
         "#{context} : le bas de la bande basse est à #{measure['bas']} px pour une fenêtre de " \
         "#{measure['pane']} px — il est coupé, exactement le défaut d'ISC-1363"
@@ -298,7 +298,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
           return { chevauches, languette: [Math.round(t.left), Math.round(t.right)] }
         })()
       JS
-      assert_nil measure["erreur"], "#{context} : #{measure['erreur']}"
+      assert_nil measure["error"], "#{context} : #{measure['error']}"
       assert_empty measure["chevauches"],
         "#{context} : la languette (x #{measure['languette'].join('→')}) recouvre #{measure['chevauches'].join(', ')}"
     end
@@ -327,7 +327,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
   # posée) puis `js_submit` (requestSubmit sur le form du bouton).
   # v2 : la recherche vit dans l'adresse de l'écran React (`?q=`), le même
   # chemin que le formulaire ; la saisie au clavier se perd sur ce banc.
-  def chercher!(reason)
+  def search!(reason)
     visit "/app/network/impersonations?#{{ q: reason }.to_query}"
     assert_selector "[data-testid=prises-identite-recherche]"
   end

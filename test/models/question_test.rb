@@ -12,8 +12,8 @@ class QuestionTest < ActiveSupport::TestCase
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @creator)
     @project.project_memberships.create!(user: @creator)
     @project.project_memberships.create!(user: @other)
-    @outil = @project.install_tool!(kind: "questionnaire", name: "Check-ins", creator: @creator)
-    @questionnaire = @outil.root_recording
+    @tool = @project.install_tool!(kind: "questionnaire", name: "Check-ins", creator: @creator)
+    @questionnaire = @tool.root_recording
   end
 
   teardown { restore_mask_types! }
@@ -163,13 +163,13 @@ class QuestionTest < ActiveSupport::TestCase
 
   test "askable? est faux quand l'outil est éteint dans le projet" do
     question = build_question(frequency: "weekly")
-    @outil.update!(enabled: false)
+    @tool.update!(enabled: false)
     assert_not question.askable?
   end
 
   test "askable? est faux quand l'outil est éteint dans le projet ET la question en pause" do
     question = build_question(frequency: "weekly", paused: true)
-    @outil.update!(enabled: false)
+    @tool.update!(enabled: false)
     assert_not question.askable?
   end
 
@@ -212,7 +212,7 @@ class QuestionTest < ActiveSupport::TestCase
   test "due? est faux dès que la question n'est pas askable" do
     question = build_question(frequency: "daily", last_asked_at: at_hour(9, date: Date.current - 3))
     assert question.due?(at_hour(9))
-    @outil.update!(enabled: false)
+    @tool.update!(enabled: false)
     assert_not question.due?(at_hour(9))
   end
 end

@@ -13,69 +13,69 @@ export type ProjectBadge = { id: number; name: string; pole: PoleProject | null 
 
 export type PublishedMessage = {
   recording_id: number;
-  titre: string;
+  title: string;
   author: Person | null;
   date: string; // AAAA-MM-JJ
   excerpt: string | null;
-  commentaires: number;
-  projet: ProjectBadge;
-  lien: ActivityLink;
+  comments: number;
+  project: ProjectBadge;
+  link: ActivityLink;
 };
 
 export type HeldEvent = {
   recording_id: number;
-  titre: string;
+  title: string;
   date: string;
   all_day: boolean;
-  debut: string | null; // HH:MM
-  fin: string | null;
-  lieu: string | null;
-  projet: ProjectBadge;
-  personnes: Person[];
-  presents: boolean; // vrai : les présents réels ; faux : les personnes invitées
-  lien: ActivityLink;
+  start: string | null; // HH:MM
+  finish: string | null;
+  location: string | null;
+  project: ProjectBadge;
+  people: Person[];
+  attendees: boolean; // vrai : les présents réels ; faux : les personnes invitées
+  link: ActivityLink;
 };
 
-export type FinishedTask = { recording_id: number; titre: string; finished_on: string; par: Person | null; lien: ActivityLink };
+export type FinishedTask = { recording_id: number; title: string; finished_on: string; by: Person | null; link: ActivityLink };
 
 export type PersonHours = {
-  personne: Person;
-  heures: number;
-  heures_label: string;
-  projets: { id: number; name: string; heures: number; heures_label: string }[];
+  person: Person;
+  hours: number;
+  hours_label: string;
+  projects: { id: number; name: string; hours: number; hours_label: string }[];
 };
 
 export type Essentials = {
-  periode: number;
-  periodes: number[];
-  du: string;
-  au: string;
-  vide: boolean;
-  compteurs: { messages: number; evenements: number; taches: number; heures: number; heures_label: string; people_hours: number };
+  period: number;
+  periods: number[];
+  from: string;
+  until: string;
+  empty: boolean;
+  counts: { messages: number; events: number; tasks: number; hours: number; hours_label: string; people_hours: number };
   max_tasks_per_project: number;
   messages: PublishedMessage[];
-  evenements: HeldEvent[];
-  taches: { projet: ProjectBadge; taches: FinishedTask[] }[];
-  heures: PersonHours[];
+  events: HeldEvent[];
+  tasks: { project: ProjectBadge; tasks: FinishedTask[] }[];
+  hours: PersonHours[];
 };
 
 export type HubEssentials = Essentials & {
-  filtres: { project_id: number | null; person_id: number | null };
-  projets: ProjectBadge[];
-  personnes: Person[];
+  filters: { project_id: number | null; person_id: number | null };
+  projects: ProjectBadge[];
+  people: Person[];
 };
 
-export type AProjectEssentials = Essentials & Pick<ProjectActivity, "projet" | "onglets">;
+export type AProjectEssentials = Essentials & Pick<ProjectActivity, "project" | "tabs">;
 
-export function useHubEssentials(filters: { periode: string; projet: string; personne: string }) {
+export function useHubEssentials(filters: { period: string; project: string; person: string }) {
   return useQuery<HubEssentials>({
-    queryKey: ["hub-essentiel", filters.periode, filters.projet, filters.personne],
+    queryKey: ["hub-essentiel", filters.period, filters.project, filters.person],
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
-      if (filters.periode) params.set("period", filters.periode);
-      if (filters.projet) params.set("project_id", filters.projet);
-      if (filters.personne) params.set("person_id", filters.personne);
+      if (filters.period) params.set("period", filters.period);
+      if (filters.project) params.set("project_id", filters.project);
+      if (filters.person) params.set("person_id", filters.person);
       const query = params.size ? `?${params}` : "";
       return api<{ hub_essentials: HubEssentials }>(`/my/hub/essentials${query}`, { signal }).then((r) => r.hub_essentials);
     },

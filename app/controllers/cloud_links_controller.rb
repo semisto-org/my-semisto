@@ -7,7 +7,7 @@ class CloudLinksController < ApplicationController
   def new
     @vault = visible_recording!("Vault", params[:vault_id])
     # Le composeur vit dans l'app React (`ReactRedirect`), sauf pour une session Academy, un
-    # outil éteint, ou un lien ouvert depuis la lentille Academy (`retour=academio`) : la page v1
+    # outil éteint, ou un lien ouvert depuis la lentille Academy (`return_to=academio`) : la page v1
     # reste alors servie.
     return if params[:retour].blank? && redirects_recording_to_react(@vault)
 

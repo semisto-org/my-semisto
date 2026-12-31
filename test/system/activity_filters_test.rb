@@ -17,12 +17,12 @@ class ActivityFiltersSystemTest < ApplicationSystemTestCase
     Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @hub.ensure_default_poles!
 
-    @nursery = projet("Pépinière-école", pole: "nursery")
-    @cursus = projet("Cursus 2026-2027", pole: "academy")
+    @nursery = project("Pépinière-école", pole: "nursery")
+    @cursus = project("Cursus 2026-2027", pole: "academy")
     [ @nursery, @cursus ].each { |p| p.project_memberships.find_or_create_by!(user: @other_one) }
 
-    evenement(@nursery, "Rempoter les jeunes plants", @user)
-    evenement(@cursus, "Inscriptions ouvertes", @other_one)
+    event(@nursery, "Rempoter les jeunes plants", @user)
+    event(@cursus, "Inscriptions ouvertes", @other_one)
   end
 
   test "le sélecteur de projet cherche sans accents, montre la couleur du pôle, et filtre" do
@@ -112,14 +112,14 @@ class ActivityFiltersSystemTest < ApplicationSystemTestCase
     "rgb(#{r}, #{g}, #{b})"
   end
 
-  def projet(name, pole: nil)
+  def project(name, pole: nil)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user,
                         pole: (@hub.poles.find_by(canonical_key: pole) if pole))
     p.project_memberships.find_or_create_by!(user: @user)
     p
   end
 
-  def evenement(project, title, actor)
+  def event(project, title, actor)
     board = (@boards ||= {})[project.id] ||=
       project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     Recording.compose!(bucket: project, creator: actor, parent: board, recordable: Message.new, title: title)

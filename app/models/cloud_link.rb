@@ -46,7 +46,7 @@ class CloudLink < ApplicationRecord
   # La DÉDUCTION est le défaut, la saisie une surcharge : personne n'a envie de
   # choisir « Google Drive » dans une liste après avoir collé une URL qui commence
   # par `drive.google.com`. Comparaison sur le SUFFIXE d'hôte, pour que
-  # `equipe.sharepoint.com` compte comme SharePoint.
+  # `team.sharepoint.com` compte comme SharePoint.
   def self.detect_service(url)
     host = begin
       URI.parse(url.to_s.strip).host.to_s.downcase.delete_prefix("www.")

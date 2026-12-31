@@ -3,7 +3,7 @@
     gagné pour lui (ISC-46, écarts E1→E5) : les cartes à côté des tâches, le lien
     cloud parmi les fichiers, une limite PROPRE à l'écran, le contenant d'une
     tâche ou d'une carte, et des libellés français. %>
-<% filtre = capture do %>
+<% filter = capture do %>
   <%= form_with url: send("everything_#{@key}_path"), method: :get, class: "flex items-center gap-2" do %>
     <%# `ancienne` suit : la page v1 lue en `?ancienne=1` le reste en filtrant (sinon la redirection vers l'écran React). %>
     <%= hidden_field_tag :ancienne, params[:ancienne] if params[:ancienne].present? %>
@@ -25,7 +25,7 @@
 
 <%= render "shared/interface_header", eyebrow: t("interface.projecto"),
       accent: "var(--color-brand-600)", title: t("everything.screens.#{@key}.title"),
-      subtitle: t("everything.screens.#{@key}.subtitle"), actions: filtre %>
+      subtitle: t("everything.screens.#{@key}.subtitle"), actions: filter %>
 
 <section class="mt-6" data-testid="everything-screen" data-screen="<%= @key %>">
   <% if @items.empty? %>
@@ -53,7 +53,7 @@
         <% when "messages" %>
           <%# Le tableau de messages et l'agrégat rendent LA MÊME ligne. `projet:`
               nomme le projet — ici deux messages peuvent venir de deux endroits. %>
-          <%= render "messages/row", message: r, projet: true, testid: "everything-row" %>
+          <%= render "messages/row", message: r, project: true, testid: "everything-row" %>
 
         <% when "files" %>
           <li data-testid="everything-row" data-kind="<%= r.recordable_type.underscore %>">
@@ -61,13 +61,13 @@
                 case de lot est reliée à `form#vault-bulk`, qui n'existe pas ici.
                 `vault: r.parent` : chaque élément apporte SON coffre — l'écran
                 du coffre n'en a qu'un, l'agrégat en traverse dix. %>
-            <% carte = { "Document" => "vaults/document_card", "CloudLink" => "vaults/cloud_link_card",
+            <% card = { "Document" => "vaults/document_card", "CloudLink" => "vaults/cloud_link_card",
                          "Upload" => "vaults/upload_card" }[r.recordable_type] %>
-            <% if carte %>
+            <% if card %>
               <%# `preview: false` : cet écran ne monte pas la lightbox — le titre
                   mène à la page du fichier, qui montre tout, et non à un
                   déclencheur d'aperçu sans modale derrière. %>
-              <%= render carte, r: r, drag: false, selectable: false, preview: false, vault: r.parent,
+              <%= render card, r: r, drag: false, selectable: false, preview: false, vault: r.parent,
                     item_card: "flex items-center justify-between gap-2 rounded-lg border border-loam-200 bg-white px-4 py-2 text-sm" %>
             <% else %>
               <%= render "everything/generic_row", r: r %>

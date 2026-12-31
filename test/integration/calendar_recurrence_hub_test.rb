@@ -37,7 +37,7 @@ class CalendarRecurrenceHubTest < ActionDispatch::IntegrationTest
     css_select("[data-testid=calendar-grid] [data-testid=cal-event]").select { |n| n["title"].to_s.include?(TITLE) }
   end
 
-  def a_venir(group)
+  def upcoming(group)
     css_select("[data-testid=upcoming-group-#{group}] li").map { |n| n.text.squish }.select { |t| t.include?(TITLE) }
   end
 
@@ -54,8 +54,8 @@ class CalendarRecurrenceHubTest < ActionDispatch::IntegrationTest
 
     get calendar_path(view: "calendar", month: "2026-11", ancienne: 1)
     assert_equal 5, title_bullets.size
-    assert_equal 1, a_venir(:next_week).size, "« Semaine prochaine » : le lundi 2 une seule fois"
-    assert_match(/9 nov/, a_venir(:later).first, "« Plus tard » commence au lundi 9")
+    assert_equal 1, upcoming(:next_week).size, "« Semaine prochaine » : le lundi 2 une seule fois"
+    assert_match(/9 nov/, upcoming(:later).first, "« Plus tard » commence au lundi 9")
   end
 
   test "les occurrences gardent le choix « simple événement » de la série" do

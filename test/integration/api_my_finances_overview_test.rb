@@ -111,13 +111,13 @@ class ApiMyFinancesOverviewTest < ActionDispatch::IntegrationTest
     financio_grant!(@user)
     get URL, as: :json
     available = page.dig("kpis", "available")
-    assert_equal available["value"], available.dig("calcul", "result", "value")
-    assert_includes available.dig("calcul", "lines").map { _1["label"] }, "Triodos"
-    assert_equal "/app/finances/treasury?structure_id=#{@world[:structure].id}", available.dig("calcul", "links", 0, "url"), "un écran déjà en v2 s'ouvre en v2"
+    assert_equal available["value"], available.dig("calculation", "result", "value")
+    assert_includes available.dig("calculation", "lines").map { _1["label"] }, "Triodos"
+    assert_equal "/app/finances/treasury?structure_id=#{@world[:structure].id}", available.dig("calculation", "links", 0, "url"), "un écran déjà en v2 s'ouvre en v2"
     to_collect = page.dig("kpis", "to_collect")
-    assert_equal to_collect["value"], to_collect.dig("calcul", "result", "value")
-    assert_match(/Conférence Province/, to_collect.dig("calcul", "lines").map { _1["label"] }.join(" "))
-    assert_equal page.dig("kpis", "result", "value"), page.dig("kpis", "result", "calcul", "result", "value")
+    assert_equal to_collect["value"], to_collect.dig("calculation", "result", "value")
+    assert_match(/Conférence Province/, to_collect.dig("calculation", "lines").map { _1["label"] }.join(" "))
+    assert_equal page.dig("kpis", "result", "value"), page.dig("kpis", "result", "calculation", "result", "value")
   end
 
   # La v1 est retirée (F8) : la garantie « mêmes chiffres » se tient contre le

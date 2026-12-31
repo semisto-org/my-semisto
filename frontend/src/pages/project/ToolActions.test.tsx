@@ -16,11 +16,11 @@ const ME = {
 };
 
 const data = (writable: boolean): ProjectMessages => ({
-  projet: { id: 7, name: "Verger d'Erpent", hub_id: 1, archived: false, writable },
-  outils: { taches: null, documents: null },
-  tableaux: [{ id: 72, title: "Tableau de messages" }],
-  tableau: { id: 72, title: "Tableau de messages" },
-  brouillons: [],
+  project: { id: 7, name: "Verger d'Erpent", hub_id: 1, archived: false, writable },
+  tools: { tasks: null, documents: null },
+  tables: [{ id: 72, title: "Tableau de messages" }],
+  table: { id: 72, title: "Tableau de messages" },
+  drafts: [],
   categories: [],
   messages: [],
 });
@@ -68,7 +68,7 @@ async function openMenu() {
   const button = await screen.findByRole("button", { name: "Plus d'actions" });
   fireEvent.click(button);
   const menu = await screen.findByRole("menu", { name: "Plus d'actions" });
-  return { bouton: button, menu };
+  return { button: button, menu };
 }
 
 describe("Gestes d'outil (signet et lien) de l'en-tête des Messages", () => {
@@ -132,7 +132,7 @@ describe("Gestes d'outil (signet et lien) de l'en-tête des Messages", () => {
   it("Échap ferme le menu et rend le focus au bouton ···", async () => {
     stub({ writable: true });
     renderPage();
-    const { bouton: button, menu } = await openMenu();
+    const { button: button, menu } = await openMenu();
     expect(button).toHaveAttribute("aria-expanded", "true");
     fireEvent.keyDown(menu, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();

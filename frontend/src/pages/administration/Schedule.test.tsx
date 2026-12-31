@@ -20,95 +20,95 @@ const me = (grants: string[]) => ({
   },
 });
 
-const openActions = { fait: true, without_object: true, ecarter: false, rouvrir: false, supprimer: false, modifier: false };
+const openActions = { done: true, without_object: true, dismiss: false, reopen: false, delete_item: false, edit: false };
 
 const ech = (id: string, title: string, extra: Partial<DueDate> = {}): DueDate => ({
   id,
-  cle: id.split("-")[0]!,
-  periode: id.includes("-") ? id.split("-").slice(1).join("-") : "",
-  titre: title,
+  key: id.split("-")[0]!,
+  period: id.includes("-") ? id.split("-").slice(1).join("-") : "",
+  title: title,
   detail: null,
   help: null,
-  echeance: "2026-04-25",
-  etat: "todo",
+  due_date: "2026-04-25",
+  state: "todo",
   state_label: "À faire",
   source: null,
-  provenance: null,
+  origin: null,
   done_on: null,
   done_by: null,
   note: null,
   own: false,
   row_id: null,
-  lien: null,
-  gestes: openActions,
+  link: null,
+  gestures: openActions,
   ...extra,
 });
 
 const T1 = ech("vat_return-T1", "Déclaration TVA T1 2026", {
-  etat: "late",
+  state: "late",
   state_label: "En retard",
   help: "À déposer sur Intervat.",
-  lien: "/app/administration/vat?fiscal_year=2026&quarter=2026-T1&structure_id=1",
+  link: "/app/administration/vat?fiscal_year=2026&quarter=2026-T1&structure_id=1",
 });
-const ASSETS = ech("patrimony_tax", "Taxe sur le patrimoine 2027", { echeance: "2027-03-31", gestes: { ...openActions, ecarter: true } });
+const ASSETS = ech("patrimony_tax", "Taxe sur le patrimoine 2027", { due_date: "2027-03-31", gestures: { ...openActions, dismiss: true } });
 const LISTING = ech("client_listing", "Listing clients TVA 2026", {
-  echeance: "2027-03-31",
-  etat: "done",
+  due_date: "2027-03-31",
+  state: "done",
   state_label: "Fait",
   source: "manual",
-  provenance: "Coché le 02/03/2027 par Léa Martin",
+  origin: "Coché le 02/03/2027 par Léa Martin",
   row_id: 4,
   note: "Déposé sur Intervat",
-  gestes: { fait: false, without_object: false, ecarter: false, rouvrir: true, supprimer: false, modifier: false },
+  gestures: { done: false, without_object: false, dismiss: false, reopen: true, delete_item: false, edit: false },
 });
 const OWN = ech("custom-9", "Déposer les statuts modifiés", {
-  cle: "custom",
-  periode: "",
-  echeance: "2026-05-15",
+  key: "custom",
+  period: "",
+  due_date: "2026-05-15",
   own: true,
   row_id: 9,
   detail: "Au greffe",
-  gestes: { ...openActions, supprimer: true, modifier: true },
+  gestures: { ...openActions, delete_item: true, edit: true },
 });
 
 const content = (dueDates: DueDate[], extra: Partial<ScheduleContent> = {}): ScheduleContent => ({
-  structure: { id: 1, nom: "Semisto ASBL" },
-  exercice: { annee: 2026, libelle: "2026", du: "2026-01-01", au: "2026-12-31" },
+  structure: { id: 1, name: "Semisto ASBL" },
+  fiscal_year: { year: 2026, label: "2026", from: "2026-01-01", until: "2026-12-31" },
   subtitle: "Les obligations administratives de Semisto ASBL pour l'exercice 2026.",
   no_structure: null,
   franchise: null,
-  compteurs: { faites: 1, a_faire: 3, en_retard: 1, without_object: 0, progression: 25 },
-  prochaine: { id: T1.id, titre: T1.titre, echeance: T1.echeance },
-  mois: [
-    { cle: "2026-04", libelle: "Avril 2026", echeances: dueDates.filter((x) => x.echeance?.startsWith("2026-04")) },
-    { cle: "2026-05", libelle: "Mai 2026", echeances: dueDates.filter((x) => x.echeance?.startsWith("2026-05")) },
-    { cle: "2027-03", libelle: "Mars 2027", echeances: dueDates.filter((x) => x.echeance?.startsWith("2027-03")) },
-  ].filter((m) => m.echeances.length),
-  ecartees: [],
+  counts: { done: 1, to_do: 3, overdue: 1, without_object: 0, progress: 25 },
+  next_one: { id: T1.id, title: T1.title, due_date: T1.due_date },
+  month: [
+    { key: "2026-04", label: "Avril 2026", due_dates: dueDates.filter((x) => x.due_date?.startsWith("2026-04")) },
+    { key: "2026-05", label: "Mai 2026", due_dates: dueDates.filter((x) => x.due_date?.startsWith("2026-05")) },
+    { key: "2027-03", label: "Mars 2027", due_dates: dueDates.filter((x) => x.due_date?.startsWith("2027-03")) },
+  ].filter((m) => m.due_dates.length),
+  dismissed: [],
   ...extra,
 });
 
-const SHELL: Pick<Schedule, "contexte" | "barre"> = {
-  contexte: {
+const SHELL: Pick<Schedule, "context" | "bar"> = {
+  context: {
     structures: [
-      { id: 1, nom: "Semisto ASBL" },
-      { id: 2, nom: "Pépinière-école ASBL" },
+      { id: 1, name: "Semisto ASBL" },
+      { id: 2, name: "Pépinière-école ASBL" },
     ],
-    structure: { id: 1, nom: "Semisto ASBL" },
-    exercice: 2026,
-    exercices: [{ annee: 2026, cloture: false }],
+    structure: { id: 1, name: "Semisto ASBL" },
+    fiscal_year: 2026,
+    fiscal_years: [{ year: 2026, closing: false }],
     admin: true,
   },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [
       {
-        cle: "rapports",
-        libelle: "Rapports",
-        entrees: [{ cle: "deadlines", libelle: "Échéancier", url: "/app/administration/deadlines?fiscal_year=2026&structure_id=1" }],
+        key: "rapports",
+        label: "Rapports",
+        entries: [{ key: "deadlines", label: "Échéancier", url: "/app/administration/deadlines?fiscal_year=2026&structure_id=1" }],
       },
     ],
-    reglages: [],
+    settings: [],
   },
 };
 
@@ -119,7 +119,7 @@ type Writing = (url: string, method: string, body: Record<string, unknown>) => P
 
 const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
 
-function stub({ grants = ["administratio"], data = BASE, write: write }: { grants?: string[]; data?: ScheduleContent; write?: Writing } = {}) {
+function stub({ grants = ["administratio"], data = BASE, write }: { grants?: string[]; data?: ScheduleContent; write?: Writing } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -131,9 +131,9 @@ function stub({ grants = ["administratio"], data = BASE, write: write }: { grant
       if (tableOfContents) return tableOfContents;
       if (url.includes("/my/administration/deadlines") && method !== "GET") {
         const body = init?.body ? (JSON.parse(init.body as string) as Record<string, unknown>) : {};
-        return write?.(url, method, body) ?? ok({ echeancier: data, message: "Enregistré." });
+        return write?.(url, method, body) ?? ok({ schedule: data, message: "Enregistré." });
       }
-      if (url.includes("/my/administration/deadlines")) return ok({ echeancier: { ...SHELL, ...data } });
+      if (url.includes("/my/administration/deadlines")) return ok({ schedule: { ...SHELL, ...data } });
       return ok({});
     }),
   );
@@ -176,7 +176,7 @@ describe("Administratif, Échéancier", () => {
   });
 
   it("les échéances mois par mois, leur état, d'où il vient, et le lien vers l'écran v2 de la TVA", async () => {
-    stub({ data: { ...BASE, franchise: null, ecartees: [{ cle: "budget_approval", libelle: "Vote du budget", row_id: 12 }] } });
+    stub({ data: { ...BASE, franchise: null, dismissed: [{ key: "budget_approval", label: "Vote du budget", row_id: 12 }] } });
     renderPage("/administration/deadlines?structure_id=1&fiscal_year=2026");
     expect(await screen.findByRole("heading", { level: 1, name: "Échéancier" })).toBeInTheDocument();
     await screen.findByTestId("echeances");
@@ -215,8 +215,8 @@ describe("Administratif, Échéancier", () => {
   });
 
   it("« Fait » d'un clic : l'état part pour l'exercice, c'est annoncé, et le focus va au titre de la ligne", async () => {
-    const T1Done = { ...T1, etat: "done" as const, state_label: "Fait", source: "manual" as const, gestes: { ...LISTING.gestes } };
-    const calls = stub({ write: () => ok({ echeancier: content([T1Done, OWN, ASSETS, LISTING]), message: "Échéance marquée faite." }, 201) });
+    const T1Done = { ...T1, state: "done" as const, state_label: "Fait", source: "manual" as const, gestures: { ...LISTING.gestures } };
+    const calls = stub({ write: () => ok({ schedule: content([T1Done, OWN, ASSETS, LISTING]), message: "Échéance marquée faite." }, 201) });
     renderPage("/administration/deadlines?structure_id=1&fiscal_year=2026");
     fireEvent.click(await screen.findByRole("button", { name: /Fait : Déclaration TVA T1 2026/ }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Échéance marquée faite."));
@@ -269,7 +269,7 @@ describe("Administratif, Échéancier", () => {
 
   it("« Ne concerne pas la structure » : l'exclusion part pour toujours, le tiroir se ferme sur la voisine", async () => {
     const calls = stub({
-      write: () => ok({ echeancier: content([T1, OWN, LISTING]), message: "Cette obligation ne s'affichera plus pour la structure." }, 201),
+      write: () => ok({ schedule: content([T1, OWN, LISTING]), message: "Cette obligation ne s'affichera plus pour la structure." }, 201),
     });
     const router = renderPage("/administration/deadlines?structure_id=1&fiscal_year=2026&deadline=patrimony_tax");
     fireEvent.click(await screen.findByRole("button", { name: "Ne concerne pas Semisto ASBL" }));
@@ -318,8 +318,8 @@ describe("Administratif, Échéancier", () => {
   });
 
   it("ajouter une échéance : les champs manquants sont dits et focalisés après le rendu, puis l'ajout part", async () => {
-    const NEW = ech("custom-15", "Rapport d'agrément", { cle: "custom", periode: "", echeance: "2026-05-30", own: true, row_id: 15 });
-    const calls = stub({ write: () => ok({ echeancier: content([T1, OWN, NEW, ASSETS, LISTING]), message: "Échéance ajoutée." }, 201) });
+    const NEW = ech("custom-15", "Rapport d'agrément", { key: "custom", period: "", due_date: "2026-05-30", own: true, row_id: 15 });
+    const calls = stub({ write: () => ok({ schedule: content([T1, OWN, NEW, ASSETS, LISTING]), message: "Échéance ajoutée." }, 201) });
     const router = renderPage("/administration/deadlines?structure_id=1&fiscal_year=2026");
     fireEvent.click(await screen.findByRole("link", { name: "Ajouter une échéance" }));
     const drawer = within(await screen.findByTestId("fiche-nouvelle"));
@@ -351,7 +351,7 @@ describe("Administratif, Échéancier", () => {
   });
 
   it("réactiver une obligation écartée retire l'exclusion", async () => {
-    const calls = stub({ data: { ...BASE, ecartees: [{ cle: "budget_approval", libelle: "Vote du budget", row_id: 12 }] } });
+    const calls = stub({ data: { ...BASE, dismissed: [{ key: "budget_approval", label: "Vote du budget", row_id: 12 }] } });
     renderPage("/administration/deadlines?structure_id=1&fiscal_year=2026");
     fireEvent.click(await screen.findByRole("button", { name: "Réactiver : Vote du budget" }));
     await waitFor(() => expect(writings(calls)).toHaveLength(1));

@@ -17,62 +17,62 @@ const me = (grants: string[]) => ({
 });
 
 const columns = (table: string, order: string[], required: string[]) => ({
-  table, order: order, hidden: [], required: required, defaut: true, labels: Object.fromEntries(order.map((c) => [c, c === "ttc" ? "TTC" : c])),
+  table, order: order, hidden: [], required: required, default: true, labels: Object.fromEntries(order.map((c) => [c, c === "ttc" ? "TTC" : c])),
 });
 
 const row = (id: number, supplier: string, extra: Partial<ToProcessRow> = {}): ToProcessRow => ({
-  id, date: "2026-09-24", fournisseur: supplier, tva: null, numero: `F-00${id}`, objet: null, ttc_cents: 1399, credit_note: false,
-  paiement: { paid: true, libelle: "Payée le 25/09/2026" }, pdf: true, ...extra,
+  id, date: "2026-09-24", supplier: supplier, vat: null, number: `F-00${id}`, subject: null, ttc_cents: 1399, credit_note: false,
+  payment: { paid: true, label: "Payée le 25/09/2026" }, pdf: true, ...extra,
 });
 
 const LIST: PeppolList = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Pépinière-école ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [{ cle: "pieces", libelle: "Pièces", entrees: [{ cle: "peppol_invoices", libelle: "Factures Peppol", url: "/app/administration/peppol?fiscal_year=2026", badge: 2 }] }],
-    reglages: [],
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }, { id: 2, name: "Pépinière-école ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: true },
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [{ key: "pieces", label: "Pièces", entries: [{ key: "peppol_invoices", label: "Factures Peppol", url: "/app/administration/peppol?fiscal_year=2026", badge: 2 }] }],
+    settings: [],
   },
-  vue: "to_process",
-  compteurs: { a_traiter: 2, traitees: 1 },
-  colonnes: columns("peppol_a_traiter", ["date", "fournisseur", "numero", "paiement", "ttc"], ["fournisseur"]),
-  lignes: [row(1, "Pépinière Exemple SRL"), row(2, "Outils Exemple SA", { ttc_cents: 6050, credit_note: true })],
-  total: 2, plafond: 2000, truncated: false, totaux: { ttc_cents: 7449 },
+  view: "to_process",
+  counts: { to_process: 2, processed: 1 },
+  columns: columns("peppol_a_traiter", ["date", "fournisseur", "numero", "paiement", "ttc"], ["fournisseur"]),
+  rows: [row(1, "Pépinière Exemple SRL"), row(2, "Outils Exemple SA", { ttc_cents: 6050, credit_note: true })],
+  total: 2, cap: 2000, truncated: false, totals: { ttc_cents: 7449 },
 };
 
 const PROCESSED: ProcessedRow = {
-  id: 3, date: "2026-08-02", nom: "Énergie Exemple, facture 7", fournisseur: "Énergie Exemple", numero: "7",
-  statut: { cle: "ignored", libelle: "Écartée" }, par: "Léa Martin", traitee_le: "2026-08-10", ttc_cents: 2500, credit_note: false,
-  depense: null, remettre: true,
+  id: 3, date: "2026-08-02", name: "Énergie Exemple, facture 7", supplier: "Énergie Exemple", number: "7",
+  status: { key: "ignored", label: "Écartée" }, by: "Léa Martin", processed_on: "2026-08-10", ttc_cents: 2500, credit_note: false,
+  expense: null, put_back: true,
 };
 
 const proposal = (id: number, name: string, extra: Record<string, unknown> = {}) => ({
-  id, nom: name, date: "2026-09-25", ecart: "1 jour après la facture", fournisseur: "Pépinière Exemple SRL", reference: null,
-  statut: { cle: "paid", libelle: "Payée" }, ttc_cents: 1399, gap_cents: 0, justifiee: false,
-  url: `/app/administration/expenses?fiscal_year=2026&record=${id}`, verrou: null,
-  niveau: { cle: "sur" as const, libelle: "sûr" }, reasons: ["montant exact", "même fournisseur"], alerts: [], meilleure: true, ...extra,
+  id, name: name, date: "2026-09-25", gap: "1 jour après la facture", supplier: "Pépinière Exemple SRL", reference: null,
+  status: { key: "paid", label: "Payée" }, ttc_cents: 1399, gap_cents: 0, justifiee: false,
+  url: `/app/administration/expenses?fiscal_year=2026&record=${id}`, lock: null,
+  level: { key: "sur" as const, label: "sûr" }, reasons: ["montant exact", "même fournisseur"], alerts: [], best: true, ...extra,
 });
 
 const RECORD: PeppolRecord = {
-  id: 1, nom: "Pépinière Exemple SRL, facture F-001", statut: { cle: "pending", libelle: "À traiter" }, date: "2026-09-24", numero: "F-001",
-  objet: "Plants de haie", communication: null,
-  fournisseur: { nom: "Pépinière Exemple SRL", tva: "BE0712345678", email: "factures@exemple.org", pays: "BE" },
+  id: 1, name: "Pépinière Exemple SRL, facture F-001", status: { key: "pending", label: "À traiter" }, date: "2026-09-24", number: "F-001",
+  subject: "Plants de haie", communication: null,
+  supplier: { name: "Pépinière Exemple SRL", vat: "BE0712345678", email: "factures@exemple.org", pays: "BE" },
   ht_cents: 1156, vat_cents: 243, ttc_cents: 1399, vat_groups: [{ rate: "21 %", ht_cents: 1156, vat_cents: 243 }],
-  credit_note: false, received: "Reçue par Peppol (Recommand)", paiement: { paid: true, libelle: "Payée le 25/09/2026" },
-  pdf: { nom: "F-001.pdf", url: "/rails/active_storage/blobs/x/F-001.pdf" },
-  traitement: null, gestes: { creer: true, rattacher: true, ecarter: true, remettre: false },
+  credit_note: false, received: "Reçue par Peppol (Recommand)", payment: { paid: true, label: "Payée le 25/09/2026" },
+  pdf: { name: "F-001.pdf", url: "/rails/active_storage/blobs/x/F-001.pdf" },
+  processing: null, gestures: { create: true, attach: true, dismiss: true, put_back: false },
   creation_lock: null,
-  propositions: [proposal(40, "Plants Pépinière Exemple, septembre")],
-  recherche: { q: null, resultats: [] },
+  proposals: [proposal(40, "Plants Pépinière Exemple, septembre")],
+  search_query: { q: null, results: [] },
 };
 
 type Call = { url: string; method: string; body?: string };
 
 function stub({
   grants = ["administratio"],
-  liste: list = LIST,
-  fiche: record = RECORD,
-  geste: action,
-}: { grants?: string[]; liste?: PeppolList; fiche?: PeppolRecord; geste?: (url: string) => Promise<Response> } = {}) {
+  list = LIST,
+  record_sheet: record = RECORD,
+  gesture: action,
+}: { grants?: string[]; list?: PeppolList; record_sheet?: PeppolRecord; gesture?: (url: string) => Promise<Response> } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -84,17 +84,17 @@ function stub({
       if (tableOfContents) return tableOfContents;
       if (init?.method === "POST") {
         if (action) return action(url);
-        if (url.endsWith("/fetch")) return ok({ releve: { fetched: 1, erreurs: 0, message: "1 nouvelle facture reçue.", a_traiter: 3 } });
-        if (url.endsWith("/dismiss")) return ok({ facture: { ...record, statut: { cle: "ignored", libelle: "Écartée" } }, message: "Facture écartée. Tu la retrouves dans « Traitées »." });
+        if (url.endsWith("/fetch")) return ok({ statement: { fetched: 1, errors: 0, message: "1 nouvelle facture reçue.", to_process: 3 } });
+        if (url.endsWith("/dismiss")) return ok({ invoice: { ...record, status: { key: "ignored", label: "Écartée" } }, message: "Facture écartée. Tu la retrouves dans « Traitées »." });
         if (url.endsWith("/attach"))
-          return ok({ facture: { ...record, statut: { cle: "attached", libelle: "Rattachée" } }, depense: { id: 40, nom: "x", url: "/app/administration/expenses?record=40" }, message: "Facture rattachée à « Plants Pépinière Exemple, septembre »." });
+          return ok({ invoice: { ...record, status: { key: "attached", label: "Rattachée" } }, expense: { id: 40, name: "x", url: "/app/administration/expenses?record=40" }, message: "Facture rattachée à « Plants Pépinière Exemple, septembre »." });
         if (url.endsWith("/create"))
-          return ok({ facture: { ...record, statut: { cle: "converted", libelle: "Dépense créée" } }, depense: { id: 77, nom: "x", url: "/app/administration/expenses?fiscal_year=2026&record=77" }, message: "Dépense créée depuis la facture. Complète le pôle et la catégorie." }, 201);
+          return ok({ invoice: { ...record, status: { key: "converted", label: "Dépense créée" } }, expense: { id: 77, name: "x", url: "/app/administration/expenses?fiscal_year=2026&record=77" }, message: "Dépense créée depuis la facture. Complète le pôle et la catégorie." }, 201);
         return ok({});
       }
       if (/\/my\/administration\/peppol\/\d+/.test(url)) {
         const q = new URL(url, "http://x").searchParams.get("q");
-        return ok({ facture: q ? { ...record, recherche: { q, resultats: [{ ...proposal(41, "Téléphonie du trimestre"), niveau: undefined }] } } : record });
+        return ok({ invoice: q ? { ...record, search_query: { q, results: [{ ...proposal(41, "Téléphonie du trimestre"), level: undefined }] } } : record });
       }
       if (url.includes("/my/administration/peppol")) return ok({ administration_peppol: list });
       if (url.includes("/my/administration/expenses")) return ok({});
@@ -186,14 +186,14 @@ describe("Administratif, factures Peppol", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/administration/expenses"));
     expect(router.state.location.search).toBe("?fiscal_year=2026&record=77&mode=edit");
     // Dépenses dit le message de la création (état de navigation).
-    expect(router.state.location.state).toEqual({ annonce: "Dépense créée depuis la facture. Complète le pôle et la catégorie." });
+    expect(router.state.location.state).toEqual({ announcement: "Dépense créée depuis la facture. Complète le pôle et la catégorie." });
   });
 
   it("exercice clôturé : les gestes le disent et ne partent pas ; un refus du serveur s'affiche dans le tiroir", async () => {
     const lock = "L'exercice 2026 de Semisto ASBL est clôturé : cette pièce ne se modifie plus.";
     const calls = stub({
-      fiche: { ...RECORD, creation_lock: lock, propositions: [proposal(40, "Plants Pépinière Exemple, septembre", { verrou: lock })] },
-      geste: () => Promise.resolve(new Response(JSON.stringify({ error: { code: "already_processed", messages: ["Cette facture a déjà été traitée."] } }), { status: 422 })),
+      record_sheet: { ...RECORD, creation_lock: lock, proposals: [proposal(40, "Plants Pépinière Exemple, septembre", { lock: lock })] },
+      gesture: () => Promise.resolve(new Response(JSON.stringify({ error: { code: "already_processed", messages: ["Cette facture a déjà été traitée."] } }), { status: 422 })),
     });
     renderPage("/administration/peppol?invoice=1");
     const record = await screen.findByTestId("fiche-peppol");
@@ -214,8 +214,8 @@ describe("Administratif, factures Peppol", () => {
 
   it("les traitées : écartée, elle se remet à traiter depuis sa rangée", async () => {
     const calls = stub({
-      liste: { ...LIST, vue: "processed", colonnes: columns("peppol_traitees", ["date", "nom", "statut", "depense", "ttc"], ["nom"]), lignes: [PROCESSED], total: 1, totaux: { ttc_cents: 2500 } },
-      geste: () => Promise.resolve(new Response(JSON.stringify({ facture: RECORD, message: "Facture remise à traiter." }), { status: 200 })),
+      list: { ...LIST, view: "processed", columns: columns("peppol_traitees", ["date", "nom", "statut", "depense", "ttc"], ["nom"]), rows: [PROCESSED], total: 1, totals: { ttc_cents: 2500 } },
+      gesture: () => Promise.resolve(new Response(JSON.stringify({ invoice: RECORD, message: "Facture remise à traiter." }), { status: 200 })),
     });
     renderPage("/administration/peppol?view=processed");
     await screen.findByTestId("tableau");
@@ -227,15 +227,15 @@ describe("Administratif, factures Peppol", () => {
   });
 
   it("remettre à traiter depuis une rangée : la rangée s'en va, le focus va à sa voisine, sinon au titre", async () => {
-    const other: ProcessedRow = { ...PROCESSED, id: 4, nom: "Eau Exemple, facture 9", fournisseur: "Eau Exemple" };
+    const other: ProcessedRow = { ...PROCESSED, id: 4, name: "Eau Exemple, facture 9", supplier: "Eau Exemple" };
     const rows: ProcessedRow[] = [PROCESSED, other];
-    const list: PeppolList = { ...LIST, vue: "processed", colonnes: columns("peppol_traitees", ["date", "nom", "statut", "depense", "ttc"], ["nom"]), lignes: rows, total: 2, totaux: { ttc_cents: 5000 } };
+    const list: PeppolList = { ...LIST, view: "processed", columns: columns("peppol_traitees", ["date", "nom", "statut", "depense", "ttc"], ["nom"]), rows: rows, total: 2, totals: { ttc_cents: 5000 } };
     stub({
-      liste: list,
-      geste: (url) => {
+      list: list,
+      gesture: (url) => {
         const id = Number(url.match(/peppol\/(\d+)\/restore/)![1]);
         rows.splice(rows.findIndex((f) => f.id === id), 1);
-        return Promise.resolve(new Response(JSON.stringify({ facture: RECORD, message: "Facture remise à traiter." }), { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify({ invoice: RECORD, message: "Facture remise à traiter." }), { status: 200 }));
       },
     });
     renderPage("/administration/peppol?view=processed");
@@ -258,7 +258,7 @@ describe("Administratif, factures Peppol", () => {
     vi.unstubAllGlobals();
 
     stub({
-      geste: () =>
+      gesture: () =>
         Promise.resolve(new Response(JSON.stringify({ error: { code: "recommand_unreachable", messages: ["Recommand ne répond pas : la boîte de réception n'a pas pu être relevée."] } }), { status: 502 })),
     });
     renderPage("/administration/peppol");
@@ -268,7 +268,7 @@ describe("Administratif, factures Peppol", () => {
   });
 
   it("vide, puis sans la lentille : l'accès réservé, sans requête", async () => {
-    stub({ liste: { ...LIST, lignes: [], compteurs: { a_traiter: 0, traitees: 0 }, total: 0 } });
+    stub({ list: { ...LIST, rows: [], counts: { to_process: 0, processed: 0 }, total: 0 } });
     renderPage("/administration/peppol");
     expect(await screen.findByTestId("vide")).toHaveTextContent("Rien à traiter");
     cleanup();

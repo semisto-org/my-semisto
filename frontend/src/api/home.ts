@@ -67,11 +67,11 @@ export type HomeEvent = {
 // What moved in a project in the last 7 days, by others: at most two items.
 export type HomeProjectMove = { kind: "messages" | "todos" | "documents"; count: number; by?: string | null };
 
-export type HomeProject = { id: number; name: string; hub_id: number; evenements: number; latest: string | null; detail: HomeProjectMove[] };
+export type HomeProject = { id: number; name: string; hub_id: number; events: number; latest: string | null; detail: HomeProjectMove[] };
 
-export type HomeNews = { recording_id: number; titre: string; author: string | null; published_on: string; hub_id: number | null };
+export type HomeNews = { recording_id: number; title: string; author: string | null; published_on: string; hub_id: number | null };
 // Directory newcomers (ex HubPage): role + commune, Annuaire door.
-export type HomeNewcomer = { id: number; name: string; role: string; commune: string | null; hub_id: number };
+export type HomeNewcomer = { id: number; name: string; role: string; municipality: string | null; hub_id: number };
 export type HomeThanks = { note: string; from: string | null; mission_id: number; at: string; hub_id: number };
 export type HomePlaybookPage = { recording_id: number; title: string; hub_id: number };
 
@@ -105,10 +105,10 @@ export type Home = {
   date: string;
   hubs: { id: number; name: string }[];
   // Directory invite banner (member home rule); null when closed or while impersonating.
-  invitation_annuaire: true | null;
+  directory_invitation: true | null;
   // Garden holder who is not an ASBL member → redirect to /my/designs.
-  vers_designs?: true | null;
-  agir: {
+  to_designs?: true | null;
+  can_act: {
     unread_messages: number;
     messages_directs: number;
     day_tasks: HomeTask[];
@@ -121,8 +121,8 @@ export type Home = {
     waiting: HomeWaiting[];
     waiting_others: number;
   } | null;
-  semaine: HomeEvent[] | null;
-  projets: { has_moved: HomeProject[]; total: number } | null;
+  week: HomeEvent[] | null;
+  projects: { has_moved: HomeProject[]; total: number } | null;
   hub: {
     news: HomeNews | null;
     welcome: HomeNewcomer[] | null;
@@ -131,7 +131,7 @@ export type Home = {
     upcoming: HomeHubEvent[] | null;
     admins: HomeHubAdmins[] | null;
   } | null;
-  toi: {
+  you: {
     semos: HomeSemos | null;
     notebooks: HomeNotebook[] | null;
     next_activity: HomeActivity | null;

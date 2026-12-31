@@ -49,14 +49,14 @@
                 data: { testid: "item-color-none" } do %>
             <span class="block h-full w-full rounded-full bg-[linear-gradient(45deg,transparent_45%,var(--color-danger-500)_45%,var(--color-danger-500)_55%,transparent_55%)]"></span>
           <% end %>
-          <% Vault::COLORS.each do |couleur| %>
+          <% Vault::COLORS.each do |color| %>
             <%# Contenu vide EXPLICITE : `button_tag` à qui l'on ne passe qu'un
                 hash rend ses attributs comme CONTENU du bouton (leçon de la
                 barre de sélection, prise en flagrant délit sur une capture). %>
-            <%= button_tag "", type: "submit", name: "color", value: couleur,
+            <%= button_tag "", type: "submit", name: "color", value: color,
                   class: "h-5 w-5 cursor-pointer rounded-full border border-loam-300",
-                  style: "background-color: #{Vault::COLOR_HEX[couleur]}",
-                  title: t("ui.docs_colors.#{couleur}"), "aria-label": t("ui.docs_colors.#{couleur}"),
+                  style: "background-color: #{Vault::COLOR_HEX[color]}",
+                  title: t("ui.docs_colors.#{color}"), "aria-label": t("ui.docs_colors.#{color}"),
                   data: { testid: "item-color" } %>
           <% end %>
         <% end %>

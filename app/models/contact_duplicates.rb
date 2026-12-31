@@ -11,13 +11,13 @@
 # adresse, cf. `Contact#email_twin_in_hub`) :
 #
 # • `email`     — même adresse, casse et espaces ignorés ;
-# • `nom`       — même nom, accents, casse, ponctuation et ORDRE ignorés
+# • `name`       — même nom, accents, casse, ponctuation et ORDRE ignorés
 #                 (« Lydie LAMBOT » = « Lambot Lydie ») ; deux mots au
 #                 moins, sinon tous les « Marie » se ressembleraient ;
-# • `telephone` — même numéro d'abonné (8 chiffres au moins, sans 0 national
+# • `phone` — même numéro d'abonné (8 chiffres au moins, sans 0 national
 #                 ni indicatif : `Contact.phone_figures`) ;
-# • `tva`       — même numéro de TVA (organisations) ;
-# • `raison`    — même raison sociale sans sa forme juridique (« Natagora
+# • `vat`       — même numéro de TVA (organisations) ;
+# • `reason`    — même raison sociale sans sa forme juridique (« Natagora
 #                 ASBL » = « natagora »).
 #
 # Les groupes sont transitifs (union-find) : A ~ B par l'e-mail et B ~ C par
@@ -25,27 +25,27 @@
 class ContactDuplicates
   LEGAL_FORMS = %w[asbl vzw aisbl ivzw sa nv srl bv sprl bvba scrl cvba sc cv scs sca snc sas sarl gmbh ltd fondation stichting].freeze
 
-  RecordView = Struct.new(:contact, :liens, keyword_init: true) do
-    def weight = liens.values.sum
+  RecordView = Struct.new(:contact, :links, keyword_init: true) do
+    def weight = links.values.sum
   end
 
-  GroupItem = Struct.new(:kind, :fiches, :reasons, keyword_init: true) do
+  GroupItem = Struct.new(:kind, :records, :reasons, keyword_init: true) do
     # La fiche à garder : celle qui porte le plus (inscriptions, pièces,
     # étiquettes…), puis celle qui a une adresse, puis la plus ancienne.
     def to_keep
-      fiches.max_by { |f| [ f.weight, f.contact.email.present? ? 1 : 0, f.contact.member_id ? 1 : 0, -f.contact.id ] }
+      records.max_by { |f| [ f.weight, f.contact.email.present? ? 1 : 0, f.contact.member_id ? 1 : 0, -f.contact.id ] }
     end
 
-    def to_absorb = fiches - [ to_keep ]
+    def to_absorb = records - [ to_keep ]
   end
 
-  def self.of_the_hub(hub) = new(hub).groupes
+  def self.of_the_hub(hub) = new(hub).groups
 
   def initialize(hub)
     @hub = hub
   end
 
-  def groupes
+  def groups
     @groups ||= compute
   end
 
@@ -113,7 +113,7 @@ class ContactDuplicates
     families.map { |members|
       GroupItem.new(
         kind: members.first.kind,
-        fiches: members.sort_by(&:id).map { |c| RecordView.new(contact: c, liens: links[c.id]) },
+        records: members.sort_by(&:id).map { |c| RecordView.new(contact: c, links: links[c.id]) },
         reasons: members.flat_map { |c| reasons[c.id].to_a }.uniq.sort
       )
     }.sort_by { |g| g.to_keep.contact.display_name.to_s.downcase }
@@ -124,19 +124,19 @@ class ContactDuplicates
   def self.links_by_contact(ids)
     account = ->(rel, col = :contact_id) { rel.where(col => ids).group(col).count }
     tables = {
-      inscriptions: account.(Participant.all),
-      recettes: account.(Revenue.all),
-      depenses: merge_counts(account.(Expense.all, :supplier_contact_id), account.(Expense.all, :beneficiary_contact_id)),
-      ventes: account.(Shop::Sale.all),
-      projets: account.(ProjectHolder.all),
+      registrations: account.(Participant.all),
+      revenues: account.(Revenue.all),
+      expenses: merge_counts(account.(Expense.all, :supplier_contact_id), account.(Expense.all, :beneficiary_contact_id)),
+      sales: account.(Shop::Sale.all),
+      projects: account.(ProjectHolder.all),
       labels: account.(ContactTag.all),
-      liens: merge_counts(account.(ContactLink.all, :person_contact_id), account.(ContactLink.all, :organisation_contact_id)),
+      links: merge_counts(account.(ContactLink.all, :person_contact_id), account.(ContactLink.all, :organisation_contact_id)),
       # C3 (v2) : ce que la fusion déplace aussi, pour que la fiche proposée
       # soit bien celle qui porte le plus.
-      factures: account.(SalesInvoice.all),
-      subsides: account.(Subsidy.all, :funder_id),
+      invoices: account.(SalesInvoice.all),
+      subsidies: account.(Subsidy.all, :funder_id),
       roles: roles_academy(ids),
-      commentaires: Recording.joins("INNER JOIN recordings fiches ON fiches.id = recordings.parent_id")
+      comments: Recording.joins("INNER JOIN recordings fiches ON fiches.id = recordings.parent_id")
                              .where(fiches: { recordable_type: "Contact", recordable_id: ids })
                              .group("fiches.recordable_id").count
     }

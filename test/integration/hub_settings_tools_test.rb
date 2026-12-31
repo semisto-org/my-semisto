@@ -130,7 +130,7 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
   test "la bascule posée par la v1 change l'état que l'écran lit, et le retour le rétablit" do
     state = lambda do
       get "/api/v1/my/hub/settings/tools"
-      JSON.parse(response.body)["hub_reglages_outils"]["outils"].find { |o| o["cle"] == "card_table" }["actif"]
+      JSON.parse(response.body)["hub_settings_tools"]["tools"].find { |o| o["key"] == "card_table" }["active"]
     end
     assert state.call, "card_table est actif par défaut"
 

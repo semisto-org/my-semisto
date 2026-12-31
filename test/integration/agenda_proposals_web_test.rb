@@ -17,7 +17,7 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
     [ @organizer, @participant, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @type = @hub.meeting_types.create!(name: "Semisto Day")
-    @entry = reunion!("Semisto Day — automne", 3.days.from_now)
+    @entry = meeting!("Semisto Day — automne", 3.days.from_now)
     @recording = @entry.recording
     @entry.designate_organizers!([ @organizer.id ])
     @entry.designate_participants!([ @participant.id ])
@@ -25,7 +25,7 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
 
   teardown { Current.user = nil }
 
-  def reunion!(title, at_time)
+  def meeting!(title, at_time)
     Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 3.hours, meeting_type: @type),
       title: title).recordable
@@ -36,14 +36,14 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def proposition!(title = "Budget pépinière")
+  def proposal!(title = "Budget pépinière")
     Current.user = @participant
     @entry.agenda_proposals.create!(author: @participant, title: title)
   ensure
     Current.user = nil
   end
 
-  def flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :proposals ])
+  def flow = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :proposals ])
 
   # ── ISC-1576 — la section, à part, et à qui ────────────────────────────────
 
@@ -52,7 +52,7 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
   test "le participant propose : la section est rejouée et diffusée ; un titre vide rejoue le formulaire en 422" do
     sign_in @participant
     assert_difference -> { @entry.agenda_proposals.count }, 1 do
-      assert_broadcasts flux, 1 do
+      assert_broadcasts flow, 1 do
         post schedule_entry_agenda_proposals_path(@recording),
              params: { agenda_proposal: { title: "Budget pépinière", description: "Deux devis." } }
       end
@@ -77,7 +77,7 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1578 — valider ─────────────────────────────────────────────────────
 
   test "l'organisateur valide : les deux sections sont rejouées, le point est en fin d'ODJ" do
-    prop = proposition!
+    prop = proposal!
     sign_in @organizer
     post accept_schedule_entry_agenda_proposal_path(@recording, prop), as: :turbo_stream
     assert_response :success
@@ -105,8 +105,8 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1579/1580 — reporter, et prévenir quand c'est impossible ────────────
 
   test "la modale de report nomme la prochaine édition ; le geste réattache et le dit" do
-    target = reunion!("Semisto Day — décembre", 20.days.from_now)
-    prop = proposition!
+    target = meeting!("Semisto Day — décembre", 20.days.from_now)
+    prop = proposal!
     sign_in @organizer
 
     get postponement_schedule_entry_agenda_proposal_path(@recording, prop)
@@ -121,7 +121,7 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "sans prochaine édition, la modale PRÉVIENT et n'offre pas de bouton ; le POST forgé est refusé avec le message" do
-    prop = proposition!
+    prop = proposal!
     sign_in @organizer
 
     get postponement_schedule_entry_agenda_proposal_path(@recording, prop)
@@ -139,14 +139,14 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1581 — supprimer / retirer, confirmé ───────────────────────────────
 
   test "la modale de suppression nomme la proposition ; l'auteur retire la sienne" do
-    prop = proposition!
+    prop = proposal!
     sign_in @participant
     get deletion_schedule_entry_agenda_proposal_path(@recording, prop)
     assert_response :success
     assert_select "[data-testid=proposal-delete-modal] h3", text: "Retirer ta proposition ?"
     assert_select "[data-testid=proposal-delete-subject]", text: "Budget pépinière"
 
-    assert_broadcasts flux, 1 do
+    assert_broadcasts flow, 1 do
       delete schedule_entry_agenda_proposal_path(@recording, prop), as: :turbo_stream
     end
     assert_response :success
@@ -165,8 +165,8 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'auteur lit dans ses notifications vers quelle réunion son point a été reporté (décision 29/09)" do
-    reunion!("Semisto Day — décembre", 20.days.from_now)
-    prop = proposition!
+    meeting!("Semisto Day — décembre", 20.days.from_now)
+    prop = proposal!
     sign_in @organizer
     post postpone_schedule_entry_agenda_proposal_path(@recording, prop), as: :turbo_stream
     assert_response :success
@@ -179,7 +179,7 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "réunion terminée : le formulaire se ferme, la fiche le dit, le POST forgé repart en 409 (décision 29/09)" do
-    proposition!
+    proposal!
     @entry.start_meeting!(@organizer)
     @entry.end_meeting!(@organizer)
     sign_in @participant

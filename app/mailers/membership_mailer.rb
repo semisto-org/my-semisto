@@ -107,7 +107,7 @@ class MembershipMailer < ApplicationMailer
     @new_url = MySemisto::Routing.new_url(recording.id)
 
     mail(to: member.email, bcc: nil,
-         subject: t("mailers.membership.nouvelle_du_mois.subject", titre: recording.title))
+         subject: t("mailers.membership.nouvelle_du_mois.subject", title: recording.title))
   end
 
   # #413 — campagne de conversion des adhésions offertes, envoi n°1 : l'email de

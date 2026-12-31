@@ -7,23 +7,23 @@
 # `PATCH /projects/:id` (`status: active`), réservé à qui gère le projet : le
 # bouton n'est offert qu'à eux.
 class ProjectArchives
-  attr_reader :user, :hub, :dossier
+  attr_reader :user, :hub, :folder
 
   def initialize(user, hub, folder_id: nil)
     @user = user
     @hub = hub
-    @dossier = folder_id.present? ? hub.folders.find(folder_id) : nil
+    @folder = folder_id.present? ? hub.folders.find(folder_id) : nil
     @admin = Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
   end
 
   def as_json(*)
     {
       hub: { id: hub.id, name: hub.name },
-      dossier: dossier && { id: dossier.id, name: dossier.name },
+      folder: folder && { id: folder.id, name: folder.name },
       hub_admin: @admin,
       trash_days: TrashPurgeJob::RETENTION.in_days.to_i,
-      archives: archives.map { |p| ligne(p) },
-      corbeille: corbeille.map { |p| ligne(p).merge(trashed_at: p.trashed_at&.iso8601) }
+      archives: archives.map { |p| row(p) },
+      trash: trash.map { |p| row(p).merge(trashed_at: p.trashed_at&.iso8601) }
     }
   end
 
@@ -31,26 +31,26 @@ class ProjectArchives
 
   def archives
     reach = Project.accessible_to(user, hub).where(status: "archived", is_template: false)
-    reach = reach.where(folder_id: dossier.id) if dossier
+    reach = reach.where(folder_id: folder.id) if folder
     list = reach.includes(:pole, :folder).order(:name).to_a
     # Une seule lecture : les projets dont je suis admin (pas deux requêtes par projet).
     @managed = @admin ? Set.new : ProjectMembership.where(user_id: user.id, project_id: list.map(&:id), role: "admin").pluck(:project_id).to_set
     list
   end
 
-  def corbeille
+  def trash
     return [] unless @admin
 
     base = hub.projects.trashed.where(is_template: false)
-    base = base.where(folder_id: dossier.id) if dossier
+    base = base.where(folder_id: folder.id) if folder
     base.includes(:pole, :folder).order(trashed_at: :desc, name: :asc).to_a
   end
 
-  def ligne(project)
+  def row(project)
     {
       id: project.id,
       name: project.name,
-      dossier: project.folder&.name,
+      folder: project.folder&.name,
       pole_color: ApplicationController.helpers.pole_color_of(project.pole),
       can_unarchive: @admin || @managed.include?(project.id)
     }

@@ -2,7 +2,7 @@
 #
 # Cet objet ne range rien et ne décide d'aucun accès : la colonne est celle de
 # `Messagerie` (mêmes sections, mêmes non-lus, même sourdine), le fil est celui
-# du panneau v1 (`dans_le_flux`, les trente dernières lignes ou plus quand le
+# du panneau v1 (`in_flow`, les trente dernières lignes ou plus quand le
 # trait « Nouveaux messages » est plus haut, puis l'historique par pages). Il
 # met seulement en JSON ce que l'écran v1 met en HTML.
 class MessagingHub::ForApi
@@ -24,34 +24,34 @@ class MessagingHub::ForApi
 
   # La colonne de gauche, dans l'ordre de la v1 : non lus, favoris, QG,
   # dossiers, autres canaux, messages directs.
-  def sommaire
+  def toc
     m = MessagingHub.new(user: @user, hub: @hub)
     qg = m.qg
     {
       hub: { id: @hub.id, name: @hub.name },
-      non_lus: m.non_lus.map { |l| l.is_a?(MessagingHub::Channel) ? canal(l) : direct(l) },
+      unread: m.unread.map { |l| l.is_a?(MessagingHub::Channel) ? channel(l) : direct(l) },
       # Canaux et messages directs que la personne a mis en favori (2026-12-23).
-      favoris: m.favoris.map { |l| l.is_a?(MessagingHub::Channel) ? canal(l) : direct(l) },
-      qg: qg && { titre: qg.titre, canaux: qg.canaux.map { |c| canal(c, court: true) } },
+      favorites: m.favorites.map { |l| l.is_a?(MessagingHub::Channel) ? channel(l) : direct(l) },
+      qg: qg && { title: qg.title, channels: qg.channels.map { |c| channel(c, short: true) } },
       sections: m.sections.map do |s|
-        { cle: s.cle, titre: s.titre, couleur: (s.dossier && folder_color(s.dossier)), canaux: s.canaux.map { |c| canal(c) } }
+        { key: s.key, title: s.title, color: (s.folder && folder_color(s.folder)), channels: s.channels.map { |c| channel(c) } }
       end,
       directs: m.read_directs.map { |d| direct(d) },
       # Les canaux des projets archivés : la colonne ne les montre que pendant
       # une recherche, ou quand l'un d'eux est ouvert (v1, `_sommaire`).
-      archives: m.archives.map { |c| canal(c) },
-      no_channel: m.canaux.empty?,
+      archives: m.archives.map { |c| channel(c) },
+      no_channel: m.channels.empty?,
       no_direct_message: m.directs.empty?,
       guards_to_process: m.guards_to_process,
-      unread_threads: m.fils.liste.any? ? m.fils.non_lus : nil
+      unread_threads: m.threads.list.any? ? m.threads.unread : nil
     }
   end
 
   # Le salon d'un projet (`recording` du Campfire, déjà résolu par l'appelant).
-  def salon(recording, avant: nil)
+  def room(recording, before: nil)
     rows = recording.recordable.lines
-    threshold = avant ? nil : CampfireRead.read_at_for(user: @user, campfire: recording.recordable)
-    { conversation: channel_header(recording), **pane(rows, with_actions(rows.dans_le_flux), avant, threshold) }
+    threshold = before ? nil : CampfireRead.read_at_for(user: @user, campfire: recording.recordable)
+    { conversation: channel_header(recording), **pane(rows, with_actions(rows.in_flow), before, threshold) }
   end
 
   # « Voir tous les fichiers » (`pings/files`) : les fichiers des messages de
@@ -62,18 +62,18 @@ class MessagingHub::ForApi
                                       .includes(:blob, record: :creator).order(created_at: :desc, id: :desc)
     {
       conversation: ping_header(conversation),
-      fichiers: records.map do |a|
+      files: records.map do |a|
         m = a.record
-        fichier(a).merge(created_at: a.created_at, message_id: m.id, root_thread_id: m.thread_parent_id,
-                         dans_le_flux: m.dans_le_flux?, author: m.creator && { id: m.creator.id, name: m.creator.full_name })
+        file(a).merge(created_at: a.created_at, message_id: m.id, root_thread_id: m.thread_parent_id,
+                         in_flow: m.in_flow?, author: m.creator && { id: m.creator.id, name: m.creator.full_name })
       end
     }
   end
 
-  def ping(conversation, avant: nil)
+  def ping(conversation, before: nil)
     messages = conversation.ping_messages
-    threshold = avant ? nil : conversation.last_read_at_for(@user)
-    { conversation: ping_header(conversation), **pane(messages, with_actions(messages.dans_le_flux), avant, threshold) }
+    threshold = before ? nil : conversation.last_read_at_for(@user)
+    { conversation: ping_header(conversation), **pane(messages, with_actions(messages.in_flow), before, threshold) }
   end
 
   # Le panneau d'un fil (#1444), comme `messagerie/_panneau_fil` : la racine,
@@ -81,7 +81,7 @@ class MessagingHub::ForApi
   # ouvre le fil de sa racine), ses réponses dans l'ordre, et si je le suis.
   # « Ne plus suivre » n'est offert qu'à qui le fil concerne (il l'a démarré,
   # y a répondu, ou a cessé de le suivre) : les autres n'en reçoivent rien.
-  def fil(container, root_id)
+  def thread(container, root_id)
     channel = container.is_a?(Recording)
     messages = channel ? container.recordable.lines : container.ping_messages
     root = with_actions(messages).find(root_id).thread_root
@@ -90,9 +90,9 @@ class MessagingHub::ForApi
     follows = root.tracked_by?(@user)
     {
       conversation: channel ? channel_header(container) : ping_header(container),
-      racine: message(root),
-      reponses: answers.map { |r| message(r) },
-      suivi: follows,
+      root: message(root),
+      replies: answers.map { |r| message(r) },
+      tracked: follows,
       concerned: !follows || root.creator_id == @user.id || answers.any? { |r| r.creator_id == @user.id }
     }
   end
@@ -100,20 +100,20 @@ class MessagingHub::ForApi
   # La vue « Fils » (`messagerie/fils`) : les fils que je suis, le plus
   # récemment actif d'abord, avec leurs non-lus. Un fil dont le canal n'est
   # plus dans ma colonne se tait, comme en v1.
-  def fils
+  def threads
     m = MessagingHub.new(user: @user, hub: @hub)
-    m.fils.liste.filter_map do |f|
-      r = f.racine
+    m.threads.list.filter_map do |f|
+      r = f.root
       if r.is_a?(CampfireLine)
         channel = m.channel_recording(r.campfire_id) or next
-        venue = { lieu: "canal", conversation_id: channel.id, nom: m.channel_name(r.campfire_id) }
+        venue = { location: "canal", conversation_id: channel.id, name: m.channel_name(r.campfire_id) }
       else
         conversation = m.conversation(r.ping_conversation_id) or next
-        venue = { lieu: "direct", conversation_id: conversation.id, nom: conversation.title_for(@user) }
+        venue = { location: "direct", conversation_id: conversation.id, name: conversation.title_for(@user) }
       end
       { **venue, root_id: r.id, author: r.creator && { id: r.creator_id, name: r.creator.full_name },
         short_author: r.creator&.display_name, excerpt: r.body.to_s.squish.truncate(140),
-        reponses: r.thread_replies_count, derniere: f.derniere, non_lus: f.non_lus }
+        replies: r.thread_replies_count, latest: f.latest, unread: f.unread }
     end
   end
 
@@ -121,7 +121,7 @@ class MessagingHub::ForApi
     author = m.creator || (m.respond_to?(:chatbot) ? m.chatbot : nil)
     {
       id: m.id,
-      corps: m.body.to_s,
+      body: m.body.to_s,
       # Le corps tel que la v1 le rend (`chat_rich_body` / `chat_body`) : HTML
       # assaini par ActionText ou échappé, liens dans un nouvel onglet,
       # @mentions et @canal surlignés. Le seul HTML que l'écran injecte.
@@ -129,7 +129,7 @@ class MessagingHub::ForApi
       author: author && { id: (m.creator_id || author.id), name: author.is_a?(User) ? author.full_name : author.name },
       mine: m.creator_id.present? && m.creator_id == @user.id,
       created_at: m.created_at,
-      reponses: m.thread_replies_count.to_i,
+      replies: m.thread_replies_count.to_i,
       # Une réponse de fil « envoyée aussi dans le canal » : l'auteur de la racine.
       thread_of: m.thread_parent && (m.thread_parent.creator&.full_name),
       root_thread_id: m.thread_parent_id,
@@ -138,13 +138,13 @@ class MessagingHub::ForApi
       last_responders: m.thread_replies_count.to_i.positive? ? m.last_responders.map { |u| { id: u.id, name: u.full_name } } : [],
       last_answer_at: m.last_thread_reply_at,
       # « Gardé de côté » : ma marque à traiter sur ce message (pour moi seul).
-      guard_id: gardes[[ m.class.name, m.id ]],
+      guard_id: saved_items[[ m.class.name, m.id ]],
       # Les fichiers et la note vocale, comme `shared/chat_file` et
       # `shared/voice_note` : la même adresse durable que la v1 (un message
       # ancien chargé par `?before=` n'est jamais relu, son image doit tenir).
-      fichiers: files_of(m).map { |a| fichier(a) },
+      files: files_of(m).map { |a| file(a) },
       voice_note: m.voice_note.attached? ? voice_note(m.voice_note) : nil,
-      **gestes(m)
+      **gestures(m)
     }
   end
 
@@ -165,28 +165,28 @@ class MessagingHub::ForApi
 
   # La recherche dans une conversation : les messages qui contiennent TOUS les mots
   # tapés, accents et casse ignorés, les plus récents d'abord.
-  def recherche(reach, mots:, de: nil)
-    mots = mots.to_s.split.first(8)
+  def search_query(reach, words:, de: nil)
+    words = words.to_s.split.first(8)
     authors = User.where(id: reach.select(:creator_id)).sort_by { |u| u.display_name.to_s.downcase }
     author = authors.find { |u| u.id.to_s == de.to_s }
     found =
-      if mots.empty? then []
+      if words.empty? then []
       else
-        t = mots.reduce(reach) { |scope, word| scope.search(word) }
+        t = words.reduce(reach) { |scope, word| scope.search(word) }
         t = t.where(creator_id: author.id) if author
         t.includes(:creator).order(created_at: :desc, id: :desc).limit(MAX_SEARCH).to_a
       end
     {
       authors: authors.map { |u| { id: u.id, name: u.full_name } },
       # Les mots cherchés, que le client surligne dans `excerpt` (v1 : <mark>).
-      mots: mots,
-      resultats: found.map do |m|
-        { id: m.id, excerpt: MessagingHub::Excerpt.pane(m.body, mots), created_at: m.created_at, root_thread_id: m.thread_parent_id,
+      words: words,
+      results: found.map do |m|
+        { id: m.id, excerpt: MessagingHub::Excerpt.pane(m.body, words), created_at: m.created_at, root_thread_id: m.thread_parent_id,
           # Une réponse de fil envoyée aussi dans le canal s'ouvre dans le canal, au message (v1).
-          dans_le_flux: m.dans_le_flux?,
+          in_flow: m.in_flow?,
           author: m.creator && { id: m.creator_id, name: m.creator.full_name } }
       end,
-      plafond: found.size >= MAX_SEARCH
+      cap: found.size >= MAX_SEARCH
     }
   end
 
@@ -198,14 +198,14 @@ class MessagingHub::ForApi
     writings[recording.recordable_id] = writing
     names = Recording.where(recordable_type: "Campfire", bucket_id: project.id, status: "active").count > 1
     {
-      lieu: "canal", id: recording.id,
-      nom: names ? "#{project.name} · #{recording.title}" : project.name,
-      projet: { id: project.id, name: project.name },
+      location: "canal", id: recording.id,
+      name: names ? "#{project.name} · #{recording.title}" : project.name,
+      project: { id: project.id, name: project.name },
       archive: project.archived?,
       read_only: !writing,
       # La sourdine n'est pas offerte sur un canal archivé (on n'y écrit plus).
-      sourdine: ChannelMute.muted?(@user, recording.recordable),
-      favori: ChannelFavorite.favorite?(@user, recording.recordable),
+      mute: ChannelMute.muted?(@user, recording.recordable),
+      favorite: ChannelFavorite.favorite?(@user, recording.recordable),
       # Le nom du salon seul (sans le projet), et ce que je peux en faire.
       channel_name: recording.title.to_s,
       renamable: renamable_channel?(recording),
@@ -215,20 +215,20 @@ class MessagingHub::ForApi
 
   def ping_header(conversation)
     {
-      lieu: "direct", id: conversation.id, nom: conversation.title_for(@user), projet: nil,
+      location: "direct", id: conversation.id, name: conversation.title_for(@user), project: nil,
       archive: false, read_only: false,
-      sourdine: ChannelMute.muted?(@user, conversation),
-      favori: ChannelFavorite.favorite?(@user, conversation),
-      groupe: conversation.group?,
+      mute: ChannelMute.muted?(@user, conversation),
+      favorite: ChannelFavorite.favorite?(@user, conversation),
+      group: conversation.group?,
       # Le nom posé (vide : la conversation s'appelle par ses participants).
       group_name: conversation.name.to_s,
-      participants: (conversation.participants - [ @user ]).map { |u| personne(u) },
+      participants: (conversation.participants - [ @user ]).map { |u| person(u) },
       # L'image du groupe (ISC-71), réduite comme le visage de la v1.
-      couverture: couverture(conversation)
+      cover: cover(conversation)
     }
   end
 
-  def couverture(conversation)
+  def cover(conversation)
     return nil unless conversation.cover.attached? && conversation.cover.variable?
 
     Rails.application.routes.url_helpers.rails_representation_path(conversation.cover.variant(resize_to_fill: [ 96, 96 ]), only_path: true)
@@ -247,7 +247,7 @@ class MessagingHub::ForApi
 
   # Mes marques « à traiter », comme le menu v1 (`messages_gardes`) : une
   # marque traitée ne compte plus, et « Garder de côté » la remet à traiter.
-  def gardes
+  def saved_items
     @guards ||= SavedMessage.open.where(user: @user, hub: @hub).pluck(:message_type, :message_id, :id).to_h { |type, id, guard| [ [ type, id ], guard ] }
   end
 
@@ -258,22 +258,22 @@ class MessagingHub::ForApi
   # la conversation (salon d'un projet archivé, ou qu'on ne fait que lire).
   # Supprimer reste permis dans un salon archivé, comme en v1 : la garde du
   # modèle ne refuse que l'écriture, et seul un non-membre n'y supprime rien.
-  def gestes(m)
+  def gestures(m)
     row = m.is_a?(CampfireLine)
     writing = row ? writing?(m) : true
     at_me = row ? m.editable_by?(@user) : m.owned_by?(@user)
     {
       boosts: m.boosts.map do |b|
-        { id: b.id, contenu: b.content, author: { id: b.booster_id, name: b.booster.full_name }, mine: b.removable_by?(@user) }
+        { id: b.id, content: b.content, author: { id: b.booster_id, name: b.booster.full_name }, mine: b.removable_by?(@user) }
       end,
-      reponse_a: quote(m),
+      reply_to: quote(m),
       editable: writing && at_me,
       # Ce que l'éditeur recharge pour modifier : le HTML STOCKÉ (pas le rendu,
       # dont les attributs de lien reviendraient en base), assaini.
       edit_body: writing && at_me ? edit_body(m) : nil,
       destroyable: row ? deletable?(m, at_me) : at_me,
-      apercus: m.visible_previews.map do |a|
-        { url: a.url, titre: a.title, site: a.displayed_site_name, description: a.description.presence,
+      previews: m.visible_previews.map do |a|
+        { url: a.url, title: a.title, site: a.displayed_site_name, description: a.description.presence,
           image: a.image.attached? ? Rails.application.routes.url_helpers.rails_blob_path(a.image, disposition: "inline", only_path: true) : nil }
       end,
       preview_hideable: writing && at_me
@@ -338,7 +338,7 @@ class MessagingHub::ForApi
     @delete_others.fetch(row.campfire_id) { @delete_others[row.campfire_id] = row.destroyable_by?(@user) }
   end
 
-  # Sans `avant` : le premier écran. Avec : la page juste avant ce message,
+  # Sans `before` : le premier écran. Avec : la page juste avant ce message,
   # cherché DANS ce canal (un id d'ailleurs est un 404).
   def pane(base, reach, before, threshold)
     table = base.klass.quoted_table_name
@@ -375,18 +375,18 @@ class MessagingHub::ForApi
     end
   end
 
-  def fichier(a)
+  def file(a)
     type = a.content_type.to_s
     {
-      id: a.id, nom: a.filename.to_s, type: type, taille: a.byte_size,
-      genre: kind_of(type),
-      url: adresse(a.blob, "inline"),
-      download: adresse(a.blob, "attachment")
+      id: a.id, name: a.filename.to_s, type: type, size: a.byte_size,
+      kind: kind_of(type),
+      url: address(a.blob, "inline"),
+      download: address(a.blob, "attachment")
     }
   end
 
   def voice_note(a)
-    { url: adresse(a.blob, "inline"), type: a.content_type.to_s, taille: a.byte_size }
+    { url: address(a.blob, "inline"), type: a.content_type.to_s, size: a.byte_size }
   end
 
   def kind_of(type)
@@ -399,26 +399,26 @@ class MessagingHub::ForApi
   end
 
   # L'adresse d'un fichier, comme `rails_blob_path` des vues v1 : durable.
-  def adresse(blob, layout)
+  def address(blob, layout)
     Rails.application.routes.url_helpers.rails_blob_path(blob, disposition: layout, only_path: true)
   end
 
-  def canal(c, court: false)
-    { lieu: "canal", id: c.recording.id, nom: court ? c.recording.title : c.nom, projet_id: c.project.id,
-      non_lus: c.unread, sourdine: c.sourdine, favori: c.favori }
+  def channel(c, short: false)
+    { location: "canal", id: c.recording.id, name: short ? c.recording.title : c.name, project_id: c.project.id,
+      unread: c.unread, mute: c.mute, favorite: c.favorite }
   end
 
   def direct(d)
     conv = d.conversation
-    { lieu: "direct", id: conv.id, nom: conv.title_for(@user), groupe: conv.group?,
-      participants: (conv.participants - [ @user ]).map { |u| personne(u) },
-      couverture: couverture(conv), non_lus: d.unread, sourdine: d.sourdine, favori: d.favori }
+    { location: "direct", id: conv.id, name: conv.title_for(@user), group: conv.group?,
+      participants: (conv.participants - [ @user ]).map { |u| person(u) },
+      cover: cover(conv), unread: d.unread, mute: d.mute, favorite: d.favorite }
   end
 
   # Une personne d'un message direct, avec sa pastille « en ligne » (v1 :
-  # `messagerie/_sommaire`, `User#en_ligne?`).
-  def personne(u)
-    { id: u.id, name: u.full_name, en_ligne: u.en_ligne? }
+  # `messagerie/_sommaire`, `User#online?`).
+  def person(u)
+    { id: u.id, name: u.full_name, online: u.online? }
   end
 
   def hub_admin?

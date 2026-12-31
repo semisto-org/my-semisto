@@ -153,8 +153,8 @@ class PaymentDoublePaymentTest < ActiveSupport::TestCase
     link.cancel!
     assert link.mark_paid!(payment_intent_id: "pi_tard")
 
-    row = AcademySessionResource.ligne(@participant.recording.reload, true)
-    assert_equal "settled", row[:paiement][:etat]
-    assert_equal 12_000, row[:paiement][:overpaid_cents]
+    row = AcademySessionResource.row(@participant.recording.reload, true)
+    assert_equal "settled", row[:payment][:state]
+    assert_equal 12_000, row[:payment][:overpaid_cents]
   end
 end

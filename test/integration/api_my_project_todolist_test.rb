@@ -18,38 +18,38 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member")
-    @projet, @todoset = projet("Verger", membre: true)
+    @project, @todoset = project("Verger", member: true)
     sign_in_as @me
   end
 
   def backstage(&) = Current.set(session: nil, user: @other_one, &)
 
-  def projet(name, membre: false, hub: @hub, **attrs)
+  def project(name, member: false, hub: @hub, **attrs)
     backstage do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, **attrs)
-      p.project_memberships.create!(user: @me) if membre
+      p.project_memberships.create!(user: @me) if member
       p.project_memberships.create!(user: @other_one)
       [ p, p.install_tool!(kind: "todoset", name: "Tâches", creator: @other_one).root_recording ]
     end
   end
 
-  def liste(title, parent: @todoset, projet: @projet, description: nil)
+  def list(title, parent: @todoset, project: @project, description: nil)
     backstage { Todolist.add_to!(parent, creator: @other_one, title: title, description: description) }
   end
 
-  def groupe(title, list)
-    backstage { Recording.compose!(bucket: @projet, creator: @other_one, parent: list, recordable: TodoGroup.new, title: title) }
+  def group(title, list)
+    backstage { Recording.compose!(bucket: @project, creator: @other_one, parent: list, recordable: TodoGroup.new, title: title) }
   end
 
-  def tache(container, title, completed: false, projet: @projet)
+  def task(container, title, completed: false, project: @project)
     backstage do
-      rec = Recording.compose!(bucket: projet, creator: @other_one, parent: container, recordable: Todo.new, title: title)
+      rec = Recording.compose!(bucket: project, creator: @other_one, parent: container, recordable: Todo.new, title: title)
       rec.recordable.complete!(by: @other_one) if completed
       rec
     end
   end
 
-  def read(list_id, project_id = @projet.id)
+  def read(list_id, project_id = @project.id)
     get "/api/v1/my/projects/#{project_id}/todolists/#{list_id}"
     assert_response :success
     JSON.parse(response.body)["project_todolist"]
@@ -63,24 +63,24 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
   def titres(tasks) = tasks.map { _1["title"] }
 
   test "membre : la liste, sa description rendue, sa fraction, ses groupes et ses accomplies" do
-    spring = liste("Printemps", description: "<div>Avant <strong>avril</strong>.</div>")
-    tache(spring, "Tailler les pommiers")
-    tache(spring, "Pailler", completed: true)
-    seedling = groupe("Semis", spring)
-    tache(seedling, "Semer les fèves")
-    tache(seedling, "Arroser", completed: true)
+    spring = list("Printemps", description: "<div>Avant <strong>avril</strong>.</div>")
+    task(spring, "Tailler les pommiers")
+    task(spring, "Pailler", completed: true)
+    seedling = group("Semis", spring)
+    task(seedling, "Semer les fèves")
+    task(seedling, "Arroser", completed: true)
 
     body = read(spring.id)
-    assert_equal({ "id" => @projet.id, "name" => "Verger", "hub_id" => @hub.id, "archived" => false, "read_only" => false, "collectif" => false, "writable" => true }, body["projet"])
+    assert_equal({ "id" => @project.id, "name" => "Verger", "hub_id" => @hub.id, "archived" => false, "read_only" => false, "collective" => false, "writable" => true }, body["project"])
     assert_equal @todoset.id, body["todoset"]["id"]
-    l = body["liste"]
+    l = body["list"]
     assert_equal [ spring.id, "Printemps", "active" ], l.values_at("id", "title", "status")
     assert_includes l["description_html"], "<strong>avril</strong>"
-    assert_equal [ "Tailler les pommiers" ], titres(l["taches"])
-    assert_equal [ [ "Semis", [ "Semer les fèves" ] ] ], l["groupes"].map { [ _1["title"], titres(_1["taches"]) ] }
-    assert_equal [ "Pailler", "Arroser" ], titres(l["terminees"])
+    assert_equal [ "Tailler les pommiers" ], titres(l["tasks"])
+    assert_equal [ [ "Semis", [ "Semer les fèves" ] ] ], l["groups"].map { [ _1["title"], titres(_1["tasks"]) ] }
+    assert_equal [ "Pailler", "Arroser" ], titres(l["completed"])
     assert_equal({ "done" => 2, "total" => 4 }, body["fraction"])
-    assert_equal [], body["commentaires"]
+    assert_equal [], body["comments"]
     assert body["edit"]["description_editable"]
     assert_includes body["edit"]["description_source_html"], "avril"
   end
@@ -91,17 +91,17 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     # La forme que lit l'écran « Nouvelle liste » pour poser le focus.
     id = JSON.parse(response.body).dig("recording", "id")
     assert id, response.body
-    assert_equal "Été", read(id)["liste"]["title"]
+    assert_equal "Été", read(id)["list"]["title"]
 
     write :patch, "/api/v1/todolists/#{id}", { title: "Été 2027", description: "<div>Cassis et groseilles.</div>" }
     assert_response :success
     body = read(id)
-    assert_equal "Été 2027", body["liste"]["title"]
-    assert_includes body["liste"]["description_html"], "Cassis"
+    assert_equal "Été 2027", body["list"]["title"]
+    assert_includes body["list"]["description_html"], "Cassis"
 
     write :post, "/api/v1/recordings/#{id}/archive", {}
     assert_response :success
-    assert_equal "archived", read(id)["liste"]["status"]
+    assert_equal "archived", read(id)["list"]["status"]
   end
 
   test "la liste système des tâches libres, une liste à la corbeille, une liste d'un autre projet : introuvables" do
@@ -109,28 +109,28 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     assert_response :created
     free = @todoset.loose_todolist
     assert free
-    get "/api/v1/my/projects/#{@projet.id}/todolists/#{free.id}"
+    get "/api/v1/my/projects/#{@project.id}/todolists/#{free.id}"
     assert_response :not_found
 
-    discarded = liste("Jetée")
+    discarded = list("Jetée")
     backstage { discarded.trash! }
-    get "/api/v1/my/projects/#{@projet.id}/todolists/#{discarded.id}"
+    get "/api/v1/my/projects/#{@project.id}/todolists/#{discarded.id}"
     assert_response :not_found
 
-    neighbour, todoset_neighbour = projet("Potager", membre: true)
-    elsewhere = liste("Ailleurs", parent: todoset_neighbour, projet: neighbour)
-    get "/api/v1/my/projects/#{@projet.id}/todolists/#{elsewhere.id}"
+    neighbour, todoset_neighbour = project("Potager", member: true)
+    elsewhere = list("Ailleurs", parent: todoset_neighbour, project: neighbour)
+    get "/api/v1/my/projects/#{@project.id}/todolists/#{elsewhere.id}"
     assert_response :not_found
-    assert_equal "Ailleurs", read(elsewhere.id, neighbour.id)["liste"]["title"]
+    assert_equal "Ailleurs", read(elsewhere.id, neighbour.id)["list"]["title"]
   end
 
   test "projet sur invitation dont je ne suis pas membre : lecture seule, sans édition, écriture refusée" do
-    closed, todoset = projet("Pépinière", access: "invite_only")
-    l = liste("Boutures", parent: todoset, projet: closed)
+    closed, todoset = project("Pépinière", access: "invite_only")
+    l = list("Boutures", parent: todoset, project: closed)
 
     body = read(l.id, closed.id)
-    assert body["projet"]["read_only"]
-    assert_not body["projet"]["writable"]
+    assert body["project"]["read_only"]
+    assert_not body["project"]["writable"]
     assert_nil body["edit"]
 
     write :patch, "/api/v1/todolists/#{l.id}", { title: "Intrus" }
@@ -142,8 +142,8 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
   end
 
   test "session Academy sur invitation dont je ne suis pas membre : introuvable" do
-    session, todoset = projet("Session fermée", kind: "academy", access: "invite_only")
-    l = liste("Accueil", parent: todoset, projet: session)
+    session, todoset = project("Session fermée", kind: "academy", access: "invite_only")
+    l = list("Accueil", parent: todoset, project: session)
     get "/api/v1/my/projects/#{session.id}/todolists/#{l.id}"
     assert_response :not_found
   end
@@ -152,33 +152,33 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
     elsewhere.memberships.create!(user: @other_one, role: "admin")
-    project_elsewhere, todoset = projet("Ailleurs", hub: elsewhere, membre: true, access: "all_access")
-    l = liste("Là-bas", parent: todoset, projet: project_elsewhere)
+    project_elsewhere, todoset = project("Ailleurs", hub: elsewhere, member: true, access: "all_access")
+    l = list("Là-bas", parent: todoset, project: project_elsewhere)
     get "/api/v1/my/projects/#{project_elsewhere.id}/todolists/#{l.id}"
     assert_response :not_found
   end
 
   test "un outil Tâches éteint dans le hub : introuvable" do
-    l = liste("Printemps")
+    l = list("Printemps")
     @hub.disable_tool!("todoset")
-    get "/api/v1/my/projects/#{@projet.id}/todolists/#{l.id}"
+    get "/api/v1/my/projects/#{@project.id}/todolists/#{l.id}"
     assert_response :not_found
   end
 
   test "ouvrir la liste laisse une visite, comme todolists#show" do
-    l = liste("Printemps")
+    l = list("Printemps")
     assert_difference -> { RecordingVisit.where(user: @me, recording: l).count }, 1 do
       read(l.id)
     end
   end
 
   test "un jeton sans le scope projecto est refusé ; sans session : 401" do
-    l = liste("Printemps")
+    l = list("Printemps")
     delete session_path
-    get "/api/v1/my/projects/#{@projet.id}/todolists/#{l.id}"
+    get "/api/v1/my/projects/#{@project.id}/todolists/#{l.id}"
     assert_response :unauthorized
     token = ApiToken.create!(user: @me, hub: @hub, name: "Planto seul", scopes: %w[planto])
-    get "/api/v1/my/projects/#{@projet.id}/todolists/#{l.id}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    get "/api/v1/my/projects/#{@project.id}/todolists/#{l.id}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
@@ -187,17 +187,17 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: name, content_type: "image/png")
   end
 
-  def direct_upload(octets: "carte du verger", user: @me)
-    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: "carte.txt", byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
-    blob.upload(StringIO.new(octets))
+  def direct_upload(bytes: "carte du verger", user: @me)
+    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: "carte.txt", byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: "text/plain")
+    blob.upload(StringIO.new(bytes))
     blob.signed_id
   end
 
   test "la description d'une liste garde ses fichiers : reprise dans l'éditeur, fichier neuf pris, étranger retiré" do
     kept = blob_png("plan.png")
     foreign = blob_png("autre.png")
-    l = liste("Printemps", description: %(<p>Le plan</p><action-text-attachment sgid="#{kept.attachable_sgid}"></action-text-attachment>))
+    l = list("Printemps", description: %(<p>Le plan</p><action-text-attachment sgid="#{kept.attachable_sgid}"></action-text-attachment>))
 
     edit = read(l.id)["edit"]
     assert edit["description_editable"]
@@ -217,7 +217,7 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
 
   test "PATCH /todolists/{id} : une description avec une vidéo brute s'édite, la vidéo ressort intacte" do
     video = %(<video src="https://exemple.org/v.mp4"></video>)
-    l = liste("Printemps", description: "<p>Avant</p>")
+    l = list("Printemps", description: "<p>Avant</p>")
     ActionText::RichText.where(record: l.recordable, name: "description").update_all(body: %(<p>Avant</p>#{video}))
     edit = read(l.id)["edit"]
     assert edit["description_editable"]
@@ -246,7 +246,7 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
 
   test "PATCH /todolists/{id} par jeton Bearer : sgid étranger retiré, fichier réservé dans un autre hub refusé" do
     foreign = blob_png("autre.png")
-    l = liste("Printemps")
+    l = list("Printemps")
     as_bearer(:patch, "/todolists/#{l.id}", description: %(<p>x</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>))
     assert_response :success
     assert_equal 0, l.recordable.reload.description.body.attachments.size
@@ -268,14 +268,14 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
   end
 
   test "une description avec un tableau : l'éditeur la reprend et son HTML source garde le tableau" do
-    l = liste("Printemps", description: "<table><tr><td>Pommier</td></tr></table>")
+    l = list("Printemps", description: "<table><tr><td>Pommier</td></tr></table>")
     edit = read(l.id)["edit"]
     assert edit["description_editable"]
     assert_includes edit["description_source_html"], "<table>"
   end
 
   test "une description avec une vidéo brute : l'éditeur la reprend, son HTML source porte un jeton à la place" do
-    l = liste("Printemps", description: %(<p>x</p><video src="https://exemple.org/v.mp4"></video>))
+    l = list("Printemps", description: %(<p>x</p><video src="https://exemple.org/v.mp4"></video>))
     edit = read(l.id)["edit"]
     assert_equal true, edit["description_editable"]
     assert_includes edit["description_source_html"], %(genre="video")

@@ -41,7 +41,7 @@ module Api
         # ISC-1600 — les règles Semos du hub, datées : ce que le guide montre à chaque
         # membre. Lues par tout jeton du hub.
         "SemosPolicy" => { path: "/semos/policies", actions: %w[index show], missing: {
-          "create"  => "une règle se ratifie par le collectif puis s'ouvre par la tâche `semos:ouvrir`, jamais par un jeton",
+          "create"  => "une règle se ratifie par le collectif puis s'ouvre par la tâche `semos:open`, jamais par un jeton",
           "update"  => "une règle entrée en vigueur ne se corrige jamais : on en pose une nouvelle, à une date annoncée",
           "destroy" => "une règle porte les écritures passées sous elle : elle ne s'efface pas"
         } },

@@ -26,7 +26,7 @@ const cardClass = "rounded-3xl bg-white px-4 py-6 shadow-sm ring-1 ring-encre/10
 const fieldClass = `mt-1 min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-base text-encre ${focus}`;
 const labelClass = "block text-sm font-medium text-encre-douce";
 
-type Block = { cle: string; id?: string; kind: string; label: string; help: string; required: boolean; options: string };
+type Block = { key: string; id?: string; kind: string; label: string; help: string; required: boolean; options: string };
 
 let counter = 0;
 const newKey = () => `b${++counter}`;
@@ -77,7 +77,7 @@ export function RegistrationForm() {
         notFound ? (
           <p className="m-0 text-encre-douce">Cet événement est introuvable, ou tu n'y as pas accès.</p>
         ) : (
-          <Failure quoi="le formulaire d'inscription" query={query} testId="form-builder-echec" />
+          <Failure what="le formulaire d'inscription" query={query} testId="form-builder-echec" />
         )
       ) : !first ? (
         <p role="status" className="m-0 text-texte-discret">
@@ -91,7 +91,7 @@ export function RegistrationForm() {
 }
 
 const toBlock = (f: FormEditor["fields"][number]): Block => ({
-  cle: newKey(),
+  key: newKey(),
   id: f.id,
   kind: f.kind,
   label: f.label,
@@ -104,7 +104,7 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
   const id = useId();
   const save = useSaveForm(eventId, hubId);
   const [announcement, announce] = useAnnouncer();
-  const { lier: link, focus: focusOn } = useFocusAfterRender<string>();
+  const { link, focus: focusOn } = useFocusAfterRender<string>();
   const [title, setTitle] = useState(d.title);
   const [phone, setPhone] = useState(d.phone_requirement);
   const [blocks, setBlocks] = useState<Block[]>(() => d.fields.map(toBlock));
@@ -116,7 +116,7 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
   const infos = useRef(d.practical_info_html);
   const [refusal, setRefusal] = useState<FieldRefusal[]>([]);
   const [phoneRefusal, setPhoneRefusal] = useState<string | null>(null);
-  const [alert, setAlert] = useState<{ texte: string; n: number } | null>(null);
+  const [alert, setAlert] = useState<{ text: string; n: number } | null>(null);
   const alertRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (alert) alertRef.current?.focus();
@@ -127,18 +127,18 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
   const full_ = blocks.length >= d.max_fields;
 
   const change = (key: string, patch: Partial<Block>) => {
-    setBlocks((bs) => bs.map((b) => (b.cle === key ? { ...b, ...patch } : b)));
-    setRefusal((r) => r.filter((x) => blocks[x.index]?.cle !== key || !(("label" in patch && x.attribute === "label") || ("options" in patch && x.attribute === "options"))));
+    setBlocks((bs) => bs.map((b) => (b.key === key ? { ...b, ...patch } : b)));
+    setRefusal((r) => r.filter((x) => blocks[x.index]?.key !== key || !(("label" in patch && x.attribute === "label") || ("options" in patch && x.attribute === "options"))));
   };
   const add = (kind: string) => {
     if (full_) return;
     const key = newKey();
-    setBlocks((bs) => [...bs, { cle: key, kind, label: "", help: "", required: false, options: "" }]);
+    setBlocks((bs) => [...bs, { key: key, kind, label: "", help: "", required: false, options: "" }]);
     setRefusal([]);
     focusOn(`label-${key}`);
   };
   const move = (key: string, direction: -1 | 1, action: "monter" | "descendre") => {
-    const i = blocks.findIndex((b) => b.cle === key);
+    const i = blocks.findIndex((b) => b.key === key);
     const j = i + direction;
     if (i < 0 || j < 0 || j >= blocks.length) return;
     const next = [...blocks];
@@ -149,12 +149,12 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
     announce(`Champ déplacé en position ${j + 1} sur ${blocks.length}.`);
   };
   const remove = (key: string) => {
-    const i = blocks.findIndex((b) => b.cle === key);
-    const remainder = blocks.filter((b) => b.cle !== key);
+    const i = blocks.findIndex((b) => b.key === key);
+    const remainder = blocks.filter((b) => b.key !== key);
     setBlocks(remainder);
     setRefusal([]);
     const neighbour = remainder[i] ?? remainder[i - 1];
-    focusOn(neighbour ? `label-${neighbour.cle}` : "palette");
+    focusOn(neighbour ? `label-${neighbour.key}` : "palette");
     announce("Champ retiré.");
   };
 
@@ -176,7 +176,7 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
     if (!first) return;
     announce(`${r.length === 1 ? "1 champ" : `${r.length} champs`} à corriger : ${first.message}`);
     const block = blocks[first.index];
-    if (block) focusOn(`${first.attribute}-${block.cle}`);
+    if (block) focusOn(`${first.attribute}-${block.key}`);
   };
 
   const reportPhone = (message: string) => {
@@ -225,7 +225,7 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
           const refusePhone = serverRefusal?.form_fields?.find((f) => f.attribute === "phone_requirement");
           if (fields && fields.length) report(fields);
           else if (refusePhone) reportPhone(refusePhone.message);
-          else setAlert((a) => ({ texte: messageOf(e, "Le formulaire n'a pas pu être enregistré. Réessaie dans un instant."), n: (a?.n ?? 0) + 1 }));
+          else setAlert((a) => ({ text: messageOf(e, "Le formulaire n'a pas pu être enregistré. Réessaie dans un instant."), n: (a?.n ?? 0) + 1 }));
         },
       },
     );
@@ -276,10 +276,10 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
         <div className="mt-8 flex flex-col gap-3" data-testid="form-builder-base-fields">
           <div className="grid gap-3 sm:grid-cols-2">
             {["Prénom", "Nom"].map((n) => (
-              <BaseField key={n} nom={`${n} *`} />
+              <BaseField key={n} name={`${n} *`} />
             ))}
           </div>
-          <BaseField nom="Adresse e-mail *" />
+          <BaseField name="Adresse e-mail *" />
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-encre/10 bg-fond-vide/50 px-4 py-3">
             <label htmlFor={`${id}-tel`} className="text-lg font-semibold text-encre-douce">
               Téléphone
@@ -314,13 +314,13 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
             const optionRefusal = refusalOf(i, "options");
             const name = b.label.trim() || `champ ${i + 1}`;
             return (
-              <li key={b.cle} className="min-w-0 rounded-2xl border border-encre/10 px-4 pb-4 pt-3 focus-within:border-prune" data-testid="form-builder-field">
+              <li key={b.key} className="min-w-0 rounded-2xl border border-encre/10 px-4 pb-4 pt-3 focus-within:border-prune" data-testid="form-builder-field">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="flex items-center gap-2 text-xs text-texte-discret">
                     <span>Type de champ</span>
                     <select
                       value={b.kind}
-                      onChange={(e) => change(b.cle, { kind: e.target.value })}
+                      onChange={(e) => change(b.key, { kind: e.target.value })}
                       className={`min-h-11 rounded-lg border border-filet-champ bg-white px-2 text-sm text-encre ${focus}`}
                       data-testid="form-builder-kind"
                     >
@@ -333,21 +333,21 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
                   </label>
                   <div className="flex items-center gap-1">
                     <button
-                      ref={link(`monter-${b.cle}`)}
+                      ref={link(`monter-${b.key}`)}
                       type="button"
                       aria-label={`Monter « ${name} »`}
                       aria-disabled={i === 0 || undefined}
-                      onClick={() => move(b.cle, -1, "monter")}
+                      onClick={() => move(b.key, -1, "monter")}
                       className={`${targetClass} text-texte-discret hover:bg-survol-liste`}
                     >
                       <span aria-hidden="true">↑</span>
                     </button>
                     <button
-                      ref={link(`descendre-${b.cle}`)}
+                      ref={link(`descendre-${b.key}`)}
                       type="button"
                       aria-label={`Descendre « ${name} »`}
                       aria-disabled={i === blocks.length - 1 || undefined}
-                      onClick={() => move(b.cle, 1, "descendre")}
+                      onClick={() => move(b.key, 1, "descendre")}
                       className={`${targetClass} text-texte-discret hover:bg-survol-liste`}
                     >
                       <span aria-hidden="true">↓</span>
@@ -355,7 +355,7 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
                     <button
                       type="button"
                       aria-label={`Retirer « ${name} »`}
-                      onClick={() => remove(b.cle)}
+                      onClick={() => remove(b.key)}
                       className={`${targetClass} text-texte-discret hover:bg-tuile-rose hover:text-alerte`}
                       data-testid="form-builder-remove"
                     >
@@ -363,62 +363,62 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
                     </button>
                   </div>
                 </div>
-                <label htmlFor={`${id}-${b.cle}-label`} className="sr-only">
+                <label htmlFor={`${id}-${b.key}-label`} className="sr-only">
                   Question ({labelType(b.kind)})
                 </label>
                 <input
-                  ref={link(`label-${b.cle}`)}
-                  id={`${id}-${b.cle}-label`}
+                  ref={link(`label-${b.key}`)}
+                  id={`${id}-${b.key}-label`}
                   value={b.label}
                   maxLength={200}
                   placeholder="Ta question"
-                  onChange={(e) => change(b.cle, { label: e.target.value })}
+                  onChange={(e) => change(b.key, { label: e.target.value })}
                   aria-invalid={labelRefusal ? true : undefined}
-                  aria-describedby={labelRefusal ? `${id}-${b.cle}-label-erreur` : undefined}
+                  aria-describedby={labelRefusal ? `${id}-${b.key}-label-erreur` : undefined}
                   className={`mt-2 min-h-11 w-full rounded-lg border bg-transparent px-2 text-lg font-semibold text-encre placeholder:text-texte-discret ${labelRefusal ? "border-alerte" : "border-transparent"} ${focus}`}
                   data-testid="form-builder-label"
                 />
                 {labelRefusal && (
-                  <p id={`${id}-${b.cle}-label-erreur`} className="m-0 mt-1 text-sm font-semibold text-alerte">
+                  <p id={`${id}-${b.key}-label-erreur`} className="m-0 mt-1 text-sm font-semibold text-alerte">
                     {labelRefusal.message}
                   </p>
                 )}
-                <label htmlFor={`${id}-${b.cle}-help`} className="sr-only">
+                <label htmlFor={`${id}-${b.key}-help`} className="sr-only">
                   Texte d'aide
                 </label>
                 <input
-                  id={`${id}-${b.cle}-help`}
+                  id={`${id}-${b.key}-help`}
                   value={b.help}
                   maxLength={500}
                   placeholder="Texte d'aide (facultatif)"
-                  onChange={(e) => change(b.cle, { help: e.target.value })}
+                  onChange={(e) => change(b.key, { help: e.target.value })}
                   className={`mt-1 min-h-11 w-full rounded-lg border border-transparent bg-transparent px-2 text-sm text-texte-discret placeholder:text-texte-discret ${focus}`}
                 />
                 {choice(b.kind) && (
                   <div className="mt-2">
-                    <label htmlFor={`${id}-${b.cle}-options`} className={labelClass}>
+                    <label htmlFor={`${id}-${b.key}-options`} className={labelClass}>
                       Options, une par ligne
                     </label>
                     <textarea
-                      ref={link(`options-${b.cle}`)}
-                      id={`${id}-${b.cle}-options`}
+                      ref={link(`options-${b.key}`)}
+                      id={`${id}-${b.key}-options`}
                       rows={3}
                       value={b.options}
-                      onChange={(e) => change(b.cle, { options: e.target.value })}
+                      onChange={(e) => change(b.key, { options: e.target.value })}
                       aria-invalid={optionRefusal ? true : undefined}
-                      aria-describedby={optionRefusal ? `${id}-${b.cle}-options-erreur` : undefined}
+                      aria-describedby={optionRefusal ? `${id}-${b.key}-options-erreur` : undefined}
                       className={`${fieldClass} text-sm ${optionRefusal ? "border-alerte" : "border-filet-champ"}`}
                       data-testid="form-builder-options"
                     />
                     {optionRefusal && (
-                      <p id={`${id}-${b.cle}-options-erreur`} className="m-0 mt-1 text-sm font-semibold text-alerte">
+                      <p id={`${id}-${b.key}-options-erreur`} className="m-0 mt-1 text-sm font-semibold text-alerte">
                         {optionRefusal.message}
                       </p>
                     )}
                   </div>
                 )}
                 <label className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-encre-douce">
-                  <input type="checkbox" checked={b.required} onChange={(e) => change(b.cle, { required: e.target.checked })} className="h-5 w-5" data-testid="form-builder-required" />
+                  <input type="checkbox" checked={b.required} onChange={(e) => change(b.key, { required: e.target.checked })} className="h-5 w-5" data-testid="form-builder-required" />
                   Obligatoire
                 </label>
               </li>
@@ -511,7 +511,7 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
 
       {alert && (
         <p key={alert.n} ref={alertRef} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-alerte focus:outline-none" data-testid="form-builder-error">
-          {alert.texte}
+          {alert.text}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3 border-t border-encre/10 pt-5">
@@ -532,7 +532,7 @@ function Editor({ d, eventId, hubId }: { d: FormEditor; eventId: string; hubId: 
   );
 }
 
-function BaseField({ nom: name }: { nom: string }) {
+function BaseField({ name }: { name: string }) {
   return (
     <div className="rounded-2xl border border-dashed border-encre/10 bg-fond-vide/50 px-4 py-3">
       <span className="text-lg font-semibold text-encre-douce">{name}</span>

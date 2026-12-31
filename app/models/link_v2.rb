@@ -195,7 +195,7 @@ module LinkV2
     def displayed?(root_id) = shown_roots.include?(root_id)
   end
 
-  def self.contexte(project)
+  def self.context(project)
     Current.v2_links ||= {}
     Current.v2_links[project.id] ||= begin
       cache = Tool.hidden_kinds_for(project.hub)
@@ -206,7 +206,7 @@ module LinkV2
 
   # Le todoset est-il celui que les pages React de tâches lisent ?
   def self.readable_todoset?(todoset)
-    todoset.present? && todoset.id == contexte(todoset.bucket).todoset_id
+    todoset.present? && todoset.id == context(todoset.bucket).todoset_id
   end
 
   # Un élément du coffre remonte-t-il, de dossier (Vault) en dossier hors corbeille, jusqu'à la racine de
@@ -226,6 +226,6 @@ module LinkV2
 
   # L'outil de cet élément est-il affiché (activé, offert par le hub) ?
   def self.tool_shown?(recording)
-    contexte(recording.bucket).displayed?(recording.root_recording.id)
+    context(recording.bucket).displayed?(recording.root_recording.id)
   end
 end

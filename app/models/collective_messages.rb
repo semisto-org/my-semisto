@@ -11,9 +11,9 @@
 #
 # La forme suit l'onglet Messages d'un projet (`ProjectMessages`), le seau en
 # guise de projet, sans brouillons (la section n'en a pas) :
-#   · `collectif` : les écrans React savent qu'ils sont hors projet ;
+#   · `collective` : les écrans React savent qu'ils sont hors projet ;
 #   · `admin` : épingler et gérer les catégories sont réservés aux admins du hub ;
-#   · `groupes` : les groupes du hub, pour le filtre et le composeur.
+#   · `groups` : les groupes du hub, pour le filtre et le composeur.
 class CollectiveMessages
   MAX_EXCERPT = 160
 
@@ -27,17 +27,17 @@ class CollectiveMessages
     @archives = archives
   end
 
-  def tableau = @table ||= library.ensure_message_board!(user)
+  def table = @table ||= library.ensure_message_board!(user)
 
   def self.admin?(user, hub) = hub.memberships.find_by(user: user)&.admin? || false
 
   # Le nom de la section, lu dans les traductions et jamais dans le titre du tableau :
   # celui-ci est figé à sa création, un tableau d'avant s'appelle encore « Messages ».
-  def self.titre = I18n.t("messages_du_collectif.titre", default: "Discussions")
+  def self.title = I18n.t("messages_du_collectif.titre", default: "Discussions")
 
   def self.project_json(library, user)
-    { id: library.id, name: titre, hub_id: library.hub_id,
-      archived: false, writable: library.writable_by?(user), collectif: true }
+    { id: library.id, name: title, hub_id: library.hub_id,
+      archived: false, writable: library.writable_by?(user), collective: true }
   end
 
   def self.categories(library)
@@ -56,12 +56,12 @@ class CollectiveMessages
 
   def as_json(*)
     {
-      projet: self.class.project_json(library, user),
-      tableau: { id: tableau.id, title: self.class.titre },
+      project: self.class.project_json(library, user),
+      table: { id: table.id, title: self.class.title },
       admin: self.class.admin?(user, hub),
       archives: @archives,
       categories: self.class.categories(library).map { |c| { id: c.id, label: c.label } },
-      groupes: self.class.hub_groups(hub, user),
+      groups: self.class.hub_groups(hub, user),
       messages: messages
     }
   end
@@ -69,7 +69,7 @@ class CollectiveMessages
   private
 
   def messages
-    base = Recording.visible_to(user, hub).where(parent_id: tableau.id, recordable_type: "Message")
+    base = Recording.visible_to(user, hub).where(parent_id: table.id, recordable_type: "Message")
                     .where(status: @archives ? "archived" : "active")
     base = base.where(id: Recording.search(@q).select(:id)) if @q
     rows = MessageBoardSort.sort_rows(base, "newest").includes(:creator, recordable: [ :message_category, :rich_text_body ]).to_a
@@ -79,11 +79,11 @@ class CollectiveMessages
     groups = MessageGroupGrant.where(recording_id: ids).includes(:group).group_by(&:recording_id)
     pinned, other = rows.partition { |r| r.recordable.pinned? }
     (pinned.sort_by { |r| r.recordable.pinned_at } + other).map do |r|
-      ligne(r, comments[r.id].to_i, read.include?(r.id), Array(groups[r.id]))
+      row(r, comments[r.id].to_i, read.include?(r.id), Array(groups[r.id]))
     end
   end
 
-  def ligne(recording, comments, read, grants)
+  def row(recording, comments, read, grants)
     message = recording.recordable
     label = message.category_label.presence
     {
@@ -93,10 +93,10 @@ class CollectiveMessages
       author: recording.creator && { id: recording.creator.id, name: recording.creator.display_name },
       created_at: recording.created_at.iso8601,
       excerpt: message.body.to_plain_text.to_s.squish.truncate(MAX_EXCERPT).presence,
-      commentaires: comments,
+      comments: comments,
       pinned: message.pinned?,
-      lu: read,
-      groupes: grants.map { |g| { id: g.group_id, name: g.group.name } }.sort_by { |g| g[:name].to_s.downcase }
+      read: read,
+      groups: grants.map { |g| { id: g.group_id, name: g.group.name } }.sort_by { |g| g[:name].to_s.downcase }
     }
   end
 end

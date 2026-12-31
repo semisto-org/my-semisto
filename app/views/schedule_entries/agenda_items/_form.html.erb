@@ -12,7 +12,7 @@
     <%# Michael, 2026-11-10 : le formulaire vit EN HAUT, le point rejoint la FIN
         de la liste, parfois hors de l'écran. Une ligne dit où il est allé. %>
     <% if local_assigns[:added] %>
-      <p class="mb-2 text-xs font-medium text-feuille-600" data-testid="agenda-form-added" role="status"><%= t("agenda.ajoute", titre: added.display_title) %></p>
+      <p class="mb-2 text-xs font-medium text-feuille-600" data-testid="agenda-form-added" role="status"><%= t("agenda.ajoute", title: added.display_title) %></p>
     <% end %>
     <% if item.errors.any? %>
       <p class="mb-2 text-xs font-medium text-humus-700" data-testid="agenda-form-errors"><%= item.errors.full_messages.to_sentence %></p>

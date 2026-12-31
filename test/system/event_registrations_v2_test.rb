@@ -12,10 +12,10 @@ class EventRegistrationsV2Test < ApplicationSystemTestCase
   setup do
     @hub = hubs(:wallonie)
     @me = users(:one)
-    @projet = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @me)
-    @projet.project_memberships.create!(user: @me)
-    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
-    @event = Recording.compose!(bucket: @projet, creator: @me, parent: agenda,
+    @project = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @me)
+    @project.project_memberships.create!(user: @me)
+    agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
+    @event = Recording.compose!(bucket: @project, creator: @me, parent: agenda,
       recordable: ScheduleEntry.new(starts_at: 10.days.from_now.change(hour: 9)), title: "Chantier participatif")
     @form = @event.recordable.create_registration_form!(enabled: true, phone_requirement: "optional",
       fields: [ { "id" => "f_repas01", "kind" => "short_text", "label" => "Allergies", "help" => "", "required" => false, "options" => [] } ])
@@ -28,12 +28,12 @@ class EventRegistrationsV2Test < ApplicationSystemTestCase
   def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
-  def ligne(name) = find("[data-testid=check-in-row]", text: name)
+  def row(name) = find("[data-testid=check-in-row]", text: name)
 
   test "du pointage : désinscrire, puis remercier" do
     sign_in_as @me
@@ -43,14 +43,14 @@ class EventRegistrationsV2Test < ApplicationSystemTestCase
       assert_selector "[data-testid=check-in-row]", count: 3, wait: SERVER_WAIT
       assert_selector "[data-testid=event-registrations-public-link]", text: "/events/#{@form.token}/register"
 
-      within(ligne("Alice Exemple")) { js_click("[data-testid=check-in-toggle]") }
+      within(row("Alice Exemple")) { js_click("[data-testid=check-in-toggle]") }
       assert_selector "[data-testid=check-in-row][data-attendance=present]", text: "Alice Exemple", wait: SERVER_WAIT
       wait_for_database!("la présence n'a pas été pointée") { @alice.reload.checked_in? }
-      within(ligne("Bruno Fictif")) { js_click("[data-testid=check-in-excuse]") }
+      within(row("Bruno Fictif")) { js_click("[data-testid=check-in-excuse]") }
       assert_selector "[data-testid=check-in-row][data-attendance=excused]", text: "Bruno Fictif", wait: SERVER_WAIT
       wait_for_database!("l'excuse n'a pas été posée") { @bruno.reload.excused? }
 
-      within(ligne("Chloé Partie")) { js_click("[data-testid=event-registration-remove]") }
+      within(row("Chloé Partie")) { js_click("[data-testid=event-registration-remove]") }
       within("[data-testid=event-registration-remove-confirm]") { js_click("button", text: "Désinscrire") }
       assert_selector "[data-testid=check-in-row]", count: 2, wait: SERVER_WAIT
       assert_selector "[data-testid=event-registrations-notice]", text: "Chloé Partie est désinscrit·e."

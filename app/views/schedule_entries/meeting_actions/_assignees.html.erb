@@ -5,16 +5,16 @@
     assigne. Un lien (GET) et pas un bouton : ce HTML est diffusé.
 
     locals : meeting_action · entry · recording · avatar (classes de taille). %>
-<% personnes = meeting_action.assignees %>
-<% if personnes.any? %>
+<% people = meeting_action.assignees %>
+<% if people.any? %>
   <span class="inline-flex min-w-0 flex-none items-center gap-1.5 text-xs text-loam-600" data-testid="meeting-action-owner"
-        title="<%= personnes.map(&:display_name).to_sentence %>">
+        title="<%= people.map(&:display_name).to_sentence %>">
     <span class="flex flex-none -space-x-1">
-      <% personnes.first(4).each do |personne| %>
-        <%= render "shared/avatar", user: personne, size: avatar %>
+      <% people.first(4).each do |person| %>
+        <%= render "shared/avatar", user: person, size: avatar %>
       <% end %>
     </span>
-    <span class="truncate"><%= personnes.map { |p| p.display_name.split(" ").first }.join(", ") %></span>
+    <span class="truncate"><%= people.map { |p| p.display_name.split(" ").first }.join(", ") %></span>
   </span>
 <% else %>
   <%= link_to t("meeting_actions.porteur_a_definir"), edit_schedule_entry_meeting_action_path(recording, meeting_action),

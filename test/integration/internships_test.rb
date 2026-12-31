@@ -31,7 +31,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
   end
 
-  def invite!(contact = @contact)
+  def invitee!(contact = @contact)
     contact.update!(internship_invited: true)
     contact.member
   end
@@ -72,7 +72,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'e-mail d'invitation porte le texte de Michael et un bouton qui ouvre le profil" do
-    invite!
+    invitee!
     mail = MySemistoMailer.internship_invitation(@contact)
     assert_equal [ "lea.stagiaire@example.org" ], mail.to
     assert_equal "Un stage au Design Labs de Semisto ?", mail.subject
@@ -89,7 +89,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   end
 
   test "le bouton de l'invitation reste valable 7 jours, pas 3" do
-    invite!
+    invitee!
     mail = MySemistoMailer.internship_invitation(@contact)
     assert_includes mail.text_part.body.decoded, "valable 7 jours"
     token = Rack::Utils.parse_query(URI(mail.text_part.body.decoded[%r{https?://\S+}]).query)["token"]
@@ -102,7 +102,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   end
 
   test "une copie part à l'adresse de supervision, sans lien de connexion" do
-    invite!
+    invitee!
     ENV["MAIL_BCC_ALL"] = "hello@semisto.org"
     assert_enqueued_emails 2 do
       @contact.update!(send_internship_invitation: true)
@@ -124,7 +124,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   end
 
   test "sans adresse de supervision, pas de copie" do
-    invite!
+    invitee!
     assert_enqueued_emails 1 do
       @contact.update!(send_internship_invitation: true)
     end
@@ -153,7 +153,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
 
   # ── Le profil My Semisto ─────────────────────────────────────────────────
   test "une personne invitée, non membre de l'ASBL, entre au portail et voit la section Stage" do
-    member = invite!
+    member = invitee!
     assert_not member.asbl_member?
     sign_in_portal(member)
     get "/my/profile", params: { ancienne: 1 }
@@ -174,7 +174,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   end
 
   test "sans localisation, la disponibilité est refusée et le refus le dit" do
-    member = invite!
+    member = invitee!
     sign_in_portal(member)
     patch "/my/profile/internship", params: { available: true }
     assert_redirected_to "/my/profile"
@@ -184,7 +184,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   end
 
   test "activer sa disponibilité la date et prévient #pole-bureau par Nova" do
-    member = invite!
+    member = invitee!
     locate!(member)
     sign_in_portal(member)
 
@@ -213,7 +213,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   end
 
   test "on ne vide pas sa localisation tant qu'on est disponible" do
-    member = invite!
+    member = invitee!
     locate!(member)
     member.update!(internship_available: true)
     assert_not member.update(city: "", latitude: nil, longitude: nil)
@@ -224,7 +224,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     @office_pole.recording.tool_instance.update!(name: "général")
     pole = @hub.poles.find_by(canonical_key: "design_lab") || @hub.poles.create!(canonical_key: "design_lab", label: "Design Lab")
     @design_labs.update!(pole: pole)
-    member = invite!
+    member = invitee!
     locate!(member)
     member.update!(internship_available: true)
     assert_difference -> { CampfireLine.where(creator: User.nova).count }, 1 do
@@ -234,14 +234,14 @@ class InternshipsTest < ActionDispatch::IntegrationTest
 
   # ── L'onglet « Stagiaires » de Design Labs ───────────────────────────────
   test "Design Labs liste les stagiaires disponibles, leur carte, leurs coordonnées et présentation" do
-    member = invite!
+    member = invitee!
     locate!(member)
     member.update!(bio: "Étudiante en agroécologie, passionnée de jardins-forêts.", internship_available: true)
     expected = @hub.contacts.create!(kind: "person", first_name: "Tom", last_name: "Attente", email: "tom@example.org")
-    invite!(expected)
+    invitee!(expected)
     elsewhere = Hub.create!(name: "Autre hub", slug: "autre-hub-stages")
     other = elsewhere.contacts.create!(kind: "person", first_name: "Zoé", last_name: "Ailleurs", email: "zoe@example.org")
-    invite!(other).then { |m| locate!(m) && m.update!(internship_available: true) }
+    invitee!(other).then { |m| locate!(m) && m.update!(internship_available: true) }
 
     sign_in_app
     get conceptio_interns_path
@@ -262,15 +262,15 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     JSON.parse(css_select("script[data-interns-map-target=data]").first.text)
   end
 
-  def commune!(name, lat, lng)
+  def municipality!(name, lat, lng)
     CommunePosition.create!(key: CommunePosition.key_of(name), name: name, latitude: lat, longitude: lng, geocoded_at: Time.current)
   end
 
   test "la carte des stagiaires place chacun au point de sa commune : aucune coordonnée précise dans la page" do
-    commune!("Namur", 50.4628, 4.8682)
-    lea = invite!
+    municipality!("Namur", 50.4628, 4.8682)
+    lea = invitee!
     lea.update!(city: "Rue des Tilleuls 4, Namur", latitude: 50.466912, longitude: 4.867531, internship_available: true)
-    tom = invite!(@hub.contacts.create!(kind: "person", first_name: "Tom", last_name: "Voisin", email: "tom.voisin@example.org"))
+    tom = invitee!(@hub.contacts.create!(kind: "person", first_name: "Tom", last_name: "Voisin", email: "tom.voisin@example.org"))
     tom.update!(city: "namur", latitude: 50.472345, longitude: 4.873456, internship_available: true)
 
     sign_in_app
@@ -286,7 +286,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   end
 
   test "sans point de commune, pas d'épingle, même avec des coordonnées" do
-    lea = invite!
+    lea = invitee!
     lea.update!(city: "Nulle-part-sur-Meuse", latitude: 50.466912, longitude: 4.867531, internship_available: true)
     sign_in_app
     get conceptio_interns_path

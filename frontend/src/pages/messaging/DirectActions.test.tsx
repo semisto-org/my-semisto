@@ -22,13 +22,13 @@ const COVER = "/rails/active_storage/representations/x/couverture.png";
 
 const tableOfContents = (cover: string | null): TableOfContents => ({
   hub: { id: 1, name: "Semisto Wallonie" },
-  non_lus: [],
-  favoris: [],
+  unread: [],
+  favorites: [],
   qg: null,
   sections: [],
   directs: [
-    { lieu: "direct", id: 9, nom: "Julie Exemple", groupe: false, participants: [JULIE], couverture: null, non_lus: 0, sourdine: false },
-    { lieu: "direct", id: 10, nom: "Équipe verger", groupe: true, participants: [JULIE, MARC], couverture: cover, non_lus: 0, sourdine: false },
+    { location: "direct", id: 9, name: "Julie Exemple", group: false, participants: [JULIE], cover: null, unread: 0, mute: false },
+    { location: "direct", id: 10, name: "Équipe verger", group: true, participants: [JULIE, MARC], cover: cover, unread: 0, mute: false },
   ],
   no_channel: false,
   no_direct_message: false,
@@ -37,13 +37,13 @@ const tableOfContents = (cover: string | null): TableOfContents => ({
 });
 
 const header = (cover: string | null): Conversation => ({
-  lieu: "direct", id: 10, nom: "Équipe verger", projet: null, archive: false, read_only: false, sourdine: false,
-  groupe: true, group_name: "Équipe verger", participants: [JULIE, MARC], couverture: cover,
+  location: "direct", id: 10, name: "Équipe verger", project: null, archive: false, read_only: false, mute: false,
+  group: true, group_name: "Équipe verger", participants: [JULIE, MARC], cover: cover,
 });
 
 const file = (id: number, name: string, extra: Partial<ConversationFile> = {}): ConversationFile => ({
-  id, nom: name, type: "application/pdf", taille: 2048, genre: "pdf", url: `/f/${id}?disposition=inline`, download: `/f/${id}?disposition=attachment`,
-  created_at: "2026-12-01T10:00:00Z", message_id: 50 + id, root_thread_id: null, dans_le_flux: true, author: JULIE, ...extra,
+  id, name: name, type: "application/pdf", size: 2048, kind: "pdf", url: `/f/${id}?disposition=inline`, download: `/f/${id}?disposition=attachment`,
+  created_at: "2026-12-01T10:00:00Z", message_id: 50 + id, root_thread_id: null, in_flow: true, author: JULIE, ...extra,
 });
 
 class FalseXHR {
@@ -68,9 +68,9 @@ class FalseXHR {
 
 type Call = { url: string; method: string; body: Record<string, unknown> | undefined };
 
-function stub({ fichiers: files = [] as ConversationFile[], couverture: cover = null as string | null, refusImage: imageRefusal = false } = {}) {
+function stub({ files = [] as ConversationFile[], cover = null as string | null, imageRefusal = false } = {}) {
   const calls: Call[] = [];
-  const state = { couverture: cover };
+  const state = { cover: cover };
   vi.stubGlobal("XMLHttpRequest", FalseXHR);
   vi.stubGlobal(
     "fetch",
@@ -80,26 +80,26 @@ function stub({ fichiers: files = [] as ConversationFile[], couverture: cover = 
       calls.push({ url, method, body });
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return ok(ME);
-      if (url.endsWith("/my/messaging")) return ok({ messagerie: tableOfContents(state.couverture) });
-      if (url.endsWith("/read") || url.endsWith("/presence") || url.endsWith("/mentionables")) return ok({ en_ligne: [], mentionnables: [] });
+      if (url.endsWith("/my/messaging")) return ok({ messaging: tableOfContents(state.cover) });
+      if (url.endsWith("/read") || url.endsWith("/presence") || url.endsWith("/mentionables")) return ok({ online: [], mentionables: [] });
       if (url.endsWith("/direct_uploads")) return ok({ signed_id: "signe-1", upload_url: "https://stockage.exemple.org/put", headers: {} }, 201);
       if (url.endsWith("/pings/10/cover") && method === "PATCH") {
         if (imageRefusal) return ok({ error: { code: "not_an_image" } }, 422);
-        state.couverture = COVER;
+        state.cover = COVER;
         return ok({ ping: { cover: true } });
       }
       if (url.endsWith("/pings/10/cover") && method === "DELETE") {
-        state.couverture = null;
+        state.cover = null;
         return ok({ ping: { cover: false } });
       }
       if (url.endsWith("/archive")) return ok({ ping: { archived: true } });
       if (url.includes("/pings/10/threads/40")) {
-        const root = { id: 40, corps: "Racine", body_html: "<p>Racine</p>", edit_body: null, author: JULIE, mine: false, created_at: "2026-12-01T09:00:00Z", reponses: 1, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null, boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false };
-        return ok({ conversation: header(state.couverture), racine: root, reponses: [], suivi: true, concerned: true });
+        const root = { id: 40, body: "Racine", body_html: "<p>Racine</p>", edit_body: null, author: JULIE, mine: false, created_at: "2026-12-01T09:00:00Z", replies: 1, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, files: [], voice_note: null, boosts: [], reply_to: null, editable: false, destroyable: false, previews: [], preview_hideable: false };
+        return ok({ conversation: header(state.cover), root: root, replies: [], tracked: true, concerned: true });
       }
-      if (url.endsWith("/pings/10/files")) return ok({ conversation: header(state.couverture), fichiers: files });
-      if (url.includes("/my/messaging/pings/10")) return ok({ conversation: header(state.couverture), messages: [], older: false, boundary_id: null });
-      return ok({ conversation: { ...header(null), id: 9, nom: "Julie Exemple", groupe: false, participants: [JULIE] }, messages: [], older: false, boundary_id: null });
+      if (url.endsWith("/pings/10/files")) return ok({ conversation: header(state.cover), files: files });
+      if (url.includes("/my/messaging/pings/10")) return ok({ conversation: header(state.cover), messages: [], older: false, boundary_id: null });
+      return ok({ conversation: { ...header(null), id: 9, name: "Julie Exemple", group: false, participants: [JULIE] }, messages: [], older: false, boundary_id: null });
     }),
   );
   return calls;
@@ -169,7 +169,7 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
   });
 
   it("l'image de couverture : un fichier qui n'est pas une image est refusé sans rien envoyer ; le refus du serveur se dit", async () => {
-    const calls = stub({ refusImage: true });
+    const calls = stub({ imageRefusal: true });
     renderPage("/messaging/direct/10");
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
     fireEvent.click(within(await menu()).getByRole("menuitem", { name: "Image de couverture" }));
@@ -186,7 +186,7 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
   });
 
   it("retirer la couverture : après la confirmation de la v1", async () => {
-    const calls = stub({ couverture: COVER });
+    const calls = stub({ cover: COVER });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     renderPage("/messaging/direct/10");
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
@@ -209,8 +209,8 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
 
   it("voir tous les fichiers : le plus récent d'abord, à télécharger, et « Voir le message » mène au message ou à son fil", async () => {
     stub({
-      fichiers: [
-        file(2, "photo.jpg", { genre: "image", type: "image/jpeg", author: MARC, root_thread_id: 40, dans_le_flux: false }),
+      files: [
+        file(2, "photo.jpg", { kind: "image", type: "image/jpeg", author: MARC, root_thread_id: 40, in_flow: false }),
         file(1, "plan.pdf"),
       ],
     });

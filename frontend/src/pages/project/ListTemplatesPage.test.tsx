@@ -20,7 +20,7 @@ const ME = {
 };
 
 const TEMPLATES: Templates = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 2 },
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 2 },
   todoset: { id: 100, title: "Tâches" },
   can_manage: true,
   read_only: false,
@@ -40,7 +40,7 @@ const TEMPLATES: Templates = {
 
 type Call = { url: string; method: string; hub: string | null; body: unknown };
 
-function stub(options: { modeles?: Templates; currentHub?: number } = {}) {
+function stub(options: { templates?: Templates; currentHub?: number } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -55,13 +55,13 @@ function stub(options: { modeles?: Templates; currentHub?: number } = {}) {
           options.currentHub ? { me: { ...ME.me, current_hub: { id: options.currentHub, name: "Hub du projet" } } } : ME,
         );
       }
-      if (url.endsWith("/todolist_templates")) return answer(options.modeles);
-      if (url.endsWith("/template_copies")) return answer({ liste: { id: 700, title: "Plantation", tasks: 2 } }, 201);
+      if (url.endsWith("/todolist_templates")) return answer(options.templates);
+      if (url.endsWith("/template_copies")) return answer({ list: { id: 700, title: "Plantation", tasks: 2 } }, 201);
       if (url.includes("/my/projects/7/todoset")) {
         return answer({
           project_todoset: {
             date: "2026-12-01",
-            projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, archived: false, read_only: false, outils: {} },
+            project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, archived: false, read_only: false, tools: {} },
             todoset: null,
           },
         });
@@ -89,13 +89,13 @@ describe("Anciennes URLs Hill Chart", () => {
   });
 
   it("hill-chart redirige vers les tâches du projet", async () => {
-    stub({ modeles: TEMPLATES });
+    stub({ templates: TEMPLATES });
     const router = renderPage("/projects/7/tasks/hill-chart");
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/tasks"));
   });
 
   it("un instantané redirige aussi vers les tâches", async () => {
-    stub({ modeles: TEMPLATES });
+    stub({ templates: TEMPLATES });
     const router = renderPage("/projects/7/tasks/hill-chart/snapshots/900");
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/tasks"));
   });
@@ -108,7 +108,7 @@ describe("Utiliser un modèle de liste", () => {
   });
 
   it("liste les modèles avec leurs décalages et dépose celui qu'on choisit, calé sur la date d'ancrage", async () => {
-    const calls = stub({ modeles: TEMPLATES });
+    const calls = stub({ templates: TEMPLATES });
     const router = renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Modèles de listes de tâches" })).toBeInTheDocument();
     expect(await screen.findByText("7 tâches")).toBeInTheDocument();
@@ -126,14 +126,14 @@ describe("Utiliser un modèle de liste", () => {
   });
 
   it("sans modèle : l'état vide, avec le lien des réglages pour un admin du hub du projet", async () => {
-    stub({ modeles: { ...TEMPLATES, todolist_templates: [] }, currentHub: 2 });
+    stub({ templates: { ...TEMPLATES, todolist_templates: [] }, currentHub: 2 });
     renderPage();
     expect(await screen.findByTestId("template-copy-blank")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: /Créer un modèle/ })).toHaveAttribute("href", "/hub/settings/list-templates");
   });
 
   it("sans modèle, depuis un autre hub que celui du projet : aucun lien, une phrase", async () => {
-    stub({ modeles: { ...TEMPLATES, todolist_templates: [] } });
+    stub({ templates: { ...TEMPLATES, todolist_templates: [] } });
     renderPage();
     expect(await screen.findByTestId("template-copy-blank")).toBeInTheDocument();
     expect(await screen.findByText(/après être passé sur ce hub/)).toBeInTheDocument();
@@ -141,7 +141,7 @@ describe("Utiliser un modèle de liste", () => {
   });
 
   it("en lecture seule : rien à déposer", async () => {
-    stub({ modeles: { ...TEMPLATES, read_only: true } });
+    stub({ templates: { ...TEMPLATES, read_only: true } });
     renderPage();
     expect(await screen.findByText("Tu lis ce projet sans pouvoir y écrire.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Utiliser ce modèle/ })).toBeNull();

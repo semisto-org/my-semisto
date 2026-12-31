@@ -14,8 +14,8 @@ module Api
     # bloquant, motif manquant, AG avant la fin de l'exercice…) donne 422 avec
     # son code et ses messages.
     class MyAdministrationFiscalYearsController < MyAdministrationController
-      before_action :set_fiscal_year, only: %i[fiche cloturer rouvrir annexe approbation]
-      before_action :require_api_admin!, only: %i[cloturer rouvrir annexe approbation]
+      before_action :set_fiscal_year, only: %i[record_sheet close reopen annex approval]
+      before_action :require_api_admin!, only: %i[close reopen annex approval]
 
       rescue_from ActiveRecord::RecordInvalid do |e|
         code = e.record.errors.details[:base].map { |d| d[:error] }.first || "invalid"
@@ -26,32 +26,32 @@ module Api
       def show
         structure = requested_structure || ::Structure.default_for(current_hub)
         return render_error("no_structure", :not_found) unless structure
-        frame = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: structure, annee: requested_fiscal_year).cadre
-        render json: { administration_fiscal_years: frame.merge(vue(structure).as_json) }
+        frame = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: structure, year: requested_fiscal_year).framed
+        render json: { administration_fiscal_years: frame.merge(view(structure).as_json) }
       end
 
       # GET /my/administration/fiscal-years/:id : la fiche du tiroir.
-      def fiche
-        render json: { exercice: vue.fiche(@fiscal_year) }
+      def record_sheet
+        render json: { fiscal_year: view.record_sheet(@fiscal_year) }
       end
 
       # POST /my/administration/fiscal-years/:id/close
-      def cloturer
+      def close
         return render_error("already_closed", :unprocessable_content, messages: [ I18n.t("administratif.exercices.deja_cloture") ]) if @fiscal_year.closed?
         @fiscal_year.close!(by: Current.user)
         answer("flash.administratio_fiscal_years.closed")
       end
 
       # POST /my/administration/fiscal-years/:id/reopen {motif}
-      def rouvrir
+      def reopen
         return render_error("not_closed", :unprocessable_content, messages: [ I18n.t("administratif.exercices.pas_cloture") ]) unless @fiscal_year.closed?
-        @fiscal_year.reopen!(by: Current.user, reason: params[:motif])
+        @fiscal_year.reopen!(by: Current.user, reason: params[:reason])
         answer("flash.administratio_fiscal_years.reopened")
       end
 
       # PATCH /my/administration/fiscal-years/:id/annex {annexe: {regles_evaluation, droits_engagements, informations, patrimoine: {cle: "1.234,56"}}}
-      def annexe
-        attrs = params.require(:annexe).permit(*::FiscalYear::ANNEX_TEXTS, patrimoine: ::FiscalYear::MANUAL_ASSETS).to_h
+      def annex
+        attrs = params.require(:annex).permit(*::FiscalYear::ANNEX_TEXTS, patrimoine: ::FiscalYear::MANUAL_ASSETS).to_h
         if attrs["patrimoine"].is_a?(Hash)
           unreadable = []
           attrs["patrimoine"] = attrs["patrimoine"].to_h do |key, value|
@@ -65,12 +65,12 @@ module Api
           end
         end
         @fiscal_year.update_annex!(attrs)
-        render json: { exercice: vue.fiche(@fiscal_year.reload), message: I18n.t("administratio.fiscal_years.annex_saved") }
+        render json: { fiscal_year: view.record_sheet(@fiscal_year.reload), message: I18n.t("administratio.fiscal_years.annex_saved") }
       end
 
       # PATCH /my/administration/fiscal-years/:id/approval {approbation: {assembly_id, waiver_granted, submitted_on}}
-      def approbation
-        p = params.require(:approbation).permit(:assembly_id, :waiver_granted, :submitted_on)
+      def approval
+        p = params.require(:approval).permit(:assembly_id, :waiver_granted, :submitted_on)
         assembly = p[:assembly_id].presence
         if assembly && !current_hub.general_assemblies.exists?(id: assembly)
           return render_error("invalid", :unprocessable_content, messages: [ I18n.t("administratif.exercices.assemblee_inconnue") ])
@@ -81,12 +81,12 @@ module Api
         attrs["discharge_granted"] = ActiveModel::Type::Boolean.new.cast(p[:waiver_granted]) == true if p.key?(:waiver_granted)
         attrs["filed_on"] = p[:submitted_on].presence if p.key?(:submitted_on)
         @fiscal_year.record_approval!(attrs)
-        render json: { exercice: vue.fiche(@fiscal_year.reload), message: I18n.t("administratio.fiscal_years.approval_saved") }
+        render json: { fiscal_year: view.record_sheet(@fiscal_year.reload), message: I18n.t("administratio.fiscal_years.approval_saved") }
       end
 
       private
 
-      def vue(structure = @fiscal_year&.structure)
+      def view(structure = @fiscal_year&.structure)
         ::Administratio::FiscalYearsView.new(hub: current_hub, structure: structure, admin: admin?)
       end
 
@@ -99,7 +99,7 @@ module Api
 
       def answer(key)
         @fiscal_year.reload
-        render json: { exercice: vue.fiche(@fiscal_year), message: I18n.t(key, label: @fiscal_year.label) }
+        render json: { fiscal_year: view.record_sheet(@fiscal_year), message: I18n.t(key, label: @fiscal_year.label) }
       end
     end
   end

@@ -70,24 +70,24 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
     v = normalizer.verdict(first_name: "GIRARDIN", last_name: "Arnaud")
     assert v.inversion?, "GIRARDIN / Arnaud doit être redressé"
     assert_equal :capitales, v.rule
-    assert_equal "Arnaud", v.prenom
-    assert_equal "Girardin", v.nom
+    assert_equal "Arnaud", v.first_name
+    assert_equal "Girardin", v.name
   end
 
   test "règle 1 — l'ordre déjà juste n'est pas inversé" do
     v = normalizer.verdict(first_name: "Arnaud", last_name: "GIRARDIN")
     assert_not v.inversion?
     assert_equal :capitales, v.rule
-    assert_equal "Arnaud", v.prenom
-    assert_equal "Girardin", v.nom
+    assert_equal "Arnaud", v.first_name
+    assert_equal "Girardin", v.name
   end
 
   test "règle 1 — les particules ne comptent pas dans les capitales" do
     v = normalizer.verdict(first_name: "VAN DEN BERG", last_name: "Marie-Claire")
     assert v.inversion?
     assert_equal :capitales, v.rule
-    assert_equal "Marie-Claire", v.prenom
-    assert_equal "van den Berg", v.nom
+    assert_equal "Marie-Claire", v.first_name
+    assert_equal "van den Berg", v.name
   end
 
   test "règle 1 — une initiale isolée ne prouve rien (moins de deux lettres)" do
@@ -101,8 +101,8 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
     v = normalizer.verdict(first_name: "Peeters", last_name: "Alain")
     assert v.inversion?
     assert_equal :prenom_connu, v.rule
-    assert_equal "Alain", v.prenom
-    assert_equal "Peeters", v.nom
+    assert_equal "Alain", v.first_name
+    assert_equal "Peeters", v.name
   end
 
   test "règle 2 — un ordre déjà juste conclut sans inverser" do
@@ -116,7 +116,7 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
     v = n.verdict(first_name: "Peeters", last_name: "Maëlle")
     assert v.inversion?
     assert_equal :prenom_connu, v.rule
-    assert_equal "Maëlle", v.prenom
+    assert_equal "Maëlle", v.first_name
   end
 
   # ── ISC-1100, règle 3 — les abstentions, un test chacune ─────────────────
@@ -127,8 +127,8 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
     assert v.ambiguous?
     assert_equal :aucune, v.rule
     # La casse, elle, se répare quand même — les deux gestes sont indépendants.
-    assert_equal "Peeters", v.prenom
-    assert_equal "Leroux", v.nom
+    assert_equal "Peeters", v.first_name
+    assert_equal "Leroux", v.name
   end
 
   test "abstention — les DEUX champs en minuscules, et aucun prénom connu" do
@@ -142,23 +142,23 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
     assert_not v.inversion?
     assert_not v.ambiguous?, "une fiche à moitié vide ne se répare pas par heuristique"
     assert_equal :champ_manquant, v.rule
-    assert_equal "Girardin", v.prenom, "la casse se répare quand même : les deux gestes sont indépendants"
-    assert_nil v.nom
+    assert_equal "Girardin", v.first_name, "la casse se répare quand même : les deux gestes sont indépendants"
+    assert_nil v.name
   end
 
   test "abstention — un nom composé et une particule restent à leur place" do
     v = normalizer.verdict(first_name: "Marie-Claire", last_name: "Van den Berg")
     assert_not v.inversion?
-    assert_equal "Marie-Claire", v.prenom
-    assert_equal "Van den Berg", v.nom, "casse mixte plausible : intacte"
+    assert_equal "Marie-Claire", v.first_name
+    assert_equal "Van den Berg", v.name, "casse mixte plausible : intacte"
   end
 
   test "abstention — un contact organisation n'est jamais redressé ni recasé" do
     v = normalizer.verdict(first_name: "SEMISTO", last_name: "asbl", kind: "organisation")
     assert_not v.inversion?
     assert_equal :organisation, v.rule
-    assert_equal "SEMISTO", v.prenom
-    assert_equal "asbl", v.nom
+    assert_equal "SEMISTO", v.first_name
+    assert_equal "asbl", v.name
   end
 
   test "abstention — un mot qui est prénom ET nom des deux côtés du CRM" do
@@ -180,8 +180,8 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
 
   test "le verdict est stable : rejoué sur son propre résultat, il ne bouge plus" do
     v1 = normalizer.verdict(first_name: "GIRARDIN", last_name: "Arnaud")
-    v2 = normalizer.verdict(first_name: v1.prenom, last_name: v1.nom)
-    assert_equal [ v1.prenom, v1.nom ], [ v2.prenom, v2.nom ]
+    v2 = normalizer.verdict(first_name: v1.first_name, last_name: v1.name)
+    assert_equal [ v1.first_name, v1.name ], [ v2.first_name, v2.name ]
     assert_not v2.inversion?
   end
 

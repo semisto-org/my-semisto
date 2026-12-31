@@ -56,22 +56,22 @@ module Parallelisme
   # Rend `[nombre_de_workers, raison_lisible]`. La raison finit dans la ligne
   # d'annonce : une décision qu'on ne peut pas lire est une décision qu'on
   # re-débat tous les six mois.
-  def self.decision(request, env: ENV, detecte: nil, plafond: nil)
+  def self.decision(request, env: ENV, detecte: nil, cap: nil)
     forced = env["PARALLEL_WORKERS"]
     return [ forced.to_i, "PARALLEL_WORKERS=#{forced}" ] if forced
 
     return [ Integer(request), "#{request} demandé explicitement" ] unless request == :number_of_processors
 
     detecte ||= detected_cores
-    plafond ||= hardware_cores
-    floor = [ FLOOR, plafond ].min
-    retained = detecte.clamp(floor, plafond)
+    cap ||= hardware_cores
+    floor = [ FLOOR, cap ].min
+    retained = detecte.clamp(floor, cap)
 
     reason =
       if retained > detecte
-        "#{detecte} cœur(s) lu(s) — plancher #{floor} appliqué (matériel : #{plafond})"
+        "#{detecte} cœur(s) lu(s) — plancher #{floor} appliqué (matériel : #{cap})"
       elsif retained < detecte
-        "#{detecte} cœurs lus — plafonné au matériel (#{plafond})"
+        "#{detecte} cœurs lus — plafonné au matériel (#{cap})"
       else
         "#{detecte} cœurs détectés"
       end
@@ -121,9 +121,9 @@ module Parallelisme
   # Même contrat que celui de Rails, à une chose près : `execution_info` rend
   # TOUJOURS une ligne. C'est tout le remède.
   class AnnouncementItem < ActiveSupport::Testing::ParallelizeExecutor
-    def initialize(size:, with:, threshold:, raison:, origin:)
+    def initialize(size:, with:, threshold:, reason:, origin:)
       super(size: size, with: with, threshold: threshold)
-      @reason = raison
+      @reason = reason
       @origin = origin
     end
 
@@ -160,12 +160,12 @@ module Parallelisme
       set = Minitest.parallel_executor
       Minitest.parallel_executor = Parallelisme::AnnouncementItem.new(
         size: set.size, with: set.parallelize_with, threshold: set.threshold,
-        raison: reason, origin: origin
+        reason: reason, origin: origin
       )
     end
   end
 
-  # `fichier:ligne` relatif à la racine — la seule information qui manquait le
+  # `file:ligne` relatif à la racine — la seule information qui manquait le
   # jour où la suite est passée à un worker sans que personne ne sache d'où.
   def self.origin(locations)
     root = "#{Rails.root}/"

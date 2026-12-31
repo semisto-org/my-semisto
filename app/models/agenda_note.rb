@@ -94,7 +94,7 @@ class AgendaNote < ApplicationRecord
     raise PauseHasNoNote if agenda_item.pause?
 
     note = find_or_initialize_by(agenda_item_id: agenda_item.id)
-    return note if note.persisted? && background && vide?(html) && note.content?
+    return note if note.persisted? && background && empty?(html) && note.content?
 
     note.body = html
     note.last_author = user
@@ -108,7 +108,7 @@ class AgendaNote < ApplicationRecord
 
   # « Ce HTML ne dit rien » — la même question que `content?`, posée sur du HTML
   # brut avant qu'ActionText ne le range. `<div><br></div>` est du vide habillé.
-  def self.vide?(html)
+  def self.empty?(html)
     ActionText::Content.new(html.to_s).to_plain_text.strip.empty?
   end
 

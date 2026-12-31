@@ -46,11 +46,11 @@ const PAGE: FinancesOverview = {
   kpis: {
     available: {
       label: "Disponible aujourd'hui", value: "37 287 €", sub: "Banque, caisse et paiements en ligne",
-      calcul: calculation("Disponible aujourd'hui", "37 287 €", [{ op: "+", label: "Compte courant", value: "37 287 €", url: null, hint: "dernier mouvement le 10 novembre 2026" }]),
+      calculation: calculation("Disponible aujourd'hui", "37 287 €", [{ op: "+", label: "Compte courant", value: "37 287 €", url: null, hint: "dernier mouvement le 10 novembre 2026" }]),
     },
-    autonomy: { label: "Autonomie", value: "6,2 mois", sub: "Seuil de sécurité : 3 mois", calcul: calculation("Autonomie", "6,2 mois") },
-    result: { label: "Résultat 2026", value: "+4 120 €", negative: false, sub: "9 000 € de recettes, 4 880 € de dépenses", calcul: calculation("Résultat 2026", "+4 120 €") },
-    to_collect: { label: "À encaisser", value: "2 400 €", sub: "dont 1 200 € en retard", late: true, calcul: calculation("Ce qu'on nous doit", "2 400 €") },
+    autonomy: { label: "Autonomie", value: "6,2 mois", sub: "Seuil de sécurité : 3 mois", calculation: calculation("Autonomie", "6,2 mois") },
+    result: { label: "Résultat 2026", value: "+4 120 €", negative: false, sub: "9 000 € de recettes, 4 880 € de dépenses", calculation: calculation("Résultat 2026", "+4 120 €") },
+    to_collect: { label: "À encaisser", value: "2 400 €", sub: "dont 1 200 € en retard", late: true, calculation: calculation("Ce qu'on nous doit", "2 400 €") },
   },
   months: {
     title: "Recettes et dépenses, mois par mois", revenues: "Recettes", expenses: "Dépenses", projected: "Prévu", note: "Les mois prévus viennent de la trésorerie, TVA comprise.",

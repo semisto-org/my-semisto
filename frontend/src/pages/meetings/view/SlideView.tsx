@@ -50,7 +50,7 @@ export function SlideView({
   onClose,
   onProcessed,
   onMore5,
-  taches: tasks,
+  tasks: tasks,
   decisions,
 }: {
   m: MeetingPage;
@@ -63,7 +63,7 @@ export function SlideView({
   onClose: () => void;
   onProcessed: () => void;
   onMore5: () => void;
-  taches: ReactNode;
+  tasks: ReactNode;
   decisions: ReactNode;
 }) {
   const move = useMoveSlide(m.id, me ? { id: me.id, name: me.first_name?.trim() || me.name } : null);
@@ -248,7 +248,7 @@ export function SlideView({
         <div className="flex flex-none flex-col gap-2.5 px-[22px] pt-[18px] pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <p className="m-0 whitespace-nowrap text-xs font-black uppercase tracking-[0.1em] text-texte-discret">{current ? "Point en cours" : "Slides du point"}</p>
-            {current && point.current_since && <Timer since={point.current_since} planned={point.duration_minutes} organized={m.can_organize} onMore5={onMore5} onNext={onProcessed} compact debut />}
+            {current && point.current_since && <Timer since={point.current_since} planned={point.duration_minutes} organized={m.can_organize} onMore5={onMore5} onNext={onProcessed} compact start />}
           </div>
           <h2 className="m-0 text-[22px] font-black leading-tight text-encre" data-testid="slides-point-title">
             {point.title}

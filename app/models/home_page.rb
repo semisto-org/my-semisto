@@ -6,9 +6,9 @@
 # My Semisto (`/my`). L'accueil travail et la préférence qui choisissait entre
 # les deux sont partis ; la colonne `members.accueil` reste, plus lue.
 module HomePage
-  def self.membre?(user) = !!user&.member&.portal_reachable?
-  def self.travail?(user) = !!user&.memberships&.exists?
+  def self.member?(user) = !!user&.member&.portal_reachable?
+  def self.work?(user) = !!user&.memberships&.exists?
 
   # "membre" ou "travail" — l'accueil qui s'ouvre pour cette personne.
-  def self.by_default(user) = travail?(user) ? "travail" : "membre"
+  def self.by_default(user) = work?(user) ? "travail" : "membre"
 end

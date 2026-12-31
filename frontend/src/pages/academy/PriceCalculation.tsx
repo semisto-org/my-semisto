@@ -17,7 +17,7 @@ const SAVED = "Calcul du prix enregistré.";
 const DISTRIBUTED = "Le calcul repart du modèle de coûts du type.";
 const SAVED_TEMPLATE = "Modèle de coûts enregistré.";
 
-type Row = { cle: string; id?: string; kind: string; per: "session" | "participant"; label: string; quantity: string; unit: string };
+type Row = { key: string; id?: string; kind: string; per: "session" | "participant"; label: string; quantity: string; unit: string };
 
 // Le calcul en direct lit comme la v1 : virgule acceptée, ce qui n'est pas un
 // nombre vaut 0. L'envoi, lui, refuse une saisie qui n'est pas un nombre.
@@ -36,7 +36,7 @@ let next = 0;
 const newKey = () => `l${++next}`;
 
 export type Result = {
-  totaux: number[];
+  totals: number[];
   fixed: number;
   variables: number;
   participants: number;
@@ -44,7 +44,7 @@ export type Result = {
   totalCost: number | null;
   advised: { ttc: number; htva: number } | null;
   practice: { ttc: number; htva: number } | null;
-  seuil: number | null | "jamais";
+  threshold: number | null | "jamais";
   retainedHtva: number | null;
   profit: number | null;
   margin: number | null;
@@ -62,7 +62,7 @@ export function compute(rows: Row[], textParticipants: string, textMargin: strin
   const factor = 1 + vat / 100;
   const placeCost = participants > 0 ? Math.round(fixed / participants) + variables : null;
   const totalCost = participants > 0 ? fixed + variables * participants : null;
-  const empty = { totaux: totals, fixed, variables, participants, placeCost, totalCost, advised: null, practice: null, seuil: null, retainedHtva: null, profit: null, margin: null, potShared: null };
+  const empty = { totals: totals, fixed, variables, participants, placeCost, totalCost, advised: null, practice: null, threshold: null, retainedHtva: null, profit: null, margin: null, potShared: null };
   if (!placeCost || placeCost <= 0) return empty;
 
   const exact = Math.round(placeCost / (1 - margin / 100));
@@ -79,7 +79,7 @@ export function compute(rows: Row[], textParticipants: string, textMargin: strin
     ...empty,
     advised: { ttc, htva },
     practice,
-    seuil: unit > 0 ? (fixed === 0 ? 0 : Math.ceil(fixed / unit)) : "jamais",
+    threshold: unit > 0 ? (fixed === 0 ? 0 : Math.ceil(fixed / unit)) : "jamais",
     retainedHtva,
     profit,
     margin: revenue > 0 ? Math.round((profit * 1000) / revenue) / 10 : null,
@@ -87,12 +87,12 @@ export function compute(rows: Row[], textParticipants: string, textMargin: strin
   };
 }
 
-const textThreshold = (s: Result["seuil"]) =>
+const textThreshold = (s: Result["threshold"]) =>
   s === null ? "" : s === "jamais" ? "jamais à ce prix" : s === 0 ? "dès la première inscription" : s === 1 ? "1 inscrit·e" : `${s} inscrit·es`;
 
 function rowsOf(calculation: Calculation): Row[] {
   return calculation.estimation.lines.map((l) => ({
-    cle: newKey(),
+    key: newKey(),
     id: l.id,
     kind: l.kind,
     per: l.per,
@@ -108,17 +108,17 @@ function rowsOf(calculation: Calculation): Row[] {
 export function CalculationBlock({
   page,
   busy,
-  agir: act,
+  can_act: act,
   echos,
-  modele: template = false,
+  template: template = false,
 }: {
-  page: Pick<PricePage, "calcul" | "base">;
+  page: Pick<PricePage, "calculation" | "base">;
   busy: boolean;
-  agir: Act;
-  echos: (key: string) => { refus: string | null; ok: string };
-  modele?: boolean;
+  can_act: Act;
+  echos: (key: string) => { refusal: string | null; ok: string };
+  template?: boolean;
 }) {
-  const c = page.calcul;
+  const c = page.calculation;
   const e = c.estimation;
   const ids = useId();
   const [rows, setRows] = useState<Row[]>(() => rowsOf(c));
@@ -179,7 +179,7 @@ export function CalculationBlock({
   const SUFFIX = { label: "poste", quantity: "quantite", unit: "montant" } as const;
   const change = (key: string, field: "label" | "quantity" | "unit", value: string) => {
     forget(`${ids}-${key}-${SUFFIX[field]}`);
-    setRows((ls) => ls.map((l) => (l.cle === key ? { ...l, [field]: value } : l)));
+    setRows((ls) => ls.map((l) => (l.key === key ? { ...l, [field]: value } : l)));
   };
   const enter = (id: string, set: (v: string) => void) => (ev: { target: { value: string } }) => {
     forget(`${ids}-${id}`);
@@ -188,15 +188,15 @@ export function CalculationBlock({
   const add = (per: "session" | "participant") => {
     const key = newKey();
     toFocus.current = `${ids}-${key}-poste`;
-    setRows((ls) => [...ls, { cle: key, kind: "other", per, label: "", quantity: "1", unit: "" }]);
+    setRows((ls) => [...ls, { key: key, kind: "other", per, label: "", quantity: "1", unit: "" }]);
   };
   const remove = (key: string, per: string) => {
     // Le focus va à la ligne d'après dans le groupe, sinon au bouton d'ajout.
     const group = rows.filter((l) => l.per === per);
-    const i = group.findIndex((l) => l.cle === key);
+    const i = group.findIndex((l) => l.key === key);
     const neighbourRecord = group[i + 1] ?? group[i - 1];
-    toFocus.current = neighbourRecord ? `${ids}-${neighbourRecord.cle}-poste` : `${ids}-ajouter-${per}`;
-    setRows((ls) => ls.filter((l) => l.cle !== key));
+    toFocus.current = neighbourRecord ? `${ids}-${neighbourRecord.key}-poste` : `${ids}-ajouter-${per}`;
+    setRows((ls) => ls.filter((l) => l.key !== key));
   };
   // Les champs dans l'ordre de l'écran ; null si l'un n'est pas valide (le
   // premier en erreur prend le focus), sinon ce que l'API lit, avec des points.
@@ -205,9 +205,9 @@ export function CalculationBlock({
     const [m, pp] = [readNumber(margin), readNumber(practice)];
     const found = check([
       ...read.flatMap(({ l, q, u }): [string, string | null][] => [
-        [`${ids}-${l.cle}-poste`, l.kind === "other" && !l.label.trim() ? LINE_ITEM_ERROR : null],
-        [`${ids}-${l.cle}-quantite`, q === null || q === "" ? QUANTITY_ERROR : null],
-        [`${ids}-${l.cle}-montant`, u === null ? AMOUNT_ERROR : null],
+        [`${ids}-${l.key}-poste`, l.kind === "other" && !l.label.trim() ? LINE_ITEM_ERROR : null],
+        [`${ids}-${l.key}-quantite`, q === null || q === "" ? QUANTITY_ERROR : null],
+        [`${ids}-${l.key}-montant`, u === null ? AMOUNT_ERROR : null],
       ]),
       [`${ids}-participants`, /^\d*$/.test(participants.trim()) ? null : PARTICIPANTS_ERROR],
       [`${ids}-marge`, m === null || Number(m) > 95 ? MARGIN_ERROR : null],
@@ -229,7 +229,7 @@ export function CalculationBlock({
     const read = fields();
     if (!read) return;
     act(
-      { geste: "calcul", fields: read, appliquer: apply },
+      { gesture: "calcul", fields: read, appliquer: apply },
       apply
         ? (rep) => `Prix de la session mis à ${euros((rep as { applied?: { price_cents?: number } }).applied?.price_cents ?? 0)} TVAC.`
         : template
@@ -253,13 +253,13 @@ export function CalculationBlock({
     ) : null;
 
   const groups = [
-    { per: "session" as const, titre: "Coûts de la session", help: "Payés une fois, quel que soit le nombre d'inscrit·es.", ajouter: "Ajouter un coût de la session" },
-    { per: "participant" as const, titre: "Coûts par participant·e", help: "Payés pour chaque inscrit·e.", ajouter: "Ajouter un coût par participant·e" },
+    { per: "session" as const, title: "Coûts de la session", help: "Payés une fois, quel que soit le nombre d'inscrit·es.", add: "Ajouter un coût de la session" },
+    { per: "participant" as const, title: "Coûts par participant·e", help: "Payés pour chaque inscrit·e.", add: "Ajouter un coût par participant·e" },
   ];
   const grid = "sm:grid-cols-[minmax(0,1fr)_7.5rem_8.5rem_6.5rem_2.75rem]";
 
   return (
-    <Block id="prix-calcul" titre={template ? "Coûts habituels et prix conseillé" : "Calcul du prix"}>
+    <Block id="prix-calcul" title={template ? "Coûts habituels et prix conseillé" : "Calcul du prix"}>
       <p className="m-0 text-sm text-texte-discret">Montants HTVA : la TVA de nos achats se récupère.</p>
       {(c.source || (c.distribute && !confirmedDistribute)) && (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-tuile-lavande px-3 py-2 text-sm text-encre">
@@ -280,7 +280,7 @@ export function CalculationBlock({
             <button
               type="button"
               aria-disabled={busy}
-              onClick={() => act({ geste: "calcul_repartir" }, DISTRIBUTED, "calcul", "prix-calcul", () => setConfirmedDistribute(false))}
+              onClick={() => act({ gesture: "calcul_repartir" }, DISTRIBUTED, "calcul", "prix-calcul", () => setConfirmedDistribute(false))}
               className={danger}
             >
               Repartir du modèle
@@ -302,10 +302,10 @@ export function CalculationBlock({
       <form onSubmit={send} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-6">
           {groups.map((g) => {
-            const members = rows.map((l, i) => ({ l, total: r.totaux[i]! })).filter(({ l }) => l.per === g.per);
+            const members = rows.map((l, i) => ({ l, total: r.totals[i]! })).filter(({ l }) => l.per === g.per);
             return (
               <fieldset key={g.per} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={`${ids}-${g.per}-aide`}>
-                <legend className="p-0 text-sm font-bold text-encre">{g.titre}</legend>
+                <legend className="p-0 text-sm font-bold text-encre">{g.title}</legend>
                 <p id={`${ids}-${g.per}-aide`} className={helpClass}>
                   {g.help}
                 </p>
@@ -318,33 +318,33 @@ export function CalculationBlock({
                 </div>
                 <ul className="m-0 flex list-none flex-col gap-3 p-0 sm:gap-2">
                   {members.map(({ l, total }) => {
-                    const name = l.label.trim() || c.kinds[l.kind]?.libelle || "cette ligne";
+                    const name = l.label.trim() || c.kinds[l.kind]?.label || "cette ligne";
                     return (
-                      <li key={l.cle} className={`grid grid-cols-2 items-end gap-2 border-b border-encre/7 pb-3 sm:items-center sm:border-0 sm:pb-0 ${grid}`}>
+                      <li key={l.key} className={`grid grid-cols-2 items-end gap-2 border-b border-encre/7 pb-3 sm:items-center sm:border-0 sm:pb-0 ${grid}`}>
                         <label className={`${labelClass} col-span-2 sm:col-span-1`}>
                           <span className="sm:sr-only">Poste</span>
                           <input
-                            {...state(`${l.cle}-poste`)}
+                            {...state(`${l.key}-poste`)}
                             value={l.label}
-                            onChange={(ev) => change(l.cle, "label", ev.target.value)}
-                            placeholder={c.kinds[l.kind]?.libelle}
+                            onChange={(ev) => change(l.key, "label", ev.target.value)}
+                            placeholder={c.kinds[l.kind]?.label}
                             className={fieldClass}
                           />
                         </label>
                         <div className={labelClass}>
-                          <label htmlFor={`${ids}-${l.cle}-quantite`} className="sm:sr-only">
+                          <label htmlFor={`${ids}-${l.key}-quantite`} className="sm:sr-only">
                             Quantité
                           </label>
                           <span className="flex items-center gap-1.5">
                             <input
-                              {...state(`${l.cle}-quantite`, `${ids}-${l.cle}-unite`)}
+                              {...state(`${l.key}-quantite`, `${ids}-${l.key}-unite`)}
                               aria-label={`Quantité, ${name}`}
                               inputMode="decimal"
                               value={l.quantity}
-                              onChange={(ev) => change(l.cle, "quantity", ev.target.value)}
+                              onChange={(ev) => change(l.key, "quantity", ev.target.value)}
                               className={`${fieldClass} text-right tabular-nums`}
                             />
-                            <span id={`${ids}-${l.cle}-unite`} className="w-9 flex-none text-xs font-normal text-texte-discret">
+                            <span id={`${ids}-${l.key}-unite`} className="w-9 flex-none text-xs font-normal text-texte-discret">
                               {c.kinds[l.kind]?.unit ?? "×"}
                             </span>
                           </span>
@@ -352,11 +352,11 @@ export function CalculationBlock({
                         <label className={labelClass}>
                           <span className="sm:sr-only">Montant unitaire HTVA (€)</span>
                           <input
-                            {...state(`${l.cle}-montant`)}
+                            {...state(`${l.key}-montant`)}
                             aria-label={`Montant unitaire HTVA (€), ${name}`}
                             inputMode="decimal"
                             value={l.unit}
-                            onChange={(ev) => change(l.cle, "unit", ev.target.value)}
+                            onChange={(ev) => change(l.key, "unit", ev.target.value)}
                             placeholder="0,00"
                             className={`${fieldClass} text-right tabular-nums`}
                           />
@@ -367,22 +367,22 @@ export function CalculationBlock({
                         </p>
                         <button
                           type="button"
-                          onClick={() => remove(l.cle, l.per)}
+                          onClick={() => remove(l.key, l.per)}
                           aria-label={`Retirer la ligne ${name}`}
                           className={`inline-flex h-11 w-11 items-center justify-center justify-self-end rounded-lg text-texte-discret hover:bg-survol-liste hover:text-alerte ${focus}`}
                         >
                           <span aria-hidden="true">×</span>
                         </button>
-                        {error(`${l.cle}-poste`, "col-span-2 sm:col-span-5")}
-                        {error(`${l.cle}-quantite`, "col-span-2 sm:col-span-5")}
-                        {error(`${l.cle}-montant`, "col-span-2 sm:col-span-5")}
+                        {error(`${l.key}-poste`, "col-span-2 sm:col-span-5")}
+                        {error(`${l.key}-quantite`, "col-span-2 sm:col-span-5")}
+                        {error(`${l.key}-montant`, "col-span-2 sm:col-span-5")}
                       </li>
                     );
                   })}
                 </ul>
                 <p className="m-0">
                   <button id={`${ids}-ajouter-${g.per}`} type="button" onClick={() => add(g.per)} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-                    {g.ajouter}
+                    {g.add}
                   </button>
                 </p>
               </fieldset>
@@ -482,7 +482,7 @@ export function CalculationBlock({
             ))}
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
               <dt className="text-texte-discret">Seuil de rentabilité</dt>
-              <dd className="m-0 text-right font-semibold tabular-nums text-encre">{textThreshold(r.seuil)}</dd>
+              <dd className="m-0 text-right font-semibold tabular-nums text-encre">{textThreshold(r.threshold)}</dd>
               {r.retainedHtva !== null && (
                 <dd className="col-span-2 m-0 mt-0.5 text-xs text-texte-discret">
                   {r.practice
@@ -528,7 +528,7 @@ export function CalculationBlock({
               {template ? "Enregistrer le modèle de coûts" : "Enregistrer le calcul"}
             </button>
             <Done message={echo.ok} />
-            <Refusal message={echo.refus} />
+            <Refusal message={echo.refusal} />
           </div>
         </aside>
       </form>

@@ -6,9 +6,9 @@
              `pole` (:design, :academy, :nursery, :heroes, :espace ; défaut prune),
              `label` (nom accessible de la navigation). %>
 <%# `color` (opt.) — une couleur déjà résolue (le pôle d'un projet). %>
-<% couleur = local_assigns[:color] || section_tabs_color(local_assigns[:pole]) %>
+<% color = local_assigns[:color] || section_tabs_color(local_assigns[:pole]) %>
 <nav class="tn-onglets" aria-label="<%= local_assigns.fetch(:label, t("redesign.onglets")) %>"
-     style="--onglet: <%= couleur %>" data-controller="section-tabs" data-testid="section-tabs">
+     style="--onglet: <%= color %>" data-controller="section-tabs" data-testid="section-tabs">
   <ul class="tn-onglets-rangee" data-section-tabs-target="rangee">
     <% Array(local_assigns[:tabs]).each do |tab| %>
       <li>

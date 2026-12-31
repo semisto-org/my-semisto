@@ -5,7 +5,7 @@
       s'y corrige (Administratio::DrawerEditing). Approuver, refuser, payer ou
       supprimer ouvrent la page complète. %>
   <%= render layout: "administratio/tiroir_piece",
-        locals: { labelledby: "mileage-claim-drawer-title", testid: "mileage-claim-drawer", piece_id: @claim.id,
+        locals: { labelledby: "mileage-claim-drawer-title", testid: "mileage-claim-drawer", record_id: @claim.id,
                   url: administratio_mileage_claim_path(@claim) } do %>
     <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div class="flex items-center gap-2 text-xs text-loam-600">

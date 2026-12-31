@@ -32,12 +32,12 @@ export const Decide = forwardRef<DecideHandle, { m: MeetingPage; me: Me | undefi
           <hr className="m-0 h-px border-0 bg-encre/10" />
         </>
       )}
-      <NewTask m={m} me={me} feedback={feedback} onAddition={onAddition} champ={what} />
+      <NewTask m={m} me={me} feedback={feedback} onAddition={onAddition} field={what} />
     </div>
   );
 });
 
-function NewTask({ m, me, feedback, onAddition, champ: fieldWhat }: { m: MeetingPage; me: Me | undefined; feedback: Feedback; onAddition: () => void; champ: React.RefObject<HTMLInputElement | null> }) {
+function NewTask({ m, me, feedback, onAddition, field: fieldWhat }: { m: MeetingPage; me: Me | undefined; feedback: Feedback; onAddition: () => void; field: React.RefObject<HTMLInputElement | null> }) {
   const add = useAddAction(m.id);
   const [text, setText] = useState("");
   const [who, setWho] = useState<number[] | null>(null);
@@ -148,8 +148,8 @@ function NewTask({ m, me, feedback, onAddition, champ: fieldWhat }: { m: Meeting
           <SearchableList
             label="Projet où la ranger"
             visibleLabel="Projet"
-            options={[{ valeur: "", libelle: "La liste de cet événement" }, ...projects.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
-            valeur={project}
+            options={[{ value: "", label: "La liste de cet événement" }, ...projects.map((p) => ({ value: String(p.id), label: p.name }))]}
+            value={project}
             onChoose={setProject}
             testId="focus-task-project"
           />

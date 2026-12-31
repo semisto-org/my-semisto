@@ -19,13 +19,13 @@ import { budget, move, duration, plannedEnd, hour, firstName, finished } from ".
 // Au pied : ajouter un point, les propositions en attente, la dernière fois.
 
 const HATCHING = "repeating-linear-gradient(45deg,#d9d6e4 0 3px,#efeae0 3px 6px)";
-const YOUR_SEGMENT = { fait: "#3d7d42", courant: "#e8b93a", avenir: "#d9d6e4", pause: HATCHING } as const;
+const YOUR_SEGMENT = { done: "#3d7d42", current: "#e8b93a", upcoming: "#d9d6e4", pause: HATCHING } as const;
 
 export function Agenda({
   m,
   agenda,
   nums,
-  vu: seen,
+  seen,
   onSee,
   onMove,
   feedback,
@@ -33,7 +33,7 @@ export function Agenda({
   m: MeetingPage;
   agenda: AgendaPoint[];
   nums: Map<number, number>;
-  vu: number | null;
+  seen: number | null;
   onSee: (p: AgendaPoint) => void;
   onMove: (ids: number[]) => void;
   feedback: Feedback;
@@ -94,13 +94,13 @@ export function Agenda({
       {segments.length > 0 && (
         <div className="mx-2 mt-3 mb-1 flex h-1.5 gap-[3px]" aria-hidden="true" data-testid="focus-budget">
           {segments.map((s) => (
-            <span key={s.id} className="rounded-[3px]" style={{ flex: `${s.weight} 1 0`, background: YOUR_SEGMENT[s.ton] }} />
+            <span key={s.id} className="rounded-[3px]" style={{ flex: `${s.weight} 1 0`, background: YOUR_SEGMENT[s.tone] }} />
           ))}
         </div>
       )}
       {forecast && (
         <p className="m-0 mx-2 mb-3.5 text-xs text-texte-discret" data-testid="focus-planned-end">
-          Fin prévue {hour(forecast.fin)}
+          Fin prévue {hour(forecast.finish)}
           {forecast.offset != null && forecast.offset > 0 && (
             <b className={forecast.offset > 5 ? "text-ton-erreur" : "text-ton-attention"}> (+{duration(forecast.offset)})</b>
           )}
@@ -243,7 +243,7 @@ export function Agenda({
                       {current && <>{meta ? " · " : ""}en cours</>}
                       {p.slides && (
                         <span title="Slides jointes" className="inline-flex text-prune">
-                          <ScreenIcon taille={14} />
+                          <ScreenIcon size={14} />
                           <span className="sr-only">, slides jointes</span>
                         </span>
                       )}
@@ -309,7 +309,7 @@ export function Agenda({
       </div>
 
       {modal === "ajout" && (
-        <Modal titleId="focus-ajout-titre" onClose={() => setModal(null)} barre={<CloseBar title={m.title} onClose={() => setModal(null)} />}>
+        <Modal titleId="focus-ajout-titre" onClose={() => setModal(null)} bar={<CloseBar title={m.title} onClose={() => setModal(null)} />}>
           <h2 id="focus-ajout-titre" className="m-0 mb-4 text-xl font-black">
             Ajouter un point ou une pause
           </h2>
@@ -319,21 +319,21 @@ export function Agenda({
         </Modal>
       )}
       {modal === "propositions" && (
-        <Modal titleId="meeting-proposals" onClose={() => setModal(null)} barre={<CloseBar title={m.title} onClose={() => setModal(null)} />}>
+        <Modal titleId="meeting-proposals" onClose={() => setModal(null)} bar={<CloseBar title={m.title} onClose={() => setModal(null)} />}>
           <div className="pb-6">
             <MeetingProposals m={m} feedback={feedback} />
           </div>
         </Modal>
       )}
       {modal === "tri" && (
-        <Modal titleId="meeting-triage" onClose={() => setModal(null)} barre={<CloseBar title={m.title} onClose={() => setModal(null)} />}>
+        <Modal titleId="meeting-triage" onClose={() => setModal(null)} bar={<CloseBar title={m.title} onClose={() => setModal(null)} />}>
           <div className="pb-6">
             <MeetingTriage m={m} feedback={feedback} whole />
           </div>
         </Modal>
       )}
       {modal === "passe" && (
-        <Modal titleId="focus-passe-titre" onClose={() => setModal(null)} barre={<CloseBar title={m.title} onClose={() => setModal(null)} />}>
+        <Modal titleId="focus-passe-titre" onClose={() => setModal(null)} bar={<CloseBar title={m.title} onClose={() => setModal(null)} />}>
           <h2 id="focus-passe-titre" className="sr-only">
             La dernière fois
           </h2>

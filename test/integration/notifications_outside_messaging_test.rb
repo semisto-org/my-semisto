@@ -19,10 +19,10 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
     sign_in_as @me
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @other_one)
-    @projet.project_memberships.create!(user: @other_one)
-    @projet.project_memberships.create!(user: @me).update_column(:created_at, 2.days.ago)
-    tool = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @other_one)
+    @project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @other_one)
+    @project.project_memberships.create!(user: @other_one)
+    @project.project_memberships.create!(user: @me).update_column(:created_at, 2.days.ago)
+    tool = @project.install_tool!(kind: "campfire", name: "Chat", creator: @other_one)
     @channel = tool.root_recording
   end
 

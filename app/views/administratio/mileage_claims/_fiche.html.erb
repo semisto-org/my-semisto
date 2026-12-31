@@ -83,7 +83,7 @@
 
   <%# Audit comptable 2026-10-20 — l'historique de la note, et sa suppression
       encadrée (motif exigé, gardé au journal avec la note entière). %>
-  <%= render "administratio/piece_journal", piece: @claim %>
+  <%= render "administratio/piece_journal", record: @claim %>
   <% if @claim.deletable_by?(Current.user) && @claim.deletion_reason_required? %>
     <section class="mt-4 border-t border-loam-100 pt-3" data-testid="piece-deletion">
       <details class="group">

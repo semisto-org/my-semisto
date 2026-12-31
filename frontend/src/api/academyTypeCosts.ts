@@ -9,9 +9,9 @@ import type { Calculation, CalculationFields } from "./academyPrice";
 // est remplacé par ce qu'on envoie).
 
 export type TypeCosts = {
-  type: { id: number; nom: string; couleur: string; url: string };
-  calcul: Calculation;
-  liens: { catalogue: string; fiche: string; activite: string };
+  type: { id: number; name: string; color: string; url: string };
+  calculation: Calculation;
+  links: { catalogue: string; record_sheet: string; activity: string };
 };
 
 export const costKey = (id: number) => ["academy", "types", id, "couts"] as const;
@@ -19,7 +19,7 @@ export const costKey = (id: number) => ["academy", "types", id, "couts"] as cons
 export function useCostsType(id: number, enabled = true) {
   return useQuery({
     queryKey: costKey(id),
-    queryFn: ({ signal }) => api<{ academy_type_couts: TypeCosts }>(`/my/academy/types/${id}/costs`, { signal }).then((r) => r.academy_type_couts),
+    queryFn: ({ signal }) => api<{ academy_type_costs: TypeCosts }>(`/my/academy/types/${id}/costs`, { signal }).then((r) => r.academy_type_costs),
     enabled,
   });
 }

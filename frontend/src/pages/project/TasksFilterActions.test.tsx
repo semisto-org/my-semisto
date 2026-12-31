@@ -16,22 +16,22 @@ const ME = {
 
 const task = (id: number, title: string): ProjectTask => ({
   id, title, completed: false, due_on: null, completable: true, recurrence: null,
-  assignees: [], subtasks: null, commentaires: 0, notes: false,
+  assignees: [], subtasks: null, comments: 0, notes: false,
 });
 
 const base = (extra: Partial<NonNullable<ProjectTasks["todoset"]>> = {}, singleReading = false): ProjectTasks => ({
   date: "2026-12-01",
-  projet: { id: 7, name: "Verger d'Erpent", hub_id: 2, archived: false, read_only: singleReading, outils: { messages: 70, documents: 71 } },
+  project: { id: 7, name: "Verger d'Erpent", hub_id: 2, archived: false, read_only: singleReading, tools: { messages: 70, documents: 71 } },
   todoset: {
-    id: 100, title: "Tâches", listes_terminees_affichees: false,
-    free: { list_id: 101, taches: [], terminees: [] },
+    id: 100, title: "Tâches", shown_finished_lists: false,
+    free: { list_id: 101, tasks: [], completed: [] },
     lists: [
-      { id: 200, title: "Printemps", description: null, finished: false, taches: [task(21, "Tailler les pommiers"), task(22, "Pailler les buttes")], groupes: [], terminees: [] },
+      { id: 200, title: "Printemps", description: null, finished: false, tasks: [task(21, "Tailler les pommiers"), task(22, "Pailler les buttes")], groups: [], completed: [] },
     ],
-    filtre: null,
-    abonne: false,
-    personnes: singleReading ? [] : [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Exemple" }],
-    targets: singleReading ? [] : [{ id: 200, title: "Printemps", liste: null }, { id: 210, title: "Semis", liste: "Printemps" }],
+    filter: null,
+    subscriber: false,
+    people: singleReading ? [] : [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Exemple" }],
+    targets: singleReading ? [] : [{ id: 200, title: "Printemps", list: null }, { id: 210, title: "Semis", list: "Printemps" }],
     ...extra,
   },
 });
@@ -74,7 +74,7 @@ async function openMenu() {
   const button = await screen.findByRole("button", { name: "Plus d'actions" });
   fireEvent.click(button);
   const menu = await screen.findByRole("menu", { name: "Plus d'actions" });
-  return { bouton: button, menu };
+  return { button: button, menu };
 }
 
 describe("Tâches : filtre, notification, lien, gestes groupés", () => {
@@ -84,7 +84,7 @@ describe("Tâches : filtre, notification, lien, gestes groupés", () => {
   });
 
   it("le filtre ?q= part au serveur, et « Effacer le filtre » le retire et rend le focus au champ", async () => {
-    const calls = stub(base({ filtre: "xyz", lists: [] }));
+    const calls = stub(base({ filter: "xyz", lists: [] }));
     const router = renderPage("/projects/7/tasks?q=xyz");
     expect(await screen.findByText("Aucune tâche ne correspond à « xyz ».")).toBeInTheDocument();
     expect(calls.some((a) => a.url.includes("/todoset?q=xyz"))).toBe(true);
@@ -158,7 +158,7 @@ describe("Tâches : filtre, notification, lien, gestes groupés", () => {
   it("Échap ferme le menu et rend le focus au bouton ···", async () => {
     stub(base());
     renderPage();
-    const { bouton: button, menu } = await openMenu();
+    const { button: button, menu } = await openMenu();
     expect(button).toHaveAttribute("aria-expanded", "true");
     fireEvent.keyDown(menu, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();

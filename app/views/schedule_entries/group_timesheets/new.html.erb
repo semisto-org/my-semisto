@@ -42,7 +42,7 @@
               proposer d'envoyer. Un admin du hub peut aller basculer le réglage ;
               aux autres, on ne montre pas une porte qu'ils ne peuvent pas ouvrir. %>
           <div class="mt-4 rounded-lg bg-humus-50 px-3 py-2.5 text-sm text-loam-600" data-testid="group-timesheets-tracking-off">
-            <p><%= t("meeting_timesheets.suivi_desactive", projet: @project.name) %></p>
+            <p><%= t("meeting_timesheets.suivi_desactive", project: @project.name) %></p>
             <% if current_membership&.admin? %>
               <%= link_to t("meeting_timesheets.suivi_reglages"), project_path(@project),
                     class: "mt-2 inline-block font-medium text-brand-600 hover:underline",
@@ -81,22 +81,22 @@
                  data-testid="group-timesheets-empty"><%= t("meeting_timesheets.personne") %></p>
             <% end %>
             <ul class="mt-2 divide-y divide-loam-100" data-testid="group-timesheets-people">
-              <% @entry.group_timesheet_people.each do |personne| %>
-                <% already = already_clocked.include?(personne.id) %>
+              <% @entry.group_timesheet_people.each do |person| %>
+                <% already = already_clocked.include?(person.id) %>
                 <%# DEUX RANGÉES, et c'est une correction mesurée : sur une seule
                     rangée, à 390 px, le nom se faisait écraser à zéro par les
                     kilomètres et le segment (vu en capture — il ne restait que
                     l'avatar). Cocher quelqu'un sans lire son nom n'est pas un
                     geste, c'est un pari. Le nom prend donc sa ligne ; les deux
                     réglages viennent dessous, alignés sous le nom. %>
-                <li class="py-2.5" data-testid="group-timesheets-person" data-user-id="<%= personne.id %>">
+                <li class="py-2.5" data-testid="group-timesheets-person" data-user-id="<%= person.id %>">
                   <label class="flex min-w-0 items-center gap-2">
-                    <%= check_box_tag "people[#{personne.id}][selected]", "1", @checked_ids.include?(personne.id),
+                    <%= check_box_tag "people[#{person.id}][selected]", "1", @checked_ids.include?(person.id),
                           class: "h-4 w-4 flex-none rounded border-loam-300",
-                          data: { testid: "group-timesheets-check-#{personne.id}" } %>
-                    <%= render "shared/avatar", user: personne, size: "h-7 w-7 text-xs" %>
+                          data: { testid: "group-timesheets-check-#{person.id}" } %>
+                    <%= render "shared/avatar", user: person, size: "h-7 w-7 text-xs" %>
                     <span class="min-w-0 flex-1 truncate text-sm text-loam-900"
-                          data-testid="group-timesheets-name"><%= personne.display_name %></span>
+                          data-testid="group-timesheets-name"><%= person.display_name %></span>
                     <% if already %>
                       <%# Déjà une ligne sur cette réunion : DITE, et cochée — c'est
                           SA ligne qui sera corrigée ; la décocher la met à la
@@ -116,32 +116,32 @@
                         au premier CA, « 2 » y a été tapé à chaque ligne en croyant
                         saisir des heures par personne. %>
                     <label class="flex flex-none items-baseline gap-1.5">
-                      <span class="text-xs font-medium text-loam-600" data-testid="group-timesheets-km-label-<%= personne.id %>"><%= t("meeting_timesheets.trajet_km") %></span>
-                      <%= number_field_tag "people[#{personne.id}][kilometers]", @kilometers[personne.id].presence,
+                      <span class="text-xs font-medium text-loam-600" data-testid="group-timesheets-km-label-<%= person.id %>"><%= t("meeting_timesheets.trajet_km") %></span>
+                      <%= number_field_tag "people[#{person.id}][kilometers]", @kilometers[person.id].presence,
                             step: 1, min: 0, placeholder: "0", class: "input-sm w-20 tabular-nums",
-                            data: { testid: "group-timesheets-km-#{personne.id}" } %>
+                            data: { testid: "group-timesheets-km-#{person.id}" } %>
                     </label>
                     <%# La même mécanique de segment que le tiroir : radios `sr-only`,
                         valeurs 1/0, pastille d'encre pour le retenu. %>
-                    <% semos = @billable.key?(personne.id) && @billable[personne.id] == false %>
+                    <% semos = @billable.key?(person.id) && @billable[person.id] == false %>
                     <div class="tn-segbar inline-flex flex-none gap-1 rounded-lg border border-loam-300 p-1 text-xs"
                          role="radiogroup" aria-label="<%= t("ui.tray_timesheet_nature") %>">
                       <% [ [ "1", t("ui.facturable_maj"), !semos, "billable" ],
-                           [ "0", t("ui.semos"), semos, "volunteer" ] ].each do |valeur, libelle, actif, cle| %>
+                           [ "0", t("ui.semos"), semos, "volunteer" ] ].each do |value, label, active, key| %>
                         <label class="tn-seg cursor-pointer rounded-md px-2.5 py-1 text-center transition">
-                          <%= radio_button_tag "people[#{personne.id}][billable]", valeur, actif, class: "sr-only",
-                                data: { testid: "group-timesheets-#{cle}-#{personne.id}",
+                          <%= radio_button_tag "people[#{person.id}][billable]", value, active, class: "sr-only",
+                                data: { testid: "group-timesheets-#{key}-#{person.id}",
                                         timesheet_nature_target: "radio" } %>
-                          <span><%= libelle %></span>
+                          <span><%= label %></span>
                         </label>
                       <% end %>
                     </div>
                     <label class="flex flex-none items-center gap-1.5 text-xs text-loam-600"
                            data-timesheet-nature-target="beyond"
-                           data-testid="group-timesheets-beyond-row-<%= personne.id %>">
-                      <%= check_box_tag "people[#{personne.id}][beyond_package]", "1", @beyond_package[personne.id].present?,
+                           data-testid="group-timesheets-beyond-row-<%= person.id %>">
+                      <%= check_box_tag "people[#{person.id}][beyond_package]", "1", @beyond_package[person.id].present?,
                             class: "h-4 w-4 flex-none rounded border-loam-300",
-                            data: { testid: "group-timesheets-beyond-#{personne.id}",
+                            data: { testid: "group-timesheets-beyond-#{person.id}",
                                     timesheet_nature_target: "beyondCheckbox" } %>
                       <span><%= t("ui.hors_forfait_client") %></span>
                     </label>

@@ -15,7 +15,7 @@ class AcademySessionEmailsResource
   PATHS = Rails.application.routes.url_helpers
 
   class << self
-    def call(page, scope:, lecture:, user:)
+    def call(page, scope:, reading:, user:)
       list = page.list
       activity = page.activity
       recs = scope.active.where(recordable_type: "Participant", parent_id: list.id)
@@ -27,9 +27,9 @@ class AcademySessionEmailsResource
       {
         academy_session_emails: {
           id: list.id,
-          entete: entete(page),
-          can_write: !lecture,
-          write_url: lecture ? nil : "/app/academy/sessions/#{list.id}/messages/new",
+          header: header(page),
+          can_write: !reading,
+          write_url: reading ? nil : "/app/academy/sessions/#{list.id}/messages/new",
           messages: activity.training_messages.recent_first.includes(:author, :recipients).map { |m| message_row(list, m) },
           catch_ups: catch_ups(activity, by_participant),
           journal: journal(list, deliveries, by_participant, recs),
@@ -39,14 +39,14 @@ class AcademySessionEmailsResource
       }
     end
 
-    def message(page, message, lecture:)
+    def message(page, message, reading:)
       delivered = message.recipients.reject(&:excluded).sort_by { |r| [ r.catch_up ? 1 : 0, r.participant.contact&.display_name.to_s ] }
       {
         academy_session_message: {
           id: message.id,
-          entete: entete(page),
+          header: header(page),
           emails_url: "/app/academy/sessions/#{page.list.id}/emails",
-          can_retry: !lecture && message.failed?,
+          can_retry: !reading && message.failed?,
           subject: message.subject,
           status: message.status,
           status_label: status_label(message),
@@ -80,7 +80,7 @@ class AcademySessionEmailsResource
       {
         academy_session_message_form: {
           id: list.id,
-          entete: entete(page),
+          header: header(page),
           emails_url: "/app/academy/sessions/#{list.id}/emails",
           channel: I18n.t(GmailAcademy::Config.available? ? "training_messages.new.channel_gmail" : "training_messages.new.channel_app"),
           candidates: candidates.map do |c|
@@ -97,7 +97,7 @@ class AcademySessionEmailsResource
           max_bytes: TrainingMessage::MAX_ATTACHMENTS_BYTES,
           files_hint: I18n.t("training_messages.new.files_hint", max: TrainingMessage::MAX_ATTACHMENTS_BYTES / 1.megabyte),
           documents: TrainingDocuments.for(activity).select { |d| d.file.attached? && d.recording }.map do |d|
-            { id: d.recording.id, name: d.name, size: d.file.byte_size, size_label: taille(d.file.byte_size) }
+            { id: d.recording.id, name: d.name, size: d.file.byte_size, size_label: size(d.file.byte_size) }
           end,
           reusable: reusable.map { |m| { id: m.id, label: reuse_label(m) } },
           source: source && {
@@ -107,7 +107,7 @@ class AcademySessionEmailsResource
             recipients_mode: source.recipients_mode,
             reused_from: I18n.t("training_messages.new.reused_from", subject: source.subject, session: source.project.name,
                                                                      date: reuse_date(source)),
-            files: source.files.blobs.map { |b| { id: b.id, name: b.filename.to_s, size: b.byte_size, size_label: taille(b.byte_size) } }
+            files: source.files.blobs.map { |b| { id: b.id, name: b.filename.to_s, size: b.byte_size, size_label: size(b.byte_size) } }
           }
         }
       }
@@ -119,11 +119,11 @@ class AcademySessionEmailsResource
 
     def reuse_label(m) = I18n.t("training_messages.new.reuse_option", subject: m.subject, session: m.project.name, date: reuse_date(m))
 
-    def taille(bytes) = ActiveSupport::NumberHelper.number_to_human_size(bytes, locale: :fr)
+    def size(bytes) = ActiveSupport::NumberHelper.number_to_human_size(bytes, locale: :fr)
 
-    def entete(page)
-      { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
-        reglages: "/app/academy/sessions/#{page.list.id}/settings" }
+    def header(page)
+      { session: AcademySessionResource.session(page), tabs: AcademySessionResource.tabs(page, false),
+        settings: "/app/academy/sessions/#{page.list.id}/settings" }
     end
 
     def email_time(time) = time && I18n.l(time.in_time_zone, format: :training_email)
@@ -165,7 +165,7 @@ class AcademySessionEmailsResource
         {
           id: d.id, sent_at: d.sent_at&.iso8601, sent_at_label: email_time(d.sent_at),
           registration_id: rec.id, name: rec.recordable.contact.display_name, url: registration_url(list, rec),
-          kind: d.kind, kind_label: kind_label(d.kind), seance: class_session_label(d.schedule_entry), manual: d.manual
+          kind: d.kind, kind_label: kind_label(d.kind), class_session: class_session_label(d.schedule_entry), manual: d.manual
         }
       end
       {

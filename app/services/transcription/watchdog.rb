@@ -4,7 +4,7 @@ module Transcription
   # ── Le défaut, mesuré en prod le 2026-09-03 ────────────────────────────────
   # Une transcription mise en file à 22 h 30 ; un déploiement Coolify remplace
   # le conteneur pendant qu'elle tourne ; le processus meurt avec lui. Le
-  # transcript reste `processing` **définitivement** — `statut=processing
+  # transcript reste `processing` **définitivement** — `status=processing
   # code=nil lignes=0`. À l'écran : « transcription en cours » pour toujours, et
   # aucun geste possible (« Relancer » ne s'offre qu'aux états terminaux, ce
   # qui est juste : un travail en cours ne se relance pas).
@@ -63,7 +63,7 @@ module Transcription
       "UploadTranscription" => "UploadTranscriptionJob"
     }.freeze
 
-    def modeles = [ MeetingTranscript, UploadTranscription ]
+    def templates = [ MeetingTranscript, UploadTranscription ]
 
     # La clé de serrure du job — celle que Solid Queue calcule
     # (`concurrency_group/param`), pas une chaîne recopiée à la main. Les deux
@@ -74,14 +74,14 @@ module Transcription
     # Le balayage. Rend les transcriptions RAMASSÉES, pour que l'appelant puisse
     # les journaliser.
     def balayer!(now: Time.current)
-      dead = modeles.flat_map { |template| template.en_cours.to_a }
-                     .select { |transcript| mort?(transcript, now: now) }
+      dead = templates.flat_map { |template| template.in_progress.to_a }
+                     .select { |transcript| dead?(transcript, now: now) }
       dead.each { |transcript| ramasser!(transcript) }
       release_orphaned_lock!
       dead
     end
 
-    def mort?(transcript, now: Time.current)
+    def dead?(transcript, now: Time.current)
       jobs = jobs_of(transcript)
       return false if jobs.any? { |job| vivant?(job) }
 

@@ -26,18 +26,18 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def personne!(first_name, name, hub: @hub, **attrs)
+  def person!(first_name, name, hub: @hub, **attrs)
     hub.contacts.create!(kind: "person", first_name: first_name, last_name: name, **attrs)
   end
 
   def fusionner(keep, absorb)
-    post "/api/v1/my/contacts/merge", params: { garder_id: keep, absorber_ids: Array(absorb) }, as: :json, headers: ORIGIN
+    post "/api/v1/my/contacts/merge", params: { keep_id: keep, absorbed_ids: Array(absorb) }, as: :json, headers: ORIGIN
     JSON.parse(response.body) if response.body.present?
   end
 
   test "sans la lentille contacto : 403 en lecture comme en écriture, rien n'est fusionné" do
-    a = personne!("Alice", "Exemple", email: "alice@exemple.org")
-    b = personne!("Alice", "Exemple")
+    a = person!("Alice", "Exemple", email: "alice@exemple.org")
+    b = person!("Alice", "Exemple")
     InterfaceGrant.where(user: @me, hub: @hub, interface: "contacto").destroy_all
     get "/api/v1/my/contacts/duplicates"
     assert_response :forbidden
@@ -55,30 +55,30 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "les groupes sont ceux de la v1 : raisons, fiche proposée, ce que chaque fiche porte, rien d'un autre hub" do
-    a = personne!("Alice", "Exemple", email: "alice@exemple.org")
-    b = personne!("Exemple", "Alice", phone: "+32 470 12 34 56")
+    a = person!("Alice", "Exemple", email: "alice@exemple.org")
+    b = person!("Exemple", "Alice", phone: "+32 470 12 34 56")
     Participant.create!(contact: b)
-    personne!("Alice", "Exemple", hub: hubs(:catalunya))
-    personne!("Bruno", "Seul")
+    person!("Alice", "Exemple", hub: hubs(:catalunya))
+    person!("Bruno", "Seul")
 
     get "/api/v1/my/contacts/duplicates"
     assert_response :success
     d = JSON.parse(response.body).fetch("contacts_duplicates")
     assert_equal 1, d["total"]
-    g = d["groupes"].first
+    g = d["groups"].first
     assert_equal "person", g["type"]
-    assert_equal [ { "cle" => "nom", "libelle" => "même nom" } ], g["reasons"]
-    assert_equal [ a.id, b.id ], g["fiches"].map { |f| f["id"] }
+    assert_equal [ { "key" => "nom", "label" => "même nom" } ], g["reasons"]
+    assert_equal [ a.id, b.id ], g["records"].map { |f| f["id"] }
     assert_equal b.id, g["proposed_id"], "la fiche qui porte le plus est proposée, comme en v1"
-    fb = g["fiches"].find { |f| f["id"] == b.id }
+    fb = g["records"].find { |f| f["id"] == b.id }
     assert_equal [ "1 inscription" ], fb["gate"]
     assert_equal "/contacto/contacts/#{b.id}", fb["url"]
-    assert_equal "+32 470 12 34 56", fb["telephone"]
+    assert_equal "+32 470 12 34 56", fb["phone"]
   end
 
   test "un membre du hub avec la lentille voit et fusionne, comme en v1" do
-    a = personne!("Alice", "Exemple", email: "alice@exemple.org")
-    b = personne!("Alice", "Exemple")
+    a = person!("Alice", "Exemple", email: "alice@exemple.org")
+    b = person!("Alice", "Exemple")
     sign_in(@other_one)
     r = fusionner(a.id, b.id)
     assert_response :success
@@ -87,9 +87,9 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "la comparaison : la fiche absorbée, son groupe d'abord, puis le même type seulement" do
-    a = personne!("Alice", "Exemple", email: "alice@exemple.org")
-    b = personne!("Alice", "Exemple")
-    c = personne!("Chloé", "Autre")
+    a = person!("Alice", "Exemple", email: "alice@exemple.org")
+    b = person!("Alice", "Exemple")
+    c = person!("Chloé", "Autre")
     o = @hub.contacts.create!(kind: "organisation", organisation_name: "Coopérative Exemple")
     Participant.create!(contact: b)
 
@@ -97,7 +97,7 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
     assert_response :success
     d = JSON.parse(response.body).fetch("contacts_merge")
     assert_equal b.id, d.dig("losing", "id")
-    assert_equal({ "inscriptions" => 1, "labels" => 0, "liens" => 0 }, d.dig("losing", "transfer"))
+    assert_equal({ "registrations" => 1, "labels" => 0, "links" => 0 }, d.dig("losing", "transfer"))
     assert_equal [ a.id ], d["suggestions"].map { |f| f["id"] }
     ids = d["candidates"].map { |f| f["id"] }
     assert_includes ids, c.id
@@ -115,8 +115,8 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "une fiche d'un autre hub : 404 en lecture et en écriture, rien ne bouge" do
-    a = personne!("Alice", "Exemple")
-    elsewhere = personne!("Alice", "Exemple", hub: hubs(:catalunya))
+    a = person!("Alice", "Exemple")
+    elsewhere = person!("Alice", "Exemple", hub: hubs(:catalunya))
 
     get "/api/v1/my/contacts/merge", params: { contact_id: elsewhere.id }
     assert_response :not_found
@@ -129,8 +129,8 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "tout ou rien : une fiche d'un autre type annule le groupe entier" do
-    a = personne!("Alice", "Exemple")
-    b = personne!("Alice", "Exemple")
+    a = person!("Alice", "Exemple")
+    b = person!("Alice", "Exemple")
     o = @hub.contacts.create!(kind: "organisation", organisation_name: "Coopérative Exemple")
     r = fusionner(a.id, [ b.id, o.id ])
     assert_response :unprocessable_content
@@ -140,7 +140,7 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "rien à fusionner : 422, la fiche gardée seule ne s'absorbe pas" do
-    a = personne!("Alice", "Exemple")
+    a = person!("Alice", "Exemple")
     r = fusionner(a.id, [ a.id ])
     assert_response :unprocessable_content
     assert_equal "nothing_to_merge", r.dig("error", "code")
@@ -148,18 +148,18 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "une écriture d'une autre origine est refusée" do
-    a = personne!("Alice", "Exemple")
-    b = personne!("Alice", "Exemple")
-    post "/api/v1/my/contacts/merge", params: { garder_id: a.id, absorber_ids: [ b.id ] }, as: :json, headers: { "Origin" => "https://ailleurs.example" }
+    a = person!("Alice", "Exemple")
+    b = person!("Alice", "Exemple")
+    post "/api/v1/my/contacts/merge", params: { keep_id: a.id, absorbed_ids: [ b.id ] }, as: :json, headers: { "Origin" => "https://ailleurs.example" }
     assert_response :forbidden
     assert Contact.exists?(b.id)
   end
 
   # ── RIEN NE SE PERD ─────────────────────────────────────────────────────────
   test "un groupe de trois : tout ce que portaient les fiches absorbées passe sur la fiche gardée" do
-    kept = personne!("Alice", "Exemple", email: "alice@exemple.org")
-    b = personne!("Alice", "Exemple", phone: "+32 470 00 00 01")
-    c = personne!("Exemple", "Alice", email: "alice.autre@exemple.org", city: "Namur")
+    kept = person!("Alice", "Exemple", email: "alice@exemple.org")
+    b = person!("Alice", "Exemple", phone: "+32 470 00 00 01")
+    c = person!("Exemple", "Alice", email: "alice.autre@exemple.org", city: "Namur")
 
     # L'historique Academy.
     registrations = [ Participant.create!(contact: b), Participant.create!(contact: c) ]

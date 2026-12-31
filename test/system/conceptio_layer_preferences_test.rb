@@ -163,7 +163,7 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   # TOUT TIENT DANS UNE SEULE TÂCHE DU NAVIGATEUR — le geste, la lecture du
   # compteur, l'événement de départ, la relecture du compteur. Aucun temps ne
   # passe entre les quatre : la minuterie de 400 ms ne PEUT pas être celle qui a
-  # envoyé l'écriture, et `avant == 0` le dit noir sur blanc. C'est ce qui rend
+  # envoyé l'écriture, et `before == 0` le dit noir sur blanc. C'est ce qui rend
   # ce banc décisif là où un « je navigue et je regarde la base » ne le serait
   # pas. (`element.click()` plutôt que Selenium : défaut de tuyauterie #1073.)
   #
@@ -185,8 +185,8 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
       })()
     JS
 
-    assert_equal 0, measure["avant"], "le geste attendait bien le silence — rien n'était parti"
-    assert_equal 1, measure["apres"], "et le départ de page vide la file sur-le-champ, sans l'attendre"
+    assert_equal 0, measure["before"], "le geste attendait bien le silence — rien n'était parti"
+    assert_equal 1, measure["after"], "et le départ de page vide la file sur-le-champ, sans l'attendre"
     wait_for_preference! { |prefs| prefs&.dig("waspa", "plants", "hidden") == true }
   end
 

@@ -181,6 +181,6 @@ class DraftsController < ApplicationController
 
     MessageCategory.seed_defaults!(board.bucket)
     MySemisto::MonthlyNews.proposed(MessageCategory.where(bucket: board.bucket).ordered.to_a, Current.user,
-                                         garder: draft.message_category)
+                                         keep: draft.message_category)
   end
 end

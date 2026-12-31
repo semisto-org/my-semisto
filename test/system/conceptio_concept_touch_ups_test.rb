@@ -47,7 +47,7 @@ class ConceptioConceptTouchUpsTest < ApplicationSystemTestCase
   # ── ISC-1483 ──────────────────────────────────────────────────────────────
 
   test "ISC-1483 — replier les calques rend leur hauteur à la palette, et le repli survit au rechargement" do
-    ouvrir!
+    open_action!
     assert_selector "[data-testid=waspa-layer-list] [data-layer-row=plants]", visible: true
     height_before = hauteur("[data-testid=palette-rail-list]")
 
@@ -85,7 +85,7 @@ class ConceptioConceptTouchUpsTest < ApplicationSystemTestCase
   # ── ISC-1486 ──────────────────────────────────────────────────────────────
 
   test "ISC-1486 — le bouton Commentaires n'est qu'une icône, et il ouvre toujours la liste" do
-    ouvrir!
+    open_action!
     button = find("[data-testid=annotations-button]")
     assert_no_text "💬"
     width, button_height = page.evaluate_script(
@@ -101,7 +101,7 @@ class ConceptioConceptTouchUpsTest < ApplicationSystemTestCase
   # ── ISC-1487 ──────────────────────────────────────────────────────────────
 
   test "ISC-1487 — la bande basse : des icônes au repos, le libellé au survol et au focus" do
-    ouvrir!
+    open_action!
     %w[data-layers sketch survey view-settings].each do |name|
       badge = "[data-testid=band-pill-#{name}]"
       assert_label_folded!(badge)
@@ -137,7 +137,7 @@ class ConceptioConceptTouchUpsTest < ApplicationSystemTestCase
   end
 
   test "ISC-1487 — sans survol (tactile) la pastille reste une icône ; sous reduced-motion, pas de transition" do
-    ouvrir!
+    open_action!
     # La règle de survol vit sous `@media (hover: hover)` : c'est elle, lue dans
     # la feuille servie, qui garantit qu'un écran sans survol n'y entre jamais.
     conditions = page.evaluate_script(<<~JS)
@@ -191,7 +191,7 @@ class ConceptioConceptTouchUpsTest < ApplicationSystemTestCase
   # ── ISC-1488 ──────────────────────────────────────────────────────────────
 
   test "ISC-1488 — les fonds vivent dans « Paramètres de la vue » et s'y choisissent sans recharger" do
-    ouvrir!
+    open_action!
     assert_no_selector "[data-testid=waspa-layers] [data-testid=backgrounds]", visible: :all
     open_settings!
     assert_selector "[data-canvas-panel=view-settings] [data-testid=backgrounds]", visible: true
@@ -211,7 +211,7 @@ class ConceptioConceptTouchUpsTest < ApplicationSystemTestCase
   end
 
   test "ISC-1488 — un lecteur choisit son fond depuis le panneau, sans aucun geste d'écriture" do
-    ouvrir!
+    open_action!
     find("[data-testid=role-switch] summary").click
     find("[data-testid=role-reader]").click
     assert_selector "[data-testid=reader-banner]"
@@ -226,7 +226,7 @@ class ConceptioConceptTouchUpsTest < ApplicationSystemTestCase
   end
 
   test "ISC-1488 — hors ligne, le panneau reste pour choisir le fond ; ce qui écrit s'efface" do
-    ouvrir!
+    open_action!
     page.execute_script(<<~JS)
       const el = document.querySelector("[data-controller~='concept-canvas']")
       const ctrl = window.Stimulus.getControllerForElementAndIdentifier(el, "concept-canvas")
@@ -253,7 +253,7 @@ class ConceptioConceptTouchUpsTest < ApplicationSystemTestCase
   # ── ISC-1489 + ISC-1490 ───────────────────────────────────────────────────
 
   test "ISC-1489/1490 — la pose avance d'un mètre, et son panneau ne se ferme qu'à la croix" do
-    ouvrir!
+    open_action!
     open_settings!
     js_click "[data-testid=background-menu-#{@light.id}] > summary"
     js_click "[data-testid=background-pose-#{@light.id}]"
@@ -296,7 +296,7 @@ class ConceptioConceptTouchUpsTest < ApplicationSystemTestCase
 
   private
 
-  def ouvrir!
+  def open_action!
     page.driver.browser.manage.window.resize_to(*DESKTOP)
     sign_in_as @user
     visit project_conception_editor_path(@design)

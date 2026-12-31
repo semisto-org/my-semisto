@@ -8,7 +8,7 @@ import { useLocation, useNavigate } from "react-router";
 export function useArrivalAnnouncement(ready: boolean, h1: React.RefObject<HTMLElement | null>, announce: (t: string) => void) {
   const location = useLocation();
   const navigate = useNavigate();
-  const announcement = (location.state as { annonce?: unknown } | null)?.annonce;
+  const announcement = (location.state as { announcement?: unknown } | null)?.announcement;
   const done = useRef(false);
   useEffect(() => {
     if (!ready || done.current || typeof announcement !== "string" || !announcement) return;

@@ -17,11 +17,11 @@ const BASE: Record<ButtonVariant, string> = {
   create: "rounded-icone bg-vert-action font-bold text-white hover:bg-vert-action-fort",
 };
 
-const SIZE: Record<ButtonVariant, { ligne: string; enTete: string }> = {
-  primary: { ligne: "h-[38px] gap-2.5 pl-4 pr-1 text-bouton", enTete: "h-[29px] gap-2 pl-3 pr-[3px] text-libelle" },
-  secondary: { ligne: "h-[38px] gap-[7px] px-[13px] text-secondaire", enTete: "h-[29px] gap-1.5 px-[11px] text-libelle" },
-  danger: { ligne: "h-[38px] gap-[7px] px-[13px] text-secondaire", enTete: "h-[29px] gap-1.5 px-[11px] text-libelle" },
-  create: { ligne: "h-[38px] gap-1.5 px-3 text-secondaire", enTete: "h-[29px] gap-1.5 px-[11px] text-libelle" },
+const SIZE: Record<ButtonVariant, { row: string; header: string }> = {
+  primary: { row: "h-[38px] gap-2.5 pl-4 pr-1 text-bouton", header: "h-[29px] gap-2 pl-3 pr-[3px] text-libelle" },
+  secondary: { row: "h-[38px] gap-[7px] px-[13px] text-secondaire", header: "h-[29px] gap-1.5 px-[11px] text-libelle" },
+  danger: { row: "h-[38px] gap-[7px] px-[13px] text-secondaire", header: "h-[29px] gap-1.5 px-[11px] text-libelle" },
+  create: { row: "h-[38px] gap-1.5 px-3 text-secondaire", header: "h-[29px] gap-1.5 px-[11px] text-libelle" },
 };
 
 // Vrai sous `PageHeaderActions` : tout bouton qui y entre prend la taille d'en-tête.
@@ -30,12 +30,12 @@ export const useHeader = () => useContext(HeaderContext);
 
 // Les classes d'un bouton, pour un lien de React Router qui doit en avoir l'air.
 export function classesButton(variant: ButtonVariant = "secondary", header = false) {
-  const size = SIZE[variant][header ? "enTete" : "ligne"];
+  const size = SIZE[variant][header ? "header" : "row"];
   return `inline-flex shrink-0 items-center justify-center whitespace-nowrap no-underline transition-colors ${BASE[variant]} ${size} ${FOCUS} ${DISABLED}`;
 }
 
 // La pastille bourgeon et sa flèche, à droite du bouton principal.
-export function ArrowBadge({ enTete: header = false }: { enTete?: boolean }) {
+export function ArrowBadge({ header = false }: { header?: boolean }) {
   const side = header ? 23 : 30;
   return (
     <span
@@ -52,13 +52,13 @@ export function ArrowBadge({ enTete: header = false }: { enTete?: boolean }) {
 
 // Le contenu d'un bouton : icône facultative à gauche, « + » devant une
 // création, pastille flèche derrière le principal.
-export function ButtonContent({ variant, enTete: header = false, icon, children }: { variant: ButtonVariant; enTete?: boolean; icon?: ReactNode; children: ReactNode }) {
+export function ButtonContent({ variant, header = false, icon, children }: { variant: ButtonVariant; header?: boolean; icon?: ReactNode; children: ReactNode }) {
   return (
     <>
       {variant === "create" && <span aria-hidden="true">+</span>}
       {icon && <span aria-hidden="true" className="inline-flex">{icon}</span>}
       <span>{children}</span>
-      {variant === "primary" && <ArrowBadge enTete={header} />}
+      {variant === "primary" && <ArrowBadge header={header} />}
     </>
   );
 }
@@ -66,16 +66,16 @@ export function ButtonContent({ variant, enTete: header = false, icon, children 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   ref?: Ref<HTMLButtonElement>;
   variant?: ButtonVariant;
-  enTete?: boolean;
+  header?: boolean;
   icon?: ReactNode;
 };
 
-export function Button({ variant = "secondary", enTete: header, icon, className = "", children, type = "button", ...remainder }: ButtonProps) {
+export function Button({ variant = "secondary", header, icon, className = "", children, type = "button", ...remainder }: ButtonProps) {
   const inHeader = useHeader();
   const small = header ?? inHeader;
   return (
     <button type={type} className={`${classesButton(variant, small)} ${className}`} {...remainder}>
-      <ButtonContent variant={variant} enTete={small} icon={icon}>
+      <ButtonContent variant={variant} header={small} icon={icon}>
         {children}
       </ButtonContent>
     </button>
@@ -88,13 +88,13 @@ export function Button({ variant = "secondary", enTete: header, icon, className 
 // `compteur` pose un CountBadge et entre dans le nom lu.
 type IconProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "title"> & {
   label: string;
-  compteur?: { nombre: number; libelle: string };
+  counter?: { number: number; label: string };
   children: ReactNode;
 };
 
-export function IconButton({ label, compteur: counter, className = "", children, type = "button", onKeyDown, onBlur, onMouseLeave, ...remainder }: IconProps) {
+export function IconButton({ label, counter, className = "", children, type = "button", onKeyDown, onBlur, onMouseLeave, ...remainder }: IconProps) {
   const [hidden, setHidden] = useState(false);
-  const name = counter && counter.nombre > 0 ? `${label}, ${counter.nombre} ${counter.libelle}` : label;
+  const name = counter && counter.number > 0 ? `${label}, ${counter.number} ${counter.label}` : label;
   return (
     <button
       type={type}
@@ -115,9 +115,9 @@ export function IconButton({ label, compteur: counter, className = "", children,
       {...remainder}
     >
       <span aria-hidden="true" className="inline-flex [&_svg]:h-[13px] [&_svg]:w-[13px]">{children}</span>
-      {counter && counter.nombre > 0 && (
+      {counter && counter.number > 0 && (
         <span aria-hidden="true" className="absolute -right-1.5 -top-1.5">
-          <CountBadge count={counter.nombre} label={counter.libelle} />
+          <CountBadge count={counter.number} label={counter.label} />
         </span>
       )}
       {/* Le pont transparent (pt-2) garde l'infobulle ouverte quand la souris y descend. */}

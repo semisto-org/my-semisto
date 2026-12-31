@@ -45,8 +45,8 @@ const COMPOSER: DocumentComposer = {
 };
 
 const DOCUMENT: ProjectDocument = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
-  dossier: { id: 101, title: "Plans" },
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
+  folder: { id: 101, title: "Plans" },
   document: {
     id: 301,
     title: "Plan de plantation",
@@ -57,17 +57,17 @@ const DOCUMENT: ProjectDocument = {
     voice_note: null,
   },
   versions: [{ id: 401, author: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-18T09:00:00Z", body_html: "<p>Premier jet du plan.</p>" }],
-  commentaires: [],
+  comments: [],
   boosts: [],
   subscribers: [JULIE],
-  abonne: false,
+  subscriber: false,
   edit: { body_editable: true, body_source_html: "<p>Les fruitiers au nord.</p>" },
 };
 
 type Call = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
-type Options = { composer?: DocumentComposer | number; document?: ProjectDocument; refus?: Record<string, { status: number; code: string }> };
+type Options = { composer?: DocumentComposer | number; document?: ProjectDocument; refusal?: Record<string, { status: number; code: string }> };
 
-function stub({ composer = COMPOSER, document: doc = DOCUMENT, refus: refusal = {} }: Options = {}) {
+function stub({ composer = COMPOSER, document: doc = DOCUMENT, refusal: refusal = {} }: Options = {}) {
   const calls: Call[] = [];
   const state = structuredClone(doc);
   vi.stubGlobal(
@@ -85,7 +85,7 @@ function stub({ composer = COMPOSER, document: doc = DOCUMENT, refus: refusal = 
       if (r) return json({ error: { code: r.code } }, r.status);
       if (url.endsWith("/read")) return empty();
       if (url.endsWith("/subscription")) {
-        state.abonne = method === "POST";
+        state.subscriber = method === "POST";
         return empty();
       }
       if (url.includes("/documents/new"))
@@ -160,7 +160,7 @@ describe("La page d'un document", () => {
 
   it("un document à note vocale : la note se lit dans un lecteur audio", async () => {
     const voice = structuredClone(DOCUMENT);
-    voice.document.voice_note = { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 };
+    voice.document.voice_note = { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", size: 2048 };
     stub({ document: voice });
     renderPage("/projects/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
@@ -231,11 +231,11 @@ describe("La page d'un document", () => {
     fireEvent.click(within(screen.getByRole("group", { name: "Mettre ce document à la corbeille ?" })).getByRole("button", { name: "Mettre à la corbeille" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
     expect(calls.find((a) => a.method === "DELETE")).toMatchObject({ hub: "3" });
-    expect(router.state.location.state).toMatchObject({ annonce: "Document mis à la corbeille." });
+    expect(router.state.location.state).toMatchObject({ announcement: "Document mis à la corbeille." });
   });
 
   it("un refus d'archiver est dit, en alerte", async () => {
-    stub({ refus: { "POST /recordings/301/archive": { status: 500, code: "internal" } } });
+    stub({ refusal: { "POST /recordings/301/archive": { status: 500, code: "internal" } } });
     renderPage("/projects/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
     fireEvent.click(screen.getByRole("button", { name: "Archiver" }));
@@ -244,7 +244,7 @@ describe("La page d'un document", () => {
 
   it("lecteur : tout se lit, aucun geste", async () => {
     const doc = structuredClone(DOCUMENT);
-    doc.projet.writable = false;
+    doc.project.writable = false;
     doc.edit = null;
     stub({ document: doc });
     renderPage("/projects/7/documents/document/301");
@@ -289,7 +289,7 @@ describe("Nouveau document", () => {
   });
 
   it("sans titre : alerte redite à chaque tentative ; corrigé, un refus du serveur ne la redit pas", async () => {
-    const calls = stub({ refus: { "POST /my/projects/7/documents": { status: 403, code: "read_only_project" } } });
+    const calls = stub({ refusal: { "POST /my/projects/7/documents": { status: 403, code: "read_only_project" } } });
     renderPage("/projects/7/documents/new");
     const title = await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Publier" }));
@@ -320,11 +320,11 @@ describe("Nouveau document", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
     expect(calls.find((a) => a.method === "POST")?.body).toMatchObject({ vault_id: 101, commit_action: "draft", notify: "subscribers" });
-    expect(router.state.location.state).toMatchObject({ annonce: "Brouillon enregistré." });
+    expect(router.state.location.state).toMatchObject({ announcement: "Brouillon enregistré." });
   });
 
   it("programmer : la date est exigée ; une date passée se dit sur le champ", async () => {
-    const calls = stub({ refus: { "POST /my/projects/7/documents": { status: 422, code: "publish_at_past" } } });
+    const calls = stub({ refusal: { "POST /my/projects/7/documents": { status: 422, code: "publish_at_past" } } });
     renderPage("/projects/7/documents/new");
     await screen.findByRole("textbox", { name: "Titre" });
     write("<p>Demain</p>");
@@ -418,7 +418,7 @@ describe("Modifier un document", () => {
 
   it("lecteur : le dit, sans formulaire", async () => {
     const doc = structuredClone(DOCUMENT);
-    doc.projet.writable = false;
+    doc.project.writable = false;
     doc.edit = null;
     stub({ document: doc });
     renderPage("/projects/7/documents/document/301/edit");
@@ -454,7 +454,7 @@ describe("La note vocale du document", () => {
   it("corriger : la note actuelle se réécoute et se retire ; la demande part avec remove_voice_note", async () => {
     simulateMicrophone();
     const doc = structuredClone(DOCUMENT);
-    doc.document.voice_note = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
+    doc.document.voice_note = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", size: 4096 };
     const calls = stub({ document: doc });
     renderPage("/projects/7/documents/document/301/edit");
     await screen.findByRole("textbox", { name: "Titre" });

@@ -8,7 +8,7 @@ module MessageBoardSort
   # Un tri inconnu retombe sur le défaut, comme la v1.
   def self.normalize(sort) = SORTS.include?(sort) ? sort : "newest"
 
-  # `scope` : des recordings de messages (`recordings`). Le tri est celui de `tri` (normalisé).
+  # `scope` : des recordings de messages (`recordings`). Le tri est celui de `sort_order` (normalisé).
   def self.sort_rows(scope, sort)
     case normalize(sort)
     when "latest_comment"

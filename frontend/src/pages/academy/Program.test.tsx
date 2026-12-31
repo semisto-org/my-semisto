@@ -22,10 +22,10 @@ const classSession = { id: 9, title: "Semaine Focus", url: "/app/academy/session
 const PROGRAM: SessionProgram = {
   id: 4,
   project_id: 11,
-  entete: {
-    session: { projet_id: 11, nom: "Focus sur mon jardin-forêt", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null, du: "2027-03-15", au: "2027-03-16", lieu: null, animateurs: [], annulee: false, day_of: null },
-    onglets: [{ cle: "program", libelle: "Déroulement", url: "/app/academy/sessions/4/program", compte: null, balance_cents: null }],
-    reglages: null,
+  header: {
+    session: { project_id: 11, name: "Focus sur mon jardin-forêt", track: { key: "open", label: "Inscriptions ouvertes" }, type: null, from: "2027-03-15", until: "2027-03-16", location: null, facilitators: [], canceled: false, day_of: null },
+    tabs: [{ key: "program", label: "Déroulement", url: "/app/academy/sessions/4/program", account: null, balance_cents: null }],
+    settings: null,
   },
   writable: true,
   shared: false,
@@ -35,7 +35,7 @@ const PROGRAM: SessionProgram = {
     { date: "2027-03-15", in_session: true, class_sessions: [{ ...classSession, day_program_html: "<p>Bottes utiles</p>" }], items: [moment(1, "2027-03-15", "Accueil", { starts: "08:30", ends: "10:00", facilitator_ids: [7], facilitators: ["Ada Exemple"] })] },
     { date: "2027-03-16", in_session: true, class_sessions: [classSession], items: [] },
   ],
-  facilitator_candidates: [{ id: 7, nom: "Ada Exemple" }],
+  facilitator_candidates: [{ id: 7, name: "Ada Exemple" }],
 };
 
 function open(program: SessionProgram = PROGRAM, answer: [unknown, number] = [{ program_item: {} }, 201]) {

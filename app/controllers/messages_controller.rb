@@ -52,7 +52,7 @@ class MessagesController < ApplicationController
     @board = @message.parent
     MessageCategory.seed_defaults!(@message.bucket)
     @categories = MySemisto::MonthlyNews.proposed(MessageCategory.where(bucket: @message.bucket).ordered.to_a,
-                                                       Current.user, garder: @message.recordable.message_category)
+                                                       Current.user, keep: @message.recordable.message_category)
   end
 
   # Corriger un message publié. Le journal des modifications enregistre le

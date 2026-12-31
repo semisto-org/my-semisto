@@ -48,7 +48,7 @@ const SECTIONS = [
 ] as const;
 type IdSection = (typeof SECTIONS)[number][0];
 
-function Section({ id, titre: title, description, children }: { id: IdSection; titre: string; description?: string; children: ReactNode }) {
+function Section({ id, title: title, description, children }: { id: IdSection; title: string; description?: string; children: ReactNode }) {
   const number = String(SECTIONS.findIndex(([s]) => s === id) + 1).padStart(2, "0");
   return (
     <section id={id} aria-labelledby={`${id}-titre`} className="scroll-mt-6 rounded-carte bg-white px-6 py-[22px] shadow-carte-douce">
@@ -103,7 +103,7 @@ const FILES: Record<string, string> = {
   Icon: "Icon.tsx",
 };
 
-function RecordItem({ nom: name, note, wide = false, children }: { nom: string; note?: string; wide?: boolean; children: ReactNode }) {
+function RecordItem({ name: name, note, wide = false, children }: { name: string; note?: string; wide?: boolean; children: ReactNode }) {
   const file = FILES[name.split(/[\s,]/)[0] ?? ""];
   return (
     <div className={`flex flex-col items-start gap-2 ${wide ? "" : "max-w-[300px]"}`} data-piece={name}>
@@ -136,7 +136,7 @@ function Value({ v }: { v: string }) {
 type Token = [name: string, role: string];
 
 // Un nuancier : la pastille du jeton, son nom, sa valeur lue en direct, son rôle.
-function Palette({ titre: title, tokens, live }: { titre: string; tokens: Token[]; live: LiveTokens }) {
+function Palette({ title: title, tokens, live }: { title: string; tokens: Token[]; live: LiveTokens }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="m-0 text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret">{title}</h3>
@@ -202,12 +202,12 @@ function Colors({ live }: { live: LiveTokens }) {
   const other = live.names("color").filter((n) => !DESCRIBED.has(n) && !n.startsWith("pole-"));
   return (
     <div className="flex w-full flex-col gap-6">
-      <Palette titre="Primaires" tokens={PRIMARY} live={live} />
-      <Palette titre="Secondaires" tokens={SECONDARY} live={live} />
-      <Palette titre="Neutres" tokens={NEUTRAL} live={live} />
-      <Palette titre="Tuiles et tons" tokens={TILES} live={live} />
-      <Palette titre="Données" tokens={DATA} live={live} />
-      <Palette titre="Avatars" tokens={AVATARS} live={live} />
+      <Palette title="Primaires" tokens={PRIMARY} live={live} />
+      <Palette title="Secondaires" tokens={SECONDARY} live={live} />
+      <Palette title="Neutres" tokens={NEUTRAL} live={live} />
+      <Palette title="Tuiles et tons" tokens={TILES} live={live} />
+      <Palette title="Données" tokens={DATA} live={live} />
+      <Palette title="Avatars" tokens={AVATARS} live={live} />
       {other.length > 0 && (
         <details className="rounded-champ bg-fond-vide px-4 py-3">
           <summary className="cursor-pointer text-courant font-bold text-encre">
@@ -257,20 +257,20 @@ function Poles({ live }: { live: LiveTokens }) {
 }
 
 const TYPO = [
-  { token: "h1", weight: "900", classe: "text-h1 font-black leading-[1.08] tracking-[-.02em]", texte: "Mes projets" },
-  { token: "h1-mobile", weight: "900", classe: "text-h1-mobile font-black leading-[1.1]", texte: "Mes projets, sur téléphone" },
-  { token: "h2", weight: "900", classe: "text-h2 font-black", texte: "Cette semaine" },
-  { token: "h3-carte", weight: "900", classe: "text-h3-carte font-black", texte: "Participants" },
-  { token: "corps", weight: "400", classe: "text-corps", texte: "On plante samedi à Beauvechain, viens avec tes bottes." },
-  { token: "courant", weight: "400", classe: "text-courant", texte: "Champs, tableaux, onglets, fil d'Ariane." },
-  { token: "secondaire", weight: "400", classe: "text-secondaire text-texte-discret", texte: "Ajouté par Camille · il y a 2 h" },
-  { token: "bouton", weight: "700", classe: "text-bouton font-bold", texte: "Proposer un carnet" },
-  { token: "libelle", weight: "900", classe: "text-libelle font-black", texte: "Titre de l'événement" },
-  { token: "pastille", weight: "700", classe: "text-pastille font-bold", texte: "À retravailler" },
-  { token: "sur-titre", weight: "900", classe: "text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret", texte: "Nouveau · paru le 24 novembre" },
-  { token: "compteur", weight: "900", classe: "text-compteur font-black", texte: "12" },
-  { token: "chiffre", weight: "900", classe: "text-chiffre font-black tabular-nums", texte: "1 284,50 €" },
-  { token: "chiffre-sombre", weight: "900", classe: "text-chiffre-sombre font-black tabular-nums", texte: "12 Semos" },
+  { token: "h1", weight: "900", classe: "text-h1 font-black leading-[1.08] tracking-[-.02em]", text: "Mes projets" },
+  { token: "h1-mobile", weight: "900", classe: "text-h1-mobile font-black leading-[1.1]", text: "Mes projets, sur téléphone" },
+  { token: "h2", weight: "900", classe: "text-h2 font-black", text: "Cette semaine" },
+  { token: "h3-carte", weight: "900", classe: "text-h3-carte font-black", text: "Participants" },
+  { token: "corps", weight: "400", classe: "text-corps", text: "On plante samedi à Beauvechain, viens avec tes bottes." },
+  { token: "courant", weight: "400", classe: "text-courant", text: "Champs, tableaux, onglets, fil d'Ariane." },
+  { token: "secondaire", weight: "400", classe: "text-secondaire text-texte-discret", text: "Ajouté par Camille · il y a 2 h" },
+  { token: "bouton", weight: "700", classe: "text-bouton font-bold", text: "Proposer un carnet" },
+  { token: "libelle", weight: "900", classe: "text-libelle font-black", text: "Titre de l'événement" },
+  { token: "pastille", weight: "700", classe: "text-pastille font-bold", text: "À retravailler" },
+  { token: "sur-titre", weight: "900", classe: "text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret", text: "Nouveau · paru le 24 novembre" },
+  { token: "compteur", weight: "900", classe: "text-compteur font-black", text: "12" },
+  { token: "chiffre", weight: "900", classe: "text-chiffre font-black tabular-nums", text: "1 284,50 €" },
+  { token: "chiffre-sombre", weight: "900", classe: "text-chiffre-sombre font-black tabular-nums", text: "12 Semos" },
 ];
 
 function Typography({ live }: { live: LiveTokens }) {
@@ -285,7 +285,7 @@ function Typography({ live }: { live: LiveTokens }) {
                 {live.value("text", t.token) || "non défini"} · {t.weight}
               </span>
             </dt>
-            <dd className={`m-0 text-encre ${t.classe}`}>{t.texte}</dd>
+            <dd className={`m-0 text-encre ${t.classe}`}>{t.text}</dd>
           </div>
         ))}
         <dt className="flex flex-col">
@@ -314,7 +314,7 @@ const WIDTHS: Token[] = [
   ["tiroir", "Largeur du tiroir sur grand écran."],
 ];
 
-function Measure({ nom: name, role, valeur: value, barre: bar }: { nom: string; role: string; valeur: string; barre: string }) {
+function Measure({ name: name, role, value: value, bar: bar }: { name: string; role: string; value: string; bar: string }) {
   return (
     <li className="grid grid-cols-[150px_1fr] items-center gap-3 md:grid-cols-[150px_90px_1fr_280px]" data-token={name}>
       <code className="text-sur-titre font-semibold text-encre">{name}</code>
@@ -329,10 +329,10 @@ function Spacings({ live }: { live: LiveTokens }) {
   return (
     <ul className="m-0 flex w-full list-none flex-col gap-2.5 p-0">
       {SPACINGS.map(([n, role]) => (
-        <Measure key={n} nom={`spacing-${n}`} role={role} valeur={live.value("spacing", n)} barre={`var(--spacing-${n})`} />
+        <Measure key={n} name={`spacing-${n}`} role={role} value={live.value("spacing", n)} bar={`var(--spacing-${n})`} />
       ))}
       {WIDTHS.map(([n, role]) => (
-        <Measure key={n} nom={`container-${n}`} role={role} valeur={live.value("container", n)} barre={`calc(var(--container-${n}) / 4)`} />
+        <Measure key={n} name={`container-${n}`} role={role} value={live.value("container", n)} bar={`calc(var(--container-${n}) / 4)`} />
       ))}
     </ul>
   );
@@ -390,15 +390,15 @@ function Shadows({ live }: { live: LiveTokens }) {
 }
 
 const PROJECTS = [
-  { valeur: "", libelle: "Tous les projets" },
-  { valeur: "beauvechain", libelle: "Chantier participatif Beauvechain" },
-  { valeur: "ecole", libelle: "Beauvechain, école communale" },
-  { valeur: "concevoir", libelle: "Concevoir sa forêt comestible" },
+  { value: "", label: "Tous les projets" },
+  { value: "beauvechain", label: "Chantier participatif Beauvechain" },
+  { value: "ecole", label: "Beauvechain, école communale" },
+  { value: "concevoir", label: "Concevoir sa forêt comestible" },
 ];
 
 const HOURS = [
-  { id: "1", date: "Mar. 1 déc.", projet: "Coordination Academy", heures: "1 h 30" },
-  { id: "2", date: "Lun. 30 nov.", projet: "Semos", heures: "2 h" },
+  { id: "1", date: "Mar. 1 déc.", project: "Coordination Academy", hours: "1 h 30" },
+  { id: "2", date: "Lun. 30 nov.", project: "Semos", hours: "2 h" },
 ];
 
 const RATIO = {
@@ -447,31 +447,31 @@ function Content() {
         <TableOfContents />
       </header>
 
-      <Section id="couleurs" titre="Couleurs" description="Une couleur sert toujours le même rôle. Aucune autre valeur dans le code : uniquement ces jetons.">
+      <Section id="couleurs" title="Couleurs" description="Une couleur sert toujours le même rôle. Aucune autre valeur dans le code : uniquement ces jetons.">
         <Colors live={live} />
       </Section>
 
-      <Section id="poles" titre="Pôles" description="Chaque pôle a un trio, le même partout : une puce = teinte + texte ; un événement = teinte + barre forte ; une barre ou un point = fort.">
+      <Section id="poles" title="Pôles" description="Chaque pôle a un trio, le même partout : une puce = teinte + texte ; un événement = teinte + barre forte ; une barre ou un point = fort.">
         <Poles live={live} />
       </Section>
 
-      <Section id="typographie" titre="Typographie" description="Lato partout, en 400, 700 et 900 ; le serif est réservé aux contenus éditoriaux.">
+      <Section id="typographie" title="Typographie" description="Lato partout, en 400, 700 et 900 ; le serif est réservé aux contenus éditoriaux.">
         <Typography live={live} />
       </Section>
 
-      <Section id="espacements" titre="Espacements et largeurs" description="Les marges de page et de carte, la place de My Bar, les largeurs maximales.">
+      <Section id="espacements" title="Espacements et largeurs" description="Les marges de page et de carte, la place de My Bar, les largeurs maximales.">
         <Spacings live={live} />
       </Section>
 
-      <Section id="rayons" titre="Rayons" description="Plus la surface est grande, plus le rayon l'est. Jamais d'avatar carré.">
+      <Section id="rayons" title="Rayons" description="Plus la surface est grande, plus le rayon l'est. Jamais d'avatar carré.">
         <Rays live={live} />
       </Section>
 
-      <Section id="ombres" titre="Ombres" description="Presque plat : aucune carte n'a de bordure, c'est l'ombre douce qui la détache du canevas.">
+      <Section id="ombres" title="Ombres" description="Presque plat : aucune carte n'a de bordure, c'est l'ombre douce qui la détache du canevas.">
         <Shadows live={live} />
       </Section>
 
-      <Section id="icones" titre="Icônes" description="Icônes au trait, 24 px, trait 1,75. Toujours un nom quand l'icône est seule.">
+      <Section id="icones" title="Icônes" description="Icônes au trait, 24 px, trait 1,75. Toujours un nom quand l'icône est seule.">
         <ul className="m-0 grid w-full list-none grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-3 p-0">
           {ICON_NAMES.map((n) => (
             <li key={n} className="flex flex-col items-center gap-1.5 rounded-champ bg-fond-vide px-2 py-3 text-prune">
@@ -483,152 +483,152 @@ function Content() {
         <small className="text-pastille text-texte-discret">{`<Icon name="…" />`} · ui/Icon.tsx</small>
       </Section>
 
-      <Section id="boutons" titre="Boutons" description="Un seul bouton principal par zone. Tous les boutons d'une ligne font 38 px ; dans l'en-tête de page, 29 px.">
-        <RecordItem nom='Button variant="primary"' note="Encre et pastille flèche bourgeon.">
+      <Section id="boutons" title="Boutons" description="Un seul bouton principal par zone. Tous les boutons d'une ligne font 38 px ; dans l'en-tête de page, 29 px.">
+        <RecordItem name='Button variant="primary"' note="Encre et pastille flèche bourgeon.">
           <Button variant="primary">Proposer un carnet</Button>
         </RecordItem>
-        <RecordItem nom='Button variant="secondary"' note="Contour fin, icône facultative.">
+        <RecordItem name='Button variant="secondary"' note="Contour fin, icône facultative.">
           <Button icon={AGENDA}>Ajouter à mon agenda</Button>
         </RecordItem>
-        <RecordItem nom="IconButton" note="Toujours un nom, affiché en infobulle.">
+        <RecordItem name="IconButton" note="Toujours un nom, affiché en infobulle.">
           <IconButton label="Modifier">{PENCIL}</IconButton>
         </RecordItem>
-        <RecordItem nom="TextLink" note="Prune souligné, dans le texte.">
+        <RecordItem name="TextLink" note="Prune souligné, dans le texte.">
           <TextLink to="/design-system">+ Demander un sujet</TextLink>
         </RecordItem>
-        <RecordItem nom='Button variant="danger"' note="Clore ou supprimer ; confirmation si irréversible.">
+        <RecordItem name='Button variant="danger"' note="Clore ou supprimer ; confirmation si irréversible.">
           <Button variant="danger">Terminer la réunion</Button>
         </RecordItem>
-        <RecordItem wide nom="PageHeaderActions" note="En-tête de page : tout à 29 px.">
+        <RecordItem wide name="PageHeaderActions" note="En-tête de page : tout à 29 px.">
           <PageHeaderActions>
             <Button icon={AGENDA}>Ajouter à mon agenda</Button>
-            <IconButton label="Messages" compteur={{ nombre: 4, libelle: "non lus" }}>{PENCIL}</IconButton>
+            <IconButton label="Messages" counter={{ number: 4, label: "non lus" }}>{PENCIL}</IconButton>
             <Button variant="create">Nouvelle tâche</Button>
           </PageHeaderActions>
         </RecordItem>
       </Section>
 
-      <Section id="pastilles" titre="Pastilles, badges et compteurs" description="Les pastilles disent un état ou une catégorie, jamais une action.">
-        <RecordItem nom="Chip"><Chip>Sujet proposé</Chip></RecordItem>
-        <RecordItem nom='Chip tone="success"'><Chip tone="success">Ouvert</Chip></RecordItem>
-        <RecordItem nom='Chip tone="warning"'><Chip tone="warning">À retravailler</Chip></RecordItem>
-        <RecordItem nom='Chip tone="danger"'><Chip tone="danger">En retard</Chip></RecordItem>
-        <RecordItem nom="CountBadge" note="Rouge, sur une icône de navigation."><CountBadge count={4} label="messages non lus" /></RecordItem>
-        <RecordItem nom="Dot" note="Quelque chose approche, sans chiffre."><Dot label="Une échéance approche" /></RecordItem>
-        <RecordItem nom="Dot surFonce" note="Sur le rail ou My Bar.">
+      <Section id="pastilles" title="Pastilles, badges et compteurs" description="Les pastilles disent un état ou une catégorie, jamais une action.">
+        <RecordItem name="Chip"><Chip>Sujet proposé</Chip></RecordItem>
+        <RecordItem name='Chip tone="success"'><Chip tone="success">Ouvert</Chip></RecordItem>
+        <RecordItem name='Chip tone="warning"'><Chip tone="warning">À retravailler</Chip></RecordItem>
+        <RecordItem name='Chip tone="danger"'><Chip tone="danger">En retard</Chip></RecordItem>
+        <RecordItem name="CountBadge" note="Rouge, sur une icône de navigation."><CountBadge count={4} label="messages non lus" /></RecordItem>
+        <RecordItem name="Dot" note="Quelque chose approche, sans chiffre."><Dot label="Une échéance approche" /></RecordItem>
+        <RecordItem name="Dot surFonce" note="Sur le rail ou My Bar.">
           <span className="inline-flex rounded-full bg-encre p-2.5"><Dot label="Une échéance approche" onDark /></span>
         </RecordItem>
-        <RecordItem nom="PoleChip"><PoleChip pole="academy" /></RecordItem>
+        <RecordItem name="PoleChip"><PoleChip pole="academy" /></RecordItem>
       </Section>
 
-      <Section id="avatars" titre="Avatars" description="Initiales sur la couleur de la personne. Jamais d'avatar carré : le carré arrondi est réservé aux organisations.">
-        <RecordItem nom="Avatar size=22"><Avatar name="Margot Lenoir" size={22} announce /></RecordItem>
-        <RecordItem nom="Avatar size=26"><Avatar name="Youssef Benali" size={26} /></RecordItem>
-        <RecordItem nom="Avatar size=36"><Avatar name="Camille Delvaux" size={36} /></RecordItem>
-        <RecordItem nom="Avatar present" note="Présent·e, en ligne."><Avatar name="Camille Delvaux" size={30} present /></RecordItem>
-        <RecordItem nom="AvatarStack max=3" note="Trois visages puis +N.">
+      <Section id="avatars" title="Avatars" description="Initiales sur la couleur de la personne. Jamais d'avatar carré : le carré arrondi est réservé aux organisations.">
+        <RecordItem name="Avatar size=22"><Avatar name="Margot Lenoir" size={22} announce /></RecordItem>
+        <RecordItem name="Avatar size=26"><Avatar name="Youssef Benali" size={26} /></RecordItem>
+        <RecordItem name="Avatar size=36"><Avatar name="Camille Delvaux" size={36} /></RecordItem>
+        <RecordItem name="Avatar present" note="Présent·e, en ligne."><Avatar name="Camille Delvaux" size={30} present /></RecordItem>
+        <RecordItem name="AvatarStack max=3" note="Trois visages puis +N.">
           <AvatarStack names={["Margot Lenoir", "Youssef Benali", "Camille Delvaux", "Léa Martin", "Noé Petit"]} />
         </RecordItem>
-        <RecordItem nom="OrganisationLogo" note="Une organisation : son logo entier, sur une tuile blanche."><OrganisationLogo name="My Semisto" src="/icon.svg" size={56} /></RecordItem>
-        <RecordItem nom="OrganisationLogo sans logo" note="Ses initiales sur lavande."><OrganisationLogo name="Verger Exemple" src={null} size={56} /></RecordItem>
+        <RecordItem name="OrganisationLogo" note="Une organisation : son logo entier, sur une tuile blanche."><OrganisationLogo name="My Semisto" src="/icon.svg" size={56} /></RecordItem>
+        <RecordItem name="OrganisationLogo sans logo" note="Ses initiales sur lavande."><OrganisationLogo name="Verger Exemple" src={null} size={56} /></RecordItem>
       </Section>
 
-      <Section id="cartes" titre="Cartes et tuiles" description="La carte blanche porte une section. Les tuiles pastel un chiffre clé. La carte sombre, un seul point fort par écran.">
-        <RecordItem nom="Card" note="Rayon 22, ombre douce, sans bordure.">
+      <Section id="cartes" title="Cartes et tuiles" description="La carte blanche porte une section. Les tuiles pastel un chiffre clé. La carte sombre, un seul point fort par écran.">
+        <RecordItem name="Card" note="Rayon 22, ombre douce, sans bordure.">
           <div className="w-[260px]">
-            <Card titre="Participants" compteur="3 oui" niveau={3}>
+            <Card title="Participants" counter="3 oui" level={3}>
               <p className="m-0 text-secondaire text-texte-discret">Contenu de la section.</p>
             </Card>
           </div>
         </RecordItem>
         {([1, 2, 3, 4] as const).map((r) => (
-          <RecordItem key={r} nom={`StatTile rang=${r}`}>
-            <div className="w-[170px]"><StatTile rang={r} valeur="12 h 30" legende="ce mois-ci" /></div>
+          <RecordItem key={r} name={`StatTile rang=${r}`}>
+            <div className="w-[170px]"><StatTile rank={r} value="12 h 30" caption="ce mois-ci" /></div>
           </RecordItem>
         ))}
-        <RecordItem nom="HighlightCard" note="Une seule par écran.">
-          <div className="w-[240px]"><HighlightCard eyebrow="Portefeuille" valeur="12 Semos" legende="+3 ce mois-ci" /></div>
+        <RecordItem name="HighlightCard" note="Une seule par écran.">
+          <div className="w-[240px]"><HighlightCard eyebrow="Portefeuille" value="12 Semos" caption="+3 ce mois-ci" /></div>
         </RecordItem>
       </Section>
 
-      <Section id="formulaires" titre="Formulaires" description="Libellé au-dessus, toujours visible. Toute liste de données se choisit en cherchant.">
-        <RecordItem nom="TextField"><TextField label="Titre" defaultValue="Visite chantier" className="w-[240px]" /></RecordItem>
-        <RecordItem nom="TextField erreur"><TextField label="Date" defaultValue="31/02" erreur="Cette date n'existe pas." className="w-[240px]" /></RecordItem>
-        <RecordItem nom="SearchSelect" note="Jamais un select natif sur des données.">
-          <SearchSelect label="Projet" visibleLabel="text-libelle font-black text-encre" options={PROJECTS} valeur={project} onChoose={setProject} className="w-[260px]" />
+      <Section id="formulaires" title="Formulaires" description="Libellé au-dessus, toujours visible. Toute liste de données se choisit en cherchant.">
+        <RecordItem name="TextField"><TextField label="Titre" defaultValue="Visite chantier" className="w-[240px]" /></RecordItem>
+        <RecordItem name="TextField erreur"><TextField label="Date" defaultValue="31/02" error="Cette date n'existe pas." className="w-[240px]" /></RecordItem>
+        <RecordItem name="SearchSelect" note="Jamais un select natif sur des données.">
+          <SearchSelect label="Projet" visibleLabel="text-libelle font-black text-encre" options={PROJECTS} value={project} onChoose={setProject} className="w-[260px]" />
         </RecordItem>
-        <RecordItem nom="SearchInput"><SearchInput label="Chercher un carnet" placeholder="Chercher un carnet…" className="w-[240px]" /></RecordItem>
-        <RecordItem nom="Switch"><Switch label="Dates réelles" checked={dates} onChange={setDates} /></RecordItem>
-        <RecordItem nom="SegmentedControl" note="Un choix exclusif de vue.">
-          <SegmentedControl label="Vue" valeur={view} onChange={setView} choix={[{ valeur: "jour", libelle: "Jour" }, { valeur: "semaine", libelle: "Semaine" }, { valeur: "mois", libelle: "Mois" }]} />
+        <RecordItem name="SearchInput"><SearchInput label="Chercher un carnet" placeholder="Chercher un carnet…" className="w-[240px]" /></RecordItem>
+        <RecordItem name="Switch"><Switch label="Dates réelles" checked={dates} onChange={setDates} /></RecordItem>
+        <RecordItem name="SegmentedControl" note="Un choix exclusif de vue.">
+          <SegmentedControl label="Vue" value={view} onChange={setView} choice={[{ value: "jour", label: "Jour" }, { value: "semaine", label: "Semaine" }, { value: "mois", label: "Mois" }]} />
         </RecordItem>
-        <RecordItem nom="FilterChips" note="Filtres d'une liste.">
-          <FilterChips label="Pôle" valeur={filter} onChange={setFilter} choix={[{ valeur: "tous", libelle: "Tous · 10" }, { valeur: "design", libelle: "Design" }]} />
+        <RecordItem name="FilterChips" note="Filtres d'une liste.">
+          <FilterChips label="Pôle" value={filter} onChange={setFilter} choice={[{ value: "tous", label: "Tous · 10" }, { value: "design", label: "Design" }]} />
         </RecordItem>
       </Section>
 
-      <Section id="navigation" titre="Listes et navigation" description="Les tableaux, le fil d'Ariane et les onglets.">
-        <RecordItem wide nom="DataTable" note="Administratif : façon Airtable.">
+      <Section id="navigation" title="Listes et navigation" description="Les tableaux, le fil d'Ariane et les onglets.">
+        <RecordItem wide name="DataTable" note="Administratif : façon Airtable.">
           <div className="w-[min(520px,80vw)]">
             <DataTable
-              legende="Heures de la semaine"
-              colonnes={[
-                { titre: "Date", cellule: (l: (typeof HOURS)[number]) => l.date },
-                { titre: "Projet", cellule: (l) => l.projet },
-                { titre: "Heures", cellule: (l) => l.heures, nombre: true },
+              caption="Heures de la semaine"
+              columns={[
+                { title: "Date", cellule: (l: (typeof HOURS)[number]) => l.date },
+                { title: "Projet", cellule: (l) => l.project },
+                { title: "Heures", cellule: (l) => l.hours, number: true },
               ]}
-              lignes={HOURS}
-              cle={(l) => l.id}
+              rows={HOURS}
+              itemKey={(l) => l.id}
               total={["Total", "", "3 h 30"]}
             />
           </div>
         </RecordItem>
         <div className="flex flex-col gap-5">
-          <RecordItem nom="Breadcrumb"><Breadcrumb items={[{ libelle: "Carnets Semisto", to: "/design-system" }, { libelle: "Greffer ses fruitiers" }]} /></RecordItem>
-          <RecordItem wide nom="Tabs">
-            <Tabs label="Mon profil" items={[{ libelle: "Profil et annuaire", to: "/design-system", end: true }, { libelle: "Adhésion", to: "/design-system/adhesion" }, { libelle: "Notifications", to: "/design-system/notifications" }]} />
+          <RecordItem name="Breadcrumb"><Breadcrumb items={[{ label: "Carnets Semisto", to: "/design-system" }, { label: "Greffer ses fruitiers" }]} /></RecordItem>
+          <RecordItem wide name="Tabs">
+            <Tabs label="Mon profil" items={[{ label: "Profil et annuaire", to: "/design-system", end: true }, { label: "Adhésion", to: "/design-system/adhesion" }, { label: "Notifications", to: "/design-system/notifications" }]} />
           </RecordItem>
-          <RecordItem wide nom="SectionTabs" note="Onglets d'une lentille (md), puis la rangée de pages (sm).">
+          <RecordItem wide name="SectionTabs" note="Onglets d'une lentille (md), puis la rangée de pages (sm).">
             <div className="flex w-[min(520px,80vw)] flex-col">
               <SectionTabs label="Rubriques" items={[{ key: "a", label: "Aujourd'hui", url: "/app/design-system", current: true }, { key: "b", label: "Sessions", url: "/app/design-system/sessions" }, { key: "c", label: "Contacts", url: "/app/design-system/contacts" }]} />
               <SectionTabs label="Pages" size="sm" items={[{ key: "a", label: "À venir", url: "/app/design-system", current: true }, { key: "b", label: "Passées", url: "/app/design-system/passees" }]} />
             </div>
           </RecordItem>
-          <RecordItem nom="Empty" note="Une cellule vide : un tiret à l'œil, des mots au lecteur d'écran.">
+          <RecordItem name="Empty" note="Une cellule vide : un tiret à l'œil, des mots au lecteur d'écran.">
             <span className="text-courant">Téléphone : <Empty /></span>
           </RecordItem>
         </div>
       </Section>
 
-      <Section id="retours" titre="Retours et états" description="Chaque geste a une réponse visible. Chaque liste a un état vide qui invite à agir.">
-        <RecordItem nom="Toast" note="5 s ; 8 s avec Annuler. En pause sous la souris.">
+      <Section id="retours" title="Retours et états" description="Chaque geste a une réponse visible. Chaque liste a un état vide qui invite à agir.">
+        <RecordItem name="Toast" note="5 s ; 8 s avec Annuler. En pause sous la souris.">
           <div className="sur-encre flex flex-col items-start gap-2">
             <ToastVisible stays toast={{ id: 0, message: "Événement déplacé à 10:30", cancel: () => toast("Déplacement annulé") }} onEnd={() => toast("Message fermé")} />
           </div>
           <Button onClick={() => toast("Événement déplacé à 10:30", () => toast("Déplacement annulé"))}>Montrer un toast</Button>
         </RecordItem>
-        <RecordItem nom="UpdateNotice" note="En haut de l'écran quand une nouvelle version est en ligne. Reste jusqu'au choix.">
+        <RecordItem name="UpdateNotice" note="En haut de l'écran quand une nouvelle version est en ligne. Reste jusqu'au choix.">
           <UpdateCard onReload={() => toast("La page se rechargerait")} onLater={() => toast("La notice reviendrait à la prochaine version")} />
         </RecordItem>
-        <RecordItem nom="EmptyState" note="Ton « Viens, on te montre ».">
+        <RecordItem name="EmptyState" note="Ton « Viens, on te montre ».">
           <div className="w-[300px]">
-            <EmptyState titre="Pas encore de carnet" sentence="Et si tu écrivais le premier ?" action={{ libelle: "Proposer un carnet", onClick: () => toast("Brouillon de carnet ouvert") }} />
+            <EmptyState title="Pas encore de carnet" sentence="Et si tu écrivais le premier ?" action={{ label: "Proposer un carnet", onClick: () => toast("Brouillon de carnet ouvert") }} />
           </div>
         </RecordItem>
-        <RecordItem nom="Skeleton" note="Pendant un chargement, jamais une page blanche.">
+        <RecordItem name="Skeleton" note="Pendant un chargement, jamais une page blanche.">
           <div className="w-[300px]"><Skeleton label="Chargement des carnets" /></div>
         </RecordItem>
-        <RecordItem nom="Echec" note="L'échec d'un premier chargement, et son « Réessayer ».">
-          <Failure quoi="les carnets" query={QUERY_IN_FAILURE} />
+        <RecordItem name="Echec" note="L'échec d'un premier chargement, et son « Réessayer ».">
+          <Failure what="les carnets" query={QUERY_IN_FAILURE} />
         </RecordItem>
-        <RecordItem nom="AideContextuelle" note="Un « ? » qui ouvre une courte explication.">
+        <RecordItem name="AideContextuelle" note="Un « ? » qui ouvre une courte explication.">
           <ContextualHelp label="Aide sur les Semos">Les Semos se gagnent en donnant du temps au collectif.</ContextualHelp>
         </RecordItem>
-        <RecordItem nom="ConfirmationEnLigne" note="Confirmer dans la page, sous le bouton, sans modale.">
+        <RecordItem name="ConfirmationEnLigne" note="Confirmer dans la page, sous le bouton, sans modale.">
           {confirmation ? (
             <ConfirmationOnline
-              texte="Retirer cette personne du projet ?"
-              libelle="Retirer"
+              text="Retirer cette personne du projet ?"
+              label="Retirer"
               danger
               onConfirm={() => {
                 setConfirmation(false);
@@ -640,47 +640,47 @@ function Content() {
             <Button variant="danger" onClick={() => setConfirmation(true)}>Retirer du projet</Button>
           )}
         </RecordItem>
-        <RecordItem wide nom="RatioHeures" note="Le bloc « Facturé vs bénévole » de Mes heures et du profil.">
+        <RecordItem wide name="RatioHeures" note="Le bloc « Facturé vs bénévole » de Mes heures et du profil.">
           <div className="w-[min(520px,80vw)]">
-            <RatioHours r={RATIO} titre="Facturé vs bénévole" intro="Sur les 30 derniers jours." niveau={3} />
+            <RatioHours r={RATIO} title="Facturé vs bénévole" intro="Sur les 30 derniers jours." level={3} />
           </div>
         </RecordItem>
       </Section>
 
-      <Section id="agenda" titre="Agenda" description="La couleur dit le pôle, les avatars disent qui vient. La hauteur suit la durée.">
-        <RecordItem nom="AgendaEvent" note="Teinte pastel + barre d'accent gauche ; avatars dès 68 px ; compact : titre et heure.">
+      <Section id="agenda" title="Agenda" description="La couleur dit le pôle, les avatars disent qui vient. La hauteur suit la durée.">
+        <RecordItem name="AgendaEvent" note="Teinte pastel + barre d'accent gauche ; avatars dès 68 px ; compact : titre et heure.">
           <div className="flex flex-wrap items-start gap-3">
             <span className="block h-24 w-40">
-              <AgendaEvent titre="Visite de chantier" heure="14:00 à 16:00" lieu="Les 4 Sources" pole="design" taille="grand" personnes={["Léa Martin", "Louis Berger", "Nina Petit"]} total={5} label="Visite de chantier, 14:00 à 16:00" />
+              <AgendaEvent heading="Visite de chantier" hour="14:00 à 16:00" location="Les 4 Sources" pole="design" size="grand" people={["Léa Martin", "Louis Berger", "Nina Petit"]} total={5} label="Visite de chantier, 14:00 à 16:00" />
             </span>
             <span className="block h-14 w-40">
-              <AgendaEvent titre="Équipe Academy" heure="9:00 à 10:00" lieu="visio" pole="academy" label="Équipe Academy, 9:00 à 10:00" />
+              <AgendaEvent heading="Équipe Academy" hour="9:00 à 10:00" location="visio" pole="academy" label="Équipe Academy, 9:00 à 10:00" />
             </span>
             <span className="block h-7 w-40">
-              <AgendaEvent titre="Point rapide" heure="11:00" pole="heroes" taille="compact" label="Point rapide, 11:00" />
+              <AgendaEvent heading="Point rapide" hour="11:00" pole="heroes" size="compact" label="Point rapide, 11:00" />
             </span>
           </div>
         </RecordItem>
-        <RecordItem nom="AgendaEvent, états" note="ongoing : anneau vert et cercle qui pulse ; réunion en cours : le cercle seul, fixe si le mouvement est réduit ; past : teinte atténuée, jamais le texte ; cancelled : titre barré sur fond uni ; archived : atténué et « Projet archivé ».">
+        <RecordItem name="AgendaEvent, états" note="ongoing : anneau vert et cercle qui pulse ; réunion en cours : le cercle seul, fixe si le mouvement est réduit ; past : teinte atténuée, jamais le texte ; cancelled : titre barré sur fond uni ; archived : atténué et « Projet archivé ».">
           <div className="flex flex-wrap items-start gap-3">
             <span className="block h-14 w-40">
-              <AgendaEvent titre="Atelier greffe" heure="10:00 à 12:00" pole="nursery" ongoing label="Atelier greffe, en cours" />
+              <AgendaEvent heading="Atelier greffe" hour="10:00 à 12:00" pole="nursery" ongoing label="Atelier greffe, en cours" />
             </span>
             <span className="block h-14 w-40">
-              <AgendaEvent titre="Réunion d'équipe" heure="8:00 à 9:00" pole="asso" past label="Réunion d'équipe, passée" />
+              <AgendaEvent heading="Réunion d'équipe" hour="8:00 à 9:00" pole="asso" past label="Réunion d'équipe, passée" />
             </span>
             <span className="block h-14 w-40">
-              <AgendaEvent titre="Chantier participatif" heure="13:00 à 17:00" pole="design" cancelled label="Annulé : Chantier participatif" />
+              <AgendaEvent heading="Chantier participatif" hour="13:00 à 17:00" pole="design" cancelled label="Annulé : Chantier participatif" />
             </span>
             <span className="block h-14 w-40">
-              <AgendaEvent titre="Taille fruitière" heure="9:00 à 12:00" pole="academy" archived label="Taille fruitière, projet archivé" />
+              <AgendaEvent heading="Taille fruitière" hour="9:00 à 12:00" pole="academy" archived label="Taille fruitière, projet archivé" />
             </span>
           </div>
         </RecordItem>
       </Section>
 
-      <Section id="tiroir" titre="Tiroir et confirmation" description="Le détail s'ouvre de côté sans quitter l'écran ; ce qui ne se défait pas se confirme dans une modale.">
-        <RecordItem nom="Tiroir" note="Panneau latéral, plein écran au téléphone ; Échap le ferme et rend le focus.">
+      <Section id="tiroir" title="Tiroir et confirmation" description="Le détail s'ouvre de côté sans quitter l'écran ; ce qui ne se défait pas se confirme dans une modale.">
+        <RecordItem name="Tiroir" note="Panneau latéral, plein écran au téléphone ; Échap le ferme et rend le focus.">
           <Button onClick={() => setDrawer(true)}>Ouvrir un tiroir</Button>
           {drawer && (
             <SideDrawer titleId="guide-tiroir" onClose={() => setDrawer(false)}>
@@ -694,14 +694,14 @@ function Content() {
             </SideDrawer>
           )}
         </RecordItem>
-        <RecordItem nom="ModaleConfirmation" note="Le focus va à « Annuler » ; Échap ferme la modale seulement.">
+        <RecordItem name="ModaleConfirmation" note="Le focus va à « Annuler » ; Échap ferme la modale seulement.">
           <Button variant="danger" onClick={() => setModal(true)}>
             Supprimer
           </Button>
           {modal && (
             <ConfirmationModal
-              titre="Supprimer cet événement ?"
-              libelle="Supprimer"
+              title="Supprimer cet événement ?"
+              label="Supprimer"
               danger
               onConfirm={() => {
                 setModal(false);

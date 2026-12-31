@@ -24,7 +24,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def projet(name = "Chantier", entre_le: 2.days.ago)
+  def project(name = "Chantier", entre_le: 2.days.ago)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one)
     p.project_memberships.create!(user: @other_one)
     pm = p.project_memberships.create!(user: @me)
@@ -37,8 +37,8 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   # d'un salon endormi réveille tout le projet (#795) et crée une `Notification`
   # — le lanceur s'allumerait alors pour la composante `notifications`, et le
   # banc ne prouverait plus rien de la composante `chats`.
-  def salon(p, nom: "Chat", abonnement_auto: false)
-    tool = p.install_tool!(kind: "campfire", name: nom, creator: @other_one)
+  def room(p, name: "Chat", abonnement_auto: false)
+    tool = p.install_tool!(kind: "campfire", name: name, creator: @other_one)
     tool.update!(settings: { "auto_subscribe" => abonnement_auto })
     # `install_tool!` abonne d'office les membres du projet AVANT qu'on puisse
     # poser le réglage (#795) : on défait l'abonnement pour retrouver le décor
@@ -47,16 +47,16 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     tool.root_recording
   end
 
-  def ligne(recording, corps: "Coucou", author: @other_one)
-    recording.recordable.lines.create!(creator: author, body: corps)
+  def row(recording, body: "Coucou", author: @other_one)
+    recording.recordable.lines.create!(creator: author, body: body)
   end
 
   # ── ISC-1320 — la pose du marqueur ─────────────────────────────────────────
 
   test "l'aperçu de la tuile Chat sur la page projet ne marque PAS lu" do
-    p = projet
-    chat = salon(p)
-    ligne(chat)
+    p = project
+    chat = room(p)
+    row(chat)
 
     assert_no_difference -> { CampfireRead.where(user: @me).count } do
       get project_path(p, ancienne: 1)
@@ -68,8 +68,8 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   # petite boule rouge sur "Messagerie" est suffisante. ») ─────────────────────
 
   test "zéro notification, zéro ping, une ligne de salon : la cloche reste éteinte" do
-    chat = salon(projet)
-    ligne(chat)
+    chat = room(project)
+    row(chat)
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher-dot]", 0, "un chat seul n'allume plus la cloche"
@@ -78,8 +78,8 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le salon ouvert, le lanceur s'éteint" do
-    chat = salon(projet)
-    ligne(chat)
+    chat = room(project)
+    row(chat)
     CampfireRead.touch_read(user: @me, campfire: chat.recordable)
 
     get root_path(ancienne: 1)
@@ -91,16 +91,16 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   # et Michael a tranché : « si j'ai des messages à lire, afficher une boule
   # rouge » — un salon non lu en est.
   test "la boule de la My Bar compte aussi un chat non lu" do
-    chat = salon(projet)
-    ligne(chat)
+    chat = room(project)
+    row(chat)
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "1"
   end
 
   test "le title du lanceur ne parle plus des messages de salon" do
-    chat = salon(projet)
-    2.times { |i| ligne(chat, corps: "l#{i}") }
+    chat = room(project)
+    2.times { |i| row(chat, body: "l#{i}") }
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher]" do |items|
@@ -113,13 +113,13 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   # 2026-10-05 — le Chat a quitté le dock : le compte est porté par le bouton
   # « Chat » de la barre du projet, avec la même mesure.
   test "le bouton Chat du projet porte le compte, rien à zéro" do
-    p = projet
-    chat = salon(p)
+    p = project
+    chat = room(p)
 
     get project_path(p, ancienne: 1)
     assert_select "[data-testid=project-chat-unread]", 0, "zéro non-lu : rien du tout"
 
-    3.times { |i| ligne(chat, corps: "l#{i}") }
+    3.times { |i| row(chat, body: "l#{i}") }
     get project_path(p, ancienne: 1)
     assert_select "[data-testid=project-chat-unread][title='3 non lus']", text: "3"
 
@@ -129,21 +129,21 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1327 — le singulier est « 1 non lu », pas « 1 non lus »" do
-    p = projet
-    ligne(salon(p))
+    p = project
+    row(room(p))
 
     get project_path(p, ancienne: 1)
     assert_select "[data-testid=project-chat-unread][title='1 non lu']", text: "1"
   end
 
   test "la carte projet de l'accueil porte un POINT, sans nombre" do
-    p = projet
-    chat = salon(p)
+    p = project
+    chat = room(p)
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=card-tool-unread-dot]", 0
 
-    2.times { |i| ligne(chat, corps: "l#{i}") }
+    2.times { |i| row(chat, body: "l#{i}") }
     get root_path(ancienne: 1)
     assert_select "[data-testid=card-tool-unread-dot]", 1
     # Sur une icône de 15 px, un chiffre ne se lit pas : le compte exact vit sur
@@ -155,7 +155,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   # requête : c'est la seule chose qui distingue cette fonctionnalité d'un
   # `unread_for?` par carte.
   test "dix projets sur l'accueil : le compte des salons ne coûte qu'UNE requête" do
-    10.times { |i| ligne(salon(projet("Projet #{i}"))) }
+    10.times { |i| row(room(project("Projet #{i}"))) }
 
     n = 0
     subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
@@ -180,7 +180,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     p = Project.create!(hub: elsewhere, name: "Là-bas", kind: "circle", creator: @other_one)
     p.project_memberships.create!(user: @other_one)
     p.project_memberships.create!(user: @me).update_column(:created_at, 2.days.ago)
-    ligne(Current.set(user: @other_one) { salon(p) })
+    row(Current.set(user: @other_one) { room(p) })
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", 0, "la Wallonie compte un non-lu de Catalunya"

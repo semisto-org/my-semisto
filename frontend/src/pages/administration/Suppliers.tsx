@@ -77,7 +77,7 @@ export function Suppliers() {
   const wasReset = useRef(false);
   const [announcement, setAnnouncement] = useState("");
   // La cellule ouverte (n° de TVA ou e-mail d'un contact), comme la v1.
-  const [editing, setEditing] = useState<{ contact: number; champ: string } | null>(null);
+  const [editing, setEditing] = useState<{ contact: number; field: string } | null>(null);
   // Après une écriture, la liste et la fiche se relisent.
   const reread = () =>
     Promise.all([
@@ -86,9 +86,9 @@ export function Suppliers() {
     ]);
   const cell: Cells = {
     edition: editing,
-    ouvrir: (contactId, field) => setEditing({ contact: contactId, champ: field }),
+    open_action: (contactId, field) => setEditing({ contact: contactId, field: field }),
     close: () => setEditing(null),
-    enregistrer: async (contactId, rowName, field, column, value) => {
+    save: async (contactId, rowName, field, column, value) => {
       setAnnouncement("");
       await editSupplier(contactId, { [field]: String(value) });
       await reread();
@@ -97,20 +97,20 @@ export function Suppliers() {
   };
 
   const setColumns = (c: Columns) =>
-    client.setQueriesData<SupplierList>({ queryKey: ["administratif", "fournisseurs"] }, (d) => (d ? { ...d, colonnes: c } : d));
+    client.setQueriesData<SupplierList>({ queryKey: ["administratif", "fournisseurs"] }, (d) => (d ? { ...d, columns: c } : d));
 
   return (
     <AdministrationFrame
-      titre="Fournisseurs"
+      title="Fournisseurs"
       screen="suppliers"
-      lentille={lens}
+      lens={lens}
       query={query}
-      subtitle={(l) => [l.contexte.structure?.nom ?? "Toutes les structures", l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices"].join(" · ")}
+      subtitle={(l) => [l.context.structure?.name ?? "Toutes les structures", l.context.fiscal_year ? `Exercice ${l.context.fiscal_year}` : "Tous les exercices"].join(" · ")}
     >
       {(l) => {
         // Le tableau repère ses rangées par un nombre : leur place dans la liste.
-        const seats = new Map(l.lignes.map((f, i) => [f, i]));
-        const current = open ? l.lignes.findIndex((f) => (contact !== null ? f.contact_id === contact : f.contact_id === null && f.name === name)) : -1;
+        const seats = new Map(l.rows.map((f, i) => [f, i]));
+        const current = open ? l.rows.findIndex((f) => (contact !== null ? f.contact_id === contact : f.contact_id === null && f.name === name)) : -1;
         return (
           <div className="flex min-w-0 flex-col gap-4" aria-busy={query.isPlaceholderData || undefined}>
             <p role="status" className="sr-only">
@@ -119,22 +119,22 @@ export function Suppliers() {
             <p role="status" className="sr-only" data-testid="annonce">
               {announcement}
             </p>
-            <Filters liste={l} reset={wasReset} />
-            {l.lignes.length === 0 ? (
-              <EmptyState liste={l} reset={wasReset} />
+            <Filters list={l} reset={wasReset} />
+            {l.rows.length === 0 ? (
+              <EmptyState list={l} reset={wasReset} />
             ) : (
               <>
                 {l.truncated && (
                   <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
-                    Les {l.plafond.toLocaleString("fr-BE")} premiers fournisseurs sont affichés, sur {l.total.toLocaleString("fr-BE")}. Affine la recherche pour voir les autres. Les totaux portent sur tout le filtre.
+                    Les {l.cap.toLocaleString("fr-BE")} premiers fournisseurs sont affichés, sur {l.total.toLocaleString("fr-BE")}. Affine la recherche pour voir les autres. Les totaux portent sur tout le filtre.
                   </p>
                 )}
                 <Table<SupplierRow>
-                  legende="Fournisseurs"
-                  colonnes={l.colonnes}
+                  caption="Fournisseurs"
+                  columns={l.columns}
                   definitions={definitions(l, params, cell)}
-                  lignes={l.lignes}
-                  cle={(f) => seats.get(f) ?? -1}
+                  rows={l.rows}
+                  itemKey={(f) => seats.get(f) ?? -1}
                   current={current >= 0 ? current : null}
                   labelFooter={`Total · ${l.total === 1 ? "1 fournisseur" : `${l.total.toLocaleString("fr-BE")} fournisseurs`}`}
                   onColumns={setColumns}
@@ -144,8 +144,8 @@ export function Suppliers() {
             )}
             {open && (
               <SupplierDrawer
-                choix={{ contact, nom: name }}
-                titre={current >= 0 ? (l.lignes[current]?.name ?? null) : name}
+                choice={{ contact, name: name }}
+                title={current >= 0 ? (l.rows[current]?.name ?? null) : name}
                 onClose={() => navigate(withIt(params, { contact: null, name: null }), { replace: true })}
                 announce={setAnnouncement}
                 reread={reread}
@@ -162,29 +162,29 @@ export function Suppliers() {
 
 // Comme les dépenses, le formulaire s'applique au bouton « Filtrer » : rien
 // ne part en cochant un rôle ou en changeant le tri.
-function Filters({ liste: list, reset: wasReset }: { liste: SupplierList; reset: MutableRefObject<boolean> }) {
+function Filters({ list, reset: wasReset }: { list: SupplierList; reset: MutableRefObject<boolean> }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
   const id = useId();
   const search = useRef<HTMLInputElement>(null);
-  const f = list.filtres;
+  const f = list.filters;
   // Le formulaire suit l'ADRESSE, pas la liste : pendant la relecture, la liste
   // affichée est encore l'ancienne, et ses filtres avec.
-  const initial = () => ({ q: params.get("q") ?? "", roles: params.getAll("roles[]"), tri: params.get("sort") ?? "", direction: params.get("direction") === "asc" ? "asc" : "desc" });
+  const initial = () => ({ q: params.get("q") ?? "", roles: params.getAll("roles[]"), sort_order: params.get("sort") ?? "", direction: params.get("direction") === "asc" ? "asc" : "desc" });
   const [v, setV] = useState(initial);
   useEffect(() => setV(initial()), [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
   // Après « Réinitialiser les filtres » (le lien disparaît), le focus revient
   // à la recherche, sinon au titre de l'écran : jamais laissé sur la page.
   useEffect(() => {
-    if (!wasReset.current || f.actifs) return;
+    if (!wasReset.current || f.active) return;
     wasReset.current = false;
     (search.current ?? document.querySelector<HTMLElement>("main h1"))?.focus();
-  }, [f.actifs, wasReset]);
+  }, [f.active, wasReset]);
 
   const send = (e: FormEvent) => {
     e.preventDefault();
-    navigate(withIt(params, { q: v.q, "roles[]": v.roles, sort: v.tri, direction: v.tri ? v.direction : null, contact: null, name: null }));
+    navigate(withIt(params, { q: v.q, "roles[]": v.roles, sort: v.sort_order, direction: v.sort_order ? v.direction : null, contact: null, name: null }));
   };
   const toggle = (r: string) => setV({ ...v, roles: v.roles.includes(r) ? v.roles.filter((x) => x !== r) : [...v.roles, r] });
   const field = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
@@ -201,27 +201,27 @@ function Filters({ liste: list, reset: wasReset }: { liste: SupplierList; reset:
         <legend className="mb-1 p-0 text-xs font-bold text-texte-discret">Rôles</legend>
         <div className="flex flex-wrap gap-x-4">
           {f.options.roles.map((o) => (
-            <label key={o.cle} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-encre">
-              <input type="checkbox" checked={v.roles.includes(o.cle)} onChange={() => toggle(o.cle)} className={`size-4 ${focus}`} />
-              {o.libelle}
+            <label key={o.key} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-encre">
+              <input type="checkbox" checked={v.roles.includes(o.key)} onChange={() => toggle(o.key)} className={`size-4 ${focus}`} />
+              {o.label}
             </label>
           ))}
         </div>
       </fieldset>
       <label className={label} htmlFor={`${id}-tri`}>
         Trier par
-        <select id={`${id}-tri`} value={v.tri} onChange={(e) => setV({ ...v, tri: e.target.value })} className={field}>
+        <select id={`${id}-tri`} value={v.sort_order} onChange={(e) => setV({ ...v, sort_order: e.target.value })} className={field}>
           <option value="">Le plus lourd d'abord</option>
           {f.options.sorts.map((o) => (
-            <option key={o.cle} value={o.cle}>
-              {o.libelle}
+            <option key={o.key} value={o.key}>
+              {o.label}
             </option>
           ))}
         </select>
       </label>
       <label className={label}>
         Sens
-        <select value={v.direction} disabled={!v.tri} onChange={(e) => setV({ ...v, direction: e.target.value as "asc" | "desc" })} className={`${field} disabled:opacity-50`}>
+        <select value={v.direction} disabled={!v.sort_order} onChange={(e) => setV({ ...v, direction: e.target.value as "asc" | "desc" })} className={`${field} disabled:opacity-50`}>
           <option value="desc">Décroissant</option>
           <option value="asc">Croissant</option>
         </select>
@@ -230,7 +230,7 @@ function Filters({ liste: list, reset: wasReset }: { liste: SupplierList; reset:
         <button type="submit" className={`${buttonClass} bg-encre text-white`}>
           Filtrer
         </button>
-        {f.actifs && (
+        {f.active && (
           <Link to={reset} onClick={() => (wasReset.current = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${linkClass}`}>
             Réinitialiser les filtres
           </Link>
@@ -240,12 +240,12 @@ function Filters({ liste: list, reset: wasReset }: { liste: SupplierList; reset:
   );
 }
 
-function EmptyState({ liste: list, reset: wasReset }: { liste: SupplierList; reset: MutableRefObject<boolean> }) {
+function EmptyState({ list, reset: wasReset }: { list: SupplierList; reset: MutableRefObject<boolean> }) {
   const [params] = useSearchParams();
-  const f = list.filtres;
+  const f = list.filters;
   return (
     <div className={`${cardClass} p-6`} data-testid="liste-vide">
-      {list.aucun ? (
+      {list.none ? (
         <>
           <h2 className="m-0 text-xl font-black text-encre">Aucun fournisseur</h2>
           <p className="mb-0 mt-2 text-encre-douce">Les fournisseurs et les clients apparaissent ici dès qu'une dépense ou une recette les cite.</p>
@@ -253,9 +253,9 @@ function EmptyState({ liste: list, reset: wasReset }: { liste: SupplierList; res
       ) : (
         <>
           <p className="m-0 text-encre-douce">
-            {f.actifs ? "Aucun fournisseur ne correspond à ces filtres." : list.contexte.exercice ? `Aucune pièce sur l'exercice ${list.contexte.exercice}.` : "Aucun fournisseur."}
+            {f.active ? "Aucun fournisseur ne correspond à ces filtres." : list.context.fiscal_year ? `Aucune pièce sur l'exercice ${list.context.fiscal_year}.` : "Aucun fournisseur."}
           </p>
-          {f.actifs && (
+          {f.active && (
             <Link to={withIt(params, { q: null, "roles[]": null })} onClick={() => (wasReset.current = true)} className={`mt-2 inline-flex min-h-11 items-center ${linkClass}`}>
               Réinitialiser les filtres
             </Link>
@@ -269,30 +269,30 @@ function EmptyState({ liste: list, reset: wasReset }: { liste: SupplierList; res
 // ── Les colonnes ─────────────────────────────────────────────────────────────
 
 type Cells = {
-  edition: { contact: number; champ: string } | null;
-  ouvrir: (contact: number, field: string) => void;
+  edition: { contact: number; field: string } | null;
+  open_action: (contact: number, field: string) => void;
   close: () => void;
-  enregistrer: (contact: number, name: string, field: string, column: string, value: Value) => Promise<unknown>;
+  save: (contact: number, name: string, field: string, column: string, value: Value) => Promise<unknown>;
 };
 
 function definitions(list: SupplierList, params: URLSearchParams, cell: Cells): Record<string, DefinitionColumn<SupplierRow>> {
-  const t = list.totaux;
+  const t = list.totals;
   // Le n° de TVA et l'e-mail d'un contact se corrigent sur place, comme en v1 ;
   // un nom tapé n'a pas de fiche de facturation.
   const editable = (field: "vat_number" | "email", display: (f: SupplierRow) => ReactNode) => (f: SupplierRow) => {
     if (f.contact_id === null) return display(f);
     const contactId = f.contact_id;
-    const column = list.colonnes.labels[field] ?? field;
+    const column = list.columns.labels[field] ?? field;
     return (
       <EditableCell
-        colonne={column}
+        column={column}
         display={display(f)}
-        valeur={f[field] ?? ""}
+        value={f[field] ?? ""}
         editor={{ type: "texte" }}
-        ouvert={cell.edition?.contact === contactId && cell.edition.champ === field}
-        onOpen={() => cell.ouvrir(contactId, field)}
+        opened={cell.edition?.contact === contactId && cell.edition.field === field}
+        onOpen={() => cell.open_action(contactId, field)}
         onClose={cell.close}
-        onSave={(v) => cell.enregistrer(contactId, f.name, field, column, v)}
+        onSave={(v) => cell.save(contactId, f.name, field, column, v)}
       />
     );
   };
@@ -308,22 +308,22 @@ function definitions(list: SupplierList, params: URLSearchParams, cell: Cells): 
         </Link>
       ),
     },
-    role: { render: (f) => <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${ROLES[f.role.cle] ?? ROLES.supplier}`}>{f.role.libelle}</span> },
-    pieces: { right: true, render: (f) => String(f.pieces) },
-    depenses: { right: true, render: (f) => (f.expenses_count ? euros(f.depenses) : null), total: euros(t.depenses) },
-    recettes: { right: true, render: (f) => (f.revenues_count ? euros(f.recettes) : null), total: euros(t.recettes) },
+    role: { render: (f) => <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${ROLES[f.role.key] ?? ROLES.supplier}`}>{f.role.label}</span> },
+    pieces: { right: true, render: (f) => String(f.records) },
+    depenses: { right: true, render: (f) => (f.expenses_count ? euros(f.expenses) : null), total: euros(t.expenses) },
+    recettes: { right: true, render: (f) => (f.revenues_count ? euros(f.revenues) : null), total: euros(t.revenues) },
     a_payer: {
       right: true,
-      render: (f) => (f.a_payer ? <span className="font-bold text-ton-erreur">{euros(f.a_payer)}</span> : null),
-      total: euros(t.a_payer),
+      render: (f) => (f.to_pay ? <span className="font-bold text-ton-erreur">{euros(f.to_pay)}</span> : null),
+      total: euros(t.to_pay),
     },
-    derniere: { render: (f) => day(f.derniere) },
+    derniere: { render: (f) => day(f.latest) },
     membre: {
       render: (f) =>
-        f.membre ? (
-          f.membre.etat === "en_ordre" ? (
+        f.member ? (
+          f.member.state === "en_ordre" ? (
             <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">
-              Oui<span className="sr-only"> (jusqu'au {day(f.membre.until_date)})</span>
+              Oui<span className="sr-only"> (jusqu'au {day(f.member.until_date)})</span>
             </span>
           ) : (
             <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Échue</span>
@@ -340,14 +340,14 @@ function definitions(list: SupplierList, params: URLSearchParams, cell: Cells): 
 // ── Le tiroir ────────────────────────────────────────────────────────────────
 
 function SupplierDrawer({
-  choix: choice,
-  titre: title,
+  choice,
+  title,
   onClose,
   announce,
   reread,
 }: {
-  choix: { contact: number | null; nom: string | null };
-  titre: string | null;
+  choice: { contact: number | null; name: string | null };
+  title: string | null;
   onClose: () => void;
   announce: (text: string) => void;
   reread: () => Promise<unknown>;
@@ -358,7 +358,7 @@ function SupplierDrawer({
   return (
     <SideDrawer titleId={titleId} onClose={onClose}>
       {query.data ? (
-        <RecordView fiche={query.data} titleId={titleId} onClose={onClose} announce={announce} reread={reread} />
+        <RecordView record_sheet={query.data} titleId={titleId} onClose={onClose} announce={announce} reread={reread} />
       ) : (
         <div className="flex flex-col gap-3 p-6">
           <div className="flex justify-end">
@@ -394,13 +394,13 @@ function Close({ onClose }: { onClose: () => void }) {
 }
 
 function RecordView({
-  fiche: record,
+  record_sheet: record,
   titleId,
   onClose,
   announce,
   reread,
 }: {
-  fiche: SupplierRecord;
+  record_sheet: SupplierRecord;
   titleId: string;
   onClose: () => void;
   announce: (text: string) => void;
@@ -417,7 +417,7 @@ function RecordView({
     target?.focus();
     setBack(null);
   }, [edit, back, titleId]);
-  const c = record.chiffres;
+  const c = record.figures;
   const dt = "text-xs text-texte-discret";
   const dd = "m-0 font-bold tabular-nums text-encre";
   const several = (n: number, a: string, des: string) => (n === 1 ? `1 ${a}` : `${n} ${des}`);
@@ -425,21 +425,21 @@ function RecordView({
     <article className="flex flex-col" data-testid="fiche-fournisseur">
       <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
-          <span className={`rounded-full px-2 py-0.5 font-bold ${ROLES[record.role.cle] ?? ROLES.supplier}`}>{record.role.libelle}</span>
+          <span className={`rounded-full px-2 py-0.5 font-bold ${ROLES[record.role.key] ?? ROLES.supplier}`}>{record.role.label}</span>
           {record.contact_id === null && <span>Nom tapé sur des pièces</span>}
           <span className="ml-auto">
             <Close onClose={onClose} />
           </span>
         </div>
         <h2 id={titleId} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
-          {record.nom}
+          {record.name}
         </h2>
         {record.first_record && (
           <p className="m-0 mt-0.5 text-xs text-encre-douce">
             Pièces du {day(record.first_record)} au {day(record.last_record)}
           </p>
         )}
-        <NavPeriod annees={record.annees} recordYear={record.by_period.annee} />
+        <NavPeriod years={record.years} recordYear={record.by_period.year} />
         <div className="mt-3 flex flex-wrap gap-2">
           {record.contact && record.contact_id !== null && (
             <button
@@ -452,8 +452,8 @@ function RecordView({
               Modifier
             </button>
           )}
-          {record.liens.page && (
-            <AppLink url={record.liens.page} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
+          {record.links.page && (
+            <AppLink url={record.links.page} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
               Fiche du contact
             </AppLink>
           )}
@@ -486,12 +486,12 @@ function RecordView({
             <div className="rounded-xl border border-encre/7 p-3">
               <dt className={dt}>Dépenses TTC · {several(c.expenses_count, "pièce", "pièces")}</dt>
               <dd className={dd}>{euros(c.expenses_incl_vat)}</dd>
-              <dd className="m-0 text-xs text-encre-douce" data-testid="fournisseur-dont-tva">dont {euros(c.expenses_incl_vat - c.depenses_ht)} de TVA</dd>
+              <dd className="m-0 text-xs text-encre-douce" data-testid="fournisseur-dont-tva">dont {euros(c.expenses_incl_vat - c.expenses_excl_vat)} de TVA</dd>
             </div>
             <div className="rounded-xl border border-encre/7 p-3">
               <dt className={dt}>Recettes TTC · {several(c.revenues_count, "pièce", "pièces")}</dt>
               <dd className={dd}>{euros(c.revenues_incl_vat)}</dd>
-              <dd className="m-0 text-xs text-encre-douce" data-testid="fournisseur-recettes-htva">{euros(c.recettes_ht)} HTVA</dd>
+              <dd className="m-0 text-xs text-encre-douce" data-testid="fournisseur-recettes-htva">{euros(c.revenues_excl_vat)} HTVA</dd>
             </div>
           </dl>
         </section>
@@ -501,14 +501,14 @@ function RecordView({
           <dl className="m-0 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-encre/7 p-3">
               <dt className={dt}>Reste à payer</dt>
-              <dd className={`${dd} ${c.a_payer ? "text-ton-erreur" : ""}`}>
+              <dd className={`${dd} ${c.to_pay ? "text-ton-erreur" : ""}`}>
                 {c.to_pay_count > 0 ? (
-                  <AppLink url={record.liens.a_payer} className={`inline-flex min-h-11 flex-col justify-center no-underline ${focus}`}>
-                    <span>{euros(c.a_payer)}</span>
+                  <AppLink url={record.links.to_pay} className={`inline-flex min-h-11 flex-col justify-center no-underline ${focus}`}>
+                    <span>{euros(c.to_pay)}</span>
                     <span className="text-xs font-bold underline">{several(c.to_pay_count, "facture à payer", "factures à payer")}</span>
                   </AppLink>
                 ) : (
-                  euros(c.a_payer)
+                  euros(c.to_pay)
                 )}
               </dd>
             </div>
@@ -517,10 +517,10 @@ function RecordView({
               <dd className={dd}>{euros(c.to_collect)}</dd>
             </div>
           </dl>
-          {c.sans_justificatif > 0 && (
+          {c.without_receipt > 0 && (
             <p className="m-0 mt-2 text-sm font-bold">
-              <AppLink url={record.liens.sans_justificatif} className={`inline-flex min-h-11 items-center text-ton-erreur underline ${focus}`}>
-                {several(c.sans_justificatif, "dépense sans justificatif", "dépenses sans justificatif")}.
+              <AppLink url={record.links.without_receipt} className={`inline-flex min-h-11 items-center text-ton-erreur underline ${focus}`}>
+                {several(c.without_receipt, "dépense sans justificatif", "dépenses sans justificatif")}.
               </AppLink>
             </p>
           )}
@@ -552,7 +552,7 @@ function RecordView({
               </div>
               <div>
                 <dt className={dt}>Adresse</dt>
-                <dd className="m-0">{record.billing.adresse ?? <span className="text-texte-discret">Non renseignée</span>}</dd>
+                <dd className="m-0">{record.billing.address ?? <span className="text-texte-discret">Non renseignée</span>}</dd>
               </div>
             </dl>
           </section>
@@ -564,14 +564,14 @@ function RecordView({
           </p>
         ) : (
           <>
-            <ByPeriod fiche={record} />
-            <Breakdown fiche={record} />
+            <ByPeriod record_sheet={record} />
+            <Breakdown record_sheet={record} />
           </>
         )}
 
-        <RecordList fiche={record} sorte="depense" />
-        <RecordList fiche={record} sorte="recette" />
-        <Transactions fiche={record} />
+        <RecordList record_sheet={record} kind="depense" />
+        <RecordList record_sheet={record} kind="recette" />
+        <Transactions record_sheet={record} />
       </div>
     </article>
   );
@@ -583,7 +583,7 @@ const sectionTitleClass = "m-0 mb-2 text-sm font-black text-encre";
 
 // Les années où le fournisseur a des pièces : choisir l'une change l'exercice de l'écran
 // (comme la v1 alignait l'exercice de la barre), « Tout » les prend toutes.
-function NavPeriod({ annees: years, recordYear }: { annees: number[]; recordYear: number | null }) {
+function NavPeriod({ years, recordYear }: { years: number[]; recordYear: number | null }) {
   const [params] = useSearchParams();
   // Sans exercice dans l'adresse, la fiche a quand même été lue sur une année : c'est elle qu'on marque.
   const current = params.get("fiscal_year") ?? (recordYear ? String(recordYear) : null);
@@ -605,18 +605,18 @@ function NavPeriod({ annees: years, recordYear }: { annees: number[]; recordYear
   );
 }
 
-function ByPeriod({ fiche: record }: { fiche: SupplierRecord }) {
+function ByPeriod({ record_sheet: record }: { record_sheet: SupplierRecord }) {
   const [params] = useSearchParams();
   const p = record.by_period;
-  const client = record.chiffres.revenues_count > 0;
+  const client = record.figures.revenues_count > 0;
   const th = "px-3 py-2 text-right text-xs font-bold text-encre-douce";
   const td = "px-3 py-2 text-right tabular-nums";
   return (
     <section data-testid="fournisseur-par-periode">
-      <h3 className={sectionTitleClass}>{p.mode === "trimestre" ? `Par trimestre (${p.annee})` : "Par année"}</h3>
+      <h3 className={sectionTitleClass}>{p.mode === "trimestre" ? `Par trimestre (${p.year})` : "Par année"}</h3>
       <div className="overflow-x-auto rounded-xl border border-encre/7">
         <table className="min-w-full text-sm">
-          <caption className="sr-only">{p.mode === "trimestre" ? `Chiffres du fournisseur par trimestre de ${p.annee}` : "Chiffres du fournisseur par année"}</caption>
+          <caption className="sr-only">{p.mode === "trimestre" ? `Chiffres du fournisseur par trimestre de ${p.year}` : "Chiffres du fournisseur par année"}</caption>
           <thead className="bg-fond-vide/60">
             <tr>
               <th scope="col" className="px-3 py-2 text-left text-xs font-bold text-encre-douce">Période</th>
@@ -628,19 +628,19 @@ function ByPeriod({ fiche: record }: { fiche: SupplierRecord }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-encre/7">
-            {p.lignes.map((r) => (
-              <tr key={r.periode} data-testid="fournisseur-periode-ligne">
+            {p.rows.map((r) => (
+              <tr key={r.period} data-testid="fournisseur-periode-ligne">
                 <th scope="row" className="px-3 py-2 text-left font-bold text-encre">
-                  {r.annee ? (
-                    <Link to={withIt(params, { fiscal_year: String(r.annee) })} className={`inline-flex min-h-11 min-w-11 items-center ${linkClass}`}>
-                      {r.periode}
+                  {r.year ? (
+                    <Link to={withIt(params, { fiscal_year: String(r.year) })} className={`inline-flex min-h-11 min-w-11 items-center ${linkClass}`}>
+                      {r.period}
                     </Link>
                   ) : (
-                    r.periode
+                    r.period
                   )}
                 </th>
-                <td className={td}>{euros(r.depenses_ht)}</td>
-                <td className={`${td} text-encre-douce`}>{euros(r.depenses_tva)}</td>
+                <td className={td}>{euros(r.expenses_excl_vat)}</td>
+                <td className={`${td} text-encre-douce`}>{euros(r.expenses_vat)}</td>
                 <td className={`${td} font-bold`}>{euros(r.expenses_incl_vat)}</td>
                 {client && <td className={`${td} font-bold`}>{euros(r.revenues_incl_vat)}</td>}
                 <td className={`${td} text-encre-douce`}>{r.expenses_count + r.revenues_count}</td>
@@ -651,11 +651,11 @@ function ByPeriod({ fiche: record }: { fiche: SupplierRecord }) {
             <tfoot className="border-t border-encre/10 bg-fond-vide/60">
               <tr>
                 <th scope="row" className="px-3 py-2 text-left text-xs font-bold text-encre-douce">Total</th>
-                <td className={td}>{euros(p.total.depenses_ht)}</td>
-                <td className={`${td} text-encre-douce`}>{euros(p.total.depenses_tva)}</td>
+                <td className={td}>{euros(p.total.expenses_excl_vat)}</td>
+                <td className={`${td} text-encre-douce`}>{euros(p.total.expenses_vat)}</td>
                 <td className={`${td} font-bold`}>{euros(p.total.expenses_incl_vat)}</td>
                 {client && <td className={`${td} font-bold`}>{euros(p.total.revenues_incl_vat)}</td>}
-                <td className={`${td} text-encre-douce`}>{p.total.pieces}</td>
+                <td className={`${td} text-encre-douce`}>{p.total.records}</td>
               </tr>
             </tfoot>
           )}
@@ -665,19 +665,19 @@ function ByPeriod({ fiche: record }: { fiche: SupplierRecord }) {
   );
 }
 
-function Breakdown({ fiche: record }: { fiche: SupplierRecord }) {
+function Breakdown({ record_sheet: record }: { record_sheet: SupplierRecord }) {
   return (
     <section data-testid="fournisseur-repartition">
       <h3 className={sectionTitleClass}>Répartition HTVA</h3>
       <div className="flex flex-col gap-4 rounded-xl border border-encre/7 p-4">
-        <Parts titre="Par pôle" help="Une dépense posée sur plusieurs pôles s'y partage à parts égales." parts={record.repartition.par_pole} testid="fournisseur-par-pole" />
-        <Parts titre="Par catégorie" parts={record.repartition.par_categorie} testid="fournisseur-par-categorie" />
+        <Parts title="Par pôle" help="Une dépense posée sur plusieurs pôles s'y partage à parts égales." parts={record.breakdown.by_pole} testid="fournisseur-par-pole" />
+        <Parts title="Par catégorie" parts={record.breakdown.by_category} testid="fournisseur-par-categorie" />
       </div>
     </section>
   );
 }
 
-function Parts({ titre: title, help: help, parts, testid }: { titre: string; help?: string; parts: PartSupplier[]; testid: string }) {
+function Parts({ title, help, parts, testid }: { title: string; help?: string; parts: PartSupplier[]; testid: string }) {
   const total = parts.reduce((sum, x) => sum + x.cents, 0) || 1;
   return (
     <div>
@@ -685,15 +685,15 @@ function Parts({ titre: title, help: help, parts, testid }: { titre: string; hel
       {help && <p className="m-0 mb-2 text-xs text-texte-discret">{help}</p>}
       <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid={testid}>
         {parts.map((x) => (
-          <li key={`${x.pole_id ?? "-"}-${x.libelle}`}>
+          <li key={`${x.pole_id ?? "-"}-${x.label}`}>
             <div className="flex items-baseline justify-between gap-3 text-xs">
               <span className="min-w-0 truncate text-encre">
-                {x.libelle} <span className="text-texte-discret">· {x.nb}</span>
+                {x.label} <span className="text-texte-discret">· {x.nb}</span>
               </span>
               <span className="flex-none font-bold tabular-nums text-encre">{euros(x.cents)}</span>
             </div>
             <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-tuile-lavande">
-              <div className="h-full rounded-full bg-encre" style={{ width: `${Math.max(0, Math.round((x.cents / total) * 1000) / 10)}%`, ...(x.couleur ? { background: x.couleur } : {}) }} />
+              <div className="h-full rounded-full bg-encre" style={{ width: `${Math.max(0, Math.round((x.cents / total) * 1000) / 10)}%`, ...(x.color ? { background: x.color } : {}) }} />
             </div>
           </li>
         ))}
@@ -703,9 +703,9 @@ function Parts({ titre: title, help: help, parts, testid }: { titre: string; hel
 }
 
 // Les pièces de la sorte, la plus récente d'abord ; au-delà de ce que l'écran en lit, le lien mène à la liste.
-function RecordList({ fiche: record, sorte: kind }: { fiche: SupplierRecord; sorte: "depense" | "recette" }) {
-  const records = record.pieces.filter((p) => p.type === kind);
-  const total = kind === "depense" ? record.records_total.depenses : record.records_total.recettes;
+function RecordList({ record_sheet: record, kind }: { record_sheet: SupplierRecord; kind: "depense" | "recette" }) {
+  const records = record.records.filter((p) => p.type === kind);
+  const total = kind === "depense" ? record.records_total.expenses : record.records_total.revenues;
   // Comme la v1 : une liste vide ne s'affiche pas.
   if (records.length === 0) return null;
   const title = kind === "depense" ? "Dépenses" : "Recettes";
@@ -715,7 +715,7 @@ function RecordList({ fiche: record, sorte: kind }: { fiche: SupplierRecord; sor
         <h3 className="m-0 text-sm font-black text-encre">{title}</h3>
         <span className="text-xs text-encre-douce">{total === 1 ? "1 pièce" : `${total} pièces`}</span>
         {total > records.length && (
-          <AppLink url={kind === "depense" ? record.liens.depenses : record.liens.recettes} className={`ml-auto inline-flex min-h-11 items-center text-xs ${linkClass}`}>
+          <AppLink url={kind === "depense" ? record.links.expenses : record.links.revenues} className={`ml-auto inline-flex min-h-11 items-center text-xs ${linkClass}`}>
             {`Voir les ${total} dans la liste`}
           </AppLink>
         )}
@@ -726,7 +726,7 @@ function RecordList({ fiche: record, sorte: kind }: { fiche: SupplierRecord; sor
             <AppLink url={p.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-survol-liste ${focus}`}>
               <span className="min-w-0">
                 <span className="block text-xs font-bold text-encre-douce">{[title.slice(0, -1), day(p.date)].filter(Boolean).join(" · ")}</span>
-                <span className="block truncate text-encre">{p.libelle ?? "Sans libellé"}</span>
+                <span className="block truncate text-encre">{p.label ?? "Sans libellé"}</span>
               </span>
               <span className="flex-none font-bold tabular-nums">{euros(p.amount_cents)}</span>
             </AppLink>
@@ -737,32 +737,32 @@ function RecordList({ fiche: record, sorte: kind }: { fiche: SupplierRecord; sor
   );
 }
 
-function Transactions({ fiche: record }: { fiche: SupplierRecord }) {
-  const { a_rapprocher: waiting, rapproches: reconciled } = record.mouvements;
+function Transactions({ record_sheet: record }: { record_sheet: SupplierRecord }) {
+  const { to_reconcile: waiting, reconciled } = record.transactions;
   if (waiting.total === 0 && reconciled.total === 0) return null;
   return (
     <section data-testid="fournisseur-mouvements">
       <h3 className={sectionTitleClass}>Mouvements bancaires</h3>
       <div className="flex flex-col gap-4">
-        <TransactionColumn titre="À rapprocher" help="Mouvements à son nom qui attendent encore leur pièce." mouvements={waiting} vide="Aucun mouvement en attente." reconcile testid="fournisseur-mouvements-a-rapprocher" />
-        <TransactionColumn titre="Rapprochés" mouvements={reconciled} vide="Aucun mouvement bancaire rapproché sur cette période." testid="fournisseur-mouvements-rapproches" />
+        <TransactionColumn title="À rapprocher" help="Mouvements à son nom qui attendent encore leur pièce." transactions={waiting} empty="Aucun mouvement en attente." reconcile testid="fournisseur-mouvements-a-rapprocher" />
+        <TransactionColumn title="Rapprochés" transactions={reconciled} empty="Aucun mouvement bancaire rapproché sur cette période." testid="fournisseur-mouvements-rapproches" />
       </div>
     </section>
   );
 }
 
 function TransactionColumn({
-  titre: title,
-  help: help,
-  mouvements: transactions,
-  vide: empty,
+  title,
+  help,
+  transactions,
+  empty,
   reconcile,
   testid,
 }: {
-  titre: string;
+  title: string;
   help?: string;
-  mouvements: TransactionSupplier;
-  vide: string;
+  transactions: TransactionSupplier;
+  empty: string;
   reconcile?: boolean;
   testid: string;
 }) {
@@ -773,16 +773,16 @@ function TransactionColumn({
         <span className="text-xs text-encre-douce">{transactions.total}</span>
       </div>
       {help && transactions.total > 0 && <p className="m-0 mb-2 text-xs text-texte-discret">{help}</p>}
-      {transactions.lignes.length === 0 ? (
+      {transactions.rows.length === 0 ? (
         <p className="m-0 rounded-xl border border-encre/7 px-3 py-3 text-xs text-encre-douce">{empty}</p>
       ) : (
         <ul className="m-0 list-none divide-y divide-encre/7 rounded-xl border border-encre/7 p-0">
-          {transactions.lignes.map((m) => (
+          {transactions.rows.map((m) => (
             <li key={m.id} data-testid="fournisseur-mouvement" className="flex items-center gap-3 px-3 py-2 text-sm">
               <span className="w-20 flex-none text-xs tabular-nums text-encre-douce">{day(m.date)}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-encre">{m.contrepartie ?? m.libelle ?? "–"}</span>
-                <span className="block truncate text-xs text-encre-douce">{[m.compte, m.contrepartie ? m.libelle : null].filter(Boolean).join(" · ")}</span>
+                <span className="block truncate text-encre">{m.counterpart ?? m.label ?? "–"}</span>
+                <span className="block truncate text-xs text-encre-douce">{[m.account, m.counterpart ? m.label : null].filter(Boolean).join(" · ")}</span>
               </span>
               <span className="flex-none font-bold tabular-nums">{euros(m.amount_cents)}</span>
               {reconcile && (
@@ -794,8 +794,8 @@ function TransactionColumn({
           ))}
         </ul>
       )}
-      {transactions.total > transactions.lignes.length && (
-        <p className="m-0 mt-1 text-xs text-encre-douce">Les {transactions.lignes.length} premiers sont affichés, sur {transactions.total}.</p>
+      {transactions.total > transactions.rows.length && (
+        <p className="m-0 mt-1 text-xs text-encre-douce">Les {transactions.rows.length} premiers sont affichés, sur {transactions.total}.</p>
       )}
     </div>
   );

@@ -17,7 +17,7 @@ class AgendaProposalTest < ActiveSupport::TestCase
     [ @organizer, @participant, @creator, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @creator).root_recording
     @type = @hub.meeting_types.create!(name: "Semisto Day")
-    @entry = reunion!("Semisto Day — automne", 3.days.from_now)
+    @entry = meeting!("Semisto Day — automne", 3.days.from_now)
     # L'organisateur DÉSIGNÉ n'est pas le créateur de l'événement (#1010).
     @entry.designate_organizers!([ @organizer.id ])
     @entry.designate_participants!([ @participant.id ])
@@ -25,15 +25,15 @@ class AgendaProposalTest < ActiveSupport::TestCase
 
   teardown { Current.user = nil }
 
-  def reunion!(title, at_time, type: @type, projet: @project, schedule: @schedule, creator: @creator)
-    Recording.compose!(bucket: projet, creator: creator, parent: schedule,
+  def meeting!(title, at_time, type: @type, project: @project, schedule: @schedule, creator: @creator)
+    Recording.compose!(bucket: project, creator: creator, parent: schedule,
       recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 3.hours, meeting_type: type),
       title: title).recordable
   end
 
-  def propose!(par: @participant, titre: "Budget pépinière", description: nil, entry: @entry)
-    Current.user = par
-    entry.agenda_proposals.create!(author: par, title: titre, description: description)
+  def propose!(by: @participant, title: "Budget pépinière", description: nil, entry: @entry)
+    Current.user = by
+    entry.agenda_proposals.create!(author: by, title: title, description: description)
   ensure
     Current.user = nil
   end
@@ -41,8 +41,8 @@ class AgendaProposalTest < ActiveSupport::TestCase
   # ── ISC-1575 — qui dépose ──────────────────────────────────────────────────
 
   test "un participant et un organisateur proposent ; un simple lecteur est refusé au modèle" do
-    assert propose!(par: @participant).persisted?
-    assert propose!(par: @organizer, titre: "Tour météo").persisted?
+    assert propose!(by: @participant).persisted?
+    assert propose!(by: @organizer, title: "Tour météo").persisted?
 
     Current.user = @reader
     assert_raises(AgendaProposal::NotProposer) do
@@ -62,7 +62,7 @@ class AgendaProposalTest < ActiveSupport::TestCase
     Current.user = @participant
     assert_raises(AgendaProposal::EventCancelled) { @entry.agenda_proposals.create!(author: @participant, title: "Trop tard") }
 
-    other = reunion!("Visite de terrain", 5.days.from_now, type: nil)
+    other = meeting!("Visite de terrain", 5.days.from_now, type: nil)
     other.update!(meeting_mode: false)
     other.designate_participants!([ @participant.id ])
     assert_raises(ScheduleEntry::NotAMeeting) { other.agenda_proposals.create!(author: @participant, title: "Ici ?") }
@@ -99,7 +99,7 @@ class AgendaProposalTest < ActiveSupport::TestCase
   end
 
   test "un non-organisateur ne valide, ne reporte ni ne supprime la proposition d'un autre" do
-    prop = propose!(par: @organizer, titre: "Point de l'orga")
+    prop = propose!(by: @organizer, title: "Point de l'orga")
     Current.user = @participant
     assert_raises(AgendaProposal::NotOrganizer) { prop.accept!(@participant) }
     assert_raises(AgendaProposal::NotOrganizer) { prop.postpone!(@participant) }
@@ -111,7 +111,7 @@ class AgendaProposalTest < ActiveSupport::TestCase
 
   test "valider est refusé sur un événement annulé ; reporter et supprimer restent possibles" do
     prop = propose!
-    reunion!("Semisto Day — hiver", 20.days.from_now)
+    meeting!("Semisto Day — hiver", 20.days.from_now)
     @entry.cancel!(@organizer)
     Current.user = @organizer
     assert_raises(AgendaProposal::EventCancelled) { prop.accept!(@organizer) }
@@ -121,12 +121,12 @@ class AgendaProposalTest < ActiveSupport::TestCase
   # ── ISC-1579/1580 — reporter ───────────────────────────────────────────────
 
   test "reporter réattache à la PROCHAINE édition future du même type — pas une passée, pas une annulée, pas une autre lignée" do
-    reunion!("Semisto Day — été", 30.days.ago)
-    cancelled = reunion!("Semisto Day — novembre annulé", 10.days.from_now)
+    meeting!("Semisto Day — été", 30.days.ago)
+    cancelled = meeting!("Semisto Day — novembre annulé", 10.days.from_now)
     cancelled.cancel!(@creator)
-    reunion!("Autre réunion", 8.days.from_now, type: @hub.meeting_types.create!(name: "Point Academy"))
-    distant = reunion!("Semisto Day — hiver", 40.days.from_now)
-    target = reunion!("Semisto Day — décembre", 20.days.from_now)
+    meeting!("Autre réunion", 8.days.from_now, type: @hub.meeting_types.create!(name: "Point Academy"))
+    distant = meeting!("Semisto Day — hiver", 40.days.from_now)
+    target = meeting!("Semisto Day — décembre", 20.days.from_now)
     prop = propose!
 
     Current.user = @organizer
@@ -144,7 +144,7 @@ class AgendaProposalTest < ActiveSupport::TestCase
   end
 
   test "aucune édition future : refus NOMMÉ, avec le nom du type, et la proposition ne bouge pas" do
-    reunion!("Semisto Day — été", 30.days.ago)
+    meeting!("Semisto Day — été", 30.days.ago)
     prop = propose!
 
     Current.user = @organizer
@@ -154,9 +154,9 @@ class AgendaProposalTest < ActiveSupport::TestCase
   end
 
   test "sans type de réunion : refus nommé qui le dit" do
-    without_type = reunion!("Réunion ponctuelle", 3.days.from_now, type: nil)
+    without_type = meeting!("Réunion ponctuelle", 3.days.from_now, type: nil)
     without_type.designate_organizers!([ @organizer.id ])
-    prop = propose!(par: @organizer, entry: without_type)
+    prop = propose!(by: @organizer, entry: without_type)
 
     Current.user = @organizer
     error = assert_raises(AgendaProposal::NoNextMeeting) { prop.postpone!(@organizer) }
@@ -170,7 +170,7 @@ class AgendaProposalTest < ActiveSupport::TestCase
     cat_project.project_memberships.create!(user: @organizer)
     agenda_cat = cat_project.install_tool!(kind: "schedule", name: "Calendari", creator: @organizer).root_recording
     type_cat = catalunya.meeting_types.create!(name: "Semisto Day")
-    reunion!("Semisto Day — Catalunya", 10.days.from_now, type: type_cat, projet: cat_project, schedule: agenda_cat, creator: @organizer)
+    meeting!("Semisto Day — Catalunya", 10.days.from_now, type: type_cat, project: cat_project, schedule: agenda_cat, creator: @organizer)
     prop = propose!
 
     Current.user = @organizer
@@ -182,7 +182,7 @@ class AgendaProposalTest < ActiveSupport::TestCase
 
   test "l'organisateur supprime ; l'auteur retire la sienne ; rien n'arrive à l'ODJ" do
     a = propose!
-    b = propose!(titre: "Deuxième")
+    b = propose!(title: "Deuxième")
 
     Current.user = @participant
     b.discard!(@participant)
@@ -209,7 +209,7 @@ class AgendaProposalTest < ActiveSupport::TestCase
     assert_not Notification.exists?(recipient: @participant, kind: "agenda_proposal")
     assert_not Notification.exists?(recipient: @creator, kind: "agenda_proposal")
 
-    free = reunion!("Semisto Day — sans orga", 6.days.from_now)
+    free = meeting!("Semisto Day — sans orga", 6.days.from_now)
     free.designate_participants!([ @participant.id ])
     propose!(entry: free)
     assert Notification.exists?(recipient: @creator, recording: free.recording, kind: "agenda_proposal")
@@ -257,11 +257,11 @@ class AgendaProposalTest < ActiveSupport::TestCase
   # ── Décision Michael 29/09 — l'auteur apprend le sort de son point ────────
 
   test "l'auteur est prévenu quand son point est ajouté, reporté (vers la réunion CIBLE) ou supprimé — jamais de son propre geste" do
-    target = reunion!("Semisto Day — décembre", 20.days.from_now)
-    a = propose!(titre: "Ajouté")
-    b = propose!(titre: "Reporté")
-    c = propose!(titre: "Supprimé")
-    d = propose!(titre: "Retiré par son auteur")
+    target = meeting!("Semisto Day — décembre", 20.days.from_now)
+    a = propose!(title: "Ajouté")
+    b = propose!(title: "Reporté")
+    c = propose!(title: "Supprimé")
+    d = propose!(title: "Retiré par son auteur")
 
     Current.user = @organizer
     a.accept!(@organizer)
@@ -301,7 +301,7 @@ class AgendaProposalTest < ActiveSupport::TestCase
     Current.user = nil
     assert_raises(AgendaProposal::Closed) { @entry.agenda_proposals.create!(author: @organizer, title: "Même hors requête") }
 
-    past = reunion!("Semisto Day — jamais démarrée", 3.days.ago)
+    past = meeting!("Semisto Day — jamais démarrée", 3.days.ago)
     past.designate_participants!([ @participant.id ])
     assert past.proposals_closed?, "passée sans avoir été démarrée : close aussi"
     Current.user = @participant
@@ -309,10 +309,10 @@ class AgendaProposalTest < ActiveSupport::TestCase
   end
 
   test "après la fin, les gestes des organisateurs sur les propositions EXISTANTES restent possibles" do
-    target = reunion!("Semisto Day — décembre", 20.days.from_now)
-    a = propose!(titre: "À reporter")
-    b = propose!(titre: "À supprimer")
-    c = propose!(titre: "À ajouter quand même")
+    target = meeting!("Semisto Day — décembre", 20.days.from_now)
+    a = propose!(title: "À reporter")
+    b = propose!(title: "À supprimer")
+    c = propose!(title: "À ajouter quand même")
     Current.user = @organizer
     @entry.start_meeting!(@organizer)
     @entry.end_meeting!(@organizer)
@@ -366,9 +366,9 @@ class AgendaProposalTest < ActiveSupport::TestCase
   end
 
   test "un point refusé peut encore être ajouté ou reporté ; le report efface le refus" do
-    target = reunion!("Semisto Day — décembre", 20.days.from_now)
-    a = propose!(titre: "Finalement oui")
-    b = propose!(titre: "Plus tard")
+    target = meeting!("Semisto Day — décembre", 20.days.from_now)
+    a = propose!(title: "Finalement oui")
+    b = propose!(title: "Plus tard")
     Current.user = @organizer
     a.refuse!(@organizer, "Pas maintenant")
     b.refuse!(@organizer, "Pas maintenant")
@@ -404,7 +404,7 @@ class AgendaProposalTest < ActiveSupport::TestCase
     prop.discard!(@organizer)
     assert_equal 0, AgendaProposalSupport.count
 
-    prop2 = propose!(titre: "Autre")
+    prop2 = propose!(title: "Autre")
     @entry.update_columns(starts_at: 3.days.ago, ends_at: 3.days.ago + 1.hour)
     assert_raises(AgendaProposal::Closed) { prop2.support!(@organizer) }
   end

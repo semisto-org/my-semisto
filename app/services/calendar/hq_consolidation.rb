@@ -22,8 +22,8 @@ module Calendar
   # identique à celui du premier. Il n'y a pas de marqueur à poser — l'état de
   # la donnée EST le marqueur.
   class HqConsolidation
-    Outcome = Struct.new(:source, :cible, :before_source, :before_target, :moved,
-                          :remaining, :after_target, :corbeille, keyword_init: true) do
+    Outcome = Struct.new(:source, :target, :before_source, :before_target, :moved,
+                          :remaining, :after_target, :trash, keyword_init: true) do
       def to_h = super.transform_values { |v| v.respond_to?(:name) ? v.name : v }
     end
 
@@ -44,13 +44,13 @@ module Calendar
       raise ArgumentError, "aucun acteur pour porter le déplacement" if @actor.nil?
       raise ArgumentError, "la source et la cible sont le même projet" if source.id == target.id
 
-      before_source = compte(source)
-      before_target = compte(target)
+      before_source = account(source)
+      before_target = account(target)
 
-      moved = deplacer!(source, target)
+      moved = move!(source, target)
 
-      remaining = compte(source)
-      after = compte(target)
+      remaining = account(source)
+      after = account(target)
 
       # ── LE DÉCOMPTE À DOUBLE SOURCE ────────────────────────────────────────
       # Un déplacement de données de production ne se prouve PAS par l'absence
@@ -63,8 +63,8 @@ module Calendar
 
       trash = @trash_source && moved >= 0 ? move_to_trash!(source) : false
 
-      Outcome.new(source: source, cible: target, before_source: before_source, before_target: before_target,
-                   moved: moved, remaining: remaining, after_target: after, corbeille: trash)
+      Outcome.new(source: source, target: target, before_source: before_source, before_target: before_target,
+                   moved: moved, remaining: remaining, after_target: after, trash: trash)
     end
 
     private
@@ -73,17 +73,17 @@ module Calendar
     # récurrence — `standalone`, `series` ET `instance`. Compter (ou déplacer)
     # les seuls autonomes laisserait les occurrences d'une série derrière, dans
     # un projet à la corbeille : le cas qui casse en silence.
-    def entrees(project)
+    def entries(project)
       project.recordings.where(recordable_type: "ScheduleEntry")
     end
 
-    def compte(project) = entrees(project).count
+    def account(project) = entries(project).count
 
-    def deplacer!(source, target)
+    def move!(source, target)
       # La SÉRIE d'abord, ses occurrences ensuite : les deux vivent alors dans le
       # même projet à tout instant intermédiaire, et un plantage au milieu ne
       # laisse jamais une occurrence orpheline de sa règle.
-      ordered = entrees(source).includes(:recordable).to_a.sort_by do |r|
+      ordered = entries(source).includes(:recordable).to_a.sort_by do |r|
         [ r.recordable.recurrence_role == "series" ? 0 : 1, r.id ]
       end
 

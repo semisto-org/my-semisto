@@ -37,29 +37,29 @@ export function Structures() {
   const lens = useAdministrationLens();
   const [params] = useSearchParams();
   const query = useStructures(params, lens === true);
-  const { texte: text, announce } = useAnnouncement();
+  const { text: text, announce } = useAnnouncement();
   const [open, setOpen] = useState<number | null>(null);
   const back = useFocusBack("structures-liste", query.data);
 
   return (
     <AdministrationFrame<StructureView>
-      titre="Structures"
+      title="Structures"
       screen="structures"
-      lentille={lens}
+      lens={lens}
       query={query}
       notFilter
       subtitle={() => "Les structures juridiques du hub : chaque pièce comptable appartient à l'une d'elles, chacune avec son régime TVA."}
     >
       {(v) => (
         <div className="flex min-w-0 flex-col gap-8">
-          <Announcement texte={text} />
-          <Section titre="Structures" id="structures-liste" compte={v.structures.length}>
+          <Announcement text={text} />
+          <Section title="Structures" id="structures-liste" account={v.structures.length}>
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {v.structures.map((s) => (
                 <li key={s.id}>
                   <StructureCard
                     s={s}
-                    vue={v}
+                    view={v}
                     open={open === s.id}
                     toggle={() => setOpen(open === s.id ? null : s.id)}
                     close={(message) => {
@@ -76,8 +76,8 @@ export function Structures() {
               ))}
             </ul>
           </Section>
-          <Section titre="Ajouter une structure" id="structures-ajout">
-            <Addition vue={v} announce={announce} />
+          <Section title="Ajouter une structure" id="structures-ajout">
+            <Addition view={v} announce={announce} />
           </Section>
         </div>
       )}
@@ -87,14 +87,14 @@ export function Structures() {
 
 function StructureCard({
   s,
-  vue: view,
+  view: view,
   open,
   toggle,
   close: close,
   deleted,
 }: {
   s: Structure;
-  vue: StructureView;
+  view: StructureView;
   open: boolean;
   toggle: () => void;
   close: (message: string | null) => void;
@@ -109,17 +109,17 @@ function StructureCard({
             <span className="min-w-0 break-words">{s.name}</span>
             {s.default && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">Par défaut</span>}
             <span
-              className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.vat_regime.cle === "franchise" ? "bg-tuile-ble text-ton-attention" : "bg-tuile-pousse text-ton-succes"}`}
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.vat_regime.key === "franchise" ? "bg-tuile-ble text-ton-attention" : "bg-tuile-pousse text-ton-succes"}`}
             >
-              {s.vat_regime.libelle}
+              {s.vat_regime.label}
             </span>
           </h3>
           <p className="mb-0 mt-1 text-sm text-texte-discret">
-            {[s.enterprise_number && `BCE ${s.enterprise_number}`, usage(s.depenses, s.recettes)].filter(Boolean).join(" · ")}
+            {[s.enterprise_number && `BCE ${s.enterprise_number}`, usage(s.expenses, s.revenues)].filter(Boolean).join(" · ")}
           </p>
-          {s.manquant.length > 0 && (
+          {s.missing.length > 0 && (
             <p className="mb-0 mt-2 rounded-lg bg-tuile-ble px-3 py-2 text-xs text-ton-attention" data-testid="incomplete">
-              Incomplète pour émettre un devis : il manque {s.manquant.join(", ")}.
+              Incomplète pour émettre un devis : il manque {s.missing.join(", ")}.
             </p>
           )}
         </div>
@@ -137,7 +137,7 @@ function StructureCard({
       </div>
       {open && (
         <div id={form}>
-          <StructureForm s={s} vue={view} close={close} />
+          <StructureForm s={s} view={view} close={close} />
         </div>
       )}
       {s.deletable && <StructureDeletion s={s} deleted={deleted} />}
@@ -148,7 +148,7 @@ function StructureCard({
 const values = (s: Structure) => ({
   name: s.name,
   enterprise_number: s.enterprise_number ?? "",
-  vat_regime: s.vat_regime.cle,
+  vat_regime: s.vat_regime.key,
   default: s.default,
   address: s.address ?? "",
   email: s.email ?? "",
@@ -160,7 +160,7 @@ const values = (s: Structure) => ({
   recommand_company_id: s.recommand_company_id ?? "",
 });
 
-function StructureForm({ s, vue: view, close: close }: { s: Structure; vue: StructureView; close: (message: string | null) => void }) {
+function StructureForm({ s, view: view, close: close }: { s: Structure; view: StructureView; close: (message: string | null) => void }) {
   const client = useQueryClient();
   const [v, setV] = useState(values(s));
   const [sending, setSending] = useState(false);
@@ -227,8 +227,8 @@ function StructureForm({ s, vue: view, close: close }: { s: Structure; vue: Stru
             className={`${fieldClass} border-filet-champ`}
           >
             {view.regimes.map((r) => (
-              <option key={r.cle} value={r.cle}>
-                {r.libelle}
+              <option key={r.key} value={r.key}>
+                {r.label}
               </option>
             ))}
           </select>
@@ -297,7 +297,7 @@ function StructureForm({ s, vue: view, close: close }: { s: Structure; vue: Stru
         <button type="button" onClick={() => close(null)} className={secondaryButtonClass}>
           Annuler
         </button>
-        <AppLink url={view.liens.invoice_messages} className={`${linkClass} inline-flex min-h-11 items-center text-sm`}>
+        <AppLink url={view.links.invoice_messages} className={`${linkClass} inline-flex min-h-11 items-center text-sm`}>
           Le message des factures envoyées par courriel
         </AppLink>
       </div>
@@ -367,7 +367,7 @@ function StructureDeletion({ s, deleted }: { s: Structure; deleted: (message: st
   );
 }
 
-function Addition({ vue: view, announce }: { vue: StructureView; announce: (t: string) => void }) {
+function Addition({ view: view, announce }: { view: StructureView; announce: (t: string) => void }) {
   const client = useQueryClient();
   const empty = { name: "", enterprise_number: "", vat_regime: "normal" };
   const [v, setV] = useState(empty);
@@ -426,8 +426,8 @@ function Addition({ vue: view, announce }: { vue: StructureView; announce: (t: s
           Régime TVA
           <select value={v.vat_regime} onChange={(ev) => setV({ ...v, vat_regime: ev.target.value })} className={`${fieldClass} border-filet-champ`}>
             {view.regimes.map((r) => (
-              <option key={r.cle} value={r.cle}>
-                {r.libelle}
+              <option key={r.key} value={r.key}>
+                {r.label}
               </option>
             ))}
           </select>

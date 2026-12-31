@@ -41,7 +41,7 @@ class MobileBarTest < ApplicationSystemTestCase
     sign_in_as @user
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
 
     [ 320, 390 ].each do |width|
       on_mobile(largeur: width, hauteur: 700) do
@@ -53,7 +53,7 @@ class MobileBarTest < ApplicationSystemTestCase
           assert_selector "[data-testid=finances-projection] td > span[aria-hidden=true]", text: "–", minimum: 1, wait: SERVER_WAIT if path == "/app/finances/treasury"
           m = page.evaluate_script(MEASURE)
           assert_equal [ width, width, width ], m.values_at("client", "scroll", "inner"), "#{path} à #{width} px : #{m.inspect}"
-          assert_operator m["barre"], :<=, width - 12, "barre trop large à #{width} px sur #{path} : #{m.inspect}"
+          assert_operator m["bar"], :<=, width - 12, "barre trop large à #{width} px sur #{path} : #{m.inspect}"
           assert_operator m["droite"], :<=, width, "barre hors écran à #{width} px sur #{path} : #{m.inspect}"
         end
 

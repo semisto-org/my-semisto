@@ -43,14 +43,14 @@ export const NOTE_MAX = 25 * 1024 * 1024;
 
 // ── Les fichiers à envoyer ─────────────────────────────────────────────────
 export type RecordToSend = {
-  cle: string;
-  nom: string;
-  taille: number;
-  progres: number;
-  etat: "envoi" | "pret" | "erreur";
+  key: string;
+  name: string;
+  size: number;
+  progress: number;
+  state: "envoi" | "pret" | "erreur";
   signedId: string | null;
-  erreur: string | null;
-  apercu: string | null;
+  error: string | null;
+  preview: string | null;
 };
 
 let counter = 0;
@@ -68,7 +68,7 @@ export function useRecordsToSend(hubId: number | null, say: (sentence: string) =
   const checks = useRef(new Map<string, AbortController>());
   const current = useRef(records);
   current.current = records;
-  const update = (key: string, patch: Partial<RecordToSend>) => setRecords((ps) => ps.map((p) => (p.cle === key ? { ...p, ...patch } : p)));
+  const update = (key: string, patch: Partial<RecordToSend>) => setRecords((ps) => ps.map((p) => (p.key === key ? { ...p, ...patch } : p)));
 
   const add = useCallback(
     (files: File[]) => {
@@ -78,35 +78,35 @@ export function useRecordsToSend(hubId: number | null, say: (sentence: string) =
       if (taken.length === 0) return;
       // Le total du message : ce qui attend déjà (hors refusés), puis chaque
       // nouveau fichier ; celui qui ferait passer la borne est refusé.
-      let total = current.current.filter((p) => p.etat !== "erreur").reduce((n, p) => n + p.taille, 0);
+      let total = current.current.filter((p) => p.state !== "erreur").reduce((n, p) => n + p.size, 0);
       const news = taken.map((f) => {
         const refusal = f.size > maxSize ? tooHeavy(maxSize) : total + f.size > TOTAL_MAX ? "Le message dépasserait 200 Mo." : null;
         if (!refusal) total += f.size;
-        return { f, cle: newKey(), refus: refusal };
+        return { f, key: newKey(), refusal: refusal };
       });
       setRecords((ps) => [
         ...ps,
-        ...news.map(({ f, cle: key, refus: refusal }) => ({
-          cle: key,
-          nom: f.name,
-          taille: f.size,
-          progres: 0,
-          etat: refusal ? ("erreur" as const) : ("envoi" as const),
+        ...news.map(({ f, key, refusal }) => ({
+          key: key,
+          name: f.name,
+          size: f.size,
+          progress: 0,
+          state: refusal ? ("erreur" as const) : ("envoi" as const),
           signedId: null,
-          erreur: refusal,
-          apercu: previewOf(f),
+          error: refusal,
+          preview: previewOf(f),
         })),
       ]);
       say(taken.length > 1 ? `${taken.length} fichiers ajoutés au message.` : `${taken[0]!.name} ajouté au message.`);
-      for (const { f, cle: key, refus: refusal } of news) {
+      for (const { f, key, refusal } of news) {
         if (refusal) continue;
         const check = new AbortController();
         checks.current.set(key, check);
-        sendFile(f, { hubId, signal: check.signal, progres: (x) => update(key, { progres: x }) })
-          .then((signedId) => update(key, { etat: "pret", signedId, progres: 1 }))
+        sendFile(f, { hubId, signal: check.signal, progress: (x) => update(key, { progress: x }) })
+          .then((signedId) => update(key, { state: "pret", signedId, progress: 1 }))
           .catch((e) => {
             if (check.signal.aborted) return;
-            update(key, { etat: "erreur", erreur: refusalReason(e, maxSize) });
+            update(key, { state: "erreur", error: refusalReason(e, maxSize) });
             say(`${f.name} : ${refusalReason(e, maxSize)}`);
           })
           .finally(() => checks.current.delete(key));
@@ -117,28 +117,28 @@ export function useRecordsToSend(hubId: number | null, say: (sentence: string) =
 
   // `parti`: it left with a message, nothing to say about it.
   const remove = useCallback((key: string, parti = false) => {
-    const p = current.current.find((x) => x.cle === key);
-    if (p && !parti) say(p.etat === "envoi" ? `Envoi de ${p.nom} annulé.` : `${p.nom} retiré du message.`);
+    const p = current.current.find((x) => x.key === key);
+    if (p && !parti) say(p.state === "envoi" ? `Envoi de ${p.name} annulé.` : `${p.name} retiré du message.`);
     checks.current.get(key)?.abort();
     checks.current.delete(key);
     setRecords((ps) => {
-      release(ps.find((p) => p.cle === key)?.apercu ?? null);
-      return ps.filter((p) => p.cle !== key);
+      release(ps.find((p) => p.key === key)?.preview ?? null);
+      return ps.filter((p) => p.key !== key);
     });
   }, [say]);
 
   const empty = useCallback(() => {
     setRecords((ps) => {
-      ps.forEach((p) => release(p.apercu));
+      ps.forEach((p) => release(p.preview));
       return [];
     });
   }, []);
 
   // Quand plus rien n'est en cours, et que quelque chose attend : on le dit.
-  const inProgress = records.some((p) => p.etat === "envoi");
+  const inProgress = records.some((p) => p.state === "envoi");
   const wasInProgress = useRef(false);
   useEffect(() => {
-    if (wasInProgress.current && !inProgress && current.current.some((p) => p.etat === "pret")) say("Fichiers prêts à partir.");
+    if (wasInProgress.current && !inProgress && current.current.some((p) => p.state === "pret")) say("Fichiers prêts à partir.");
     wasInProgress.current = inProgress;
   }, [inProgress, say]);
 
@@ -148,20 +148,20 @@ export function useRecordsToSend(hubId: number | null, say: (sentence: string) =
   useEffect(
     () => () => {
       checks.current.forEach((c) => c.abort());
-      current.current.forEach((p) => release(p.apercu));
+      current.current.forEach((p) => release(p.preview));
     },
     [],
   );
 
   return {
-    pieces: records,
-    ajouter: add,
-    retirer: remove,
+    records: records,
+    add: add,
+    remove: remove,
     empty,
     attach,
     inProgress,
-    inError: records.some((p) => p.etat === "erreur"),
-    signedIds: records.filter((p) => p.etat === "pret").map((p) => p.signedId!),
+    inError: records.some((p) => p.state === "erreur"),
+    signedIds: records.filter((p) => p.state === "pret").map((p) => p.signedId!),
   };
 }
 export type Records = ReturnType<typeof useRecordsToSend>;
@@ -176,7 +176,7 @@ export function useVoiceNote(hubId: number | null, say: (sentence: string) => vo
   const [signedId, setSignedId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
-  const flux = useRef<MediaStream | null>(null);
+  const flow = useRef<MediaStream | null>(null);
   const chunks = useRef<Blob[]>([]);
   const cancelled = useRef(false);
   const timer = useRef<number | null>(null);
@@ -205,8 +205,8 @@ export function useVoiceNote(hubId: number | null, say: (sentence: string) => vo
   const cut = () => {
     if (timer.current) window.clearInterval(timer.current);
     timer.current = null;
-    flux.current?.getTracks().forEach((t) => t.stop());
-    flux.current = null;
+    flow.current?.getTracks().forEach((t) => t.stop());
+    flow.current = null;
     delete document.body.dataset.voiceRecording;
   };
 
@@ -217,14 +217,14 @@ export function useVoiceNote(hubId: number | null, say: (sentence: string) => vo
       return;
     }
     try {
-      flux.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      flow.current = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setMessage("Accès au micro refusé. Autorise-le dans les réglages de ton navigateur.");
       return;
     }
     chunks.current = [];
     cancelled.current = false;
-    const rec = new MediaRecorder(flux.current);
+    const rec = new MediaRecorder(flow.current);
     recorder.current = rec;
     rec.addEventListener("dataavailable", (e) => {
       if (e.data && e.data.size) chunks.current.push(e.data);
@@ -328,17 +328,17 @@ export function useVoiceNote(hubId: number | null, say: (sentence: string) => vo
   );
 
   return {
-    etat: state,
+    state: state,
     seconds,
     url,
     signedId: state === "prete" ? signedId : null,
     message,
     possible,
-    refs: { microphone, stop: stopButton, retirer: removeButton },
+    refs: { microphone, stop: stopButton, remove: removeButton },
     start,
     stop,
     cancel,
-    retirer: remove,
+    remove: remove,
     retry: toResend ? () => void send(toResend) : null,
     empty,
   };
@@ -347,12 +347,12 @@ export type Note = ReturnType<typeof useVoiceNote>;
 
 // Ce qui empêche le message de partir, dit en clair (rien ne se perd en silence).
 export function notReady(pj: Records, note: Note): string | null {
-  if (note.etat === "enregistre") return "Arrête d'abord l'enregistrement.";
-  const rate = pj.pieces.find((p) => p.etat === "erreur");
-  if (rate) return `${rate.nom} n'est pas parti. Retire-le ou réessaie.`;
-  if (note.etat === "erreur") return "La note vocale n'est pas partie. Retire-la ou réessaie.";
+  if (note.state === "enregistre") return "Arrête d'abord l'enregistrement.";
+  const rate = pj.records.find((p) => p.state === "erreur");
+  if (rate) return `${rate.name} n'est pas parti. Retire-le ou réessaie.`;
+  if (note.state === "erreur") return "La note vocale n'est pas partie. Retire-la ou réessaie.";
   if (pj.inProgress) return "Attends la fin de l'envoi des fichiers.";
-  if (note.etat === "envoi") return "Attends la fin de l'envoi de la note vocale.";
+  if (note.state === "envoi") return "Attends la fin de l'envoi de la note vocale.";
   return null;
 }
 
@@ -363,7 +363,7 @@ const duration = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart
 export function ComposerNote({ note }: { note: Note }) {
   return (
     <>
-      {note.etat === "enregistre" && (
+      {note.state === "enregistre" && (
         <p className="m-0 flex flex-wrap items-center gap-2 text-sm">
           <span className="font-bold text-ton-attention" aria-live="off">
             <span aria-hidden="true">● </span>
@@ -377,16 +377,16 @@ export function ComposerNote({ note }: { note: Note }) {
           </button>
         </p>
       )}
-      {(note.etat === "envoi" || note.etat === "prete" || note.etat === "erreur") && (
+      {(note.state === "envoi" || note.state === "prete" || note.state === "erreur") && (
         <div className="flex flex-wrap items-center gap-2">
           {note.url && <audio controls src={note.url} aria-label="Ta note vocale" className="h-11 w-full max-w-xs" />}
-          {note.etat === "envoi" && <span className="text-sm text-texte-discret">Envoi de la note…</span>}
+          {note.state === "envoi" && <span className="text-sm text-texte-discret">Envoi de la note…</span>}
           {note.retry && (
             <button type="button" onClick={note.retry} className={`${toolClass} font-bold text-prune underline`}>
               Réessayer
             </button>
           )}
-          <button ref={note.refs.retirer} type="button" onClick={note.retirer} className={`${toolClass} underline`}>
+          <button ref={note.refs.remove} type="button" onClick={note.remove} className={`${toolClass} underline`}>
             Retirer la note
           </button>
         </div>
@@ -402,9 +402,9 @@ export function ComposerNote({ note }: { note: Note }) {
 
 // Ce qui empêche un envoi qui ne porte qu'une note vocale (le fil d'un élément).
 export function pendingNote(note: Note): string | null {
-  if (note.etat === "enregistre") return "Arrête d'abord l'enregistrement.";
-  if (note.etat === "erreur") return "La note vocale n'est pas partie. Retire-la ou réessaie.";
-  if (note.etat === "envoi") return "Attends la fin de l'envoi de la note vocale.";
+  if (note.state === "enregistre") return "Arrête d'abord l'enregistrement.";
+  if (note.state === "erreur") return "La note vocale n'est pas partie. Retire-la ou réessaie.";
+  if (note.state === "envoi") return "Attends la fin de l'envoi de la note vocale.";
   return null;
 }
 
@@ -421,50 +421,50 @@ export function ComposerRecords({ pj, note }: { pj: Records; note: Note }) {
     toFocus.current = null;
     const button = key ? list.current?.querySelector<HTMLElement>(`[data-cle="${key}"] button`) : null;
     (button ?? pj.attach.current)?.focus({ preventScroll: true });
-  }, [pj.pieces, pj.attach]);
+  }, [pj.records, pj.attach]);
   const remove = (i: number) => {
-    const neighbourRecord = pj.pieces[i + 1] ?? pj.pieces[i - 1];
-    toFocus.current = neighbourRecord?.cle ?? "";
-    pj.retirer(pj.pieces[i]!.cle);
+    const neighbourRecord = pj.records[i + 1] ?? pj.records[i - 1];
+    toFocus.current = neighbourRecord?.key ?? "";
+    pj.remove(pj.records[i]!.key);
   };
-  if (pj.pieces.length === 0 && note.etat === "repos" && !note.message) return null;
+  if (pj.records.length === 0 && note.state === "repos" && !note.message) return null;
   return (
     <div className="flex flex-col gap-2">
-      {pj.pieces.length > 0 && (
+      {pj.records.length > 0 && (
         <ul ref={list} aria-label="Fichiers joints" className="m-0 flex list-none flex-wrap gap-2 p-0">
-          {pj.pieces.map((p, i) => (
-            <li key={p.cle} data-piece={p.nom} data-cle={p.cle} className="flex w-full max-w-xs min-w-0 items-center gap-2 rounded-lg border border-encre/14 bg-white py-1 pl-2 sm:w-64">
-              {p.apercu ? (
-                <img src={p.apercu} alt="" className="h-9 w-9 flex-none rounded object-cover" />
+          {pj.records.map((p, i) => (
+            <li key={p.key} data-piece={p.name} data-cle={p.key} className="flex w-full max-w-xs min-w-0 items-center gap-2 rounded-lg border border-encre/14 bg-white py-1 pl-2 sm:w-64">
+              {p.preview ? (
+                <img src={p.preview} alt="" className="h-9 w-9 flex-none rounded object-cover" />
               ) : (
                 <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded bg-encre/7 text-encre-douce">
                   📎
                 </span>
               )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold text-encre">{p.nom}</span>
-                {p.etat === "envoi" ? (
+                <span className="block truncate text-sm font-bold text-encre">{p.name}</span>
+                {p.state === "envoi" ? (
                   <span
                     role="progressbar"
-                    aria-label={`Envoi de ${p.nom}`}
+                    aria-label={`Envoi de ${p.name}`}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-valuenow={Math.round(p.progres * 100)}
+                    aria-valuenow={Math.round(p.progress * 100)}
                     className="mt-1 block h-1.5 overflow-hidden rounded-full bg-tuile-lavande"
                   >
-                    <span className="block h-full bg-encre transition-[width]" style={{ width: `${Math.round(p.progres * 100)}%` }} />
+                    <span className="block h-full bg-encre transition-[width]" style={{ width: `${Math.round(p.progress * 100)}%` }} />
                   </span>
-                ) : p.etat === "erreur" ? (
-                  <span className="block text-xs font-bold text-alerte">{p.erreur}</span>
+                ) : p.state === "erreur" ? (
+                  <span className="block text-xs font-bold text-alerte">{p.error}</span>
                 ) : (
-                  <span className="block text-xs text-texte-discret">{readableSize(p.taille)}</span>
+                  <span className="block text-xs text-texte-discret">{readableSize(p.size)}</span>
                 )}
               </span>
               <button
                 type="button"
                 onClick={() => remove(i)}
-                aria-label={p.etat === "envoi" ? `Annuler l'envoi de ${p.nom}` : `Retirer ${p.nom}`}
-                title={p.etat === "envoi" ? "Annuler l'envoi" : "Retirer ce fichier"}
+                aria-label={p.state === "envoi" ? `Annuler l'envoi de ${p.name}` : `Retirer ${p.name}`}
+                title={p.state === "envoi" ? "Annuler l'envoi" : "Retirer ce fichier"}
                 className={`${toolClass} flex-none text-texte-discret`}
               >
                 <span aria-hidden="true">✕</span>
@@ -515,7 +515,7 @@ export function ComposerTools({
         tabIndex={-1}
         aria-hidden="true"
         onChange={(e) => {
-          pj.ajouter([...(e.target.files ?? [])]);
+          pj.add([...(e.target.files ?? [])]);
           e.target.value = "";
         }}
       />
@@ -552,7 +552,7 @@ export function ComposerTools({
       >
         <span aria-hidden="true">@</span>
       </button>}
-      {note.possible && note.etat === "repos" && (
+      {note.possible && note.state === "repos" && (
         <button ref={note.refs.microphone} type="button" onClick={() => void note.start()} aria-label="Enregistrer une note vocale" title="Enregistrer une note vocale" className={toolClass}>
           <Line>
             <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
@@ -569,7 +569,7 @@ export function ComposerTools({
 // `aide`: the keyboard help, shown in the send button's tooltip (the field
 // keeps it as its accessible description). `to`: someone outside the team
 // receives it, so the button names them.
-export function SendButton({ inactive, envoi: sending, help: help, to }: { inactive: boolean; envoi: boolean; help?: string; to?: string }) {
+export function SendButton({ inactive, sending, help, to }: { inactive: boolean; sending: boolean; help?: string; to?: string }) {
   if (to)
     return (
       <button
@@ -702,7 +702,7 @@ function EmojiChoice({ editor }: { editor: RefObject<EditorHandle | null> }) {
               className={`z-50 border border-encre/10 bg-white p-1 shadow-lg ${sheet ? "fixed inset-x-0 bottom-0 rounded-t-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "w-[24rem] max-w-[calc(100vw-1rem)] rounded-xl"}`}
               style={sheet ? { bottom: keyboard } : place}
             >
-              <EmojisGrid withoutKeyboard={sheet} palette={EMOJIS} colonnes={columns} onChoose={choose} onClose={close} />
+              <EmojisGrid withoutKeyboard={sheet} palette={EMOJIS} columns={columns} onChoose={choose} onClose={close} />
             </div>
           </>,
           document.body,
@@ -767,11 +767,11 @@ const ViewerCtx = createContext<Open | null>(null);
 // montrent des fichiers hors d'un message (« Tout » > Fichiers) y branchent leur déclencheur.
 export const useOpenViewer = () => useContext(ViewerCtx);
 
-export function MessageFiles({ fichiers: files }: { fichiers: FileItem[] }) {
+export function MessageFiles({ files }: { files: FileItem[] }) {
   const open = useContext(ViewerCtx);
   if (files.length === 0) return null;
-  const images = files.filter((f) => f.genre === "image");
-  const other = files.filter((f) => f.genre !== "image");
+  const images = files.filter((f) => f.kind === "image");
+  const other = files.filter((f) => f.kind !== "image");
   return (
     <div className="mt-2 flex flex-col gap-2">
       {images.length > 0 && (
@@ -783,14 +783,14 @@ export function MessageFiles({ fichiers: files }: { fichiers: FileItem[] }) {
                   type="button"
                   data-file={f.id}
                   onClick={(e) => open(f.id, e.currentTarget)}
-                  aria-label={`Agrandir ${f.nom}`}
+                  aria-label={`Agrandir ${f.name}`}
                   className={`flex min-h-11 min-w-11 cursor-zoom-in items-center justify-center overflow-hidden rounded-lg border border-encre/10 ${focus}`}
                 >
-                  <img src={f.url} alt={f.nom} loading="lazy" className="block max-h-64 w-auto max-w-full" />
+                  <img src={f.url} alt={f.name} loading="lazy" className="block max-h-64 w-auto max-w-full" />
                 </button>
               ) : (
                 <a href={f.url} target="_blank" rel="noopener" className={`flex min-h-11 min-w-11 items-center justify-center overflow-hidden rounded-lg border border-encre/10 ${focus}`}>
-                  <img src={f.url} alt={f.nom} loading="lazy" className="block max-h-64 w-auto max-w-full" />
+                  <img src={f.url} alt={f.name} loading="lazy" className="block max-h-64 w-auto max-w-full" />
                 </a>
               )}
             </li>
@@ -799,35 +799,35 @@ export function MessageFiles({ fichiers: files }: { fichiers: FileItem[] }) {
       )}
       {other.map((f) => (
         <div key={f.id} className="flex max-w-full flex-col gap-1">
-          {f.genre === "pdf" && open ? (
+          {f.kind === "pdf" && open ? (
             <button
               type="button"
               data-file={f.id}
               onClick={(e) => open(f.id, e.currentTarget)}
-              aria-label={`Aperçu rapide de ${f.nom}`}
+              aria-label={`Aperçu rapide de ${f.name}`}
               className={`flex min-h-11 w-full max-w-sm items-center gap-3 rounded-lg border border-filet-champ bg-white px-3 py-2 text-left hover:border-prune/40 ${focus}`}
             >
               <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-md bg-encre-douce text-xs font-bold text-white">
                 PDF
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-bold text-encre">{f.nom}</span>
-                <span className="block text-xs text-texte-discret">PDF · {readableSize(f.taille)}</span>
+                <span className="block truncate text-sm font-bold text-encre">{f.name}</span>
+                <span className="block text-xs text-texte-discret">PDF · {readableSize(f.size)}</span>
               </span>
             </button>
-          ) : f.genre === "video" ? (
-            <video controls preload="metadata" src={f.url} aria-label={f.nom} className="max-h-72 w-full max-w-md rounded-lg bg-encre" />
-          ) : f.genre === "audio" ? (
-            <audio controls preload="metadata" src={f.url} aria-label={f.nom} className="h-11 w-full max-w-xs" />
+          ) : f.kind === "video" ? (
+            <video controls preload="metadata" src={f.url} aria-label={f.name} className="max-h-72 w-full max-w-md rounded-lg bg-encre" />
+          ) : f.kind === "audio" ? (
+            <audio controls preload="metadata" src={f.url} aria-label={f.name} className="h-11 w-full max-w-xs" />
           ) : null}
           <a
             href={f.download}
-            download={f.nom}
+            download={f.name}
             className={`inline-flex min-h-11 max-w-full items-center gap-1.5 self-start rounded-lg border border-encre/10 px-2.5 text-sm font-bold text-encre-douce no-underline hover:border-prune/40 hover:text-encre ${focus}`}
           >
             <span aria-hidden="true">📎</span>
-            <span className="min-w-0 truncate">{f.nom}</span>
-            <span className="flex-none text-xs font-normal text-texte-discret">· {readableSize(f.taille)}</span>
+            <span className="min-w-0 truncate">{f.name}</span>
+            <span className="flex-none text-xs font-normal text-texte-discret">· {readableSize(f.size)}</span>
             <span className="sr-only">, télécharger</span>
           </a>
         </div>
@@ -872,16 +872,16 @@ export function VoiceNoteReader({ note }: { note: VoiceNote }) {
 // Les images et les PDF de la conversation, comme `shared/lightbox` : flèches,
 // compteur, téléchargement ; Échap ferme, le focus reste dedans et revient au
 // déclencheur. Hors des zones qui défilent (portail).
-export function ViewerSupplier({ fichiers: files, children }: { fichiers: FileItem[]; children: ReactNode }) {
+export function ViewerSupplier({ files, children }: { files: FileItem[]; children: ReactNode }) {
   // Les flèches ne passent que par les images, comme la galerie v1 ; un PDF
   // s'ouvre seul.
-  const working = useMemo(() => files.filter((f) => f.genre === "image" || f.genre === "pdf"), [files]);
-  const images = useMemo(() => files.filter((f) => f.genre === "image"), [files]);
-  const [isOpen, setOpen] = useState<{ courant: FileItem; trigger: HTMLElement } | null>(null);
+  const working = useMemo(() => files.filter((f) => f.kind === "image" || f.kind === "pdf"), [files]);
+  const images = useMemo(() => files.filter((f) => f.kind === "image"), [files]);
+  const [isOpen, setOpen] = useState<{ current: FileItem; trigger: HTMLElement } | null>(null);
   const open = useCallback<Open>(
     (id, trigger) => {
       const f = working.find((x) => x.id === id);
-      if (f) setOpen({ courant: f, trigger });
+      if (f) setOpen({ current: f, trigger });
     },
     [working],
   );
@@ -890,9 +890,9 @@ export function ViewerSupplier({ fichiers: files, children }: { fichiers: FileIt
       {children}
       {isOpen && (
         <Viewer
-          elements={isOpen.courant.genre === "image" ? images : [isOpen.courant]}
-          courant={isOpen.courant}
-          change={(current) => setOpen((o) => (o ? { ...o, courant: current } : o))}
+          elements={isOpen.current.kind === "image" ? images : [isOpen.current]}
+          current={isOpen.current}
+          change={(current) => setOpen((o) => (o ? { ...o, current: current } : o))}
           close={() => {
             const d = isOpen.trigger;
             setOpen(null);
@@ -904,7 +904,7 @@ export function ViewerSupplier({ fichiers: files, children }: { fichiers: FileIt
   );
 }
 
-export function Viewer({ elements, courant: current, change, close: close }: { elements: FileItem[]; courant: FileItem; change: (f: FileItem) => void; close: () => void }) {
+export function Viewer({ elements, current, change, close }: { elements: FileItem[]; current: FileItem; change: (f: FileItem) => void; close: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const i = elements.findIndex((f) => f.id === current.id);
@@ -915,7 +915,7 @@ export function Viewer({ elements, courant: current, change, close: close }: { e
     const j = (i + not + elements.length) % elements.length;
     const f = elements[j]!;
     change(f);
-    setAnnouncement(`${j + 1} sur ${elements.length} : ${f.nom}`);
+    setAnnouncement(`${j + 1} sur ${elements.length} : ${f.name}`);
   };
 
   useEffect(() => {
@@ -975,14 +975,14 @@ export function Viewer({ elements, courant: current, change, close: close }: { e
         </p>
         <div className="flex items-center gap-2 border-b border-encre/10 py-1 pl-4 pr-1">
           <h2 id="visionneuse-titre" className="m-0 min-w-0 flex-1 truncate text-sm font-bold text-encre">
-            {current.nom}
+            {current.name}
           </h2>
           {several && (
             <span className="flex-none text-xs tabular-nums text-texte-discret">
               {i + 1} / {elements.length}
             </span>
           )}
-          <a href={current.download} download={current.nom} className={`inline-flex min-h-11 flex-none items-center px-2 text-sm ${linkClass}`}>
+          <a href={current.download} download={current.name} className={`inline-flex min-h-11 flex-none items-center px-2 text-sm ${linkClass}`}>
             Télécharger
           </a>
           <button ref={closeButton} type="button" onClick={close} aria-label="Fermer" title="Fermer" className={`${toolClass} flex-none`}>
@@ -990,10 +990,10 @@ export function Viewer({ elements, courant: current, change, close: close }: { e
           </button>
         </div>
         <div className="relative flex min-h-[40vh] flex-1 items-center justify-center overflow-auto bg-fond-vide p-3 sm:min-h-[50vh]">
-          {current.genre === "pdf" ? (
-            <embed src={current.url} type="application/pdf" title={current.nom} className="h-[75dvh] w-full" />
+          {current.kind === "pdf" ? (
+            <embed src={current.url} type="application/pdf" title={current.name} className="h-[75dvh] w-full" />
           ) : (
-            <img src={current.url} alt={current.nom} className="max-h-[75dvh] w-auto max-w-full rounded-lg object-contain" />
+            <img src={current.url} alt={current.name} className="max-h-[75dvh] w-auto max-w-full rounded-lg object-contain" />
           )}
           {several && (
             <>

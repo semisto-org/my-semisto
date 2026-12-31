@@ -33,24 +33,24 @@
     <span class="text-xs text-loam-400"><%= t("ui.template_anchor_hint") %></span>
   </div>
   <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    <% @templates.each do |modele| %>
+    <% @templates.each do |template| %>
       <%= form_with url: todoset_template_copy_path(@todoset), class: "contents" do %>
-        <%= hidden_field_tag :template_id, modele.id %>
+        <%= hidden_field_tag :template_id, template.id %>
         <%= hidden_field_tag :anchor, Date.current.to_s, id: nil,
               data: { template_anchor_target: "field", testid: "template-anchor-field" } %>
         <div class="flex flex-col rounded-2xl border border-loam-200/70 bg-white p-5">
-          <div class="font-semibold text-loam-900"><%= modele.name %></div>
-          <div class="mt-1 text-xs text-loam-400"><%= t("ui.todolist_template_count", count: modele.items.size) %></div>
+          <div class="font-semibold text-loam-900"><%= template.name %></div>
+          <div class="mt-1 text-xs text-loam-400"><%= t("ui.todolist_template_count", count: template.items.size) %></div>
           <ul class="mt-2 space-y-0.5 text-sm text-loam-500">
             <%# L'aperçu montre le décalage : c'est ce qui distingue deux modèles
                 de même titre, et ce qu'on veut vérifier AVANT de déposer. %>
-            <% modele.items.first(5).each do |item| %>
+            <% template.items.first(5).each do |item| %>
               <li class="truncate">· <%= item.title %><% if item.due_offset_days %><span class="ml-1 text-xs text-loam-400" data-testid="template-item-offset"><%= item.to_line.split("|").last.strip %></span><% end %></li>
             <% end %>
-            <% if modele.items.size > 5 %><li class="text-loam-400">…</li><% end %>
+            <% if template.items.size > 5 %><li class="text-loam-400">…</li><% end %>
           </ul>
           <%= submit_tag t("ui.template_copy_use"), class: "btn btn-primary btn-sm mt-3 self-start",
-                data: { testid: "use-template-#{modele.id}" } %>
+                data: { testid: "use-template-#{template.id}" } %>
         </div>
       <% end %>
     <% end %>

@@ -15,7 +15,7 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string) => ({ cle: key, libelle: label, url: `/app/academy/sessions/4/${key}`, compte: null, balance_cents: null });
+const tab = (key: string, label: string) => ({ key: key, label: label, url: `/app/academy/sessions/4/${key}`, account: null, balance_cents: null });
 const line = { id: "aaaa1111", label: "Animation", per: "session" as const, quantity: "2", unit_cents: 48000, category: null, supplier: "Ada Exemple", supplier_contact_id: null, due_on: "2027-03-13" };
 const ROWS: BudgetRow[] = [
   { key: "line-aaaa1111", kind: "line", label: "Animation", detail: "2 jours × 480 €", planned_cents: 96000, real_cents: 0, remaining_cents: 96000, state: "upcoming", due_on: "2027-03-13", line },
@@ -28,10 +28,10 @@ const scenario = (key: BudgetScenario["key"], count: number, revenue: number): B
 const BUDGET: SessionBudget = {
   id: 4,
   project_id: 11,
-  entete: {
-    session: { projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null, du: "2027-01-09", au: "2027-01-10", lieu: null, animateurs: [], annulee: false, day_of: null },
-    onglets: [tab("budget", "Budget"), tab("finances", "Bilan")],
-    reglages: null,
+  header: {
+    session: { project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "open", label: "Inscriptions ouvertes" }, type: null, from: "2027-01-09", until: "2027-01-10", location: null, facilitators: [], canceled: false, day_of: null },
+    tabs: [tab("budget", "Budget"), tab("finances", "Bilan")],
+    settings: null,
   },
   writable: true,
   scenarios: [scenario("current", 10, 281000), scenario("target", 18, 505800)],

@@ -9,7 +9,7 @@ module Api
     #
     # Les lectures rendent la même forme que l'onglet Tâches d'un projet
     # (`ProjectTasks`, `ProjectTodolistPage`, `ProjectTodoPage`, le seau en
-    # guise de projet, `collectif: true`), si bien que les écrans React sont les
+    # guise de projet, `collective: true`), si bien que les écrans React sont les
     # mêmes. Les gestes passent par les portes existantes de l'API (cocher,
     # ajouter, assigner, commenter, déplacer…) : `Recording.openable_by` y ouvre
     # le seau du hub aux membres actifs, et `ProjectWriteGuarded` y garde
@@ -26,18 +26,18 @@ module Api
         render json: { project_todoset: tasks.as_json }
       end
 
-      # PATCH /my/hub_tasks/todoset { listes_terminees_affichees } : le choix
+      # PATCH /my/hub_tasks/todoset { shown_finished_lists } : le choix
       # d'affichage de la personne, comme l'onglet d'un projet.
       def update
         return render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused")) if impersonating?
 
-        value = params[:listes_terminees_affichees]
+        value = params[:shown_finished_lists]
         return render_error("invalid_value", :unprocessable_content, field: "listes_terminees_affichees") unless [ true, false, "true", "false", "1", "0" ].include?(value)
 
         todoset = library.ensure_todoset!(Current.user)
         shown = [ true, "true", "1" ].include?(value)
         Current.user.remember_view_preference!("todoset:#{todoset.id}:completed_lists", shown ? "1" : "0")
-        render json: { project_todoset: { id: todoset.id, listes_terminees_affichees: shown } }
+        render json: { project_todoset: { id: todoset.id, shown_finished_lists: shown } }
       end
 
       # GET /my/hub_tasks/todolists/:id

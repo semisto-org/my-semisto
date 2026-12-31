@@ -19,7 +19,7 @@ export function EmailMessage() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} parent={{ libelle: "E-mails", to: `/academy/sessions/${id}/emails` }} page={page.data?.subject ?? "E-mail"} />
+      <SessionThread id={id} name={page.data?.header.session.name} parent={{ label: "E-mails", to: `/academy/sessions/${id}/emails` }} page={page.data?.subject ?? "E-mail"} />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement de l'e-mail…
@@ -37,7 +37,7 @@ export function EmailMessage() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="emails" />
+          <SessionHeader header={page.data.header} active="emails" />
           <Message m={page.data} sessionId={Number(id)} />
         </>
       )}
@@ -48,20 +48,20 @@ export function EmailMessage() {
 function Message({ m, sessionId }: { m: PageMessage; sessionId: number }) {
   const retry = useRetry(sessionId, m.id);
   const [announcement, setAnnouncement] = useState("");
-  const [error, setError] = useState<{ texte: string; n: number } | null>(null);
+  const [error, setError] = useState<{ text: string; n: number } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
-  const [aim, setAim] = useState<{ cible: "titre" | "alerte"; n: number } | null>(null);
+  const [aim, setAim] = useState<{ target: "titre" | "alerte"; n: number } | null>(null);
   useEffect(() => {
-    if (aim) (aim.cible === "titre" ? title.current : alert.current)?.focus();
+    if (aim) (aim.target === "titre" ? title.current : alert.current)?.focus();
   }, [aim]);
-  const focusOn = (target: "titre" | "alerte") => setAim((v) => ({ cible: target, n: (v?.n ?? 0) + 1 }));
+  const focusOn = (target: "titre" | "alerte") => setAim((v) => ({ target: target, n: (v?.n ?? 0) + 1 }));
   // Arrivée depuis « Écrire aux participant·es » : l'envoi se dit, et le focus
   // quitte le bouton disparu pour le titre de l'e-mail. L'état se consomme une
   // fois : un rechargement ne le redit pas.
   const location = useLocation();
   const navigate = useNavigate();
-  const sent = (location.state as { envoye?: boolean } | null)?.envoye;
+  const sent = (location.state as { sent?: boolean } | null)?.sent;
   useEffect(() => {
     if (!sent) return;
     setAnnouncement("C'est parti : l'e-mail s'envoie.");
@@ -87,7 +87,7 @@ function Message({ m, sessionId }: { m: PageMessage; sessionId: number }) {
       onError: (e) => {
         const code = e instanceof ApiError ? e.code : null;
         setError((x) => ({
-          texte: code === "not_failed" ? "Cet envoi n'est plus en échec : rien à relancer." : code === "read_only_project" ? "Tu ne fais que lire cette session : l'envoi ne se relance pas d'ici." : "Le geste n'a pas abouti. Réessaie dans un instant.",
+          text: code === "not_failed" ? "Cet envoi n'est plus en échec : rien à relancer." : code === "read_only_project" ? "Tu ne fais que lire cette session : l'envoi ne se relance pas d'ici." : "Le geste n'a pas abouti. Réessaie dans un instant.",
           n: (x?.n ?? 0) + 1,
         }));
         focusOn("alerte");
@@ -115,7 +115,7 @@ function Message({ m, sessionId }: { m: PageMessage; sessionId: number }) {
       {m.status === "sending" && <p className="m-0 text-texte-discret">L'envoi est en cours : la page se met à jour d'elle-même.</p>}
       {error && (
         <p key={error.n} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
-          {error.texte}
+          {error.text}
         </p>
       )}
       {m.status === "failed" ? (

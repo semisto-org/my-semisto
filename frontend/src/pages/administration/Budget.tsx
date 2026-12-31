@@ -72,9 +72,9 @@ const filter =
     const n = q.trim().toLowerCase();
     return Promise.resolve([
       {
-        libelle: null,
+        label: null,
         options: options.filter(
-          (o) => !n || o.libelle.toLowerCase().includes(n),
+          (o) => !n || o.label.toLowerCase().includes(n),
         ),
       },
     ]);
@@ -83,7 +83,7 @@ const filter =
 type Set = (r: BudgetResult) => void;
 
 // Le nom visible d'une liste cherchée : le champ porte le même (`etiquette`).
-function Labelled({ nom: name, children }: { nom: string; children: ReactNode }) {
+function Labelled({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <span aria-hidden="true" className="text-xs font-bold text-encre-douce">
@@ -109,7 +109,7 @@ export function Budget() {
     if (toState) state.current?.focus();
   }, [toState]);
 
-  const set = (r: BudgetResult, { focusEtat: focusState = false } = {}) => {
+  const set = (r: BudgetResult, { focusState = false } = {}) => {
     client.setQueryData<BudgetScreen>(
       budgetKey(budgetQuery(params)),
       (former) => (former ? { ...former, ...r.budget } : former),
@@ -120,20 +120,20 @@ export function Budget() {
 
   return (
     <AdministrationFrame
-      titre={query.data ? `Budget ${query.data.annee}` : "Budget"}
+      title={query.data ? `Budget ${query.data.year}` : "Budget"}
       screen="budgets"
-      lentille={lens}
+      lens={lens}
       query={query}
       structureRequired
       subtitle={(d) =>
-        `${d.structure.nom} · prévu contre réalisé, en HTVA, par pôle et par catégorie`
+        `${d.structure.name} · prévu contre réalisé, en HTVA, par pôle et par catégorie`
       }
       actions={(d) => (
         <SearchedChoice
-          valeur={String(d.annee)}
-          libelle={String(d.annee)}
+          value={String(d.year)}
+          chosenLabel={String(d.year)}
           search={filter(
-            d.annees.map((a) => ({ cle: String(a), libelle: String(a) })),
+            d.years.map((a) => ({ key: String(a), label: String(a) })),
           )}
           onChoose={(key) =>
             key &&
@@ -157,11 +157,11 @@ export function Budget() {
             <BudgetExisting
               screen={d}
               budget={d.budget}
-              etat={state}
+              state={state}
               set={set}
             />
           ) : (
-            <EmptyState screen={d} set={(r) => set(r, { focusEtat: true })} />
+            <EmptyState screen={d} set={(r) => set(r, { focusState: true })} />
           )}
         </div>
       )}
@@ -235,18 +235,18 @@ function useSending() {
       },
     );
   };
-  return { envoi: sending, erreur: error, tour, focusRefusal, setError, launch };
+  return { sending: sending, error: error, tour, focusRefusal, setError, launch };
 }
 
 // ── Pas encore de budget ────────────────────────────────────────────────────
 
 function EmptyState({ screen, set }: { screen: BudgetScreen; set: Set }) {
-  const { envoi: sending, erreur: error, tour, focusRefusal, launch } = useSending();
+  const { sending, error, tour, focusRefusal, launch } = useSending();
   const id = useId();
-  const v = screen.vide!;
+  const v = screen.empty!;
   const create = (prefill: boolean) =>
     launch(
-      () => createBudget(screen.structure.id, screen.annee, prefill),
+      () => createBudget(screen.structure.id, screen.year, prefill),
       set,
       "La création n'a pas abouti. Réessaie.",
     );
@@ -255,7 +255,7 @@ function EmptyState({ screen, set }: { screen: BudgetScreen; set: Set }) {
       className="flex flex-col gap-3 rounded-vide bg-fond-vide p-6"
       data-testid="vide"
     >
-      <h2 className="m-0 text-base font-black text-encre">{v.titre}</h2>
+      <h2 className="m-0 text-base font-black text-encre">{v.title}</h2>
       <p className="m-0 max-w-2xl text-sm text-encre-douce">{v.help}</p>
       <Refusal
         id={`${id}-erreur`}
@@ -271,7 +271,7 @@ function EmptyState({ screen, set }: { screen: BudgetScreen; set: Set }) {
           className={primaryClass}
           data-testid="preremplir"
         >
-          {v.preremplir}
+          {v.prefill}
         </button>
         <button
           type="button"
@@ -289,20 +289,20 @@ function EmptyState({ screen, set }: { screen: BudgetScreen; set: Set }) {
 
 // ── Le budget ───────────────────────────────────────────────────────────────
 
-type SetState = (r: BudgetResult, o?: { focusEtat?: boolean }) => void;
+type SetState = (r: BudgetResult, o?: { focusState?: boolean }) => void;
 
 function BudgetExisting({
   screen,
   budget,
-  etat: state,
+  state,
   set,
 }: {
   screen: BudgetScreen;
   budget: BudgetData;
-  etat: RefObject<HTMLHeadingElement | null>;
+  state: RefObject<HTMLHeadingElement | null>;
   set: SetState;
 }) {
-  const approved = budget.statut.cle === "approved";
+  const approved = budget.status.key === "approved";
   return (
     <>
       <section
@@ -320,21 +320,21 @@ function BudgetExisting({
             tabIndex={-1}
             className="m-0 text-base font-black focus:outline-none"
           >
-            {budget.statut.libelle}
+            {budget.status.label}
           </h2>
-          <p className="m-0 font-bold">{budget.bandeau.titre}</p>
-          {budget.bandeau.effect && (
-            <p className="m-0">{budget.bandeau.effect}</p>
+          <p className="m-0 font-bold">{budget.banner.title}</p>
+          {budget.banner.effect && (
+            <p className="m-0">{budget.banner.effect}</p>
           )}
         </div>
         <ul
           className="m-0 grid list-none gap-3 p-0 sm:grid-cols-3"
           data-testid="indicateurs"
         >
-          {budget.indicateurs.map((i) => (
-            <li key={i.cle} className={`${cardClass} p-4`}>
+          {budget.indicators.map((i) => (
+            <li key={i.key} className={`${cardClass} p-4`}>
               <p className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">
-                {i.libelle}
+                {i.label}
               </p>
               <p className="m-0 mt-1 text-2xl font-black text-encre">
                 {amount(i.actual_cents)}
@@ -346,21 +346,21 @@ function BudgetExisting({
           ))}
         </ul>
         <p className="m-0 text-xs text-texte-discret" data-testid="ecoule">
-          {budget.ecoule}
+          {budget.elapsed}
         </p>
       </section>
 
       {budget.sections.map((s) => (
-        <Section key={s.cle} section={s} budget={budget} set={set} />
+        <Section key={s.key} section={s} budget={budget} set={set} />
       ))}
 
-      {budget.gestes.lignes && <NewRow budget={budget} set={set} />}
+      {budget.gestures.rows && <NewRow budget={budget} set={set} />}
 
       <Approval budget={budget} set={set} />
       <Notes
         budget={budget}
         set={set}
-        preremplir={() => createBudget(screen.structure.id, screen.annee, true)}
+        prefill={() => createBudget(screen.structure.id, screen.year, true)}
       />
     </>
   );
@@ -381,14 +381,14 @@ function Section({
   // qui prend sa place, sinon au titre de la section.
   // Une rangée hors budget budgétée devient une ligne : le focus va à son montant.
   const [after, setAfter] = useState<
-    { index: number } | { ligne: number } | null
+    { index: number } | { row: number } | null
   >(null);
   useEffect(() => {
     if (!after) return;
     let target: HTMLElement | null | undefined;
-    if ("ligne" in after) {
+    if ("row" in after) {
       target = body.current?.querySelector<HTMLElement>(
-        `tr[data-cle="ligne-${after.ligne}"] input`,
+        `tr[data-key="ligne-${after.row}"] input`,
       );
     } else {
       const rows = body.current?.querySelectorAll<HTMLElement>("tr");
@@ -399,24 +399,24 @@ function Section({
     }
     (target ?? title.current)?.focus();
     setAfter(null);
-  }, [section.lignes, after]);
-  const editable = budget.gestes.lignes;
+  }, [section.rows, after]);
+  const editable = budget.gestures.rows;
 
   return (
     <section
       className="flex flex-col gap-2"
-      aria-labelledby={`section-${section.cle}`}
-      data-testid={`section-${section.cle}`}
+      aria-labelledby={`section-${section.key}`}
+      data-testid={`section-${section.key}`}
     >
       <h2
-        id={`section-${section.cle}`}
+        id={`section-${section.key}`}
         ref={title}
         tabIndex={-1}
         className="m-0 text-lg font-black text-encre focus:outline-none"
       >
-        {section.libelle}
+        {section.label}
       </h2>
-      {section.lignes.length === 0 ? (
+      {section.rows.length === 0 ? (
         <p className="m-0 text-sm text-encre-douce">
           Aucune ligne, et rien de réalisé.
         </p>
@@ -424,10 +424,10 @@ function Section({
         <div className={`${cardClass} overflow-hidden`}>
           <table
             className="w-full border-collapse text-sm"
-            data-testid={`tableau-${section.cle}`}
+            data-testid={`tableau-${section.key}`}
           >
             <caption className="sr-only">
-              {section.libelle} : budget contre réalisé, par pôle et par
+              {section.label} : budget contre réalisé, par pôle et par
               catégorie
             </caption>
             <thead>
@@ -459,9 +459,9 @@ function Section({
               </tr>
             </thead>
             <tbody ref={body}>
-              {section.lignes.map((r, index) => (
+              {section.rows.map((r, index) => (
                 <LineRow
-                  key={r.cle}
+                  key={r.key}
                   row={r}
                   budget={budget}
                   editable={editable}
@@ -472,7 +472,7 @@ function Section({
                   }}
                   budgetee={(rr) => {
                     set(rr);
-                    if (rr.row_id) setAfter({ ligne: rr.row_id });
+                    if (rr.row_id) setAfter({ row: rr.row_id });
                   }}
                 />
               ))}
@@ -522,14 +522,14 @@ function LineRow({
   const id = useId();
   const [value, setValue] = useState(toShortInput(r.budget_cents));
   const [confirm, setConfirm] = useState(false);
-  const { envoi: sending, erreur: error, tour, focusRefusal, setError, launch } = useSending();
+  const { sending, error, tour, focusRefusal, setError, launch } = useSending();
   const trigger = useRef<HTMLButtonElement>(null);
   const yes = useRef<HTMLButtonElement>(null);
   useEffect(() => setValue(toShortInput(r.budget_cents)), [r.budget_cents]);
   useEffect(() => {
     if (confirm) yes.current?.focus();
   }, [confirm]);
-  const label = r.categorie ?? r.pole_label;
+  const label = r.category ?? r.pole_label;
 
   // Ce qui vient de partir ne repart pas en quittant le champ (Entrée, puis Tab).
   const sent = useRef<string | null>(null);
@@ -545,7 +545,7 @@ function LineRow({
       return;
     const text = value;
     launch(
-      () => editRow(r.row_id!, { montant: text }),
+      () => editRow(r.row_id!, { amount: text }),
       (rr) => {
         sent.current = text;
         set(rr);
@@ -556,13 +556,13 @@ function LineRow({
   const unfavourableGap = r.unfavourable;
   return (
     <tr
-      data-cle={r.cle}
+      data-key={r.key}
       data-outside-budget={r.outside_budget || undefined}
       className="border-b border-encre/5 align-top last:border-0"
     >
       <th scope="row" className="px-3 py-2 text-left font-normal">
         <span
-          className={`block ${r.categorie ? "text-encre" : "italic text-texte-discret"}`}
+          className={`block ${r.category ? "text-encre" : "italic text-texte-discret"}`}
         >
           {r.category_label}
         </span>
@@ -653,9 +653,9 @@ function LineRow({
                 () =>
                   addRow(budget.id, {
                     direction: r.direction,
-                    pole_id: r.pole?.cle ?? null,
-                    categorie: r.categorie,
-                    montant: toShortInput(r.budgeter_cents!),
+                    pole_id: r.pole?.key ?? null,
+                    category: r.category,
+                    amount: toShortInput(r.budgeter_cents!),
                   }),
                 budgetee,
               )
@@ -722,9 +722,9 @@ function NewRow({
   const [pole, setPole] = useState("");
   const [category, setCategory] = useState("");
   const [sum, setSum] = useState("");
-  const { envoi: sending, erreur: error, tour, focusRefusal, setError, launch } = useSending();
+  const { sending, error, tour, focusRefusal, setError, launch } = useSending();
   const amountRef = useRef<HTMLInputElement>(null);
-  const poleLabel = budget.poles.find((p) => p.cle === pole)?.libelle ?? null;
+  const poleLabel = budget.poles.find((p) => p.key === pole)?.label ?? null;
 
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -739,8 +739,8 @@ function NewRow({
         addRow(budget.id, {
           direction: direction,
           pole_id: pole || null,
-          categorie: category.trim() || null,
-          montant: sum,
+          category: category.trim() || null,
+          amount: sum,
         }),
       (r) => {
         set(r);
@@ -785,12 +785,12 @@ function NewRow({
           ))}
         </fieldset>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Labelled nom="Pôle">
+          <Labelled name="Pôle">
             <SearchedChoice
-              valeur={pole}
-              libelle={poleLabel}
+              value={pole}
+              chosenLabel={poleLabel}
               search={filter(budget.poles)}
-              vide="Commun"
+              empty="Commun"
               onChoose={(key) => setPole(key)}
               label="Pôle"
               testId="pole"
@@ -857,11 +857,11 @@ function Approval({
   budget: BudgetData;
   set: SetState;
 }) {
-  const a = budget.approbation;
+  const a = budget.approval;
   const id = useId();
   const [assembly, setAssembly] = useState("");
   const [confirm, setConfirm] = useState(false);
-  const { envoi: sending, erreur: error, tour, focusRefusal, setError, launch } = useSending();
+  const { sending, error, tour, focusRefusal, setError, launch } = useSending();
   const trigger = useRef<HTMLButtonElement>(null);
   const yes = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -869,7 +869,7 @@ function Approval({
   }, [confirm]);
   const done = (r: BudgetResult) => {
     setConfirm(false);
-    set(r, { focusEtat: true });
+    set(r, { focusState: true });
   };
 
   const approve = (e: FormEvent) => {
@@ -882,17 +882,17 @@ function Approval({
   };
 
   return (
-    <Block titre="Approbation par l'AG" testId="approbation">
+    <Block title="Approbation par l'AG" testId="approbation">
       <p className="m-0 max-w-3xl text-sm text-encre-douce">{a.help}</p>
-      {budget.gestes.approuver && (
+      {budget.gestures.approve && (
         <form onSubmit={approve} noValidate className="flex flex-col gap-3">
-          <Labelled nom="L'AG qui l'a approuvé">
+          <Labelled name="L'AG qui l'a approuvé">
             <SearchedChoice
-              valeur={assembly}
-              libelle={
-                a.assemblees.find((o) => o.cle === assembly)?.libelle ?? null
+              value={assembly}
+              chosenLabel={
+                a.assemblies.find((o) => o.key === assembly)?.label ?? null
               }
-              search={filter(a.assemblees)}
+              search={filter(a.assemblies)}
               onChoose={(key) => {
                 setAssembly(key);
                 if (key) setError(null);
@@ -903,7 +903,7 @@ function Approval({
               testId="assemblee"
             />
           </Labelled>
-          {a.assemblees.length === 0 && (
+          {a.assemblies.length === 0 && (
             <p className="m-0 text-xs text-encre-douce">
               Aucune AG pour cette structure.{" "}
               <AppLink url={a.new_assembly} className={`inline-flex min-h-11 items-center ${linkClass}`}>
@@ -928,7 +928,7 @@ function Approval({
           </div>
         </form>
       )}
-      {budget.gestes.retirer &&
+      {budget.gestures.remove &&
         (!confirm ? (
           <div>
             <button
@@ -943,7 +943,7 @@ function Approval({
         ) : (
           <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
             <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
-              {budget.confirmations.retirer}
+              {budget.confirmations.remove}
             </p>
             <Refusal
               id={`${id}-erreur`}
@@ -978,8 +978,8 @@ function Approval({
             </div>
           </div>
         ))}
-      {a.admins_seulement && (
-        <p className="m-0 text-xs text-texte-discret">{a.admins_seulement}</p>
+      {a.admins_only && (
+        <p className="m-0 text-xs text-texte-discret">{a.admins_only}</p>
       )}
     </Block>
   );
@@ -990,11 +990,11 @@ function Approval({
 function Notes({
   budget,
   set,
-  preremplir: prefill,
+  prefill,
 }: {
   budget: BudgetData;
   set: SetState;
-  preremplir: () => Promise<BudgetResult>;
+  prefill: () => Promise<BudgetResult>;
 }) {
   const id = useId();
   const [notes, setNotes] = useState(budget.notes);
@@ -1009,11 +1009,11 @@ function Notes({
   }, [confirm]);
 
   return (
-    <Block titre="Notes" testId="notes">
+    <Block title="Notes" testId="notes">
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (budget.gestes.notes)
+          if (budget.gestures.notes)
             recording.launch(
               () => saveNotes(budget.id, notes),
               set,
@@ -1027,25 +1027,25 @@ function Notes({
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            readOnly={!budget.gestes.notes}
+            readOnly={!budget.gestures.notes}
             rows={3}
             placeholder="Hypothèses, arbitrages, ce que l'AG a demandé…"
             aria-describedby={
-              recording.erreur ? `${id}-erreur` : undefined
+              recording.error ? `${id}-erreur` : undefined
             }
             className={`max-w-3xl rounded-xl border border-filet-champ bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-fond-vide ${focus}`}
           />
         </label>
         <Refusal
           id={`${id}-erreur`}
-          message={recording.erreur}
+          message={recording.error}
           tour={recording.tour}
         />
-        {budget.gestes.notes && (
+        {budget.gestures.notes && (
           <div>
             <button
               type="submit"
-              aria-disabled={recording.envoi || undefined}
+              aria-disabled={recording.sending || undefined}
               className={secondaryClass}
             >
               Enregistrer les notes
@@ -1053,7 +1053,7 @@ function Notes({
           </div>
         )}
       </form>
-      {budget.gestes.preremplir &&
+      {budget.gestures.prefill &&
         (!confirm ? (
           <div>
             <button
@@ -1062,29 +1062,29 @@ function Notes({
               onClick={() => setConfirm(true)}
               className={`${buttonClass} -ml-4 text-prune underline`}
             >
-              {budget.preremplir}
+              {budget.prefill}
             </button>
           </div>
         ) : (
           <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
             <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
-              {budget.confirmations.preremplir}
+              {budget.confirmations.prefill}
             </p>
             <Refusal
               id={`${id}-refus`}
-              message={fill.erreur}
+              message={fill.error}
               tour={fill.tour}
             />
             <div className="flex flex-wrap gap-2">
               <button
                 ref={yes}
                 type="button"
-                aria-disabled={fill.envoi || undefined}
+                aria-disabled={fill.sending || undefined}
                 aria-describedby={`${id}-confirmation`}
                 onClick={() =>
                   fill.launch(prefill, (r) => {
                     setConfirm(false);
-                    set(r, { focusEtat: true });
+                    set(r, { focusState: true });
                   })
                 }
                 className={`${buttonClass} border-2 border-alerte bg-white text-alerte`}
@@ -1110,11 +1110,11 @@ function Notes({
 }
 
 function Block({
-  titre: title,
+  title,
   testId,
   children,
 }: {
-  titre: string;
+  title: string;
   testId: string;
   children: ReactNode;
 }) {

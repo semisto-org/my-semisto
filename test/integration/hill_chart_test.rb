@@ -21,11 +21,11 @@ class HillChartTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle",
                               access: "all_access", creator: @user)
-    @projet.project_memberships.find_or_create_by!(user: @user)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @project.project_memberships.find_or_create_by!(user: @user)
+    @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new(tracked_on_hill: true, hill_position: 10),
                                 title: "Semis de printemps")
     sign_in_as @user
@@ -67,7 +67,7 @@ class HillChartTest < ActionDispatch::IntegrationTest
   test "la position déplacée est visible par un AUTRE membre du projet" do
     other = users(:two)
     Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
-    @projet.project_memberships.find_or_create_by!(user: other)
+    @project.project_memberships.find_or_create_by!(user: other)
 
     post hill_chart_updates_path(@todoset), params: { positions: { @selected_list.id.to_s => "80" } }
 

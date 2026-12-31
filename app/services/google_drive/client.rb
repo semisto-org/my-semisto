@@ -14,18 +14,18 @@ module GoogleDrive
     THUMBNAIL_HOSTS = /(\A|\.)(googleusercontent\.com|google\.com)\z/
     TYPES_IMAGE = %w[image/jpeg image/png image/gif image/webp].freeze
 
-    FileItem = Data.define(:nom, :mime_type, :edited_on, :edited_by, :thumb)
+    FileItem = Data.define(:name, :mime_type, :edited_on, :edited_by, :thumb)
 
     def initialize(transport: Transport.new)
       @transport = transport
     end
 
-    def fichier(id)
+    def file(id)
       raise NotConfigured unless Config.available?
 
       data = @transport.get_json("#{Config.files_url}/#{CGI.escape(id)}?supportsAllDrives=true&fields=#{CGI.escape(FIELDS)}",
                                     bearer: access_token)
-      FileItem.new(nom: data["name"].to_s.squish.truncate(200).presence,
+      FileItem.new(name: data["name"].to_s.squish.truncate(200).presence,
                   mime_type: data["mimeType"],
                   edited_on: (Time.zone.parse(data["modifiedTime"].to_s) rescue nil),
                   edited_by: data.dig("lastModifyingUser", "displayName").presence,
@@ -49,7 +49,7 @@ module GoogleDrive
       return nil unless uri.is_a?(URI::HTTPS) && uri.host.to_s.downcase.match?(THUMBNAIL_HOSTS)
 
       image = @transport.get_binary(address, bearer: access_token, max_bytes: MAX_THUMBNAIL)
-      return nil unless image.content_type.in?(TYPES_IMAGE) && image.corps.bytesize < MAX_THUMBNAIL
+      return nil unless image.content_type.in?(TYPES_IMAGE) && image.body.bytesize < MAX_THUMBNAIL
 
       image
     rescue ApiError, URI::Error

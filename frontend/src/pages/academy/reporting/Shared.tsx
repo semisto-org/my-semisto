@@ -62,7 +62,7 @@ export const balanceTint = (cents: number) => (cents === 0 ? "text-texte-discret
 
 type State<T> = { data: T | undefined; isPending: boolean; isError: boolean; error: unknown; refetch: () => Promise<unknown> };
 
-export function ChromeReporting<T extends { onglets: Tab[]; sous_onglets: Tab[] }>({
+export function ChromeReporting<T extends { tabs: Tab[]; subtabs: Tab[] }>({
   subtab,
   query,
   load,
@@ -93,7 +93,7 @@ export function ChromeReporting<T extends { onglets: Tab[]; sous_onglets: Tab[] 
         </div>
       ) : state.data ? (
         <>
-          <Tabs onglets={state.data.onglets} under={state.data.sous_onglets} subtab={subtab} />
+          <Tabs tabs={state.data.tabs} under={state.data.subtabs} subtab={subtab} />
           {children(state.data)}
         </>
       ) : state.isError ? (
@@ -118,9 +118,9 @@ export function ChromeReporting<T extends { onglets: Tab[]; sous_onglets: Tab[] 
   );
 }
 
-function Tabs({ onglets: tabs, under, subtab }: { onglets: Tab[]; under: Tab[]; subtab: string }) {
+function Tabs({ tabs: tabs, under, subtab }: { tabs: Tab[]; under: Tab[]; subtab: string }) {
   const to = (list: Tab[], key: string) =>
-    list.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === key }));
+    list.map((o) => ({ key: o.key, label: o.label, url: o.url, current: o.key === key }));
   return (
     <StackedSectionTabs
       primary={{ label: "Sections de l'Academy", items: to(tabs, "reporting") }}
@@ -130,7 +130,7 @@ function Tabs({ onglets: tabs, under, subtab }: { onglets: Tab[]; under: Tab[]; 
 }
 
 // Un chiffre de tête : libellé, montant, et une ligne d'aide facultative.
-export function Tile({ libelle: label, valeur: value, tint, help: help, alerte: alert = false, testid }: { libelle: string; valeur: ReactNode; tint: string; help?: string; alerte?: boolean; testid?: string }) {
+export function Tile({ label: label, value: value, tint, help: help, alert: alert = false, testid }: { label: string; value: ReactNode; tint: string; help?: string; alert?: boolean; testid?: string }) {
   return (
     <div className={`${card} p-5 ${alert ? "ring-1 ring-alerte/40" : ""}`} data-testid={testid}>
       <dt className={`text-xs font-bold uppercase tracking-[0.12em] ${alert ? "text-ton-erreur" : "text-texte-discret"}`}>{label}</dt>
@@ -141,6 +141,6 @@ export function Tile({ libelle: label, valeur: value, tint, help: help, alerte: 
 }
 
 // La pastille d'un type d'activité (sa couleur), décorative : le nom suit.
-export function Badge({ couleur: color }: { couleur: string | null }) {
+export function Badge({ color: color }: { color: string | null }) {
   return <span aria-hidden="true" className="inline-block size-2.5 flex-none rounded-full bg-piste-switch" style={color ? { background: color } : undefined} />;
 }

@@ -34,7 +34,7 @@ class ApiAcademySessionBudgetTest < ActionDispatch::IntegrationTest
     connect!(@member)
     b = read_budget
     assert_equal [ true, false, [] ], [ b["writable"], b["search_suppliers"], b["scenarios"].last["rows"] ]
-    assert_equal "/app/academy/sessions/#{@list.id}/budget", b.dig("entete", "onglets").find { |o| o["cle"] == "budget" }["url"]
+    assert_equal "/app/academy/sessions/#{@list.id}/budget", b.dig("header", "tabs").find { |o| o["key"] == "budget" }["url"]
 
     add(supplier: "Pépinière Exemple", due_on: "2027-03-01")
     assert_response :created

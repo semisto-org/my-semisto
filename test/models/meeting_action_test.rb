@@ -27,16 +27,16 @@ class MeetingActionTest < ActiveSupport::TestCase
   def action_stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :actions ])
 
   # Un projet cible AVEC to-dos, accessible au lecteur (all_access).
-  def target_project(name: "Pépinière-école", access: "all_access", membres: [])
+  def target_project(name: "Pépinière-école", access: "all_access", members: [])
     project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @organizer, access: access)
-    membres.each { |u| project.project_memberships.create!(user: u) }
+    members.each { |u| project.project_memberships.create!(user: u) }
     todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer).root_recording
     list = Recording.compose!(bucket: project, creator: @organizer, parent: todoset,
                                recordable: Todolist.new, title: "Aménagements")
     [ project, list ]
   end
 
-  def creer!(attrs = {})
+  def create!(attrs = {})
     @entry.meeting_actions.create!({ body: "Demander un second devis d'irrigation", created_by: @reader }.merge(attrs))
   end
 
@@ -61,7 +61,7 @@ class MeetingActionTest < ActiveSupport::TestCase
   end
 
   test "créateur et porteur sont deux références distinctes (ISC-813)" do
-    action = creer!(owner: @organizer)
+    action = create!(owner: @organizer)
     assert_equal @reader, action.created_by
     assert_equal @organizer, action.owner
   end
@@ -69,7 +69,7 @@ class MeetingActionTest < ActiveSupport::TestCase
   # ── Réglé en séance ────────────────────────────────────────────────────────
 
   test "settle!/unsettle! — idempotent, l'horodatage ne rajeunit pas" do
-    action = creer!
+    action = create!
     assert action.open?
 
     action.settle!
@@ -91,7 +91,7 @@ class MeetingActionTest < ActiveSupport::TestCase
   test "création, édition, réglage et suppression diffusent la liste — UNE fois chacune" do
     action = nil
     assert_broadcasts action_stream, 1 do
-      action = creer!
+      action = create!
     end
     assert_broadcasts action_stream, 1 do
       action.update!(body: "Demander DEUX devis")
@@ -108,7 +108,7 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "promote! crée un VRAI to-do spine dans la liste choisie, lié dans les deux sens" do
     project, list = target_project
-    action = creer!(owner: @organizer)
+    action = create!(owner: @organizer)
 
     recording = action.promote!(by: @reader, todolist_recording_id: list.id, assignee_id: @organizer.id)
 
@@ -127,7 +127,7 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "promote! avec un project_id seul prend la première liste du projet" do
     project, list = target_project
-    action = creer!
+    action = create!
 
     recording = action.promote!(by: @reader, project_id: project.id)
     assert_equal list, recording.parent
@@ -135,14 +135,14 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "promote! avec une date la pose — mais ne l'invente jamais" do
     _project, list = target_project
-    action = creer!
+    action = create!
     recording = action.promote!(by: @reader, todolist_recording_id: list.id, due_on: "2026-10-15")
     assert_equal Date.new(2026, 10, 15), recording.recordable.due_on
   end
 
   test "promote! refuse un projet hors des accès du promoteur — la borne est AU MODÈLE" do
-    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
-    action = creer!
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer ])
+    action = create!
 
     assert_raises(MeetingAction::ProjectOffLimits) do
       action.promote!(by: @reader, todolist_recording_id: closed_list.id)
@@ -155,7 +155,7 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "une action promue ne se re-promeut pas" do
     _project, list = target_project
-    action = creer!
+    action = create!
     action.promote!(by: @reader, todolist_recording_id: list.id)
 
     assert_raises(MeetingAction::AlreadyPromoted) do
@@ -165,7 +165,7 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "promote! vers un projet sans todoset est un refus nommé" do
     without = Project.create!(hub: @hub, name: "Sans to-dos", kind: "circle", creator: @organizer, access: "all_access")
-    action = creer!
+    action = create!
     assert_raises(MeetingAction::NoTodolist) do
       action.promote!(by: @reader, project_id: without.id)
     end
@@ -175,7 +175,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     _project, list = target_project
     foreign = User.create!(email_address: "ailleurs2@example.com", password: "password", full_name: "Ailleurs")
     Membership.create!(user: foreign, hub: hubs(:catalunya), role: "member")
-    action = creer!
+    action = create!
 
     recording = action.promote!(by: @reader, todolist_recording_id: list.id, assignee_id: foreign.id)
     assert_empty recording.recordable.assignee_ids
@@ -186,7 +186,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     @project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
     foreign = User.create!(email_address: "ailleurs3@example.com", password: "password", full_name: "Ailleurs")
     Membership.create!(user: foreign, hub: hubs(:catalunya), role: "member")
-    action = creer!
+    action = create!
     assert action.promoted?
 
     action.assign!([ @reader.id, foreign.id, @organizer.id ])
@@ -200,23 +200,23 @@ class MeetingActionTest < ActiveSupport::TestCase
   end
 
   test "assign! sans tâche née ne garde que le porteur ; il diffuse même si seul le to-do bouge" do
-    action = creer!
+    action = create!
     assert_not action.promoted?
     action.assign!([ @organizer.id, @reader.id ])
     assert_equal [ @organizer ], action.reload.assignees
 
     @project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
-    promoted = creer!(owner: @organizer)
+    promoted = create!(owner: @organizer)
     assert_broadcasts action_stream, 1 do
       promoted.assign!([ @organizer.id, @reader.id ])
     end
   end
 
   test "l'avertissement d'accès regarde TOUS les assignés, et nomme celui qui ne verra pas la tâche" do
-    _project, list = target_project(access: "invite_only", membres: [ @reader ])
+    _project, list = target_project(access: "invite_only", members: [ @reader ])
     without_access = User.create!(email_address: "sansacces@example.com", password: "password", full_name: "Zoé Sansaccès")
     Membership.create!(user: without_access, hub: @hub, role: "member")
-    action = creer!
+    action = create!
     action.promote!(by: @reader, todolist_recording_id: list.id, assignee_id: @reader.id)
     assert action.assignee_has_project_access?
 
@@ -227,7 +227,7 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "promotion_targets ne propose que les couples projet·liste accessibles au promoteur" do
     _open, open_list = target_project
-    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer ])
 
     targets = MeetingAction.promotion_targets(@reader, @hub)
     ids = targets.map(&:last)
@@ -244,7 +244,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     todoset = academy.tools.find_by(kind: "todoset").root_recording
     admin = Recording.compose!(bucket: academy, creator: @organizer, parent: todoset, recordable: Todolist.new,
                                title: "Administratif", position: 5)
-    _closed, _closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
+    _closed, _closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer ])
 
     groups = MeetingAction.promotion_groups(@reader, @hub)
     assert_equal [ academy, nursery ], groups.map(&:first), "projets par nom, le fermé absent"
@@ -257,7 +257,7 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "promotion_projects ne propose que les projets où l'on ÉCRIT et qui ont l'outil To-dos" do
     nursery, _list = target_project
-    _closed, _closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
+    _closed, _closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer ])
     empty = Project.create!(hub: @hub, name: "Tout neuf", kind: "circle", creator: @organizer, access: "all_access")
     empty.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
     without_todos = Project.create!(hub: @hub, name: "Sans outil", kind: "circle", creator: @organizer, access: "all_access")
@@ -273,7 +273,7 @@ class MeetingActionTest < ActiveSupport::TestCase
   test "promote_into_new_list! crée la liste par la spine PUIS y déplace la tâche, dans une seule transaction" do
     @project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
     target, _list = target_project
-    action = creer!
+    action = create!
     assert action.promoted?, "décor : née avec sa tâche"
     todo_recording = action.todo_recording
 
@@ -291,7 +291,7 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "promote_into_new_list! compose la tâche quand elle n'est pas née (projet de réunion sans To-dos)" do
     target, _list = target_project
-    action = creer!
+    action = create!
     assert_not action.promoted?
 
     assert_difference -> { Todolist.count } => 1, -> { Todo.count } => 1 do
@@ -303,10 +303,10 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "promote_into_new_list! refuse AU MODÈLE un projet fermé, un projet sans To-dos, un nom vide — et rien ne naît" do
     @project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
-    closed, _closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
+    closed, _closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer ])
     without_todos = Project.create!(hub: @hub, name: "Sans outil", kind: "circle", creator: @organizer, access: "all_access")
     target, _list = target_project
-    action = creer!
+    action = create!
     origin = action.todo_recording.parent_id
 
     assert_no_difference -> { Todolist.count } do
@@ -342,7 +342,7 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "carry_forward! recrée l'action dans l'édition suivante, porteur et provenance intacts" do
     following = two_editions!
-    source = creer!(owner: @organizer)
+    source = create!(owner: @organizer)
 
     resumption = source.carry_forward!(to: following, by: @reader)
 
@@ -356,7 +356,7 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "carry_forward! est IDEMPOTENT — reprendre deux fois ne double pas la ligne" do
     following = two_editions!
-    source = creer!
+    source = create!
 
     first = source.carry_forward!(to: following, by: @reader)
     second = source.carry_forward!(to: following, by: @organizer)
@@ -367,7 +367,7 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "on ne reprend PAS une action soldée" do
     following = two_editions!
-    source = creer!
+    source = create!
     source.settle!
 
     assert_raises(MeetingAction::AlreadySettled) { source.carry_forward!(to: following, by: @reader) }
@@ -394,7 +394,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     following = two_editions!
     leaver = User.create!(email_address: "partant@example.com", password: "password", full_name: "Partant")
     Membership.create!(user: leaver, hub: @hub, role: "member")
-    source = creer!(owner: leaver)
+    source = create!(owner: leaver)
     leaver.memberships.find_by(hub: @hub).destroy!
 
     resumption = source.carry_forward!(to: following, by: @reader)
@@ -403,8 +403,8 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   test "carried_source_ids nomme ce qui est DÉJÀ repris dans une édition" do
     following = two_editions!
-    source_resumption = creer!
-    other = creer!(body: "Pas encore reprise")
+    source_resumption = create!
+    other = create!(body: "Pas encore reprise")
     source_resumption.carry_forward!(to: following, by: @reader)
 
     ids = MeetingAction.carried_source_ids(following)
@@ -417,7 +417,7 @@ class MeetingActionTest < ActiveSupport::TestCase
   test "la fusion réécrit owner_id ET created_by_id vers le survivant" do
     duplicate = User.create!(email_address: "doublon@example.com", password: "password", full_name: "Doublon")
     Membership.create!(user: duplicate, hub: @hub, role: "member")
-    action = creer!(created_by: duplicate, owner: duplicate)
+    action = create!(created_by: duplicate, owner: duplicate)
 
     @reader.merge_into!(duplicate, actor: @organizer)
 

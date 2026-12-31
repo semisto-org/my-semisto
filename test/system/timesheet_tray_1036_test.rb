@@ -181,7 +181,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
       "le bouton ne réserve pas au chevron la place qu'un `<select>` ordinaire lui réserve"
     assert_equal expected["pos"], statement["pos"],
       "le chevron du bouton n'est pas posé au même endroit que celui d'un `<select>` ordinaire"
-    assert_equal expected["taille"], statement["taille"], "et pas à la même taille"
+    assert_equal expected["size"], statement["size"], "et pas à la même taille"
   end
 
   # ── Le mobile, et le geste complet ────────────────────────────────────────

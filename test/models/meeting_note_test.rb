@@ -81,16 +81,16 @@ class MeetingNoteTest < ActiveSupport::TestCase
 
   # ── Le live (D6, record-level) ──────────────────────────────────────────────
 
-  def flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :notes ])
+  def flow = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :notes ])
 
   test "la création diffuse la liste ET la modale ; la mise à jour, la liste ET le corps de la modale" do
     Current.user = @author
     note = nil
-    assert_broadcasts flux, 2 do
+    assert_broadcasts flow, 2 do
       note = @entry.meeting_notes.create!(user: @author, body: "<div>Parcelle sud</div>")
     end
 
-    assert_broadcasts flux, 2 do
+    assert_broadcasts flow, 2 do
       note.update!(body: "<div>Parcelle sud — devis reçu</div>")
     end
   end

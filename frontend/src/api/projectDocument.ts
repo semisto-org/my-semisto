@@ -14,8 +14,8 @@ import type { RecordingThread, Person } from "./recordingThread";
 // que l'écran injecte.
 
 export type ProjectDocument = RecordingThread & {
-  projet: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
-  dossier: { id: number; title: string };
+  project: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
+  folder: { id: number; title: string };
   document: {
     id: number;
     title: string;

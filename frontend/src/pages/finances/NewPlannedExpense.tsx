@@ -23,7 +23,7 @@ export function NewPlannedExpense() {
   const [params] = useSearchParams();
   const query = usePlannedExpenseForm(params.get("structure_id"), lens === true);
   return (
-    <FinanceFrame titre="Signaler une dépense prévue" lentille={lens} query={query} sameEmpty>
+    <FinanceFrame title="Signaler une dépense prévue" lens={lens} query={query} sameEmpty>
       {(page) => <Form key={page.frame.structure_id} page={page} />}
     </FinanceFrame>
   );
@@ -74,7 +74,7 @@ function Form({ page }: { page: PlannedExpenseForm }) {
       },
       {
         onSuccess: (expense) =>
-          void navigate(`/finances/treasury?${new URLSearchParams({ structure_id: String(expense.structure_id) })}`, { state: { annonce: page.created } }),
+          void navigate(`/finances/treasury?${new URLSearchParams({ structure_id: String(expense.structure_id) })}`, { state: { announcement: page.created } }),
         onError: (err) => {
           const messages = err instanceof ApiError ? (err.details as { error?: { messages?: string[] } }).error?.messages : undefined;
           refuse({}, messages?.length ? messages.join(" ") : "La dépense n'a pas pu être signalée. Réessaie dans un instant.");
@@ -105,9 +105,9 @@ function Form({ page }: { page: PlannedExpenseForm }) {
       </span>
     ) : null;
 
-  const poles = [{ valeur: "", libelle: L.no_pole }, ...page.poles.map((p) => ({ valeur: p.id, libelle: p.label }))];
-  const structures = page.structures.map((s) => ({ valeur: s.id, libelle: s.name }));
-  const categories = [{ valeur: "", libelle: L.no_category }, ...page.categories.map((c) => ({ valeur: c, libelle: c }))];
+  const poles = [{ value: "", label: L.no_pole }, ...page.poles.map((p) => ({ value: p.id, label: p.label }))];
+  const structures = page.structures.map((s) => ({ value: s.id, label: s.name }));
+  const categories = [{ value: "", label: L.no_category }, ...page.categories.map((c) => ({ value: c, label: c }))];
   const back = `/finances/treasury?${new URLSearchParams({ structure_id: page.frame.structure_id })}`;
 
   return (
@@ -161,7 +161,7 @@ function Form({ page }: { page: PlannedExpenseForm }) {
             label={L.pole}
             visibleLabel={labelClass}
             options={poles}
-            valeur={v.pole_id}
+            value={v.pole_id}
             onChoose={(pole_id) => setV({ ...v, pole_id })}
             testId="finances-planned-pole"
           />
@@ -172,7 +172,7 @@ function Form({ page }: { page: PlannedExpenseForm }) {
               label={L.structure}
               visibleLabel={labelClass}
               options={structures}
-              valeur={v.structure_id}
+              value={v.structure_id}
               onChoose={(structure_id) => setV({ ...v, structure_id })}
               testId="finances-planned-structure"
             />
@@ -184,7 +184,7 @@ function Form({ page }: { page: PlannedExpenseForm }) {
           label={L.category}
           visibleLabel={labelClass}
           options={categories}
-          valeur={v.category}
+          value={v.category}
           onChoose={(category) => setV({ ...v, category })}
           testId="finances-planned-category"
         />

@@ -43,16 +43,16 @@ export async function sendFile(
   {
     hubId,
     signal,
-    progres: progress,
+    progress,
     usage,
-    etape: step,
+    step,
   }: {
     hubId: number | null;
     signal?: AbortSignal;
-    progres?: (fraction: number) => void;
+    progress?: (fraction: number) => void;
     usage?: Usage;
     // « empreinte » : le fichier est lu pour son checksum, avant le premier octet envoyé.
-    etape?: (e: "empreinte" | "envoi") => void;
+    step?: (e: "empreinte" | "envoi") => void;
   },
 ): Promise<string> {
   if (file.size > (usage ? SIZES_BY_USAGE[usage] : MAX_SIZE)) throw new ApiError(422, "too_large");

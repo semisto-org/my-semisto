@@ -11,7 +11,7 @@
 // de l'ordre reçu, donc la même carte donne toujours le même dessin.
 
 export type Point = { x: number; y: number };
-export type Placeable = { cle: string; lat: number; lng: number };
+export type Placeable = { key: string; lat: number; lng: number };
 // `ancre` : le point de la carte où la pastille est posée ; `decalage` : en
 // pixels écran, à partir de ce point ([0, 0] hors éventail).
 export type Badge<T extends Placeable> = { municipalities: T[]; anchor: T; offset: [number, number] };

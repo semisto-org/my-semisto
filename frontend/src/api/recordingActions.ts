@@ -42,12 +42,12 @@ export function useRecordingActions(recordingId: number, hubId: number) {
   });
 }
 
-type Action = { hubId: number; chemin: string; method: "POST" | "PATCH" | "DELETE"; body?: unknown };
+type Action = { hubId: number; path: string; method: "POST" | "PATCH" | "DELETE"; body?: unknown };
 
 export function useRecordingAction(recordingId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (g: Action) => api<unknown>(`/recordings/${recordingId}/${g.chemin}`, { method: g.method, body: g.body, hubId: g.hubId }),
+    mutationFn: (g: Action) => api<unknown>(`/recordings/${recordingId}/${g.path}`, { method: g.method, body: g.body, hubId: g.hubId }),
     onSettled: () => client.invalidateQueries({ queryKey: actionsKey(recordingId) }),
   });
 }

@@ -21,8 +21,8 @@ class AcademioAddButtonTest < ApplicationSystemTestCase
   end
 
   SCREENS = {
-    lieux:     [ :academio_locations_path, "new-location", "new-location-name" ],
-    idees:     [ :academio_ideas_path,     "new-idea",    "new-idea-title" ]
+    locations:     [ :academio_locations_path, "new-location", "new-location-name" ],
+    ideas:     [ :academio_ideas_path,     "new-idea",    "new-idea-title" ]
   }.freeze
 
   def assert_button_opens_form(path, button, field)

@@ -17,11 +17,11 @@ class HubSettingsView
 
   # La navigation de réglages à gauche (maquette HubReglages), par groupes. Tous
   # les écrans sont refaits : chaque entrée est une adresse `/app/…`.
-  def cadre
+  def framed
     {
-      hub: { id: hub.id, nom: hub.name },
+      hub: { id: hub.id, name: hub.name },
       navigation: [
-        groupe("hub", [
+        group("hub", [
           entree("general", "/app/hub/settings"),
           entree("language", "/app/hub/settings/language"),
           entree("finances", "/app/hub/settings/finances"),
@@ -36,29 +36,29 @@ class HubSettingsView
           entree("modeles_listes", "/app/hub/settings/list-templates"),
           entree("conges", "/app/school-holidays")
         ]),
-        groupe("personnes", [
+        group("personnes", [
           entree("personnes", "/app/hub/settings/people"),
           entree("groupes", "/app/hub/settings/groups"),
           entree("welcome_screen", "/app/hub/settings/welcome-screen"),
           entree("reaffecter", "/app/hub/settings/reassign")
         ]),
-        groupe("semos", [
+        group("semos", [
           entree("debouches", "/app/hub/settings/semos-outlets"),
           entree("marketplace", "/app/hub/settings/marketplace")
         ]),
-        groupe("notebooks", [
+        group("notebooks", [
           entree("notebooks", "/app/hub/settings/notebooks"),
           entree("notebook_team", "/app/hub/settings/notebook-team"),
           entree("notebook_requests", "/app/hub/settings/notebook-requests")
         ]),
-        groupe("connexions", [
+        group("connexions", [
           entree("mailboxes", "/app/hub/settings/mailboxes"),
           entree("terranova", "/app/hub/settings/terranova"),
           entree("google", "/app/hub/settings/google-calendar"),
           entree("nova", "/app/hub/settings/nova"),
           entree("jetons", "/app/hub/settings/api-tokens")
         ]),
-        groupe("data", [
+        group("data", [
           entree("exports", "/app/hub/settings/exports"),
           entree("trash", "/app/hub/settings/trash"),
           entree("emails", "/app/hub/settings/emails")
@@ -69,47 +69,47 @@ class HubSettingsView
 
   # « Personnes et rôles » : chaque adhésion du hub, ses lentilles gouvernées
   # d'ici, et ce qu'il faut pour inviter puis affecter.
-  def personnes
+  def people
     memberships = hub.memberships.includes(user: [ :interface_grants, { avatar_attachment: :blob } ])
                    .order("users.first_name", "users.last_name")
     admins = memberships.count(&:admin?)
     {
-      personnes: memberships.map { |m| personne(m, only_admin: m.admin? && admins == 1) },
-      lenses: InterfaceGrant::MANAGEABLE_FROM_HUB.map { |key| { cle: key, libelle: I18n.t("interface.#{key}") } },
-      projets: allocatable_projects,
+      people: memberships.map { |m| person(m, only_admin: m.admin? && admins == 1) },
+      lenses: InterfaceGrant::MANAGEABLE_FROM_HUB.map { |key| { key: key, label: I18n.t("interface.#{key}") } },
+      projects: allocatable_projects,
       # ISC-614 : pendant la période calme, l'invitation crée les comptes sans
       # envoyer d'e-mail ; l'écran le dit avant qu'on invite.
       quiet_period: User.quiet_email_period?
     }
   end
 
-  def personne(membership, only_admin: membership.last_admin?)
+  def person(membership, only_admin: membership.last_admin?)
     user = membership.user
     {
       membership_id: membership.id,
       user_id: user.id,
-      nom: user.full_name,
+      name: user.full_name,
       email: user.email_address,
       role: membership.role,
       projects_access: membership.projects_access,
       only_admin: only_admin,
-      moi: user.id == reader.id,
+      me: user.id == reader.id,
       avatar_url: avatar_url(user),
-      vu: vu(user),
+      seen: seen(user),
       lenses: InterfaceGrant::MANAGEABLE_FROM_HUB.select { |key| gouverne?(user, key) }
     }
   end
 
   # Les groupes du hub, leurs membres et leurs projets, avec les personnes du hub
   # qu'on peut y ajouter.
-  def groupes
+  def groups
     {
-      groupes: hub.groups.order(:name).includes(:users, :projects).map do |g|
-        { id: g.id, nom: g.name, handle: g.handle,
-          membres: g.users.sort_by { |u| [ u.first_name.to_s, u.last_name.to_s ] }.map { |u| short_person(u) },
-          projets: g.projects.sort_by(&:name).map { |p| { id: p.id, nom: p.name } } }
+      groups: hub.groups.order(:name).includes(:users, :projects).map do |g|
+        { id: g.id, name: g.name, handle: g.handle,
+          members: g.users.sort_by { |u| [ u.first_name.to_s, u.last_name.to_s ] }.map { |u| short_person(u) },
+          projects: g.projects.sort_by(&:name).map { |p| { id: p.id, name: p.name } } }
       end,
-      personnes: User.where(id: hub.memberships.select(:user_id)).par_nom.map { |u| short_person(u) }
+      people: User.where(id: hub.memberships.select(:user_id)).by_name.map { |u| short_person(u) }
     }
   end
 
@@ -121,7 +121,7 @@ class HubSettingsView
     rules = hub.contribution_rules.includes(:closings).order(effective_from: :desc).group_by(&:pole_id)
     {
       poles: hub.poles.order(:position, :id).map do |p|
-        { id: p.id, cle: p.canonical_key, libelle: p.label, actif: p.enabled,
+        { id: p.id, key: p.canonical_key, label: p.label, active: p.enabled,
           rules: Array(rules[p.id]).map do |r|
             { id: r.id, rate: r.rate_percent, pole_rate: r.pole_rate_percent, starting_on: r.effective_from.iso8601,
               retirable: r.closings.empty? }
@@ -133,15 +133,15 @@ class HubSettingsView
   # Les outils : nom pour les PROCHAINS projets, bascule immédiate dans tout le
   # hub (pour les outils basculables), et ce que la bascule entraîne au-delà
   # du projet, comme la v1.
-  def outils
+  def tools
     usage = hub.projects_using_tool_counts
     {
-      outils: Tool::KINDS.map do |kind|
+      tools: Tool::KINDS.map do |kind|
         togglable = Tool.togglable_kinds.include?(kind)
-        { cle: kind, nom: hub.tool_name_for(kind), default_name: hub.default_tool_name_for(kind),
+        { key: kind, name: hub.tool_name_for(kind), default_name: hub.default_tool_name_for(kind),
           custom_name: hub.custom_tool_names[kind].presence,
-          togglable: togglable, actif: !hub.tool_disabled?(kind),
-          projets: togglable ? usage[kind].to_i : nil,
+          togglable: togglable, active: !hub.tool_disabled?(kind),
+          projects: togglable ? usage[kind].to_i : nil,
           consequence: I18n.t("ui.tools_consequence_#{kind}", default: "").presence }
       end
     }
@@ -151,7 +151,7 @@ class HubSettingsView
   # Les catégories des dépenses et des recettes (v1 `/hub_settings/finance_categories`) : la liste ordonnée du
   # hub, avec le côté de chacune (dépenses, recettes, les deux). Les gestes passent par `/hub_settings/finance_categories`.
   def financial_categories
-    { categories: hub.finance_categories.ordered.map { |c| { id: c.id, libelle: c.label, cote: c.kind, actif: c.enabled } },
+    { categories: hub.finance_categories.ordered.map { |c| { id: c.id, label: c.label, side: c.kind, active: c.enabled } },
       sides: FinanceCategory::KINDS }
   end
 
@@ -162,16 +162,16 @@ class HubSettingsView
 
   # Les types de réunion, leurs liens utiles (dans l'ordre) et le nombre de
   # réunions qui les portent.
-  def types_reunion(host = nil)
+  def meeting_types(host = nil)
     types = hub.meeting_types.includes(:links).order(:name)
     meetings = ScheduleEntry.where(meeting_type_id: types.map(&:id)).group(:meeting_type_id).count
     {
       types: types.map do |t|
-        { id: t.id, nom: t.name, description: t.description.to_s,
+        { id: t.id, name: t.name, description: t.description.to_s,
           topics_call: t.topics_call_enabled, organizers_reminder: t.organizer_reminder_enabled,
           tasks_reminder: t.tasks_reminder_enabled,
           meetings: meetings[t.id].to_i, page: "/app/meetings/types/#{t.id}",
-          liens: t.links.map { |l| { id: l.id, libelle: l.label, url: l.url, interne: l.internal?(host) } } }
+          links: t.links.map { |l| { id: l.id, label: l.label, url: l.url, internal: l.internal?(host) } } }
       end
     }
   end
@@ -181,31 +181,31 @@ class HubSettingsView
   # hub, ceux sur invitation, puis les archivés ; pour chacun ses membres
   # HUMAINS (Nova est membre de tout projet, la compter ferait mentir la page)
   # et ses réglages en un geste. Jamais les modèles.
-  def projets
+  def projects
     active = hub.projects.active.where(is_template: false).includes(:pole, :members, :project_memberships).order(:name).to_a
     open, invitation = active.partition { |p| p.access == "all_access" }
     archives = hub.projects.where(status: "archived", is_template: false).includes(:pole).order(:name)
     {
-      ouverts: open.map { |p| projet(p) },
-      invitation: invitation.map { |p| projet(p) },
-      archives: archives.map { |p| { id: p.id, nom: p.name, page: "/app/projects/#{p.id}", pole: p.pole&.label } }
+      opened: open.map { |p| project(p) },
+      invitation: invitation.map { |p| project(p) },
+      archives: archives.map { |p| { id: p.id, name: p.name, page: "/app/projects/#{p.id}", pole: p.pole&.label } }
     }
   end
 
   # « Modèles de projet » : les modèles actifs et archivés, leurs outils.
-  def modeles
+  def templates
     templates = hub.projects.where(is_template: true, status: %w[active archived]).includes(:tools).order(:name)
     active, archives = templates.partition { |m| m.status == "active" }
-    row = ->(m) { { id: m.id, nom: m.name, page: "/app/hub/settings/templates/#{m.id}", outils: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
-    { modeles: active.map(&row), archives: archives.map(&row) }
+    row = ->(m) { { id: m.id, name: m.name, page: "/app/hub/settings/templates/#{m.id}", tools: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
+    { templates: active.map(&row), archives: archives.map(&row) }
   end
 
   # « Modèles de liste » : chaque modèle, sa description et ses tâches sous la
   # forme qu'on édite d'une traite (une ligne par tâche, « | J+7 » en option).
-  def modeles_listes
+  def list_templates
     {
-      modeles: hub.todolist_templates.ordered.includes(:items).map do |t|
-        { id: t.id, nom: t.name, description: t.description.to_s, taches: t.items.size, lignes: t.items.map(&:to_line).join("\n") }
+      templates: hub.todolist_templates.ordered.includes(:items).map do |t|
+        { id: t.id, name: t.name, description: t.description.to_s, tasks: t.items.size, rows: t.items.map(&:to_line).join("\n") }
       end
     }
   end
@@ -246,12 +246,12 @@ class HubSettingsView
   end
 
   # One row of « Projets » (also the answer of a project role change).
-  def projet(p)
+  def project(p)
     humans = p.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase }
     roles = p.project_memberships.to_h { |pm| [ pm.user_id, pm.role ] }
     {
-      id: p.id, nom: p.name, page: "/app/projects/#{p.id}", settings_url: "/app/projects/#{p.id}/settings", pole: p.pole&.label,
-      acces: p.access, membres: humans.map { |u| { id: u.id, nom: u.display_name, role: roles[u.id] } },
+      id: p.id, name: p.name, page: "/app/projects/#{p.id}", settings_url: "/app/projects/#{p.id}/settings", pole: p.pole&.label,
+      access: p.access, members: humans.map { |u| { id: u.id, name: u.display_name, role: roles[u.id] } },
       nova_watch: p.nova_watch, time_tracking: p.time_tracking_enabled,
       # Le QG a déjà son bandeau d'accueil : pas de mise en avant (null).
       featured: p.hq? ? nil : p.featured,
@@ -274,7 +274,7 @@ class HubSettingsView
       candidates: member_candidates,
       open_requests: hub.carnet_requests.unresolved.count,
       proposals: proposals.map { |c| notebook(c).merge(stage_label: I18n.t("carnets.workshop.stage.#{c.stage}"), workshop_url: "/app/member/notebooks/workshop#carnet-#{c.id}") },
-      carnets: notebooks.map { |c| notebook(c).merge(stats_label: notebook_stats_label(stats[c.id], c)) },
+      notebooks: notebooks.map { |c| notebook(c).merge(stats_label: notebook_stats_label(stats[c.id], c)) },
       declined: declined.map { |c| notebook(c).merge(decline_note: c.decline_note.to_s) }
     }
   end
@@ -307,7 +307,7 @@ class HubSettingsView
         state = r.fulfilled? && r.carnet ? I18n.t("carnets.admin.requests.state_fulfilled", title: r.carnet.title) : I18n.t("carnets.admin.requests.state_closed")
         { id: r.id, title: r.title, state_label: state }
       end,
-      published_carnets: hub.carnets.published.order(:title).map { |c| { id: c.id, title: c.title } }
+      published_notebooks: hub.carnets.published.order(:title).map { |c| { id: c.id, title: c.title } }
     }
   end
 
@@ -383,7 +383,7 @@ class HubSettingsView
     }
   end
 
-  def groupe(key, entries) = { cle: key, libelle: I18n.t("hub_reglages.groupes.#{key}"), entrees: entries }
+  def group(key, entries) = { key: key, label: I18n.t("hub_reglages.groupes.#{key}"), entries: entries }
 
   # Les catégories financières : qui a la lentille `administratio` ouvre l'écran complet de l'Administratif (ordonner,
   # supprimer, rattacher) ; tout autre admin du hub ouvre l'écran des Réglages, qui offre exactement ce que la page v1
@@ -392,16 +392,16 @@ class HubSettingsView
     reader&.granted?("administratio", hub: hub) ? "/app/administration/categories" : "/app/hub/settings/finance-categories"
   end
 
-  def entree(key, url) = { cle: key, libelle: I18n.t("hub_reglages.entrees.#{key}"), url: url }
+  def entree(key, url) = { key: key, label: I18n.t("hub_reglages.entrees.#{key}"), url: url }
 
-  def short_person(user) = { user_id: user.id, nom: user.full_name, email: user.email_address }
+  def short_person(user) = { user_id: user.id, name: user.full_name, email: user.email_address }
 
   # Les projets où l'on met quelqu'un après l'invitation : ACTIFS et non-modèles,
   # comme l'étape v1 « et maintenant, dans quels projets ? ».
   def allocatable_projects
     hub.projects.active.where(is_template: false).includes(:pole).order(:name).map do |p|
-      # `couleur` : la pastille du pôle de l'étape (v1 `pole_color(projet)`, même palette, même repli).
-      { id: p.id, nom: p.name, couleur: DashboardHelper::POLE_HEX[p.pole&.canonical_key] || "#5b5781" }
+      # `color` : la pastille du pôle de l'étape (v1 `pole_color(projet)`, même palette, même repli).
+      { id: p.id, name: p.name, color: DashboardHelper::POLE_HEX[p.pole&.canonical_key] || "#5b5781" }
     end
   end
 
@@ -421,7 +421,7 @@ class HubSettingsView
   end
 
   # « Vu en ligne : il y a 3 jours », comme `last_seen_label` de la v1.
-  def vu(user)
+  def seen(user)
     return I18n.t("ui.personne_jamais_vu") if user.last_seen_at.blank?
 
     I18n.t("ui.personne_vu_en_ligne", time: ActionController::Base.helpers.time_ago_in_words(user.last_seen_at))

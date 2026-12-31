@@ -28,17 +28,17 @@ class ApiMyMessagingChannelsTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def write(verb, path, **params) = send(verb, path, params:, headers: ORIGIN, as: :json)
 
-  def projet(name, membre: true, hub: @hub, access: "invite_only")
+  def project(name, member: true, hub: @hub, access: "invite_only")
     Current.set(user: @other_one, hub: hub) do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, access: access)
       p.project_memberships.create!(user: @other_one)
-      p.project_memberships.create!(user: @me) if membre
+      p.project_memberships.create!(user: @me) if member
       p
     end
   end
 
-  def salon(p, creator: @other_one, nom: "Chat")
-    Current.set(user: creator, hub: p.hub) { p.install_tool!(kind: "campfire", name: nom, creator: creator).root_recording }
+  def room(p, creator: @other_one, name: "Chat")
+    Current.set(user: creator, hub: p.hub) { p.install_tool!(kind: "campfire", name: name, creator: creator).root_recording }
   end
 
   def say(recording, text, author: @other_one)
@@ -48,15 +48,15 @@ class ApiMyMessagingChannelsTest < ActionDispatch::IntegrationTest
   def admin! = memberships(:one_wallonie).update!(role: "admin")
 
   test "les projets où créer un canal : ceux dont je suis membre, actifs, de ce hub ; un canal créé entre dans ma colonne" do
-    orchard = projet("Verger")
-    projet("Ouvert à tous", membre: false, access: "all_access")
-    projet("Ancien").tap { _1.update_column(:status, "archived") }
-    elsewhere = projet("Ailleurs", hub: hubs(:catalunya))
+    orchard = project("Verger")
+    project("Ouvert à tous", member: false, access: "all_access")
+    project("Ancien").tap { _1.update_column(:status, "archived") }
+    elsewhere = project("Ailleurs", hub: hubs(:catalunya))
 
     get "/api/v1/my/messaging/channel_projects"
     assert_response :success
     assert json["offered"]
-    assert_equal [ "Verger" ], json["projets"].map { _1["name"] }
+    assert_equal [ "Verger" ], json["projects"].map { _1["name"] }
 
     write(:post, "/api/v1/my/messaging/channels", project_id: orchard.id, name: "  Semis  ")
     assert_response :created
@@ -66,7 +66,7 @@ class ApiMyMessagingChannelsTest < ActionDispatch::IntegrationTest
     assert_equal "Semis", recording.title
 
     get "/api/v1/my/messaging"
-    ids = json.dig("messagerie", "sections").flat_map { _1["canaux"] }.map { _1["id"] }
+    ids = json.dig("messaging", "sections").flat_map { _1["channels"] }.map { _1["id"] }
     assert_includes ids, id
 
     write(:post, "/api/v1/my/messaging/channels", project_id: elsewhere.id, name: "Intrus")
@@ -78,8 +78,8 @@ class ApiMyMessagingChannelsTest < ActionDispatch::IntegrationTest
   end
 
   test "renommer un canal : membre du projet ou admin du hub ; pas sur un projet archivé ; pas d'un autre hub" do
-    mine = salon(projet("Verger"))
-    open = salon(projet("Ouvert à tous", membre: false, access: "all_access"))
+    mine = room(project("Verger"))
+    open = room(project("Ouvert à tous", member: false, access: "all_access"))
 
     get "/api/v1/my/messaging/channels/#{mine.id}"
     assert json.dig("conversation", "renamable")
@@ -111,16 +111,16 @@ class ApiMyMessagingChannelsTest < ActionDispatch::IntegrationTest
     write(:patch, "/api/v1/my/messaging/channels/#{mine.id}/name", name: "Trop tard")
     assert_response :forbidden
 
-    far = salon(projet("Ailleurs", hub: hubs(:catalunya)))
+    far = room(project("Ailleurs", hub: hubs(:catalunya)))
     write(:patch, "/api/v1/my/messaging/channels/#{far.id}/name", name: "Intrus")
     assert_response :not_found
     assert_equal "Chat", far.reload.title
   end
 
   test "supprimer un canal : son créateur ou un admin du hub, à la corbeille ; un membre ne le peut pas" do
-    orchard = projet("Verger")
-    at_me = salon(orchard, creator: @me, nom: "Le mien")
-    theirs = salon(orchard, nom: "Le sien")
+    orchard = project("Verger")
+    at_me = room(orchard, creator: @me, name: "Le mien")
+    theirs = room(orchard, name: "Le sien")
 
     get "/api/v1/my/messaging/channels/#{theirs.id}"
     assert_not json.dig("conversation", "deletable")
@@ -136,24 +136,24 @@ class ApiMyMessagingChannelsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/messaging/channels/#{at_me.id}"
     assert_response :not_found
     get "/api/v1/my/messaging"
-    assert_not_includes json.dig("messagerie", "sections").flat_map { _1["canaux"] }.map { _1["id"] }, at_me.id
+    assert_not_includes json.dig("messaging", "sections").flat_map { _1["channels"] }.map { _1["id"] }, at_me.id
 
     admin!
     write(:delete, "/api/v1/my/messaging/channels/#{theirs.id}")
     assert_response :no_content
 
-    far = salon(projet("Ailleurs", hub: hubs(:catalunya)), creator: @me)
+    far = room(project("Ailleurs", hub: hubs(:catalunya)), creator: @me)
     write(:delete, "/api/v1/my/messaging/channels/#{far.id}")
     assert_response :not_found
     assert_not_equal "trashed", far.reload.status
   end
 
   test "un projet archivé : son canal va dans les archives de la colonne, et ne se supprime plus" do
-    old = salon(projet("Ancien verger"), creator: @me)
+    old = room(project("Ancien verger"), creator: @me)
     old.bucket.update_column(:status, "archived")
     get "/api/v1/my/messaging"
-    assert_equal [ old.id ], json.dig("messagerie", "archives").map { _1["id"] }
-    assert_not_includes json.dig("messagerie", "sections").flat_map { _1["canaux"] }.map { _1["id"] }, old.id
+    assert_equal [ old.id ], json.dig("messaging", "archives").map { _1["id"] }
+    assert_not_includes json.dig("messaging", "sections").flat_map { _1["channels"] }.map { _1["id"] }, old.id
 
     get "/api/v1/my/messaging/channels/#{old.id}"
     assert json.dig("conversation", "archive")
@@ -163,28 +163,28 @@ class ApiMyMessagingChannelsTest < ActionDispatch::IntegrationTest
   end
 
   test "chercher dans un canal : tous les mots, sans accents, « De : » ; rien hors de ce que je peux lire" do
-    orchard = salon(projet("Verger"))
+    orchard = room(project("Verger"))
     say(orchard, "La récolte des pommes est prévue samedi")
     say(orchard, "Pommes et poires au marché", author: @me)
     say(orchard, "Rien à voir")
 
     get "/api/v1/my/messaging/channels/#{orchard.id}/search", params: { q: "RECOLTE pommes" }
     assert_response :success
-    assert_equal [ "La récolte des pommes est prévue samedi" ], json["resultats"].map { _1["excerpt"] }
-    assert_equal %w[RECOLTE pommes], json["mots"]
-    assert json["resultats"].first["dans_le_flux"]
-    assert_equal "Autre Exemple", json["resultats"].first.dig("author", "name")
+    assert_equal [ "La récolte des pommes est prévue samedi" ], json["results"].map { _1["excerpt"] }
+    assert_equal %w[RECOLTE pommes], json["words"]
+    assert json["results"].first["in_flow"]
+    assert_equal "Autre Exemple", json["results"].first.dig("author", "name")
     assert_equal [ @me.id, @other_one.id ].sort, json["authors"].map { _1["id"] }.sort
 
     get "/api/v1/my/messaging/channels/#{orchard.id}/search", params: { q: "pommes", author: @me.id }
-    assert_equal [ "Pommes et poires au marché" ], json["resultats"].map { _1["excerpt"] }
+    assert_equal [ "Pommes et poires au marché" ], json["results"].map { _1["excerpt"] }
     get "/api/v1/my/messaging/channels/#{orchard.id}/search", params: { q: "" }
-    assert_empty json["resultats"]
+    assert_empty json["results"]
 
     # Un long message : l'extrait se centre sur le mot trouvé, « … » aux coupures.
     long = say(orchard, "#{"Avant le sujet. " * 30}Les GRÊLONS ont abîmé la serre. #{"Et après encore. " * 30}")
     get "/api/v1/my/messaging/channels/#{orchard.id}/search", params: { q: "grelons" }
-    excerpt = json["resultats"].find { _1["id"] == long.id }["excerpt"]
+    excerpt = json["results"].find { _1["id"] == long.id }["excerpt"]
     assert excerpt.start_with?("…") && excerpt.end_with?("…")
     assert_includes excerpt, "GRÊLONS"
     assert_operator excerpt.index("GRÊLONS"), :>, 40, "le mot n'est pas au bord : environ un tiers de la fenêtre le précède"
@@ -194,18 +194,18 @@ class ApiMyMessagingChannelsTest < ActionDispatch::IntegrationTest
     thread = Current.set(user: @other_one, hub: @hub) { orchard.recordable.lines.create!(creator: @other_one, body: "haie de charmes dans le fil", thread_parent: root, also_in_channel: false) }
     also = Current.set(user: @other_one, hub: @hub) { orchard.recordable.lines.create!(creator: @other_one, body: "haie de charmes aussi au canal", thread_parent: root, also_in_channel: true) }
     get "/api/v1/my/messaging/channels/#{orchard.id}/search", params: { q: "charmes" }
-    by_id = json["resultats"].index_by { _1["id"] }
-    assert_equal [ root.id, false ], by_id[thread.id].values_at("root_thread_id", "dans_le_flux")
-    assert_equal [ root.id, true ], by_id[also.id].values_at("root_thread_id", "dans_le_flux")
+    by_id = json["results"].index_by { _1["id"] }
+    assert_equal [ root.id, false ], by_id[thread.id].values_at("root_thread_id", "in_flow")
+    assert_equal [ root.id, true ], by_id[also.id].values_at("root_thread_id", "in_flow")
 
     # La portée est celle de LIRE le canal (`visible_recording!` en v1) : un
     # canal à la corbeille ou d'un autre hub ne se cherche pas.
-    discarded = salon(projet("Jeté"))
+    discarded = room(project("Jeté"))
     say(discarded, "pommes jetées")
     discarded.trash!
     get "/api/v1/my/messaging/channels/#{discarded.id}/search", params: { q: "pommes" }
     assert_response :not_found
-    far = salon(projet("Ailleurs", hub: hubs(:catalunya)))
+    far = room(project("Ailleurs", hub: hubs(:catalunya)))
     get "/api/v1/my/messaging/channels/#{far.id}/search", params: { q: "pommes" }
     assert_response :not_found
   end
@@ -214,7 +214,7 @@ class ApiMyMessagingChannelsTest < ActionDispatch::IntegrationTest
     conv = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
     Current.set(user: @other_one, hub: @hub) { conv.ping_messages.create!(creator: @other_one, body: "Tu as la clé de la serre ?") }
     get "/api/v1/my/messaging/pings/#{conv.id}/search", params: { q: "cle serre" }
-    assert_equal 1, json["resultats"].size
+    assert_equal 1, json["results"].size
 
     third_party = User.create!(email_address: "tiers-canaux@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
     Membership.create!(user: third_party, hub: @hub, role: "member")

@@ -104,13 +104,13 @@ export function Missions() {
     const code = query.error instanceof ApiError ? query.error.code : null;
     return (
       <Frame h1={h1}>
-        {memberRefusal(code) ?? <Failure quoi="les missions" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />}
+        {memberRefusal(code) ?? <Failure what="les missions" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />}
       </Frame>
     );
   }
 
   return (
-    <Frame h1={h1} liens={d && <Links d={d} />}>
+    <Frame h1={h1} links={d && <Links d={d} />}>
       <p role="status" className="sr-only" data-testid="missions-annonce">
         {announcement}
       </p>
@@ -176,7 +176,7 @@ export function Missions() {
           {d.quest && <SowerQuest quest={d.quest} journey={d.links.journey} />}
           {d.for_you && <ForYou forYou={d.for_you} positioning={d.links.positioning} />}
 
-          <Section id="missions-open" titre="À pourvoir" nombre={d.open.length}>
+          <Section id="missions-open" title="À pourvoir" number={d.open.length}>
             {d.open.length === 0 ? (
               <p className={`${card} m-0 p-6 text-center text-sm text-texte-discret`} data-testid="missions-empty">
                 Aucune mission à pourvoir pour l'instant. Reviens bientôt{NBSP}!
@@ -186,8 +186,8 @@ export function Missions() {
             )}
           </Section>
 
-          <Week semaine={d.week} />
-          <Ideas idees={d.proposals} propose={d.links.propose} />
+          <Week week={d.week} />
+          <Ideas ideas={d.proposals} propose={d.links.propose} />
 
           {(
             [
@@ -197,7 +197,7 @@ export function Missions() {
             ] as const
           ).map(([key, title, list]) =>
             list.length === 0 ? null : (
-              <Section key={key} id={`missions-${key}`} titre={title} nombre={list.length}>
+              <Section key={key} id={`missions-${key}`} title={title} number={list.length}>
                 <Grid missions={list} />
               </Section>
             ),
@@ -230,7 +230,7 @@ export function memberRefusal(code: string | null): ReactNode | null {
   return null;
 }
 
-function Frame({ h1, liens: links, children }: { h1: React.RefObject<HTMLHeadingElement | null>; liens?: ReactNode; children: ReactNode }) {
+function Frame({ h1, links, children }: { h1: React.RefObject<HTMLHeadingElement | null>; links?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-sections" data-testid="missions-membre">
       <PageHeader
@@ -267,7 +267,7 @@ function Links({ d }: { d: MissionsMember }) {
       {d.links.new && (
         <li>
           <Link to="/member/missions/new" className={classesButton("create", true)} data-testid="mission-new">
-            <ButtonContent variant="create" enTete>
+            <ButtonContent variant="create" header>
               Nouvelle mission
             </ButtonContent>
           </Link>
@@ -277,7 +277,7 @@ function Links({ d }: { d: MissionsMember }) {
   );
 }
 
-function Section({ id, titre: title, nombre: number, children }: { id: string; titre: string; nombre?: number; children: ReactNode }) {
+function Section({ id, title, number, children }: { id: string; title: string; number?: number; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-titre`} className="flex min-w-0 scroll-mt-4 flex-col gap-3" data-testid={id}>
       <h2 id={`${id}-titre`} className={`m-0 text-xl ${serif}`}>
@@ -349,7 +349,7 @@ function Card({ mission: m }: { mission: MissionCard }) {
 
 // `missions/_quest` : trois pas, puis le badge Semeur pendant quatorze jours.
 function SowerQuest({ quest, journey }: { quest: Quest; journey: string }) {
-  if (quest.etat === "gagnee") {
+  if (quest.state === "gagnee") {
     return (
       <section className={`${card} flex items-center gap-4 p-5`} data-testid="welcome-quest-done" aria-labelledby="quete-gagnee">
         <span aria-hidden="true" className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-encre text-white">
@@ -375,29 +375,29 @@ function SowerQuest({ quest, journey }: { quest: Quest; journey: string }) {
             Ta quête de Semeur
           </h2>
           <p className="m-0 text-sm text-encre-douce">
-            Trois pas pour rejoindre les Food Forest Heroes, faisables aujourd'hui. {quest.faits} sur {quest.total}.
+            Trois pas pour rejoindre les Food Forest Heroes, faisables aujourd'hui. {quest.done} sur {quest.total}.
           </p>
         </div>
       </div>
       <ol className="m-0 list-none divide-y divide-encre/7 p-0">
-        {quest.pas.map((not, i) => (
-          <li key={not.cle} className="flex flex-wrap items-center gap-3 px-5 py-3" data-testid={`quest-step-${not.cle}`}>
+        {quest.step.map((not, i) => (
+          <li key={not.key} className="flex flex-wrap items-center gap-3 px-5 py-3" data-testid={`quest-step-${not.key}`}>
             <span
               aria-hidden="true"
-              className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-sm font-bold ${not.fait ? "bg-encre text-white" : "border border-encre/20 text-texte-discret"}`}
+              className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-sm font-bold ${not.done ? "bg-encre text-white" : "border border-encre/20 text-texte-discret"}`}
             >
-              {not.fait ? "✓" : i + 1}
+              {not.done ? "✓" : i + 1}
             </span>
             <div className="min-w-0 flex-1 basis-48">
-              <p className={`m-0 text-sm font-bold ${not.fait ? "text-texte-discret line-through" : "text-encre"}`}>
-                {not.titre}
-                <span className="sr-only">{not.fait ? " (fait)" : " (à faire)"}</span>
+              <p className={`m-0 text-sm font-bold ${not.done ? "text-texte-discret line-through" : "text-encre"}`}>
+                {not.title}
+                <span className="sr-only">{not.done ? " (fait)" : " (à faire)"}</span>
               </p>
               <p className="m-0 text-xs text-texte-discret">{not.help}</p>
             </div>
-            {!not.fait && not.action && (
-              <a href={not.action.lien} className={`inline-flex min-h-11 flex-none items-center text-sm font-bold text-prune hover:underline ${focus}`}>
-                {not.action.libelle}
+            {!not.done && not.action && (
+              <a href={not.action.link} className={`inline-flex min-h-11 flex-none items-center text-sm font-bold text-prune hover:underline ${focus}`}>
+                {not.action.label}
               </a>
             )}
           </li>
@@ -447,7 +447,7 @@ function ForYou({ forYou, positioning }: { forYou: NonNullable<MissionsMember["f
 }
 
 // `missions/_week` : le Hero du mois (on y vote ici), le défi, le fil.
-function Week({ semaine: week }: { semaine: MissionsMember["week"] }) {
+function Week({ week }: { week: MissionsMember["week"] }) {
   return (
     <section aria-label="Le rendez-vous de la semaine" className="grid min-w-0 gap-4 lg:grid-cols-3" data-testid="missions-week">
       <div className="flex min-w-0 flex-col gap-4">
@@ -478,7 +478,7 @@ function Week({ semaine: week }: { semaine: MissionsMember["week"] }) {
         <div className={`${card} p-5`} data-testid="missions-challenge">
           <p className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">{week.challenge.title}</p>
           <p className="m-0 mt-2 text-sm text-encre-douce">{week.challenge.text}</p>
-          <Bar valeur={week.challenge.percent} nom={week.challenge.title} />
+          <Bar value={week.challenge.percent} name={week.challenge.title} />
           <p className="m-0 mt-2 text-xs text-texte-discret">
             La cible{NBSP}: un peu plus que le mois dernier. Toutes les heures pointées en «{NBSP}Semos{NBSP}» sur une mission comptent.
           </p>
@@ -508,7 +508,7 @@ function Week({ semaine: week }: { semaine: MissionsMember["week"] }) {
   );
 }
 
-export function Bar({ valeur: value, nom: name, alerte: alert = false }: { valeur: number; nom: string; alerte?: boolean }) {
+export function Bar({ value, name, alert = false }: { value: number; name: string; alert?: boolean }) {
   return (
     <div role="progressbar" aria-label={name} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className="mt-3 h-2.5 overflow-hidden rounded-full bg-tuile-lavande">
       <div className={`h-full rounded-full ${alert ? "bg-ton-attention" : "bg-encre"}`} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
@@ -517,9 +517,9 @@ export function Bar({ valeur: value, nom: name, alerte: alert = false }: { valeu
 }
 
 // `missions/_proposals` : les idées, les plus soutenues d'abord.
-function Ideas({ idees: ideas, propose }: { idees: Idea[]; propose: string }) {
+function Ideas({ ideas, propose }: { ideas: Idea[]; propose: string }) {
   return (
-    <Section id="missions-proposed" titre="Idées proposées" nombre={ideas.length}>
+    <Section id="missions-proposed" title="Idées proposées" number={ideas.length}>
       <p className="m-0 -mt-2 text-sm text-texte-discret">Soutiens d'un «{NBSP}+1{NBSP}» celles qui te parlent.</p>
       {ideas.length === 0 ? (
         <p className="m-0 text-sm text-texte-discret">
@@ -532,7 +532,7 @@ function Ideas({ idees: ideas, propose }: { idees: Idea[]; propose: string }) {
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {ideas.map((idea) => (
             <li key={idea.id} className={`${card} flex min-w-0 items-center gap-3 px-4 py-3`} data-testid="mission-proposal">
-              <Support missionId={idea.id} support={idea.vote} titre={idea.title} />
+              <Support missionId={idea.id} support={idea.vote} title={idea.title} />
               <div className="min-w-0 flex-1">
                 <Link to={`/member/missions/${idea.id}`} className={`inline-flex min-h-11 max-w-full items-center font-bold text-encre hover:text-encre [overflow-wrap:anywhere] ${focus}`}>
                   {idea.title}
@@ -552,7 +552,7 @@ function Ideas({ idees: ideas, propose }: { idees: Idea[]; propose: string }) {
 
 // `missions/_vote_button` : le compteur seul sur sa propre idée (ou une idée
 // décidée) ; sinon un bouton à bascule, nommé par son geste.
-export function Support({ missionId, support, titre: title }: { missionId: number; support: { count: number; label: string; voted: boolean; can_vote: boolean }; titre: string }) {
+export function Support({ missionId, support, title }: { missionId: number; support: { count: number; label: string; voted: boolean; can_vote: boolean }; title: string }) {
   const action = useMissionAction(missionId);
   const [announcement, announce] = useAnnouncer();
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -570,7 +570,7 @@ export function Support({ missionId, support, titre: title }: { missionId: numbe
     if (action.isPending) return;
     setRefusal(null);
     action.mutate(
-      { geste: support.voted ? "unvote" : "vote" },
+      { gesture: support.voted ? "unvote" : "vote" },
       {
         onSuccess: ({ notice }) => announce(notice),
         onError: (e) => setRefusal(messageOf(e, "Le soutien n'a pas pu être enregistré.")),
@@ -616,7 +616,7 @@ export function messageOf(e: unknown, defaultValue: string) {
 // L'échec reste monté pendant le nouvel essai (branché sur errorUpdateCount,
 // qui survit au retour à « pending » de TanStack v5) ; seul le texte est
 // l'alerte, le bouton garde le focus.
-export function Failure({ quoi: what, reread, inProgress, attempt }: { quoi: string; reread: () => Promise<unknown>; inProgress: boolean; attempt: number }) {
+export function Failure({ what, reread, inProgress, attempt }: { what: string; reread: () => Promise<unknown>; inProgress: boolean; attempt: number }) {
   const button = useRef<HTMLButtonElement>(null);
   const remind = () => {
     if (inProgress) return;

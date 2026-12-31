@@ -13,9 +13,9 @@ class GoogleCalendarOrphansTest < ActiveSupport::TestCase
   end
 
   test "garde l'événement tenu par sa fiche, retire ses doublons, ne touche pas aux inconnus" do
-    record = evenement!("Semisto Day")
+    record = event!("Semisto Day")
     record.recordable.update_columns(google_event_id: "bon")
-    discarded = evenement!("Les lundis")
+    discarded = event!("Les lundis")
     discarded.recordable.update_columns(google_event_id: "lundi-tenu")
     discarded.update_columns(status: "trashed")
 
@@ -43,15 +43,15 @@ class GoogleCalendarOrphansTest < ActiveSupport::TestCase
 
     assert_equal 4, household.delete!
     assert_equal [ [ "doublon-1", false ], [ "doublon-2", false ], [ "lundi-doublon", false ], [ "perdu", false ] ],
-                 client.supprimes.sort
+                 client.deleted.sort
   end
 
   test "la suppression d'un orphelin est silencieuse par défaut : sendUpdates=none" do
     double = TransportDouble.new
     with_credentials do
       client = GoogleCalendar::Client.new(transport: double)
-      client.supprimer!("abc", notify: false)
-      client.supprimer!("def")
+      client.delete_item!("abc", notify: false)
+      client.delete_item!("def")
     end
     urls = double.appels.select { |a| a[:type] == :delete }.map { |a| a[:url] }
     assert_match(/abc\?sendUpdates=none\z/, urls[0])
@@ -74,7 +74,7 @@ class GoogleCalendarOrphansTest < ActiveSupport::TestCase
 
   private
 
-  def evenement!(title)
+  def event!(title)
     Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                        recordable: ScheduleEntry.new(starts_at: 2.days.from_now), title: title)
   end
@@ -88,17 +88,17 @@ class GoogleCalendarOrphansTest < ActiveSupport::TestCase
   end
 
   class ClientDouble
-    attr_reader :supprimes
+    attr_reader :deleted
 
     def initialize(events)
       @events = events
-      @supprimes = []
+      @deleted = []
     end
 
     def list(since:) = @events
 
-    def supprimer!(id, notify: true)
-      @supprimes << [ id, notify ]
+    def delete_item!(id, notify: true)
+      @deleted << [ id, notify ]
       true
     end
   end

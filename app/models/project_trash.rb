@@ -15,7 +15,7 @@ class ProjectTrash
   # Une borne, comme la corbeille du hub (`HubDataView::TRASH_LIMIT`).
   LIMIT = 500
 
-  attr_reader :user, :projet
+  attr_reader :user, :project
 
   def self.find(user, id)
     project = ProjectHome.find(user, id)
@@ -28,18 +28,18 @@ class ProjectTrash
 
   def initialize(user, project)
     @user = user
-    @projet = project
+    @project = project
   end
 
   def project_json
-    { id: projet.id, name: projet.name, hub_id: projet.hub_id }
+    { id: project.id, name: project.name, hub_id: project.hub_id }
   end
 
-  def corbeille
-    rows = projet.recordings.where(status: "trashed").preload(:recordable, :parent)
+  def trash
+    rows = project.recordings.where(status: "trashed").preload(:recordable, :parent)
                    .order(trashed_at: :desc, id: :desc).limit(LIMIT + 1).to_a
     {
-      projet: project_json,
+      project: project_json,
       retention_days: TrashPurgeJob::RETENTION.in_days.to_i,
       truncated: rows.size > LIMIT,
       elements: rows.first(LIMIT).map do |r|
@@ -50,10 +50,10 @@ class ProjectTrash
   end
 
   def archives
-    rows = projet.recordings.where(status: "archived").preload(:recordable, :parent)
+    rows = project.recordings.where(status: "archived").preload(:recordable, :parent)
                    .order(archived_at: :desc, id: :asc).limit(LIMIT + 1).to_a
     {
-      projet: project_json,
+      project: project_json,
       truncated: rows.size > LIMIT,
       elements: rows.first(LIMIT).map do |r|
         # Un élément parti EN BLOC avec son parent (une carte avec sa colonne) est
@@ -62,7 +62,7 @@ class ProjectTrash
         {
           id: r.id,
           title: r.title.presence || r.recordable_type,
-          kind: genre(r),
+          kind: kind(r),
           archived_at: r.archived_at&.iso8601,
           with_parent: with_parent ? (r.parent.title.presence || r.parent.recordable_type) : nil
         }
@@ -72,7 +72,7 @@ class ProjectTrash
 
   private
 
-  def genre(recording)
+  def kind(recording)
     I18n.t("activerecord.models.#{recording.recordable_type.underscore}", default: recording.recordable_type)
   end
 
@@ -85,9 +85,9 @@ class ProjectTrash
   end
 
   def discarded_kind(recording)
-    return genre(recording) unless recording.recordable_type == "Comment"
+    return kind(recording) unless recording.recordable_type == "Comment"
 
     bearer = recording.parent&.title.presence
-    bearer ? I18n.t("ui.corbeille_commentaire_sur", porteur: bearer) : I18n.t("ui.corbeille_commentaire")
+    bearer ? I18n.t("ui.corbeille_commentaire_sur", holder: bearer) : I18n.t("ui.corbeille_commentaire")
   end
 end

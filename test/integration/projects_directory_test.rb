@@ -16,15 +16,15 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
     @reader = users(:two)
     Membership.find_or_create_by!(user: @reader, hub: @hub) { |m| m.role = "member" }
 
-    @dossier = Folder.create!(hub: @hub, name: "Pôle Academy", icon: "🎓")
+    @folder = Folder.create!(hub: @hub, name: "Pôle Academy", icon: "🎓")
 
-    @secret = creer("Academy 2026-2027", access: "invite_only", folder: @dossier)
-    @open = creer("Place du village", access: "all_access")
-    @mine = creer("Pépinière-école", access: "invite_only")
+    @secret = create("Academy 2026-2027", access: "invite_only", folder: @folder)
+    @open = create("Place du village", access: "all_access")
+    @mine = create("Pépinière-école", access: "invite_only")
     @mine.project_memberships.find_or_create_by!(user: @reader)
-    @archive = creer("Hortifolies 2025", access: "invite_only")
+    @archive = create("Hortifolies 2025", access: "invite_only")
     @archive.update!(status: "archived")
-    @discarded = creer("Doublon", access: "all_access")
+    @discarded = create("Doublon", access: "all_access")
     @discarded.update!(status: "trashed", trashed_at: Time.current)
 
     sign_in_as @reader
@@ -116,7 +116,7 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
 
   private
 
-  def creer(name, access:, folder: nil)
+  def create(name, access:, folder: nil)
     Project.create!(hub: @hub, name: name, kind: "circle", creator: @owner,
                     access: access, folder: folder).tap do |project|
       project.project_memberships.find_or_create_by!(user: @owner)

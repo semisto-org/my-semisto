@@ -253,10 +253,10 @@ function useFieldError() {
         {text}
       </span>
     ) : null;
-  return { texte: text, setText, cle: key, props, message };
+  return { text: text, setText, key: key, props, message };
 }
 
-const persons = (people: Person[], empty: string) => [{ valeur: "", libelle: empty }, ...people.map((p) => ({ valeur: String(p.id), libelle: p.name }))];
+const persons = (people: Person[], empty: string) => [{ value: "", label: empty }, ...people.map((p) => ({ value: String(p.id), label: p.name }))];
 
 function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; onClose: () => void }) {
   const add = useAddAction(m.id);
@@ -267,8 +267,8 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
   const bodyField = useRef<HTMLInputElement>(null);
   useEffect(() => bodyField.current?.focus(), []);
   useEffect(() => {
-    if (error.texte) bodyField.current?.focus();
-  }, [error.texte, error.cle]);
+    if (error.text) bodyField.current?.focus();
+  }, [error.text, error.key]);
 
   const send = (ev: FormEvent) => {
     ev.preventDefault();
@@ -298,10 +298,10 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
   };
 
   const projects = [
-    { valeur: "", libelle: "La liste de cet événement" },
+    { value: "", label: "La liste de cet événement" },
     ...(m.task_targets?.projects ?? []).map((p) => ({
-      valeur: String(p.id),
-      libelle: p.name,
+      value: String(p.id),
+      label: p.name,
     })),
   ];
 
@@ -327,7 +327,7 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
           value={body}
           onChange={(e) => {
             setBody(e.target.value);
-            if (error.texte) error.setText(null);
+            if (error.text) error.setText(null);
           }}
           placeholder="Décris la tâche…"
           autoComplete="off"
@@ -338,11 +338,11 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
       </div>
       <div className={labelClass}>
         <span aria-hidden="true">Projet (optionnel)</span>
-        <SearchableList label="Projet (optionnel)" options={projects} valeur={project} onChoose={setProject} testId="task-add-project" />
+        <SearchableList label="Projet (optionnel)" options={projects} value={project} onChoose={setProject} testId="task-add-project" />
       </div>
       <div className={labelClass}>
         <span aria-hidden="true">Porteur (optionnel)</span>
-        <SearchableList label="Porteur (optionnel)" options={persons(m.people, "Personne pour l'instant")} valeur={holder} onChoose={setHolder} testId="task-add-owner" />
+        <SearchableList label="Porteur (optionnel)" options={persons(m.people, "Personne pour l'instant")} value={holder} onChoose={setHolder} testId="task-add-owner" />
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
         <button type="submit" aria-disabled={add.isPending || undefined} className={primaryClass}>
@@ -366,8 +366,8 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
   const ident = `task-${a.id}-edit`;
   useEffect(() => bodyField.current?.focus(), []);
   useEffect(() => {
-    if (error.texte) bodyField.current?.focus();
-  }, [error.texte, error.cle]);
+    if (error.text) bodyField.current?.focus();
+  }, [error.text, error.key]);
 
   const name = (id: number) => m.people.find((p) => p.id === id)?.name ?? a.assignees[a.assignee_ids.indexOf(id)] ?? "Quelqu'un";
   const remaining = m.people.filter((p) => !ids.includes(p.id));
@@ -415,7 +415,7 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
           value={body}
           onChange={(e) => {
             setBody(e.target.value);
-            if (error.texte) error.setText(null);
+            if (error.text) error.setText(null);
           }}
           autoComplete="off"
           className={fieldClass}
@@ -456,7 +456,7 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
             <SearchableList
               label="Ajouter une personne"
               options={persons(remaining, "Ajouter une personne…")}
-              valeur=""
+              value=""
               onChoose={(v) => {
                 if (!v) return;
                 setIds((x) => [...x, Number(v)]);
@@ -497,8 +497,8 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
   const error = useFieldError();
   const nameField = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (error.texte) nameField.current?.focus();
-  }, [error.texte, error.cle]);
+    if (error.text) nameField.current?.focus();
+  }, [error.text, error.key]);
 
   if (t.lists.length === 0 && t.list_projects.length === 0)
     return (
@@ -598,10 +598,10 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
             <SearchableList
               label="Projet et liste"
               options={t.lists.map((l) => ({
-                valeur: String(l.id),
-                libelle: l.label,
+                value: String(l.id),
+                label: l.label,
               }))}
-              valeur={list}
+              value={list}
               onChoose={setList}
               testId="task-file-list"
             />
@@ -616,10 +616,10 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
               <SearchableList
                 label="Dans quel projet ?"
                 options={t.list_projects.map((p) => ({
-                  valeur: String(p.id),
-                  libelle: p.name,
+                  value: String(p.id),
+                  label: p.name,
                 }))}
-                valeur={project}
+                value={project}
                 onChoose={setProject}
                 testId="task-file-new-project"
               />
@@ -633,7 +633,7 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
               value={listName}
               onChange={(e) => {
                 setListName(e.target.value);
-                if (error.texte) error.setText(null);
+                if (error.text) error.setText(null);
               }}
               placeholder="Ex. : Rentrée 2026"
               autoComplete="off"
@@ -648,7 +648,7 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
         <div className="grid gap-3 sm:grid-cols-2">
           <div className={labelClass}>
             <span aria-hidden="true">Assignée à</span>
-            <SearchableList label="Assignée à" options={persons(m.people, "Personne pour l'instant")} valeur={assigned} onChoose={setAssigned} testId="task-file-assignee" />
+            <SearchableList label="Assignée à" options={persons(m.people, "Personne pour l'instant")} value={assigned} onChoose={setAssigned} testId="task-file-assignee" />
           </div>
           <label className={labelClass}>
             Pour quand ? (optionnel)

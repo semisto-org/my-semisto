@@ -31,25 +31,25 @@ export const PANEL_ID = "panneau-messagerie";
 const WIDE = "(min-width: 1024px)";
 
 type Open = Conversation;
-const isOurs = (o: Open): o is { lieu: Venue; id: number } => o.lieu !== "map" && o.lieu !== "client";
-const mapOf = (o: Open): MapRef | null => (o.lieu === "map" || o.lieu === "client" ? { id: o.id, side: sideOf(o.lieu) } : null);
+const isOurs = (o: Open): o is { location: Venue; id: number } => o.location !== "map" && o.location !== "client";
+const mapOf = (o: Open): MapRef | null => (o.location === "map" || o.location === "client" ? { id: o.id, side: sideOf(o.location) } : null);
 
 // Le compte de la boule : la somme des non-lus de chaque conversation, une
 // seule fois chacune (une conversation non lue est aussi dans sa section), sans
 // celles en sourdine (v1 : `ReadingQueue`, #1447).
-export function countUnread(s: TableOfContents | undefined): { total: number; lignes: Row[] } {
-  if (!s) return { total: 0, lignes: [] };
+export function countUnread(s: TableOfContents | undefined): { total: number; rows: Row[] } {
+  if (!s) return { total: 0, rows: [] };
   const views = new Map<string, Row>();
   const all: Row[] = [
-    ...(s.non_lus ?? []),
-    ...(s.favoris ?? []),
-    ...(s.qg?.canaux ?? []),
-    ...(s.sections ?? []).flatMap((x) => x.canaux),
+    ...(s.unread ?? []),
+    ...(s.favorites ?? []),
+    ...(s.qg?.channels ?? []),
+    ...(s.sections ?? []).flatMap((x) => x.channels),
     ...(s.directs ?? []),
   ];
-  for (const l of all) if (!l.sourdine && l.non_lus > 0) views.set(`${l.lieu}-${l.id}`, l);
+  for (const l of all) if (!l.mute && l.unread > 0) views.set(`${l.location}-${l.id}`, l);
   const rows = [...views.values()];
-  return { total: rows.reduce((n, l) => n + l.non_lus, 0), lignes: rows };
+  return { total: rows.reduce((n, l) => n + l.unread, 0), rows: rows };
 }
 
 export const entryLabel = (n: number) => (n > 0 ? `Messagerie, ${n} non lu${n > 1 ? "s" : ""}` : "Messagerie");
@@ -76,7 +76,7 @@ export function useMessagingBar(active = true) {
   const onMessaging = location.pathname === "/messaging" || location.pathname.startsWith("/messaging/");
   const me = useMe();
   const tableOfContents = useTableOfContents(null, active && Boolean(me.data));
-  const { total: ours, lignes: rows } = countUnread(tableOfContents.data);
+  const { total: ours, rows } = countUnread(tableOfContents.data);
   // The discussions of the hub's maps in Terranova count like the others.
   const unreadMaps = unreadSides(useMapRooms(null, active && Boolean(me.data)).data?.rooms ?? []);
   const total = ours + unreadMaps.reduce((n, r) => n + r.unread, 0);
@@ -94,7 +94,7 @@ export function useMessagingBar(active = true) {
   // c'est la page qui s'abonne.
   useActualTime(onMessaging ? null : tableOfContents.data?.hub.id, null, visible && opened && isOurs(opened) ? opened : null);
 
-  const renderFocus = useCallback(() => {
+  const returnFocus = useCallback(() => {
     // L'entrée visible (le rail au bureau, la barre au téléphone).
     const entry = [...document.querySelectorAll<HTMLElement>("[data-messaging-entry]")].find((e) => e.offsetParent !== null || e.getClientRects().length > 0);
     (entry ?? document.querySelector<HTMLElement>("[data-messaging-entry]"))?.focus();
@@ -103,16 +103,16 @@ export function useMessagingBar(active = true) {
   const close = useCallback(
     (focus = true) => {
       setOpen(false);
-      if (focus) window.setTimeout(renderFocus, 0);
+      if (focus) window.setTimeout(returnFocus, 0);
     },
-    [renderFocus],
+    [returnFocus],
   );
 
   const open = () => {
     // Du nouveau à un seul endroit : on y mène tout droit (v1, `nouveau=1`) ;
     // à plusieurs, la colonne, qui les met en tête. Rien de neuf : là où on
     // l'avait laissé.
-    const news: Open[] = [...rows.map((l) => ({ lieu: l.lieu, id: l.id })), ...unreadMaps.map((r) => ({ lieu: placeOf(r.side), id: r.room.id }))];
+    const news: Open[] = [...rows.map((l) => ({ location: l.location, id: l.id })), ...unreadMaps.map((r) => ({ location: placeOf(r.side), id: r.room.id }))];
     if (news.length === 1) setIsOpen(news[0]!);
     else if (news.length > 1) setIsOpen(null);
     setOpen(true);
@@ -129,7 +129,7 @@ export function useMessagingBar(active = true) {
     if (onMessaging || !wide) setOpen(false);
   }, [path, onMessaging, wide]);
 
-  return { onMessaging, ouvert: visible, ouvrir: open, close: close, open: opened, setOpen: setIsOpen, total, sommaire: tableOfContents, wide, columnScroll, userId: me.data?.id ?? null };
+  return { onMessaging, opened: visible, open_action: open, close: close, open: opened, setOpen: setIsOpen, total, toc: tableOfContents, wide, columnScroll, userId: me.data?.id ?? null };
 }
 
 export type Bar = ReturnType<typeof useMessagingBar>;
@@ -138,7 +138,7 @@ export type Bar = ReturnType<typeof useMessagingBar>;
 // le clic simple ouvre le panneau : ⌘-clic et clic molette gardent l'onglet.
 // `label`: the visible caption under the icon (white mobile tab bar); `onLight`: badge ring for a light background;
 // `dense`: the small badge of the mockups (14 px); on the rail (dark) it sits in the corner of the entry, on the mobile bar (light) next to the icon.
-export function MessagingEntry({ barre: bar, className, actif: active, taille: size, label, onLight = false, dense = false, bubble = false }: { barre: Bar; className: string; actif: string; taille?: number; label?: string; onLight?: boolean; dense?: boolean; bubble?: boolean }) {
+export function MessagingEntry({ bar, className, active, size, label, onLight = false, dense = false, bubble = false }: { bar: Bar; className: string; active: string; size?: number; label?: string; onLight?: boolean; dense?: boolean; bubble?: boolean }) {
   const typing = useWriteEverywhere();
   const caption = entryLabel(bar.total);
   const written = typing.length > 0 ? writtenSentence(typing) : "";
@@ -147,8 +147,8 @@ export function MessagingEntry({ barre: bar, className, actif: active, taille: s
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (bar.onMessaging || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    if (bar.ouvert) bar.close();
-    else bar.ouvrir();
+    if (bar.opened) bar.close();
+    else bar.open_action();
   };
   return (
     <NavLink
@@ -157,9 +157,9 @@ export function MessagingEntry({ barre: bar, className, actif: active, taille: s
       data-messaging-entry=""
       aria-label={caption}
       data-tip={written ? `${caption} (${written})` : caption}
-      aria-expanded={bar.onMessaging ? undefined : bar.ouvert}
-      aria-controls={bar.onMessaging || !bar.ouvert ? undefined : PANEL_ID}
-      className={({ isActive }) => `${className} ${isActive || bar.ouvert ? active : ""}`}
+      aria-expanded={bar.onMessaging ? undefined : bar.opened}
+      aria-controls={bar.onMessaging || !bar.opened ? undefined : PANEL_ID}
+      className={({ isActive }) => `${className} ${isActive || bar.opened ? active : ""}`}
     >
       {bubble && bar.total > 0 && <span aria-hidden="true" className="bulle-halo" />}
       <span className={`${pinnedToEntry ? "" : "relative "}inline-flex`} data-bubble-icon={bubble ? "" : undefined}>
@@ -201,30 +201,30 @@ export function MessagingEntry({ barre: bar, className, actif: active, taille: s
 // tant que ni le panneau ni la pleine page ne le disent déjà.
 // La zone n'existe que tant que quelqu'un écrit : elle naît vide, la phrase y
 // arrive 50 ms plus tard (`useAnnouncementOf`), et elle est donc lue.
-export function EntryWrittenAnnouncement({ barre: bar }: { barre: Bar }) {
+export function EntryWrittenAnnouncement({ bar }: { bar: Bar }) {
   const announcement = useEverywhereWrittenAnnouncement();
   const typing = useWriteEverywhere();
   if (!announcement && typing.length === 0) return null;
   return (
     <p role="status" className="sr-only" data-testid="annonce-ecrit-entree">
-      {bar.ouvert || bar.onMessaging ? "" : announcement}
+      {bar.opened || bar.onMessaging ? "" : announcement}
     </p>
   );
 }
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 
-export function MessagingPanel({ barre: bar }: { barre: Bar }) {
-  if (!bar.ouvert) return null;
-  return <Panel barre={bar} />;
+export function MessagingPanel({ bar }: { bar: Bar }) {
+  if (!bar.opened) return null;
+  return <Panel bar={bar} />;
 }
 
-function Panel({ barre: bar }: { barre: Bar }) {
+function Panel({ bar }: { bar: Bar }) {
   const box = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const column = useRef<HTMLDivElement>(null);
   const modal = !bar.wide;
-  const { open: opened, setOpen: setIsOpen, sommaire: tableOfContents, userId, close: close } = bar;
+  const { open: opened, setOpen: setIsOpen, toc: tableOfContents, userId, close } = bar;
 
   // À l'ouverture, le focus va au titre du panneau (pas au champ de
   // recherche : au doigt, le clavier s'ouvrirait). Une conversation ouverte
@@ -255,7 +255,7 @@ function Panel({ barre: bar }: { barre: Bar }) {
     const left = opened;
     setIsOpen(null);
     window.setTimeout(() => {
-      const row = left && box.current?.querySelector<HTMLElement>(`[data-conversation="${left.lieu}-${left.id}"]`);
+      const row = left && box.current?.querySelector<HTMLElement>(`[data-conversation="${left.location}-${left.id}"]`);
       // Sans défiler : la colonne vient de retrouver sa position, où était la ligne.
       (row ?? title.current)?.focus({ preventScroll: true });
     }, 0);
@@ -314,7 +314,7 @@ function Panel({ barre: bar }: { barre: Bar }) {
           Messagerie
         </h2>
         <Link
-          to={openMap ? mapLink(openMap, null) : opened && isOurs(opened) ? messagingLink(opened.lieu, opened.id, null) : messagingLink(null, null, null)}
+          to={openMap ? mapLink(openMap, null) : opened && isOurs(opened) ? messagingLink(opened.location, opened.id, null) : messagingLink(null, null, null)}
           className={`inline-flex min-h-11 flex-none items-center rounded-lg px-2 text-sm font-bold text-prune underline ${focus}`}
         >
           Ouvrir en grand
@@ -339,11 +339,11 @@ function Panel({ barre: bar }: { barre: Bar }) {
             hubId={null}
             mapId={openMap.id}
             side={openMap.side}
-            panel={{ back: back, choose: (side) => setIsOpen({ lieu: placeOf(side), id: openMap.id }) }}
+            panel={{ back: back, choose: (side) => setIsOpen({ location: placeOf(side), id: openMap.id }) }}
           />
         ) : opened && isOurs(opened) ? (
           userId !== null ? (
-            <Thread key={`${opened.lieu}-${opened.id}`} hubId={null} userId={userId} lieu={opened.lieu} id={opened.id} panel={{ retour: back, leave }} />
+            <Thread key={`${opened.location}-${opened.id}`} hubId={null} userId={userId} location={opened.location} id={opened.id} panel={{ return_to: back, leave }} />
           ) : (
             <p role="status" className="m-0 text-texte-discret">
               Chargement de la conversation…
@@ -373,7 +373,7 @@ function Panel({ barre: bar }: { barre: Bar }) {
                 </button>
               </div>
             ) : tableOfContents.data ? (
-              <Column s={tableOfContents.data} open={null} vue={null} hubId={null} choose={choose} />
+              <Column s={tableOfContents.data} open={null} view={null} hubId={null} choose={choose} />
             ) : null}
           </div>
         )}

@@ -42,9 +42,9 @@ export function NotebookReader() {
     <div data-testid="carnet-back">
       <Breadcrumb
         items={[
-          { libelle: "Accueil", to: "/" },
-          { libelle: "Carnets", to: "/member/notebooks" },
-          { libelle: c?.titre ?? "Carnet" },
+          { label: "Accueil", to: "/" },
+          { label: "Carnets", to: "/member/notebooks" },
+          { label: c?.title ?? "Carnet" },
         ]}
       />
     </div>
@@ -64,7 +64,7 @@ export function NotebookReader() {
         ) : refusal?.status === 403 ? (
           <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">Les carnets sont réservés aux membres de l'association.</p>
         ) : initialFailure(query) ? (
-          <Failure quoi="ce carnet" query={query} testId="carnet-echec" />
+          <Failure what="ce carnet" query={query} testId="carnet-echec" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Ouverture du carnet…
@@ -84,18 +84,18 @@ export function NotebookReader() {
           className="m-0 break-words text-3xl font-medium [overflow-wrap:anywhere] text-[var(--mh-prune-ink)] [font-family:var(--font-display)] focus:outline-none"
           data-testid="carnet-reader-title"
         >
-          {c.titre}
+          {c.title}
         </h1>
         {c.authors && <p className="m-0 mt-1 text-sm text-texte-discret">{c.authors}</p>}
         {c.description_html && <RichText html={c.description_html} level={2} className="mt-3 text-sm text-encre-douce" />}
       </section>
-      <NotebookPages key={c.id} url={c.document_url} titre={c.titre} />
+      <NotebookPages key={c.id} url={c.document_url} title={c.title} />
       <ThankFooter c={c} />
     </div>
   );
 }
 
-function NotebookPages({ url, titre: title }: { url: string; titre: string }) {
+function NotebookPages({ url, title: title }: { url: string; title: string }) {
   const pages = useRef<HTMLDivElement>(null);
   const observer = useRef<IntersectionObserver | null>(null);
   const [doc, setDoc] = useState<Document | null>(null);
@@ -304,7 +304,7 @@ function set(place: HTMLElement, zoom: number) {
 
 // « Remercier Patrick » : 0,1 Semos vers les auteurs, une fois par lecteur.
 function ThankFooter({ c }: { c: Reader }) {
-  const m = c.merci;
+  const m = c.thanks;
   const thank = useThank(c.id);
   const [confirm, setConfirm] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -313,11 +313,11 @@ function ThankFooter({ c }: { c: Reader }) {
 
   // Le merci parti, le bouton disparaît : le focus va à la phrase qui le dit.
   useEffect(() => {
-    if (announcement && m.etat === "fait") done.current?.focus();
-  }, [announcement, m.etat]);
+    if (announcement && m.state === "fait") done.current?.focus();
+  }, [announcement, m.state]);
 
   // Sans co-auteur à remercier, pas de pied du tout, compteur compris (comme la v1).
-  if (m.etat === "sans_auteur") return null;
+  if (m.state === "sans_auteur") return null;
   const serverWord = thank.error instanceof ApiError ? (thank.error.details.error as { message?: string } | undefined)?.message : undefined;
   const error = thank.isError ? (serverWord ?? "Le merci n'a pas pu partir. Réessaie dans un instant.") : "";
 
@@ -327,29 +327,29 @@ function ThankFooter({ c }: { c: Reader }) {
       className="mb-10 flex flex-col items-center gap-2 rounded-2xl border border-encre/10 bg-white p-6 text-center"
       data-testid="carnet-thanks"
     >
-      {m.etat === "fait" ? (
+      {m.state === "fait" ? (
         <p ref={done} tabIndex={-1} className="m-0 text-sm font-medium text-ton-succes focus:outline-none" data-testid="carnet-thanked">
-          {m.texte}
+          {m.text}
         </p>
-      ) : m.etat === "sans_portefeuille" ? (
+      ) : m.state === "sans_portefeuille" ? (
         <p className="m-0 text-sm text-encre-douce" data-testid="carnet-thanks-no-wallet">
-          {m.texte}{" "}
+          {m.text}{" "}
           <Link to="/semos" className="font-semibold text-prune underline">
-            {m.portefeuille}
+            {m.wallet_card}
           </Link>
         </p>
-      ) : m.etat === "indisponible" ? (
+      ) : m.state === "indisponible" ? (
         <p className="m-0 text-sm text-texte-discret" data-testid="carnet-thanks-unavailable">
-          {m.texte}
+          {m.text}
         </p>
-      ) : m.etat === "ouvert" ? (
+      ) : m.state === "ouvert" ? (
         <>
-          <p className="m-0 text-sm text-encre-douce">{m.invite}</p>
+          <p className="m-0 text-sm text-encre-douce">{m.invitee}</p>
           {confirm ? (
             <ConfirmationOnline
-              texte={m.confirm}
-              libelle="Envoyer les Semos"
-              envoi={thank.isPending}
+              text={m.confirm}
+              label="Envoyer les Semos"
+              sending={thank.isPending}
               namedByQuestion
               testId="carnet-thank-confirm"
               onConfirm={() =>
@@ -374,7 +374,7 @@ function ThankFooter({ c }: { c: Reader }) {
               data-testid="carnet-thank"
             >
               <Heart />
-              {m.bouton}
+              {m.button}
             </button>
           )}
           <p className="m-0 text-xs text-texte-discret">{m.help}</p>
@@ -385,9 +385,9 @@ function ThankFooter({ c }: { c: Reader }) {
           )}
         </>
       ) : null}
-      {m.compte && (
+      {m.account && (
         <p className="m-0 text-xs text-texte-discret" data-testid="carnet-thanks-count">
-          {m.compte}
+          {m.account}
         </p>
       )}
       <p role="status" className="sr-only" data-testid="carnet-thank-status">

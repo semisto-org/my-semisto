@@ -29,7 +29,7 @@ const draft = (id: number, title: string | null, extra: Partial<MyDraft> = {}): 
 
 type Call = { url: string; method: string; hub?: string };
 
-function stub(drafts: MyDraft[], { hubs = HUBS, refus: refusal = false, disparu: gone = 0 } = {}) {
+function stub(drafts: MyDraft[], { hubs = HUBS, refusal = false, gone = 0 } = {}) {
   const calls: Call[] = [];
   let list = [...drafts];
   vi.stubGlobal(
@@ -44,7 +44,7 @@ function stub(drafts: MyDraft[], { hubs = HUBS, refus: refusal = false, disparu:
       }
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url === "/api/v1/my/drafts") return ok({ my_drafts: { hubs, brouillons: list } });
+      if (url === "/api/v1/my/drafts") return ok({ my_drafts: { hubs, drafts: list } });
       const remove = url.match(/^\/api\/v1\/drafts\/(\d+)$/);
       if (remove && method === "DELETE") {
         const id = Number(remove[1]);
@@ -157,7 +157,7 @@ describe("Mes brouillons", () => {
   });
 
   it("une suppression qui échoue le dit et garde le brouillon ; un brouillon disparu s'efface, focus jamais sur la page", async () => {
-    stub([draft(5, "Compte rendu")], { refus: true });
+    stub([draft(5, "Compte rendu")], { refusal: true });
     renderPage("/drafts");
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer « Compte rendu »" }));
     fireEvent.click(within(await screen.findByTestId("confirmer-supprimer-brouillon")).getByRole("button", { name: "Supprimer" }));
@@ -167,7 +167,7 @@ describe("Mes brouillons", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    stub([draft(5, "Compte rendu"), draft(6, "Récolte")], { disparu: 5 });
+    stub([draft(5, "Compte rendu"), draft(6, "Récolte")], { gone: 5 });
     renderPage("/drafts");
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer « Compte rendu »" }));
     fireEvent.click(within(await screen.findByTestId("confirmer-supprimer-brouillon")).getByRole("button", { name: "Supprimer" }));
@@ -189,7 +189,7 @@ describe("Mes brouillons", () => {
   });
 
   it("publier d'un geste, comme en v1 : annoncé, la ligne s'en va, le focus passe au voisin ; un refus se dit sur place", async () => {
-    const calls = stub([draft(5, "Compte rendu", { hub_id: 3 }), draft(6, "Récolte"), draft(7, "Sans lieu", { destination: null, v2: false, url: "/open/draft/7" })], { disparu: 6 });
+    const calls = stub([draft(5, "Compte rendu", { hub_id: 3 }), draft(6, "Récolte"), draft(7, "Sans lieu", { destination: null, v2: false, url: "/open/draft/7" })], { gone: 6 });
     renderPage("/drafts");
     expect(await screen.findByRole("button", { name: "Publier « Compte rendu »" })).toBeInTheDocument();
     // Sans destination, il se publie depuis la v1 (qui en demande une).

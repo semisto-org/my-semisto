@@ -10,7 +10,7 @@ import type { Tab } from "./academy";
 
 export type VoucherType = {
   id: number;
-  nom: string;
+  name: string;
   description: string;
   activity_type_id: number;
   activity_type: string | null;
@@ -18,7 +18,7 @@ export type VoucherType = {
   duo_price_cents: number | null;
   vat_rate: string;
   duo: boolean;
-  actif: boolean;
+  active: boolean;
   position: number;
 };
 
@@ -31,13 +31,13 @@ export type Voucher = {
   places: number;
   used_seats: number;
   amount_cents: number;
-  etat: VoucherState;
+  state: VoucherState;
   state_label: string;
   purchaser: string;
   buyer_email: string;
   beneficiary: string;
   beneficiary_email: string | null;
-  envoi: "now" | "scheduled" | "buyer";
+  sending: "now" | "scheduled" | "buyer";
   sending_on: string | null;
   delivered_on: string | null;
   expires_on: string | null;
@@ -55,34 +55,34 @@ export type Command = {
   vat_number: string | null;
   contact: string;
   contact_email: string;
-  bons: number;
+  vouchers: number;
   amount_cents: number;
   discount_percent: number;
-  etat: CommandState;
+  state: CommandState;
   state_label: string;
-  facture: { id: number; numero: string | null; sent: boolean } | null;
+  invoice: { id: number; number: string | null; sent: boolean } | null;
   invoice_error: string | null;
   ordered_on: string;
   paid_on: string | null;
   tracked_link: string;
   logo: string | null;
-  lignes: { type: string; places: number; quantite: number; price_cents: number }[];
+  rows: { type: string; places: number; quantity: number; price_cents: number }[];
 };
 
-export type Discount = { seuil: number | null; pourcentage: number };
+export type Discount = { threshold: number | null; percentage: number };
 
 export type GiftVouchers = {
-  onglets: Tab[];
-  sous_onglets: Tab[];
+  tabs: Tab[];
+  subtabs: Tab[];
   public_link: string | null;
-  activity_types: { id: number; nom: string }[];
+  activity_types: { id: number; name: string }[];
   vat_rate: string[];
   types: VoucherType[];
-  totaux: { sold: number; amount_cents: number; places: number; used_seats: number };
-  bons: Voucher[];
+  totals: { sold: number; amount_cents: number; places: number; used_seats: number };
+  vouchers: Voucher[];
   companies_link: string | null;
   discount: Discount;
-  commandes: Command[];
+  orders: Command[];
 };
 
 export type FieldsType = {

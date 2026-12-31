@@ -11,9 +11,9 @@ class MessagingNotificationsTest < ActiveSupport::TestCase
     @member = users(:two)
     @author.update!(full_name: "Michael Brasseur") if @author.composed_name.blank?
     @member.update!(full_name: "Maïlys Vanloo") if @member.composed_name.blank?
-    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @author)
-    [ @author, @member ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-    @channel = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @author).root_recording
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @author)
+    [ @author, @member ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    @channel = @project.install_tool!(kind: "campfire", name: "Chat", creator: @author).root_recording
     @campfire = @channel.recordable
     @campfire.update_column(:last_activity_at, Time.current)
   end

@@ -38,8 +38,8 @@
           file se détache du crème par son fond blanc, ce qui suffit. %>
       <div class="overflow-hidden rounded-xl border border-loam-200/70 bg-white">
         <div class="divide-y divide-loam-200/60">
-          <% to_read.pings.each do |ligne| %>
-            <%= render "projects/a_lire_ping", ligne: ligne, viewer: viewer %>
+          <% to_read.pings.each do |row| %>
+            <%= render "projects/a_lire_ping", row: row, viewer: viewer %>
           <% end %>
 
           <%# « et N autres conversations » OUVRE LA BARRE LATÉRALE — c'est là
@@ -56,8 +56,8 @@
             </button>
           <% end %>
 
-          <% to_read.chats.each do |ligne| %>
-            <%= render "projects/a_lire_campfire", ligne: ligne %>
+          <% to_read.chats.each do |row| %>
+            <%= render "projects/a_lire_campfire", row: row %>
           <% end %>
 
           <%# Les salons, eux, n'ont PAS de destination commune : « et N autres

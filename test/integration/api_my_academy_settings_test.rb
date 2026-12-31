@@ -33,7 +33,7 @@ class ApiMyAcademySettingsTest < ActionDispatch::IntegrationTest
   def read(id = @list.id)
     get "/api/v1/my/academy/sessions/#{id}/settings"
     assert_response :success
-    JSON.parse(response.body)["academy_session_reglages"]
+    JSON.parse(response.body)["academy_session_settings"]
   end
 
   def register!
@@ -44,22 +44,22 @@ class ApiMyAcademySettingsTest < ActionDispatch::IntegrationTest
 
   test "la matière de l'écran v1, et l'onglet Réglages de l'en-tête mène à la v2" do
     r = read
-    assert_equal @activity.id, r["projet_id"]
+    assert_equal @activity.id, r["project_id"]
     c = r["fields"]
-    assert_equal [ "CFC 2027", "2027-01-09", "2027-01-10" ], c.values_at("nom", "du", "au")
+    assert_equal [ "CFC 2027", "2027-01-09", "2027-01-10" ], c.values_at("name", "from", "until")
     assert_equal [ @type.id, nil, "planned", "closed" ], c.values_at("training_type_id", "training_location_id", "academy_status", "registration_mode")
-    assert_equal [ "Les 4 Sources" ], r["lieux"].map { |l| l["nom"] }, "les lieux du hub, et seulement eux"
-    assert_includes r["statuses"], { "cle" => "published", "libelle" => "Publiée" }
-    assert_equal %w[Ouverte Sur\ invitation Fermée], r["modes"].map { |m| m["libelle"] }
-    assert_equal [ "Fanny EXEMPLE" ], r["offerable_facilitators"].map { |p| p["nom"] }
+    assert_equal [ "Les 4 Sources" ], r["locations"].map { |l| l["name"] }, "les lieux du hub, et seulement eux"
+    assert_includes r["statuses"], { "key" => "published", "label" => "Publiée" }
+    assert_equal %w[Ouverte Sur\ invitation Fermée], r["modes"].map { |m| m["label"] }
+    assert_equal [ "Fanny EXEMPLE" ], r["offerable_facilitators"].map { |p| p["name"] }
     assert_includes r["offerable_access"].map { |p| p["id"] }, @fanny.id
-    assert r["gabarit"]
-    assert_equal "/app/academy/sessions/#{@list.id}/pricing", r.dig("prix", "modifier")
-    assert_equal({ "admin" => false, "inscrits" => 0, "possible" => false, "jours" => 30 }, r["suppression"])
-    assert_equal "/app/academy/sessions/#{@list.id}/settings", r.dig("entete", "reglages")
+    assert r["template"]
+    assert_equal "/app/academy/sessions/#{@list.id}/pricing", r.dig("price", "edit")
+    assert_equal({ "admin" => false, "registrants" => 0, "possible" => false, "days" => 30 }, r["deletion"])
+    assert_equal "/app/academy/sessions/#{@list.id}/settings", r.dig("header", "settings")
 
     get "/api/v1/my/academy/sessions/#{@list.id}"
-    assert_equal "/app/academy/sessions/#{@list.id}/settings", JSON.parse(response.body).dig("academy_session", "reglages")
+    assert_equal "/app/academy/sessions/#{@list.id}/settings", JSON.parse(response.body).dig("academy_session", "settings")
   end
 
   test "les écritures passent par les portes existantes et se relisent" do
@@ -72,7 +72,7 @@ class ApiMyAcademySettingsTest < ActionDispatch::IntegrationTest
 
     c = read["fields"]
     assert_equal [ "CFC printemps 2027", nil, "published", "open", @venue.id, 12, true, [ @fanny.id ], "Salle\nRepas" ],
-                 c.values_at("nom", "au", "academy_status", "registration_mode", "training_location_id", "max_participants", "documents_sent", "facilitator_ids", "checklist")
+                 c.values_at("name", "until", "academy_status", "registration_mode", "training_location_id", "max_participants", "documents_sent", "facilitator_ids", "checklist")
   end
 
   test "« Supprimer la session » : admins seulement, jamais avec des inscrit·es" do
@@ -82,14 +82,14 @@ class ApiMyAcademySettingsTest < ActionDispatch::IntegrationTest
 
     memberships(:two_wallonie).update!(role: "admin")
     registered = register!
-    assert_equal({ "admin" => true, "inscrits" => 1, "possible" => false, "jours" => 30 }, read["suppression"])
+    assert_equal({ "admin" => true, "registrants" => 1, "possible" => false, "days" => 30 }, read["deletion"])
     patch "/api/v1/projects/#{@activity.id}/training/trash", headers: ORIGIN
     assert_response :unprocessable_content
     assert_equal({ "code" => "has_participants", "count" => 1 }, JSON.parse(response.body)["error"])
     assert_not @activity.reload.trashed?
 
     registered.update!(status: "trashed", trashed_at: Time.current)
-    assert read["suppression"]["possible"]
+    assert read["deletion"]["possible"]
     patch "/api/v1/projects/#{@activity.id}/training/trash", headers: ORIGIN
     assert_response :success
     assert_equal "trashed", @activity.reload.status

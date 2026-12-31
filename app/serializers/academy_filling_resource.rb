@@ -8,49 +8,49 @@ class AcademyFillingResource
   include Alba::Resource
 
 
-  root_key :academy_remplissage
+  root_key :academy_filling
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets(:reporting) }
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+  attribute(:subtabs) { |_| AcademyActivitiesResource.subtabs(:reporting) }
 
-  attribute :totaux do |r|
+  attribute :totals do |r|
     t = r.totals
-    { activites: t[:activities], inscrits: t[:inscrits], remplissage: t[:fill_rate], presence: t[:attendance_rate] }
+    { activities: t[:activities], registrants: t[:registrants], filling: t[:fill_rate], presence: t[:attendance_rate] }
   end
 
-  attribute :groupes do |r|
+  attribute :groups do |r|
     r.groups.map do |g|
       type = g[:type]
       sub = g[:totals]
       {
-        type: type && { id: type.id, nom: type.name, couleur: type.color.presence },
-        activites: sub[:activities],
-        inscrits: sub[:inscrits],
+        type: type && { id: type.id, name: type.name, color: type.color.presence },
+        activities: sub[:activities],
+        registrants: sub[:registrants],
         places: sub[:quota],
-        remplissage: sub[:fill_rate],
-        lignes: g[:rows].map { |row| AcademyFillingResource.ligne(row) }
+        filling: sub[:fill_rate],
+        rows: g[:rows].map { |row| AcademyFillingResource.row(row) }
       }
     end
   end
 
-  attribute(:liens) { |_| { finances: AcademyActivitiesResource::V2[:finances] } }
+  attribute(:links) { |_| { finances: AcademyActivitiesResource::V2[:finances] } }
 
-  def self.ligne(row)
+  def self.row(row)
     project = row[:activity]
     {
       id: project.id,
-      nom: project.name,
+      name: project.name,
       url: AcademyActivitiesResource.session_link(project),
-      du: row[:starts_on]&.iso8601,
-      au: row[:ends_on]&.iso8601,
+      from: row[:starts_on]&.iso8601,
+      until: row[:ends_on]&.iso8601,
       # La plage telle que la v1 l'écrit (AcademioHelper#academio_date_range).
       dates: ApplicationController.helpers.academio_date_range(row[:starts_on], row[:ends_on]),
-      lieu: row[:location],
-      annulee: row[:cancelled],
-      inscrits: row[:inscrits],
+      location: row[:location],
+      canceled: row[:cancelled],
+      registrants: row[:registrants],
       awaiting_deposit: row[:awaiting_deposit].to_i,
       places: row[:quota],
-      remplissage: row[:fill_rate],
+      filling: row[:fill_rate],
       class_sessions: row[:sessions],
       presence: row[:attendance_rate]
     }

@@ -19,22 +19,22 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:role, "member") # un admin du hub voit tout
     sign_in_as @me
     post switch_hub_path(@hub)
-    @projet = projet("Verger des Sources")
+    @project = project("Verger des Sources")
   end
 
-  def projet(name, membres: [ @me ], hub: @hub, access: "all_access")
+  def project(name, members: [ @me ], hub: @hub, access: "all_access")
     Current.set(user: @other_one, hub: hub) do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, access: access)
-      ([ @other_one ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      ([ @other_one ] + members).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       p
     end
   end
 
-  def outil(project, kind) = Current.set(user: @other_one, hub: project.hub) { project.install_tool!(kind: kind, creator: @other_one).root_recording }
+  def tool(project, kind) = Current.set(user: @other_one, hub: project.hub) { project.install_tool!(kind: kind, creator: @other_one).root_recording }
 
-  def element(project, parent, recordable, title, par: @me, il_y_a: 1.hour)
-    Current.set(user: par, hub: project.hub) do
-      Recording.compose!(bucket: project, creator: par, parent: parent, recordable: recordable, title: title).tap do |r|
+  def element(project, parent, recordable, title, by: @me, il_y_a: 1.hour)
+    Current.set(user: by, hub: project.hub) do
+      Recording.compose!(bucket: project, creator: by, parent: parent, recordable: recordable, title: title).tap do |r|
         r.update_columns(created_at: il_y_a.ago)
       end
     end
@@ -58,36 +58,36 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   end
 
   test "les tâches et les cartes, du plus récent au plus ancien, avec leur contenant, leur état et leur lien" do
-    todoset = outil(@projet, "todoset")
-    list = element(@projet, todoset, Todolist.new, "Préparer le verger", il_y_a: 3.hours)
-    done = element(@projet, list, Todo.new(completed: true, completed_at: 2.hours.ago), "Commander les greffons", il_y_a: 2.hours)
-    table = outil(@projet, "card_table")
+    todoset = tool(@project, "todoset")
+    list = element(@project, todoset, Todolist.new, "Préparer le verger", il_y_a: 3.hours)
+    done = element(@project, list, Todo.new(completed: true, completed_at: 2.hours.ago), "Commander les greffons", il_y_a: 2.hours)
+    table = tool(@project, "card_table")
     column = table.children.where(recordable_type: "CardColumn").first
-    card = element(@projet, column, Card.new, "Réparer la serre", il_y_a: 1.hour)
+    card = element(@project, column, Card.new, "Réparer la serre", il_y_a: 1.hour)
 
     e = screen("tasks")
     assert_equal [ "Réparer la serre", "Commander les greffons" ], titres(e)
     task = e["items"].find { |i| i["id"] == done.id }
     assert_equal true, task["completed"]
     assert_equal "Préparer le verger", task["holder"]
-    assert_equal({ "id" => @projet.id, "name" => "Verger des Sources" }, task["project"])
-    assert_equal({ "app" => "/projects/#{@projet.id}/todos/#{done.id}" }, task["lien"])
+    assert_equal({ "id" => @project.id, "name" => "Verger des Sources" }, task["project"])
+    assert_equal({ "app" => "/projects/#{@project.id}/todos/#{done.id}" }, task["link"])
     assert_equal "Tâche", task["type_label"]
     c = e["items"].find { |i| i["id"] == card.id }
     assert_equal false, c["completed"]
     assert_equal column.title, c["holder"]
-    assert_equal({ "app" => "/projects/#{@projet.id}/cards/#{card.id}" }, c["lien"])
+    assert_equal({ "app" => "/projects/#{@project.id}/cards/#{card.id}" }, c["link"])
     assert_equal 50, e["limit"]
   end
 
   test "une tâche dit ses assignés, son échéance, ses commentaires et ses sous-tâches" do
-    todoset = outil(@projet, "todoset")
-    list = element(@projet, todoset, Todolist.new, "Liste")
-    task = element(@projet, list, Todo.new(due_on: Date.new(2026, 12, 24)), "Planter les haies")
+    todoset = tool(@project, "todoset")
+    list = element(@project, todoset, Todolist.new, "Liste")
+    task = element(@project, list, Todo.new(due_on: Date.new(2026, 12, 24)), "Planter les haies")
     task.recordable.assignees << @other_one
-    element(@projet, task, Todo.new(completed: true, completed_at: 1.hour.ago), "Creuser")
-    element(@projet, task, Todo.new, "Pailler")
-    element(@projet, task, Comment.new(body: "<p>Le 24, c'est bon ?</p>"), nil)
+    element(@project, task, Todo.new(completed: true, completed_at: 1.hour.ago), "Creuser")
+    element(@project, task, Todo.new, "Pailler")
+    element(@project, task, Comment.new(body: "<p>Le 24, c'est bon ?</p>"), nil)
 
     t = screen("tasks")["items"].find { |i| i["id"] == task.id }
     assert_equal [ @other_one.full_name ], t["assignees"].map { |a| a["name"] }
@@ -97,66 +97,66 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   end
 
   test "la sous-tâche d'une carte, et le commentaire qui la vise, s'ouvrent dans la v1 : la page React n'en a pas" do
-    table = outil(@projet, "card_table")
+    table = tool(@project, "card_table")
     column = table.children.where(recordable_type: "CardColumn").first
-    card = element(@projet, column, Card.new, "Réparer la serre", il_y_a: 3.hours)
-    subtask = element(@projet, card, Todo.new, "Changer la vitre", il_y_a: 2.hours)
-    comment = element(@projet, subtask, Comment.new(body: "<p>Vitre commandée.</p>"), nil, il_y_a: 1.hour)
+    card = element(@project, column, Card.new, "Réparer la serre", il_y_a: 3.hours)
+    subtask = element(@project, card, Todo.new, "Changer la vitre", il_y_a: 2.hours)
+    comment = element(@project, subtask, Comment.new(body: "<p>Vitre commandée.</p>"), nil, il_y_a: 1.hour)
 
     s = screen("tasks")["items"].find { |i| i["id"] == subtask.id }
-    assert_equal({ "v1" => "/open/recording/#{subtask.id}" }, s["lien"])
+    assert_equal({ "v1" => "/open/recording/#{subtask.id}" }, s["link"])
     c = screen("comments")["items"].find { |i| i["id"] == comment.id }
-    assert_equal({ "v1" => "/open/recording/#{subtask.id}" }, c["lien"])
+    assert_equal({ "v1" => "/open/recording/#{subtask.id}" }, c["link"])
   end
 
   test "un message dit sa catégorie et ses commentaires" do
-    table = outil(@projet, "message_board")
-    message = element(@projet, table, Message.new(body: "<p>Samedi</p>", category: "Annonce"), "Plantation", il_y_a: 2.hours)
-    element(@projet, message, Comment.new(body: "<p>J'y serai.</p>"), nil)
+    table = tool(@project, "message_board")
+    message = element(@project, table, Message.new(body: "<p>Samedi</p>", category: "Annonce"), "Plantation", il_y_a: 2.hours)
+    element(@project, message, Comment.new(body: "<p>J'y serai.</p>"), nil)
     m = screen("messages")["items"].find { |i| i["id"] == message.id }
     assert_equal "Annonce", m["category"]
     assert_equal 1, m["comments_count"]
   end
 
   test "les messages avec les emails transférés, l'extrait et la page React du message" do
-    table = outil(@projet, "message_board")
-    message = element(@projet, table, Message.new(body: "<p>On plante samedi au verger.</p>"), "Plantation")
+    table = tool(@project, "message_board")
+    message = element(@project, table, Message.new(body: "<p>On plante samedi au verger.</p>"), "Plantation")
     e = screen("messages")
     m = e["items"].find { |i| i["id"] == message.id }
     assert_equal "On plante samedi au verger.", m["excerpt"]
-    assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{message.id}" }, m["lien"])
+    assert_equal({ "app" => "/projects/#{@project.id}/messages/#{message.id}" }, m["link"])
     assert_nil m["holder"], "un message sous son tableau : la racine ne s'annonce pas"
   end
 
   test "les fichiers : documents, fichiers envoyés et liens cloud" do
-    vault = outil(@projet, "vault")
-    link = element(@projet, vault, CloudLink.new(url: "https://drive.exemple.org/x", service: "other"), "Tableur des arrosages")
+    vault = tool(@project, "vault")
+    link = element(@project, vault, CloudLink.new(url: "https://drive.exemple.org/x", service: "other"), "Tableur des arrosages")
     e = screen("files")
     l = e["items"].find { |i| i["id"] == link.id }
-    assert_equal({ "app" => "/projects/#{@projet.id}/documents/link/#{link.id}" }, l["lien"])
+    assert_equal({ "app" => "/projects/#{@project.id}/documents/link/#{link.id}" }, l["link"])
   end
 
   test "un commentaire mène à ce qu'il commente et en dit le nom" do
-    table = outil(@projet, "message_board")
-    message = element(@projet, table, Message.new(body: "<p>Samedi</p>"), "Plantation", il_y_a: 2.hours)
-    comment = element(@projet, message, Comment.new(body: "<p>J'apporte les bêches.</p>"), nil, il_y_a: 1.hour)
+    table = tool(@project, "message_board")
+    message = element(@project, table, Message.new(body: "<p>Samedi</p>"), "Plantation", il_y_a: 2.hours)
+    comment = element(@project, message, Comment.new(body: "<p>J'apporte les bêches.</p>"), nil, il_y_a: 1.hour)
     e = screen("comments")
     c = e["items"].find { |i| i["id"] == comment.id }
     assert_equal "J'apporte les bêches.", c["excerpt"]
     assert_equal "Plantation", c["holder"]
-    assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{message.id}" }, c["lien"])
+    assert_equal({ "app" => "/projects/#{@project.id}/messages/#{message.id}" }, c["link"])
   end
 
   test "rien d'un autre hub, d'un projet fermé, de la corbeille : la même liste que l'écran v1" do
-    todoset = outil(@projet, "todoset")
-    list = element(@projet, todoset, Todolist.new, "Liste")
-    element(@projet, list, Todo.new, "Visible")
-    discarded = element(@projet, list, Todo.new, "À la corbeille")
+    todoset = tool(@project, "todoset")
+    list = element(@project, todoset, Todolist.new, "Liste")
+    element(@project, list, Todo.new, "Visible")
+    discarded = element(@project, list, Todo.new, "À la corbeille")
     discarded.update!(status: "trashed")
-    closed = projet("Cercle fermé", membres: [], access: "invite_only")
-    element(closed, element(closed, outil(closed, "todoset"), Todolist.new, "L", par: @other_one), Todo.new, "Fermée", par: @other_one)
-    elsewhere = projet("Ailleurs", hub: hubs(:catalunya))
-    element(elsewhere, element(elsewhere, outil(elsewhere, "todoset"), Todolist.new, "L"), Todo.new, "Catalane")
+    closed = project("Cercle fermé", members: [], access: "invite_only")
+    element(closed, element(closed, tool(closed, "todoset"), Todolist.new, "L", by: @other_one), Todo.new, "Fermée", by: @other_one)
+    elsewhere = project("Ailleurs", hub: hubs(:catalunya))
+    element(elsewhere, element(elsewhere, tool(elsewhere, "todoset"), Todolist.new, "L"), Todo.new, "Catalane")
 
     assert_equal [ "Visible" ], titres(screen("tasks"))
     get everything_tasks_path(ancienne: 1)
@@ -165,10 +165,10 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   end
 
   test "le filtre par personne : les éléments de cette personne, et seulement une personne du hub" do
-    todoset = outil(@projet, "todoset")
-    list = element(@projet, todoset, Todolist.new, "Liste")
-    element(@projet, list, Todo.new, "La mienne")
-    element(@projet, list, Todo.new, "La sienne", par: @other_one)
+    todoset = tool(@project, "todoset")
+    list = element(@project, todoset, Todolist.new, "Liste")
+    element(@project, list, Todo.new, "La mienne")
+    element(@project, list, Todo.new, "La sienne", by: @other_one)
 
     e = screen("tasks", person_id: @other_one.id)
     assert_equal [ "La sienne" ], titres(e)
@@ -183,9 +183,9 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   end
 
   test "un person_id en tableau ou en hash est ignoré, sans erreur, dans l'API comme dans l'écran v1" do
-    todoset = outil(@projet, "todoset")
-    list = element(@projet, todoset, Todolist.new, "Liste")
-    element(@projet, list, Todo.new, "La sienne", par: @other_one)
+    todoset = tool(@project, "todoset")
+    list = element(@project, todoset, Todolist.new, "Liste")
+    element(@project, list, Todo.new, "La sienne", by: @other_one)
     [ "person_id[]=#{@other_one.id}", "person_id[x]=#{@other_one.id}" ].each do |query|
       get "/api/v1/my/everything/tasks?#{query}"
       assert_response :success, query
@@ -197,8 +197,8 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   end
 
   test "50 éléments au plus par écran" do
-    table = outil(@projet, "message_board")
-    51.times { |n| element(@projet, table, Message.new(body: "x"), "M#{n}", il_y_a: (n + 1).minutes) }
+    table = tool(@project, "message_board")
+    51.times { |n| element(@project, table, Message.new(body: "x"), "M#{n}", il_y_a: (n + 1).minutes) }
     e = screen("messages")
     assert_equal 50, e["items"].size
     assert_equal "M0", e["items"].first["title"]

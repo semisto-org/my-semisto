@@ -27,7 +27,7 @@ class MembershipFeeCampaign
   #   valable au début de la période ; pas de barème, pas de demande.
   def targets
     @hub.member_enrollments.includes(:membership_fees, :member, :structure).filter_map do |enrollment|
-      next unless self.class.en_cours?(enrollment)
+      next unless self.class.in_progress?(enrollment)
       next if enrollment.paid_through && enrollment.paid_through >= PERIOD_END
       next if enrollment.membership_fees.any? { |f| f.status == "pending" }
 
@@ -41,7 +41,7 @@ class MembershipFeeCampaign
   end
 
   # L'adhésion court-elle jusqu'à la fin de la période ?
-  def self.en_cours?(enrollment)
+  def self.in_progress?(enrollment)
     enrollment.status == "active" && (enrollment.left_on.nil? || enrollment.left_on > PERIOD_END)
   end
 

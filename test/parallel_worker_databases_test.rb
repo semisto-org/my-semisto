@@ -17,7 +17,7 @@ require "test_helper"
 # il observe le run en cours.
 class ParallelWorkerDatabasesTest < ActiveSupport::TestCase
   test "chaque worker parallèle travaille sur SA propre base" do
-    number = ActiveSupport::TestCase::WORKER_DATABASE[:numero]
+    number = ActiveSupport::TestCase::WORKER_DATABASE[:number]
 
     # Sous le seuil de parallélisation (50 tests) Rails ne forke pas : le
     # processus unique travaille sur la base mère, ce qui est correct. On le dit

@@ -25,20 +25,20 @@ export function UpcomingSessions() {
   // passée qu'on n'a pas clôturée y reste. L'accueil ne garde que celles qui
   // finissent aujourd'hui ou plus tard ; les sessions sans date viennent après.
   const today = dayOf(new Date());
-  const all = (academy.data?.a_venir ?? []).filter((s) => !s.annulee);
-  const sessions = [...all.filter((s) => s.du && (s.au ?? s.du) >= today), ...all.filter((s) => !s.du)].slice(0, SESSIONS_MAX);
+  const all = (academy.data?.upcoming ?? []).filter((s) => !s.canceled);
+  const sessions = [...all.filter((s) => s.from && (s.until ?? s.from) >= today), ...all.filter((s) => !s.from)].slice(0, SESSIONS_MAX);
   if (sessions.length === 0) return null;
   return <SessionCard sessions={sessions} />;
 }
 
 // Le serveur range les lignes dans l'ordre du geste ; l'accueil met l'urgent
 // en tête pour ne jamais le couper, et compte ce qu'il ne montre pas.
-export function useToProcessAdministration(): { lignes: ToProcessRow[]; autres: number } {
+export function useToProcessAdministration(): { rows: ToProcessRow[]; other: number } {
   const me = useMe();
   const administration = useAdministrationHome({}, (me.data?.grants ?? []).includes("administratio"));
-  const all = administration.data?.a_traiter?.lignes ?? [];
-  const rows = [...all.filter((l) => l.ton === "urgent"), ...all.filter((l) => l.ton !== "urgent")];
-  return { lignes: rows.slice(0, MAX_ROWS), autres: Math.max(0, rows.length - MAX_ROWS) };
+  const all = administration.data?.to_process?.rows ?? [];
+  const rows = [...all.filter((l) => l.tone === "urgent"), ...all.filter((l) => l.tone !== "urgent")];
+  return { rows: rows.slice(0, MAX_ROWS), other: Math.max(0, rows.length - MAX_ROWS) };
 }
 
 function SessionCard({ sessions }: { sessions: SessionAcademy[] }) {
@@ -53,21 +53,21 @@ function SessionCard({ sessions }: { sessions: SessionAcademy[] }) {
         {sessions.map((s) => (
           <li key={s.id} className={line}>
             <AppLink url={s.url} className={rowClass}>
-              {s.du ? (
+              {s.from ? (
                 <span aria-hidden="true" className={`${tileClass} bg-pole-academy-teinte text-pole-academy-texte`}>
-                  {dayNumber(s.du)}
-                  <span className="mt-0.5 text-sur-titre">{shortMonth(s.du)}</span>
+                  {dayNumber(s.from)}
+                  <span className="mt-0.5 text-sur-titre">{shortMonth(s.from)}</span>
                 </span>
               ) : (
                 <span aria-hidden="true" className={`${tileClass} bg-canevas`} />
               )}
               <span className="min-w-0 flex-1">
-                {s.du && <span className="sr-only">{shortRange(s.du, s.au)} : </span>}
-                <b className="block text-corps font-bold leading-snug group-hover:underline">{s.nom}</b>
-                <span className="block text-secondaire text-texte-discret">{s.lieu ?? "Lieu à préciser"}</span>
+                {s.from && <span className="sr-only">{shortRange(s.from, s.until)} : </span>}
+                <b className="block text-corps font-bold leading-snug group-hover:underline">{s.name}</b>
+                <span className="block text-secondaire text-texte-discret">{s.location ?? "Lieu à préciser"}</span>
               </span>
               <span className="flex-none text-right text-secondaire font-bold text-encre-douce">
-                {s.capacity ? `${s.inscrits} sur ${s.capacity} places` : `${s.inscrits} inscrit${s.inscrits > 1 ? "s" : ""}`}
+                {s.capacity ? `${s.registrants} sur ${s.capacity} places` : `${s.registrants} inscrit${s.registrants > 1 ? "s" : ""}`}
               </span>
             </AppLink>
           </li>
@@ -77,13 +77,13 @@ function SessionCard({ sessions }: { sessions: SessionAcademy[] }) {
   );
 }
 
-const YOUR: Record<ToProcessRow["ton"], string> = {
+const YOUR: Record<ToProcessRow["tone"], string> = {
   urgent: "bg-tuile-rose text-ton-erreur",
   a_faire: "bg-tuile-ble text-ton-attention",
   association: "bg-encre/7 text-encre-douce",
 };
 
-export function AdministrationToProcess({ lignes: rows, autres: other }: { lignes: ToProcessRow[]; autres: number }) {
+export function AdministrationToProcess({ rows: rows, other: other }: { rows: ToProcessRow[]; other: number }) {
   return (
     <Card className={homeCard} aria-labelledby="t-administratif">
       <CardHead id="t-administratif" title="Administratif à traiter">
@@ -91,11 +91,11 @@ export function AdministrationToProcess({ lignes: rows, autres: other }: { ligne
       </CardHead>
       <ul className="m-0 list-none p-0">
         {rows.map((l) => (
-          <li key={l.cle} className={line}>
+          <li key={l.key} className={line}>
             <AppLink url={l.url} className={rowClass}>
-              <span className={`${tileClass} ${YOUR[l.ton]}`}>{l.nombre}</span>{" "}
+              <span className={`${tileClass} ${YOUR[l.tone]}`}>{l.number}</span>{" "}
               <span className="min-w-0 flex-1">
-                <b className="block text-corps font-bold leading-snug group-hover:underline">{l.libelle}</b>
+                <b className="block text-corps font-bold leading-snug group-hover:underline">{l.label}</b>
                 {(l.amount_cents || l.hint) && (
                   <span className="block text-secondaire text-texte-discret">{[l.amount_cents ? euros(l.amount_cents) : null, l.hint].filter(Boolean).join(" · ")}</span>
                 )}

@@ -54,39 +54,39 @@ const column = (id: number, kind: Column["kind"], name: string, extra: Partial<C
   collapsed: false,
   watchers: [],
   watched: false,
-  cartes: [],
+  cards: [],
   ...extra,
 });
 
 const BASE: Table = {
   date: "2026-12-08",
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, archived: false, read_only: false, writable: true },
-  tableau: { id: 50, title: "Tableau de cartes" },
-  colonnes: [
-    column(60, "triage", "Triage", { cartes: [card(1, "Idée en vrac")] }),
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, archived: false, read_only: false, writable: true },
+  table: { id: 50, title: "Tableau de cartes" },
+  columns: [
+    column(60, "triage", "Triage", { cards: [card(1, "Idée en vrac")] }),
     column(61, "normal", "Montée", {
       on_hold_enabled: true,
-      cartes: [
+      cards: [
         card(2, "Tailler les pommiers", { due_on: "2026-12-01", subtasks: { total: 2, done: 1 }, assignees: [{ id: 5, name: "Julie Exemple" }] }),
         card(3, "Pailler les buttes"),
         card(4, "Attendre la pluie", { on_hold: true }),
       ],
     }),
-    column(62, "normal", "Semis", { cartes: [card(5, "Semer les fèves")] }),
-    column(63, "not_now", "Pas maintenant", { cartes: [] }),
-    column(64, "done", "Terminé", { cartes: [card(6, "Nettoyer les outils", { completed_at: "2026-12-02T10:00:00Z" })] }),
+    column(62, "normal", "Semis", { cards: [card(5, "Semer les fèves")] }),
+    column(63, "not_now", "Pas maintenant", { cards: [] }),
+    column(64, "done", "Terminé", { cards: [card(6, "Nettoyer les outils", { completed_at: "2026-12-02T10:00:00Z" })] }),
   ],
-  archivees: 1,
-  archived_columns: [{ id: 90, name: "Ancienne idée", color: null, archived_at: "2026-11-01T10:00:00Z", cartes: 2 }],
-  couleurs: ["gray", "red", "green"],
-  personnes: [{ id: 5, name: "Julie Exemple" }],
+  archived: 1,
+  archived_columns: [{ id: 90, name: "Ancienne idée", color: null, archived_at: "2026-11-01T10:00:00Z", cards: 2 }],
+  colors: ["gray", "red", "green"],
+  people: [{ id: 5, name: "Julie Exemple" }],
 };
 
 type Call = { url: string; method: string; hub: string | null; body: Record<string, unknown> | undefined };
 
-function stub(options: { tableau?: Table; colonne?: ColumnPage; carte?: CardPage; gestes?: Record<string, unknown>; writingFailure?: string; afterWriting?: (t: Table, url: string, method: string) => void } = {}) {
+function stub(options: { table?: Table; column?: ColumnPage; card?: CardPage; gestures?: Record<string, unknown>; writingFailure?: string; afterWriting?: (t: Table, url: string, method: string) => void } = {}) {
   const calls: Call[] = [];
-  const table = structuredClone(options.tableau ?? BASE);
+  const table = structuredClone(options.table ?? BASE);
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
@@ -96,12 +96,12 @@ function stub(options: { tableau?: Table; colonne?: ColumnPage; carte?: CardPage
       calls.push({ url, method, hub: headers["X-Hub-Id"] ?? null, body });
       const answer = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return answer(ME);
-      if (url.endsWith("/gestures") && options.gestes) return answer(options.gestes);
+      if (url.endsWith("/gestures") && options.gestures) return answer(options.gestures);
       if (method !== "GET" && options.writingFailure) return answer({ error: { code: options.writingFailure } }, 403);
       if (method !== "GET") options.afterWriting?.(table, url, method);
       if (url.includes("/my/projects/7/card_tables/50")) return answer({ project_card_table: table });
-      if (url.includes("/my/projects/7/card_columns/") && method === "GET") return answer({ project_card_column: options.colonne });
-      if (url.includes("/my/projects/7/cards/") && method === "GET") return answer({ project_card: options.carte });
+      if (url.includes("/my/projects/7/card_columns/") && method === "GET") return answer({ project_card_column: options.column });
+      if (url.includes("/my/projects/7/cards/") && method === "GET") return answer({ project_card: options.card });
       if (method !== "GET") return answer({ id: 1, collapsed: true }, url.endsWith("/cards") || url.endsWith("/columns") ? 201 : 200);
       return answer({ error: { code: "not_found" } }, 404);
     }),
@@ -250,8 +250,8 @@ describe("Tableau de cartes", () => {
   it("déplacer au clavier vers Terminé : la carte quitte le tableau, le focus va au rail Terminé", async () => {
     const { writings } = stub({
       afterWriting: (t) => {
-        const card2 = t.colonnes[1]!.cartes.shift()!;
-        t.colonnes[4]!.cartes.push(card2);
+        const card2 = t.columns[1]!.cards.shift()!;
+        t.columns[4]!.cards.push(card2);
       },
     });
     renderPage();
@@ -267,12 +267,12 @@ describe("Tableau de cartes", () => {
 
   it("déplacer vers une colonne repliée : le focus va à sa bascule", async () => {
     const t = structuredClone(BASE);
-    t.colonnes[2]!.collapsed = true;
+    t.columns[2]!.collapsed = true;
     stub({
-      tableau: t,
+      table: t,
       afterWriting: (tt) => {
-        const card2 = tt.colonnes[1]!.cartes.shift()!;
-        tt.colonnes[2]!.cartes.push(card2);
+        const card2 = tt.columns[1]!.cards.shift()!;
+        tt.columns[2]!.cards.push(card2);
       },
     });
     renderPage();
@@ -287,7 +287,7 @@ describe("Tableau de cartes", () => {
   it("archiver une colonne : le focus va au menu de la colonne de travail précédente", async () => {
     const { writings } = stub({
       afterWriting: (t) => {
-        t.colonnes = t.colonnes.filter((c) => c.id !== 62);
+        t.columns = t.columns.filter((c) => c.id !== 62);
       },
     });
     renderPage();
@@ -302,7 +302,7 @@ describe("Tableau de cartes", () => {
   it("mettre à la corbeille la première colonne de travail : le focus va à « Ajouter une colonne »", async () => {
     const { writings } = stub({
       afterWriting: (t) => {
-        t.colonnes = t.colonnes.filter((c) => c.id !== 61);
+        t.columns = t.columns.filter((c) => c.id !== 61);
       },
     });
     renderPage();
@@ -344,7 +344,7 @@ describe("Tableau de cartes", () => {
   });
 
   it("positionPour retraduit l'index visible filtré en position dans la liste complète", () => {
-    const col = column(61, "normal", "Montée", { cartes: [card(1, "Alpha"), card(2, "Bêta"), card(3, "Alpine"), card(4, "Gamma"), card(5, "Alpaga")] });
+    const col = column(61, "normal", "Montée", { cards: [card(1, "Alpha"), card(2, "Bêta"), card(3, "Alpine"), card(4, "Gamma"), card(5, "Alpaga")] });
     // Visibles sous « alp » hors carte 9 : Alpha (0), Alpine (2), Alpaga (4).
     expect(positionFor(col, 9, "actives", 0, "alp")).toBe(0);
     expect(positionFor(col, 9, "actives", 1, "alp")).toBe(2);
@@ -387,9 +387,9 @@ describe("Tableau de cartes", () => {
   it("colonnes archivées : on les voit, on les rouvre avec leurs cartes, le focus suit", async () => {
     const { writings } = stub({
       afterWriting: (t) => {
-        t.colonnes.push(column(90, "normal", "Ancienne idée"));
+        t.columns.push(column(90, "normal", "Ancienne idée"));
         t.archived_columns = [];
-        t.archivees = 0;
+        t.archived = 0;
       },
     });
     renderPage();
@@ -407,8 +407,8 @@ describe("Tableau de cartes", () => {
 
   it("colonnes archivées en lecture seule : visibles, sans bouton pour les rouvrir", async () => {
     const reading = structuredClone(BASE);
-    reading.projet.writable = false;
-    stub({ tableau: reading });
+    reading.project.writable = false;
+    stub({ table: reading });
     renderPage();
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: "Colonnes archivées (1)" }));
@@ -418,9 +418,9 @@ describe("Tableau de cartes", () => {
 
   it("lecture seule : aucune écriture proposée, les cartes restent des liens", async () => {
     const reading = structuredClone(BASE);
-    reading.projet = { ...reading.projet, read_only: true, writable: false };
-    reading.personnes = [];
-    stub({ tableau: reading });
+    reading.project = { ...reading.project, read_only: true, writable: false };
+    reading.people = [];
+    stub({ table: reading });
     renderPage();
     await waitFocus("heading", { level: 1 });
     expect(screen.queryByRole("link", { name: "Ajouter une carte" })).not.toBeInTheDocument();
@@ -463,22 +463,22 @@ describe("Page d'une colonne", () => {
 
   const page: ColumnPage = {
     date: "2026-12-08",
-    projet: BASE.projet,
-    tableau: BASE.tableau,
-    colonne: column(64, "done", "Terminé", {
-      cartes: [
+    project: BASE.project,
+    table: BASE.table,
+    column: column(64, "done", "Terminé", {
+      cards: [
         card(6, "Nettoyer les outils", { completed_at: "2026-12-02T10:00:00Z", author: { id: 5, name: "Julie Exemple" } }),
         card(7, "Ranger la serre", { completed_at: "2026-12-05T10:00:00Z" }),
       ],
     }),
-    commentaires: [],
+    comments: [],
     boosts: [],
     subscribers: [],
-    abonne: false,
+    subscriber: false,
   };
 
   it("Terminé : cartes groupées par jour d'achèvement, pas d'ajout, suivi et commentaires", async () => {
-    stub({ colonne: page });
+    stub({ column: page });
     renderPage("/projects/7/columns/64");
     await waitFocus("heading", { level: 1, name: "Terminé" });
     expect(screen.getByRole("link", { name: "Tableau de cartes" })).toHaveAttribute("href", "/projects/7/card-tables/50");
@@ -494,15 +494,15 @@ describe("Page d'une colonne", () => {
   it("Terminé : une carte sans completed_at ne fait pas planter la page (termine_le, sinon « Date inconnue »)", async () => {
     const without: ColumnPage = {
       ...page,
-      colonne: {
-        ...page.colonne,
-        cartes: [
+      column: {
+        ...page.column,
+        cards: [
           card(6, "Avec repli", { completed_at: null, finished_on: "2026-12-03T10:00:00Z" }),
           card(7, "Sans aucune date", { completed_at: null }),
         ],
       },
     };
-    stub({ colonne: without });
+    stub({ column: without });
     renderPage("/projects/7/columns/64");
     await waitFocus("heading", { level: 1, name: "Terminé" });
     const days = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
@@ -513,7 +513,7 @@ describe("Page d'une colonne", () => {
 
   it("la barre de la v1 : le signet et « Copier le lien » de la colonne (pas de déplacement d'une colonne)", async () => {
     const actions = { recording_id: 64, writable: true, movable: false, copyable: false, spotlightable: false, spotlighted: false, unspotlightable: false, shareable: false, minutes_only: false, bookmarked: false, public_link: null, destinations: [], events: [], notified: [] };
-    const { calls } = stub({ colonne: page, gestes: actions });
+    const { calls } = stub({ column: page, gestures: actions });
     renderPage("/projects/7/columns/64");
     await waitFocus("heading", { level: 1, name: "Terminé" });
     await userEvent.click(await screen.findByRole("button", { name: "Mettre un signet" }));
@@ -523,7 +523,7 @@ describe("Page d'une colonne", () => {
   });
 
   it("une colonne vide dit « Rien ici, pour l'instant. »", async () => {
-    stub({ colonne: { ...page, colonne: { ...page.colonne, id: 63, kind: "not_now", name: "Pas maintenant", cartes: [] } } });
+    stub({ column: { ...page, column: { ...page.column, id: 63, kind: "not_now", name: "Pas maintenant", cards: [] } } });
     renderPage("/projects/7/columns/63");
     await waitFocus("heading", { level: 1, name: "Pas maintenant" });
     expect(screen.getByText("Rien ici, pour l'instant.")).toBeInTheDocument();
@@ -539,10 +539,10 @@ describe("Page d'une carte", () => {
 
   const page: CardPage = {
     date: "2026-12-08",
-    projet: BASE.projet,
-    tableau: BASE.tableau,
-    colonne: { id: 61, name: "Montée" },
-    carte: {
+    project: BASE.project,
+    table: BASE.table,
+    column: { id: 61, name: "Montée" },
+    card: {
       id: 2,
       title: "Tailler les pommiers",
       status: "active",
@@ -568,16 +568,16 @@ describe("Page d'une carte", () => {
       { id: 90, title: "Affûter le sécateur", completed: true, due_on: null, assignees: [] },
       { id: 91, title: "Ramasser les branches", completed: false, due_on: "2026-12-22", assignees: [{ id: 5, name: "Julie Exemple" }] },
     ],
-    evenements: [{ id: 1, author: { id: 5, name: "Julie Exemple" }, created_at: "2026-11-03T09:00:00Z", action: "moved", colonne: "Montée" }],
-    commentaires: [],
+    events: [{ id: 1, author: { id: 5, name: "Julie Exemple" }, created_at: "2026-11-03T09:00:00Z", action: "moved", column: "Montée" }],
+    comments: [],
     boosts: [],
     subscribers: [],
-    abonne: false,
-    personnes: [{ id: 5, name: "Julie Exemple" }],
+    subscriber: false,
+    people: [{ id: 5, name: "Julie Exemple" }],
   };
 
   it("la carte : titre, colonne, assignés, échéance, notes rendues, sous-tâches, historique", async () => {
-    stub({ carte: page });
+    stub({ card: page });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1, name: "Tailler les pommiers" });
     expect(screen.getByRole("link", { name: "Montée" })).toHaveAttribute("href", "/projects/7/columns/61");
@@ -589,7 +589,7 @@ describe("Page d'une carte", () => {
   });
 
   it("déplacer vers une autre colonne, cocher et ajouter une sous-tâche passent par les portes existantes", async () => {
-    const { writings } = stub({ carte: page });
+    const { writings } = stub({ card: page });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.selectOptions(screen.getByLabelText("Déplacer vers"), "61:hold");
@@ -608,7 +608,7 @@ describe("Page d'une carte", () => {
   });
 
   it("une sous-tâche se corrige en place : titre, échéance et personnes (liste avec recherche), un PATCH /todos/:id", async () => {
-    const { writings } = stub({ carte: { ...page, personnes: [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Dupont" }] } });
+    const { writings } = stub({ card: { ...page, people: [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Dupont" }] } });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: "Modifier la sous-tâche Ramasser les branches" }));
@@ -640,7 +640,7 @@ describe("Page d'une carte", () => {
   });
 
   it("Échap referme la correction d'une sous-tâche sans rien écrire et rend le focus à « Modifier »", async () => {
-    const { writings } = stub({ carte: page });
+    const { writings } = stub({ card: page });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: "Modifier la sous-tâche Affûter le sécateur" }));
@@ -650,7 +650,7 @@ describe("Page d'une carte", () => {
   });
 
   it("Échap dans la recherche de personnes vide la recherche sans fermer la correction ; un second Échap la ferme", async () => {
-    const { writings } = stub({ carte: { ...page, personnes: [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Dupont" }] } });
+    const { writings } = stub({ card: { ...page, people: [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Dupont" }] } });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: "Modifier la sous-tâche Affûter le sécateur" }));
@@ -666,7 +666,7 @@ describe("Page d'une carte", () => {
   });
 
   it("ajouter une sous-tâche avec son échéance et ses personnes : un seul POST /recordings/:id/subtasks", async () => {
-    const { writings } = stub({ carte: page });
+    const { writings } = stub({ card: page });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.type(screen.getByLabelText("Ajouter une sous-tâche"), "Brûler les rémanents");
@@ -686,7 +686,7 @@ describe("Page d'une carte", () => {
   });
 
   it("réordonner au clavier : Descendre écrit l'ordre complet, annonce la position et garde le focus sur le bouton", async () => {
-    const { writings } = stub({ carte: page });
+    const { writings } = stub({ card: page });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     const first = screen.getByRole("button", { name: "Monter la sous-tâche Affûter le sécateur" });
@@ -710,7 +710,7 @@ describe("Page d'une carte", () => {
   });
 
   it("un refus du serveur sur l'ordre est annoncé et le focus reste sur le bouton", async () => {
-    stub({ carte: page, writingFailure: "read_only_project" });
+    stub({ card: page, writingFailure: "read_only_project" });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: "Descendre la sous-tâche Affûter le sécateur" }));
@@ -719,7 +719,7 @@ describe("Page d'une carte", () => {
   });
 
   it("lecture seule : ni correction, ni ordre, ni retrait des sous-tâches", async () => {
-    stub({ carte: { ...page, projet: { ...page.projet, read_only: true, writable: false }, personnes: [] } });
+    stub({ card: { ...page, project: { ...page.project, read_only: true, writable: false }, people: [] } });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: /Modifier la sous-tâche/ })).not.toBeInTheDocument();
@@ -729,7 +729,7 @@ describe("Page d'une carte", () => {
   });
 
   it("modifier le titre et retirer l'échéance : un PATCH /cards/:id par clé présente", async () => {
-    const { writings } = stub({ carte: page });
+    const { writings } = stub({ card: page });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: "Modifier le titre" }));
@@ -751,7 +751,7 @@ describe("Page d'une carte", () => {
 
   it("les notes gardent leur fichier joint : « Modifier » le reprend, l'enregistrement le renvoie par son sgid", async () => {
     const record = `<action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="guide.pdf" filesize="4096"></action-text-attachment>`;
-    const { writings } = stub({ carte: { ...page, carte: { ...page.carte, content_source_html: `<p>Voir le guide</p>${record}` } } });
+    const { writings } = stub({ card: { ...page, card: { ...page.card, content_source_html: `<p>Voir le guide</p>${record}` } } });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: /Modifier.*les notes/ }));
@@ -763,7 +763,7 @@ describe("Page d'une carte", () => {
   });
 
   it("des notes à contenu non gardé : dites telles quelles, sans renvoi", async () => {
-    stub({ carte: { ...page, carte: { ...page.carte, content_editable: false, content_source_html: null } } });
+    stub({ card: { ...page, card: { ...page.card, content_editable: false, content_source_html: null } } });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     expect(screen.getByText(/elles restent telles quelles/)).toBeInTheDocument();
@@ -772,7 +772,7 @@ describe("Page d'une carte", () => {
   });
 
   it("lecture seule : tout se lit, rien ne s'édite", async () => {
-    stub({ carte: { ...page, projet: { ...page.projet, read_only: true, writable: false }, personnes: [] } });
+    stub({ card: { ...page, project: { ...page.project, read_only: true, writable: false }, people: [] } });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: "Modifier le titre" })).not.toBeInTheDocument();
@@ -783,8 +783,8 @@ describe("Page d'une carte", () => {
 
   it("lecture seule : le signet reste offert (le seul geste que la v1 tolère), et se pose par /recordings/:id/bookmark", async () => {
     const { writings } = stub({
-      carte: { ...page, projet: { ...page.projet, read_only: true, writable: false }, personnes: [] },
-      gestes: { recording_id: 2, writable: false, movable: false, copyable: false, spotlightable: false, spotlighted: false, unspotlightable: false, shareable: false, minutes_only: false, bookmarked: false, public_link: null, destinations: [], events: [], notified: null },
+      card: { ...page, project: { ...page.project, read_only: true, writable: false }, people: [] },
+      gestures: { recording_id: 2, writable: false, movable: false, copyable: false, spotlightable: false, spotlighted: false, unspotlightable: false, shareable: false, minutes_only: false, bookmarked: false, public_link: null, destinations: [], events: [], notified: null },
     });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
@@ -796,7 +796,7 @@ describe("Page d'une carte", () => {
   });
 
   it("archiver puis restaurer la carte passent par /recordings/:id/archive et /restore", async () => {
-    const { writings } = stub({ carte: page });
+    const { writings } = stub({ card: page });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: "Archiver la carte" }));
@@ -806,7 +806,7 @@ describe("Page d'une carte", () => {
   });
 
   it("une carte archivée propose « Restaurer la carte »", async () => {
-    const { writings } = stub({ carte: { ...page, carte: { ...page.carte, status: "archived" } } });
+    const { writings } = stub({ card: { ...page, card: { ...page.card, status: "archived" } } });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: "Restaurer la carte" }));
@@ -815,14 +815,14 @@ describe("Page d'une carte", () => {
   });
 
   it("lecture seule : ni archiver ni restaurer", async () => {
-    stub({ carte: { ...page, projet: { ...page.projet, writable: false } } });
+    stub({ card: { ...page, project: { ...page.project, writable: false } } });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: "Archiver la carte" })).not.toBeInTheDocument();
   });
 
   it("un refus du serveur sur l'échéance est rattaché au champ, qui reprend le focus", async () => {
-    stub({ carte: page, writingFailure: "read_only_project" });
+    stub({ card: page, writingFailure: "read_only_project" });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: /Modifier l'échéance/ }));
@@ -835,7 +835,7 @@ describe("Page d'une carte", () => {
   });
 
   it("un refus du serveur sur les assignés est rattaché à leur groupe", async () => {
-    stub({ carte: page, writingFailure: "read_only_project" });
+    stub({ card: page, writingFailure: "read_only_project" });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: /Modifier les personnes assignées/ }));
@@ -847,7 +847,7 @@ describe("Page d'une carte", () => {
   });
 
   it("la corbeille demande confirmation puis DELETE /recordings/:id", async () => {
-    const { writings } = stub({ carte: page });
+    const { writings } = stub({ card: page });
     renderPage("/projects/7/cards/2");
     await waitFocus("heading", { level: 1 });
     await userEvent.click(screen.getByRole("button", { name: "Mettre la carte à la corbeille" }));

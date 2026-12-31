@@ -1,6 +1,6 @@
-<% titre = @source ? t("administratio.sales_invoices.duplicate.title") : (@invoice.revenue ? t("administratio.sales_invoices.new_from_revenue") : t("administratio.sales_invoices.new")) %>
-<% content_for :title, titre %>
-<%= render "administratio/header", current: :sales_invoices, title: titre, subtitle: nil %>
+<% title = @source ? t("administratio.sales_invoices.duplicate.title") : (@invoice.revenue ? t("administratio.sales_invoices.new_from_revenue") : t("administratio.sales_invoices.new")) %>
+<% content_for :title, title %>
+<%= render "administratio/header", current: :sales_invoices, title: title, subtitle: nil %>
 <% if @source %>
   <%# 2026-11-27 — « Dupliquer » : de quelle facture part le brouillon, et ce qui n'a PAS été repris. %>
   <div class="mt-6 flex max-w-4xl items-start gap-3 rounded-xl border border-adm/20 bg-adm/5 px-4 py-3 text-sm text-loam-700" data-testid="bandeau-duplication">

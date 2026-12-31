@@ -25,13 +25,13 @@ module Api
       def index
         structure = requested_structure
         year = viewed_year
-        render json: { administration_volunteers: cadre(structure, year).merge(vue(structure, year).as_json) }
+        render json: { administration_volunteers: framed(structure, year).merge(view(structure, year).as_json) }
       end
 
-      def personne
-        record = vue(requested_structure, viewed_year).fiche(params[:key])
+      def person
+        record = view(requested_structure, viewed_year).record_sheet(params[:key])
         return render_error("not_found", :not_found) unless record
-        render json: { volontaire: record }
+        render json: { volunteer: record }
       end
 
       def create_flat_rate
@@ -43,7 +43,7 @@ module Api
         attrs["purpose"] = attrs["purpose"].to_s.strip.presence if attrs.key?("purpose")
         flat_rate = current_hub.volunteer_allowances.new(attrs.merge("created_by" => Current.user))
         if flat_rate.save
-          render json: { forfait: { id: flat_rate.id, cle: flat_rate.person_key, annee: flat_rate.on.year },
+          render json: { flat_rate: { id: flat_rate.id, key: flat_rate.person_key, year: flat_rate.on.year },
                          message: I18n.t("administratio.volunteers.allowance.created") }, status: :created
         else
           render_error(refusal_code(flat_rate, "invalid"), :unprocessable_content, messages: flat_rate.errors.full_messages,
@@ -62,8 +62,8 @@ module Api
 
       private
 
-      def vue(structure, year)
-        ::Administratio::VolunteersView.new(hub: current_hub, user: Current.user, structure: structure, annee: year)
+      def view(structure, year)
+        ::Administratio::VolunteersView.new(hub: current_hub, user: Current.user, structure: structure, year: year)
       end
 
       # L'année de la liste : l'exercice choisi (les plafonds sont annuels, par

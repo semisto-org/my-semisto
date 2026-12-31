@@ -44,7 +44,7 @@ module GoogleCalendar
     # Supprime les orphelins, sans écrire aux invités (`notify: false`) sauf
     # demande. Retourne le nombre d'événements retirés.
     def delete!(notify: false)
-      orphans.each { |finding| @client.supprimer!(finding.event_id, notify: notify) }.size
+      orphans.each { |finding| @client.delete_item!(finding.event_id, notify: notify) }.size
     end
 
     private

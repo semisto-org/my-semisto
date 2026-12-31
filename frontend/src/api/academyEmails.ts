@@ -14,7 +14,7 @@ export type MatrixCell = { sent_at: string; label: string } | null;
 
 export type PageEmails = {
   id: number;
-  entete: ApiSessionHeader;
+  header: ApiSessionHeader;
   can_write: boolean;
   write_url: string | null;
   messages: { id: number; subject: string; status: "sending" | "sent" | "failed"; status_label: string; meta: string; url: string }[];
@@ -22,7 +22,7 @@ export type PageEmails = {
   journal: {
     kinds: { value: string; label: string }[];
     participants: { id: number; name: string }[];
-    rows: { id: number; sent_at: string | null; sent_at_label: string | null; registration_id: number; name: string; url: string; kind: string; kind_label: string; seance: string | null; manual: boolean }[];
+    rows: { id: number; sent_at: string | null; sent_at_label: string | null; registration_id: number; name: string; url: string; kind: string; kind_label: string; class_session: string | null; manual: boolean }[];
   };
   matrix: {
     kinds: { value: string; label: string; short: string }[];
@@ -38,7 +38,7 @@ export type PageEmails = {
 
 export type PageMessage = {
   id: number;
-  entete: ApiSessionHeader;
+  header: ApiSessionHeader;
   emails_url: string;
   can_retry: boolean;
   subject: string;
@@ -60,7 +60,7 @@ export type PageMessage = {
 export type NearFile = { id: number; name: string; size: number; size_label: string };
 export type MessageForm = {
   id: number;
-  entete: ApiSessionHeader;
+  header: ApiSessionHeader;
   emails_url: string;
   channel: string;
   candidates: { registration_id: number; name: string | null; email: string | null; checked: boolean }[];

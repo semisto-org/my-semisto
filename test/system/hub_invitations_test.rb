@@ -8,11 +8,11 @@ class HubInvitationsTest < ApplicationSystemTestCase
     @user = users(:one)
     @hub = hubs(:wallonie)
     Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "admin")
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
     sign_in_as @user
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   test "la page v1 mène à l'écran React, la personne y est listée avec son accès" do
@@ -52,8 +52,8 @@ class HubInvitationsTest < ApplicationSystemTestCase
     click_button "Ajouter aux projets"
 
     wait_for_database!("l'affectation au projet n'a pas atterri") do
-      @projet.reload.members.map(&:email_address).include?("anne@exemple.org")
+      @project.reload.members.map(&:email_address).include?("anne@exemple.org")
     end
-    assert_includes @projet.members.map(&:email_address), "luc@exemple.org"
+    assert_includes @project.members.map(&:email_address), "luc@exemple.org"
   end
 end

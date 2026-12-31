@@ -43,7 +43,7 @@
       </span>
       <div class="min-w-0">
         <p class="text-xs font-semibold uppercase tracking-[0.13em] mh-text-nursery"><%= t("my_semisto.nursery.orders.active_card_title") %></p>
-        <p class="mt-0.5 text-sm text-loam-600"><%= t("my_semisto.nursery.votre_commande", statut: nursery_order_status_phrase(@active_nursery_order)) %></p>
+        <p class="mt-0.5 text-sm text-loam-600"><%= t("my_semisto.nursery.votre_commande", status: nursery_order_status_phrase(@active_nursery_order)) %></p>
       </div>
       <span class="ml-auto inline-flex flex-none items-center gap-1 text-sm font-semibold mh-text-nursery">
         <%= t("my_semisto.nursery.orders.active_cta") %><%= my_semisto_icon(:arrow_right, size: 16) %>

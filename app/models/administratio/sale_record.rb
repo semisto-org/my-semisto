@@ -17,38 +17,38 @@ class Administratio::SaleRecord
       id: sale.id,
       date: sale.sold_at&.iso8601,
       articles: sale.summary,
-      paiement: { cle: sale.payment_method, libelle: I18n.t("administratio.sales.payment_label.#{sale.payment_method}", default: sale.payment_method.to_s) },
+      payment: { key: sale.payment_method, label: I18n.t("administratio.sales.payment_label.#{sale.payment_method}", default: sale.payment_method.to_s) },
       purchaser: Administratio::SalesView.purchaser(sale),
       note: sale.note.presence,
       total_cents: sale.total_cents.to_i,
-      lignes: sale.items.map do |i|
-        { id: i.id, produit: i.product_name, price_cents: i.unit_price_cents.to_i, quantite: i.quantity.to_i,
+      rows: sale.items.map do |i|
+        { id: i.id, product: i.product_name, price_cents: i.unit_price_cents.to_i, quantity: i.quantity.to_i,
           rate: H.vat_rate_label(i.vat_rate), total_cents: i.total_cents.to_i }
       end,
-      ventilation: sale.vat_breakdown.sort_by { |rate, _| rate.to_f }.map do |rate, m|
-        { rate: H.vat_rate_label(rate), ht_cents: m[:ht], vat_cents: m[:tva], ttc_cents: m[:ttc] }
+      allocation: sale.vat_breakdown.sort_by { |rate, _| rate.to_f }.map do |rate, m|
+        { rate: H.vat_rate_label(rate), ht_cents: m[:ht], vat_cents: m[:vat], ttc_cents: m[:ttc] }
       end,
-      recettes: revenues.map do |r|
-        { id: r.id, numero: r.piece_reference, rate: H.vat_rate_label(r.vat_rate), total_cents: r.total_incl_vat_cents.to_i,
-          rapprochee: r.reconciled_transactions.any? }
+      revenues: revenues.map do |r|
+        { id: r.id, number: r.piece_reference, rate: H.vat_rate_label(r.vat_rate), total_cents: r.total_incl_vat_cents.to_i,
+          reconciled: r.reconciled_transactions.any? }
       end,
-      exercice_cloture: Administratio::SalesView.lock_message(lock),
-      rapprochee: revenues.any? { |r| r.reconciled_transactions.any? },
+      closed_fiscal_year: Administratio::SalesView.lock_message(lock),
+      reconciled: revenues.any? { |r| r.reconciled_transactions.any? },
       # Supprimer (v1 `destroy`) : refusé dans un exercice clôturé, ou quand une
       # recette est rapprochée (elle refuserait de partir).
-      suppression: {
+      deletion: {
         possible: lock.nil? && revenues.none? { |r| r.reconciled_transactions.any? },
         reason_required: false,
-        refus: (if lock then "exercice_cloture" elsif revenues.any? { |r| r.reconciled_transactions.any? } then "rapprochee" end)
+        refusal: (if lock then "exercice_cloture" elsif revenues.any? { |r| r.reconciled_transactions.any? } then "rapprochee" end)
       },
-      formulaire: formulaire
+      form: form
     }
   end
 
   private
 
   # Les valeurs que le formulaire de correction rouvre (v1 `sale_update_params`).
-  def formulaire
+  def form
     {
       sold_at: sale.sold_at&.iso8601,
       payment_method: sale.payment_method.to_s,
@@ -56,9 +56,9 @@ class Administratio::SaleRecord
       contact: sale.contact&.display_name,
       customer_label: sale.customer_label.to_s,
       note: sale.note.to_s,
-      lignes: sale.items.map do |i|
+      rows: sale.items.map do |i|
         { id: i.id, shop_product_id: i.shop_product_id&.to_s, product_name: i.product_name.to_s,
-          unit_price_euros: Administratio::ExpensesView.saisie(i.unit_price_cents.to_i), quantity: i.quantity.to_i.to_s, vat_rate: i.vat_rate.to_s }
+          unit_price_euros: Administratio::ExpensesView.input(i.unit_price_cents.to_i), quantity: i.quantity.to_i.to_s, vat_rate: i.vat_rate.to_s }
       end
     }
   end

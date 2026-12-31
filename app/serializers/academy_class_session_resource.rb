@@ -1,5 +1,5 @@
 # v2 : une séance d'une session Academy, à ajouter ou à modifier
-# (`GET /api/v1/my/academy/sessions/:id/classes/new` et `…/seances/:seance_id`),
+# (`GET /api/v1/my/academy/sessions/:id/classes/new` et `…/seances/:class_session_id`),
 # pour l'écran React `/app/academy/sessions/:id/classes/…`.
 #
 # Les champs sont ceux du composer v1 (`schedule_entries/_form`) sur un projet
@@ -18,26 +18,26 @@
 class AcademyClassSessionResource
   include Alba::Resource
 
-  root_key :academy_seance
+  root_key :academy_class_session
 
   attribute(:id) { |p| p.recording&.id }
   attribute(:session_id) { |p| p.list.id }
-  attribute(:projet_id) { |p| p.activity.id }
-  attribute(:lecture) { |p| p.lecture }
-  attribute(:calendar_id) { |p| p.calendrier&.id }
+  attribute(:project_id) { |p| p.activity.id }
+  attribute(:reading) { |p| p.reading }
+  attribute(:calendar_id) { |p| p.calendar&.id }
 
-  attribute :entete do |p|
-    { session: AcademySessionResource.session(p), onglets: AcademySessionResource.onglets(p, p.lecture),
-      reglages: p.lecture ? nil : "/app/academy/sessions/#{p.list.id}/settings" }
+  attribute :header do |p|
+    { session: AcademySessionResource.session(p), tabs: AcademySessionResource.tabs(p, p.reading),
+      settings: p.reading ? nil : "/app/academy/sessions/#{p.list.id}/settings" }
   end
 
-  attribute(:retour) { |p| "/app/academy/sessions/#{p.list.id}/overview" }
+  attribute(:return_to) { |p| "/app/academy/sessions/#{p.list.id}/overview" }
 
-  attribute :liens do |p|
+  attribute :links do |p|
     if p.recording
-      { more_options: Academio::ReactLinks.event_to_edit(p.recording.id), fiche: Academio::ReactLinks.evenement(p.recording.id) }
+      { more_options: Academio::ReactLinks.event_to_edit(p.recording.id), record_sheet: Academio::ReactLinks.event(p.recording.id) }
     else
-      { more_options: Academio::ReactLinks.new_event(projet_id: p.activity.id), fiche: nil }
+      { more_options: Academio::ReactLinks.new_event(project_id: p.activity.id), record_sheet: nil }
     end
   end
 
@@ -46,12 +46,12 @@ class AcademyClassSessionResource
     start = e.starts_at&.in_time_zone
     finish = e.ends_at&.in_time_zone
     {
-      titre: p.recording&.title.to_s,
+      title: p.recording&.title.to_s,
       start_date: start&.strftime("%Y-%m-%d"),
       start_time: start&.strftime("%H:%M"),
       end_date: finish&.strftime("%Y-%m-%d"),
       end_time: finish&.strftime("%H:%M"),
-      journee: e.all_day ? true : false,
+      all_day: e.all_day ? true : false,
       meeting_point: e.meeting_point.to_s,
       # Un texte que l'éditeur sait relire se rend en source (pièces et blocs gardés
       # compris) ; sinon il se lit assaini, sans se modifier.
@@ -59,10 +59,10 @@ class AcademyClassSessionResource
       unrolled_editable: RichEditor.readable_back_with_attachments?(e.day_program),
       accommodation: AcademyClassSessionResource.rich_text(e.accommodation_info),
       accommodation_editable: RichEditor.readable_back_with_attachments?(e.accommodation_info),
-      repas: AcademyClassSessionResource.rich_text(e.meals_info),
+      meal: AcademyClassSessionResource.rich_text(e.meals_info),
       meal_editable: RichEditor.readable_back_with_attachments?(e.meals_info),
       to_take: e.packing_list.join("\n"),
-      animateurs: e.facilitator_ids.map(&:to_i)
+      facilitators: e.facilitator_ids.map(&:to_i)
     }
   end
 
@@ -77,17 +77,17 @@ class AcademyClassSessionResource
     next nil if p.recording.nil?
 
     {
-      annulee: e.cancelled? ? true : false,
-      motif: e.cancellation_reason.presence,
-      possible: !p.lecture && !e.series? && !e.cancelled? && !e.meeting_running? && !e.meeting_ended?,
-      retablir: !p.lecture && e.cancelled? ? true : false
+      canceled: e.cancelled? ? true : false,
+      reason: e.cancellation_reason.presence,
+      possible: !p.reading && !e.series? && !e.cancelled? && !e.meeting_running? && !e.meeting_ended?,
+      restore: !p.reading && e.cancelled? ? true : false
     }
   end
 
   attribute :offerable_facilitators do |p|
-    next [] if p.lecture
+    next [] if p.reading
 
-    Contact.offerable_facilitators(p.activity.hub, p.entry.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
+    Contact.offerable_facilitators(p.activity.hub, p.entry.facilitator_ids).map { |c| { id: c.id, name: c.display_name } }
   end
 
   def self.rich_text(rich)

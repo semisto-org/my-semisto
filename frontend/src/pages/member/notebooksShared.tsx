@@ -24,24 +24,24 @@ export const card = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5";
 // parfois avant le rendu et laissait le focus sur la page.
 export function useFocusAfterRender<K extends string>() {
   const refs = useRef<Partial<Record<K, HTMLElement | null>>>({});
-  const [request, setRequest] = useState<{ cle: K; n: number } | null>(null);
+  const [request, setRequest] = useState<{ key: K; n: number } | null>(null);
   useEffect(() => {
-    if (request) refs.current[request.cle]?.focus();
+    if (request) refs.current[request.key]?.focus();
   }, [request]);
-  const focus = useCallback((key: K) => setRequest((d) => ({ cle: key, n: (d?.n ?? 0) + 1 })), []);
+  const focus = useCallback((key: K) => setRequest((d) => ({ key: key, n: (d?.n ?? 0) + 1 })), []);
   const link = useCallback(
     (key: K) => (el: HTMLElement | null) => {
       refs.current[key] = el;
     },
     [],
   );
-  return { lier: link, focus, refs };
+  return { link: link, focus, refs };
 }
 
-export function NotebookTitle({ titre: title, h1, intro }: { titre: string; h1: RefObject<HTMLHeadingElement | null>; intro?: string }) {
+export function NotebookTitle({ title, h1, intro }: { title: string; h1: RefObject<HTMLHeadingElement | null>; intro?: string }) {
   return (
     <header className="mt-2 flex flex-col gap-1">
-      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Carnets", to: "/member/notebooks" }, { libelle: title }]} />
+      <Breadcrumb items={[{ label: "Accueil", to: "/" }, { label: "Carnets", to: "/member/notebooks" }, { label: title }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         {title}
       </h1>
@@ -54,7 +54,7 @@ export function NotebookTitle({ titre: title, h1, intro }: { titre: string; h1: 
 // l'équipe éditoriale (l'atelier), ou une panne. L'écran la choisit sur
 // `echecInitial(requete)` : le « Réessayer » d'`ui/Echec` reste monté pendant
 // le nouvel essai, le focus avec lui.
-export function ClosedNotebooks({ query, quoi: what }: { query: RemindableQuery & { error: unknown }; quoi: string }) {
+export function ClosedNotebooks({ query, what }: { query: RemindableQuery & { error: unknown }; what: string }) {
   const refusal = query.error instanceof ApiError ? query.error : null;
   if (refusal?.status === 404 && refusal.code === "no_member")
     return <p className={`${card} m-0 text-encre-douce`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>;
@@ -70,5 +70,5 @@ export function ClosedNotebooks({ query, quoi: what }: { query: RemindableQuery 
         L'atelier est réservé à l'équipe éditoriale des carnets : les relecteurs, le graphiste et les admins du hub.
       </p>
     );
-  return <Failure quoi={what} query={query} testId="carnets-echec" />;
+  return <Failure what={what} query={query} testId="carnets-echec" />;
 }

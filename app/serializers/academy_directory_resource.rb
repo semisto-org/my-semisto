@@ -15,79 +15,79 @@
 # (`/app/academy/contacts/…`).
 class AcademyDirectoryResource
   # Ce que `Academio::ContactsDirectory` a posé pour une page de contacts.
-  Context = Data.define(:contacts, :total, :page, :pages, :members_by_email, :asbl_members, :commentaires)
+  Context = Data.define(:contacts, :total, :page, :pages, :members_by_email, :asbl_members, :comments)
 
   class << self
-    def participants(ctx, types:, type:, sessions:, session:, q:, activites:, summaries:)
+    def participants(ctx, types:, type:, sessions:, session:, q:, activities:, summaries:)
       envelopper(ctx) do
         {
-          filtres: {
+          filters: {
             q: q,
             type_id: type&.id,
             session_id: session&.id,
-            types: types.map { |t| { id: t.id, nom: t.name } },
-            sessions: sessions.map { |s| { id: s.id, nom: s.name, du: s.academy_first_day&.iso8601 } }
+            types: types.map { |t| { id: t.id, name: t.name } },
+            sessions: sessions.map { |s| { id: s.id, name: s.name, from: s.academy_first_day&.iso8601 } }
           },
-          personnes: ctx.contacts.map do |contact|
-            list = activites[contact.id] || []
+          people: ctx.contacts.map do |contact|
+            list = activities[contact.id] || []
             summary = summaries[contact.id]
             {
               contact: identity(contact),
               # La v1 montre les deux plus récentes et « +N » pour le reste.
-              activites: list.first(2).map { |p| { id: p.id, nom: p.name, url: AcademyActivitiesResource.session_link(p) } },
-              activites_en_plus: [ list.size - 2, 0 ].max,
-              retours: summary&.feedbacks.to_i,
-              solde_du_cents: [ summary&.due_cents.to_i, 0 ].max,
-              **indicateurs(ctx, contact)
+              activities: list.first(2).map { |p| { id: p.id, name: p.name, url: AcademyActivitiesResource.session_link(p) } },
+              more_activities: [ list.size - 2, 0 ].max,
+              feedbacks: summary&.feedbacks.to_i,
+              balance_due_cents: [ summary&.due_cents.to_i, 0 ].max,
+              **indicators(ctx, contact)
             }
           end
         }
       end
     end
 
-    def formateurs(ctx, sessions:, types:)
+    def trainers(ctx, sessions:, types:)
       envelopper(ctx) do
         {
-          actions: { ajouter: "/app/academy/contacts/new?role=facilitator" },
-          personnes: ctx.contacts.map do |contact|
+          actions: { add: "/app/academy/contacts/new?role=facilitator" },
+          people: ctx.contacts.map do |contact|
             led = sessions[contact.id] || []
-            upcoming, past = led.partition { |pr| a_venir?(pr) }
+            upcoming, past = led.partition { |pr| upcoming?(pr) }
             gates = ((types[contact.id] || []) + led.filter_map(&:training_type)).uniq.sort_by(&:name)
             {
               contact: identity(contact),
-              prochaine: short_session(upcoming.first),
-              a_venir: upcoming.size,
-              passees: past.size,
-              types: gates.map { |t| { id: t.id, nom: t.name, couleur: t.color.presence || ApplicationHelper::POLE_HEX["academy"] } }
+              next_one: short_session(upcoming.first),
+              upcoming: upcoming.size,
+              past: past.size,
+              types: gates.map { |t| { id: t.id, name: t.name, color: t.color.presence || ApplicationHelper::POLE_HEX["academy"] } }
             }
           end
         }
       end
     end
 
-    def network(ctx, q:, labels:, label:, ailleurs:)
+    def network(ctx, q:, labels:, label:, elsewhere:)
       envelopper(ctx) do
         {
-          actions: { ajouter: "/app/academy/contacts/new" },
-          filtres: { q: q, tag_id: label&.id, labels: labels.map { |t| { id: t.id, nom: t.name } } },
+          actions: { add: "/app/academy/contacts/new" },
+          filters: { q: q, tag_id: label&.id, labels: labels.map { |t| { id: t.id, name: t.name } } },
           contacts: ctx.contacts.map do |contact|
             {
               contact: identity(contact),
               labels: contact.tags.reject { |t| t.name.casecmp?(Contact::ACADEMY_TAG) }.map(&:name).sort,
-              **indicateurs(ctx, contact),
-              commentaires: ctx.commentaires[contact.id].to_i
+              **indicators(ctx, contact),
+              comments: ctx.comments[contact.id].to_i
             }
           end,
-          outside_directory: ailleurs && {
-            total: ailleurs[:total],
-            contacts: ailleurs[:contacts].map do |contact|
+          outside_directory: elsewhere && {
+            total: elsewhere[:total],
+            contacts: elsewhere[:contacts].map do |contact|
               {
                 id: contact.id,
-                nom: contact.display_name,
-                initiales: initiales(contact),
+                name: contact.display_name,
+                initials: initials(contact),
                 organisation: contact.organisation?,
                 email: contact.email.presence,
-                telephone: contact.phone.presence,
+                phone: contact.phone.presence,
                 labels: contact.tags.map(&:name).sort
               }
             end,
@@ -98,15 +98,15 @@ class AcademyDirectoryResource
     end
 
     # Les sous-onglets de « Annuaire », comme `academio/_nav`.
-    def sous_onglets = AcademyActivitiesResource.sous_onglets(:contacts)
+    def subtabs = AcademyActivitiesResource.subtabs(:contacts)
 
     private
 
     def envelopper(ctx)
       {
         academy_directory: {
-          onglets: AcademyActivitiesResource.onglets,
-          sous_onglets: sous_onglets,
+          tabs: AcademyActivitiesResource.tabs,
+          subtabs: subtabs,
           total: ctx.total,
           page: ctx.page,
           pages: ctx.pages,
@@ -119,16 +119,16 @@ class AcademyDirectoryResource
     def identity(contact)
       {
         id: contact.id,
-        nom: contact.display_name,
-        initiales: initiales(contact),
+        name: contact.display_name,
+        initials: initials(contact),
         organisation: contact.organisation?,
-        ligne: contact.email.presence || contact.phone.presence,
+        row: contact.email.presence || contact.phone.presence,
         url: "/app/academy/contacts/#{contact.id}"
       }
     end
 
     # `ContactsHelper#contact_initials`.
-    def initiales(contact)
+    def initials(contact)
       parts = contact.display_name.to_s.split(/[\s.@]+/).reject(&:blank?)
       (parts.first(2).map { |p| p[0] }.join.presence || "?").upcase
     end
@@ -136,24 +136,24 @@ class AcademyDirectoryResource
     # `academio/contacts/_indicators` : le membre EFFECTIF (relié, sinon celui
     # qui porte l'e-mail du contact), membre de l'ASBL ou non, et le jour de sa
     # dernière visite.
-    def indicateurs(ctx, contact)
+    def indicators(ctx, contact)
       member = contact.member || (contact.email.present? && ctx.members_by_email[contact.email.downcase]) || nil
       {
-        membre_asbl: member ? ctx.asbl_members.include?(member.id) : false,
-        derniere_visite: member&.last_seen_at&.to_date&.iso8601
+        asbl_member: member ? ctx.asbl_members.include?(member.id) : false,
+        last_visit: member&.last_seen_at&.to_date&.iso8601
       }
     end
 
     # `Project#academy_sessions_past?` (same cut as AcademioHelper#academio_upcoming_session?).
-    def a_venir?(project) = !project.academy_sessions_past?
+    def upcoming?(project) = !project.academy_sessions_past?
 
     def short_session(project)
       project && {
         id: project.id,
-        nom: project.name,
+        name: project.name,
         url: AcademyActivitiesResource.session_link(project),
-        du: project.academy_first_day&.iso8601,
-        au: project.academy_last_day&.iso8601
+        from: project.academy_first_day&.iso8601,
+        until: project.academy_last_day&.iso8601
       }
     end
   end

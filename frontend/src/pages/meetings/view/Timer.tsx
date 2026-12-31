@@ -25,7 +25,7 @@ export function Timer({
   onMore5,
   onNext,
   compact = false,
-  debut: start = false,
+  start: start = false,
 }: {
   since: string;
   planned: number | null;
@@ -35,7 +35,7 @@ export function Timer({
   compact?: boolean;
   // Phone: aligned left under the title, without « Point suivant » (the
   // footer's « Traité » does it).
-  debut?: boolean;
+  start?: boolean;
 }) {
   const now = useNow();
   const seconds = Math.max(0, (now - new Date(since).getTime()) / 1000);

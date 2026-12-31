@@ -18,17 +18,17 @@
 class ProjectCardTable
   include RecordingThread
 
-  attr_reader :user, :projet, :hub
+  attr_reader :user, :project, :hub
 
   def initialize(user, project, hub)
     @user = user
-    @projet = project
+    @project = project
     @hub = hub
   end
 
   # ── Le tableau ──────────────────────────────────────────────────────────────
-  def tableau(id)
-    table = racine(id)
+  def table(id)
+    table = root(id)
     columns = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at)
                     .includes(:recordable).to_a
     cards = Recording.where(recordable_type: "Card", parent_id: columns.map(&:id)).active
@@ -42,65 +42,65 @@ class ProjectCardTable
 
     {
       date: Date.current.iso8601,
-      projet: project_json,
-      tableau: { id: table.id, title: table.title },
-      colonnes: columns.map do |c|
+      project: project_json,
+      table: { id: table.id, title: table.title },
+      columns: columns.map do |c|
         column_json(c, folded: folded, watchers: watchers).merge(
-          cartes: (by_column[c.id] || []).map { |r| summary_card(r, subtasks) }
+          cards: (by_column[c.id] || []).map { |r| summary_card(r, subtasks) }
         )
       end,
-      archivees: archived.size,
+      archived: archived.size,
       archived_columns: archived.map { archived_column_json(_1, reopened_cards[_1.id] || 0) },
-      couleurs: CardColumn::COLORS,
-      personnes: personnes
+      colors: CardColumn::COLORS,
+      people: people
     }
   end
 
   # ── Une colonne (page propre de Pas maintenant et de Terminé) ───────────────
-  def colonne(id)
-    col = Recording.where(bucket_id: projet.id, recordable_type: "CardColumn").active.find(id)
-    table = racine(col.parent_id)
+  def column(id)
+    col = Recording.where(bucket_id: project.id, recordable_type: "CardColumn").active.find(id)
+    table = root(col.parent_id)
     cards = col.children.where(recordable_type: "Card").active.order(:position, :created_at)
                 .includes(:creator, recordable: :assignees).to_a
     subtasks = Recording.subtask_counts_for(cards.map(&:id))
     watchers = Subscription.where(subscribable_type: "Recording", subscribable_id: col.id).includes(:user).group_by(&:subscribable_id)
     {
       date: Date.current.iso8601,
-      projet: project_json,
-      tableau: { id: table.id, title: table.title },
-      colonne: column_json(col, folded: Set.new, watchers: watchers).merge(
-        cartes: cards.map do |r|
+      project: project_json,
+      table: { id: table.id, title: table.title },
+      column: column_json(col, folded: Set.new, watchers: watchers).merge(
+        cards: cards.map do |r|
           summary_card(r, subtasks).merge(
-            author: personne(r.creator),
+            author: person(r.creator),
             # Le jour d'achèvement : une carte sans completed_at retombe sur sa dernière mise à jour.
             finished_on: (r.recordable.completed_at || r.updated_at).iso8601
           )
         end
       ),
-      **fil(col, user)
+      **thread(col, user)
     }
   end
 
   # ── Une carte ───────────────────────────────────────────────────────────────
-  def carte(id)
-    rec = Recording.where(bucket_id: projet.id, recordable_type: "Card").where.not(status: "trashed")
+  def card(id)
+    rec = Recording.where(bucket_id: project.id, recordable_type: "Card").where.not(status: "trashed")
                    .includes(:creator, recordable: [ :assignees, :rich_text_content ]).find(id)
     column = rec.parent
     raise ActiveRecord::RecordNotFound unless column&.recordable_type == "CardColumn" && column.status != "trashed"
 
-    table = racine(column.parent_id)
+    table = root(column.parent_id)
     c = rec.recordable
     columns = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).includes(:recordable)
     {
       date: Date.current.iso8601,
-      projet: project_json,
-      tableau: { id: table.id, title: table.title },
-      colonne: { id: column.id, name: column.recordable.display_name },
-      carte: {
+      project: project_json,
+      table: { id: table.id, title: table.title },
+      column: { id: column.id, name: column.recordable.display_name },
+      card: {
         id: rec.id, title: rec.title, status: rec.status, due_on: c.due_on&.iso8601,
         on_hold: c.on_hold?, done: c.done?, completed_at: c.completed_at&.iso8601,
-        author: personne(rec.creator), created_at: rec.created_at.iso8601,
-        assignees: c.assignees.map { personne(_1) },
+        author: person(rec.creator), created_at: rec.created_at.iso8601,
+        assignees: c.assignees.map { person(_1) },
         content_html: html(c.content, "h1" => "h2"),
         content_editable: editable_source_with_attachments?(c.content),
         content_source_html: (html_source_with_attachments(c.content) if editable_source_with_attachments?(c.content))
@@ -113,29 +113,29 @@ class ProjectCardTable
       end,
       position: rec.parent_id.to_s + (c.on_hold? ? ":hold" : ""),
       subtasks: subtasks_of(rec),
-      evenements: evenements(rec),
-      **fil(rec, user),
-      personnes: personnes
+      events: events(rec),
+      **thread(rec, user),
+      people: people
     }
   end
 
   private
 
-  def writable? = projet.writable_by?(user)
+  def writable? = project.writable_by?(user)
 
   def project_json
     {
-      id: projet.id, name: projet.name, hub_id: projet.hub_id, archived: projet.status == "archived",
-      read_only: projet.read_only_for?(user), writable: writable?
+      id: project.id, name: project.name, hub_id: project.hub_id, archived: project.status == "archived",
+      read_only: project.read_only_for?(user), writable: writable?
     }
   end
 
   # Le tableau, racine d'un outil « card_table » actif et offert par le hub.
-  def racine(id)
-    roots = projet.tools.enabled.where(kind: "card_table").includes(:root_recording).filter_map do |t|
-      t.root_recording if Tool.hub_offers?("card_table", projet.hub)
+  def root(id)
+    roots = project.tools.enabled.where(kind: "card_table").includes(:root_recording).filter_map do |t|
+      t.root_recording if Tool.hub_offers?("card_table", project.hub)
     end
-    table = Recording.where(bucket_id: projet.id, recordable_type: "CardTable").where.not(status: "trashed").find(id)
+    table = Recording.where(bucket_id: project.id, recordable_type: "CardTable").where.not(status: "trashed").find(id)
     raise ActiveRecord::RecordNotFound unless roots.any? { _1.id == table.id }
 
     table
@@ -147,7 +147,7 @@ class ProjectCardTable
       id: c.id, kind: k.kind, name: k.display_name, title: c.title, color: k.color,
       on_hold_enabled: k.on_hold_enabled, renamable: k.renamable?, removable: k.removable?,
       holdable: k.holdable?, collapsible: k.collapsible?, collapsed: k.collapsible? && folded.include?(c.id),
-      watchers: (watchers[c.id] || []).filter_map { personne(_1.user) },
+      watchers: (watchers[c.id] || []).filter_map { person(_1.user) },
       watched: (watchers[c.id] || []).any? { _1.user_id == user.id }
     }
   end
@@ -172,7 +172,7 @@ class ProjectCardTable
     {
       id: c.id, name: c.recordable.display_name, color: c.recordable.color,
       archived_at: c.archived_at&.iso8601,
-      cartes: cards
+      cards: cards
     }
   end
 
@@ -182,30 +182,30 @@ class ProjectCardTable
       id: r.id, title: r.title, due_on: c.due_on&.iso8601, on_hold: c.on_hold?,
       completed_at: c.completed_at&.iso8601,
       subtasks: subtasks[r.id],
-      assignees: c.assignees.map { personne(_1) }
+      assignees: c.assignees.map { person(_1) }
     }
   end
 
   def subtasks_of(rec)
     rec.children.where(recordable_type: "Todo").active.order(:position, :created_at).includes(recordable: :assignees).map do |s|
       t = s.recordable
-      { id: s.id, title: s.title, completed: t.completed?, due_on: t.due_on&.iso8601, assignees: t.assignees.map { personne(_1) } }
+      { id: s.id, title: s.title, completed: t.completed?, due_on: t.due_on&.iso8601, assignees: t.assignees.map { person(_1) } }
     end
   end
 
   # Les déplacements et autres traces datées de la carte, mêlés aux commentaires
   # côté écran (le fil de la v1 : `Recording#thread`).
-  def evenements(rec)
+  def events(rec)
     rec.events.where.not(action: "commented").includes(:actor).order(:created_at).map do |e|
-      { id: e.id, author: personne(e.actor), created_at: e.created_at.iso8601, action: e.action, colonne: e.details.to_h["column"] }
+      { id: e.id, author: person(e.actor), created_at: e.created_at.iso8601, action: e.action, column: e.details.to_h["column"] }
     end
   end
 
   # Qui peut être assigné : les personnes du projet que l'API accepte.
-  def personnes
+  def people
     return [] unless writable?
 
-    allowed = projet.assignable_users.pluck(:id).to_set
-    projet.people_candidates.select { allowed.include?(_1.id) }.map { personne(_1) }
+    allowed = project.assignable_users.pluck(:id).to_set
+    project.people_candidates.select { allowed.include?(_1.id) }.map { person(_1) }
   end
 end

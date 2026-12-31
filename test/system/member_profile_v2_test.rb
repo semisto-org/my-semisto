@@ -27,7 +27,7 @@ class MemberProfileV2Test < ApplicationSystemTestCase
     visit hubs_path(ancienne: 1)
     # js_click, pas click_button : un clic posé pendant que Turbo monte la page se perdait.
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   # Un champ React contrôlé ne lit pas une valeur posée par `value =` : on

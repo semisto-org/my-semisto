@@ -17,12 +17,12 @@ module Api
     # Aucun grant. Écrire demande d'écrire dans le projet : 403 `read_only_project`.
     class MyAcademySessionTasksController < TrainingToolController
       def show
-        list = liste!
-        render json: AcademySessionTasksResource.call(::Academio::PageSession.new(list), user: Current.user, lecture: lecture?)
+        list = list!
+        render json: AcademySessionTasksResource.call(::Academio::PageSession.new(list), user: Current.user, reading: reading?)
       end
 
       def create
-        list = liste!
+        list = list!
         activity = list.bucket
         ensure_writable!(activity)
         return render_error("tool_unavailable", :unprocessable_content) unless Tool.hub_offers?("todoset", activity.hub)
@@ -36,11 +36,11 @@ module Api
         return render_error("tool_missing", :unprocessable_content) unless root
 
         task = TodoComposer.add!(root.loose_todolist!(creator: Current.user), creator: Current.user, attrs: task_attributes(activity), clamp: false)
-        render json: { tache: { id: task.id, title: task.title }, **absence(task.recordable) }, status: :created
+        render json: { task: { id: task.id, title: task.title }, **absence(task.recordable) }, status: :created
       end
 
       def seed
-        list = liste!
+        list = list!
         activity = list.bucket
         ensure_writable!(activity)
         return render_error("tool_unavailable", :unprocessable_content) unless Tool.hub_offers?("todoset", activity.hub)
@@ -51,7 +51,7 @@ module Api
 
       private
 
-      def liste!
+      def list!
         @selected_list ||= begin
           list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
           raise ActiveRecord::RecordNotFound unless list.bucket&.academy?
@@ -61,7 +61,7 @@ module Api
         end
       end
 
-      def lecture? = !liste!.bucket.writable_by?(Current.user)
+      def reading? = !list!.bucket.writable_by?(Current.user)
 
       def readable_due_date?(raw)
         return true if raw.blank?
@@ -79,7 +79,7 @@ module Api
         return {} if absent.empty?
 
         { absent_assignees: absent.map { |u| { id: u.id, name: u.display_name, back_on: u.away_return_on } },
-          avertissement: I18n.t("flash.todos.assignee_away", names: absent.map(&:display_name).to_sentence, count: absent.size,
+          warning: I18n.t("flash.todos.assignee_away", names: absent.map(&:display_name).to_sentence, count: absent.size,
                                                              on: I18n.l(absent.first.away_return_on, format: :short)) }
       end
 
@@ -87,7 +87,7 @@ module Api
       def task_attributes(activity)
         p = params.permit(:title, :due_on, assignee_ids: [])
         ids = Array(p[:assignee_ids]).map(&:to_i)
-        p.to_h.merge(assignee_ids: AcademySessionTasksResource.personnes(activity).map(&:id) & ids)
+        p.to_h.merge(assignee_ids: AcademySessionTasksResource.people(activity).map(&:id) & ids)
       end
     end
   end

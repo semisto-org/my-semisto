@@ -22,13 +22,13 @@ export function ExperienceAgreement() {
 
   return (
     <PaneFrame
-      titre="Convention Semisto Experience"
+      title="Convention Semisto Experience"
       breadcrumb="Convention"
-      actif="agreement"
-      quoi="de la convention"
-      lentille={lens}
+      active="agreement"
+      what="de la convention"
+      lens={lens}
       query={page}
-      annonce={announcement}
+      announcement={announcement}
       titleRef={title}
     >
       {page.data && (
@@ -84,7 +84,7 @@ function Agreement({ p, published }: { p: AgreementPage; published: (version: nu
         </h2>
         <p id="convention-en-vigueur" tabIndex={-1} className={`m-0 text-sm focus:outline-none ${p.in_force ? "text-texte-discret" : "font-bold text-ton-attention"}`}>
           {p.in_force
-            ? `Version ${p.in_force.version} en vigueur depuis le ${longDay(p.in_force.depuis)}`
+            ? `Version ${p.in_force.version} en vigueur depuis le ${longDay(p.in_force.since)}`
             : "Aucune convention publiée : les formateur·rices ne peuvent pas encore proposer."}
         </p>
         <div className="flex flex-col gap-1">
@@ -149,7 +149,7 @@ function Agreement({ p, published }: { p: AgreementPage; published: (version: nu
             {p.versions.map((v) => (
               <li key={v.version} className="break-words">
                 <span className="font-bold text-encre">v{v.version}</span> · {longDay(v.date)}
-                {v.par && ` · ${v.par}`}
+                {v.by && ` · ${v.by}`}
               </li>
             ))}
           </ul>

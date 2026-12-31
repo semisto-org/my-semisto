@@ -16,36 +16,36 @@ const me = (role: string) => ({
   },
 });
 
-const person = (x: Partial<Person> & Pick<Person, "membership_id" | "user_id" | "nom" | "email">): Person => ({
-  role: "member", projects_access: "all", only_admin: false, moi: false, avatar_url: null, vu: "Vu en ligne : jamais", lenses: [], ...x,
+const person = (x: Partial<Person> & Pick<Person, "membership_id" | "user_id" | "name" | "email">): Person => ({
+  role: "member", projects_access: "all", only_admin: false, me: false, avatar_url: null, seen: "Vu en ligne : jamais", lenses: [], ...x,
 });
 
 const BASE: PeopleSettings = {
-  hub: { id: 1, nom: "Semisto Wallonie" },
+  hub: { id: 1, name: "Semisto Wallonie" },
   navigation: [
-    { cle: "hub", libelle: "Le hub", entrees: [{ cle: "general", libelle: "Général", url: "/hub_settings" }, { cle: "conges", libelle: "Congés scolaires", url: "/app/school-holidays" }] },
-    { cle: "personnes", libelle: "Personnes", entrees: [{ cle: "personnes", libelle: "Personnes et rôles", url: "/app/hub/settings/people" }, { cle: "groupes", libelle: "Groupes", url: "/app/hub/settings/groups" }] },
+    { key: "hub", label: "Le hub", entries: [{ key: "general", label: "Général", url: "/hub_settings" }, { key: "conges", label: "Congés scolaires", url: "/app/school-holidays" }] },
+    { key: "personnes", label: "Personnes", entries: [{ key: "personnes", label: "Personnes et rôles", url: "/app/hub/settings/people" }, { key: "groupes", label: "Groupes", url: "/app/hub/settings/groups" }] },
   ],
-  personnes: [
-    person({ membership_id: 11, user_id: 1, nom: "Léa Martin", email: "lea@exemple.org", role: "admin", only_admin: true, moi: true, lenses: ["administratio"] }),
-    person({ membership_id: 12, user_id: 2, nom: "Tom Dupont", email: "tom@exemple.org", vu: "Vu en ligne : il y a 3 jours" }),
-    person({ membership_id: 13, user_id: 3, nom: "Zoé Leroy", email: "zoe@exemple.org" }),
+  people: [
+    person({ membership_id: 11, user_id: 1, name: "Léa Martin", email: "lea@exemple.org", role: "admin", only_admin: true, me: true, lenses: ["administratio"] }),
+    person({ membership_id: 12, user_id: 2, name: "Tom Dupont", email: "tom@exemple.org", seen: "Vu en ligne : il y a 3 jours" }),
+    person({ membership_id: 13, user_id: 3, name: "Zoé Leroy", email: "zoe@exemple.org" }),
   ],
   lenses: [
-    { cle: "financio", libelle: "Finances" },
-    { cle: "administratio", libelle: "Administratif" },
-    { cle: "contacto", libelle: "Contacts" },
-    { cle: "conceptio", libelle: "Design Labs Dashboard" },
-    { cle: "academio", libelle: "Academy" },
+    { key: "financio", label: "Finances" },
+    { key: "administratio", label: "Administratif" },
+    { key: "contacto", label: "Contacts" },
+    { key: "conceptio", label: "Design Labs Dashboard" },
+    { key: "academio", label: "Academy" },
   ],
-  projets: [{ id: 100, nom: "Forêt comestible de Namur", couleur: "#234766" }, { id: 101, nom: "Verger partagé", couleur: "#ef9b0d" }],
+  projects: [{ id: 100, name: "Forêt comestible de Namur", color: "#234766" }, { id: 101, name: "Verger partagé", color: "#ef9b0d" }],
   quiet_period: false,
 };
 
 type Call = { url: string; method: string; body?: unknown };
 type Answers = Record<string, [unknown, number, ((e: PeopleSettings) => void)?]>;
 
-function stub({ role = "admin", etat: state = structuredClone(BASE), reponses: answers = {} as Answers } = {}) {
+function stub({ role = "admin", state: state = structuredClone(BASE), replies: answers = {} as Answers } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -131,9 +131,9 @@ describe("Réglages du hub : Personnes et rôles", () => {
 
   it("cocher une lentille l'accorde, la décocher la retire, et l'écran l'annonce", async () => {
     const calls = stub({
-      reponses: {
-        "POST /api/v1/my/hub/settings/people/12/lenses": [{}, 201, (e) => (e.personnes[1]!.lenses = ["contacto"])],
-        "DELETE /api/v1/my/hub/settings/people/12/lenses/contacto": [{}, 200, (e) => (e.personnes[1]!.lenses = [])],
+      replies: {
+        "POST /api/v1/my/hub/settings/people/12/lenses": [{}, 201, (e) => (e.people[1]!.lenses = ["contacto"])],
+        "DELETE /api/v1/my/hub/settings/people/12/lenses/contacto": [{}, 200, (e) => (e.people[1]!.lenses = [])],
       },
     });
     renderPage();
@@ -141,7 +141,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
     const contacts = within(row("Tom Dupont")).getByRole("checkbox", { name: "Contacts" });
     fireEvent.click(contacts);
     await waitFor(() => expect(announcement()).toHaveTextContent("Accès « Contacts » donné à Tom Dupont."));
-    expect(calls.find((a) => a.method === "POST")?.body).toEqual({ lentille: "contacto" });
+    expect(calls.find((a) => a.method === "POST")?.body).toEqual({ lens: "contacto" });
     await waitFor(() => expect(within(row("Tom Dupont")).getByRole("checkbox", { name: "Contacts" })).toBeChecked());
     fireEvent.click(within(row("Tom Dupont")).getByRole("checkbox", { name: "Contacts" }));
     await waitFor(() => expect(announcement()).toHaveTextContent("Accès « Contacts » retiré à Tom Dupont."));
@@ -149,7 +149,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
 
   it("le niveau Projets : « Ses projets » ou « Tous les projets », envoyé puis annoncé", async () => {
     const calls = stub({
-      reponses: { "PATCH /api/v1/my/hub/settings/people/12/projects_access": [{}, 200, (e) => (e.personnes[1]!.projects_access = "own")] },
+      replies: { "PATCH /api/v1/my/hub/settings/people/12/projects_access": [{}, 200, (e) => (e.people[1]!.projects_access = "own")] },
     });
     renderPage();
     await screen.findByText("Tom Dupont");
@@ -165,7 +165,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
   });
 
   it("le dernier admin ne redevient pas membre : l'alerte prend le focus", async () => {
-    stub({ reponses: { "PATCH /api/v1/hub_settings/people/12/role": [{ error: { code: "last_admin" } }, 422] } });
+    stub({ replies: { "PATCH /api/v1/hub_settings/people/12/role": [{ error: { code: "last_admin" } }, 422] } });
     renderPage();
     await screen.findByText("Tom Dupont");
     fireEvent.change(within(row("Tom Dupont")).getByRole("combobox", { name: "Rôle de Tom Dupont" }), { target: { value: "admin" } });
@@ -185,7 +185,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
   });
 
   it("retirer du hub : le menu, la confirmation, puis le focus sur la ligne suivante", async () => {
-    const calls = stub({ reponses: { "DELETE /api/v1/hub_settings/people/12": [{}, 200, (e) => e.personnes.splice(1, 1)] } });
+    const calls = stub({ replies: { "DELETE /api/v1/hub_settings/people/12": [{}, 200, (e) => e.people.splice(1, 1)] } });
     renderPage();
     await screen.findByText("Tom Dupont");
     fireEvent.click(within(row("Tom Dupont")).getByRole("button", { name: "Actions pour Tom Dupont" }));
@@ -200,7 +200,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
   });
 
   it("envoyer un lien de connexion l'annonce et rend le focus au menu", async () => {
-    const calls = stub({ reponses: { "POST /api/v1/my/hub/settings/people/13/login-link": [{ sent_a: "Zoé Leroy" }, 202] } });
+    const calls = stub({ replies: { "POST /api/v1/my/hub/settings/people/13/login-link": [{ sent_a: "Zoé Leroy" }, 202] } });
     renderPage();
     await screen.findByText("Zoé Leroy");
     fireEvent.click(within(row("Zoé Leroy")).getByRole("button", { name: "Actions pour Zoé Leroy" }));
@@ -217,7 +217,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
     expect(note).toHaveTextContent("tous les chantiers design du hub");
     expect(note).toHaveTextContent("Un étudiant du cursus n'en a pas besoin");
     cleanup();
-    stub({ etat: { ...structuredClone(BASE), lenses: BASE.lenses.filter((l) => l.cle !== "conceptio") } });
+    stub({ state: { ...structuredClone(BASE), lenses: BASE.lenses.filter((l) => l.key !== "conceptio") } });
     renderPage();
     await screen.findByText("Tom Dupont");
     expect(screen.queryByText(/droit de coordination/)).not.toBeInTheDocument();
@@ -236,8 +236,8 @@ describe("Réglages du hub : Personnes et rôles", () => {
 
   it("l'avatar : « Ajouter » sans image, « Changer » et « Retirer » avec, et les initiales quand l'image ne charge pas", async () => {
     const calls = stub({
-      etat: { ...structuredClone(BASE), personnes: BASE.personnes.map((p) => (p.user_id === 2 ? { ...p, avatar_url: "/rails/active_storage/tom.png" } : p)) },
-      reponses: { "DELETE /api/v1/hub_settings/people/12/avatar": [{}, 200] },
+      state: { ...structuredClone(BASE), people: BASE.people.map((p) => (p.user_id === 2 ? { ...p, avatar_url: "/rails/active_storage/tom.png" } : p)) },
+      replies: { "DELETE /api/v1/hub_settings/people/12/avatar": [{}, 200] },
     });
     renderPage();
     await screen.findByText("Tom Dupont");
@@ -260,7 +260,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
   });
 
   it("la période calme est dite avant d'inviter : les comptes naissent sans e-mail", async () => {
-    stub({ etat: { ...structuredClone(BASE), quiet_period: true } });
+    stub({ state: { ...structuredClone(BASE), quiet_period: true } });
     renderPage();
     await screen.findByText("Tom Dupont");
     expect(screen.getByText(/Période calme : les comptes sont créés mais aucun e-mail ne part/)).toBeInTheDocument();
@@ -268,7 +268,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
 
   it("inviter plusieurs personnes avec un mot, puis les mettre dans des projets", async () => {
     const calls = stub({
-      reponses: {
+      replies: {
         "POST /api/v1/hub_settings/people": [{ invited: [{ id: 40, name: "Ana Bento" }], added: [{ id: 41, name: "Paul Henry" }] }, 201],
         "POST /api/v1/hub_settings/invitation_assignments": [{ user_ids: [40, 41], project_ids: [101] }, 201],
       },
@@ -309,7 +309,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
   });
 
   it("« Mettre dans des projets » rouvre l'étape pour une personne déjà du hub (v1 invitation_assignments/new)", async () => {
-    const calls = stub({ reponses: { "POST /api/v1/hub_settings/invitation_assignments": [{ user_ids: [2], project_ids: [101] }, 201] } });
+    const calls = stub({ replies: { "POST /api/v1/hub_settings/invitation_assignments": [{ user_ids: [2], project_ids: [101] }, 201] } });
     renderPage();
     await screen.findByText("Tom Dupont");
     fireEvent.click(within(row("Tom Dupont")).getByRole("button", { name: "Actions pour Tom Dupont" }));

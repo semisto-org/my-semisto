@@ -15,7 +15,7 @@ class PoleContributionTest < ActiveSupport::TestCase
     @hub.ensure_default_poles!
     @academy = @hub.poles.find_by!(canonical_key: "academy")
     @rule = @hub.contribution_rules.create!(pole: @academy, rate_percent: 50, effective_from: Date.new(2026, 10, 8))
-    @activity = activite!("Taille douce", starts_on: Date.new(2026, 11, 14))
+    @activity = activity!("Taille douce", starts_on: Date.new(2026, 11, 14))
   end
 
   test "la règle Academy partage le bénéfice net 50/50 entre le pot commun et le pot Academy" do
@@ -36,25 +36,25 @@ class PoleContributionTest < ActiveSupport::TestCase
   end
 
   test "la règle se choisit à la PREMIÈRE SÉANCE : une activité commencée avant la date d'effet est hors règle" do
-    before = activite!("Greffe d'automne", starts_on: Date.new(2026, 12, 1))
+    before = activity!("Greffe d'automne", starts_on: Date.new(2026, 12, 1))
     # La première séance (active, non annulée) prime sur la date de début.
-    seance!(before, Time.zone.local(2026, 10, 3, 9))
+    class_session!(before, Time.zone.local(2026, 10, 3, 9))
     assert_not PoleContribution.for(before, net_cents: 50_000).applicable?
 
     # Une séance ANNULÉE ne compte pas : la première séance réelle est en novembre.
-    cancelled = activite!("Taille d'été", starts_on: nil)
-    seance!(cancelled, Time.zone.local(2026, 10, 1, 9)).update!(cancelled_at: Time.current)
-    seance!(cancelled, Time.zone.local(2026, 11, 2, 9))
+    cancelled = activity!("Taille d'été", starts_on: nil)
+    class_session!(cancelled, Time.zone.local(2026, 10, 1, 9)).update!(cancelled_at: Time.current)
+    class_session!(cancelled, Time.zone.local(2026, 11, 2, 9))
     assert PoleContribution.for(cancelled, net_cents: 50_000).applicable?
 
-    without_date = activite!("À planifier", starts_on: nil)
+    without_date = activity!("À planifier", starts_on: nil)
     assert_not PoleContribution.for(without_date, net_cents: 50_000).applicable?, "sans date, on ne sait pas quelle règle vaut"
   end
 
   test "une règle plus récente gouverne les activités d'après sa date, pas celles d'avant" do
     @hub.contribution_rules.create!(pole: @academy, rate_percent: 30, effective_from: Date.new(2027, 1, 1))
     assert_equal 50, PoleContribution.for(@activity, net_cents: 10_000).rate_percent
-    later = activite!("Printemps 2027", starts_on: Date.new(2027, 3, 1))
+    later = activity!("Printemps 2027", starts_on: Date.new(2027, 3, 1))
     assert_equal 30, PoleContribution.for(later, net_cents: 10_000).rate_percent
   end
 
@@ -101,7 +101,7 @@ class PoleContributionTest < ActiveSupport::TestCase
 
   test "les pots sont la somme des clôtures, par pôle et pour le pot commun" do
     PoleContribution.for(@activity, net_cents: 80_000).close!(by: @admin)
-    loss = activite!("Stage annulé à moitié", starts_on: Date.new(2026, 10, 20))
+    loss = activity!("Stage annulé à moitié", starts_on: Date.new(2026, 10, 20))
     PoleContribution.for(loss, net_cents: -5_000).close!(by: @admin)
 
     pots = ContributionPots.new(@hub)
@@ -126,11 +126,11 @@ class PoleContributionTest < ActiveSupport::TestCase
 
   private
 
-  def activite!(name, starts_on:)
+  def activity!(name, starts_on:)
     Project.create!(hub: @hub, name: name, kind: "academy", creator: @admin, starts_on: starts_on)
   end
 
-  def seance!(activity, starts_at)
+  def class_session!(activity, starts_at)
     Recording.compose!(bucket: activity, creator: @admin, recordable: ScheduleEntry.new(starts_at: starts_at)).recordable
   end
 end

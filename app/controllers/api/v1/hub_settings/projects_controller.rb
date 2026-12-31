@@ -10,7 +10,7 @@ module Api
         TOGGLES = ::HubSettings::ProjectsController::TOGGLES
 
         def update
-          project = actifs.find(params[:id])
+          project = active.find(params[:id])
           attrs = attrs(:project, *TOGGLES)
           return render_error("nothing_to_update", :unprocessable_content, allowed: TOGGLES) if attrs.empty?
 
@@ -22,7 +22,7 @@ module Api
         end
 
         def archive
-          project = actifs.find(params[:id])
+          project = active.find(params[:id])
           project.archive!
           render json: { project: project_json(project) }
         rescue Project::ProtectedHq
@@ -37,7 +37,7 @@ module Api
 
         private
 
-        def actifs = current_hub.projects.active.where(is_template: false)
+        def active = current_hub.projects.active.where(is_template: false)
 
         def project_json(project)
           { id: project.id, name: project.name, status: project.status, access: project.access,

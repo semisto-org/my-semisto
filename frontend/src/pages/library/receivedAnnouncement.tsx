@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from "react-router";
 export function useReceivedAnnouncement(): string | null {
   const location = useLocation();
   const navigate = useNavigate();
-  const received = (location.state as { annonce?: unknown } | null)?.annonce;
+  const received = (location.state as { announcement?: unknown } | null)?.announcement;
   const [announcement, setAnnouncement] = useState<string | null>(typeof received === "string" && received ? received : null);
   useEffect(() => {
     if (typeof received !== "string" || !received) return;
@@ -16,7 +16,7 @@ export function useReceivedAnnouncement(): string | null {
   return announcement;
 }
 
-export function AnnouncementBanner({ texte: text }: { texte: string | null }) {
+export function AnnouncementBanner({ text: text }: { text: string | null }) {
   if (!text) return null;
   return (
     <p role="status" className="mb-4 rounded-xl border border-encre/10 bg-tuile-pousse px-4 py-3 text-sm font-bold text-encre">

@@ -26,9 +26,9 @@ class MissionWriting
   # ── Proposer une mission ────────────────────────────────────────────────
   def idea_form
     {
-      hubs: hub_ids.size > 1 ? Hub.where(id: hub_ids).order(:name).map { { id: _1.id, nom: _1.name } } : [],
-      chantiers: Mission::CATEGORIES.map { { cle: _1, libelle: t("missions.categories.#{_1}") } },
-      durations: Mission::DURATION_KINDS.map { { cle: _1, libelle: t("missions.form.duration_kinds.#{_1}") } },
+      hubs: hub_ids.size > 1 ? Hub.where(id: hub_ids).order(:name).map { { id: _1.id, name: _1.name } } : [],
+      chantiers: Mission::CATEGORIES.map { { key: _1, label: t("missions.categories.#{_1}") } },
+      durations: Mission::DURATION_KINDS.map { { key: _1, label: t("missions.form.duration_kinds.#{_1}") } },
       intro: t("missions.proposals.form_intro")
     }
   end
@@ -46,7 +46,7 @@ class MissionWriting
   end
 
   # ── Mon positionnement ──────────────────────────────────────────────────
-  def positionnement(read_only: false)
+  def positioning(read_only: false)
     profile = HeroProfile.new(member)
     {
       path: profile.path,
@@ -60,13 +60,13 @@ class MissionWriting
       read_only: read_only,
       texts: TEXTS.to_h { [ _1, t("missions.positioning.#{_1}") ] }.merge(
         %w[path chantiers time duration].to_h { [ "#{_1}_label", t("missions.positioning.#{_1}.label") ] },
-        chantiers_hint: t("missions.positioning.chantiers.hint")
+        worksites_hint: t("missions.positioning.chantiers.hint")
       ),
-      choix: {
-        paths: choix(HeroProfile::PATHS, "missions.positioning.path"),
-        chantiers: HeroProfile::WORKSITES.map { { cle: _1, libelle: _1 == "other" ? t("missions.positioning.chantiers.other") : t("missions.categories.#{_1}") } },
-        times: choix(HeroProfile::TIMES, "missions.positioning.time"),
-        durations: choix(HeroProfile::DURATIONS, "missions.positioning.duration")
+      choice: {
+        paths: choice(HeroProfile::PATHS, "missions.positioning.path"),
+        chantiers: HeroProfile::WORKSITES.map { { key: _1, label: _1 == "other" ? t("missions.positioning.chantiers.other") : t("missions.categories.#{_1}") } },
+        times: choice(HeroProfile::TIMES, "missions.positioning.time"),
+        durations: choice(HeroProfile::DURATIONS, "missions.positioning.duration")
       }
     }
   end
@@ -85,6 +85,6 @@ class MissionWriting
 
   private
 
-  def choix(keys, reach) = keys.map { { cle: _1, libelle: t("#{reach}.#{_1}") } }
+  def choice(keys, reach) = keys.map { { key: _1, label: t("#{reach}.#{_1}") } }
   def t(...) = I18n.t(...)
 end

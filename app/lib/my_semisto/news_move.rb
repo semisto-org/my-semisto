@@ -15,12 +15,12 @@ module MySemisto
       Recording.where(bucket_type: "Project", bucket_id: qg, recordable_type: "Message", status: %w[active archived])
                .joins("JOIN messages m ON m.id = recordings.recordable_id")
                .joins("JOIN message_categories mc ON mc.id = m.message_category_id")
-               .where("LOWER(mc.name) = LOWER(?)", MonthlyNews.categorie)
+               .where("LOWER(mc.name) = LOWER(?)", MonthlyNews.category_name)
                .order(:created_at, :id)
     end
 
     # Rend les recordings déplacés. Tout ou rien.
-    def deplacer!
+    def move!
       library = Library.ensure_for!(@hub, creator: @actor)
       list = to_move.to_a
       Recording.transaction { list.each { |r| r.move_to_hub_messages!(library, actor: @actor) } }

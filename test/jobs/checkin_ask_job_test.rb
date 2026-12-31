@@ -13,8 +13,8 @@ class CheckinAskJobTest < ActiveSupport::TestCase
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @creator)
     @project.project_memberships.create!(user: @creator)
     @project.project_memberships.create!(user: @other)
-    @outil = @project.install_tool!(kind: "questionnaire", name: "Check-ins", creator: @creator)
-    @questionnaire = @outil.root_recording
+    @tool = @project.install_tool!(kind: "questionnaire", name: "Check-ins", creator: @creator)
+    @questionnaire = @tool.root_recording
     # 1051 — le job juge chaque question à SON heure : les tests se placent au
     # tick de 9 h (l'heure par défaut) pour que la cadence seule décide.
     travel_to Time.zone.local(2026, 8, 6, 9, 0)
@@ -167,7 +167,7 @@ class CheckinAskJobTest < ActiveSupport::TestCase
 
   test "un outil Check-ins éteint dans le projet ne pose plus sa question" do
     question = make_question
-    @outil.update!(enabled: false)
+    @tool.update!(enabled: false)
 
     assert_no_difference -> { Notification.where(kind: "checkin").count } do
       CheckinAskJob.perform_now
@@ -233,7 +233,7 @@ class CheckinAskJobTest < ActiveSupport::TestCase
   # depuis 1051, et un tour non posé n'a rien consommé.
   test "rallumer l'outil après dix jours ne pose qu'une seule question" do
     question = make_question(frequency: "daily")
-    @outil.update!(enabled: false)
+    @tool.update!(enabled: false)
 
     10.times do |day|
       travel_to Time.zone.local(2026, 8, 6 + day, 9, 0)
@@ -241,7 +241,7 @@ class CheckinAskJobTest < ActiveSupport::TestCase
     end
     assert_equal 0, Notification.where(kind: "checkin").count, "outil éteint : rien pendant dix jours"
 
-    @outil.update!(enabled: true)
+    @tool.update!(enabled: true)
     travel_to Time.zone.local(2026, 8, 16, 9, 0)
     assert_difference -> { Notification.where(kind: "checkin").count }, 2 do
       CheckinAskJob.perform_now

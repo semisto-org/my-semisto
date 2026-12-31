@@ -13,15 +13,15 @@ class ProjectHill < ProjectTasks
   def as_json(*)
     {
       date: Date.current.iso8601,
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        archived: projet.status == "archived", read_only: projet.read_only_for?(user)
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        archived: project.status == "archived", read_only: project.read_only_for?(user)
       },
       todoset: { id: todoset.id, title: todoset.title },
       lists: lists.map { |l| list_json(l) },
       snapshots: snapshots,
-      subscribers: todoset.subscriptions.includes(:user).filter_map { |s| personne(s.user) },
-      personnes: projet.assignable_users.map { |u| personne(u) }
+      subscribers: todoset.subscriptions.includes(:user).filter_map { |s| person(s.user) },
+      people: project.assignable_users.map { |u| person(u) }
     }
   end
 
@@ -33,7 +33,7 @@ class ProjectHill < ProjectTasks
   end
 
   # Une liste du todoset, active, ordinaire ; sinon RecordNotFound.
-  def liste!(id)
+  def list!(id)
     lists.find { |l| l.id == id.to_i } or raise ActiveRecord::RecordNotFound
   end
 
@@ -41,8 +41,8 @@ class ProjectHill < ProjectTasks
 
   def list_json(l)
     {
-      id: l.id, title: l.title, suivie: l.recordable.tracked_on_hill?,
-      position: l.recordable.hill_position.to_i, couleur: l.recordable.hill_color_or_default
+      id: l.id, title: l.title, tracked: l.recordable.tracked_on_hill?,
+      position: l.recordable.hill_position.to_i, color: l.recordable.hill_color_or_default
     }
   end
 
@@ -64,12 +64,12 @@ class ProjectHill < ProjectTasks
     {
       id: s.id,
       created_at: s.created_at.iso8601,
-      author: personne(s.creator),
+      author: person(s.creator),
       note_html: html(s.recordable.note, "h1" => "h3", "h2" => "h3"),
-      commentaires: comments_count.fetch(s.id, 0),
+      comments: comments_count.fetch(s.id, 0),
       points: s.recordable.positions.filter_map do |list_id, position|
         l = all[list_id.to_i]
-        l && { list_id: l.id, title: l.title, couleur: l.recordable.hill_color_or_default, position: position.to_i.clamp(0, 100) }
+        l && { list_id: l.id, title: l.title, color: l.recordable.hill_color_or_default, position: position.to_i.clamp(0, 100) }
       end
     }
   end

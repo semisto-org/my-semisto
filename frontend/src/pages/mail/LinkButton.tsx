@@ -79,7 +79,7 @@ function LinkFields({ editor, close }: { editor: RefObject<BodyHandle | null>; c
         placeholder="exemple.org"
         value={address}
         onChange={(e) => setAddress(e.target.value)}
-        erreur={tried && !href ? (address.trim() ? "Cette adresse n'est pas valable." : "Colle ou écris une adresse.") : undefined}
+        error={tried && !href ? (address.trim() ? "Cette adresse n'est pas valable." : "Colle ou écris une adresse.") : undefined}
       />
       {before.text !== null && <TextField label="Texte affiché" autoComplete="off" value={text} placeholder={address.trim() || undefined} onChange={(e) => setText(e.target.value)} />}
       <div className="flex flex-wrap items-center gap-2 pt-1">

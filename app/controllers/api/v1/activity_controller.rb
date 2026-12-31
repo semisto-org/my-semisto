@@ -22,7 +22,7 @@ module Api
         base = visible_recordings.active
         render json: {
           counts: base.group(:recordable_type).count.sort_by { |_, n| -n }.to_h,
-          recents: base.order(created_at: :desc).limit(20).map { |r|
+          recent: base.order(created_at: :desc).limit(20).map { |r|
             { id: r.id, type: r.recordable_type, title: r.title, project_id: r.bucket_id }
           }
         }

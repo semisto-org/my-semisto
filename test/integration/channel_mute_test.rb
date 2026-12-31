@@ -12,11 +12,11 @@ class ChannelMuteTest < ActionDispatch::IntegrationTest
     @me = users(:one)
     @other_one = users(:two)
     [ @me, @other_one ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    @projet = Project.create!(hub: @hub, name: "Verger Dupont", kind: "circle", creator: @other_one)
-    @projet.project_memberships.create!(user: @other_one)
-    @projet.project_memberships.create!(user: @me).update_column(:created_at, 2.days.ago)
-    @channel = @projet.tools.find_by(kind: "campfire")&.root_recording ||
-             @projet.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger Dupont", kind: "circle", creator: @other_one)
+    @project.project_memberships.create!(user: @other_one)
+    @project.project_memberships.create!(user: @me).update_column(:created_at, 2.days.ago)
+    @channel = @project.tools.find_by(kind: "campfire")&.root_recording ||
+             @project.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
     @conversation = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
     sign_in_as @me
     post switch_hub_path(@hub)
@@ -49,7 +49,7 @@ class ChannelMuteTest < ActionDispatch::IntegrationTest
     b_channel = b.tools.find_by(kind: "campfire")&.root_recording || b.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
     ChannelMute.mute!(@me, b_channel.recordable)
 
-    names = MessagingHub.new(user: @me, hub: @hub).sections.flat_map(&:canaux).map(&:nom)
+    names = MessagingHub.new(user: @me, hub: @hub).sections.flat_map(&:channels).map(&:name)
     assert_equal [ "Verger Dupont", "Arboretum" ], names
   end
 end

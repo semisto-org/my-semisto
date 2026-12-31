@@ -37,11 +37,11 @@ module Api
           end
 
           result = HubInvitation.new(hub: current_hub, by: Current.user, role: role, note: params[:note])
-                                  .invite!(invitee_rows)
+                                  .invitee!(invitee_rows)
           return render_error("none_invited", :unprocessable_content) if result.touches.empty?
 
           render json: {
-            invited: result.invites.map { |u| user_json(u) },
+            invited: result.invitees.map { |u| user_json(u) },
             added: result.added.map { |u| user_json(u) },
             # L'étape suivante de l'écran, « et maintenant, dans quels projets ? ».
             next: "POST /api/v1/hub_settings/invitation_assignments"

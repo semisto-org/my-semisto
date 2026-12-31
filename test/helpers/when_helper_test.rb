@@ -6,17 +6,17 @@ class WhenHelperTest < ActionView::TestCase
 
   NOW = Time.zone.parse("2026-10-23 09:18")
 
-  def texte(moment) = when_text(moment, NOW)
+  def text(moment) = when_text(moment, NOW)
 
   test "chaque palier, du plus proche au plus lointain" do
-    assert_equal "à l'instant", texte(NOW - 20.seconds)
-    assert_equal "il y a 12 min", texte(NOW - 12.minutes)
-    assert_equal "il y a 2 h", texte(Time.zone.parse("2026-10-23 07:05"))
-    assert_equal "hier à 16 h 42", texte(Time.zone.parse("2026-10-22 16:42"))
-    assert_equal "hier à 16 h", texte(Time.zone.parse("2026-10-22 16:00"))
-    assert_equal "mardi", texte(Time.zone.parse("2026-10-20 11:00"))
-    assert_match(/\A12 oct\.?\z/, texte(Time.zone.parse("2026-10-12 11:00")))
-    assert_match(/\A12 oct\.? 2025\z/, texte(Time.zone.parse("2025-10-12 11:00")))
+    assert_equal "à l'instant", text(NOW - 20.seconds)
+    assert_equal "il y a 12 min", text(NOW - 12.minutes)
+    assert_equal "il y a 2 h", text(Time.zone.parse("2026-10-23 07:05"))
+    assert_equal "hier à 16 h 42", text(Time.zone.parse("2026-10-22 16:42"))
+    assert_equal "hier à 16 h", text(Time.zone.parse("2026-10-22 16:00"))
+    assert_equal "mardi", text(Time.zone.parse("2026-10-20 11:00"))
+    assert_match(/\A12 oct\.?\z/, text(Time.zone.parse("2026-10-12 11:00")))
+    assert_match(/\A12 oct\.? 2025\z/, text(Time.zone.parse("2025-10-12 11:00")))
   end
 
   test "le titre porte la date complète, et la balise est un <time>" do

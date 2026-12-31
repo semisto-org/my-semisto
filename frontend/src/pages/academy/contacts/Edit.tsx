@@ -19,11 +19,11 @@ export function Edit() {
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <Ariane etapes={d ? [d.retour] : []} courant="Modifier le contact" />
+      <Ariane steps={d ? [d.return_to] : []} current="Modifier le contact" />
       {refuse ? (
         <BookedAccess />
       ) : absent ? (
-        <Message titre="Contact introuvable">Ce contact n'est pas dans l'Annuaire de l'Academy de ce hub.</Message>
+        <Message title="Contact introuvable">Ce contact n'est pas dans l'Annuaire de l'Academy de ce hub.</Message>
       ) : query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
@@ -37,9 +37,9 @@ export function Edit() {
         </div>
       ) : d ? (
         <>
-          <AcademyTabs onglets={d.onglets} />
+          <AcademyTabs tabs={d.tabs} />
           <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight">
-            {d.titre}
+            {d.title}
           </h1>
           <Form key={d.contact_id} d={d} />
         </>

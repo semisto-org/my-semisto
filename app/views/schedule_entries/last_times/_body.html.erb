@@ -30,7 +30,7 @@
     <ul class="mt-2 flex list-none flex-col gap-1" data-testid="last-time-tallies">
       <% recap.tallies.each do |tally| %>
         <li>
-          <% ligne = capture do %>
+          <% row = capture do %>
             <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <% if tally.owner %>
                 <%= render "shared/avatar", user: tally.owner, size: "h-6 w-6 text-glyph" %>
@@ -56,12 +56,12 @@
           <%# Une personne s'ouvre en MODALE (D14) ; les sans-porteur n'ont pas
               de détail à montrer — pas de lien mort. %>
           <% if tally.owner %>
-            <%= link_to ligne, person_schedule_entry_last_time_path(recording, user_id: tally.owner.id),
+            <%= link_to row, person_schedule_entry_last_time_path(recording, user_id: tally.owner.id),
                   class: "-mx-2 block rounded-lg px-2 py-1 transition hover:bg-loam-100",
                   data: { turbo_frame: dom_id(entry, :last_time_person), testid: "last-time-tally-row" },
                   aria: { label: t("meeting_recap.detail_titre", name: tally.owner.display_name) } %>
           <% else %>
-            <span class="-mx-2 block px-2 py-1" data-testid="last-time-tally-row"><%= ligne %></span>
+            <span class="-mx-2 block px-2 py-1" data-testid="last-time-tally-row"><%= row %></span>
           <% end %>
         </li>
       <% end %>

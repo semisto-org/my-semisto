@@ -154,13 +154,13 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
   end
 
   # ── Accepter ou décliner une idée ────────────────────────────────────────
-  def idee!(**attrs)
+  def idea!(**attrs)
     Mission.create!({ hub: @hub, title: "Un atelier de greffe", places: 1, duration_kind: "one_off", status: "proposed",
                       created_by: @member, proposed_at: 1.day.ago }.merge(attrs))
   end
 
   test "un admin accepte une idée : elle devient une mission à pourvoir, sa personne est prévenue" do
-    idea = idee!
+    idea = idea!
     assert_enqueued_email_with MissionMailer, :proposal_accepted, args: ->(args) { args.first == idea } do
       call(:post, "/#{idea.id}/accept", @admin_user, note: "Super idée")
     end
@@ -172,7 +172,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
   end
 
   test "un admin décline une idée avec un mot ; un membre ne tranche pas ; un jeton non plus" do
-    idea = idee!
+    idea = idea!
     call(:post, "/#{idea.id}/decline", @user)
     assert_response :not_found
     with_token(:post, "/#{idea.id}/decline", @admin_user)
@@ -212,19 +212,19 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
 
     call(:get, "/#{@mission.id}/engagement", @user)
     assert_response :success
-    assert_equal "pending", json.dig("engagement", "state")
-    assert_match(/3 juillet 2005/, json.dig("engagement", "note").map { _1["text"] }.join(" "))
+    assert_equal "pending", json.dig("commitment", "state")
+    assert_match(/3 juillet 2005/, json.dig("commitment", "note").map { _1["text"] }.join(" "))
 
-    with_token(:post, "/#{@mission.id}/engagement", @user, engagement: true)
+    with_token(:post, "/#{@mission.id}/engagement", @user, commitment: true)
     assert_response :forbidden
     assert_equal "screen_only", code, "l'acceptation a valeur légale : l'écran seul"
     assert assignment.reload.pending?
 
-    call(:post, "/#{@mission.id}/engagement", @user, engagement: false)
+    call(:post, "/#{@mission.id}/engagement", @user, commitment: false)
     assert_response :unprocessable_content
     assert_equal "engagement_required", code
     assert assignment.reload.pending?
-    call(:post, "/#{@mission.id}/engagement", @user, engagement: true)
+    call(:post, "/#{@mission.id}/engagement", @user, commitment: true)
     assert_response :success
     assert assignment.reload.active?
   end
@@ -260,7 +260,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     impersonate!(@admin_user, @user)
     get "/api/v1/my/missions/#{@mission.id}/engagement", headers: ORIGIN.dup
     assert_response :success
-    post "/api/v1/my/missions/#{@mission.id}/engagement", params: { engagement: true }, headers: ORIGIN.dup, as: :json
+    post "/api/v1/my/missions/#{@mission.id}/engagement", params: { commitment: true }, headers: ORIGIN.dup, as: :json
     assert_response :forbidden
     assert_equal "impersonation_refused", code
     assert @mission.assignments.sole.pending?

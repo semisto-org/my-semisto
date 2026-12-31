@@ -11,45 +11,45 @@ module AcademyExperienceSettingsResource
   # Les onglets de l'Academy et les volets d'Experience, communs aux trois pages.
   module Panes
     def self.included(base)
-      base.attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-      base.attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets }
-      base.attribute(:volets) { |_| AcademyExperienceResource.volets }
+      base.attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+      base.attribute(:subtabs) { |_| AcademyActivitiesResource.subtabs }
+      base.attribute(:panes) { |_| AcademyExperienceResource.panes }
     end
   end
 
-  def self.adhesion(state)
-    { cle: state.to_s, libelle: I18n.t("academio.experience.trainers.#{state == :none ? 'not_member' : state}") }
+  def self.membership(state)
+    { key: state.to_s, label: I18n.t("academio.experience.trainers.#{state == :none ? 'not_member' : state}") }
   end
 
-  def self.jour(time) = time&.in_time_zone&.to_date&.iso8601
+  def self.day(time) = time&.in_time_zone&.to_date&.iso8601
 
-  # `liens` : l'URL publique de chaque formateur·rice (id => url), calculée par
+  # `links` : l'URL publique de chaque formateur·rice (id => url), calculée par
   # le contrôleur qui connaît l'hôte de la requête.
-  Trainers = Struct.new(:formateurs, :candidates, :liens, :public_link)
+  Trainers = Struct.new(:trainers, :candidates, :links, :public_link)
   AgreementDocument = Struct.new(:in_force, :versions)
-  Breakdown = Struct.new(:in_force, :rules, :projets)
+  Breakdown = Struct.new(:in_force, :rules, :projects)
 
   class TrainersResource
     include Alba::Resource
     include Panes
 
-    root_key :academy_experience_formateurs
+    root_key :academy_experience_trainers
 
-    attribute :formateurs do |p|
-      p.formateurs.map do |t|
+    attribute :trainers do |p|
+      p.trainers.map do |t|
         live = t.experience_proposals.count { |x| x.status.in?(%w[submitted selected]) }
         {
-          id: t.id, nom: t.name, email: t.email.presence,
-          adhesion: AcademyExperienceSettingsResource.adhesion(t.membership_state),
-          propositions: live,
+          id: t.id, name: t.name, email: t.email.presence,
+          membership: AcademyExperienceSettingsResource.membership(t.membership_state),
+          proposals: live,
           proposals_label: live.positive? ? I18n.t("academio.experience.proposals.count", count: live) : nil,
-          invitation_sent_on: AcademyExperienceSettingsResource.jour(t.invitation_sent_at),
-          lien: p.liens[t.id]
+          invitation_sent_on: AcademyExperienceSettingsResource.day(t.invitation_sent_at),
+          link: p.links[t.id]
         }
       end
     end
 
-    attribute(:candidates) { |p| p.candidates.map { |c| { id: c.id, nom: c.display_name } } }
+    attribute(:candidates) { |p| p.candidates.map { |c| { id: c.id, name: c.display_name } } }
     # La page publique à diffuser (2026-12-22) : on y demande son lien personnel.
     attribute(:public_link) { |p| p.public_link }
   end
@@ -58,15 +58,15 @@ module AcademyExperienceSettingsResource
     include Alba::Resource
     include Panes
 
-    root_key :academy_experience_convention
+    root_key :academy_experience_agreement
 
     attribute :in_force do |p|
       a = p.in_force
-      a && { version: a.version, depuis: AcademyExperienceSettingsResource.jour(a.created_at), body_html: RichHtml.assaini(a.body) } # durcissement : HTML passé au crible
+      a && { version: a.version, since: AcademyExperienceSettingsResource.day(a.created_at), body_html: RichHtml.assaini(a.body) } # durcissement : HTML passé au crible
     end
 
     attribute :versions do |p|
-      p.versions.map { |v| { version: v.version, date: AcademyExperienceSettingsResource.jour(v.created_at), par: v.published_by&.display_name } }
+      p.versions.map { |v| { version: v.version, date: AcademyExperienceSettingsResource.day(v.created_at), by: v.published_by&.display_name } }
     end
   end
 
@@ -74,23 +74,23 @@ module AcademyExperienceSettingsResource
     include Alba::Resource
     include Panes
 
-    root_key :academy_experience_repartition
+    root_key :academy_experience_breakdown
 
     attribute :in_force do |p|
       r = p.in_force
-      r && { libelle: r.label, depuis: r.effective_from.iso8601, pot: r.pot_project&.name || I18n.t("experience_statement.no_pot") }
+      r && { label: r.label, since: r.effective_from.iso8601, pot: r.pot_project&.name || I18n.t("experience_statement.no_pot") }
     end
 
     # Le formulaire, comme en v1 : aujourd'hui, 70 / 20 / 10, le pot en vigueur.
-    attribute :modele do |p|
-      { depuis: Date.current.iso8601, formateur: 70, pole: 20, projet: 10, pot_id: p.in_force&.pot_project_id }
+    attribute :template do |p|
+      { since: Date.current.iso8601, trainer: 70, pole: 20, project: 10, pot_id: p.in_force&.pot_project_id }
     end
 
-    attribute(:projets) { |p| p.projets.map { |x| { id: x.id, nom: x.name } } }
+    attribute(:projects) { |p| p.projects.map { |x| { id: x.id, name: x.name } } }
     attribute(:without_pot) { |_| I18n.t("experience_statement.no_pot") }
 
-    attribute :historique do |p|
-      p.rules.map { |r| { id: r.id, libelle: r.label, depuis: r.effective_from.iso8601, pot: r.pot_project&.name } }
+    attribute :history do |p|
+      p.rules.map { |r| { id: r.id, label: r.label, since: r.effective_from.iso8601, pot: r.pot_project&.name } }
     end
   end
 end

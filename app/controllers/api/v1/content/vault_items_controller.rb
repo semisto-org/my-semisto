@@ -38,7 +38,7 @@ module Api
         # seule peut s'en servir.
         def expansion
           folder = recording_of!("Vault", params[:id])
-          FolderExpansion.toggle!(folder, Current.user, ouvert: bool(params[:open]))
+          FolderExpansion.toggle!(folder, Current.user, opened: bool(params[:open]))
           head :no_content
         end
 

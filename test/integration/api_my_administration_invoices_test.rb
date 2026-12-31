@@ -71,27 +71,27 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     get INVOICES
     assert_response :success
     body = json["administration_invoices"]
-    assert_equal "sales_invoices", body["colonnes"]["table"]
-    assert_includes body["colonnes"]["required"], "title"
-    assert_equal [ nil, "draft", "issued" ], body["onglets"].map { _1["cle"] }
-    assert_equal [ 3, 1, 2 ], body["onglets"].map { _1["nombre"] }
+    assert_equal "sales_invoices", body["columns"]["table"]
+    assert_includes body["columns"]["required"], "title"
+    assert_equal [ nil, "draft", "issued" ], body["tabs"].map { _1["key"] }
+    assert_equal [ 3, 1, 2 ], body["tabs"].map { _1["number"] }
     assert_equal 3, body["total"]
     # 363 € (facture) - 363 € (note de crédit) : les émises s'annulent.
-    assert_equal 0, body["totaux"]["issued_ttc_cents"]
-    assert_equal 36_300, body["totaux"]["ttc_cents"]
-    credit = body["lignes"].find { _1["kind"] == "credit_note" }
+    assert_equal 0, body["totals"]["issued_ttc_cents"]
+    assert_equal 36_300, body["totals"]["ttc_cents"]
+    credit = body["rows"].find { _1["kind"] == "credit_note" }
     assert_equal(-36_300, credit["signed_total_incl_vat_cents"])
-    assert body["barre"].present?
+    assert body["bar"].present?
 
     get INVOICES, params: { status: "draft" }
-    assert_equal [ "Plan de verger" ], json["administration_invoices"]["lignes"].map { _1["title"] }
-    assert_equal [ nil, "draft", "issued" ], json["administration_invoices"]["onglets"].map { _1["cle"] }
+    assert_equal [ "Plan de verger" ], json["administration_invoices"]["rows"].map { _1["title"] }
+    assert_equal [ nil, "draft", "issued" ], json["administration_invoices"]["tabs"].map { _1["key"] }
 
     get INVOICES, params: { q: "atelier vert" }
-    assert_equal 3, json["administration_invoices"]["lignes"].size
+    assert_equal 3, json["administration_invoices"]["rows"].size
     get INVOICES, params: { q: "introuvable" }
-    assert_empty json["administration_invoices"]["lignes"]
-    assert_not json["administration_invoices"]["aucune"]
+    assert_empty json["administration_invoices"]["rows"]
+    assert_not json["administration_invoices"]["none"]
   end
 
   # Règle portée de la v1 (`administratio_invoice_table_test.rb`) : toutes les factures sans pagination
@@ -102,7 +102,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     invoice.update!(pole: pole)
     get INVOICES
     assert_response :success
-    row = json["administration_invoices"]["lignes"].find { _1["id"] == invoice.id }
+    row = json["administration_invoices"]["rows"].find { _1["id"] == invoice.id }
     assert_equal({ "id" => pole.id, "name" => "Design Labs" }, row["pole"])
     get "#{INVOICES}/#{invoice.id}"
     assert_response :success
@@ -117,41 +117,41 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     end
     get INVOICES
     body = json["administration_invoices"]
-    assert_equal [ 55, 55, false ], [ body["lignes"].size, body["total"], body["truncated"] ]
-    assert_equal 665_50, body["totaux"]["ttc_cents"]
-    assert_equal Administratio::TableColumns::TABLES["sales_invoices"][:columns], body["colonnes"]["order"]
+    assert_equal [ 55, 55, false ], [ body["rows"].size, body["total"], body["truncated"] ]
+    assert_equal 665_50, body["totals"]["ttc_cents"]
+    assert_equal Administratio::TableColumns::TABLES["sales_invoices"][:columns], body["columns"]["order"]
   end
 
   test "la fiche : lignes, client figé, gestes permis, valeurs du formulaire ; un brouillon dit ce qui bloque l'émission" do
     invoice = brouillon
     get "#{INVOICES}/#{invoice.id}"
     assert_response :success
-    f = json["facture"]
+    f = json["invoice"]
     assert_equal "draft", f["status"]
     assert f["actions"]["update"]
     assert f["actions"]["issue"]
     assert_not f["actions"]["credit_note"]
-    assert_equal "Formation taille fruitière", f["valeurs"]["title"]
+    assert_equal "Formation taille fruitière", f["field_values"]["title"]
     assert_equal({ "kind" => "item", "description" => "Journée de formation", "quantity" => "2", "unit_price_euros" => "150,00", "vat_rate" => "21" },
-                 f["valeurs"]["lignes"].first.slice("kind", "description", "quantity", "unit_price_euros", "vat_rate"))
+                 f["field_values"]["rows"].first.slice("kind", "description", "quantity", "unit_price_euros", "vat_rate"))
     assert_equal @client.id, f["purchaser"]["id"]
     assert f["purchaser"]["complete_address"]
 
     without_client = brouillon("Sans client", contact: nil)
     get "#{INVOICES}/#{without_client.id}"
-    assert_includes json["facture"]["issue_blocker_codes"], "no_client"
-    assert_not json["facture"]["actions"]["issue"]
+    assert_includes json["invoice"]["issue_blocker_codes"], "no_client"
+    assert_not json["invoice"]["actions"]["issue"]
 
     # Règles portées de la v1 : chaque ligne enregistrée porte son id (le formulaire le renvoie pour modifier ou
     # retirer), l'adresse n'est exigée que d'un client avec n° de TVA, un particulier s'émet sans adresse.
     get "#{INVOICES}/#{invoice.id}"
-    assert_equal invoice.ordered_lines.map(&:id), json["facture"]["valeurs"]["lignes"].map { _1["id"] }
+    assert_equal invoice.ordered_lines.map(&:id), json["invoice"]["field_values"]["rows"].map { _1["id"] }
     without_address = @hub.contacts.create!(kind: "organisation", organisation_name: "Sans Adresse SRL", vat_number: "BE 0428.643.097")
     get "#{INVOICES}/#{brouillon("Sans adresse", contact: without_address).id}"
-    assert_includes json["facture"]["issue_blocker_codes"], "no_address"
+    assert_includes json["invoice"]["issue_blocker_codes"], "no_address"
     particular = @hub.contacts.create!(kind: "person", first_name: "Florence", last_name: "Exemple", email: "florence@exemple.org")
     get "#{INVOICES}/#{brouillon("Particulier", contact: particular).id}"
-    assert_not_includes json["facture"]["issue_blocker_codes"], "no_address"
+    assert_not_includes json["invoice"]["issue_blocker_codes"], "no_address"
   end
 
   test "émettre prend le numéro de la suite de la structure et crée la recette ; une émise est figée (cellule, modification, suppression)" do
@@ -165,8 +165,8 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     assert_equal 40, @asbl.reload.next_invoice_number
 
     get "#{INVOICES}/#{invoice.id}"
-    assert json["facture"]["actions"]["credit_note"]
-    assert_not json["facture"]["actions"]["update"]
+    assert json["invoice"]["actions"]["credit_note"]
+    assert_not json["invoice"]["actions"]["update"]
 
     write(:patch, "#{INVOICES}/#{invoice.id}/field", field: "title", value: "Autre objet")
     assert_response :unprocessable_content
@@ -222,7 +222,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     invoice = brouillon
     write(:patch, "#{INVOICES}/#{invoice.id}/field", field: "title", value: "Verger de Namur")
     assert_response :success
-    assert_equal "Verger de Namur", json.dig("ligne", "title")
+    assert_equal "Verger de Namur", json.dig("row", "title")
     write(:patch, "#{INVOICES}/#{invoice.id}/field", field: "due_date", value: "2026-12-31")
     assert_response :success
     assert_equal Date.new(2026, 12, 31), invoice.reload.due_date
@@ -247,12 +247,12 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
 
     # Liens croisés de la v1 : la note nomme la facture créditée, la facture liste ses notes, une note ne se crédite pas.
     get "#{INVOICES}/#{note.id}"
-    assert_equal [ invoice.id, invoice.label ], json["facture"]["credited_invoice"].values_at("id", "label")
-    assert_not json["facture"]["actions"]["credit_note"]
+    assert_equal [ invoice.id, invoice.label ], json["invoice"]["credited_invoice"].values_at("id", "label")
+    assert_not json["invoice"]["actions"]["credit_note"]
     note.issue!(@user)
     get "#{INVOICES}/#{invoice.id}"
-    assert_equal [ note.reload.label ], json["facture"]["credit_notes"].map { _1["label"] }
-    assert json["facture"]["actions"]["credit_note"]
+    assert_equal [ note.reload.label ], json["invoice"]["credit_notes"].map { _1["label"] }
+    assert json["invoice"]["actions"]["credit_note"]
 
     write(:post, "#{INVOICES}/#{note.id}/duplicate")
     assert_response :unprocessable_content
@@ -295,7 +295,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     invoice = brouillon("Atelier particulier", contact: particular)
     invoice.issue!(@user)
     get "#{INVOICES}/#{invoice.id}"
-    assert json["facture"]["direct_email"]
+    assert json["invoice"]["direct_email"]
     assert_difference -> { ActionMailer::Base.deliveries.size }, 1 do
       write(:post, "#{INVOICES}/#{invoice.id}/send")
     end
@@ -315,8 +315,8 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
   test "sans clés Recommand, l'envoi est refusé et la fiche dit pourquoi (la raison, en clair)" do
     invoice = issued
     get "#{INVOICES}/#{invoice.id}"
-    assert_includes json["facture"]["send_blocker_codes"], "not_configured"
-    assert_includes json.dig("facture", "send_blockers").join, "Recommand n'est pas configuré"
+    assert_includes json["invoice"]["send_blocker_codes"], "not_configured"
+    assert_includes json.dig("invoice", "send_blockers").join, "Recommand n'est pas configuré"
     write(:post, "#{INVOICES}/#{invoice.id}/send")
     assert_response :unprocessable_content
     assert_equal "not_sendable", json.dig("error", "code")
@@ -381,7 +381,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     foreign = brouillon("Chez le voisin", contact: other_client, hub: other_hub, structure: other_structure)
 
     get INVOICES
-    assert_not_includes json["administration_invoices"]["lignes"].map { _1["id"] }, foreign.id
+    assert_not_includes json["administration_invoices"]["rows"].map { _1["id"] }, foreign.id
     get "#{INVOICES}/#{foreign.id}"
     assert_response :not_found
     write(:post, "#{INVOICES}/#{foreign.id}/issue")
@@ -401,23 +401,23 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     invoice = issued
     get "#{INVOICES}/form"
     assert_response :success
-    f = json["formulaire"]
-    assert_includes f["structures"].map { _1["cle"] }, @asbl.id.to_s
-    assert_includes f["rate"].map { _1["cle"] }, "21"
-    assert_equal 1, f["valeurs"]["lignes"].size
+    f = json["form"]
+    assert_includes f["structures"].map { _1["key"] }, @asbl.id.to_s
+    assert_includes f["rate"].map { _1["key"] }, "21"
+    assert_equal 1, f["field_values"]["rows"].size
 
     get "#{INVOICES}/form", params: { duplicate: invoice.id }
-    assert_equal "Atelier greffe", json.dig("formulaire", "valeurs", "title")
-    assert_equal @client.id.to_s, json.dig("formulaire", "valeurs", "contact_id")
+    assert_equal "Atelier greffe", json.dig("form", "field_values", "title")
+    assert_equal @client.id.to_s, json.dig("form", "field_values", "contact_id")
 
     get "#{INVOICES}/form", params: { revenue: invoice.revenue_id }
-    assert_equal invoice.revenue_id.to_s, json.dig("formulaire", "valeurs", "revenue_id")
+    assert_equal invoice.revenue_id.to_s, json.dig("form", "field_values", "revenue_id")
 
     # La facture d'une recette existante part de ses montants (140,50 HTVA), jamais d'une recette d'un autre hub.
     revenue = @hub.revenues.create!(name: "Inscription (exemple)", amount_excl_vat_cents: 14_050, vat_rate: "21", date: Date.new(2026, 10, 6),
                                     status: "received", received_at: Date.new(2026, 10, 6), contact: @client)
     get "#{INVOICES}/form", params: { revenue: revenue.id }
-    assert_equal "140,50", json.dig("formulaire", "valeurs", "lignes", 0, "unit_price_euros")
+    assert_equal "140,50", json.dig("form", "field_values", "rows", 0, "unit_price_euros")
     elsewhere = hubs(:catalunya).revenues.create!(name: "Ailleurs (exemple)", amount_excl_vat_cents: 1_000, vat_rate: "21", date: Date.new(2026, 10, 6),
                                                  status: "received", received_at: Date.new(2026, 10, 6))
     get "#{INVOICES}/form", params: { revenue: elsewhere.id }
@@ -431,7 +431,7 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     assert_response :not_found, "une note de crédit ne se duplique pas"
 
     get "#{INVOICES}/buyers/#{@client.id}"
-    assert_equal "Atelier Vert SRL", json.dig("purchaser", "nom")
+    assert_equal "Atelier Vert SRL", json.dig("purchaser", "name")
     assert json.dig("purchaser", "complete_address")
   end
 
@@ -511,27 +511,27 @@ class ApiMyAdministrationInvoicesTest < ActionDispatch::IntegrationTest
     assert_response :success
     body = json["administration_invoice_templates"]
     structure = body["structures"].find { _1["id"] == @asbl.id }
-    assert_nil structure["modele"]
+    assert_nil structure["template"]
     assert_equal [ pole.id ], structure["poles"].map { _1["id"] }
     assert body["variables"].include?("numero")
-    assert body["defaut"]["subject"].present?
+    assert body["default"]["subject"].present?
 
     write(:put, TEMPLATES, structure_id: @asbl.id, subject: "Facture {numero} · {structure}", body: "<p>Bonjour {client}</p>")
     assert_response :success
     assert_equal "Facture {numero} · {structure}", @hub.invoice_email_templates.find_by(structure: @asbl, pole: nil).subject
 
     get "#{TEMPLATES}/template", params: { structure_id: @asbl.id }
-    assert json.dig("modele", "own")
-    assert_includes json.dig("modele", "apercu", "subject"), @asbl.name
-    assert_includes json.dig("modele", "apercu", "html"), "Bonjour"
+    assert json.dig("template", "own")
+    assert_includes json.dig("template", "preview", "subject"), @asbl.name
+    assert_includes json.dig("template", "preview", "html"), "Bonjour"
 
     get "#{TEMPLATES}/template", params: { structure_id: @asbl.id, pole_id: pole.id }
-    assert_not json.dig("modele", "own")
-    assert_equal "Facture {numero} · {structure}", json.dig("modele", "subject"), "le pôle hérite du message de la structure"
+    assert_not json.dig("template", "own")
+    assert_equal "Facture {numero} · {structure}", json.dig("template", "subject"), "le pôle hérite du message de la structure"
 
     write(:post, "#{TEMPLATES}/preview", structure_id: @asbl.id, subject: "Essai {document}", body: "<p>{type}</p>")
     assert_response :success
-    assert_match(/Essai Facture/, json.dig("apercu", "subject"))
+    assert_match(/Essai Facture/, json.dig("preview", "subject"))
 
     write(:put, TEMPLATES, structure_id: @asbl.id, subject: "", body: "<p>x</p>")
     assert_response :unprocessable_content

@@ -10,7 +10,7 @@ class MeetingPageResource
   class << self
     # `paragraphs` : le texte découpé sur ses lignes vides, prêt à rendre en
     # `<p>`. `by_hand` : une personne l'a corrigé (et la routine n'y touche plus).
-    def resume(entry)
+    def digest(entry)
       return nil unless entry.recap_summary?
 
       { text: entry.recap_summary,
@@ -38,7 +38,7 @@ class MeetingPageResource
         # Brussels calendar day of the start (ISO 8601); the v2 Page fact hides
         # for events on or after 2026-11-01 (legacy document page kept before).
         starts_at: entry.starts_at&.iso8601,
-        location: lieu(entry),
+        location: location(entry),
         # #381 : le lieu de formation du projet (activité Academy), quand il a des
         # coordonnées. Le seul endroit d'où la carte du panneau Agenda tire un point :
         # aucun géocodage. Toujours du hub du projet (isolation stricte).
@@ -73,7 +73,7 @@ class MeetingPageResource
         can_reset_meeting: (meeting && !entry.cancelled? && entry.can_reset_meeting? && entry.meeting_resettable_by?(viewer) ? true : false),
         # « Reprendre la réunion » : même public, sur une réunion terminée.
         can_resume_meeting: (meeting && !entry.cancelled? && entry.can_resume_meeting? && entry.meeting_resettable_by?(viewer) ? true : false),
-        status: (statut(entry) if meeting),
+        status: (status(entry) if meeting),
         # L'horloge de la réunion (v1 `meeting-clock`, bandeau « En réunion
         # depuis … ») : l'instant du démarrage, la durée prévue de l'événement
         # (le seuil orange à cinq minutes, rouge au-delà). Sans heure de fin,
@@ -108,11 +108,11 @@ class MeetingPageResource
         # meeting_ended?`). Le lien public l'accompagne pour qui écrit au projet,
         # sauf sur une réunion TERMINÉE, dont la section du compte rendu
         # (`minutes_gestures`) le porte.
-        minutes: (minutes(recording, entry, ecrit: written, with_link: !(meeting && entry.meeting_ended?)) if entry.minutes?),
+        minutes: (minutes(recording, entry, written: written, with_link: !(meeting && entry.meeting_ended?)) if entry.minutes?),
         # Le RÉSUMÉ du compte rendu (~150 mots, Michael 2026-12-16) : en tête de
         # la page et dans le panneau de l'Agenda. Écrit par la routine
         # quotidienne ou par Nova, corrigeable par qui écrit au projet.
-        recap_summary: (resume(entry) if meeting && entry.minutes? && entry.recap_summary?),
+        recap_summary: (digest(entry) if meeting && entry.minutes? && entry.recap_summary?),
         can_edit_summary: (meeting && written && entry.minutes? ? true : false),
         # Les gestes du compte rendu, une fois la réunion terminée (v1
         # `minutes/_section`) : l'écrire ou le retoucher (quiconque écrit au
@@ -144,12 +144,12 @@ class MeetingPageResource
         thread_separators: HELPERS.meeting_thread_separators(entry).map { |sep| { label: sep[:label], at: sep[:at].iso8601(3) } },
         # Les propositions de points (v1 `agenda_proposals/_section`), en mode
         # réunion : rendues s'il y en a ou si ce lecteur peut proposer.
-        proposals: (propositions(entry, viewer) if meeting),
+        proposals: (proposals(entry, viewer) if meeting),
         # La fiche d'un ÉVÉNEMENT (v1 `_details` et `_menu`, hors mode réunion
         # comme en réunion) : le fichier .ics, l'état de la synchro Google, la
         # page de l'événement (l'ouvrir, ou la créer pour qui écrit au projet) et
         # les inscriptions publiques, à qui écrit au projet seulement (#226).
-        event: evenement(recording, entry, written, viewer),
+        event: event(recording, entry, written, viewer),
         # « Remplir les timesheets » / « Corriger les heures » (v1
         # `group_timesheets`, #1140, ISC-1449) : aux organisateurs, une fois la
         # réunion derrière nous. La modale se prégarnit de ce bloc ; l'envoi
@@ -168,7 +168,7 @@ class MeetingPageResource
 
     private
 
-    def evenement(recording, entry, written, viewer)
+    def event(recording, entry, written, viewer)
       page = entry.page&.recording
       google = entry.google_sync_state
       {
@@ -177,7 +177,7 @@ class MeetingPageResource
         # « Page : <titre> » et l'extrait de 140 caractères de la v1 `_details`.
         page: page && { id: page.id, title: page.title, url: "/app/projects/#{page.bucket_id}/documents/document/#{page.id}", excerpt: excerpt(page) },
         can_create_page: written && page.nil?,
-        registrations: (inscriptions(recording, entry) if written),
+        registrations: (registrations(recording, entry) if written),
         logistics: logistics(entry, recording.bucket),
         # « Annuler l'événement… » / « Rétablir l'événement » (v1
         # `_cancel_gesture`) : les droits de Modifier, rien sur un parent de
@@ -296,7 +296,7 @@ class MeetingPageResource
       organization_ids = entry.organizers.map(&:id)
       guests = (entry.organizers.to_a + entry.participants.to_a).uniq
       seen = entry.attended_users.pluck(:id)
-      also = User.where(id: (seen + by_person.keys).uniq - guests.map(&:id)).par_nom.to_a
+      also = User.where(id: (seen + by_person.keys).uniq - guests.map(&:id)).by_name.to_a
       (guests.map { |u| [ u, true ] } + also.map { |u| [ u, false ] }).map do |u, guest|
         {
           user_id: u.id,
@@ -353,7 +353,7 @@ class MeetingPageResource
     # (`public_registrations` / EventRegistrationForm#enabled) : le bandeau
     # (ouvertes ou fermées) ne sort que si le formulaire est activé ; désactivé,
     # on ne propose plus « Ouvrir » ici (le composer le rallume).
-    def inscriptions(recording, entry)
+    def registrations(recording, entry)
       hub = recording.bucket.hub_id
       form = entry.registration_form
       return { form: false, can_open: !entry.cancelled? } unless form
@@ -369,7 +369,7 @@ class MeetingPageResource
       }
     end
 
-    def statut(entry)
+    def status(entry)
       return "running" if entry.meeting_running?
       return "ended" if entry.meeting_ended?
 
@@ -395,7 +395,7 @@ class MeetingPageResource
     end
 
     # Le lien visio est dérivé du lieu : il n'apparaît pas deux fois (v1 `_details`).
-    def lieu(entry)
+    def location(entry)
       place = entry.location.to_s
       join = entry.meeting_url
       place = place.sub(join, "").sub(/[\s·,;:|–-]+\z/, "") if join
@@ -456,7 +456,7 @@ class MeetingPageResource
           # quiconque écrit au projet (aucune garde de rôle, ISC-1064), jamais sur
           # une pause. Le HTML de travail, assaini, préremplit l'éditeur.
           can_note: holds && !item.pause?,
-          note_source: (travail(item.note&.body) if holds && !item.pause?),
+          note_source: (work(item.note&.body) if holds && !item.pause?),
           # Michael, 2026-12-16 — un point non traité reporté à la prochaine réunion.
           postponed_to: (postponed_to_label(item) if item.point? && !item.covered?),
           # Michael, 2026-12-17 : les slides du point, partagées pendant la réunion.
@@ -473,7 +473,7 @@ class MeetingPageResource
     # l'assainit avant de l'afficher), même vide.
     def my_note(entry, viewer)
       n = entry.meeting_notes.find_by(user_id: viewer.id)
-      n && { id: n.id, html: travail(n.body), updated_label: timestamp(n.updated_at) }
+      n && { id: n.id, html: work(n.body), updated_label: timestamp(n.updated_at) }
     end
 
     # Où ranger une tâche : les mêmes offres que la modale v1, bornées à ce
@@ -544,7 +544,7 @@ class MeetingPageResource
       entry = recording.recordable
       {
         # Le HTML de travail, pour préremplir l'éditeur (le client l'assainit).
-        source: entry.minutes? ? travail(entry.minutes) : "",
+        source: entry.minutes? ? work(entry.minutes) : "",
         by_hand: entry.minutes_written_by_hand?,
         can_request: entry.minutes_requestable_by?(viewer),
         can_share: entry.actionable_by?(viewer) && entry.nova_minutes?,
@@ -567,10 +567,10 @@ class MeetingPageResource
       { started_at: entry.starts_at&.in_time_zone&.strftime(format), ended_at: (entry.ends_at || entry.starts_at)&.in_time_zone&.strftime(format) }
     end
 
-    def minutes(recording, entry, ecrit: false, with_link: false)
+    def minutes(recording, entry, written: false, with_link: false)
       {
         html: entry.minutes.to_s,
-        public_link: (public_link(recording) if with_link && ecrit && Public::RecordingsController.shareable?(recording)),
+        public_link: (public_link(recording) if with_link && written && Public::RecordingsController.shareable?(recording)),
         by_nova: entry.nova_minutes?,
         retouched: entry.nova_minutes_retouched?,
         template: entry.nova_minutes_template.presence,
@@ -597,12 +597,12 @@ class MeetingPageResource
     # (balises et attributs permis, pièces jointes `action-text-attachment`
     # gardées pour l'aller-retour). Jamais le corps brut : il peut porter
     # `<script>`, un `onerror` ou un lien `javascript:` venu d'un autre client.
-    def travail(text)
+    def work(text)
       content = text&.body
       content ? HELPERS.sanitize_action_text_content(content).to_s : ""
     end
 
-    def propositions(entry, viewer)
+    def proposals(entry, viewer)
       organized = entry.organized_by?(viewer)
       target = (entry.postpone_target(viewer) if organized)
       supports = entry.proposable_by?(viewer)

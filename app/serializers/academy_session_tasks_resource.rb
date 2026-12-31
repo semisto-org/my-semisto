@@ -5,7 +5,7 @@
 # « Activer les tâches » quand la session n'a pas encore d'outil.
 class AcademySessionTasksResource
   class << self
-    def call(page, user:, lecture:)
+    def call(page, user:, reading:)
       activity = page.activity
       list = page.list
       tasks = ProjectTasks.new(user, activity).as_json
@@ -14,11 +14,11 @@ class AcademySessionTasksResource
       {
         academy_session_tasks: {
           id: list.id,
-          entete: { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
-                    reglages: "/app/academy/sessions/#{list.id}/settings" },
-          can_write: !lecture && offered,
-          can_enable: !lecture && offered && !installed,
-          personnes: lecture ? [] : personnes(activity).map { |u| { id: u.id, nom: u.full_name } },
+          header: { session: AcademySessionResource.session(page), tabs: AcademySessionResource.tabs(page, false),
+                    settings: "/app/academy/sessions/#{list.id}/settings" },
+          can_write: !reading && offered,
+          can_enable: !reading && offered && !installed,
+          people: reading ? [] : people(activity).map { |u| { id: u.id, name: u.full_name } },
           tool_url: ("/app/projects/#{activity.id}/tasks" if tasks[:todoset]),
           **tasks
         }
@@ -26,6 +26,6 @@ class AcademySessionTasksResource
     end
 
     # Les membres humains de la session, par nom : à qui confier une tâche (v1).
-    def personnes(activity) = activity.members.reject(&:ai?).sort_by(&:full_name)
+    def people(activity) = activity.members.reject(&:ai?).sort_by(&:full_name)
   end
 end

@@ -13,13 +13,13 @@
     Du plus précis au plus large, la couleur en bout de ligne.
 
     locals : recording · termine (bool, défaut false) %>
-<% termine = local_assigns.fetch(:termine, false) %>
+<% finished = local_assigns.fetch(:finished, false) %>
 <% item = recording.recordable %>
-<% lieu = assigned_task_place(recording) %>
+<% location = assigned_task_place(recording) %>
 <div class="flex flex-wrap items-center gap-2 py-1 text-sm"
-     data-testid="<%= termine ? "assigned-task-completed" : "assigned-task" %>"
+     data-testid="<%= finished ? "assigned-task-completed" : "assigned-task" %>"
      data-kind="<%= recording.recordable_type.underscore %>">
-  <% if termine %>
+  <% if finished %>
     <%# Le ✓ de `_row` — même signe pour la même chose des deux côtés. %>
     <span class="shrink-0 text-feuille-600" aria-hidden="true">✓</span>
   <% else %>
@@ -29,11 +29,11 @@
   <% end %>
 
   <%# Sortie du cadre de la popup : `_top` ou « Content missing » (#866). %>
-  <%= link_to recording.title, my_task_open_path(recording, termine: termine),
-        class: "min-w-0 truncate hover:underline #{termine ? "text-loam-400 line-through" : "text-loam-800"}",
+  <%= link_to recording.title, my_task_open_path(recording, finished: finished),
+        class: "min-w-0 truncate hover:underline #{finished ? "text-loam-400 line-through" : "text-loam-800"}",
         data: { turbo_frame: "_top" } %>
 
-  <% if termine && item.completed_at %>
+  <% if finished && item.completed_at %>
     <%# La DATE D'ACHÈVEMENT — l'information qu'on vient chercher quand on a
         délégué : pas seulement « c'est fait », mais « c'est fait quand ». %>
     <span class="text-xs text-loam-400" data-testid="assigned-task-completed-at"><%= l(item.completed_at.to_date, format: "%-d %b") %></span>
@@ -46,8 +46,8 @@
       hors liste n'affiche rien, et « rien » ne peut alors pas laisser un tiret
       orphelin derrière lui. L'espace suffit à séparer du texte d'une pilule. %>
   <span class="ml-auto flex min-w-0 max-w-full items-center gap-2">
-    <% if lieu.present? %>
-      <span class="min-w-0 truncate text-xs text-loam-500" data-testid="assigned-task-place"><%= lieu %></span>
+    <% if location.present? %>
+      <span class="min-w-0 truncate text-xs text-loam-500" data-testid="assigned-task-place"><%= location %></span>
     <% end %>
     <%# La pilule de projet, colorée par son pôle — le même objet que dans
         `_group`, pas un second style. %>

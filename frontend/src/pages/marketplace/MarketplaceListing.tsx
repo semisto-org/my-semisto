@@ -43,7 +43,7 @@ export function MarketplaceListing() {
 
   return (
     <div className="flex max-w-5xl flex-col gap-5 pb-10">
-      <Breadcrumb items={[{ libelle: "Marketplace", to: "/marketplace" }, { libelle: data?.title ?? "Annonce" }]} />
+      <Breadcrumb items={[{ label: "Marketplace", to: "/marketplace" }, { label: data?.title ?? "Annonce" }]} />
       {query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement de l'annonce…
@@ -236,7 +236,7 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
 function Moderation({ l, onDone }: { l: ListingPage; onDone: (notice: string) => void }) {
   return (
     <div className="flex flex-col gap-2" data-testid="marketplace-moderator">
-      <ModerationActions id={l.id} validated={l.validated} modifier={l.can_edit ? `/marketplace/${l.id}/edit` : undefined} onDone={onDone} />
+      <ModerationActions id={l.id} validated={l.validated} edit={l.can_edit ? `/marketplace/${l.id}/edit` : undefined} onDone={onDone} />
     </div>
   );
 }
@@ -312,9 +312,9 @@ function OwnerActions({ l }: { l: ListingPage }) {
       </div>
       {confirming && l.status === "published" && (
         <ConfirmationOnline
-          texte="Retirer cette annonce de la marketplace ? Tu pourras la remettre en ligne."
-          libelle="Retirer de la marketplace"
-          envoi={status.isPending}
+          text="Retirer cette annonce de la marketplace ? Tu pourras la remettre en ligne."
+          label="Retirer de la marketplace"
+          sending={status.isPending}
           onConfirm={() => run("archive")}
           onCancel={() => {
             setConfirming(false);

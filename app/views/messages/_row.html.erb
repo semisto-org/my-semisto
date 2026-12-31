@@ -10,7 +10,7 @@
              testid (le repère de la ligne — il nomme le CONTEXTE, pas la ligne :
              les bancs du tableau cherchent `mb-message-row`, ceux de la totale
              `everything-row`, et c'est la MÊME ligne qui répond aux deux) %>
-<% projet = local_assigns.fetch(:projet, false) %>
+<% project = local_assigns.fetch(:project, false) %>
 <% testid = local_assigns.fetch(:testid, "mb-message-row") %>
 <li class="flex gap-2 border-b border-loam-200/70 pb-4 pt-6" data-testid="<%= testid %>">
   <%= render "shared/avatar", user: message.creator, size: "h-10 w-10 text-sm" %>
@@ -25,10 +25,10 @@
     <%# La signature vient APRÈS le sujet, en méta : on sait de quoi il
         s'agit avant de savoir qui l'a écrit. %>
     <p class="mt-0.5 text-xs text-loam-400" data-testid="mb-message-byline">
-      <%= message.creator.display_name %> · <%= l(message.created_at.to_date) %><% if projet %> · <span data-testid="everything-bucket"><%= message.bucket.name %></span><% end %>
+      <%= message.creator.display_name %> · <%= l(message.created_at.to_date) %><% if project %> · <span data-testid="everything-bucket"><%= message.bucket.name %></span><% end %>
     </p>
-    <% corps = message.recordable.try(:body) %>
-    <% excerpt = corps.respond_to?(:to_plain_text) ? corps.to_plain_text.to_s.strip : corps.to_s.strip %>
+    <% body = message.recordable.try(:body) %>
+    <% excerpt = body.respond_to?(:to_plain_text) ? body.to_plain_text.to_s.strip : body.to_s.strip %>
     <% if excerpt.present? %>
       <p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-loam-500"><%= truncate(excerpt, length: 160) %></p>
     <% end %>

@@ -34,15 +34,15 @@ module Api
 
         # POST /administratio/subsidies/{id}/link { revenue_ids: [], expense_ids: [] }
         def link
-          pieces(:revenue_ids).each { |record| record.update!(subsidy: @subsidy) }
-          pieces(:expense_ids).each { |record| record.update!(subsidy: @subsidy) }
+          records(:revenue_ids).each { |record| record.update!(subsidy: @subsidy) }
+          records(:expense_ids).each { |record| record.update!(subsidy: @subsidy) }
           render json: SubsidyResource.new(@subsidy.reload).serialize
         end
 
         # POST /administratio/subsidies/{id}/unlink { revenue_ids: [], expense_ids: [] }
         def unlink
-          pieces(:revenue_ids, linked: true).each { |record| record.update!(subsidy: nil) }
-          pieces(:expense_ids, linked: true).each { |record| record.update!(subsidy: nil) }
+          records(:revenue_ids, linked: true).each { |record| record.update!(subsidy: nil) }
+          records(:expense_ids, linked: true).each { |record| record.update!(subsidy: nil) }
           render json: SubsidyResource.new(@subsidy.reload).serialize
         end
 
@@ -50,7 +50,7 @@ module Api
 
         def set_subsidy = @subsidy = current_hub.subsidies.find(params[:id])
 
-        def pieces(key, linked: false)
+        def records(key, linked: false)
           ids = Array(params[key]).compact_blank
           return [] if ids.empty?
           scope = key == :revenue_ids ? current_hub.revenues : current_hub.expenses

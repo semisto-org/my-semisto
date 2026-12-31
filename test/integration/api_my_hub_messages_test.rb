@@ -12,7 +12,7 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
     @member = users(:two)
   end
 
-  def liste(user = @member, **params)
+  def list(user = @member, **params)
     get "/api/v1/my/hub_messages", params: params, headers: auth(user)
     assert_response :success
     JSON.parse(response.body)["hub_messages"]
@@ -29,14 +29,14 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
   end
 
   test "an active member opens the section, with the hub categories plus Veille and the monthly news" do
-    body = liste
-    assert body.dig("projet", "collectif")
-    assert_equal "Discussions", body.dig("projet", "name")
-    assert_equal "Discussions", body.dig("tableau", "title")
+    body = list
+    assert body.dig("project", "collective")
+    assert_equal "Discussions", body.dig("project", "name")
+    assert_equal "Discussions", body.dig("table", "title")
     assert_equal false, body["admin"]
     names = body["categories"].map { _1["label"] }
     assert(names.any? { _1.include?("Veille") })
-    assert(names.any? { _1.include?(MySemisto::MonthlyNews.categorie) })
+    assert(names.any? { _1.include?(MySemisto::MonthlyNews.category_name) })
     assert_equal "Library", Library.find_by!(hub: @hub).message_board_recording.bucket_type
   end
 
@@ -50,7 +50,7 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
     assert_difference -> { Notification.where(recipient: @admin, kind: "message").count }, 1 do
       publish(@member)
     end
-    assert_equal [ "Bienvenue" ], liste(@admin)["messages"].map { _1["title"] }
+    assert_equal [ "Bienvenue" ], list(@admin)["messages"].map { _1["title"] }
   end
 
   test "the composer has no notify choice, no draft and no voice note" do
@@ -58,7 +58,7 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     composer = JSON.parse(response.body)["hub_message_composer"]
     assert_nil composer["subscribers"]
-    assert composer["groupes"].is_a?(Array)
+    assert composer["groups"].is_a?(Array)
     # « Nouvelles du mois » n'est proposée qu'aux admins.
     assert(composer["categories"].none? { _1["news"] })
   end
@@ -67,17 +67,17 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
     id = publish(@admin, title: "Budget du bureau", group_ids: [ desktop.id ])
     assert_equal 0, Notification.where(recipient: @member, recording_id: id).count
 
-    assert_empty liste(@member)["messages"]
+    assert_empty list(@member)["messages"]
     get "/api/v1/my/hub_messages/#{id}", headers: auth(@member)
     assert_response :not_found
     assert_not Recording.visible_to(@member, @hub).exists?(id: id)
     assert_not Recording.openable_by(@member, @hub).exists?(id: id)
 
-    row = liste(@admin)["messages"].first
-    assert_equal [ "Bureau" ], row["groupes"].map { _1["name"] }
+    row = list(@admin)["messages"].first
+    assert_equal [ "Bureau" ], row["groups"].map { _1["name"] }
     get "/api/v1/my/hub_messages/#{id}", headers: auth(@admin)
     assert_response :success
-    assert_equal [ "Bureau" ], JSON.parse(response.body).dig("hub_message", "message", "groupes").map { _1["name"] }
+    assert_equal [ "Bureau" ], JSON.parse(response.body).dig("hub_message", "message", "groups").map { _1["name"] }
   end
 
   test "comments of a restricted message stay closed too" do
@@ -111,18 +111,18 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     post "/api/v1/my/hub_messages/#{id}/pin", headers: auth(@admin)
     assert_response :no_content
-    assert liste(@member)["messages"].first["pinned"]
+    assert list(@member)["messages"].first["pinned"]
   end
 
   test "readers: seen by and not yet seen, for everyone" do
     id = publish(@admin)
     get "/api/v1/my/hub_messages/#{id}", headers: auth(@member)
     body = JSON.parse(response.body)["hub_message"]
-    assert body["lecteurs"]["not_seen"].is_a?(Array)
+    assert body["readers"]["not_seen"].is_a?(Array)
   end
 
   test "the monthly news is admins only and never restricted" do
-    news = CollectiveMessages.categories(Library.ensure_for!(@hub, creator: @admin)).find { MySemisto::MonthlyNews.categorie?(_1) }
+    news = CollectiveMessages.categories(Library.ensure_for!(@hub, creator: @admin)).find { MySemisto::MonthlyNews.category?(_1) }
     post "/api/v1/my/hub_messages", params: { title: "Nouvelles", body: "<p>x</p>", category_id: news.id }, headers: auth(@member), as: :json
     assert_response :forbidden
 
@@ -132,8 +132,8 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
     assert_equal "news_must_be_public", JSON.parse(response.body).dig("error", "code")
 
     id = publish(@admin, title: "Nouvelles de décembre", category_id: news.id)
-    assert MySemisto::MonthlyNews.nouvelle?(Recording.find(id))
-    assert_equal id, MySemisto::MonthlyNews.pour(@member.member)&.id
+    assert MySemisto::MonthlyNews.news_item?(Recording.find(id))
+    assert_equal id, MySemisto::MonthlyNews.for_record(@member.member)&.id
   end
 
   test "moving project messages keeps comments and readers, and the old link points to the new place" do
@@ -151,7 +151,7 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
     assert_equal %w[Library Library], [ m1.reload.bucket_type, m2.reload.bucket_type ]
     assert_equal category.name, m1.recordable.reload.message_category.name
     assert_equal "Library", m1.recordable.message_category.bucket_type
-    assert_equal %w[Deux Un], liste(@member)["messages"].map { _1["title"] }
+    assert_equal %w[Deux Un], list(@member)["messages"].map { _1["title"] }
 
     get "/api/v1/my/projects/#{project.id}/messages/#{m1.id}", headers: auth(@admin)
     assert_response :not_found

@@ -121,7 +121,7 @@ const ACADEMY: EventComposerEdit = {
 
 type Call = { method: string; path: string; body: unknown; hub: string | null };
 
-function serve({ nouveau: fresh = NEW, edition: editing = EDIT }: { nouveau?: EventComposerNew; edition?: EventComposerEdit } = {}) {
+function serve({ new_item: fresh = NEW, edition: editing = EDIT }: { new_item?: EventComposerNew; edition?: EventComposerEdit } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -139,27 +139,27 @@ function serve({ nouveau: fresh = NEW, edition: editing = EDIT }: { nouveau?: Ev
       if (method === "POST" && path === "/calendar/events") return ok({ recording: { id: 99 } }, 201);
       if (method === "PATCH" && path === "/recordings/40/schedule_entry") return ok({ recording: { id: 40 } });
       if (method === "DELETE" && path.startsWith("/recordings/40/schedule_entry")) return ok(null, 204);
-      if (method === "GET" && path.includes("/agenda/filters")) return ok({ filtres: { personnes: [], projets: [] } });
+      if (method === "GET" && path.includes("/agenda/filters")) return ok({ filters: { people: [], projects: [] } });
       if (method === "GET" && path.startsWith("/agenda"))
         return ok({
           agenda: {
-            debut: "2026-12-08",
-            fin: "2026-12-14",
+            start: "2026-12-08",
+            finish: "2026-12-14",
             scope: "all",
             date: "2026-12-10",
             hubs: [{ id: 1, name: "Semisto Wallonie" }],
             poles: [],
-            evenements: [],
-            conges: [],
+            events: [],
+            holidays: [],
             birthdays: [],
             show: "events",
-            taches: [],
+            tasks: [],
             total: 0,
             person_id: null,
             q: null,
-            favoris: false,
-            a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] },
-            abonnements: [],
+            favorites: false,
+            upcoming: { this_week: [], next_week: [], later: [] },
+            subscriptions: [],
           },
         });
       return ok({ error: { code: "not_found" } }, 404);
@@ -288,7 +288,7 @@ describe("Ajouter l'événement", () => {
   });
 
   it("« Planifier la prochaine » fills the type, the title and the people from the edition, and leaves the date empty", async () => {
-    serve({ nouveau: { ...NEW, target: "11", prefill: { title: "Réunion d'équipe", meeting_type_id: 5, organizer_ids: [1], participant_ids: [1, 2] } } });
+    serve({ new_item: { ...NEW, target: "11", prefill: { title: "Réunion d'équipe", meeting_type_id: 5, organizer_ids: [1], participant_ids: [1, 2] } } });
     await renderComposer("/agenda?new=1&hub=1&target_project_id=11&next_from=40");
     expect(await screen.findByLabelText("Titre")).toHaveValue("Réunion d'équipe");
     expect(screen.getByLabelText("Date de début")).toHaveValue("");
@@ -298,7 +298,7 @@ describe("Ajouter l'événement", () => {
   });
 
   it("« Planifier la prochaine » keeps the all-day choice of the previous edition", async () => {
-    serve({ nouveau: { ...NEW, target: "11", prefill: { title: "Journée", meeting_type_id: 5, all_day: true, organizer_ids: [], participant_ids: [] } } });
+    serve({ new_item: { ...NEW, target: "11", prefill: { title: "Journée", meeting_type_id: 5, all_day: true, organizer_ids: [], participant_ids: [] } } });
     await renderComposer("/agenda?new=1&hub=1&target_project_id=11&next_from=40");
     expect(await screen.findByTestId("event-all-day")).toBeChecked();
   });
@@ -410,13 +410,13 @@ describe("Ajouter l'événement", () => {
   });
 
   it("the pole comes prefilled when the composer brings one", async () => {
-    serve({ nouveau: { ...NEW, pole_id: "8" } });
+    serve({ new_item: { ...NEW, pole_id: "8" } });
     await renderComposer();
     expect(await screen.findByRole("combobox", { name: "Pôle (facultatif)" })).toHaveValue("Academy");
   });
 
   it("without a project to write in, says so as v1 does", async () => {
-    serve({ nouveau: { ...NEW, no_project: true } });
+    serve({ new_item: { ...NEW, no_project: true } });
     await renderComposer();
     expect(await screen.findByText("Crée d'abord un projet pour y ajouter un événement.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ajouter l'événement" })).not.toBeInTheDocument();

@@ -13,8 +13,8 @@ require "test_helper"
 # writer `full_name=` réutilise : deux règles de découpage auraient divergé au
 # premier nom composé.
 class UserNameTest < ActiveSupport::TestCase
-  def compte(prenom:, nom: nil, email: "essai-#{SecureRandom.hex(4)}@terranova.test")
-    User.create!(email_address: email, first_name: prenom, last_name: nom, password: "password-1063")
+  def account(first_name:, name: nil, email: "essai-#{SecureRandom.hex(4)}@terranova.test")
+    User.create!(email_address: email, first_name: first_name, last_name: name, password: "password-1063")
   end
 
   # ── Découpage ──────────────────────────────────────────────────────────────
@@ -40,21 +40,21 @@ class UserNameTest < ActiveSupport::TestCase
   # ── Les trois méthodes et leurs replis ─────────────────────────────────────
 
   test "display_name rend le PRÉNOM, full_name le nom complet" do
-    u = compte(prenom: "Michael", nom: "Brasseur")
+    u = account(first_name: "Michael", name: "Brasseur")
     assert_equal "Michael", u.display_name
     assert_equal "Michael Brasseur", u.full_name
     assert_equal "Michael Brasseur", u.composed_name
   end
 
   test "sans prénom, display_name descend sur le nom complet — jamais de vide" do
-    u = compte(prenom: nil, nom: "Brasseur")
+    u = account(first_name: nil, name: "Brasseur")
     assert_equal "Brasseur", u.display_name
     assert_equal "Brasseur", u.full_name
     refute_includes u.full_name, "  ", "un espace orphelin trahit une moitié manquante"
   end
 
   test "sans prénom NI nom, les deux descendent sur l'adresse e-mail" do
-    u = compte(prenom: nil, nom: nil, email: "sans-nom@terranova.test")
+    u = account(first_name: nil, name: nil, email: "sans-nom@terranova.test")
     assert_equal "sans-nom@terranova.test", u.display_name
     assert_equal "sans-nom@terranova.test", u.full_name
     assert_nil u.composed_name, "le nom composé BRUT ne se replie pas sur l'e-mail"
@@ -62,14 +62,14 @@ class UserNameTest < ActiveSupport::TestCase
 
   test "aucune des deux méthodes ne rend jamais une chaîne vide" do
     [ [ "Michael", "Brasseur" ], [ "Nova", nil ], [ nil, "Brasseur" ], [ nil, nil ], [ "  ", "  " ] ].each do |first_name, name|
-      u = compte(prenom: first_name, nom: name)
+      u = account(first_name: first_name, name: name)
       refute_predicate u.display_name.to_s.strip, :empty?, "display_name vide pour #{[ first_name, name ].inspect}"
       refute_predicate u.full_name.to_s.strip, :empty?, "full_name vide pour #{[ first_name, name ].inspect}"
     end
   end
 
   test "full_name= écrit les deux moitiés d'un seul nom complet" do
-    u = compte(prenom: "X")
+    u = account(first_name: "X")
     u.update!(full_name: "Marie-Claire Van den Berg")
     assert_equal [ "Marie-Claire", "Van den Berg" ], [ u.reload.first_name, u.last_name ]
   end
@@ -100,7 +100,7 @@ class UserNameTest < ActiveSupport::TestCase
   # ── ISC-967 — les initiales restent celles du NOM COMPLET ─────────────────
 
   test "la pastille porte DEUX initiales, tirées du nom complet" do
-    u = compte(prenom: "Michael", nom: "Brasseur")
+    u = account(first_name: "Michael", name: "Brasseur")
     assert_equal "MB", ApplicationController.helpers.avatar_initial(u),
                  "calculées sur le prénom, elles diraient « MI » — deux lettres qui ne désignent personne"
   end
@@ -113,12 +113,12 @@ class UserNameTest < ActiveSupport::TestCase
   # ── ISC-969 — Member ne bouge pas ──────────────────────────────────────────
 
   test "le Member provisionné reçoit le NOM COMPLET, pas le prénom" do
-    u = compte(prenom: "Michael", nom: "Brasseur", email: "member-1063@terranova.test")
+    u = account(first_name: "Michael", name: "Brasseur", email: "member-1063@terranova.test")
     assert_equal "Michael Brasseur", u.member.name
   end
 
   test "un utilisateur sans nom laisse le Member sans nom — jamais une adresse e-mail" do
-    u = compte(prenom: nil, nom: nil, email: "anonyme-1063@terranova.test")
+    u = account(first_name: nil, name: nil, email: "anonyme-1063@terranova.test")
     assert_nil u.member.name
   end
 
@@ -133,11 +133,11 @@ class UserNameTest < ActiveSupport::TestCase
 
   test "par_nom trie comme le nom complet le faisait, sur les colonnes vivantes" do
     hub = hubs(:wallonie)
-    zoe  = compte(prenom: "Zoé", nom: "Abbé", email: "zoe-1063@terranova.test")
-    anne = compte(prenom: "Anne", nom: "Dewalle", email: "anne-1063@terranova.test")
+    zoe  = account(first_name: "Zoé", name: "Abbé", email: "zoe-1063@terranova.test")
+    anne = account(first_name: "Anne", name: "Dewalle", email: "anne-1063@terranova.test")
     [ zoe, anne ].each { |u| hub.memberships.create!(user: u, role: "member") }
 
-    order = hub.users.par_nom.to_a
+    order = hub.users.by_name.to_a
     assert_operator order.index(anne), :<, order.index(zoe),
                     "l'ordre est celui du NOM COMPLET (donc du prénom d'abord), pas du nom de famille"
   end
@@ -147,17 +147,17 @@ class UserNameTest < ActiveSupport::TestCase
     # C'est le défaut que `order(:name)` aurait laissé passer en silence : la
     # colonne gelée est NULL pour tout compte neuf, qui s'empilait donc en fin
     # de liste dans l'ordre des identifiants.
-    middle = compte(prenom: "Mohammad", nom: "Weberling", email: "mohammad-1063@terranova.test")
-    zoe    = compte(prenom: "Zoé", nom: "Abbé", email: "zoe2-1063@terranova.test")
+    middle = account(first_name: "Mohammad", name: "Weberling", email: "mohammad-1063@terranova.test")
+    zoe    = account(first_name: "Zoé", name: "Abbé", email: "zoe2-1063@terranova.test")
     [ zoe, middle ].each { |u| hub.memberships.create!(user: u, role: "member") }
 
-    order = hub.users.par_nom.to_a
+    order = hub.users.by_name.to_a
     assert_operator order.index(middle), :<, order.index(zoe)
   end
 
   test "la recherche de personnes trouve par prénom, par nom et par nom complet" do
     hub = hubs(:wallonie)
-    target = compte(prenom: "Marie-Claire", nom: "Van den Berg", email: "mc-1063@terranova.test")
+    target = account(first_name: "Marie-Claire", name: "Van den Berg", email: "mc-1063@terranova.test")
     hub.memberships.create!(user: target, role: "member")
 
     [ "%marie%", "%van den berg%", "%Marie-Claire Van den Berg%", "%mc-1063%" ].each do |reason|

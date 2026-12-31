@@ -17,32 +17,32 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url, account: null, balance_cents: null });
 const task = (id: number, title: string, extra: Partial<ProjectTask> = {}): ProjectTask => ({
   id, title, completed: false, due_on: null, completable: true, recurrence: null,
-  assignees: [], subtasks: null, commentaires: 0, notes: false, ...extra,
+  assignees: [], subtasks: null, comments: 0, notes: false, ...extra,
 });
 
 const WITH: SessionTasks = {
   id: 4,
-  entete: {
+  header: {
     session: {
-      projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: null,
+      project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "open", label: "Inscriptions ouvertes" }, type: null,
+      from: "2027-01-09", until: "2027-01-10", location: "Les 4 Sources", facilitators: [], canceled: false, day_of: null,
     },
-    onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("tasks", "Tâches", "/app/academy/sessions/4/tasks")],
-    reglages: "/app/academy/sessions/4/settings",
+    tabs: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("tasks", "Tâches", "/app/academy/sessions/4/tasks")],
+    settings: "/app/academy/sessions/4/settings",
   },
   can_write: true,
   can_enable: false,
-  personnes: [{ id: 5, nom: "Julie Exemple" }, { id: 6, nom: "Tom Exemple" }],
+  people: [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Exemple" }],
   tool_url: "/app/projects/11/tasks",
   date: "2026-12-01",
-  projet: { id: 11, name: "Concevoir sa forêt comestible", hub_id: 1, archived: false, read_only: false, outils: {} },
+  project: { id: 11, name: "Concevoir sa forêt comestible", hub_id: 1, archived: false, read_only: false, tools: {} },
   todoset: {
-    id: 100, title: "Tâches", listes_terminees_affichees: false,
-    free: { list_id: 101, taches: [task(11, "Réserver la salle")], terminees: [] },
-    lists: [{ id: 200, title: "Avant le week-end", description: null, finished: false, taches: [task(21, "Imprimer les feuilles", { due_on: "2027-01-05" })], groupes: [], terminees: [] }],
+    id: 100, title: "Tâches", shown_finished_lists: false,
+    free: { list_id: 101, tasks: [task(11, "Réserver la salle")], completed: [] },
+    lists: [{ id: 200, title: "Avant le week-end", description: null, finished: false, tasks: [task(21, "Imprimer les feuilles", { due_on: "2027-01-05" })], groups: [], completed: [] }],
   },
 };
 
@@ -50,7 +50,7 @@ const WITHOUT: SessionTasks = { ...WITH, can_enable: true, tool_url: null, todos
 
 type Call = { url: string; method: string; body: unknown };
 
-function stub({ data = WITH, echec: failure = false }: { data?: SessionTasks; echec?: boolean } = {}) {
+function stub({ data = WITH, failure = false }: { data?: SessionTasks; failure?: boolean } = {}) {
   const calls: Call[] = [];
   let state = structuredClone(data);
   vi.stubGlobal(
@@ -67,13 +67,13 @@ function stub({ data = WITH, echec: failure = false }: { data?: SessionTasks; ec
         calls.push({ url: path, method, body });
         if (failure) return ok({ error: { code: "read_only_project" } }, 403);
         if (path.endsWith("/tasks/seed")) {
-          state = { ...structuredClone(WITH), todoset: { ...WITH.todoset!, free: { list_id: null, taches: [], terminees: [] }, lists: [] } };
+          state = { ...structuredClone(WITH), todoset: { ...WITH.todoset!, free: { list_id: null, tasks: [], completed: [] }, lists: [] } };
           return ok({ todoset_id: 100 }, 201);
         }
         if (path === "/my/academy/sessions/4/tasks") {
-          state.todoset!.free.taches.push(task(99, body.title));
-          const absent = body.assignee_ids?.includes(6) ? { avertissement: "Tom Exemple est absent·e, de retour le 9 janv." } : {};
-          return ok({ tache: { id: 99, title: body.title }, ...absent }, 201);
+          state.todoset!.free.tasks.push(task(99, body.title));
+          const absent = body.assignee_ids?.includes(6) ? { warning: "Tom Exemple est absent·e, de retour le 9 janv." } : {};
+          return ok({ task: { id: 99, title: body.title }, ...absent }, 201);
         }
         return ok({});
       }
@@ -168,7 +168,7 @@ describe("Academy, l'onglet Tâches d'une session", () => {
   });
 
   it("enabling refused: an alert that takes the focus", async () => {
-    stub({ data: WITHOUT, echec: true });
+    stub({ data: WITHOUT, failure: true });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Activer les tâches" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Tu ne fais que lire cette session"));
@@ -176,7 +176,7 @@ describe("Academy, l'onglet Tâches d'une session", () => {
   });
 
   it("who only reads gets neither the add button nor the enable button", async () => {
-    stub({ data: { ...WITHOUT, can_write: false, can_enable: false, personnes: [] } });
+    stub({ data: { ...WITHOUT, can_write: false, can_enable: false, people: [] } });
     renderPage();
     expect(await screen.findByText("La session n'a pas encore de liste de tâches.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Activer les tâches" })).not.toBeInTheDocument();

@@ -9,23 +9,23 @@ import { Button, classesButton } from "./Button";
 const TARGET = "max-md:h-11";
 
 export function ConfirmationModal({
-  titre: title,
+  title: title,
   children,
-  libelle: label,
+  label: label,
   danger = false,
   primary = false,
-  envoi: sending = false,
+  sending: sending = false,
   onConfirm,
   onCancel,
   testId,
 }: {
-  titre: string;
+  title: string;
   children?: ReactNode;
-  libelle: string;
+  label: string;
   danger?: boolean;
   /** A step forward rather than something to weigh. */
   primary?: boolean;
-  envoi?: boolean;
+  sending?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   testId?: string;

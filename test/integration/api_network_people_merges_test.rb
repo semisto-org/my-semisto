@@ -18,14 +18,14 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
     Membership.create!(user: @absorbed, hub: hubs(:catalunya), role: "member")
   end
 
-  def corps = response.parsed_body
+  def body = response.parsed_body
   def screen = { "Origin" => "http://www.example.com" }
 
   def fusionner(headers: screen, **extra)
     post PATH, params: { survivor_id: @survivor.id, absorbed_id: @absorbed.id }.merge(extra), as: :json, headers: headers
   end
 
-  def jeton(user = @superadmin)
+  def token(user = @superadmin)
     { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "test", scopes: %w[network projecto]).raw_token}" }
   end
 
@@ -33,11 +33,11 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
     sign_in_as @superadmin
     get PATH
     assert_response :success
-    assert_equal [], corps.dig("people_merges", "results")
+    assert_equal [], body.dig("people_merges", "results")
 
     get PATH, params: { q: "doublon" }
     assert_response :success
-    row = corps.dig("people_merges", "results").sole
+    row = body.dig("people_merges", "results").sole
     assert_equal @absorbed.id, row["id"]
     assert_equal [ hubs(:catalunya).name, hubs(:wallonie).name ].sort, row["hubs"].map { |h| h["name"] }
   end
@@ -48,9 +48,9 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
       fusionner(dry_run: true)
     end
     assert_response :success
-    assert corps["preview"].key?("recordings")
-    assert_equal @absorbed.email_address, corps.dig("absorbed", "alias_email")
-    assert_equal @survivor.id, corps.dig("survivor", "id")
+    assert body["preview"].key?("recordings")
+    assert_equal @absorbed.email_address, body.dig("absorbed", "alias_email")
+    assert_equal @survivor.id, body.dig("survivor", "id")
   end
 
   test "un superadmin fusionne deux comptes multi-hubs, après confirmation" do
@@ -60,7 +60,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
       fusionner(confirmed: true)
     end
     assert_response :success
-    assert_equal true, corps["merged"]
+    assert_equal true, body["merged"]
     assert_not User.exists?(absorbed_id)
     assert @survivor.email_aliases.exists?(email_address: "doublon@exemple.org")
     assert Event.exists?(action: "user_merged", target: @survivor)
@@ -72,14 +72,14 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
       fusionner
     end
     assert_response :unprocessable_content
-    assert_equal "confirmation_required", corps.dig("error", "code")
+    assert_equal "confirmation_required", body.dig("error", "code")
   end
 
   test "la même personne deux fois, ou une personne inconnue, est refusée" do
     sign_in_as @superadmin
     post PATH, params: { survivor_id: @survivor.id, absorbed_id: @survivor.id, confirmed: true }, as: :json, headers: screen
     assert_response :unprocessable_content
-    assert_equal "same_person", corps.dig("error", "code")
+    assert_equal "same_person", body.dig("error", "code")
 
     post PATH, params: { survivor_id: @survivor.id, absorbed_id: 0, confirmed: true }, as: :json, headers: screen
     assert_response :not_found
@@ -102,13 +102,13 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
 
   test "un jeton Bearer, même superadmin et scopé réseau, n'a aucune prise (403 screen_only)" do
     assert_no_difference -> { User.count } do
-      fusionner(confirmed: true, headers: jeton)
+      fusionner(confirmed: true, headers: token)
     end
     assert_response :forbidden
-    assert_equal "screen_only", corps.dig("error", "code")
-    get PATH, params: { q: "doublon" }, headers: jeton
+    assert_equal "screen_only", body.dig("error", "code")
+    get PATH, params: { q: "doublon" }, headers: token
     assert_response :forbidden
-    assert_equal "screen_only", corps.dig("error", "code")
+    assert_equal "screen_only", body.dig("error", "code")
   end
 
   test "pendant une prise d'identité, la fusion est refusée (impersonation_refused)" do
@@ -120,9 +120,9 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
       fusionner(confirmed: true)
     end
     assert_response :forbidden
-    assert_equal "impersonation_refused", corps.dig("error", "code")
+    assert_equal "impersonation_refused", body.dig("error", "code")
     get PATH, params: { q: "doublon" }
-    assert_equal "impersonation_refused", corps.dig("error", "code")
+    assert_equal "impersonation_refused", body.dig("error", "code")
   end
 
   test "une autre origine est refusée" do

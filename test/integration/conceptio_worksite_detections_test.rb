@@ -60,8 +60,8 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
 
   # ── Le décor ──────────────────────────────────────────────────────────────
 
-  def palette(latin, shared, layer, projet: @design)
-    Recording.compose!(bucket: projet, creator: @user,
+  def palette(latin, shared, layer, project: @design)
+    Recording.compose!(bucket: project, creator: @user,
                        recordable: PaletteItem.new(name: latin, common_name: shared, strata: layer),
                        title: latin).recordable
   end
@@ -105,10 +105,10 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
   end
 
   # Le geste tel que la visionneuse le pose.
-  def detect(asset_id, media: [ geolocated(asset_id) ], plants: nil, reponses: nil)
+  def detect(asset_id, media: [ geolocated(asset_id) ], plants: nil, replies: nil)
     plants ||= CASSIS_SEEN.call(@cassis.id)
     with_immich(media: media) do
-      with_nova(reponses || [ tool_answer(plants) ]) do
+      with_nova(replies || [ tool_answer(plants) ]) do
         post conception_detections_path, params: { concept_id: @concept.id, asset_id: asset_id },
              as: :turbo_stream
       end
@@ -173,7 +173,7 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'API en panne : message clair dans la visionneuse, et RIEN de persisté" do
-    detect("photo-1", reponses: [ NovaBrain::ApiError.new(400, "bad request") ])
+    detect("photo-1", replies: [ NovaBrain::ApiError.new(400, "bad request") ])
     assert_response :success
     assert_includes response.body, "pas pu lire la photo"
     assert_empty @scene.reload.album_detections
@@ -214,7 +214,7 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
   test "un identifiant de palette d'un AUTRE hub ne place rien" do
     other = hubs(:catalunya)
     elsewhere = Project.create!(hub: other, name: "Ailleurs", kind: "design", creator: @user, access: "all_access")
-    foreign = palette("Secretum hortense", "Plante d'ailleurs", "shrub", projet: elsewhere)
+    foreign = palette("Secretum hortense", "Plante d'ailleurs", "shrub", project: elsewhere)
 
     detect("photo-1")
     detection = @scene.reload.album_detection_for("photo-1")

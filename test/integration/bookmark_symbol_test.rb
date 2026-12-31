@@ -15,8 +15,8 @@ class BookmarkSymbolTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
-    @projet.project_memberships.find_or_create_by!(user: @user)
+    @project = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
+    @project.project_memberships.find_or_create_by!(user: @user)
   end
 
   # Le tracé du signet, tel que le registre le tient. Un test qui le recopierait

@@ -127,7 +127,7 @@ class Notification < ApplicationRecord
                                               locals: file.tally.to_locals.merge(to_read: file, viewer: recipient)
   ensure
     # v2 : la colonne de la Messagerie relit ses non-lus (signal JSON, après la v1).
-    MessagingHub::Diffusion.colonne!(recipient, hub)
+    MessagingHub::Diffusion.column!(recipient, hub)
   end
 
   # Michael, 2026-11-16 : les notifications sont PAR HUB. Le compteur suit le

@@ -58,7 +58,7 @@ module AdministratioHelper
   def administratio_delta(pct, year, inverse: false)
     return if pct.nil?
     voucher = inverse ? pct <= 0 : pct >= 0
-    tag.p(t("administratio.accueil.kpis.delta", signe: (pct.negative? ? "−" : "+"), pct: pct.abs, year: year),
+    tag.p(t("administratio.accueil.kpis.delta", signed: (pct.negative? ? "−" : "+"), pct: pct.abs, year: year),
           class: "mt-1 text-xs font-semibold #{voucher ? "text-feuille-700" : "text-danger-600"}")
   end
 
@@ -188,22 +188,22 @@ module AdministratioHelper
   # sans rien charger d'ailleurs. Ajouter une banque = une entrée dans
   # ACCOUNT_LOGOS (le motif est cherché dans « nom IBAN », sans casse).
   ACCOUNT_LOGOS = {
-    "stripe" => { motif: /stripe/i, background: "#635bff",
+    "stripe" => { reason: /stripe/i, background: "#635bff",
                   glyph: '<path d="M12.6 9.6c-1.1-.4-1.7-.7-1.7-1.2 0-.4.4-.7 1-.7 1.1 0 2.3.4 3.1.9V5.9a8 8 0 0 0-3.1-.6c-2.5 0-4.2 1.3-4.2 3.5 0 3.4 4.6 2.9 4.6 4.3 0 .5-.5.7-1.1.7-1 0-2.4-.4-3.4-1v2.8c1.2.5 2.4.7 3.4.7 2.6 0 4.4-1.3 4.4-3.5 0-3.7-4.6-3-4.6-4.4z" fill="#fff" transform="translate(0 1.3)"/>' },
-    "triodos" => { motif: /triodos/i, background: "#00826d",
+    "triodos" => { reason: /triodos/i, background: "#00826d",
                    glyph: '<path d="M6.5 7h11M12 7v11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="17.5" cy="16.5" r="1.6" fill="#b8e986"/>' },
-    "belfius" => { motif: /belfius/i, background: "#c30045", letters: "b" },
-    "ing" => { motif: /\bING\b/, background: "#ff6200", letters: "ING" },
-    "kbc" => { motif: /\bkbc\b/i, background: "#00aeef", letters: "KBC" },
-    "bnp" => { motif: /bnp|fortis/i, background: "#00915a", letters: "BNP" },
-    "paypal" => { motif: /paypal/i, background: "#003087", letters: "P" }
+    "belfius" => { reason: /belfius/i, background: "#c30045", letters: "b" },
+    "ing" => { reason: /\bING\b/, background: "#ff6200", letters: "ING" },
+    "kbc" => { reason: /\bkbc\b/i, background: "#00aeef", letters: "KBC" },
+    "bnp" => { reason: /bnp|fortis/i, background: "#00915a", letters: "BNP" },
+    "paypal" => { reason: /paypal/i, background: "#003087", letters: "P" }
   }.freeze
 
   def account_logo_key(cash_account)
     return if cash_account.nil?
-    return "caisse" if cash_account.caisse?
+    return "caisse" if cash_account.cash_register?
     target = "#{cash_account.name} #{cash_account.iban}"
-    ACCOUNT_LOGOS.find { |_, l| l[:motif].match?(target) }&.first
+    ACCOUNT_LOGOS.find { |_, l| l[:reason].match?(target) }&.first
   end
 
   def account_logo(cash_account, css: "h-5 w-5")

@@ -8,7 +8,7 @@ import { refusalMessage, refusalOf, type AdministrationHome, type Columns, type 
 // dupliquer, supprimer) et le message des factures envoyées par courriel
 // (/modeles-factures). Les montants sont en cents.
 
-type Shell = Pick<AdministrationHome, "contexte" | "barre">;
+type Shell = Pick<AdministrationHome, "context" | "bar">;
 
 export type InvoiceRow = {
   id: number;
@@ -34,18 +34,18 @@ export type InvoiceRow = {
   edit_fields: string[];
 };
 
-export type InvoiceTab = { cle: string | null; libelle: string; nombre: number };
+export type InvoiceTab = { key: string | null; label: string; number: number };
 
 export type InvoiceList = Shell & {
-  colonnes: Columns;
-  lignes: InvoiceRow[];
-  filtres: { status: string | null; q: string | null };
-  onglets: InvoiceTab[];
+  columns: Columns;
+  rows: InvoiceRow[];
+  filters: { status: string | null; q: string | null };
+  tabs: InvoiceTab[];
   total: number;
-  plafond: number;
+  cap: number;
   truncated: boolean;
-  totaux: { ht_cents: number; ttc_cents: number; issued_ttc_cents: number };
-  aucune: boolean;
+  totals: { ht_cents: number; ttc_cents: number; issued_ttc_cents: number };
+  none: boolean;
 };
 
 export type InvoiceInputRow = {
@@ -72,12 +72,12 @@ export type InvoiceValues = {
   prices_include_vat: boolean;
   revenue_id: string | null;
   revenue: string | null;
-  lignes: InvoiceInputRow[];
+  rows: InvoiceInputRow[];
 };
 
 export type Buyer = {
   id: number;
-  nom: string;
+  name: string;
   vat_number: string;
   email: string;
   street: string;
@@ -147,7 +147,7 @@ export type InvoiceRecord = {
   fiscal_locked: boolean;
   edit_fields: string[];
   actions: Actions;
-  valeurs: InvoiceValues;
+  field_values: InvoiceValues;
   purchaser: Buyer | null;
 };
 
@@ -156,7 +156,7 @@ export type InvoiceForm = {
   poles: Option[];
   rate: Option[];
   default_rate: string;
-  valeurs: InvoiceValues;
+  field_values: InvoiceValues;
   purchaser: Buyer | null;
 };
 
@@ -191,19 +191,19 @@ export function useInvoices(params: URLSearchParams, active: boolean) {
 export function useInvoice(id: number | null) {
   return useQuery<InvoiceRecord>({
     queryKey: ["administratif", "facture", id],
-    queryFn: ({ signal }) => api<{ facture: InvoiceRecord }>(`/my/administration/invoices/${id}`, { signal }).then((r) => r.facture),
+    queryFn: ({ signal }) => api<{ invoice: InvoiceRecord }>(`/my/administration/invoices/${id}`, { signal }).then((r) => r.invoice),
     enabled: id !== null,
   });
 }
 
-export function useInvoiceForm(source: { recette?: string | null; duplicate?: string | null }, active: boolean) {
+export function useInvoiceForm(source: { revenue?: string | null; duplicate?: string | null }, active: boolean) {
   const p = new URLSearchParams();
-  if (source.recette) p.set("revenue", source.recette);
+  if (source.revenue) p.set("revenue", source.revenue);
   if (source.duplicate) p.set("duplicate", source.duplicate);
   const q = p.toString();
   return useQuery<InvoiceForm>({
     queryKey: ["administratif", "facture-formulaire", q],
-    queryFn: ({ signal }) => api<{ formulaire: InvoiceForm }>(`/my/administration/invoices/form${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
+    queryFn: ({ signal }) => api<{ form: InvoiceForm }>(`/my/administration/invoices/form${q ? `?${q}` : ""}`, { signal }).then((r) => r.form),
     enabled: active,
     gcTime: 0,
   });
@@ -220,7 +220,7 @@ export function readDeposits(contactId: string, includesVat: boolean, invoiceId:
 }
 
 export function saveInvoiceField(id: number, field: string, value: string | string[]) {
-  return api<{ ligne: InvoiceRow }>(`/my/administration/invoices/${id}/field`, { method: "PATCH", body: { field: field, value: value } }).then((r) => r.ligne);
+  return api<{ row: InvoiceRow }>(`/my/administration/invoices/${id}/field`, { method: "PATCH", body: { field: field, value: value } }).then((r) => r.row);
 }
 
 export function saveInvoice(id: number | null, body: Record<string, unknown>) {
@@ -245,17 +245,17 @@ export function invoiceAction(id: number, action: InvoiceAction, body?: Record<s
 // ── Le message des factures envoyées par courriel ────────────────────────────
 
 export type EmailTemplate = { id: number; subject: string; body: string; updated_at: string };
-export type TemplateScope = { id: number; nom: string; modele: EmailTemplate | null };
+export type TemplateScope = { id: number; name: string; template: EmailTemplate | null };
 
 export type TemplateList = Shell & {
   structures: (TemplateScope & { poles: TemplateScope[] })[];
-  defaut: { subject: string; body: string };
+  default: { subject: string; body: string };
   variables: string[];
 };
 
-export type Preview = { subject: string; html: string; facture: string | null };
+export type Preview = { subject: string; html: string; invoice: string | null };
 
-export type TemplateRecord = { structure_id: number; pole_id: number | null; own: boolean; subject: string; body: string; apercu: Preview };
+export type TemplateRecord = { structure_id: number; pole_id: number | null; own: boolean; subject: string; body: string; preview: Preview };
 
 export function useTemplates(params: URLSearchParams, active: boolean) {
   const p = new URLSearchParams();
@@ -278,18 +278,18 @@ export function useTemplate(structure: number | null, pole: number | null) {
   if (pole) p.set("pole_id", String(pole));
   return useQuery<TemplateRecord>({
     queryKey: ["administratif", "modele-facture", structure, pole],
-    queryFn: ({ signal }) => api<{ modele: TemplateRecord }>(`/my/administration/invoice-templates/template?${p}`, { signal }).then((r) => r.modele),
+    queryFn: ({ signal }) => api<{ template: TemplateRecord }>(`/my/administration/invoice-templates/template?${p}`, { signal }).then((r) => r.template),
     enabled: structure !== null,
     gcTime: 0,
   });
 }
 
 export function templatePreview(structure: number, pole: number | null, subject: string, body: string) {
-  return api<{ apercu: Preview }>("/my/administration/invoice-templates/preview", { method: "POST", body: { structure_id: structure, pole_id: pole, subject, body } }).then((r) => r.apercu);
+  return api<{ preview: Preview }>("/my/administration/invoice-templates/preview", { method: "POST", body: { structure_id: structure, pole_id: pole, subject, body } }).then((r) => r.preview);
 }
 
 export function saveTemplate(structure: number, pole: number | null, subject: string, body: string) {
-  return api<{ modele: EmailTemplate }>("/my/administration/invoice-templates", { method: "PUT", body: { structure_id: structure, pole_id: pole, subject, body } }).then((r) => r.modele);
+  return api<{ template: EmailTemplate }>("/my/administration/invoice-templates", { method: "PUT", body: { structure_id: structure, pole_id: pole, subject, body } }).then((r) => r.template);
 }
 
 export function resetTemplate(structure: number, pole: number | null) {

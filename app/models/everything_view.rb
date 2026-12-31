@@ -20,7 +20,7 @@ class EverythingView
 
   # Les personnes qu'on peut choisir dans le filtre : celles du hub, et
   # seulement elles. Un id d'un autre hub n'est jamais retenu.
-  def self.people(hub) = hub.users.par_nom
+  def self.people(hub) = hub.users.by_name
 
   # Un identifiant simple, ou rien : `?person_id[]=…` (un tableau) ou
   # `?person_id[x]=…` (un hash) ne sont pas une personne, et ne doivent pas

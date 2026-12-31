@@ -44,7 +44,7 @@ module GoogleCalendar
     def pousser!(skip_unchanged: false)
       return nil unless poussable?
 
-      garder!
+      keep!
       @entry.with_lock do
         # Un événement ANNULÉ qui n'a jamais eu de jumeau Google n'en reçoit pas
         # un maintenant : créer un événement pour l'annoncer mort remplirait les
@@ -58,7 +58,7 @@ module GoogleCalendar
         identifier = if existing
           @client.update!(existing, body)
         else
-          @client.creer!(body)
+          @client.create!(body)
         end
         success!(identifier)
         PushedDigest.store!(@entry, identifier, body)
@@ -74,7 +74,7 @@ module GoogleCalendar
     def annuler!
       return nil unless poussable?
 
-      garder!
+      keep!
       return nil if @entry.google_event_id.blank?
 
       @client.update!(@entry.google_event_id, Payload.cancellation)
@@ -90,14 +90,14 @@ module GoogleCalendar
     # le monde. L'identifiant est oublié : si l'entrée revient de la corbeille,
     # la prochaine poussée recrée un événement neuf plutôt que d'écrire dans un
     # identifiant que Google ne connaît plus.
-    def supprimer!
+    def delete_item!
       return nil unless poussable?
 
-      garder!
+      keep!
       identifier = @entry.google_event_id
       return nil if identifier.blank?
 
-      @client.supprimer!(identifier)
+      @client.delete_item!(identifier)
       @entry.update_columns(google_event_id: nil, google_sync_failed_at: nil, google_sync_error: nil)
       PushedDigest.forget!(@entry)
       true
@@ -113,7 +113,7 @@ module GoogleCalendar
 
     def hub = @entry.recording&.bucket&.hub
 
-    def garder!
+    def keep!
       raise Disabled unless GoogleCalendarSync.enabled?(hub)
       raise NotConfigured unless Config.available?
     end

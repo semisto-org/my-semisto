@@ -16,7 +16,7 @@ module RedirectsToReact
     # (flash) : cette page-ci redirige à son tour, et sans `keep` le message serait
     # jeté avant d'atteindre l'écran React (qui le lit dans la page de l'app).
     flash.keep
-    redirect_to ReactRedirect.chemin("#{controller_path}##{action_name}", params, id: id, **retained)
+    redirect_to ReactRedirect.path("#{controller_path}##{action_name}", params, id: id, **retained)
     true
   end
 

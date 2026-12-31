@@ -365,7 +365,7 @@ class ApiParityMeetingsTest < ActionDispatch::IntegrationTest
   # ── Le transcript : personne extérieure, relance ───────────────────────────
 
   def transcript_json!
-    MeetingTranscript.drop_json!(entry: @entry, by: @organizer, contenu: [
+    MeetingTranscript.drop_json!(entry: @entry, by: @organizer, content: [
       { "speaker" => "speaker_0", "text" => "On attaque la parcelle sud." },
       { "speaker" => "speaker_1", "text" => "Le devis est arrivé." }
     ])
@@ -399,7 +399,7 @@ class ApiParityMeetingsTest < ActionDispatch::IntegrationTest
   test "POST transcript/retry remet la transcription en attente et enfile le job" do
     transcript = MeetingTranscript.drop_audio!(
       entry: @entry, by: @organizer,
-      fichier: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
+      file: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
     )
     transcript.update!(status: "failed", error_code: "pipeline_absent")
 

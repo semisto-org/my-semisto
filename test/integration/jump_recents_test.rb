@@ -11,13 +11,13 @@ class JumpRecentsTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Verger conservatoire", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Verger conservatoire", kind: "circle",
                               access: "all_access", creator: @user)
-    @projet.project_memberships.find_or_create_by!(user: @user)
-    @docs = @projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    @a = Recording.compose!(bucket: @projet, creator: @user, parent: @docs,
+    @project.project_memberships.find_or_create_by!(user: @user)
+    @docs = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    @a = Recording.compose!(bucket: @project, creator: @user, parent: @docs,
                             recordable: Document.new, title: "Plan de semis")
-    @b = Recording.compose!(bucket: @projet, creator: @user, parent: @docs,
+    @b = Recording.compose!(bucket: @project, creator: @user, parent: @docs,
                             recordable: Document.new, title: "Budget pépinière")
     sign_in_as @user
     post switch_hub_path(@hub)

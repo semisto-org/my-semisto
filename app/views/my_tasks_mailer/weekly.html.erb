@@ -13,7 +13,7 @@
     décide si l'on ouvre l'e-mail ou non. En encadré grenade, comme l'app
     signale une échéance dépassée. %>
 <% if @overdue.positive? %>
-  <p style="margin:0 0 20px;padding:12px 16px;border-radius:12px;background-color:<%= tn_mail_color(:alerte_clair) %>;color:<%= tn_mail_color(:alerte) %>;font-size:15px;line-height:21px;font-weight:700;">
+  <p style="margin:0 0 20px;padding:12px 16px;border-radius:12px;background-color:<%= tn_mail_color(:alert_light) %>;color:<%= tn_mail_color(:alert) %>;font-size:15px;line-height:21px;font-weight:700;">
     <%= t("mailers.weekly_tasks.late", count: @overdue) %>
   </p>
 <% end %>
@@ -22,18 +22,18 @@
   <%# Le nom du hub est TOUJOURS écrit, même à hub unique : c'est ce qui rend le
       groupement lisible, et un test existant l'exige (#886 est une passe
       d'apparence — elle ne retire pas de contenu). %>
-  <h2 style="margin:28px 0 4px;font-size:17px;line-height:24px;font-weight:700;color:<%= tn_mail_color(:encre) %>;"><%= hub.name %></h2>
+  <h2 style="margin:28px 0 4px;font-size:17px;line-height:24px;font-weight:700;color:<%= tn_mail_color(:ink) %>;"><%= hub.name %></h2>
 
-  <% [ [ :en_retard, t("mailers.weekly_tasks.section_late"), true ],
-       [ :prioritaires, t("mailers.weekly_tasks.section_priority"), false ],
-       [ :cette_semaine, t("mailers.weekly_tasks.section_week"), false ] ].each do |cle, intitule, alerte| %>
+  <% [ [ :overdue, t("mailers.weekly_tasks.section_late"), true ],
+       [ :priority, t("mailers.weekly_tasks.section_priority"), false ],
+       [ :this_week, t("mailers.weekly_tasks.section_week"), false ] ].each do |key, intitule, alert| %>
     <%# Boucle « emails utiles » (2026-09-27) — dix lignes par pile, puis un lien :
         l'email montre par où commencer, l'écran « Mes tâches » tient la liste. %>
-    <% lignes = sections[cle].first(10) %>
-    <% next if lignes.empty? %>
-    <p style="<%= tn_mail(:section) %><%= "color:#{tn_mail_color(:alerte)};" if alerte %>"><%= intitule %></p>
+    <% rows = sections[key].first(10) %>
+    <% next if rows.empty? %>
+    <p style="<%= tn_mail(:section) %><%= "color:#{tn_mail_color(:alert)};" if alert %>"><%= intitule %></p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-      <% lignes.each do |r| %>
+      <% rows.each do |r| %>
         <tr>
           <td style="<%= tn_mail(:ligne) %><%= tn_mail_font %>">
             <%# CHAQUE TÂCHE MÈNE À LA TÂCHE, pas à un écran générique :
@@ -50,8 +50,8 @@
         </tr>
       <% end %>
     </table>
-    <% if sections[cle].size > lignes.size %>
-      <p style="margin:6px 0 0;<%= tn_mail(:meta) %>"><a href="<%= my_tasks_url %>" style="<%= tn_mail(:lien) %>"><%= t("mailers.weekly_tasks.section_more", count: sections[cle].size - lignes.size) %></a></p>
+    <% if sections[key].size > rows.size %>
+      <p style="margin:6px 0 0;<%= tn_mail(:meta) %>"><a href="<%= my_tasks_url %>" style="<%= tn_mail(:lien) %>"><%= t("mailers.weekly_tasks.section_more", count: sections[key].size - rows.size) %></a></p>
     <% end %>
   <% end %>
 
@@ -60,7 +60,7 @@
       qu'on reçoit réellement, c'est : du travail, mais rien en retard et rien
       de marqué prioritaire. Le dire, et dire quoi faire — sinon la personne
       lit une liste sans savoir par où commencer. %>
-  <% if sections[:en_retard].empty? && sections[:prioritaires].empty? && sections[:cette_semaine].empty? %>
+  <% if sections[:overdue].empty? && sections[:priority].empty? && sections[:this_week].empty? %>
     <p style="<%= tn_mail(:vide) %>margin-top:12px;"><%= t("mailers.weekly_tasks.nothing_urgent") %></p>
   <% end %>
 <% end %>

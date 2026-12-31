@@ -20,20 +20,20 @@ class ApiMyMessagingManagementTest < ActionDispatch::IntegrationTest
     @near = users(:one)
     @near.update_columns(first_name: "Proche", last_name: "Exemple")
     memberships(:one_wallonie).update_column(:role, "member")
-    @unknown = personne("inconnu")
-    @projet = Current.set(user: @near, hub: @hub) do
+    @unknown = person("inconnu")
+    @project = Current.set(user: @near, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @near, access: "invite_only")
       [ @near, @me ].each { |u| p.project_memberships.create!(user: u) }
       p
     end
-    @channel = Current.set(user: @near, hub: @hub) { @projet.install_tool!(kind: "campfire", name: "Chat", creator: @near).root_recording }
+    @channel = Current.set(user: @near, hub: @hub) { @project.install_tool!(kind: "campfire", name: "Chat", creator: @near).root_recording }
     sign_in_as @me
     post switch_hub_path(@hub)
   end
 
   def json = JSON.parse(response.body)
 
-  def personne(name, hub: @hub)
+  def person(name, hub: @hub)
     u = User.create!(email_address: "#{name}-gestion@exemple.org", password: "motdepasse-123", first_name: name.capitalize, last_name: "Exemple")
     Membership.create!(user: u, hub: hub, role: "member")
     u
@@ -42,29 +42,29 @@ class ApiMyMessagingManagementTest < ActionDispatch::IntegrationTest
   def write(verb, path, **params) = send(verb, path, params:, headers: ORIGIN, as: :json)
 
   test "les personnes à qui écrire : celles de mes projets, pas un inconnu du hub ni quelqu'un d'un autre hub" do
-    elsewhere = personne("lointain", hub: hubs(:catalunya))
+    elsewhere = person("lointain", hub: hubs(:catalunya))
     @near.update_column(:last_seen_at, 1.minute.ago)
     get "/api/v1/my/messaging/people"
     assert_response :success
-    ids = json["personnes"].map { _1["id"] }
+    ids = json["people"].map { _1["id"] }
     assert_includes ids, @near.id
     assert_not_includes ids, @unknown.id
     assert_not_includes ids, elsewhere.id
     assert_not_includes ids, @me.id
-    assert json["personnes"].find { _1["id"] == @near.id }["en_ligne"]
+    assert json["people"].find { _1["id"] == @near.id }["online"]
 
     get "/api/v1/my/messaging/people", params: { q: @near.first_name.downcase }
-    assert_equal [ @near.id ], json["personnes"].map { _1["id"] } - [ User.nova.id ]
+    assert_equal [ @near.id ], json["people"].map { _1["id"] } - [ User.nova.id ]
   end
 
   test "la recherche de personnes se fait au serveur, accents et casse ignorés, et ne sort pas de ce que je peux voir" do
     @near.update_columns(first_name: "Élodie")
     get "/api/v1/my/messaging/people", params: { q: "ELODIE" }
-    assert_equal [ @near.id ], json["personnes"].map { _1["id"] }
+    assert_equal [ @near.id ], json["people"].map { _1["id"] }
     get "/api/v1/my/messaging/people", params: { q: "inconnu" }
-    assert_empty json["personnes"], "le filtre ne rouvre pas la porte à quelqu'un hors de mes projets"
+    assert_empty json["people"], "le filtre ne rouvre pas la porte à quelqu'un hors de mes projets"
     get "/api/v1/my/messaging/people", params: { q: "%" }
-    assert_empty json["personnes"], "un % se cherche tel quel"
+    assert_empty json["people"], "un % se cherche tel quel"
   end
 
   test "ouvrir un message direct : la conversation existante se rouvre ; personne de non pingable, 403 ; personne, 422" do
@@ -77,19 +77,19 @@ class ApiMyMessagingManagementTest < ActionDispatch::IntegrationTest
     write(:post, "/api/v1/my/messaging/pings", user_ids: [ @near.id, @unknown.id ])
     assert_response :forbidden
     assert_equal "users_not_pingable", json.dig("error", "code")
-    write(:post, "/api/v1/my/messaging/pings", user_ids: [ personne("catalan", hub: hubs(:catalunya)).id ])
+    write(:post, "/api/v1/my/messaging/pings", user_ids: [ person("catalan", hub: hubs(:catalunya)).id ])
     assert_response :forbidden
     write(:post, "/api/v1/my/messaging/pings", user_ids: [])
     assert_response :unprocessable_content
     assert_equal "pick_someone", json.dig("error", "code")
 
-    other = personne("autre")
-    @projet.project_memberships.create!(user: other)
+    other = person("autre")
+    @project.project_memberships.create!(user: other)
     write(:post, "/api/v1/my/messaging/pings", user_ids: [ @near.id, other.id ], name: "Équipe verger")
     assert_response :created
     get "/api/v1/my/messaging/pings/#{json.dig("conversation", "id")}"
-    assert_equal "Équipe verger", json.dig("conversation", "nom")
-    assert json.dig("conversation", "groupe")
+    assert_equal "Équipe verger", json.dig("conversation", "name")
+    assert json.dig("conversation", "group")
   end
 
   test "renommer, ajouter, quitter : seulement dans mes conversations ; quittée, elle répond 404" do
@@ -104,13 +104,13 @@ class ApiMyMessagingManagementTest < ActionDispatch::IntegrationTest
 
     write(:post, "/api/v1/pings/#{at_me.id}/members", user_id: @unknown.id)
     assert_response :forbidden
-    other = personne("autre")
-    @projet.project_memberships.create!(user: other)
+    other = person("autre")
+    @project.project_memberships.create!(user: other)
     write(:post, "/api/v1/pings/#{at_me.id}/members", user_id: other.id)
     assert_response :success
     write(:patch, "/api/v1/pings/#{at_me.id}/name", name: "Trio")
     get "/api/v1/my/messaging/pings/#{at_me.id}"
-    assert_equal "Trio", json.dig("conversation", "nom")
+    assert_equal "Trio", json.dig("conversation", "name")
     assert_equal [ @near.id, other.id ].sort, json.dig("conversation", "participants").map { _1["id"] }.sort
 
     write(:delete, "/api/v1/pings/#{at_me.id}/membership")
@@ -120,7 +120,7 @@ class ApiMyMessagingManagementTest < ActionDispatch::IntegrationTest
     write(:post, "/api/v1/my/messaging/pings/#{at_me.id}/messages", rich_body: "<p>Encore là ?</p>")
     assert_response :not_found
     get "/api/v1/my/messaging"
-    assert_not_includes json.dig("messagerie", "directs").map { _1["id"] }, at_me.id
+    assert_not_includes json.dig("messaging", "directs").map { _1["id"] }, at_me.id
   end
 
   test "ajouter quelqu'un sans le nommer est refusé, et personne n'entre dans la conversation" do
@@ -134,7 +134,7 @@ class ApiMyMessagingManagementTest < ActionDispatch::IntegrationTest
   test "isolation des hubs : ma conversation d'un autre hub ne s'ouvre ni ne se gère depuis celui-ci" do
     catalunya = hubs(:catalunya)
     Membership.create!(user: @me, hub: catalunya, role: "member")
-    elsewhere = PingConversation.one_on_one(hub: catalunya, users: [ @me, personne("catalan", hub: catalunya) ])
+    elsewhere = PingConversation.one_on_one(hub: catalunya, users: [ @me, person("catalan", hub: catalunya) ])
     get "/api/v1/my/messaging/pings/#{elsewhere.id}"
     assert_response :not_found
     write(:post, "/api/v1/my/messaging/pings/#{elsewhere.id}/mute")
@@ -155,28 +155,28 @@ class ApiMyMessagingManagementTest < ActionDispatch::IntegrationTest
     assert_equal 2, ChannelFavorite.where(user: @me).count
 
     get "/api/v1/my/messaging"
-    m = json["messagerie"]
-    assert_equal [ [ "canal", @channel.id ], [ "direct", direct.id ] ], m["favoris"].map { [ _1["lieu"], _1["id"] ] }
-    assert m["favoris"].all? { _1["favori"] }
-    assert_not_includes m["sections"].flat_map { _1["canaux"] }.map { _1["id"] }, @channel.id
+    m = json["messaging"]
+    assert_equal [ [ "canal", @channel.id ], [ "direct", direct.id ] ], m["favorites"].map { [ _1["location"], _1["id"] ] }
+    assert m["favorites"].all? { _1["favorite"] }
+    assert_not_includes m["sections"].flat_map { _1["channels"] }.map { _1["id"] }, @channel.id
     assert_not_includes m["directs"].map { _1["id"] }, direct.id
     get "/api/v1/my/messaging/channels/#{@channel.id}"
-    assert json.dig("conversation", "favori")
+    assert json.dig("conversation", "favorite")
     get "/api/v1/my/messaging/pings/#{direct.id}"
-    assert json.dig("conversation", "favori")
+    assert json.dig("conversation", "favorite")
 
     # Un nouveau message le fait monter dans « Non lus », comme toute ligne.
     Current.set(user: @near, hub: @hub) { @channel.recordable.lines.create!(creator: @near, body: "Coucou") }
     get "/api/v1/my/messaging"
-    assert_equal [ @channel.id ], json.dig("messagerie", "non_lus").map { _1["id"] }
-    assert_equal [ direct.id ], json.dig("messagerie", "favoris").map { _1["id"] }
+    assert_equal [ @channel.id ], json.dig("messaging", "unread").map { _1["id"] }
+    assert_equal [ direct.id ], json.dig("messaging", "favorites").map { _1["id"] }
 
     write(:delete, "/api/v1/my/messaging/channels/#{@channel.id}/favorite")
     write(:delete, "/api/v1/my/messaging/pings/#{direct.id}/favorite")
     assert_response :no_content
     get "/api/v1/my/messaging"
-    assert_empty json.dig("messagerie", "favoris")
-    assert_includes json.dig("messagerie", "directs").map { _1["id"] }, direct.id
+    assert_empty json.dig("messaging", "favorites")
+    assert_includes json.dig("messaging", "directs").map { _1["id"] }, direct.id
 
     # Ce que je ne lis pas ne se met pas en favori.
     not_mine = PingConversation.one_on_one(hub: @hub, users: [ @near, @unknown ])
@@ -197,12 +197,12 @@ class ApiMyMessagingManagementTest < ActionDispatch::IntegrationTest
     write(:post, "/api/v1/my/messaging/channels/#{@channel.id}/mute")
     assert_response :no_content
     get "/api/v1/my/messaging/channels/#{@channel.id}"
-    assert json.dig("conversation", "sourdine")
+    assert json.dig("conversation", "mute")
     get "/api/v1/my/messaging"
-    assert json.dig("messagerie", "sections").flat_map { _1["canaux"] }.find { _1["id"] == @channel.id }["sourdine"]
+    assert json.dig("messaging", "sections").flat_map { _1["channels"] }.find { _1["id"] == @channel.id }["mute"]
     write(:delete, "/api/v1/my/messaging/channels/#{@channel.id}/mute")
     get "/api/v1/my/messaging/channels/#{@channel.id}"
-    assert_not json.dig("conversation", "sourdine")
+    assert_not json.dig("conversation", "mute")
 
     # Un salon d'un autre hub, ou à la corbeille, ne se lit pas : pas de sourdine.
     catalunya = hubs(:catalunya)
@@ -213,7 +213,7 @@ class ApiMyMessagingManagementTest < ActionDispatch::IntegrationTest
     end
     write(:post, "/api/v1/my/messaging/channels/#{elsewhere.id}/mute")
     assert_response :not_found
-    trash = Current.set(user: @near, hub: @hub) { @projet.install_tool!(kind: "campfire", name: "Ancien", creator: @near).root_recording }
+    trash = Current.set(user: @near, hub: @hub) { @project.install_tool!(kind: "campfire", name: "Ancien", creator: @near).root_recording }
     trash.update_columns(status: "trashed")
     write(:post, "/api/v1/my/messaging/channels/#{trash.id}/mute")
     assert_response :not_found
@@ -224,25 +224,25 @@ class ApiMyMessagingManagementTest < ActionDispatch::IntegrationTest
   end
 
   test "la présence : le battement me marque en ligne et ne dit rien de quelqu'un d'un autre hub" do
-    elsewhere = personne("lointain", hub: hubs(:catalunya))
+    elsewhere = person("lointain", hub: hubs(:catalunya))
     [ @near, elsewhere ].each { _1.update_column(:last_seen_at, 1.minute.ago) }
     @unknown.update_column(:last_seen_at, 10.minutes.ago)
     write(:post, "/api/v1/my/messaging/presence", ids: [ @near.id, elsewhere.id, @unknown.id ])
     assert_response :success
-    assert_equal [ @near.id ], json["en_ligne"]
-    assert @me.reload.en_ligne?
+    assert_equal [ @near.id ], json["online"]
+    assert @me.reload.online?
 
     conv = PingConversation.one_on_one(hub: @hub, users: [ @me, @near ])
     get "/api/v1/my/messaging"
-    direct = json.dig("messagerie", "directs").find { _1["id"] == conv.id } || json.dig("messagerie", "non_lus").find { _1["id"] == conv.id }
-    assert direct["participants"].first["en_ligne"]
+    direct = json.dig("messaging", "directs").find { _1["id"] == conv.id } || json.dig("messaging", "unread").find { _1["id"] == conv.id }
+    assert direct["participants"].first["online"]
   end
 
   test "une conversation archivée ne se renomme plus, ne s'agrandit plus" do
     archived = PingConversation.one_on_one(hub: @hub, users: [ @me, @near ])
     archived.archive!
-    other = personne("autre")
-    @projet.project_memberships.create!(user: other)
+    other = person("autre")
+    @project.project_memberships.create!(user: other)
     write(:patch, "/api/v1/pings/#{archived.id}/name", name: "Ressuscitée")
     assert_response :not_found
     write(:post, "/api/v1/pings/#{archived.id}/members", user_id: other.id)

@@ -17,10 +17,10 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "all_access")
-    @projet.project_memberships.find_or_create_by!(user: @user)
-    @vault = @projet.install_tool!(kind: "vault", creator: @user).root_recording
-    @lien = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "all_access")
+    @project.project_memberships.find_or_create_by!(user: @user)
+    @vault = @project.install_tool!(kind: "vault", creator: @user).root_recording
+    @link = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                recordable: CloudLink.new(url: "https://exemple.test/faute"),
                                title: "Tableur de suivi")
   end
@@ -28,53 +28,53 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
   # ── Éditer ──────────────────────────────────────────────────────────────────
   test "corriger l'URL d'un lien, sans le recréer" do
     assert_no_difference -> { Recording.count } do
-      patch cloud_link_path(@lien),
+      patch cloud_link_path(@link),
             params: { cloud_link: { url: "https://drive.google.com/file/d/correct",
                                     title: "Tableur de suivi 2027",
                                     notes: "<div>Feuille « Plantations ».</div>" } }
     end
-    assert_redirected_to cloud_link_path(@lien)
+    assert_redirected_to cloud_link_path(@link)
 
-    @lien.reload
-    assert_equal "https://drive.google.com/file/d/correct", @lien.recordable.url
-    assert_equal "Tableur de suivi 2027", @lien.title
-    assert_match(/Plantations/, @lien.recordable.notes.to_s)
+    @link.reload
+    assert_equal "https://drive.google.com/file/d/correct", @link.recordable.url
+    assert_equal "Tableur de suivi 2027", @link.title
+    assert_match(/Plantations/, @link.recordable.notes.to_s)
   end
 
   test "un titre vidé retombe sur l'URL plutôt que de laisser un lien sans nom" do
-    patch cloud_link_path(@lien), params: { cloud_link: { url: "https://exemple.test/a", title: "  " } }
-    assert_equal "https://exemple.test/a", @lien.reload.title
+    patch cloud_link_path(@link), params: { cloud_link: { url: "https://exemple.test/a", title: "  " } }
+    assert_equal "https://exemple.test/a", @link.reload.title
   end
 
   test "une URL vidée est refusée, et le refus se dit" do
-    patch cloud_link_path(@lien), params: { cloud_link: { url: "" } }
-    assert_redirected_to edit_cloud_link_path(@lien)
+    patch cloud_link_path(@link), params: { cloud_link: { url: "" } }
+    assert_redirected_to edit_cloud_link_path(@link)
     assert flash[:alert].present?
-    assert_equal "https://exemple.test/faute", @lien.reload.recordable.url
+    assert_equal "https://exemple.test/faute", @link.reload.recordable.url
   end
 
   test "l'édition laisse une trace dans le fil d'activité" do
-    assert_difference -> { Event.where(target: @lien, action: "updated").count }, 1 do
-      patch cloud_link_path(@lien), params: { cloud_link: { url: "https://exemple.test/b" } }
+    assert_difference -> { Event.where(target: @link, action: "updated").count }, 1 do
+      patch cloud_link_path(@link), params: { cloud_link: { url: "https://exemple.test/b" } }
     end
   end
 
   test "l'écran de modification est celui de l'app React" do
-    get edit_cloud_link_path(@lien)
-    assert_redirected_to "/app/projects/#{@projet.id}/documents/link/#{@lien.id}"
+    get edit_cloud_link_path(@link)
+    assert_redirected_to "/app/projects/#{@project.id}/documents/link/#{@link.id}"
   end
 
   test "des notes à pièce non-fichier (filet) se modifient dans l'app React" do
-    @lien.recordable.update!(notes: "<p>Avant</p>")
-    ActionText::RichText.where(record: @lien.recordable).update_all(body: HAIRLINE) # corps déjà stocké, hors tri
-    get edit_cloud_link_path(@lien)
-    assert_redirected_to "/app/projects/#{@projet.id}/documents/link/#{@lien.id}"
+    @link.recordable.update!(notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: @link.recordable).update_all(body: HAIRLINE) # corps déjà stocké, hors tri
+    get edit_cloud_link_path(@link)
+    assert_redirected_to "/app/projects/#{@project.id}/documents/link/#{@link.id}"
   end
 
   test "des notes avec une image d'adresse relative se modifient encore en v1 : pas de renvoi vers React" do
-    @lien.recordable.update!(notes: "<p>Avant</p>")
-    ActionText::RichText.where(record: @lien.recordable).update_all(body: %(<p>Avant</p><img src="pomme.png">))
-    get edit_cloud_link_path(@lien)
+    @link.recordable.update!(notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: @link.recordable).update_all(body: %(<p>Avant</p><img src="pomme.png">))
+    get edit_cloud_link_path(@link)
     assert_response :success
     assert_equal "https://exemple.test/faute", css_select("[data-testid=cloud-link-url]").sole["value"]
     assert_equal "Tableur de suivi", css_select("[data-testid=cloud-link-title]").sole["value"]
@@ -90,11 +90,11 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     # ici toucherait le même fichier pour rien.
     get vault_path(@vault, ancienne: 1)
     assert_response :success
-    assert_select "a[href=?]", edit_cloud_link_path(@lien)
+    assert_select "a[href=?]", edit_cloud_link_path(@link)
   end
 
   test "un non-membre d'un projet invite_only ne peut pas éditer" do
-    @projet.update!(access: "invite_only")
+    @project.update!(access: "invite_only")
     other = users(:two)
     Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
     sign_in_as other
@@ -103,12 +103,12 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     # #1170 — le formulaire s'OUVRE (« pas de projet secret ») ; la sauvegarde,
     # elle, est refusée au modèle. Masquer l'écran n'aurait jamais été la
     # frontière : c'est le 403 ci-dessous qui l'est.
-    get edit_cloud_link_path(@lien)
-    assert_redirected_to "/app/projects/#{@projet.id}/documents/link/#{@lien.id}"
+    get edit_cloud_link_path(@link)
+    assert_redirected_to "/app/projects/#{@project.id}/documents/link/#{@link.id}"
 
-    patch cloud_link_path(@lien), params: { cloud_link: { url: "https://detourne.test" } }
+    patch cloud_link_path(@link), params: { cloud_link: { url: "https://detourne.test" } }
     assert_response :forbidden
-    assert_equal "https://exemple.test/faute", @lien.reload.recordable.url
+    assert_equal "https://exemple.test/faute", @link.reload.recordable.url
   end
 
   # ── Le service ──────────────────────────────────────────────────────────────
@@ -131,21 +131,21 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
   end
 
   test "le service choisi à la main l'emporte sur la déduction" do
-    patch cloud_link_path(@lien), params: { cloud_link: { url: "https://exemple.test/nextcloud", service: "nextcloud" } }
-    assert_equal "nextcloud", @lien.reload.recordable.effective_service
+    patch cloud_link_path(@link), params: { cloud_link: { url: "https://exemple.test/nextcloud", service: "nextcloud" } }
+    assert_equal "nextcloud", @link.reload.recordable.effective_service
   end
 
   # La colonne est LIBRE depuis toujours (l'API la permet sans contrainte) et des
   # valeurs hors registre existent déjà en base. Elles ne doivent rien casser.
   test "une valeur de service hors registre retombe sur la déduction" do
-    @lien.recordable.update!(url: "https://docs.google.com/x", service: "google_docs")
-    assert_equal "google_drive", @lien.reload.recordable.effective_service
-    assert_equal "Google Drive", @lien.recordable.service_label
+    @link.recordable.update!(url: "https://docs.google.com/x", service: "google_docs")
+    assert_equal "google_drive", @link.reload.recordable.effective_service
+    assert_equal "Google Drive", @link.recordable.service_label
   end
 
   # Sur la page du lien (l'app React, la v1 y redirige), le service s'affiche : `LienCloud.test.tsx`.
   test "l'icône du service apparaît sur la carte du coffre" do
-    @lien.recordable.update!(url: "https://drive.google.com/file/d/x")
+    @link.recordable.update!(url: "https://drive.google.com/file/d/x")
 
     get vault_path(@vault, ancienne: 1)
     assert_response :success
@@ -161,7 +161,7 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire de création porte lui aussi le choix du service" do
-    get new_vault_cloud_link_path(@vault, retour: "academio") # le composeur v1 ; sans `retour`, React le sert
+    get new_vault_cloud_link_path(@vault, retour: "academio") # le composeur v1 ; sans `return_to`, React le sert
     assert_response :success
     assert_select "[data-testid=cloud-link-service]", 1
     assert_select "[data-testid=cloud-link-url]", 1

@@ -35,7 +35,7 @@ class DemoSeedTest < ActiveSupport::TestCase
   teardown { Current.reset }
 
   def semer = Demo::Seeder.new(hub: @hub, user: @user).call
-  def retirer(**opts) = Demo::Teardown.new(hub: @hub).call(**opts)
+  def remove(**opts) = Demo::Teardown.new(hub: @hub).call(**opts)
 
   # ── Le contenu ─────────────────────────────────────────────────────────────
 
@@ -92,7 +92,7 @@ class DemoSeedTest < ActiveSupport::TestCase
   # regénère — si une date était en dur, elle serait au passé.
   test "regénérée six mois plus tard, la démo est encore crédible" do
     semer
-    retirer
+    remove
 
     travel 6.months do
       project = semer.projects.first
@@ -130,7 +130,7 @@ class DemoSeedTest < ActiveSupport::TestCase
     semer
     assert_not_equal before, base_photo, "la génération n'a rien créé — le test ne prouverait rien"
 
-    retirer
+    remove
 
     assert_equal before, base_photo
   end
@@ -144,7 +144,7 @@ class DemoSeedTest < ActiveSupport::TestCase
     projects.first.recordings.where(recordable_type: "Message").first.update!(status: "trashed")
     projects.last.update!(status: "trashed")
 
-    retirer
+    remove
 
     assert_empty Recording.where(bucket_id: ids), "des enregistrements survivent à la corbeille"
     assert_empty Project.where(id: ids), "un projet mis à la corbeille a échappé au retrait"
@@ -161,7 +161,7 @@ class DemoSeedTest < ActiveSupport::TestCase
     assert_operator @hq.recordings.count, :>, before,
       "les contacts n'ont rien écrit dans le QG : le test ne prouverait rien"
 
-    retirer
+    remove
 
     assert_equal before, @hq.recordings.reload.count
   end
@@ -172,7 +172,7 @@ class DemoSeedTest < ActiveSupport::TestCase
     accounts = User.order(:id).pluck(:id, :email_address, :first_name, :last_name)
 
     semer
-    retirer
+    remove
 
     assert_equal poles, @hub.poles.reload.order(:id).pluck(:id, :canonical_key)
     assert_equal rights, Membership.where(hub: @hub).order(:id).pluck(:user_id, :role)
@@ -185,14 +185,14 @@ class DemoSeedTest < ActiveSupport::TestCase
                           total_incl_vat_cents: 12_000, name: "Recette collée par erreur",
                           structure: structures(:semisto_asbl))
 
-    error = assert_raises(Demo::Teardown::Blocked) { retirer }
+    error = assert_raises(Demo::Teardown::Blocked) { remove }
     assert_match(/comptabilité/, error.message)
     assert Project.exists?(project.id), "le projet a été détruit malgré le refus"
   end
 
   test "le compte à blanc dit ce qui partirait, sans rien détruire" do
     semer
-    result = retirer(dry_run: true)
+    result = remove(dry_run: true)
 
     assert_equal 2, result.projects.size
     assert_operator result.recordings, :>, 0
@@ -218,7 +218,7 @@ class DemoSeedTest < ActiveSupport::TestCase
   test "les heures du hub sont identiques avant génération et après retrait" do
     before = hub_hours
     semer
-    retirer
+    remove
 
     assert_equal before, hub_hours
   end

@@ -25,13 +25,13 @@ export function ExperienceRevenueSplit() {
 
   return (
     <PaneFrame
-      titre="Répartition Semisto Experience"
+      title="Répartition Semisto Experience"
       breadcrumb="Répartition"
-      actif="shares"
-      quoi="de la répartition"
-      lentille={lens}
+      active="shares"
+      what="de la répartition"
+      lens={lens}
       query={page}
-      annonce={announcement}
+      announcement={announcement}
       titleRef={title}
     >
       {page.data && (
@@ -47,24 +47,24 @@ export function ExperienceRevenueSplit() {
   );
 }
 
-type Values = { depuis: string; formateur: string; pole: string; projet: string; pot: string };
+type Values = { since: string; trainer: string; pole: string; project: string; pot: string };
 type Key = Exclude<keyof Values, "pot">;
 
-const FIELDS: { cle: Key; label: string; type: "date" | "number" }[] = [
-  { cle: "depuis", label: "À partir du", type: "date" },
-  { cle: "formateur", label: "Formateur·rice (%)", type: "number" },
-  { cle: "pole", label: "Pot Academy (%)", type: "number" },
-  { cle: "projet", label: "Pot du projet (%)", type: "number" },
+const FIELDS: { key: Key; label: string; type: "date" | "number" }[] = [
+  { key: "since", label: "À partir du", type: "date" },
+  { key: "trainer", label: "Formateur·rice (%)", type: "number" },
+  { key: "pole", label: "Pot Academy (%)", type: "number" },
+  { key: "project", label: "Pot du projet (%)", type: "number" },
 ];
 
 function Breakdown({ p, published }: { p: BreakdownPage; published: (label: string) => void }) {
   const publish = usePublishBreakdown();
-  const m = p.modele;
+  const m = p.template;
   const [v, setV] = useState<Values>({
-    depuis: m.depuis,
-    formateur: String(m.formateur),
+    since: m.since,
+    trainer: String(m.trainer),
     pole: String(m.pole),
-    projet: String(m.projet),
+    project: String(m.project),
     pot: m.pot_id ? String(m.pot_id) : "",
   });
   const [missing, setMissing] = useState<Key | null>(null);
@@ -77,7 +77,7 @@ function Breakdown({ p, published }: { p: BreakdownPage; published: (label: stri
   const request = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    const empty = FIELDS.find((c) => !v[c.cle].trim())?.cle ?? null;
+    const empty = FIELDS.find((c) => !v[c.key].trim())?.key ?? null;
     setMissing(empty);
     if (empty) {
       fields.current[empty]?.focus();
@@ -92,10 +92,10 @@ function Breakdown({ p, published }: { p: BreakdownPage; published: (label: stri
     setError(null);
     publish.mutate(
       {
-        effective_from: v.depuis,
-        trainer_percent: Number(v.formateur),
+        effective_from: v.since,
+        trainer_percent: Number(v.trainer),
         pole_percent: Number(v.pole),
-        project_percent: Number(v.projet),
+        project_percent: Number(v.project),
         pot_project_id: v.pot ? Number(v.pot) : null,
       },
       {
@@ -120,7 +120,7 @@ function Breakdown({ p, published }: { p: BreakdownPage; published: (label: stri
       <section aria-labelledby="repartition-nouvelle" className={`${cardClass} flex min-w-0 flex-col gap-5 p-4 sm:p-6`}>
         <p className={`m-0 text-sm ${p.in_force ? "text-encre-douce" : "font-bold text-ton-attention"}`}>
           {p.in_force
-            ? `En vigueur : ${p.in_force.libelle} depuis le ${longDay(p.in_force.depuis)} (pot du projet : ${p.in_force.pot}).`
+            ? `En vigueur : ${p.in_force.label} depuis le ${longDay(p.in_force.since)} (pot du projet : ${p.in_force.pot}).`
             : "Aucune répartition publiée : le décompte des sessions ne peut pas encore se calculer."}
         </p>
         <h2 id="repartition-nouvelle" className="m-0 text-lg font-bold text-encre">
@@ -129,15 +129,15 @@ function Breakdown({ p, published }: { p: BreakdownPage; published: (label: stri
         <form onSubmit={request} noValidate aria-labelledby="repartition-nouvelle" className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4">
             {FIELDS.map((c) => {
-              const id = `repartition-${c.cle}`;
+              const id = `repartition-${c.key}`;
               return (
-                <div key={c.cle} className="flex min-w-0 flex-col gap-1">
+                <div key={c.key} className="flex min-w-0 flex-col gap-1">
                   <label htmlFor={id} className={labelClass}>
                     {c.label}
                   </label>
                   <input
                     ref={(el) => {
-                      fields.current[c.cle] = el;
+                      fields.current[c.key] = el;
                     }}
                     id={id}
                     type={c.type}
@@ -146,16 +146,16 @@ function Breakdown({ p, published }: { p: BreakdownPage; published: (label: stri
                     max={c.type === "number" ? 100 : undefined}
                     required
                     aria-required="true"
-                    aria-invalid={missing === c.cle || undefined}
-                    aria-describedby={missing === c.cle ? `${id}-erreur` : undefined}
-                    value={v[c.cle]}
+                    aria-invalid={missing === c.key || undefined}
+                    aria-describedby={missing === c.key ? `${id}-erreur` : undefined}
+                    value={v[c.key]}
                     onChange={(e) => {
-                      setV({ ...v, [c.cle]: e.target.value });
+                      setV({ ...v, [c.key]: e.target.value });
                       if (confirm) setConfirm(false);
                     }}
                     className={fieldClass}
                   />
-                  {missing === c.cle && (
+                  {missing === c.key && (
                     <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-alerte">
                       {c.label} : à remplir.
                     </p>
@@ -168,8 +168,8 @@ function Breakdown({ p, published }: { p: BreakdownPage; published: (label: stri
             label="Projet qui reçoit sa part"
             visibleLabel={labelClass}
             inputId="repartition-pot"
-            options={[{ valeur: "", libelle: p.without_pot }, ...p.projets.map((x) => ({ valeur: String(x.id), libelle: x.nom }))]}
-            valeur={v.pot}
+            options={[{ value: "", label: p.without_pot }, ...p.projects.map((x) => ({ value: String(x.id), label: x.name }))]}
+            value={v.pot}
             onChoose={(pot) => {
               setV({ ...v, pot });
               if (confirm) setConfirm(false);
@@ -190,7 +190,7 @@ function Breakdown({ p, published }: { p: BreakdownPage; published: (label: stri
         {confirm && (
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
             <p ref={question} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
-              Les sessions à partir du {longDay(v.depuis)} suivront la répartition {v.formateur} / {v.pole} / {v.projet}. Publier ?
+              Les sessions à partir du {longDay(v.since)} suivront la répartition {v.trainer} / {v.pole} / {v.project}. Publier ?
             </p>
             <button type="button" onClick={launch} aria-disabled={publish.isPending || undefined} className={`${buttonClass} bg-encre text-white`}>
               {publish.isPending ? "Publication…" : "Publier"}
@@ -206,13 +206,13 @@ function Breakdown({ p, published }: { p: BreakdownPage; published: (label: stri
         <h2 id="repartition-historique" tabIndex={-1} className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret focus:outline-none">
           Répartitions
         </h2>
-        {p.historique.length === 0 ? (
+        {p.history.length === 0 ? (
           <p className="mb-0 mt-2 text-sm text-texte-discret">Aucune répartition pour l'instant.</p>
         ) : (
           <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-sm text-encre-douce">
-            {p.historique.map((r) => (
+            {p.history.map((r) => (
               <li key={r.id} className="break-words">
-                <span className="font-bold text-encre">{r.libelle}</span> · dès le {longDay(r.depuis)}
+                <span className="font-bold text-encre">{r.label}</span> · dès le {longDay(r.since)}
                 {r.pot && ` · ${r.pot}`}
               </li>
             ))}

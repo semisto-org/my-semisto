@@ -82,9 +82,9 @@ function MailScreen() {
         </nav>
         <div className={`flex min-h-0 min-w-0 flex-1 flex-col @min-[44rem]/mail:flex-row @min-[44rem]/mail:overflow-hidden @min-[44rem]/mail:rounded-carte @min-[44rem]/mail:bg-white @min-[44rem]/mail:shadow-carte-douce ${reading ? "" : "overflow-hidden rounded-carte bg-white shadow-carte-douce"}`}>
           {initialFailure(overview) ? (
-            <div className="p-6"><Failure quoi="tes boîtes mail" query={overview} /></div>
+            <div className="p-6"><Failure what="tes boîtes mail" query={overview} /></div>
           ) : !overview.data ? (
-            <div className="w-full p-6"><Skeleton lignes={5} label="Chargement des boîtes mail" /></div>
+            <div className="w-full p-6"><Skeleton rows={5} label="Chargement des boîtes mail" /></div>
           ) : mailboxes.length === 0 ? (
             <NoMailbox />
           ) : (

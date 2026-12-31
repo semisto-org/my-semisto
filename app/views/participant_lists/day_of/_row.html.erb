@@ -16,10 +16,10 @@
     </span>
   <% end %>
   <% row_class = "flex w-full items-center gap-3 rounded-xl px-3 py-3.5 transition #{arrived ? "bg-feuille-50" : "bg-loam-50 active:bg-loam-100"}" %>
-  <% if lecture %>
+  <% if reading %>
     <div class="<%= row_class %>"><%= inner %></div>
   <% else %>
-    <%= button_to toggle_participant_list_day_of_path(list, seance: seance.id, participant: rec.id),
+    <%= button_to toggle_participant_list_day_of_path(list, seance: class_session.id, participant: rec.id),
           class: row_class, aria: { pressed: arrived }, form: { class: "block", data: { testid: "day-of-toggle" } } do %><%= inner %><% end %>
   <% end %>
 </li>

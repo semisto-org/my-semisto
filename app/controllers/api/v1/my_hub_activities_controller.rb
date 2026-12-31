@@ -9,7 +9,7 @@ module Api
     #
     # Filtres : project_id, person_id (validé contre les membres du hub, comme en
     # v1), q (titre de l'élément, nom du projet, nom de l'acteur). La tranche
-    # suivante se demande avec le curseur rendu dans `suite`, les mêmes filtres.
+    # suivante se demande avec le curseur rendu dans `more_available`, les mêmes filtres.
     class MyHubActivitiesController < BaseController
       include ActivityDays
       include EventCursor
@@ -21,7 +21,7 @@ module Api
       def show
         hub = Current.hub
         projects = HubActivity.filterable_projects(Current.user, hub)
-        people = hub.users.par_nom.to_a
+        people = hub.users.by_name.to_a
         # Un filtre n'est pris que s'il est scalaire : `project_id[]=1` serait un tableau.
         project_id = scalaire(:project_id)
         person_id = scalaire(:person_id)
@@ -33,9 +33,9 @@ module Api
         rest = next_event_cursor(events, PAGE_LIMIT)
         days = build_days(events, fold_ancestors: true,
                            clockings: activity_clockings(events, rest, hub: hub, person: person_id, project: project_id, q: q))
-        view = HubActivity.new(hub, jours: days, suite: rest, continuation: continuation_of?(days),
-                                projets: projects, personnes: people,
-                                filtres: { project_id: project_id&.to_i, person_id: person_id&.to_i, q: q })
+        view = HubActivity.new(hub, days: days, more_available: rest, continuation: continuation_of?(days),
+                                projects: projects, people: people,
+                                filters: { project_id: project_id&.to_i, person_id: person_id&.to_i, q: q })
         render json: { hub_activity: view.as_json }
       end
 

@@ -47,38 +47,38 @@ export type Column = {
   collapsed: boolean;
   watchers: Person[];
   watched: boolean;
-  cartes: SummaryCard[];
+  cards: SummaryCard[];
 };
 
 // Une colonne rangée, avec ses cartes : « Rouvrir » les ramène ensemble.
-export type ArchivedColumn = { id: number; name: string; color: string | null; archived_at: string | null; cartes: number };
+export type ArchivedColumn = { id: number; name: string; color: string | null; archived_at: string | null; cards: number };
 
 export type CardTable = {
   date: string;
-  projet: TableProject;
-  tableau: { id: number; title: string };
-  colonnes: Column[];
-  archivees: number;
+  project: TableProject;
+  table: { id: number; title: string };
+  columns: Column[];
+  archived: number;
   archived_columns: ArchivedColumn[];
-  couleurs: string[];
-  personnes: { id: number | null; name: string }[];
+  colors: string[];
+  people: { id: number | null; name: string }[];
 };
 
 export type ColumnPage = RecordingThread & {
   date: string;
-  projet: TableProject;
-  tableau: { id: number; title: string };
-  colonne: Column;
+  project: TableProject;
+  table: { id: number; title: string };
+  column: Column;
 };
 
 export type Subtask = { id: number; title: string; completed: boolean; due_on: string | null; assignees: Person[] };
 
 export type CardPage = RecordingThread & {
   date: string;
-  projet: TableProject;
-  tableau: { id: number; title: string };
-  colonne: { id: number; name: string };
-  carte: {
+  project: TableProject;
+  table: { id: number; title: string };
+  column: { id: number; name: string };
+  card: {
     id: number;
     title: string;
     status: string;
@@ -96,8 +96,8 @@ export type CardPage = RecordingThread & {
   destinations: { value: string; label: string }[];
   position: string;
   subtasks: Subtask[];
-  evenements: { id: number; author: Person | null; created_at: string; action: string; colonne: string | null }[];
-  personnes: { id: number | null; name: string }[];
+  events: { id: number; author: Person | null; created_at: string; action: string; column: string | null }[];
+  people: { id: number | null; name: string }[];
 };
 
 // Tout ce que le projet sait de son tableau vit sous cette racine : un geste
@@ -154,8 +154,8 @@ export const useAddColumn = (p: string, tableId: number) =>
   );
 
 export const useSettle = (p: string) =>
-  useCardAction(p, (a: { hubId: number; id: number; reglages: Settings }) =>
-    api(`/card_columns/${a.id}`, { method: "PATCH", body: a.reglages, hubId: a.hubId }),
+  useCardAction(p, (a: { hubId: number; id: number; settings: Settings }) =>
+    api(`/card_columns/${a.id}`, { method: "PATCH", body: a.settings, hubId: a.hubId }),
   );
 
 export const useArchiveColumn = (p: string) =>
@@ -177,23 +177,23 @@ export const useFold = (p: string) =>
   useCardAction(p, (a: { hubId: number; id: number }) => api<{ collapsed: boolean }>(`/my/projects/${p}/card_columns/${a.id}/collapse`, { method: "POST", hubId: a.hubId }));
 
 export const useWatch = (p: string) =>
-  useCardAction(p, (a: { hubId: number; id: number; guetter: boolean }) =>
-    api(`/recordings/${a.id}/subscription`, { method: a.guetter ? "POST" : "DELETE", hubId: a.hubId }),
+  useCardAction(p, (a: { hubId: number; id: number; watching: boolean }) =>
+    api(`/recordings/${a.id}/subscription`, { method: a.watching ? "POST" : "DELETE", hubId: a.hubId }),
   );
 
-export type Destination = { colonneId: number; enAttente: boolean; position?: number };
+export type Destination = { colonneId: number; pending: boolean; position?: number };
 
 // « <id> » ou « <id>:hold », la valeur de la liste « Déplacer vers » de la v1.
 export const readDestination = (value: string): Destination => {
   const [id, hold] = value.split(":");
-  return { colonneId: Number(id), enAttente: hold === "hold" };
+  return { colonneId: Number(id), pending: hold === "hold" };
 };
 
 export const useMove = (p: string) =>
   useCardAction(p, (a: { hubId: number; carteId: number } & Destination) =>
     api(`/recordings/${a.carteId}/column`, {
       method: "PATCH",
-      body: { card_column_id: a.colonneId, on_hold: a.enAttente, ...(a.position === undefined ? {} : { position: a.position }) },
+      body: { card_column_id: a.colonneId, on_hold: a.pending, ...(a.position === undefined ? {} : { position: a.position }) },
       hubId: a.hubId,
     }),
   );
@@ -207,8 +207,8 @@ export type NewCard = {
 };
 
 export const useAddCard = (p: string) =>
-  useCardAction(p, (a: { hubId: number; colonneId: number; carte: NewCard }) =>
-    api<{ recording: { id: number } }>(`/card_columns/${a.colonneId}/cards`, { method: "POST", body: a.carte, hubId: a.hubId }),
+  useCardAction(p, (a: { hubId: number; colonneId: number; card: NewCard }) =>
+    api<{ recording: { id: number } }>(`/card_columns/${a.colonneId}/cards`, { method: "POST", body: a.card, hubId: a.hubId }),
   );
 
 export type CardFields = { title?: string; due_on?: string; content?: string; assignee_ids?: number[] };

@@ -126,7 +126,7 @@ class MailContactsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [ "h.marchal@exemple.org", "helene@exemple.org" ], who.dig("contact", "emails")
     assert_equal helene, Contact.person_by_email(@hub, "helene@exemple.org")
-    assert_includes @hub.contacts.recherche("helene@ex"), helene
+    assert_includes @hub.contacts.search_query("helene@ex"), helene
     write "/contacts/#{helene.id}/emails", email: "helene@exemple.org"
     assert_equal "email_taken", code
 
@@ -141,7 +141,7 @@ class MailContactsTest < ActionDispatch::IntegrationTest
     helene = person("Hélène", "Marchal", "h.marchal@exemple.org")
     other = helene.other_emails.create!(email: "helene@exemple.org")
     get "/api/v1/my/contacts/#{helene.id}"
-    assert_equal [ { "id" => other.id, "email" => "helene@exemple.org" } ], json.dig("contacts_record", "contact", "autres_emails")
+    assert_equal [ { "id" => other.id, "email" => "helene@exemple.org" } ], json.dig("contacts_record", "contact", "other_emails")
     delete "/api/v1/my/contacts/#{helene.id}/emails/#{other.id}", headers: ORIGIN
     assert_response :no_content
     assert_empty helene.other_emails.reload

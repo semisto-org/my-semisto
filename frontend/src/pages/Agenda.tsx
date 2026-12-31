@@ -55,7 +55,7 @@ const subtleClass = "m-0 text-sm text-texte-discret";
 
 export function Agenda() {
   const [params, setParams] = useSearchParams();
-  const { vue: view, date, filtres: filters, poles: polesBeds } = readAddress(params);
+  const { view: view, date, filters: filters, poles: polesBeds } = readAddress(params);
   const scope: Scope = filters.scope;
 
   // Le jour visé : celui de l'adresse, sinon aujourd'hui (à Bruxelles).
@@ -73,14 +73,14 @@ export function Agenda() {
   const [isOpen, setOpen] = useState<{ e: Event; origin: HTMLElement | null } | null>(null);
   const openPanel = (e: Event, origin: HTMLElement | null) => setOpen({ e, origin: origin });
   const [composer, setComposer] = useState<ComposerOpening | null>(null);
-  const openComposer = (date: string | null, origin: HTMLElement | null, extra?: Pick<ComposerOpening, "hubId" | "targetProjectId" | "nextFrom" | "retour">) => {
+  const openComposer = (date: string | null, origin: HTMLElement | null, extra?: Pick<ComposerOpening, "hubId" | "targetProjectId" | "nextFrom" | "return_to">) => {
     setOpen(null);
     setComposer({
       date,
       hubId: extra?.hubId ?? null,
       targetProjectId: extra?.targetProjectId ?? null,
       nextFrom: extra?.nextFrom ?? null,
-      retour: extra?.retour ?? null,
+      return_to: extra?.return_to ?? null,
       origin: origin,
     });
   };
@@ -133,7 +133,7 @@ export function Agenda() {
       hubId: hubP,
       targetProjectId: target,
       nextFrom,
-      retour: params.get("return_to"),
+      return_to: params.get("return_to"),
     });
     const next = new URLSearchParams(params);
     next.delete("new");
@@ -142,11 +142,11 @@ export function Agenda() {
     setParams(next, { replace: true });
   }, [params, setParams]);
   const visible = useMemo(
-    () => (data?.evenements ?? []).filter((e) => (polesBeds === null || polesBeds.includes(e.pole)) && !hubsOff.has(e.hub_id)),
+    () => (data?.events ?? []).filter((e) => (polesBeds === null || polesBeds.includes(e.pole)) && !hubsOff.has(e.hub_id)),
     [data, polesBeds, hubsOff],
   );
   const visibleTasks = useMemo(
-    () => (data?.taches ?? []).filter((t) => (polesBeds === null || polesBeds.includes(t.pole)) && !hubsOff.has(t.hub_id)),
+    () => (data?.tasks ?? []).filter((t) => (polesBeds === null || polesBeds.includes(t.pole)) && !hubsOff.has(t.hub_id)),
     [data, polesBeds, hubsOff],
   );
   const severalHubs = (data?.hubs.length ?? 0) > 1;
@@ -157,15 +157,15 @@ export function Agenda() {
   // Les filtres qui RETIRENT des événements, dits en clair : « Vue filtrée ».
   const activeFilters: string[] = [];
   if (scope === "mine") activeFilters.push("Ce qui me concerne");
-  if (filters.personne) {
-    const name = choice.data?.personnes.find((p) => String(p.id) === filters.personne)?.name;
+  if (filters.person) {
+    const name = choice.data?.people.find((p) => String(p.id) === filters.person)?.name;
     activeFilters.push(`Agenda de ${name ?? "cette personne"}`);
   }
   if (polesBeds) activeFilters.push(`Pôles : ${polesBeds.map((k) => data?.poles.find((p) => p.key === k)?.label ?? k).join(", ")}`);
-  if (filters.favoris) activeFilters.push("Projets favoris");
-  if (filters.projets.length > 0) {
-    const n = knownProjects(filters.projets, choice.data);
-    activeFilters.push(`${n} projet${n > 1 ? "s" : ""} sur ${choice.data?.projets.length ?? "…"}`);
+  if (filters.favorites) activeFilters.push("Projets favoris");
+  if (filters.projects.length > 0) {
+    const n = knownProjects(filters.projects, choice.data);
+    activeFilters.push(`${n} projet${n > 1 ? "s" : ""} sur ${choice.data?.projects.length ?? "…"}`);
   }
   if (filters.q) activeFilters.push(`Recherche « ${filters.q} »`);
   if (hubsOff.size > 0) activeFilters.push(`Hubs : ${(data?.hubs ?? []).filter((h) => !hubsOff.has(h.id)).map((h) => h.name).join(", ") || "aucun"}`);
@@ -187,7 +187,7 @@ export function Agenda() {
 
   // While another period loads, the previous answer stays in `donnees`: under a new year's title it would read
   // « Rien de prévu » twelve times.
-  const readyYear = Boolean(data?.annee) && data?.debut.slice(0, 4) === anchor.slice(0, 4);
+  const readyYear = Boolean(data?.year) && data?.start.slice(0, 4) === anchor.slice(0, 4);
   // The current year opens on its current month, once its lines are there (a skeleton's heights would miss the spot).
   // Only when the year is shown, never on a refetch; a month already in the upper half of the screen stays put.
   // The focus follows, so that Tab goes on from there instead of jumping back to the top; it is left alone when the
@@ -226,7 +226,7 @@ export function Agenda() {
   return (
     <PanelSupplier value={openPanel}>
       <div className="flex max-w-page flex-col gap-5 pb-10">
-        <Breadcrumb items={[{ libelle: "Agenda" }]} />
+        <Breadcrumb items={[{ label: "Agenda" }]} />
         <header className="flex flex-wrap items-end justify-between gap-4">
           {/* Le titre est la période affichée ; « Agenda » reste le nom de la page (onglet, menu). */}
           <h1 ref={h1} tabIndex={-1} aria-live="polite" className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
@@ -252,13 +252,13 @@ export function Agenda() {
         <div ref={bar} className="flex flex-wrap items-center gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Toggle
-              nom="Vue"
+              name="Vue"
               options={[
                 ["week", "Semaine"],
                 ["month", "Mois"],
                 ["year", "Année"],
               ]}
-              valeur={view}
+              value={view}
               onChoice={(v) => {
                 onMonth.current = true;
                 applyChange({ view: v === "week" ? null : v });
@@ -313,14 +313,14 @@ export function Agenda() {
           {view !== "year" && (
             <div className="ml-auto">
               <Toggle<Poster>
-                nom="Afficher"
+                name="Afficher"
                 options={[
                   ["events", "Événements"],
                   ["tasks", "Tâches"],
                   ["events_tasks", "Événements et tâches"],
                 ]}
                 // Default matches the API (AgendaPersonnel) when the URL omits `show`.
-                valeur={data?.show ?? filters.show ?? "events_tasks"}
+                value={data?.show ?? filters.show ?? "events_tasks"}
                 onChoice={(v) => applyChange({ show: v })}
               />
             </div>
@@ -344,7 +344,7 @@ export function Agenda() {
         )}
 
         {view === "year" && !agenda.isError ? (
-          <Year annee={anchor.slice(0, 4)} data={readyYear ? data! : null} evenements={readyYear ? visible : []} today={today} hubName={hubName} currentMonth={currentMonth} onOpenMonth={openMonth} />
+          <Year year={anchor.slice(0, 4)} data={readyYear ? data! : null} events={readyYear ? visible : []} today={today} hubName={hubName} currentMonth={currentMonth} onOpenMonth={openMonth} />
         ) : agenda.isPending ? (
           <p role="status" className="text-texte-discret">
             Chargement de l'agenda…
@@ -357,11 +357,11 @@ export function Agenda() {
             </button>
           </div>
         ) : view === "week" && wideScreen ? (
-          <WeekGrid jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} today={today} hubName={hubName} onAdd={(day, origin) => openComposer(day, origin)} />
+          <WeekGrid days={daysBetween(start, end)} data={data!} events={visible} tasks={visibleTasks} today={today} hubName={hubName} onAdd={(day, origin) => openComposer(day, origin)} />
         ) : view === "week" ? (
-          <Week jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} today={today} hubName={hubName} onAdd={openComposer} />
+          <Week days={daysBetween(start, end)} data={data!} events={visible} tasks={visibleTasks} today={today} hubName={hubName} onAdd={openComposer} />
         ) : (
-          <Month anchor={anchor} jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} today={today} hubName={hubName} onAdd={openComposer} />
+          <Month anchor={anchor} days={daysBetween(start, end)} data={data!} events={visible} tasks={visibleTasks} today={today} hubName={hubName} onAdd={openComposer} />
         )}
 
         {data && <Upcoming data={data} colorOf={colorOf} hubName={hubName} polesBeds={polesBeds} hubsOff={hubsOff} />}
@@ -394,24 +394,24 @@ export function Agenda() {
 }
 
 // A view switch: the kit's segmented control. `valeur` may be null (a person's agenda is shown): no segment is pressed.
-function Toggle<T extends string>({ nom: name, options, valeur: value, onChoice }: { nom: string; options: [T, string][]; valeur: T | null; onChoice: (v: T) => void }) {
-  return <SegmentedControl label={name} valeur={value as T} onChange={onChoice} choix={options.map(([v, label]) => ({ valeur: v, libelle: label }))} />;
+function Toggle<T extends string>({ name: name, options, value: value, onChoice }: { name: string; options: [T, string][]; value: T | null; onChoice: (v: T) => void }) {
+  return <SegmentedControl label={name} value={value as T} onChange={onChoice} choice={options.map(([v, label]) => ({ value: v, label: label }))} />;
 }
 
 type HubName = (id: number) => string | null;
 
 // Les jours couverts par un événement (un stage de trois jours tombe sur les trois).
 function daysOf(e: Event): [string, string] {
-  const du = dayOf(e.starts_at);
-  const to = e.ends_at ? dayOf(e.ends_at) : du;
-  return [du, to < du ? du : to];
+  const from = dayOf(e.starts_at);
+  const to = e.ends_at ? dayOf(e.ends_at) : from;
+  return [from, to < from ? from : to];
 }
 
 function byDay(events: Event[], days: string[]) {
   const map = new Map<string, Event[]>(days.map((j) => [j, []]));
   for (const e of events) {
-    const [du, to] = daysOf(e);
-    for (const j of days) if (j >= du && j <= to) map.get(j)!.push(e);
+    const [from, to] = daysOf(e);
+    for (const j of days) if (j >= from && j <= to) map.get(j)!.push(e);
   }
   for (const list of map.values()) list.sort((a, b) => Number(b.all_day) - Number(a.all_day) || a.starts_at.localeCompare(b.starts_at));
   return map;
@@ -429,14 +429,14 @@ function colorOf(data: AgendaData, e: { pole: string }) {
 
 // Le congé scolaire d'un jour, avec son libellé (« Vacances de Noël »).
 function leaveOf(data: AgendaData, day: string) {
-  return data.conges.find((c) => day >= c.du && day <= c.au) ?? null;
+  return data.holidays.find((c) => day >= c.from && day <= c.until) ?? null;
 }
 
-type Layer = { data: AgendaData; evenements: Event[]; taches: DatedTask[]; today: string; hubName: HubName };
+type Layer = { data: AgendaData; events: Event[]; tasks: DatedTask[]; today: string; hubName: HubName };
 
 type AddEvent = (date: string | null, origin: HTMLElement | null) => void;
 
-function Week({ jours: days, data, evenements: events, taches: tasks, today: today, hubName, onAdd }: { jours: string[]; onAdd: AddEvent } & Layer) {
+function Week({ days: days, data, events: events, tasks: tasks, today: today, hubName, onAdd }: { days: string[]; onAdd: AddEvent } & Layer) {
   const map = byDay(events, days);
   const byTask = tasksByDay(tasks, days);
   const empty = emptyWeek(data, events, tasks);
@@ -444,25 +444,25 @@ function Week({ jours: days, data, evenements: events, taches: tasks, today: tod
     <div className="flex flex-col gap-3" data-help="agenda-days">
       {empty && <p className={`${cardClass} m-0 bg-surface px-6 py-5 text-texte-discret`}>{emptyWeekMessage(data)}</p>}
       {days.map((j) => (
-        <Day key={j} jour={j} evenements={map.get(j)!} taches={byTask.get(j)!} data={data} today={today} hubName={hubName} hideEmpty={empty} onAdd={onAdd} />
+        <Day key={j} day={j} events={map.get(j)!} tasks={byTask.get(j)!} data={data} today={today} hubName={hubName} hideEmpty={empty} onAdd={onAdd} />
       ))}
     </div>
   );
 }
 
 function Day({
-  jour: day,
-  evenements: events,
-  taches: tasks,
+  day: day,
+  events: events,
+  tasks: tasks,
   data,
   today: today,
   hubName,
   hideEmpty = false,
   onAdd,
 }: {
-  jour: string;
-  evenements: Event[];
-  taches: DatedTask[];
+  day: string;
+  events: Event[];
+  tasks: DatedTask[];
   data: AgendaData;
   today: string;
   hubName: HubName;
@@ -498,7 +498,7 @@ function Day({
       {nothing && <p className={`${subtleClass} pt-1`}>Rien de prévu.</p>}
       <ul className="m-0 list-none p-0">
         {events.map((e) => (
-          <EventRow key={e.id} e={e} jour={day} couleur={colorOf(data, e)} pole={data.poles.find((p) => p.key === e.pole)?.label ?? ""} hub={hubName(e.hub_id)} />
+          <EventRow key={e.id} e={e} day={day} color={colorOf(data, e)} pole={data.poles.find((p) => p.key === e.pole)?.label ?? ""} hub={hubName(e.hub_id)} />
         ))}
         {tasks.map((t) => (
           <TaskRow key={`t${t.id}`} t={t} hub={hubName(t.hub_id)} />
@@ -509,11 +509,11 @@ function Day({
 }
 
 function schedule(e: Event, day: string): string {
-  const [du, to] = daysOf(e);
+  const [from, to] = daysOf(e);
   if (e.all_day) return "Journée";
-  if (day > du && day < to) return "Journée";
-  if (day > du) return e.ends_at ? `Jusqu'à ${hour(e.ends_at)}` : "Suite";
-  if (to > du) return hour(e.starts_at);
+  if (day > from && day < to) return "Journée";
+  if (day > from) return e.ends_at ? `Jusqu'à ${hour(e.ends_at)}` : "Suite";
+  if (to > from) return hour(e.starts_at);
   return e.ends_at ? `${hour(e.starts_at)} à ${hour(e.ends_at)}` : hour(e.starts_at);
 }
 
@@ -534,9 +534,9 @@ function TaskRow({ t, hub }: { t: DatedTask; hub: string | null }) {
   );
 }
 
-function EventRow({ e, jour: day, couleur: color, pole, hub }: { e: Event; jour: string; couleur: string; pole: string; hub: string | null }) {
+function EventRow({ e, day: day, color: color, pole, hub }: { e: Event; day: string; color: string; pole: string; hub: string | null }) {
   // L'événement EN COURS ressort : fond feuille, anneau, mention (jamais la couleur seule).
-  const inProgress = e.en_cours && !e.cancelled;
+  const inProgress = e.in_progress && !e.cancelled;
   return (
     <li className={`flex items-start gap-3 border-t border-encre/10 py-2.5 first:border-t-0 ${inProgress ? "rounded-lg bg-tuile-pousse px-2 ring-1 ring-vert-action" : ""}`} data-ongoing={inProgress ? "true" : undefined}>
       <span className="w-24 flex-none pt-0.5 text-sm font-bold text-texte-discret tabular-nums">{schedule(e, day)}</span>
@@ -570,12 +570,12 @@ const MAX_BY_CHECKBOX = 3;
 // One event inside a month cell. The title wraps in full (no ellipsis). A clickable one lifts on hover
 // (white chip, soft shadow, Michael 2026-12-16). A plain click opens the same side
 // panel as the week and the list; empty space and the day number stay on the day button underneath.
-function MonthRow({ e, jour: day, past, couleur: color }: { e: Event; jour: string; past: boolean; couleur: string }) {
+function MonthRow({ e, day: day, past, color: color }: { e: Event; day: string; past: boolean; color: string }) {
   const clickable = e.openable || Boolean(e.website_url ?? e.mail_url);
   return (
     <EventLink
       e={e}
-      className={`${clickable ? "pointer-events-auto transition-[background-color,box-shadow] duration-150 hover:bg-white hover:shadow-[0_1px_4px_rgba(43,40,64,.14)] " : ""}flex min-w-0 items-start gap-1.5 rounded-md px-1 py-[3px] text-left text-[12.5px] no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-prune ${e.cancelled ? "line-through opacity-60" : ""} ${e.en_cours && !e.cancelled ? "ring-1 ring-vert-action" : ""}`}
+      className={`${clickable ? "pointer-events-auto transition-[background-color,box-shadow] duration-150 hover:bg-white hover:shadow-[0_1px_4px_rgba(43,40,64,.14)] " : ""}flex min-w-0 items-start gap-1.5 rounded-md px-1 py-[3px] text-left text-[12.5px] no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-prune ${e.cancelled ? "line-through opacity-60" : ""} ${e.in_progress && !e.cancelled ? "ring-1 ring-vert-action" : ""}`}
     >
       {/* A past event dims its dot only: DESIGN.md never dims text. */}
       <span className={`mt-1 h-2 w-2 flex-none rounded-full ${past ? "opacity-50" : ""}`} style={{ background: color }} />
@@ -647,7 +647,7 @@ function GoToMonth({ anchor: anchor, onChoice }: { anchor: string; onChoice: (da
   );
 }
 
-function Month({ anchor: anchor, jours: days, data, evenements: events, taches: tasks, today: today, hubName, onAdd }: { anchor: string; jours: string[]; onAdd: AddEvent } & Layer) {
+function Month({ anchor: anchor, days: days, data, events: events, tasks: tasks, today: today, hubName, onAdd }: { anchor: string; days: string[]; onAdd: AddEvent } & Layer) {
   const map = byDay(events, days);
   const byTask = tasksByDay(tasks, days);
   const month = anchor.slice(0, 7);
@@ -676,7 +676,7 @@ function Month({ anchor: anchor, jours: days, data, evenements: events, taches: 
             const weekEnd = rank % 7 >= 5;
             const total = dayEvents.length;
             const name = `${dayDate(j)}${isToday ? ", aujourd'hui" : ""}, ${total === 0 ? "rien de prévu" : `${total} événement${total > 1 ? "s" : ""}`}${dayTasks.length > 0 ? `, ${dayTasks.length} tâche${dayTasks.length > 1 ? "s" : ""}` : ""}${leave ? ", congé scolaire" : ""}${birthday ? ", anniversaire" : ""}`;
-            const rows = [...dayEvents.map((e) => ({ cle: `e${e.id}`, e, t: null as DatedTask | null })), ...dayTasks.map((t) => ({ cle: `t${t.id}`, e: null as Event | null, t }))];
+            const rows = [...dayEvents.map((e) => ({ key: `e${e.id}`, e, t: null as DatedTask | null })), ...dayTasks.map((t) => ({ key: `t${t.id}`, e: null as Event | null, t }))];
             // As in the mockup: today gets a light prune tint and an ink disc on its number; only weekends are off-white,
             // days outside the month just have a paler number.
             // On a phone the holiday band is hidden, so the cell itself carries the holiday colour.
@@ -706,15 +706,15 @@ function Month({ anchor: anchor, jours: days, data, evenements: events, taches: 
                   {/* Mobile: dots. Wider screens: the lines, above the day button so an event can be opened. */}
                   <span aria-hidden="true" className="flex flex-wrap gap-0.5 sm:hidden">
                     {rows.slice(0, 4).map((l) => (
-                      <span key={l.cle} className="h-1.5 w-1.5 rounded-full" style={{ background: l.e ? colorOf(data, l.e) : "#3d7d42" }} />
+                      <span key={l.key} className="h-1.5 w-1.5 rounded-full" style={{ background: l.e ? colorOf(data, l.e) : "#3d7d42" }} />
                     ))}
                   </span>
                   <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
                     {rows.slice(0, MAX_BY_CHECKBOX).map((l) =>
                       l.e ? (
-                        <MonthRow key={l.cle} e={l.e} jour={j} past={past} couleur={colorOf(data, l.e)} />
+                        <MonthRow key={l.key} e={l.e} day={j} past={past} color={colorOf(data, l.e)} />
                       ) : (
-                        <span key={l.cle} className="truncate rounded px-1 text-xs bg-tuile-pousse text-ton-succes">
+                        <span key={l.key} className="truncate rounded px-1 text-xs bg-tuile-pousse text-ton-succes">
                           ✓ {l.t!.title}
                         </span>
                       ),
@@ -735,7 +735,7 @@ function Month({ anchor: anchor, jours: days, data, evenements: events, taches: 
           })}
         </div>
       </div>
-      <Day jour={chosenDay} evenements={map.get(chosenDay) ?? []} taches={byTask.get(chosenDay) ?? []} data={data} today={today} hubName={hubName} onAdd={onAdd} />
+      <Day day={chosenDay} events={map.get(chosenDay) ?? []} tasks={byTask.get(chosenDay) ?? []} data={data} today={today} hubName={hubName} onAdd={onAdd} />
     </div>
   );
 }

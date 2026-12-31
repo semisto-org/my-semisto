@@ -13,7 +13,7 @@ class NotebookRequests
     @member = member_notebooks.member
   end
 
-  def demande(id) = CarnetRequest.visible_to(@member).find_by(id: id)
+  def request(id) = CarnetRequest.visible_to(@member).find_by(id: id)
 
   # Le membre peut retirer sa demande : la sienne, ouverte, et personne d'autre n'a voté.
   def retirable?(request)
@@ -27,17 +27,17 @@ class NotebookRequests
     my_votes = CarnetRequestVote.where(member: @member, carnet_request_id: open.map(&:id)).pluck(:carnet_request_id).to_set
     {
       hubs: @notebooks.hubs_json,
-      ouvertes: open.map { ouverte(_1, my_votes.include?(_1.id)) },
+      opened: open.map { opened(_1, my_votes.include?(_1.id)) },
       done: performed.map { performed(_1) }
     }
   end
 
   private
 
-  def ouverte(request, vote)
+  def opened(request, vote)
     {
       id: request.id,
-      titre: request.title,
+      title: request.title,
       requested: I18n.t("carnets.requests.asked_by", name: request.member&.display_name || I18n.t("carnets.requests.former_member"),
                                                     date: I18n.l(request.created_at.to_date, format: :long)),
       description_html: ActionController::Base.helpers.sanitize(request.description&.body&.to_html.to_s),
@@ -45,12 +45,12 @@ class NotebookRequests
       vote: vote,
       # Ma demande, et aucun autre vote que le mien (la règle de `retirable?`,
       # sans requête : le compte et mon vote suffisent).
-      retirer: request.member_id == @member.id && (request.votes_count.zero? || (request.votes_count == 1 && vote))
+      remove: request.member_id == @member.id && (request.votes_count.zero? || (request.votes_count == 1 && vote))
     }
   end
 
   def performed(request)
     notebook = request.carnet if request.carnet&.published?
-    { id: request.id, titre: request.title, carnet: notebook && { id: notebook.id, titre: notebook.title } }
+    { id: request.id, title: request.title, carnet: notebook && { id: notebook.id, title: notebook.title } }
   end
 end

@@ -106,7 +106,7 @@ const SPROUT = (
 );
 
 // Ton « Viens, on te montre » : un titre, une phrase qui invite, l'action principale.
-export function EmptyState({ titre: title, sentence: sentence, action, icon = SPROUT }: { titre: string; sentence: ReactNode; action?: { libelle: string; onClick: () => void }; icon?: ReactNode }) {
+export function EmptyState({ title: title, sentence: sentence, action, icon = SPROUT }: { title: string; sentence: ReactNode; action?: { label: string; onClick: () => void }; icon?: ReactNode }) {
   return (
     <div className="rounded-vide bg-fond-vide p-[22px] text-center">
       <span className="inline-flex h-[46px] w-[46px] items-center justify-center rounded-full bg-tuile-lavande text-prune">{icon}</span>
@@ -114,7 +114,7 @@ export function EmptyState({ titre: title, sentence: sentence, action, icon = SP
       <p className="m-0 mb-3 text-secondaire text-texte-discret">{sentence}</p>
       {action && (
         <button type="button" onClick={action.onClick} className={classesButton("primary")}>
-          <ButtonContent variant="primary">{action.libelle}</ButtonContent>
+          <ButtonContent variant="primary">{action.label}</ButtonContent>
         </button>
       )}
     </div>
@@ -124,7 +124,7 @@ export function EmptyState({ titre: title, sentence: sentence, action, icon = SP
 // Des barres pâles pendant un chargement. `label` dit quoi (« Chargement des
 // carnets ») ; la région vivante est montée vide puis remplie, sinon les
 // lecteurs d'écran ne l'annoncent pas. La zone porte `aria-busy`.
-export function Skeleton({ lignes: rows = 3, label }: { lignes?: number; label: string }) {
+export function Skeleton({ rows: rows = 3, label }: { rows?: number; label: string }) {
   const widths = ["60%", "100%", "80%", "90%", "70%"];
   const [announcement, setAnnouncement] = useState("");
   useEffect(() => {

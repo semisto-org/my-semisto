@@ -70,10 +70,10 @@ export function labelTimer(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${String(m).padStart(2, "0")}:${r}`;
 }
 
-const YOUR_TIMER: Record<Tone, { texte: string; barre: string }> = {
-  "": { texte: "text-encre", barre: "bg-prune" },
-  alerte: { texte: "text-ton-attention", barre: "bg-point-miel" },
-  depassement: { texte: "text-ton-erreur", barre: "bg-alerte" },
+const YOUR_TIMER: Record<Tone, { text: string; bar: string }> = {
+  "": { text: "text-encre", bar: "bg-prune" },
+  alerte: { text: "text-ton-attention", bar: "bg-point-miel" },
+  depassement: { text: "text-ton-erreur", bar: "bg-alerte" },
 };
 
 export function PointTimer({ since, planned }: { since: string; planned: number | null | undefined }) {
@@ -89,7 +89,7 @@ export function PointTimer({ since, planned }: { since: string; planned: number 
   const part = planned && planned > 0 ? Math.min(100, (seconds / (planned * 60)) * 100) : 0;
   return (
     <div className="flex w-full shrink-0 flex-wrap items-baseline gap-x-2 sm:w-36 sm:flex-col sm:flex-nowrap sm:items-end sm:gap-x-0 sm:text-right" data-testid="agenda-item-duration" data-live="true" data-tone={tone || undefined}>
-      <span className={`text-[2rem] leading-none font-black tabular-nums ${YOUR_TIMER[tone].texte}`} aria-hidden="true">
+      <span className={`text-[2rem] leading-none font-black tabular-nums ${YOUR_TIMER[tone].text}`} aria-hidden="true">
         {labelTimer(seconds)}
       </span>
       <span className="sr-only">
@@ -103,7 +103,7 @@ export function PointTimer({ since, planned }: { since: string; planned: number 
             sur {minutesLabel(planned, true)}
           </span>
           <span className="mt-2 block h-1 w-full basis-full overflow-hidden rounded-full bg-encre/[0.07]" aria-hidden="true">
-            <span className={`block h-full rounded-full ${YOUR_TIMER[tone].barre}`} style={{ width: `${part}%` }} />
+            <span className={`block h-full rounded-full ${YOUR_TIMER[tone].bar}`} style={{ width: `${part}%` }} />
           </span>
         </>
       ) : null}

@@ -29,7 +29,7 @@ class RecurringSeriesAuditTest < ActiveSupport::TestCase
     ENV.delete("CONFIRM")
   end
 
-  def actives = @series.series_instances.reload.select { |i| i.recording.status == "active" }
+  def active = @series.series_instances.reload.select { |i| i.recording.status == "active" }
 
   test "avenir vidé : signalé en lecture seule, reposé avec CONFIRM, l'occurrence supprimée seule reste supprimée" do
     single = @series.series_instances.find_by!(starts_at: Time.zone.local(2026, 11, 2, 12)).recording
@@ -37,15 +37,15 @@ class RecurringSeriesAuditTest < ActiveSupport::TestCase
     travel 1.minute
     # L'ancien geste de « modifier toute la série » : tout l'avenir jeté d'un coup, resté attaché.
     @series.series_instances.where("starts_at > ?", Time.zone.local(2026, 11, 3)).each { |i| i.recording.trash! }
-    assert_empty actives
+    assert_empty active
 
     output = run_task
     assert_match(/AVENIR VIDÉ : 4 occurrences/, output)
-    assert_empty actives, "la lecture seule n'écrit rien"
+    assert_empty active, "la lecture seule n'écrit rien"
 
     run_task(confirm: "oui-reparer")
-    assert_equal [ 9, 16, 23, 30 ], actives.map(&:starts_at).sort.first(4).map(&:day)
-    assert_not actives.any? { |i| i.starts_at.day == 2 }, "supprimée seule : on n'y touche pas"
+    assert_equal [ 9, 16, 23, 30 ], active.map(&:starts_at).sort.first(4).map(&:day)
+    assert_not active.any? { |i| i.starts_at.day == 2 }, "supprimée seule : on n'y touche pas"
   end
 
   test "doublon : deux occurrences actives à la même date sont signalées, pas fusionnées" do
@@ -56,6 +56,6 @@ class RecurringSeriesAuditTest < ActiveSupport::TestCase
 
     output = run_task(confirm: "oui-reparer")
     assert_match(/DOUBLON le 2026-11-09/, output)
-    assert_equal 2, actives.count { |i| i.starts_at.day == 9 }
+    assert_equal 2, active.count { |i| i.starts_at.day == 9 }
   end
 end

@@ -12,16 +12,16 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @me
     post switch_hub_path(@hub)
-    @orchard = projet("Verger")
+    @orchard = project("Verger")
   end
 
-  def projet(name, hub: @hub, suivi: true)
-    p = Project.create!(hub: hub, name: name, kind: "circle", creator: @me, time_tracking_enabled: suivi)
+  def project(name, hub: @hub, tracked: true)
+    p = Project.create!(hub: hub, name: name, kind: "circle", creator: @me, time_tracking_enabled: tracked)
     p.project_memberships.find_or_create_by!(user: @me)
     p
   end
 
-  def heure(hours:, billable: true, worked_on: Date.current, project: @orchard, user: @me, beyond_package: false, rate_cents: nil, kilometers: 0)
+  def hour(hours:, billable: true, worked_on: Date.current, project: @orchard, user: @me, beyond_package: false, rate_cents: nil, kilometers: 0)
     Recording.compose!(bucket: project, creator: user, parent: nil, title: "temps",
                        recordable: Timesheet.new(user: user, hours: hours, billable: billable, worked_on: worked_on, beyond_package: beyond_package,
                                                  rate_cents: rate_cents, kilometers: kilometers, description: "Taille"))
@@ -34,13 +34,13 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   end
 
   test "par défaut l'année ; la part, les volumes, la valorisation ; mes lignes seulement, la plus récente d'abord" do
-    a = heure(hours: 5, rate_cents: 5_000, worked_on: Date.new(2026, 3, 2))
-    b = heure(hours: 1, beyond_package: true, worked_on: Date.new(2026, 11, 10), kilometers: 12)
-    heure(hours: 2, billable: false, worked_on: Date.new(2026, 6, 1))
-    heure(hours: 40, worked_on: Date.new(2025, 12, 31))
-    heure(hours: 40, user: users(:two))
-    heure(hours: 40, project: projet("Sans suivi", suivi: false))
-    heure(hours: 40, project: projet("Ailleurs", hub: hubs(:catalunya)))
+    a = hour(hours: 5, rate_cents: 5_000, worked_on: Date.new(2026, 3, 2))
+    b = hour(hours: 1, beyond_package: true, worked_on: Date.new(2026, 11, 10), kilometers: 12)
+    hour(hours: 2, billable: false, worked_on: Date.new(2026, 6, 1))
+    hour(hours: 40, worked_on: Date.new(2025, 12, 31))
+    hour(hours: 40, user: users(:two))
+    hour(hours: 40, project: project("Sans suivi", tracked: false))
+    hour(hours: 40, project: project("Ailleurs", hub: hubs(:catalunya)))
 
     r = read
     assert_equal [ "2026-01-01", "2026-11-18", "year" ], r.values_at("from", "to", "preset")
@@ -58,7 +58,7 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   end
 
   test "une ligne reprise dans une note de frais : ni ses kilomètres ni la corbeille" do
-    row = heure(hours: 2, kilometers: 30)
+    row = hour(hours: 2, kilometers: 30)
     row.recordable.update!(mileage_claim: MileageClaim.create!(
       hub: @hub, user: @me, structure: structures(:semisto_asbl),
       period: Date.current.strftime("%Y-%m"), kilometers: 30, sequence_number: 1))
@@ -67,10 +67,10 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   end
 
   test "l'export CSV : la plage demandée, mes lignes seulement, les colonnes de la v1" do
-    heure(hours: 1.5, worked_on: Date.new(2026, 11, 3), beyond_package: true, kilometers: 12)
-    heure(hours: 2, billable: false, worked_on: Date.new(2026, 10, 2))
-    heure(hours: 9, user: users(:two))
-    heure(hours: 9, project: projet("Ailleurs", hub: hubs(:catalunya)))
+    hour(hours: 1.5, worked_on: Date.new(2026, 11, 3), beyond_package: true, kilometers: 12)
+    hour(hours: 2, billable: false, worked_on: Date.new(2026, 10, 2))
+    hour(hours: 9, user: users(:two))
+    hour(hours: 9, project: project("Ailleurs", hub: hubs(:catalunya)))
 
     get "/api/v1/my/timesheets/export", params: { preset: "month" }
     assert_response :success
@@ -85,8 +85,8 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   end
 
   test "l'export CSV ne laisse passer aucune formule : projet, phase et note commencent par une apostrophe" do
-    formula = projet("=HYPERLINK(\"https://exemple.org\";\"clic\")")
-    row = heure(hours: 1, project: formula)
+    formula = project("=HYPERLINK(\"https://exemple.org\";\"clic\")")
+    row = hour(hours: 1, project: formula)
     row.recordable.update!(phase: "+SUM(1;2)", description: "@SUM(A1)")
 
     get "/api/v1/my/timesheets/export", params: { preset: "year" }
@@ -97,13 +97,13 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire : les projets où je peux pointer, groupés par type ; mes lignes du jour" do
-    vegetable_garden = projet("Potager")
-    projet("Sans suivi", suivi: false)
-    projet("Ailleurs", hub: hubs(:catalunya))
-    range = projet("Rangé")
+    vegetable_garden = project("Potager")
+    project("Sans suivi", tracked: false)
+    project("Ailleurs", hub: hubs(:catalunya))
+    range = project("Rangé")
     range.update_column(:status, "archived")
-    of_the_day = heure(hours: 2, project: vegetable_garden, billable: false)
-    heure(hours: 3, worked_on: Date.yesterday)
+    of_the_day = hour(hours: 2, project: vegetable_garden, billable: false)
+    hour(hours: 3, worked_on: Date.yesterday)
 
     get "/api/v1/my/timesheets/form"
     assert_response :success
@@ -146,8 +146,8 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   end
 
   test "un preset, des dates libres qui priment, « tout » depuis ma première heure, une date illisible ignorée" do
-    heure(hours: 1, worked_on: Date.new(2024, 5, 6))
-    heure(hours: 2, worked_on: Date.new(2026, 11, 3))
+    hour(hours: 1, worked_on: Date.new(2024, 5, 6))
+    hour(hours: 2, worked_on: Date.new(2026, 11, 3))
 
     assert_equal [ "2026-11-01", "month" ], read(preset: "month").values_at("from", "preset")
     assert_equal "2026-10-01", read(preset: "quarter")["from"]
@@ -166,10 +166,10 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   end
 
   test "le Reporting ne s'offre pas sur un projet que je ne peux pas lire (un gabarit)" do
-    template = projet("Gabarit")
+    template = project("Gabarit")
     template.update_column(:is_template, true)
-    heure(hours: 2, project: template)
-    heure(hours: 1)
+    hour(hours: 2, project: template)
+    hour(hours: 1)
 
     rows = read["by_project"].index_by { |p| p["name"] }
     assert_equal [ "Gabarit", "Verger" ], rows.keys.sort
@@ -178,9 +178,9 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   end
 
   test "le résumé par projet, le plus chargé d'abord ; une période vide le dit sans 0 %" do
-    vegetable_garden = projet("Potager")
-    heure(hours: 1)
-    heure(hours: 3, project: vegetable_garden, billable: false)
+    vegetable_garden = project("Potager")
+    hour(hours: 1)
+    hour(hours: 3, project: vegetable_garden, billable: false)
 
     r = read
     assert_equal [ "Potager", "Verger" ], r["by_project"].map { |p| p["name"] }

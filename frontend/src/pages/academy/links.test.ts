@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 // website and to its booking contact (`contactLink`).
 const sources = import.meta.glob("./**/*.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 
-const PERMIS = [/^`mailto:/, /^`tel:/, /^url$/, /^doc\.download_url$/, /^t\.site_web$/, /^c\.linkedin$/, /^f\.url$/, /^i\.apercu$/, /^openRecording\(/, /^typePageV1\(/, /^d\.export_url$/, /^d\.lien_entreprises$/, /^c\.lien_suivi$/, /^p\.page\.url$/, /^page\.export_url$/, /^publicPage$/, /^export_/, /^textDirectionsLink\(/, /^v\.website_url$/, /^contactLink$/, /^"#/];
+const PERMIS = [/^`mailto:/, /^`tel:/, /^url$/, /^doc\.download_url$/, /^t\.site_web$/, /^c\.linkedin$/, /^f\.url$/, /^i\.preview$/, /^openRecording\(/, /^typePageV1\(/, /^d\.export_url$/, /^d\.companies_link$/, /^c\.tracked_link$/, /^p\.page\.url$/, /^page\.export_url$/, /^publicPage$/, /^export_/, /^textDirectionsLink\(/, /^v\.website_url$/, /^contactLink$/, /^"#/];
 
 describe("Academy : aucun lien de l'API ne recharge la page", () => {
   it("toute balise <a href> pointe vers un fichier, une adresse extérieure ou la porte /ouvrir", () => {

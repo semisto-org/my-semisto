@@ -51,8 +51,8 @@ test "les couleurs du registre sont CELLES du thème, pas une copie qui a dériv
 
   # clé du registre => variable du thème
   {
-    canvas: "canvas", encre: "loam-900", texte: "loam-700", doux: "loam-500",
-    rule: "loam-200", marque: "brand-600", alerte: "danger-700", feuille: "feuille-600"
+    canvas: "canvas", ink: "loam-900", text: "loam-700", soft: "loam-500",
+    rule: "loam-200", brand: "brand-600", alert: "danger-700", leaf: "feuille-600"
   }.each do |key, variable|
     expected = theme[/^\s*--color-#{Regexp.escape(variable)}:\s*(#[0-9a-fA-F]{3,8})/, 1]
     assert expected, "le thème ne définit pas --color-#{variable} — la table de correspondance est périmée"
@@ -62,7 +62,7 @@ test "les couleurs du registre sont CELLES du thème, pas une copie qui a dériv
 end
 
   test "aucune vue d'e-mail ne recopie une couleur d'identité" do
-    identity = MailerStylesHelper::COLORS.values_at(:canvas, :carte, :marque, :rule, :encre)
+    identity = MailerStylesHelper::COLORS.values_at(:canvas, :card, :brand, :rule, :ink)
 
     offenders = views_in_scope.select do |f|
       src = File.read(f)
@@ -112,8 +112,8 @@ end
 
     # Un client sombre inverse le défaut, pas l'explicite. Le fond ET le texte
     # doivent donc être posés — l'un sans l'autre donne du blanc sur blanc.
-    assert_includes body, "background-color:#{MailerStylesHelper::COLORS[:carte]}"
-    assert_includes body, "color:#{MailerStylesHelper::COLORS[:texte]}"
+    assert_includes body, "background-color:#{MailerStylesHelper::COLORS[:card]}"
+    assert_includes body, "color:#{MailerStylesHelper::COLORS[:text]}"
   end
 
   test "la carte est bornée en largeur — au-delà, aucun mobile ne suit" do

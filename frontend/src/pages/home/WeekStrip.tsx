@@ -58,7 +58,7 @@ export function WeekStrip({ today }: { today: string }) {
 
   const data = agenda.data;
   const hubName = (id: number) => ((data?.hubs.length ?? 0) > 1 ? (data?.hubs.find((h) => h.id === id)?.name ?? null) : null);
-  const days = eventsByDay(daysBetween(monday, sunday), data?.evenements ?? []);
+  const days = eventsByDay(daysBetween(monday, sunday), data?.events ?? []);
 
   return (
     <PanelSupplier value={(e, origin) => setOpen({ e, origin })}>

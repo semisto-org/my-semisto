@@ -12,16 +12,16 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @orchard = projet!("Verger nord")
+    @orchard = project!("Verger nord")
     @verger_set = @orchard.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @seedling = liste!(@orchard, @verger_set, "Semis")
-    @planting = liste!(@orchard, @verger_set, "Plantation")
+    @seedling = list!(@orchard, @verger_set, "Semis")
+    @planting = list!(@orchard, @verger_set, "Plantation")
     @group = Recording.compose!(bucket: @orchard, creator: @user, parent: @planting,
                                  recordable: TodoGroup.new, title: "Haies")
 
-    @nursery = projet!("Pépinière")
+    @nursery = project!("Pépinière")
     @pep_set = @nursery.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @rempotage = liste!(@nursery, @pep_set, "Rempotage")
+    @rempotage = list!(@nursery, @pep_set, "Rempotage")
 
     @task = TodoComposer.add!(@seedling, creator: @user,
                                        attrs: { title: "Commander les graines", assignee_ids: [ @user.id ] })
@@ -29,13 +29,13 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
 
   teardown { Current.user = nil }
 
-  def projet!(name)
+  def project!(name)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, access: "invite_only")
     p.project_memberships.create!(user: @user)
     p
   end
 
-  def liste!(project, set, title)
+  def list!(project, set, title)
     Recording.compose!(bucket: project, creator: @user, parent: set, recordable: Todolist.new, title: title)
   end
 
@@ -93,7 +93,7 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet design ou un projet dont je ne suis pas membre n'est pas offert" do
-    design = projet!("Jardin Dupont")
+    design = project!("Jardin Dupont")
     design.update_columns(kind: "design")
     design.install_tool!(kind: "todoset", name: "À faire", creator: @user)
     closed = Project.create!(hub: @hub, name: "Projet fermé", kind: "circle", creator: @other_one, access: "invite_only")

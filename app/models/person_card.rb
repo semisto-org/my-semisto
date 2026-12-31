@@ -51,7 +51,7 @@ class PersonCard
     return nil unless zone
 
     now = Time.current.in_time_zone(zone)
-    I18n.t("person_card.heure_locale", heure: now.strftime(viewer.time_format_pattern), jour: I18n.l(now, format: "%A"))
+    I18n.t("person_card.heure_locale", hour: now.strftime(viewer.time_format_pattern), day: I18n.l(now, format: "%A"))
   end
 
   def away

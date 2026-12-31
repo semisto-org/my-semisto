@@ -156,9 +156,9 @@ class FrameScreensTest < ActionDispatch::IntegrationTest
 
   test "la pastille de la barre suit le non-lu, et la diffusion la remplace aussi" do
     off = ApplicationController.render(partial: "shared/notifications_launcher",
-      locals: { notifications: 0, pings: 0, chats: 0, cadre: true })
+      locals: { notifications: 0, pings: 0, chats: 0, framed: true })
     on = ApplicationController.render(partial: "shared/notifications_launcher",
-      locals: { notifications: 1, pings: 0, chats: 0, cadre: true })
+      locals: { notifications: 1, pings: 0, chats: 0, framed: true })
     assert_includes off, %(id="notifications_launcher_cadre")
     assert_not_includes off, "cadre-notifications-dot"
     assert_includes on, "cadre-notifications-dot"

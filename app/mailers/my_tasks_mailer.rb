@@ -27,17 +27,17 @@ class MyTasksMailer < ApplicationMailer
     return if @by_hub.empty?
 
     @total = @by_hub.sum { |_, sections| sections[:total] }
-    @overdue = @by_hub.sum { |_, sections| sections[:en_retard].size }
+    @overdue = @by_hub.sum { |_, sections| sections[:overdue].size }
     # Boucle « emails utiles » (2026-09-27) — CE QUE L'EMAIL ANNONCE, C'EST LA
     # SEMAINE. « Tes 92 tâches de la semaine » était faux : la plupart n'avaient
     # ni échéance ni priorité, et l'email les listait toutes (68 lignes pour
     # Michael). Le compte qui fait foi est celui des trois piles qui demandent
     # quelque chose cette semaine — en retard, prioritaires, à rendre d'ici
     # dimanche ; le reste n'est plus qu'un nombre et un lien vers « Mes tâches ».
-    @to_do = @by_hub.sum { |_, sections| sections[:a_faire] }
+    @to_do = @by_hub.sum { |_, sections| sections[:to_do] }
     @others = @total - @to_do
 
-    mail(to: user.email_address, subject: sujet)
+    mail(to: user.email_address, subject: topic)
   end
 
   private
@@ -49,20 +49,20 @@ class MyTasksMailer < ApplicationMailer
   def sections_for(user, hub, recordings)
     priority_ids = UpNextItem.recordings_for(user, hub).map(&:id).to_set
 
-    overdue = recordings.select { |r| en_retard?(r) }
+    overdue = recordings.select { |r| overdue?(r) }
     remainder = recordings - overdue
     priority = remainder.select { |r| priority_ids.include?(r.id) }
     remainder -= priority
-    this_week = remainder.select { |r| cette_semaine?(r) }
+    this_week = remainder.select { |r| this_week?(r) }
 
-    { en_retard: sort_rows(overdue), prioritaires: sort_rows(priority), cette_semaine: sort_rows(this_week),
-      a_faire: overdue.size + priority.size + this_week.size, total: recordings.size }
+    { overdue: sort_rows(overdue), priority: sort_rows(priority), this_week: sort_rows(this_week),
+      to_do: overdue.size + priority.size + this_week.size, total: recordings.size }
   end
 
   # Le sujet dit la semaine, pas l'inventaire : « 3 tâches pour ta semaine, dont
   # 2 en retard ». Sans rien d'urgent, il le dit aussi — l'email part quand même
   # (qui reçoit quoi et quand n'a pas bougé), mais il ne prétend plus rien.
-  def sujet
+  def topic
     return t("mailers.weekly_tasks.subject_calme") if @to_do.zero?
 
     base = t("mailers.weekly_tasks.subject_semaine", count: @to_do)
@@ -76,12 +76,12 @@ class MyTasksMailer < ApplicationMailer
   end
 
   # D'ici dimanche soir, aujourd'hui compris — la semaine du lundi où l'email part.
-  def cette_semaine?(recording)
+  def this_week?(recording)
     due_date = recording.recordable.try(:due_on)
     due_date.present? && due_date.between?(Date.current, Date.current.end_of_week)
   end
 
-  def en_retard?(recording)
+  def overdue?(recording)
     due_date = recording.recordable.try(:due_on)
     due_date.present? && due_date < Date.current
   end

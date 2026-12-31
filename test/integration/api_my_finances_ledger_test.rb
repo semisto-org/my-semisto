@@ -35,12 +35,12 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
     page = json["finances_ledger"]
     assert_equal [ "ytd" ], page.dig("periods", "items").select { _1["current"] }.map { _1["key"] }, "une période inconnue se lit « à date »"
     assert_equal %w[revenues expenses result], page["totals"].map { _1["key"] }
-    page["totals"].each { |total| assert_equal total["value"], total.dig("calcul", "result", "value"), total["key"] }
+    page["totals"].each { |total| assert_equal total["value"], total.dig("calculation", "result", "value"), total["key"] }
     page["hundred"].each { |h| assert_equal 100, h["parts"].sum { _1["share"] }, h["key"] if h["parts"].any? }
     expenses = page["lines"].find { _1["key"] == "expenses" }
     plants = expenses["items"].find { _1["label"] == "Plants" }
     assert_equal "/app/finances/records?category=Plants&kind=expenses&period=ytd&structure_id=#{@world[:structure].id}", plants["url"]
-    assert plants["calcul"]
+    assert plants["calculation"]
     assert_includes page.dig("team", "columns").keys, "semos"
   end
 
@@ -59,23 +59,23 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
     financio_grant!(@user)
     get RECORDS, params: { kind: "expenses", period: "rolling" }, as: :json
     page = json["finances_records"]
-    names = page["pieces"].map { _1["name"] }
+    names = page["records"].map { _1["name"] }
     assert_includes names, "Plants"
-    assert_equal "Manquant", page["pieces"].first["missing"]
-    assert_nil page["pieces"].first["document"]
+    assert_equal "Manquant", page["records"].first["missing"]
+    assert_nil page["records"].first["document"]
     assert_includes page.dig("filters", "category", "options").map { _1["value"] }, "Plants"
     assert_equal "Fournisseur", page.dig("columns", "who")
 
     get RECORDS, params: { kind: "expenses", period: "rolling", category: "Plants" }, as: :json
-    assert_equal [ "Plants" ], json["finances_records"]["pieces"].map { _1["name"] }
+    assert_equal [ "Plants" ], json["finances_records"]["records"].map { _1["name"] }
     assert_equal "Plants", json.dig("finances_records", "filters", "category", "current")
 
     get RECORDS, params: { kind: "expenses", period: "rolling", pole: @world[:design].id }, as: :json
-    assert_equal [ "Plants" ], json["finances_records"]["pieces"].map { _1["name"] }
+    assert_equal [ "Plants" ], json["finances_records"]["records"].map { _1["name"] }
 
     [ { pole: "none" }, { common: "1" } ].each do |filter|
       get RECORDS, params: { kind: "expenses", period: "rolling" }.merge(filter), as: :json
-      common = json["finances_records"]["pieces"].map { _1["name"] }
+      common = json["finances_records"]["records"].map { _1["name"] }
       assert_includes common, "Assurance", filter.inspect
       assert_not_includes common, "Plants", filter.inspect
       assert_equal "none", json.dig("finances_records", "filters", "pole", "current")
@@ -84,7 +84,7 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
     get RECORDS, params: { kind: "revenues", period: "rolling" }, as: :json
     page = json["finances_records"]
     assert_equal "Client", page.dig("columns", "who")
-    assert_includes page["pieces"].map { _1["name"] }, "Acompte Chapelle"
+    assert_includes page["records"].map { _1["name"] }, "Acompte Chapelle"
     assert_equal [ "revenues" ], page["kinds"].select { _1["current"] }.map { _1["key"] }
   end
 
@@ -95,14 +95,14 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
     page = json["finances_records"]
     assert_equal 2, page.dig("pagination", "page")
     assert_equal 2, page.dig("pagination", "pages")
-    assert_operator page["pieces"].size, :<, 30
+    assert_operator page["records"].size, :<, 30
   end
 
   test "un pôle d'un autre hub ne filtre rien" do
     financio_grant!(@user)
     other = Hub.where.not(id: @hub.id).first.poles.create!(label: "Ailleurs", canonical_key: "elsewhere_#{SecureRandom.hex(2)}", enabled: true, position: 0)
     get RECORDS, params: { kind: "expenses", period: "rolling", pole: other.id }, as: :json
-    assert_includes json["finances_records"]["pieces"].map { _1["name"] }, "Assurance"
+    assert_includes json["finances_records"]["records"].map { _1["name"] }, "Assurance"
     assert_equal "", json.dig("finances_records", "filters", "pole", "current")
   end
 
@@ -111,7 +111,7 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
     get "#{RECORDS}?kind=expenses&period=rolling&category[a]=1", headers: { "Accept" => "application/json" }
     assert_response :success
     assert_equal "", json.dig("finances_records", "filters", "category", "current")
-    assert_includes json["finances_records"]["pieces"].map { _1["name"] }, "Assurance"
+    assert_includes json["finances_records"]["records"].map { _1["name"] }, "Assurance"
 
     get "#{RECORDS}?kind=expenses&period=rolling&page[]=2&pole[x]=1", headers: { "Accept" => "application/json" }
     assert_response :success

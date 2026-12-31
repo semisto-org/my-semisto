@@ -8,7 +8,7 @@
     les boosts DÉJÀ POSÉS restent lisibles (c'est de la lecture) ; le composeur
     et le ✕ de retrait, eux, ne se rendent pas. La frontière, elle, est au
     modèle (`Boost` inclut `ProjectWriteGuarded`). %>
-<% lecture = read_only?(recording) %>
+<% reading = read_only?(recording) %>
 <div class="flex flex-wrap items-center gap-1.5" data-testid="boost-bar" data-preserve-scroll>
   <% recording.boosts.includes(:booster).each do |b| %>
     <%# ISC-887 (#1034) — L'INFOBULLE DIT « Boost de X », pas « X ». Les deux
@@ -19,7 +19,7 @@
     <span class="group inline-flex items-center gap-1 rounded-full bg-humus-50 px-2 py-0.5 text-sm ring-1 ring-inset ring-humus-200" title="<%= t("ui.boost_de", name: b.booster.display_name) %>" data-testid="boost-chip">
       <%= render "shared/avatar", user: b.booster, size: "h-4 w-4 text-glyph" %>
       <%= b.content %>
-      <% if b.removable_by?(Current.user) && !lecture %>
+      <% if b.removable_by?(Current.user) && !reading %>
         <%= button_to "✕", boost_path(b), method: :delete, class: "leading-none text-loam-400 transition hover:text-red-500", form: { class: "inline" }, title: t("ui.boost_remove"), aria: { label: t("ui.boost_remove") }, data: { testid: "boost-remove" } %>
       <% end %>
     </span>
@@ -27,5 +27,5 @@
   <%# ISC-184 — le déclencheur n'envoie plus un 🙌 figé : il ouvre le composeur
       partagé (quick-emoji + champ court). Rendu ici, donc acquis partout où la
       barre est rendue — aucun code de boost par outil. %>
-  <%= render "shared/boost_composer", recording: recording, compact: compact unless lecture %>
+  <%= render "shared/boost_composer", recording: recording, compact: compact unless reading %>
 </div>

@@ -17,75 +17,75 @@ const me = (grants: string[]) => ({
 });
 
 const LIST: FiscalYearList = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: { id: 1, nom: "Semisto ASBL" }, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
-  structure: { id: 1, nom: "Semisto ASBL" },
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: { id: 1, name: "Semisto ASBL" }, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: true },
+  bar: { home: { key: "overview", label: "Accueil", url: "/app/administration" }, groups: [], settings: [] },
+  structure: { id: 1, name: "Semisto ASBL" },
   subtitle: "Les comptes de Semisto ASBL, exercice par exercice : on contrôle, puis on clôture.",
   help: "Les exercices suivent l'année civile. Un exercice clôturé garde les chiffres figés le jour de sa clôture.",
   admin: true,
-  exercices: [
-    { id: 8, libelle: "Exercice 2026", periode: "Du 1 janvier 2026 au 31 décembre 2026", annee: 2026, etat: { cle: "current", libelle: "En cours" }, revenues_cents: 0, expenses_cents: 0, result_cents: 0 },
-    { id: 7, libelle: "Exercice 2025", periode: "Du 1 janvier 2025 au 31 décembre 2025", annee: 2025, etat: { cle: "to_close", libelle: "À clôturer" }, revenues_cents: 50000, expenses_cents: 10000, result_cents: 40000 },
+  fiscal_years: [
+    { id: 8, label: "Exercice 2026", period: "Du 1 janvier 2026 au 31 décembre 2026", year: 2026, state: { key: "current", label: "En cours" }, revenues_cents: 0, expenses_cents: 0, result_cents: 0 },
+    { id: 7, label: "Exercice 2025", period: "Du 1 janvier 2025 au 31 décembre 2025", year: 2025, state: { key: "to_close", label: "À clôturer" }, revenues_cents: 50000, expenses_cents: 10000, result_cents: 40000 },
   ],
 };
 
 const RECORD: FiscalYearRecord = {
-  ...LIST.exercices[1]!,
-  structure: { id: 1, nom: "Semisto ASBL" },
-  cloture: null,
+  ...LIST.fiscal_years[1]!,
+  structure: { id: 1, name: "Semisto ASBL" },
+  closing: null,
   base: "Hors TVA, pièces numérotées",
-  chiffres: { revenues_cents: 50000, expenses_cents: 10000, result_cents: 40000, treasury_cents: 120000, treasury_on: "Tous comptes, au 31 décembre 2025" },
-  controles: [
-    { cle: "missing_documents_expenses", blocking: false, niveau: "à vérifier", libelle: "Dépenses sans justificatif", help: "Chaque pièce devrait porter sa facture.", nombre: 1,
-      elements: [{ libelle: "Terreau", detail: "02/03/2025 · 121,00 €", url: "/app/administration/expenses?fiscal_year=2025&record=3&structure_id=1" }], plus: null },
+  figures: { revenues_cents: 50000, expenses_cents: 10000, result_cents: 40000, treasury_cents: 120000, treasury_on: "Tous comptes, au 31 décembre 2025" },
+  checks: [
+    { key: "missing_documents_expenses", blocking: false, level: "à vérifier", label: "Dépenses sans justificatif", help: "Chaque pièce devrait porter sa facture.", number: 1,
+      elements: [{ label: "Terreau", detail: "02/03/2025 · 121,00 €", url: "/app/administration/expenses?fiscal_year=2025&record=3&structure_id=1" }], plus: null },
   ],
   cloturable: true,
-  categories: { recettes: [{ categorie: "Formations", cents: 50000 }], depenses: [] },
-  tresorerie: { opening_on: "Au 01/01/2025", closing_on: "Au 31/12/2025", comptes: [{ nom: "Compte courant", opening_cents: 0, entries_cents: 130000, outputs_cents: -10000, closing_cents: 120000 }] },
+  categories: { revenues: [{ category: "Formations", cents: 50000 }], expenses: [] },
+  treasury: { opening_on: "Au 01/01/2025", closing_on: "Au 31/12/2025", accounts: [{ name: "Compte courant", opening_cents: 0, entries_cents: 130000, outputs_cents: -10000, closing_cents: 120000 }] },
   debts_title: "Dettes et créances au 31 décembre 2025",
-  dettes: { titre: "1 dette", help: "Dépenses pas encore payées.", total_cents: 12100, elements: [{ id: 3, reference: "D-2025-001", libelle: "Terreau", tiers: "Jardinerie Exemple", total_cents: 12100, url: "/app/administration/expenses?fiscal_year=2025&record=3&structure_id=1" }], plus: null },
-  creances: { titre: "Aucune créance", help: "Recettes pas encore encaissées.", total_cents: 0, elements: [], plus: null },
-  pieces: [{ libelle: "Dépenses", texte: "1 pièce" }, { libelle: "Recettes", texte: "aucune pièce" }],
+  debts: { title: "1 dette", help: "Dépenses pas encore payées.", total_cents: 12100, elements: [{ id: 3, reference: "D-2025-001", label: "Terreau", party: "Jardinerie Exemple", total_cents: 12100, url: "/app/administration/expenses?fiscal_year=2025&record=3&structure_id=1" }], plus: null },
+  receivables: { title: "Aucune créance", help: "Recettes pas encore encaissées.", total_cents: 0, elements: [], plus: null },
+  records: [{ label: "Dépenses", text: "1 pièce" }, { label: "Recettes", text: "aucune pièce" }],
   annual_accounts: {
     help: "Au modèle d'une petite ASBL.",
-    colonnes: { exercice: "2025", previous: null },
-    states: [{ cle: "expenses", libelle: "Dépenses", lignes: [{ libelle: "Marchandises", cents: 10000, previous_cents: null }], total: { libelle: "Total des dépenses", cents: 10000, previous_cents: null } }],
+    columns: { fiscal_year: "2025", previous: null },
+    states: [{ key: "expenses", label: "Dépenses", rows: [{ label: "Marchandises", cents: 10000, previous_cents: null }], total: { label: "Total des dépenses", cents: 10000, previous_cents: null } }],
     sections_help: "La rubrique d'une recette se choisit sur la recette.",
-    patrimoine: [{ cle: "avoirs", libelle: "Avoirs au 31/12/2025", total_cents: 120000, lignes: [{ libelle: "Liquidités", cents: 120000 }] }],
-    pdf: { libelle: "Télécharger le projet de comptes (PDF)", url: "/administratio/fiscal-years/7/accounts" },
+    patrimoine: [{ key: "avoirs", label: "Avoirs au 31/12/2025", total_cents: 120000, rows: [{ label: "Liquidités", cents: 120000 }] }],
+    pdf: { label: "Télécharger le projet de comptes (PDF)", url: "/administratio/fiscal-years/7/accounts" },
   },
-  annexe: {
-    titre: "Annexe de l'exercice 2025",
+  annex: {
+    title: "Annexe de l'exercice 2025",
     frozen: false,
     amount_to: "Montant en euros au 31 décembre 2025",
-    patrimoine: [{ cle: "avoirs", libelle: "Avoirs", line_items: [{ cle: "machines", libelle: "Machines", computed: false, cents: 0 }, { cle: "liquidites", libelle: "Liquidités", computed: true, cents: 120000 }] }],
-    texts: [{ cle: "informations", libelle: "Informations complémentaires", valeur: null, help: null }],
+    patrimoine: [{ key: "avoirs", label: "Avoirs", line_items: [{ key: "machines", label: "Machines", computed: false, cents: 0 }, { key: "liquidites", label: "Liquidités", computed: true, cents: 120000 }] }],
+    texts: [{ key: "informations", label: "Informations complémentaires", value: null, help: null }],
   },
-  approbation: {
-    etape: "to_close", en_retard: false, texte: "À clôturer, puis à faire approuver par l'AG avant le 30 juin 2026.", waiver: null,
+  approval: {
+    step: "to_close", overdue: false, text: "À clôturer, puis à faire approuver par l'AG avant le 30 juin 2026.", waiver: null,
     help: "L'assemblée générale approuve les comptes dans les six mois.", assembly_id: null, waiver_granted: false, submitted_on: null,
-    assemblees: [], new_assembly: "/app/administration/assemblies?record=new",
+    assemblies: [], new_assembly: "/app/administration/assemblies?record=new",
   },
-  gestes: { cloturer: true, rouvrir: false, annexe: true, approbation: false },
-  confirmations: { cloturer: "Clôturer l'exercice 2025 de Semisto ASBL ? Ses pièces ne pourront plus être modifiées ni supprimées.", rouvrir: "Rouvrir l'exercice 2025 ? Ses pièces redeviendront modifiables." },
+  gestures: { close: true, reopen: false, annex: true, approval: false },
+  confirmations: { close: "Clôturer l'exercice 2025 de Semisto ASBL ? Ses pièces ne pourront plus être modifiées ni supprimées.", reopen: "Rouvrir l'exercice 2025 ? Ses pièces redeviendront modifiables." },
   journal: [],
 };
 
 const CLOSED: FiscalYearRecord = {
   ...RECORD,
-  etat: { cle: "closed", libelle: "Clôturé" },
-  cloture: { texte: "Clôturé le 03/12/2026 à 10:00 par Léa Martin.", effect: "Les pièces ne se modifient plus.", seal: "Sceau du journal des pièces : ligne n° 4" },
-  controles: null,
+  state: { key: "closed", label: "Clôturé" },
+  closing: { text: "Clôturé le 03/12/2026 à 10:00 par Léa Martin.", effect: "Les pièces ne se modifient plus.", seal: "Sceau du journal des pièces : ligne n° 4" },
+  checks: null,
   cloturable: false,
-  annexe: { ...RECORD.annexe, frozen: true },
-  approbation: { ...RECORD.approbation, etape: "to_approve", texte: "Comptes clôturés : à faire approuver par l'AG avant le 30 juin 2026.",
-    assemblees: [{ cle: "5", libelle: "AG ordinaire 2026" }] },
-  gestes: { cloturer: false, rouvrir: true, annexe: false, approbation: true },
+  annex: { ...RECORD.annex, frozen: true },
+  approval: { ...RECORD.approval, step: "to_approve", text: "Comptes clôturés : à faire approuver par l'AG avant le 30 juin 2026.",
+    assemblies: [{ key: "5", label: "AG ordinaire 2026" }] },
+  gestures: { close: false, reopen: true, annex: false, approval: true },
 };
 
 type Call = { url: string; method: string; body?: string };
 
-function stub({ grants = ["administratio"], fiche: record = RECORD, geste: action }: { grants?: string[]; fiche?: FiscalYearRecord; geste?: (url: string, body: string) => Promise<Response> } = {}) {
+function stub({ grants = ["administratio"], record_sheet: record = RECORD, gesture: action }: { grants?: string[]; record_sheet?: FiscalYearRecord; gesture?: (url: string, body: string) => Promise<Response> } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -99,7 +99,7 @@ function stub({ grants = ["administratio"], fiche: record = RECORD, geste: actio
         if (action) return action(url, init.body as string);
         return ok({});
       }
-      if (/\/my\/administration\/fiscal-years\/\d+/.test(url)) return ok({ exercice: record });
+      if (/\/my\/administration\/fiscal-years\/\d+/.test(url)) return ok({ fiscal_year: record });
       if (url.includes("/my/administration/fiscal-years")) return ok({ administration_fiscal_years: LIST });
       return ok({});
     }),
@@ -118,7 +118,7 @@ function renderPage(entry: string) {
 }
 
 const refusal = (code: string, message: string) => Promise.resolve(new Response(JSON.stringify({ error: { code, messages: [message] } }), { status: 422 }));
-const answer = (fiscalYear: FiscalYearRecord, message: string) => Promise.resolve(new Response(JSON.stringify({ exercice: fiscalYear, message }), { status: 200 }));
+const answer = (fiscalYear: FiscalYearRecord, message: string) => Promise.resolve(new Response(JSON.stringify({ fiscal_year: fiscalYear, message }), { status: 200 }));
 
 describe("Administratif, exercices", () => {
   afterEach(() => {
@@ -151,7 +151,7 @@ describe("Administratif, exercices", () => {
   });
 
   it("clôturer : bloqué par un contrôle, le bouton le dit et n'envoie rien", async () => {
-    const calls = stub({ fiche: { ...RECORD, cloturable: false } });
+    const calls = stub({ record_sheet: { ...RECORD, cloturable: false } });
     renderPage("/administration/fiscal-years?record=7");
     const record = await screen.findByTestId("fiche-exercice");
     const button = within(record).getByRole("button", { name: "Clôturer l'exercice 2025" });
@@ -163,13 +163,13 @@ describe("Administratif, exercices", () => {
   });
 
   it("clôturer : une confirmation, Annuler rend le focus, puis la clôture annoncée et le focus au titre", async () => {
-    const calls = stub({ geste: () => answer(CLOSED, "Exercice 2025 clôturé : ses pièces sont figées.") });
+    const calls = stub({ gesture: () => answer(CLOSED, "Exercice 2025 clôturé : ses pièces sont figées.") });
     renderPage("/administration/fiscal-years?record=7");
     const record = await screen.findByTestId("fiche-exercice");
     fireEvent.click(within(record).getByRole("button", { name: "Clôturer l'exercice 2025" }));
     const yes = within(record).getByRole("button", { name: "Oui, clôturer" });
     await waitFor(() => expect(yes).toHaveFocus());
-    expect(yes).toHaveAccessibleDescription(RECORD.confirmations.cloturer);
+    expect(yes).toHaveAccessibleDescription(RECORD.confirmations.close);
     fireEvent.click(within(record).getByRole("button", { name: "Annuler" }));
     await waitFor(() => expect(within(record).getByRole("button", { name: "Clôturer l'exercice 2025" })).toHaveFocus());
     expect(calls.some((a) => a.method === "POST")).toBe(false);
@@ -183,7 +183,7 @@ describe("Administratif, exercices", () => {
   });
 
   it("clôturer : un refus du serveur se lit dans la confirmation et prend le focus", async () => {
-    stub({ geste: () => refusal("fiscal_year_not_closable", "L'exercice ne peut pas encore être clôturé : des contrôles bloquants restent ouverts.") });
+    stub({ gesture: () => refusal("fiscal_year_not_closable", "L'exercice ne peut pas encore être clôturé : des contrôles bloquants restent ouverts.") });
     renderPage("/administration/fiscal-years?record=7");
     const record = await screen.findByTestId("fiche-exercice");
     fireEvent.click(within(record).getByRole("button", { name: "Clôturer l'exercice 2025" }));
@@ -194,7 +194,7 @@ describe("Administratif, exercices", () => {
   });
 
   it("rouvrir : le motif est exigé, puis il part avec la confirmation", async () => {
-    const calls = stub({ fiche: CLOSED, geste: () => answer({ ...RECORD }, "Exercice 2025 rouvert. La réouverture est au journal.") });
+    const calls = stub({ record_sheet: CLOSED, gesture: () => answer({ ...RECORD }, "Exercice 2025 rouvert. La réouverture est au journal.") });
     renderPage("/administration/fiscal-years?record=7");
     const record = await screen.findByTestId("fiche-exercice");
     expect(within(record).queryByRole("button", { name: /Clôturer/ })).not.toBeInTheDocument();
@@ -210,12 +210,12 @@ describe("Administratif, exercices", () => {
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Exercice 2025 rouvert."));
     const post = calls.find((a) => a.method === "POST")!;
     expect(post.url).toBe("/api/v1/my/administration/fiscal-years/7/reopen");
-    expect(JSON.parse(post.body!)).toEqual({ motif: "Facture oubliée" });
+    expect(JSON.parse(post.body!)).toEqual({ reason: "Facture oubliée" });
     await waitFor(() => expect(within(record).getByRole("heading", { level: 2, name: "Exercice 2025" })).toHaveFocus());
   });
 
   it("l'annexe : se complète dans le tiroir, puis le focus revient au titre de la fiche", async () => {
-    const calls = stub({ geste: () => answer(RECORD, "Annexe enregistrée.") });
+    const calls = stub({ gesture: () => answer(RECORD, "Annexe enregistrée.") });
     const router = renderPage("/administration/fiscal-years?record=7");
     const record = await screen.findByTestId("fiche-exercice");
     fireEvent.click(within(record).getByRole("link", { name: "Compléter l'annexe" }));
@@ -228,7 +228,7 @@ describe("Administratif, exercices", () => {
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Annexe enregistrée."));
     const patch = calls.find((a) => a.method === "PATCH")!;
     expect(patch.url).toBe("/api/v1/my/administration/fiscal-years/7/annex");
-    expect(JSON.parse(patch.body!)).toEqual({ annexe: { informations: "Un bail de dix ans.", patrimoine: { machines: "1.234,50" } } });
+    expect(JSON.parse(patch.body!)).toEqual({ annex: { informations: "Un bail de dix ans.", patrimoine: { machines: "1.234,50" } } });
     await waitFor(() => expect(router.state.location.search).toBe("?record=7"));
     await waitFocus("heading", { level: 2, name: "Exercice 2025" });
   });
@@ -236,8 +236,8 @@ describe("Administratif, exercices", () => {
   it("l'approbation : l'AG se cherche, le refus se lit, l'enregistrement s'annonce", async () => {
     let n = 0;
     const calls = stub({
-      fiche: CLOSED,
-      geste: () => (++n === 1 ? refusal("invalid", "Déposés au greffe le ne peut pas précéder l'AG qui a approuvé les comptes") : answer(CLOSED, "Approbation des comptes enregistrée.")),
+      record_sheet: CLOSED,
+      gesture: () => (++n === 1 ? refusal("invalid", "Déposés au greffe le ne peut pas précéder l'AG qui a approuvé les comptes") : answer(CLOSED, "Approbation des comptes enregistrée.")),
     });
     renderPage("/administration/fiscal-years?record=7");
     const record = await screen.findByTestId("fiche-exercice");
@@ -251,14 +251,14 @@ describe("Administratif, exercices", () => {
     const alert = await within(approval).findByRole("alert");
     expect(alert).toHaveTextContent("ne peut pas précéder");
     await waitFor(() => expect(alert).toHaveFocus());
-    expect(JSON.parse(calls.find((a) => a.method === "PATCH")!.body!)).toEqual({ approbation: { assembly_id: "5", waiver_granted: true, submitted_on: "2026-06-01" } });
+    expect(JSON.parse(calls.find((a) => a.method === "PATCH")!.body!)).toEqual({ approval: { assembly_id: "5", waiver_granted: true, submitted_on: "2026-06-01" } });
 
     fireEvent.click(within(approval).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Approbation des comptes enregistrée."));
   });
 
   it("sans être admin : la fiche se lit, aucun geste", async () => {
-    stub({ fiche: { ...RECORD, gestes: { cloturer: false, rouvrir: false, annexe: false, approbation: false } } });
+    stub({ record_sheet: { ...RECORD, gestures: { close: false, reopen: false, annex: false, approval: false } } });
     renderPage("/administration/fiscal-years?record=7");
     const record = await screen.findByTestId("fiche-exercice");
     expect(within(record).getByText("Seul un admin du hub clôture ou rouvre un exercice.")).toBeInTheDocument();

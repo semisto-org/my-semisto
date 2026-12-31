@@ -7,14 +7,14 @@
     rendu posé en haut d'une liste qu'on regarde vers le bas passerait inaperçu.
 
     locals : fait (Hash « text », « path », « refused ») · testid %>
-<% refus = fait["refused"].present? %>
+<% refusal = done["refused"].present? %>
 <p class="mt-4 flex flex-wrap items-center gap-x-2 rounded-xl border px-4 py-2 text-sm
-          <%= refus ? "border-danger-100 bg-danger-50 text-danger-700" : "border-feuille-200 bg-feuille-50 text-feuille-800" %>"
+          <%= refusal ? "border-danger-100 bg-danger-50 text-danger-700" : "border-feuille-200 bg-feuille-50 text-feuille-800" %>"
    role="status" data-frame-scroll-reveal data-testid="<%= testid %>">
-  <% unless refus %><span aria-hidden="true">✓</span><% end %>
-  <span><%= fait["text"] %></span>
-  <% if fait["path"].present? %>
-    <%= link_to t("my_tasks.quick.open"), fait["path"], class: "font-semibold underline",
+  <% unless refusal %><span aria-hidden="true">✓</span><% end %>
+  <span><%= done["text"] %></span>
+  <% if done["path"].present? %>
+    <%= link_to t("my_tasks.quick.open"), done["path"], class: "font-semibold underline",
           data: { turbo_frame: "_top", testid: "#{testid}-link" } %>
   <% end %>
 </p>

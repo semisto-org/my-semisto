@@ -23,10 +23,10 @@ class HardenedUploadTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def code = json.dig("error", "code")
 
-  def book!(user: @admin_user, hub: @hub, purpose: "mission_photo", octets: PNG, send_out: true)
-    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: "photo.png", byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "image/png", purpose: purpose)
-    blob.upload(StringIO.new(octets)) if send_out
+  def book!(user: @admin_user, hub: @hub, purpose: "mission_photo", bytes: PNG, send_out: true)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: "photo.png", byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: "image/png", purpose: purpose)
+    blob.upload(StringIO.new(bytes)) if send_out
     blob.signed_id
   end
 
@@ -35,7 +35,7 @@ class HardenedUploadTest < ActionDispatch::IntegrationTest
   def forger(marker)
     post "/rails/active_storage/direct_uploads", as: :json,
          params: { blob: { filename: "faux.png", byte_size: PNG.bytesize, checksum: OpenSSL::Digest::MD5.base64digest(PNG),
-                           content_type: "image/png", metadata: { "api_upload" => marker, "autre" => "reste" } } }
+                           content_type: "image/png", metadata: { "api_upload" => marker, "other" => "reste" } } }
     assert_response :success, response.body
     ActiveStorage::Blob.find_signed(json["signed_id"])
   end
@@ -44,7 +44,7 @@ class HardenedUploadTest < ActionDispatch::IntegrationTest
     member = @other_user.member
     blob = forger({ "member_id" => member.id, "hub_id" => @hub.id, "purpose" => "mission_photo" })
     assert_nil blob.metadata["api_upload"]
-    assert_equal "reste", blob.metadata["autre"], "les autres métadonnées passent"
+    assert_equal "reste", blob.metadata["other"], "les autres métadonnées passent"
     assert_raises(ApiDirectUpload::Refused) do
       ApiDirectUpload.blob_for!(blob.signed_id, member: member, hub: @hub, purpose: "mission_photo")
     end
@@ -92,7 +92,7 @@ class HardenedUploadTest < ActionDispatch::IntegrationTest
   end
 
   test "portail : des octets qui ne sont pas une image sont refusés, quoi que le blob annonce" do
-    save_portal([ { image: book!(octets: "<html><script>alert(1)</script></html>") } ])
+    save_portal([ { image: book!(bytes: "<html><script>alert(1)</script></html>") } ])
     assert_response :unprocessable_content
     assert_equal "not_an_image", code
     assert_empty @mission.reload.photos

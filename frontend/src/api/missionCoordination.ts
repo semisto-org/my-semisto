@@ -143,12 +143,12 @@ export function useMissionTeam(id: string) {
 }
 
 export type TeamAction =
-  | { geste: "assign"; member_id: number }
-  | { geste: "unassign"; assignment_id: number }
-  | { geste: "project"; project_id: number }
-  | { geste: "create_project" }
-  | { geste: "clear_flag"; flag_id: number }
-  | { geste: "envelope"; hours_envelope: string };
+  | { gesture: "assign"; member_id: number }
+  | { gesture: "unassign"; assignment_id: number }
+  | { gesture: "project"; project_id: number }
+  | { gesture: "create_project" }
+  | { gesture: "clear_flag"; flag_id: number }
+  | { gesture: "envelope"; hours_envelope: string };
 
 export function useTeamAction(id: string) {
   const client = useQueryClient();
@@ -156,7 +156,7 @@ export function useTeamAction(id: string) {
     mutationFn: async (g) => {
       const base = `/my/missions/${id}`;
       const [path, method, body] = ((): [string, "POST" | "DELETE" | "PATCH", unknown] => {
-        switch (g.geste) {
+        switch (g.gesture) {
           case "assign":
             return [`${base}/assignments`, "POST", { member_id: g.member_id }];
           case "unassign":
@@ -194,7 +194,7 @@ export type Commitment = {
 export function useCommitment(id: string) {
   return useQuery<Commitment>({
     queryKey: [...key, "engagement", id],
-    queryFn: ({ signal }) => api<{ engagement: Commitment }>(`/my/missions/${id}/engagement`, { signal }).then((r) => r.engagement),
+    queryFn: ({ signal }) => api<{ commitment: Commitment }>(`/my/missions/${id}/engagement`, { signal }).then((r) => r.commitment),
   });
 }
 
@@ -202,7 +202,7 @@ export function useAcceptCommitment(id: string) {
   const client = useQueryClient();
   return useMutation<Answer, Error, void>({
     mutationFn: () =>
-      api<{ member_mission: Mission; notice: string }>(`/my/missions/${id}/engagement`, { method: "POST", body: { engagement: true } }).then((r) => {
+      api<{ member_mission: Mission; notice: string }>(`/my/missions/${id}/engagement`, { method: "POST", body: { commitment: true } }).then((r) => {
         void client.invalidateQueries({ queryKey: [...key, "engagement", id] });
         return fileMission(client, r);
       }),

@@ -6,21 +6,21 @@ import { api } from "./client";
 // par le service v1 `Academio::NewSession` ; un formulaire refusé revient en
 // 422 `invalid` avec ses messages. Les types suivent l'entrée OpenAPI.
 
-export type TypeCatalogue = { id: number; nom: string; couleur: string | null; description: string | null; etapes: number };
+export type TypeCatalogue = { id: number; name: string; color: string | null; description: string | null; steps: number };
 
-export type Day = { date: string | null; debut: string; fin: string };
+export type Day = { date: string | null; start: string; finish: string };
 
 export type SessionForm = {
   type_id: number;
-  nom: string | null;
-  journees: Day[];
+  name: string | null;
+  days: Day[];
   venue_id: number | null;
   facilitator_ids: number[];
-  prix: string | null;
-  acompte: string | null;
-  tva: string | null;
+  price: string | null;
+  deposit: string | null;
+  vat: string | null;
   places: number | null;
-  inscription: string;
+  registration: string;
   accommodation: boolean;
   launch_workflow: boolean;
   workflow_steps: number;
@@ -28,11 +28,11 @@ export type SessionForm = {
 
 export type NewActivity = {
   types: TypeCatalogue[];
-  formulaire: SessionForm | null;
-  lieux: { id: number; nom: string; compatible: boolean }[];
-  animateurs: { id: number; nom: string }[];
-  registration_modes: { cle: string; libelle: string }[];
-  liens: { new_type: string };
+  form: SessionForm | null;
+  locations: { id: number; name: string; compatible: boolean }[];
+  facilitators: { id: number; name: string }[];
+  registration_modes: { key: string; label: string }[];
+  links: { new_type: string };
 };
 
 export type SessionToCreate = {
@@ -56,7 +56,7 @@ export function useNewActivity(type: number | null, enabled = true) {
   return useQuery({
     queryKey: ["academy", "nouvelle", type ?? "aucun"],
     queryFn: ({ signal }) =>
-      api<{ academy_nouvelle: NewActivity }>(`/my/academy/sessions/new${type ? `?type=${type}` : ""}`, { signal }).then((r) => r.academy_nouvelle),
+      api<{ academy_news_item: NewActivity }>(`/my/academy/sessions/new${type ? `?type=${type}` : ""}`, { signal }).then((r) => r.academy_news_item),
     // Changer de type garde la page affichée le temps de lire le gabarit suivant.
     placeholderData: (previous) => previous,
     enabled,

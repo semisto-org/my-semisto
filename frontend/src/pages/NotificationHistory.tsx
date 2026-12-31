@@ -29,7 +29,7 @@ function who(l: HistoryRow) {
 const completeSentence = (l: HistoryRow) => [who(l), l.sentence].filter(Boolean).join(" ");
 
 // Outside a project, a line says where it comes from: a mailbox, for an email.
-const inProject = (l: HistoryRow) => /^\d+$/.test(l.groupe);
+const inProject = (l: HistoryRow) => /^\d+$/.test(l.group);
 
 export function NotificationHistory() {
   const query = useNotificationHistory();
@@ -53,16 +53,16 @@ export function NotificationHistory() {
     });
   };
 
-  const groups = new Map<string, { nom: string | null; lignes: HistoryRow[] }>();
+  const groups = new Map<string, { name: string | null; rows: HistoryRow[] }>();
   for (const l of d?.news ?? []) {
-    const g = groups.get(l.groupe) ?? { nom: inProject(l) ? l.project : null, lignes: [] };
-    g.lignes.push(l);
-    groups.set(l.groupe, g);
+    const g = groups.get(l.group) ?? { name: inProject(l) ? l.project : null, rows: [] };
+    g.rows.push(l);
+    groups.set(l.group, g);
   }
 
   return (
     <div className="flex max-w-[960px] flex-col gap-6 pb-10">
-      <Breadcrumb items={[{ libelle: "Historique des notifications" }]} />
+      <Breadcrumb items={[{ label: "Historique des notifications" }]} />
       <header className="flex flex-col gap-2">
         <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Historique des notifications
@@ -86,7 +86,7 @@ export function NotificationHistory() {
       </p>
 
       {initialFailure(query) ? (
-        <Failure quoi="l'historique" query={query} testId="historique-echec" />
+        <Failure what="l'historique" query={query} testId="historique-echec" />
       ) : !d ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…
@@ -102,7 +102,7 @@ export function NotificationHistory() {
                 <button
                   type="button"
                   aria-disabled={action.isPending}
-                  onClick={() => perform({ geste: "tout" }, newsTitle, "Tout est marqué comme lu.", "Impossible de tout marquer comme lu.")}
+                  onClick={() => perform({ gesture: "tout" }, newsTitle, "Tout est marqué comme lu.", "Impossible de tout marquer comme lu.")}
                   className={secondaryClass}
                   data-testid="historique-tout-lu"
                 >
@@ -118,33 +118,33 @@ export function NotificationHistory() {
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-encre/10 bg-fond-vide px-4">
                     <div className="flex flex-wrap items-center gap-x-2">
                       <h3 className="m-0 text-sm font-black uppercase tracking-wide text-encre-douce">
-                        {g.nom && /^\d+$/.test(key) ? (
+                        {g.name && /^\d+$/.test(key) ? (
                           <a href={openProject(Number(key))} className={`inline-flex min-h-11 items-center text-inherit no-underline hover:underline ${focus}`}>
-                            {g.nom}
+                            {g.name}
                           </a>
                         ) : (
-                          (g.nom ?? "Sans projet")
+                          (g.name ?? "Sans projet")
                         )}
                       </h3>
                       <span className="text-sm text-texte-discret" data-testid="historique-groupe-compte">
-                        {g.lignes.length} notification{g.lignes.length > 1 ? "s" : ""}
+                        {g.rows.length} notification{g.rows.length > 1 ? "s" : ""}
                       </span>
                     </div>
                     {groups.size > 1 && (
                       <button
                         type="button"
                         aria-disabled={action.isPending}
-                        onClick={() => perform({ geste: "tout", groupe: key }, newsTitle, `Le groupe ${g.nom ?? "sans projet"} est marqué comme lu.`, "Impossible de marquer ce groupe comme lu.")}
+                        onClick={() => perform({ gesture: "tout", group: key }, newsTitle, `Le groupe ${g.name ?? "sans projet"} est marqué comme lu.`, "Impossible de marquer ce groupe comme lu.")}
                         className={`${buttonClass} text-prune underline aria-disabled:cursor-wait`}
                       >
-                        Tout marquer lu<span className="sr-only"> : {g.nom ?? "sans projet"}</span>
+                        Tout marquer lu<span className="sr-only"> : {g.name ?? "sans projet"}</span>
                       </button>
                     )}
                   </div>
                   <ul className="m-0 list-none p-0">
-                    {g.lignes.map((l) => (
+                    {g.rows.map((l) => (
                       <Row key={l.id} l={l} inGroup={inProject(l)}>
-                        <Actions l={l} perform={perform} retour={newsTitle} busy={action.isPending} />
+                        <Actions l={l} perform={perform} return_to={newsTitle} busy={action.isPending} />
                       </Row>
                     ))}
                   </ul>
@@ -163,7 +163,7 @@ export function NotificationHistory() {
               <ul className={`${cardClass} m-0 list-none p-0`}>
                 {d.previous.map((l) => (
                   <Row key={l.id} l={l} inGroup={false}>
-                    <Actions l={l} perform={perform} retour={previousTitle} busy={action.isPending} />
+                    <Actions l={l} perform={perform} return_to={previousTitle} busy={action.isPending} />
                   </Row>
                 ))}
               </ul>
@@ -178,7 +178,7 @@ export function NotificationHistory() {
 function Row({ l, inGroup, children }: { l: HistoryRow; inGroup: boolean; children: ReactNode }) {
   const text = (
     <>
-      <span className={l.lue ? "" : "font-bold"}>{completeSentence(l)}</span>
+      <span className={l.read ? "" : "font-bold"}>{completeSentence(l)}</span>
       {l.title && <> «{" "}{l.title}{" "}»</>}
       {l.complement && <> {l.complement}</>}
     </>
@@ -186,7 +186,7 @@ function Row({ l, inGroup, children }: { l: HistoryRow; inGroup: boolean; childr
   return (
     <li className="relative flex flex-wrap items-start gap-2 border-t border-encre/10 px-4 py-3 first:border-t-0 sm:flex-nowrap" data-testid="historique-ligne">
       <div className="min-w-0 flex-1">
-        <p className={`m-0 text-[15px] leading-snug [overflow-wrap:anywhere] ${l.lue ? "text-encre-douce" : "text-encre"}`}>
+        <p className={`m-0 text-[15px] leading-snug [overflow-wrap:anywhere] ${l.read ? "text-encre-douce" : "text-encre"}`}>
           {l.recording_id || l.mail_conversation_id || l.mail_review_id ? (
             // `/open/notification/:id` marque la ligne lue puis mène à ce dont elle parle.
             <a href={openMention(l.id)} className={`inline-flex min-h-11 items-center text-inherit no-underline hover:underline ${focus}`}>
@@ -204,7 +204,7 @@ function Row({ l, inGroup, children }: { l: HistoryRow; inGroup: boolean; childr
         <p className="m-0 flex flex-wrap items-center gap-x-2 text-sm text-texte-discret">
           {!inGroup && l.project && <span className="font-bold text-encre-douce">{l.project}</span>}
           <span>{itYa(l.created_at)}</span>
-          {!l.lue && <span className="rounded-full bg-tuile-lavande px-2 text-xs font-bold text-encre">Non lue</span>}
+          {!l.read && <span className="rounded-full bg-tuile-lavande px-2 text-xs font-bold text-encre">Non lue</span>}
         </p>
         {l.brief && (
           // Hors du lien de la ligne : un lien dans un lien n'est pas du HTML.
@@ -224,22 +224,22 @@ function Row({ l, inGroup, children }: { l: HistoryRow; inGroup: boolean; childr
 function Actions({
   l,
   perform,
-  retour: back,
+  return_to: back,
   busy,
 }: {
   l: HistoryRow;
   perform: (g: HistoryAction, back: React.RefObject<HTMLElement | null>, says: string, failure: string) => void;
-  retour: React.RefObject<HTMLElement | null>;
+  return_to: React.RefObject<HTMLElement | null>;
   busy: boolean;
 }) {
   const name = l.title ?? completeSentence(l);
   return (
     <>
-      {l.lue ? (
+      {l.read ? (
         <button
           type="button"
           aria-disabled={busy}
-          onClick={() => perform({ geste: "non_lue", id: l.id }, back, "Notification marquée comme non lue.", "Impossible de la marquer comme non lue.")}
+          onClick={() => perform({ gesture: "non_lue", id: l.id }, back, "Notification marquée comme non lue.", "Impossible de la marquer comme non lue.")}
           className={secondaryClass}
         >
           Marquer comme non lue<span className="sr-only"> : {name}</span>
@@ -248,7 +248,7 @@ function Actions({
         <button
           type="button"
           aria-disabled={busy}
-          onClick={() => perform({ geste: "lue", id: l.id }, back, "Notification marquée comme lue.", "Impossible de la marquer comme lue.")}
+          onClick={() => perform({ gesture: "lue", id: l.id }, back, "Notification marquée comme lue.", "Impossible de la marquer comme lue.")}
           className={secondaryClass}
         >
           Marquer comme lue<span className="sr-only"> : {name}</span>
@@ -258,7 +258,7 @@ function Actions({
         <button
           type="button"
           aria-disabled={busy}
-          onClick={() => perform({ geste: "arreter", recording_id: l.recording_id! }, back, "Tu ne seras plus prévenu·e pour ce fil.", "Impossible d'arrêter les notifications de ce fil.")}
+          onClick={() => perform({ gesture: "arreter", recording_id: l.recording_id! }, back, "Tu ne seras plus prévenu·e pour ce fil.", "Impossible d'arrêter les notifications de ce fil.")}
           className={`${buttonClass} text-encre underline aria-disabled:cursor-wait`}
         >
           Arrêter les notifications<span className="sr-only"> : {name}</span>

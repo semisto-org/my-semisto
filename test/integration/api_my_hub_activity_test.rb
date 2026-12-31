@@ -20,10 +20,10 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def projet(name, membres: [ @me ], hub: @hub, creator: @other_one, access: "invite_only")
+  def project(name, members: [ @me ], hub: @hub, creator: @other_one, access: "invite_only")
     Current.set(user: creator, hub: hub) do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: creator, access: access)
-      ([ creator ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      ([ creator ] + members).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       p.install_tool!(kind: "message_board", creator: creator)
       Event.where(bucket: p).delete_all
       p
@@ -46,47 +46,47 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["hub_activity"]
   end
 
-  def titres(body) = body["jours"].flat_map { _1["projets"] }.flat_map { _1["lignes"] }.filter_map { _1["titre"] }
+  def titres(body) = body["days"].flat_map { _1["projects"] }.flat_map { _1["rows"] }.filter_map { _1["title"] }
 
   test "le fil traverse les projets, rangés par projet dans la journée, avec le silence" do
-    a = projet("Verger des Sources")
-    b = projet("Haie vive")
+    a = project("Verger des Sources")
+    b = project("Haie vive")
     poster(a, "Plan de plantation", il_y_a: 1.hour)
     poster(b, "Choix des essences", il_y_a: 2.hours)
     poster(a, "Vieux message", il_y_a: 4.days)
 
     body = read
-    days = body["jours"]
+    days = body["days"]
     assert_equal [ Date.current.iso8601, 4.days.ago.to_date.iso8601 ], days.map { _1["date"] }
     assert_equal 3, days.second["silence"]
-    assert_equal [ "Haie vive", "Verger des Sources" ], days.first["projets"].map { _1["name"] }.sort
-    row = days.first["projets"].find { _1["id"] == a.id }["lignes"].sole
-    assert_equal "Plan de plantation", row["titre"]
-    assert_equal({ "app" => "/projects/#{a.id}/messages/#{row["recording_id"]}" }, row["lien"])
-    assert_nil body["suite"]
-    assert_equal({ "project_id" => nil, "person_id" => nil, "q" => "" }, body["filtres"])
+    assert_equal [ "Haie vive", "Verger des Sources" ], days.first["projects"].map { _1["name"] }.sort
+    row = days.first["projects"].find { _1["id"] == a.id }["rows"].sole
+    assert_equal "Plan de plantation", row["title"]
+    assert_equal({ "app" => "/projects/#{a.id}/messages/#{row["recording_id"]}" }, row["link"])
+    assert_nil body["more_available"]
+    assert_equal({ "project_id" => nil, "person_id" => nil, "q" => "" }, body["filters"])
   end
 
   test "les choix des filtres : les projets que je peux lire, les membres du hub" do
-    open = projet("Ouvert", membres: [], access: "all_access")
-    mine = projet("Mien")
-    closed = projet("Standard fermé", membres: [])
+    open = project("Ouvert", members: [], access: "all_access")
+    mine = project("Mien")
+    closed = project("Standard fermé", members: [])
     body = read
-    assert_includes body["projets"].map { _1["id"] }, open.id
-    assert_includes body["projets"].map { _1["id"] }, mine.id
-    assert_not_includes body["projets"].map { _1["id"] }, closed.id
+    assert_includes body["projects"].map { _1["id"] }, open.id
+    assert_includes body["projects"].map { _1["id"] }, mine.id
+    assert_not_includes body["projects"].map { _1["id"] }, closed.id
     assert_not_includes response.body, "Standard fermé"
-    assert_includes body["personnes"].map { _1["id"] }, @other_one.id
+    assert_includes body["people"].map { _1["id"] }, @other_one.id
   end
 
   test "filtre par projet, par personne et par texte" do
-    a = projet("Verger des Sources")
-    b = projet("Haie vive")
+    a = project("Verger des Sources")
+    b = project("Haie vive")
     poster(a, "Plan de plantation", il_y_a: 1.hour, actor: @other_one)
     poster(b, "Choix des essences", il_y_a: 2.hours, actor: @me)
 
     assert_equal [ "Plan de plantation" ], titres(read(project_id: a.id))
-    assert_equal [ a.id ], read(project_id: a.id)["filtres"].values_at("project_id")
+    assert_equal [ a.id ], read(project_id: a.id)["filters"].values_at("project_id")
     assert_equal [ "Choix des essences" ], titres(read(person_id: @me.id))
     assert_equal [ "Choix des essences" ], titres(read(q: "essences"))
     assert_equal [ "Plan de plantation" ], titres(read(q: "verger")), "le nom du projet se cherche aussi"
@@ -95,18 +95,18 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
   end
 
   test "une personne d'un autre hub est ignorée, pas honorée" do
-    a = projet("Verger")
+    a = project("Verger")
     poster(a, "Ici", il_y_a: 1.hour)
     foreign = User.create!(full_name: "Camille Etrangere", email_address: "camille.etrangere@exemple.org", password: "secret-123456")
     body = read(person_id: foreign.id)
-    assert_nil body["filtres"]["person_id"]
+    assert_nil body["filters"]["person_id"]
     assert_equal [ "Ici" ], titres(body)
   end
 
   test "un projet sur invitation dont je ne suis pas ne se lit jamais, même filtré dessus" do
-    closed = projet("Standard fermé", membres: [])
+    closed = project("Standard fermé", members: [])
     poster(closed, "Secret de famille", il_y_a: 1.hour)
-    poster(projet("Ouvert", access: "all_access"), "Public", il_y_a: 2.hours)
+    poster(project("Ouvert", access: "all_access"), "Public", il_y_a: 2.hours)
     assert_equal [ "Public" ], titres(read)
     assert_empty titres(read(project_id: closed.id))
     assert_not_includes response.body, "Secret de famille"
@@ -115,14 +115,14 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
 
   test "un projet d'un autre hub ne s'y lit pas" do
     elsewhere = hubs(:catalunya)
-    p = projet("Huerta", hub: elsewhere)
+    p = project("Huerta", hub: elsewhere)
     poster(p, "Autre hub", il_y_a: 1.hour)
     assert_not_includes titres(read), "Autre hub"
     assert_not_includes titres(read(project_id: p.id)), "Autre hub"
   end
 
   test "un élément à la corbeille ne remonte pas" do
-    p = projet("Verger")
+    p = project("Verger")
     poster(p, "Visible", il_y_a: 1.hour)
     poster(p, "Jeté", il_y_a: 2.hours).update_columns(status: "trashed")
     assert_equal [ "Visible" ], titres(read)
@@ -130,17 +130,17 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
   end
 
   test "la tranche suivante reprend au curseur, sans doublon ni trou, filtres repassés" do
-    p = projet("Verger")
+    p = project("Verger")
     limit = ActivityController::PAGE_LIMIT
     all = (1..limit + 4).map { |i| poster(p, "Message #{i}", il_y_a: (i * 5).minutes) }
 
     first = read(project_id: p.id)
-    rest = first["suite"]
+    rest = first["more_available"]
     assert rest
     assert_equal %w[after_day cursor_at cursor_id], rest.keys.sort
     second = read(project_id: p.id, **rest.symbolize_keys)
-    assert_nil second["suite"]
-    ids = ->(body) { body["jours"].flat_map { _1["projets"] }.flat_map { _1["lignes"] }.filter_map { _1["recording_id"] } }
+    assert_nil second["more_available"]
+    ids = ->(body) { body["days"].flat_map { _1["projects"] }.flat_map { _1["rows"] }.filter_map { _1["recording_id"] } }
     a, b = ids.(first), ids.(second)
     assert_equal limit, a.size
     assert_empty a & b
@@ -148,29 +148,29 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
   end
 
   test "un curseur illisible est ignoré, pas une erreur 500" do
-    poster(projet("Verger"), "Visible", il_y_a: 1.hour)
+    poster(project("Verger"), "Visible", il_y_a: 1.hour)
     get "/api/v1/my/hub/activity", params: { cursor_at: [ "x" ], cursor_id: [ "y" ], after_day: [ "z" ] }
     assert_response :success
   end
 
   test "un filtre non scalaire (project_id[]=1) est ignoré, pas une erreur 500" do
-    a = projet("Verger")
+    a = project("Verger")
     poster(a, "Ici", il_y_a: 1.hour)
     get "/api/v1/my/hub/activity", params: { project_id: [ a.id ], person_id: { "x" => "1" } }
     assert_response :success
     body = JSON.parse(response.body)["hub_activity"]
-    assert_nil body["filtres"]["project_id"]
-    assert_nil body["filtres"]["person_id"]
+    assert_nil body["filters"]["project_id"]
+    assert_nil body["filters"]["person_id"]
     assert_equal [ "Ici" ], titres(body)
   end
 
   test "chaque projet du jour dit s'il est étoilé par moi" do
-    a = projet("Verger des Sources")
-    b = projet("Haie vive")
+    a = project("Verger des Sources")
+    b = project("Haie vive")
     poster(a, "Plan", il_y_a: 1.hour)
     poster(b, "Choix", il_y_a: 2.hours)
     a.project_memberships.find_by!(user: @me).update!(starred: true)
-    groups = read["jours"].first["projets"]
+    groups = read["days"].first["projects"]
     assert_equal true, groups.find { _1["id"] == a.id }["starred"]
     assert_equal false, groups.find { _1["id"] == b.id }["starred"]
   end

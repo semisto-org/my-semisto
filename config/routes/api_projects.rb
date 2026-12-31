@@ -18,7 +18,7 @@ delete "projects/:project_id/icon",       to: "projects/gestures#remove_icon"
 patch  "projects/:project_id/chat",       to: "projects/gestures#chat"
 
 # ── Personnes du projet (Projects::PeopleController, Projects::GroupsController)
-post   "projects/:project_id/invitations",          to: "projects/people_gestures#invite"
+post   "projects/:project_id/invitations",          to: "projects/people_gestures#invitee"
 patch  "projects/:project_id/people/:user_id/role", to: "projects/people_gestures#role"
 patch  "projects/:project_id/notifications",        to: "projects/people_gestures#notifications"
 post   "projects/:project_id/hub_groups",           to: "projects/people_gestures#create_group"
@@ -95,7 +95,7 @@ patch "timesheets/:id",  to: "timesheet_entries#update"
 # ── Contacto ────────────────────────────────────────────────────────────────
 scope "contacto", module: "contacto", as: "contacto" do
   get    "contacts",                   to: "contacts#index"
-  get    "contacts/duplicates",        to: "contacts#doublons"
+  get    "contacts/duplicates",        to: "contacts#duplicates"
   post   "contacts/logos",             to: "contacts#logos"
   get    "contacts/:id",               to: "contacts#show"
   post   "contacts",                   to: "contacts#create"

@@ -21,7 +21,7 @@ export function Semos() {
   const [params] = useSearchParams();
   const query = useFinancesSemos(params.get("structure_id"), lens === true);
   return (
-    <FinanceFrame titre="Les Semos" lentille={lens} query={query} sameEmpty>
+    <FinanceFrame title="Les Semos" lens={lens} query={query} sameEmpty>
       {(page) => <Content page={page} />}
     </FinanceFrame>
   );

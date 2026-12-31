@@ -90,7 +90,7 @@ module GoogleCalendar
   # même chemin gardé (bascule du hub, configuration, entrée poussable).
   def update!(entry, client: Client.new) = PushResult.new(entry, client: client).pousser!
   def annuler!(entry, client: Client.new) = PushResult.new(entry, client: client).annuler!
-  def supprimer!(entry, client: Client.new) = PushResult.new(entry, client: client).supprimer!
+  def delete_item!(entry, client: Client.new) = PushResult.new(entry, client: client).delete_item!
 
   # Supprimer un événement Google dont l'entrée Terranova N'EXISTE PLUS : le job
   # de suppression n'a plus d'objet à relire, il ne porte que l'identifiant
@@ -100,6 +100,6 @@ module GoogleCalendar
     raise NotConfigured unless Config.available?
     return nil if google_event_id.blank?
 
-    client.supprimer!(google_event_id)
+    client.delete_item!(google_event_id)
   end
 end

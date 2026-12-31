@@ -23,33 +23,33 @@ class ProjectDesignReport
     Project.readable_in_hub(user, project.hub).find_by(id: project.id)
   end
 
-  attr_reader :projet, :report
+  attr_reader :project, :report
 
   def initialize(user, project)
     @user = user
-    @projet = project
+    @project = project
     @report = Financio::ProjectReport.new(project)
   end
 
   def as_json(*)
     {
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        interne: projet.design_internal?,
-        can_write: Project.accessible_to(@user, projet.hub).exists?(id: projet.id),
-        entered_quote_cents: projet.design_quote_cents
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        internal: project.design_internal?,
+        can_write: Project.accessible_to(@user, project.hub).exists?(id: project.id),
+        entered_quote_cents: project.design_quote_cents
       },
-      argent: argent,
-      temps: temps
+      money: money,
+      time: time
     }
   end
 
   private
 
-  def argent
+  def money
     r = report
     {
-      offre: offre(r.budget),
+      offer: offer(r.budget),
       quote_cents: r.quote_cents,
       invoice_cents: r.invoiced_cents,
       collected_cents: r.received_cents,
@@ -58,9 +58,9 @@ class ProjectDesignReport
       contribution_cents: r.contribution_cents,
       contribution_rate: r.contribution_rate&.round(1),
       prestations_cents: r.services_cents,
-      alerte: alerte(r.loss_alert),
+      alert: alert(r.loss_alert),
       expenses_cents: r.expenses_cents,
-      depenses: r.allocations.map { |a| depense(a) },
+      expenses: r.allocations.map { |a| expense(a) },
       base_margin_cents: r.margin_base_cents,
       margin_cents: r.margin_cents
     }
@@ -68,7 +68,7 @@ class ProjectDesignReport
 
   # L'offre acceptée (`AcceptedBudget`) : celle du Designer (avec son lien),
   # le devis My Semisto, ou le montant saisi à la main.
-  def offre(budget)
+  def offer(budget)
     return nil unless budget
 
     {
@@ -82,43 +82,43 @@ class ProjectDesignReport
     }
   end
 
-  def alerte(status)
+  def alert(status)
     return nil unless status
 
-    { niveau: status.level, pourcentage: status.percent, expenses_cents: status.expenses_cents, quote_cents: status.quote_cents }
+    { level: status.level, percentage: status.percent, expenses_cents: status.expenses_cents, quote_cents: status.quote_cents }
   end
 
-  def depense(allocation)
+  def expense(allocation)
     e = allocation.expense
     {
       id: allocation.id,
-      nom: e.name.presence || e.supplier.presence,
-      fournisseur: e.supplier_contact&.display_name || e.supplier.presence,
+      name: e.name.presence || e.supplier.presence,
+      supplier: e.supplier_contact&.display_name || e.supplier.presence,
       date: e.invoice_date&.iso8601,
       note: allocation.note.presence,
       amount_cents: allocation.amount_cents
     }
   end
 
-  def temps
+  def time
     r = report
     {
-      heures: repartition(r.split),
+      hours: breakdown(r.split),
       planned_share: r.planned_share&.round,
       per_hour_cents: r.per_hour_cents,
       reference_rate_cents: r.reference_rate_cents,
       beyond_package_value_cents: r.beyond_value_cents,
-      by_person: r.by_person.map { repartition(_1) },
-      by_phase: r.by_phase.map { repartition(_1) },
-      by_month: r.by_month.map { |s| repartition(s).merge(label: s.label.strftime("%Y-%m")) }
+      by_person: r.by_person.map { breakdown(_1) },
+      by_phase: r.by_phase.map { breakdown(_1) },
+      by_month: r.by_month.map { |s| breakdown(s).merge(label: s.label.strftime("%Y-%m")) }
     }
   end
 
-  def repartition(split)
+  def breakdown(split)
     {
       label: split.label,
-      facturable: split.billable.round(2),
-      hors_forfait: split.beyond.round(2),
+      billable: split.billable.round(2),
+      beyond_package: split.beyond.round(2),
       semos: split.semos.round(2),
       total: split.total.round(2)
     }

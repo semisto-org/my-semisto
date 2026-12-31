@@ -19,7 +19,7 @@ const me = (grants: string[]) => ({
   },
 });
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url });
 const TABS = [
   tab("activities", "Activités", "/app/academy"),
   tab("tasks", "Tâches", "/app/academy/tasks"),
@@ -31,39 +31,39 @@ const TABS = [
 ];
 
 const task = (id: number, title: string, extra: Partial<ProjectTask> = {}): ProjectTask => ({
-  id, title, completed: false, due_on: null, completable: true, recurrence: null, assignees: [], subtasks: null, commentaires: 0, notes: false, ...extra,
+  id, title, completed: false, due_on: null, completable: true, recurrence: null, assignees: [], subtasks: null, comments: 0, notes: false, ...extra,
 });
 
 const TASKS: AcademyTasks = {
-  onglets: TABS,
-  filtre: { miennes: false, session_id: null },
+  tabs: TABS,
+  filter: { mine: false, session_id: null },
   sessions: [
-    { id: 5, nom: "Équipe Academy", du: null, au: null, groupe: "a_venir" },
-    { id: 7, nom: "Taille des fruitiers", du: "2027-01-15", au: "2027-01-16", groupe: "a_venir" },
-    { id: 9, nom: "Greffe d'automne", du: "2025-11-01", au: "2025-11-02", groupe: "passees" },
+    { id: 5, name: "Équipe Academy", from: null, until: null, group: "a_venir" },
+    { id: 7, name: "Taille des fruitiers", from: "2027-01-15", until: "2027-01-16", group: "a_venir" },
+    { id: 9, name: "Greffe d'automne", from: "2025-11-01", until: "2025-11-02", group: "passees" },
   ],
-  destinations: [{ id: 5, nom: "Équipe Academy" }, { id: 7, nom: "Taille des fruitiers" }],
-  personnes: [{ id: 1, nom: "Léa Martin" }, { id: 2, nom: "Noé Exemple" }],
-  projets: [
+  destinations: [{ id: 5, name: "Équipe Academy" }, { id: 7, name: "Taille des fruitiers" }],
+  people: [{ id: 1, name: "Léa Martin" }, { id: 2, name: "Noé Exemple" }],
+  projects: [
     {
-      id: 5, nom: "Équipe Academy", couleur: null, du: null, au: null,
-      ouvrir: null,
+      id: 5, name: "Équipe Academy", color: null, from: null, until: null,
+      open_action: null,
       date: "2027-01-10",
-      projet: { id: 5, name: "Équipe Academy", hub_id: 1, archived: false, read_only: false, outils: {} },
+      project: { id: 5, name: "Équipe Academy", hub_id: 1, archived: false, read_only: false, tools: {} },
       todoset: {
-        id: 50, title: "Tâches", listes_terminees_affichees: false,
-        free: { list_id: 51, taches: [task(61, "Réserver la salle")], terminees: [] },
-        lists: [{ id: 52, title: "Communication", description: null, finished: false, taches: [task(62, "Publier le programme", { assignees: [{ id: 1, name: "Léa Martin" }] })], groupes: [], terminees: [] }],
+        id: 50, title: "Tâches", shown_finished_lists: false,
+        free: { list_id: 51, tasks: [task(61, "Réserver la salle")], completed: [] },
+        lists: [{ id: 52, title: "Communication", description: null, finished: false, tasks: [task(62, "Publier le programme", { assignees: [{ id: 1, name: "Léa Martin" }] })], groups: [], completed: [] }],
       },
     },
     {
-      id: 7, nom: "Taille des fruitiers", couleur: "#EF4444", du: "2027-01-15", au: "2027-01-16",
-      ouvrir: { libelle: "Ouvrir la session", url: "/app/academy/sessions/3/tasks" },
+      id: 7, name: "Taille des fruitiers", color: "#EF4444", from: "2027-01-15", until: "2027-01-16",
+      open_action: { label: "Ouvrir la session", url: "/app/academy/sessions/3/tasks" },
       date: "2027-01-10",
-      projet: { id: 7, name: "Taille des fruitiers", hub_id: 1, archived: false, read_only: true, outils: {} },
+      project: { id: 7, name: "Taille des fruitiers", hub_id: 1, archived: false, read_only: true, tools: {} },
       todoset: {
-        id: 70, title: "Tâches", listes_terminees_affichees: false,
-        free: { list_id: 71, taches: [task(81, "Imprimer les feuilles")], terminees: [] },
+        id: 70, title: "Tâches", shown_finished_lists: false,
+        free: { list_id: 71, tasks: [task(81, "Imprimer les feuilles")], completed: [] },
         lists: [],
       },
     },
@@ -74,11 +74,11 @@ type Call = { url: string; method: string; hub: string | null; body: unknown };
 
 function stub({
   grants = ["academio"],
-  statut: status = 200,
-  taches: tasks = TASKS,
+  status = 200,
+  tasks = TASKS,
   documents,
-  ecriture: writing = 200,
-}: { grants?: string[]; statut?: number; taches?: AcademyTasks; documents?: DocumentsAcademy; ecriture?: number } = {}) {
+  writing = 200,
+}: { grants?: string[]; status?: number; tasks?: AcademyTasks; documents?: DocumentsAcademy; writing?: number } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -94,9 +94,9 @@ function stub({
       if (status !== 200 && url.includes("/my/academy")) return ok({ error: { code: "insufficient_scope" } }, status);
       if (url.endsWith("/my/academy/tasks/lists") && method === "POST") {
         if (writing === 422) return ok({ error: { code: "read_only_project" } }, 403);
-        return ok({ liste: { id: 98, title: body.title, project_id: body.project_id, todoset_id: 97 } }, 201);
+        return ok({ list: { id: 98, title: body.title, project_id: body.project_id, todoset_id: 97 } }, 201);
       }
-      if (url.includes("/my/academy/tasks") && method === "POST") return ok({ tache: { id: 99, title: body.title, project_id: body.project_id } }, 201);
+      if (url.includes("/my/academy/tasks") && method === "POST") return ok({ task: { id: 99, title: body.title, project_id: body.project_id } }, 201);
       if (url.includes("/my/academy/tasks")) return ok({ academy_tasks: tasks });
       if (/\/recordings\/\d+$/.test(url) && method === "PATCH") return ok({});
       if (url.endsWith("/my/academy/documents/trainers_folder") && method === "POST") {
@@ -182,9 +182,9 @@ describe("Academy › Tâches", () => {
   });
 
   it("les gestes de la v1 (renommer, ordre, groupes, menus ···) sont ceux de l'onglet Tâches d'un projet : pages React, plus de page v1", async () => {
-    const [blockTeam, ...other] = TASKS.projets;
-    const twoLists = { ...blockTeam!, todoset: { ...blockTeam!.todoset!, lists: [...blockTeam!.todoset!.lists, { ...blockTeam!.todoset!.lists[0]!, id: 53, title: "Logistique", taches: [] }] } };
-    stub({ taches: { ...TASKS, projets: [twoLists, ...other] } });
+    const [blockTeam, ...other] = TASKS.projects;
+    const twoLists = { ...blockTeam!, todoset: { ...blockTeam!.todoset!, lists: [...blockTeam!.todoset!.lists, { ...blockTeam!.todoset!.lists[0]!, id: 53, title: "Logistique", tasks: [] }] } };
+    stub({ tasks: { ...TASKS, projects: [twoLists, ...other] } });
     renderPage("/academy/tasks");
     const team = await screen.findByRole("region", { name: "Équipe Academy" });
     // Le titre d'une liste ouvre sa page (renommer, décrire, déplacer, copier, archiver, corbeille), une tâche la sienne.
@@ -229,7 +229,7 @@ describe("Academy › Tâches", () => {
   });
 
   it("« Les miennes » lit le filtre de l'URL", async () => {
-    const calls = stub({ taches: { ...TASKS, filtre: { miennes: true, session_id: 7 } } });
+    const calls = stub({ tasks: { ...TASKS, filter: { mine: true, session_id: 7 } } });
     renderPage("/academy/tasks?filter=mine&session_id=7");
     expect(await screen.findByRole("link", { name: "Les miennes" })).toHaveAttribute("aria-current", "page");
     expect(calls.some((a) => a.url.endsWith("/my/academy/tasks?session_id=7&filter=mine"))).toBe(true);
@@ -258,12 +258,12 @@ describe("Academy › Tâches", () => {
   it("« Nouvelle liste » d'une session sans outil Tâches : nom obligatoire, l'outil naît avec la liste, le focus rejoint le titre", async () => {
     const withoutTool: AcademyTasks = {
       ...TASKS,
-      projets: [
-        { ...TASKS.projets[0]!, id: 9, nom: "Session sans outil", todoset: null, projet: { ...TASKS.projets[0]!.projet, id: 9, name: "Session sans outil" } },
-        { ...TASKS.projets[1]!, id: 11, nom: "Session lue seulement", todoset: null, projet: { ...TASKS.projets[1]!.projet, id: 11, name: "Session lue seulement", read_only: true } },
+      projects: [
+        { ...TASKS.projects[0]!, id: 9, name: "Session sans outil", todoset: null, project: { ...TASKS.projects[0]!.project, id: 9, name: "Session sans outil" } },
+        { ...TASKS.projects[1]!, id: 11, name: "Session lue seulement", todoset: null, project: { ...TASKS.projects[1]!.project, id: 11, name: "Session lue seulement", read_only: true } },
       ],
     };
-    const calls = stub({ taches: withoutTool });
+    const calls = stub({ tasks: withoutTool });
     renderPage("/academy/tasks");
     const block = await screen.findByRole("region", { name: "Session sans outil" });
     expect(within(block).getByText("Aucune liste pour l'instant.")).toBeInTheDocument();
@@ -292,8 +292,8 @@ describe("Academy › Tâches", () => {
   });
 
   it("« Nouvelle liste » : un refus du serveur se dit sur le champ, la saisie est gardée", async () => {
-    const withoutTool: AcademyTasks = { ...TASKS, projets: [{ ...TASKS.projets[0]!, todoset: null }] };
-    stub({ taches: withoutTool, ecriture: 422 });
+    const withoutTool: AcademyTasks = { ...TASKS, projects: [{ ...TASKS.projects[0]!, todoset: null }] };
+    stub({ tasks: withoutTool, writing: 422 });
     renderPage("/academy/tasks");
     fireEvent.click(await screen.findByRole("button", { name: "Nouvelle liste" }));
     const field = screen.getByRole("textbox", { name: "Nom de la liste" });
@@ -305,7 +305,7 @@ describe("Academy › Tâches", () => {
   });
 
   it("rien à faire : le dit", async () => {
-    stub({ taches: { ...TASKS, projets: [] } });
+    stub({ tasks: { ...TASKS, projects: [] } });
     renderPage("/academy/tasks");
     expect(await screen.findByRole("heading", { name: "Aucune tâche à faire." })).toBeInTheDocument();
   });
@@ -320,17 +320,17 @@ const VAULTS: Record<number, ReturnType<typeof vault> & { folders: ReturnType<ty
   101: { ...vault(101, "Espace formateur", 100), folders: [], items: [] },
 };
 const MY_PROJECTS = {
-  vue: "tous",
+  view: "tous",
   hubs: [{ id: 1, name: "Semisto Wallonie" }],
-  projets: [
-    { id: 5, name: "Équipe Academy", hub_id: 1, kind: "Standard", pole: null, resume: null, archived: false, hq: false, member: true, starred: false, read_only: false, membres: [], members_total: 0, last_activity: days(1), nouveau: false },
+  projects: [
+    { id: 5, name: "Équipe Academy", hub_id: 1, kind: "Standard", pole: null, digest: null, archived: false, hq: false, member: true, starred: false, read_only: false, members: [], members_total: 0, last_activity: days(1), new_item: false },
   ],
 };
 const RECORD = { id: 5, name: "Équipe Academy", status: "active", writable: true, tools: [{ id: 3, kind: "vault", name: "Docs", enabled: true, root_recording_id: 100 }] };
 
 const DOCUMENTS: DocumentsAcademy = {
-  onglets: TABS,
-  projet: { id: 5, nom: "Équipe Academy" },
+  tabs: TABS,
+  project: { id: 5, name: "Équipe Academy" },
   root_id: 100,
   trainers_folder_id: 101,
   can_write: false,
@@ -377,7 +377,7 @@ describe("Academy › Documents", () => {
   });
 
   it("un refus du serveur ne retient pas le coffre", async () => {
-    stub({ documents: { ...DOCUMENTS, trainers_folder_id: null, can_write: true }, ecriture: 422 });
+    stub({ documents: { ...DOCUMENTS, trainers_folder_id: null, can_write: true }, writing: 422 });
     renderPage("/academy/documents");
     expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
   });
@@ -395,8 +395,8 @@ describe("Academy › Documents", () => {
   it("sans coffre : la phrase de la v1", async () => {
     stub({
       documents: {
-        ...DOCUMENTS, projet: { id: 5, nom: "Équipe Academy" }, root_id: null, trainers_folder_id: null,
-        absence: { cle: "no_vault", titre: "Le projet Équipe Academy n'a pas d'outil Docs et fichiers", texte: "Ajoutez l'outil Docs et fichiers au projet." },
+        ...DOCUMENTS, project: { id: 5, name: "Équipe Academy" }, root_id: null, trainers_folder_id: null,
+        absence: { key: "no_vault", title: "Le projet Équipe Academy n'a pas d'outil Docs et fichiers", text: "Ajoutez l'outil Docs et fichiers au projet." },
       },
     });
     renderPage("/academy/documents");

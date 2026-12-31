@@ -17,7 +17,7 @@ export function LibraryTrash() {
   const { data, isLoading, error } = useLibraryTrash();
   const render = useRenderItems();
   const purge = usePurgeItems();
-  const [confirm, setConfirm] = useState<{ ids: number[]; nom: string } | "tout" | null>(null);
+  const [confirm, setConfirm] = useState<{ ids: number[]; name: string } | "tout" | null>(null);
   const [review, setReview] = useState<string | null>(null);
 
   const restore = (item: DiscardedItem) =>
@@ -46,7 +46,7 @@ export function LibraryTrash() {
       <div className="mb-sections">
         <PageHeader
           title="Corbeille"
-          breadcrumb={[ { libelle: "Bibliothèque", to: "/library" }, { libelle: "Corbeille" } ]}
+          breadcrumb={[ { label: "Bibliothèque", to: "/library" }, { label: "Corbeille" } ]}
           lead={`${data && data.length > 0 ? `${data.length === 1 ? "1 élément" : `${data.length} éléments`}. ` : ""}Chaque élément y reste 30 jours, puis il part pour de bon, sauf si tu le restaures.`}
           actions={
             data && data.length > 0 ? (
@@ -59,7 +59,7 @@ export function LibraryTrash() {
       </div>
 
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
-        <LibraryTree currentId={null} corbeille />
+        <LibraryTree currentId={null} trash />
         <section className="min-w-0 flex-1">
       {review && (
         <p role="status" className="mb-4 rounded-xl bg-tuile-lavande px-4 py-3 text-sm font-semibold text-encre">
@@ -68,7 +68,7 @@ export function LibraryTrash() {
       )}
 
       {isLoading ? (
-        <Skeleton label="Chargement de la corbeille" lignes={4} />
+        <Skeleton label="Chargement de la corbeille" rows={4} />
       ) : error ? (
         <p className="m-0 text-encre">La corbeille n'a pas pu être lue.</p>
       ) : !data || data.length === 0 ? (
@@ -93,7 +93,7 @@ export function LibraryTrash() {
               <Button onClick={() => restore(item)} disabled={render.isPending} icon={<Icon name="restore" size={15} />}>
                 Restaurer
               </Button>
-              <Button variant="danger" onClick={() => setConfirm({ ids: [ item.id ], nom: item.title })}>
+              <Button variant="danger" onClick={() => setConfirm({ ids: [ item.id ], name: item.title })}>
                 Supprimer définitivement
               </Button>
             </li>
@@ -109,10 +109,10 @@ export function LibraryTrash() {
 
       {confirm && (
         <ConfirmationModal
-          titre={confirm === "tout" ? "Vider la corbeille ?" : `Supprimer « ${confirm.nom} » définitivement ?`}
-          libelle={confirm === "tout" ? "Vider la corbeille" : "Supprimer définitivement"}
+          title={confirm === "tout" ? "Vider la corbeille ?" : `Supprimer « ${confirm.name} » définitivement ?`}
+          label={confirm === "tout" ? "Vider la corbeille" : "Supprimer définitivement"}
           danger
-          envoi={purge.isPending}
+          sending={purge.isPending}
           onConfirm={remove}
           onCancel={() => setConfirm(null)}
         >

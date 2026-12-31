@@ -16,7 +16,7 @@ const work = (id: number, title: string, extra: Partial<AssignedWork> = {}): Ass
   id, kind: "todo", title, due_on: null, project: { id: 4, name: "Jardin des Tilleuls" }, assignees: [], ...extra,
 });
 
-function stub({ personnes: people = PEOPLE as unknown, activiteVide: emptyActivity = false } = {}) {
+function stub({ people = PEOPLE as unknown, emptyActivity = false } = {}) {
   const urls: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -39,8 +39,8 @@ function stub({ personnes: people = PEOPLE as unknown, activiteVide: emptyActivi
         urls.push(url);
         const id = Number(act[1]);
         const person = id === 1 ? me : camille;
-        const days = emptyActivity ? [] : [{ date: "2026-12-03", today: false, suite: false, silence: 0, entrees: [{ id: "e1", at: "2026-12-03T10:00:00Z", heure: "10:00", sentence: id === 1 ? "as créé « Plan »" : "a créé « Taille »", contexte: "Jardin", excerpt: null, lien: null, elements: [] }] }];
-        return ok({ person_activity: { jours: days, suite: null, person, days: 30 } });
+        const days = emptyActivity ? [] : [{ date: "2026-12-03", today: false, more_available: false, silence: 0, entries: [{ id: "e1", at: "2026-12-03T10:00:00Z", hour: "10:00", sentence: id === 1 ? "as créé « Plan »" : "a créé « Taille »", context: "Jardin", excerpt: null, link: null, elements: [] }] }];
+        return ok({ person_activity: { days: days, more_available: null, person, period_days: 30 } });
       }
       return ok({});
     }),
@@ -143,13 +143,13 @@ describe("Rapports par personne", () => {
   });
 
   it("activité sans rien : l'état vide dit la période", async () => {
-    stub({ activiteVide: true });
+    stub({ emptyActivity: true });
     renderPage("/finances/activity?person_id=7");
     expect(await screen.findByTestId("mon-activite-vide")).toHaveTextContent("Camille D. n'a rien fait ces 30 derniers jours");
   });
 
   it("la liste des personnes qui ne charge pas se dit", async () => {
-    stub({ personnes: null });
+    stub({ people: null });
     renderPage("/tasks/people");
     expect(await screen.findByTestId("rapports-personnes-echec")).toBeInTheDocument();
   });

@@ -1,7 +1,7 @@
 require "test_helper"
 
 # A5 — Administratif › Mouvements en API, jumeau du tableau v1
-# (`Administratio::TransactionsController#index`, `_rangee`, `champ`, le
+# (`Administratio::TransactionsController#index`, `_rangee`, `field`, le
 # panneau) : onglets et compteurs, exercice, totaux, de quoi dessiner chaque
 # ligne sans appel par ligne, l'édition d'une cellule et le gel d'un mouvement
 # venu de la banque ou né d'une pièce payée en espèces.
@@ -18,14 +18,14 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
     @bank = @hub.cash_accounts.create!(name: "Compte courant", kind: "bank", structure: @structure)
   end
 
-  def mouvement(euros, direction, date: Date.new(2026, 3, 10), compte: @cash_register, **attrs)
-    compte.transactions.create!(date: date, amount_euros: euros, direction: direction, counterpart: "Exemple", **attrs)
+  def transaction(euros, direction, date: Date.new(2026, 3, 10), account: @cash_register, **attrs)
+    account.transactions.create!(date: date, amount_euros: euros, direction: direction, counterpart: "Exemple", **attrs)
   end
 
   def body = response.parsed_body
-  def lignes = body["transactions"].index_by { _1["id"] }
+  def rows = body["transactions"].index_by { _1["id"] }
   def code = body.dig("error", "code")
-  def depense(name = "Plants pour la forêt comestible")
+  def expense(name = "Plants pour la forêt comestible")
     @hub.expenses.create!(name: name, supplier: "Pépinière Exemple", amount_excl_vat_euros: "5", vat_rate: "exempt",
                           status: "planned", payment_type: "bank_transfer", invoice_date: Date.new(2026, 3, 10), structure: @structure)
   end
@@ -48,13 +48,13 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
   end
 
   test "les onglets du tableau v1 : compteurs sur le filtre, l'onglet choisi, les totaux au cent" do
-    reconciled = mouvement("5", "out", compte: @bank, bank_ref: "EXTRAIT-1")
-    reconciled.reconcile_with!(depense)
-    mouvement("100,10", "in", compte: @bank, bank_ref: "EXTRAIT-2")
-    mouvement("0,20", "out", status: "ignored")
-    mouvement("7", "out", source: "cash_expense")
-    mouvement("1", "in", date: Date.new(2025, 12, 31))
-    mouvement("9", "in", compte: CashAccount.cash_register_for(@other_hub))
+    reconciled = transaction("5", "out", account: @bank, bank_ref: "EXTRAIT-1")
+    reconciled.reconcile_with!(expense)
+    transaction("100,10", "in", account: @bank, bank_ref: "EXTRAIT-2")
+    transaction("0,20", "out", status: "ignored")
+    transaction("7", "out", source: "cash_expense")
+    transaction("1", "in", date: Date.new(2025, 12, 31))
+    transaction("9", "in", account: CashAccount.cash_register_for(@other_hub))
 
     get "/api/v1/administratio/transactions", params: { year: 2026, all: true }, headers: @auth
     assert_response :success
@@ -72,13 +72,13 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
 
   test "une ligne se dessine sans appel par ligne : compte, source, sens, pièce et son lien, gel, cellules" do
     name = "Achat de plants pour la forêt comestible du verger nord"
-    reconciled = mouvement("5", "out", compte: @bank, bank_ref: "EXTRAIT-1", category: "Plants")
-    reconciled.reconcile_with!(depense(name))
-    record = mouvement("7", "out", source: "cash_expense")
-    free = mouvement("3", "in", memo: "Vente au marché")
+    reconciled = transaction("5", "out", account: @bank, bank_ref: "EXTRAIT-1", category: "Plants")
+    reconciled.reconcile_with!(expense(name))
+    record = transaction("7", "out", source: "cash_expense")
+    free = transaction("3", "in", memo: "Vente au marché")
 
     get "/api/v1/administratio/transactions", params: { all: true }, headers: @auth
-    bank = lignes[reconciled.id]
+    bank = rows[reconciled.id]
     assert_equal({ "id" => @bank.id, "name" => "Compte courant", "kind" => "bank" }, bank["cash_account"])
     assert_equal [ "bank", "out", "bank", "Plants" ], bank.values_at("source_kind", "direction", "frozen", "category")
     assert_equal({ "type" => "Expense", "id" => reconciled.reconciled_document_id, "name" => name,
@@ -87,10 +87,10 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
     assert_equal %w[counterpart memo category], bank["edit_fields"]
     assert_equal false, bank["deletable"]
 
-    assert_equal [ "cash", "cash_piece", false ], lignes[record.id].values_at("source_kind", "frozen", "deletable")
-    assert_equal %w[counterpart memo category], lignes[record.id]["edit_fields"]
+    assert_equal [ "cash", "cash_piece", false ], rows[record.id].values_at("source_kind", "frozen", "deletable")
+    assert_equal %w[counterpart memo category], rows[record.id]["edit_fields"]
 
-    open = lignes[free.id]
+    open = rows[free.id]
     assert_equal [ "manual", nil, "in", true, false ], open.values_at("source_kind", "frozen", "direction", "deletable", "fiscal_locked")
     assert_equal %w[date cash_account_id counterpart memo category credit debit], open["edit_fields"]
     assert_nil open["reconciled_document"]
@@ -104,14 +104,14 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
       ActiveSupport::Notifications.unsubscribe(subscriber)
       n
     end
-    2.times { |i| mouvement("1", "out", compte: @bank, bank_ref: "A#{i}").reconcile_with!(depense("Pièce #{i}")) }
+    2.times { |i| transaction("1", "out", account: @bank, bank_ref: "A#{i}").reconcile_with!(expense("Pièce #{i}")) }
     before = count.call
-    6.times { |i| mouvement("1", "out", compte: @bank, bank_ref: "B#{i}").reconcile_with!(depense("Autre #{i}")) }
+    6.times { |i| transaction("1", "out", account: @bank, bank_ref: "B#{i}").reconcile_with!(expense("Autre #{i}")) }
     assert_equal before, count.call
   end
 
   test "un exercice clôturé : ligne verrouillée, seule la note bouge, ni suppression ni cellule figée" do
-    former = mouvement("3", "in", date: Date.new(2025, 6, 1))
+    former = transaction("3", "in", date: Date.new(2025, 6, 1))
     close_2025
 
     get "/api/v1/administratio/transactions/#{former.id}", headers: @auth
@@ -129,7 +129,7 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
   end
 
   test "le gel, comme le panneau v1 : un mouvement de la banque garde date, sens, montant et compte (422 movement_frozen)" do
-    bank = mouvement("12", "out", compte: @bank, bank_ref: "EXTRAIT-9")
+    bank = transaction("12", "out", account: @bank, bank_ref: "EXTRAIT-9")
     [ { date: "2026-04-01" }, { amount_euros: "13" }, { direction: "in" }, { cash_account_id: @cash_register.id } ].each do |change|
       patch "/api/v1/administratio/transactions/#{bank.id}", params: change, headers: @auth, as: :json
       assert_response :unprocessable_content, change.inspect
@@ -144,13 +144,13 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
     assert_response :success, "les champs libres se corrigent ; renvoyer les valeurs figées inchangées passe"
     assert_equal "Fournisseur Exemple", bank.reload.counterpart
 
-    record = mouvement("7", "out", source: "cash_expense")
+    record = transaction("7", "out", source: "cash_expense")
     patch "/api/v1/administratio/transactions/#{record.id}", params: { amount_euros: "8" }, headers: @auth, as: :json
     assert_equal [ "movement_frozen", "cash_piece", [ "amount" ] ], [ code, body.dig("error", "reason"), body.dig("error", "fields") ]
   end
 
   test "un mouvement manuel change de compte dans le hub ; un compte d'ailleurs est un 404" do
-    free = mouvement("4", "out")
+    free = transaction("4", "out")
     patch "/api/v1/administratio/transactions/#{free.id}", params: { cash_account_id: @bank.id, amount_euros: "5" }, headers: @auth, as: :json
     assert_response :success
     assert_equal [ @bank.id, -500 ], free.reload.values_at(:cash_account_id, :amount_cents)
@@ -164,7 +164,7 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
   end
 
   test "une cellule : liste blanche, montant et sens, date, compte, et le gel" do
-    free = mouvement("4", "out")
+    free = transaction("4", "out")
     cell(free, "credit", "12,50 €")
     assert_response :success
     assert_equal [ 1_250, "in" ], body["transaction"].values_at("amount_cents", "direction")
@@ -182,7 +182,7 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
     assert_equal "field_not_editable", code
     assert_equal "unmatched", free.reload.status
 
-    bank = mouvement("3", "out", compte: @bank, bank_ref: "EXTRAIT-3")
+    bank = transaction("3", "out", account: @bank, bank_ref: "EXTRAIT-3")
     %w[date cash_account_id credit debit].each do |frozen|
       cell(bank, frozen, frozen == "date" ? "2026-01-01" : "1")
       assert_equal [ "movement_frozen", [ frozen ] ], [ code, body.dig("error", "fields") ], frozen
@@ -194,8 +194,8 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
   # Règles de la page Mouvements v1 (redirigée vers l'écran React) : pas de
   # pagination, totaux en pied, recherche, compte, rien d'un autre hub.
   test "sans pagination : tous les mouvements, entrées et sorties totalisées sur tout le filtre" do
-    55.times { |i| mouvement("2", "out", counterpart: "Sortie #{i}") }
-    mouvement("100", "in", counterpart: "Don")
+    55.times { |i| transaction("2", "out", counterpart: "Sortie #{i}") }
+    transaction("100", "in", counterpart: "Don")
     get "/api/v1/administratio/transactions", params: { all: true }, headers: @auth
     assert_response :success
     assert_equal 56, body["transactions"].size
@@ -203,12 +203,12 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
   end
 
   test "la recherche : contrepartie, note ou catégorie sans casse, avec le filtre de compte, jamais un autre hub" do
-    a = mouvement("5", "out", counterpart: "Brico Namur")
-    b = mouvement("6", "out", counterpart: "Autre", memo: "chez BRICO")
-    c = mouvement("7", "out", counterpart: "Divers", category: "Matériel brico")
-    d = mouvement("8", "out", counterpart: "Brico Banque", compte: @bank)
-    mouvement("9", "out", counterpart: "Brico Ailleurs", compte: CashAccount.cash_register_for(@other_hub))
-    mouvement("4", "out", counterpart: "Sans rapport")
+    a = transaction("5", "out", counterpart: "Brico Namur")
+    b = transaction("6", "out", counterpart: "Autre", memo: "chez BRICO")
+    c = transaction("7", "out", counterpart: "Divers", category: "Matériel brico")
+    d = transaction("8", "out", counterpart: "Brico Banque", account: @bank)
+    transaction("9", "out", counterpart: "Brico Ailleurs", account: CashAccount.cash_register_for(@other_hub))
+    transaction("4", "out", counterpart: "Sans rapport")
 
     get "/api/v1/administratio/transactions", params: { q: "brico", all: true }, headers: @auth
     assert_equal [ a.id, b.id, c.id, d.id ].sort, body["transactions"].pluck("id").sort
@@ -217,17 +217,17 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
   end
 
   test "le plafond de all=true se dit (capped)" do
-    3.times { mouvement("1", "in") }
-    Api::V1::Administratio::TransactionsController.plafond = 2
+    3.times { transaction("1", "in") }
+    Api::V1::Administratio::TransactionsController.cap = 2
     get "/api/v1/administratio/transactions", params: { all: true }, headers: @auth
     assert_equal [ 2, true, 2 ], [ body["cap"], body["capped"], body["transactions"].size ]
     assert_equal 3, body.dig("totals", "count")
   ensure
-    Api::V1::Administratio::TransactionsController.plafond = Api::V1::Administratio::TransactionsController::CAP
+    Api::V1::Administratio::TransactionsController.cap = Api::V1::Administratio::TransactionsController::CAP
   end
 
   test "la pagination d'avant tient : limit et offset, sans cap" do
-    3.times { |i| mouvement("1", "in", date: Date.new(2026, 1, 1 + i)) }
+    3.times { |i| transaction("1", "in", date: Date.new(2026, 1, 1 + i)) }
     get "/api/v1/administratio/transactions", params: { limit: 2, offset: 2 }, headers: @auth
     assert_equal 1, body["transactions"].size
     assert_nil body["cap"]
@@ -251,8 +251,8 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
   end
 
   test "un mouvement rapproché garde date, montant et compte : on défait le rapprochement d'abord" do
-    tx = mouvement("5", "out")
-    tx.reconcile_with!(depense)
+    tx = transaction("5", "out")
+    tx.reconcile_with!(expense)
 
     get "/api/v1/administratio/transactions/#{tx.id}", headers: @auth
     assert_equal [ "reconciled", %w[counterpart memo category] ], body["transaction"].values_at("frozen", "edit_fields")
@@ -276,7 +276,7 @@ class ApiAdministratioTransactionsTest < ActionDispatch::IntegrationTest
   end
 
   test "un amount_cents négatif sans direction dit lui-même la sortie" do
-    free = mouvement("4", "in")
+    free = transaction("4", "in")
     patch "/api/v1/administratio/transactions/#{free.id}", params: { amount_cents: -300 }, headers: @auth, as: :json
     assert_response :success
     assert_equal -300, free.reload.amount_cents

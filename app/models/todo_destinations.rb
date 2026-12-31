@@ -15,11 +15,11 @@ class TodoDestinations
   end
 
   # The JSON of `lists` for the v2 to-do page: the group of the hub's « Tâches »
-  # section carries `collectif: true` (its id is the Library's, not a project's).
+  # section carries `collective: true` (its id is the Library's, not a project's).
   def self.serialize(groups)
     groups.map do |g|
       collective = g[:project].is_a?(Library)
-      { project: { id: g[:project].id, name: collective ? g[:label] : g[:project].name, collectif: collective },
+      { project: { id: g[:project].id, name: collective ? g[:label] : g[:project].name, collective: collective },
         entries: g[:entries].map { |(label, id)| { id: id, label: label } } }
     end
   end

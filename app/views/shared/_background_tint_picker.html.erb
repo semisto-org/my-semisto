@@ -32,14 +32,14 @@
     <div class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.teinte_titre") %></div>
 
     <div class="mt-2 flex flex-wrap gap-1.5">
-      <% User::BACKGROUND_TINTS.each do |cle, couleur| %>
-        <% actif = Current.user.background_tint == cle %>
-        <%= button_to background_tint_account_path, method: :patch, params: { background_tint: cle },
-              class: "h-8 w-8 rounded-full border transition hover:scale-110 #{actif ? "border-loam-700 ring-2 ring-loam-700 ring-offset-1" : "border-loam-200"}",
-              style: "background-color: #{couleur}",
-              title: t("ui.teintes.#{cle}"),
-              aria: { label: t("ui.teintes.#{cle}"), pressed: actif.to_s },
-              data: { testid: "tint-swatch-#{cle}" } do %><span class="sr-only"><%= t("ui.teintes.#{cle}") %></span><% end %>
+      <% User::BACKGROUND_TINTS.each do |key, color| %>
+        <% active = Current.user.background_tint == key %>
+        <%= button_to background_tint_account_path, method: :patch, params: { background_tint: key },
+              class: "h-8 w-8 rounded-full border transition hover:scale-110 #{active ? "border-loam-700 ring-2 ring-loam-700 ring-offset-1" : "border-loam-200"}",
+              style: "background-color: #{color}",
+              title: t("ui.teintes.#{key}"),
+              aria: { label: t("ui.teintes.#{key}"), pressed: active.to_s },
+              data: { testid: "tint-swatch-#{key}" } do %><span class="sr-only"><%= t("ui.teintes.#{key}") %></span><% end %>
       <% end %>
     </div>
 

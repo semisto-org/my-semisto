@@ -22,9 +22,9 @@ export type Editor =
   | { type: "texte"; suggestions?: string[] }
   | { type: "date" }
   | { type: "montant" }
-  | { type: "choix"; options: Option[]; vide?: string }
+  | { type: "choix"; options: Option[]; empty?: string }
   // Une liste de données dynamiques (contacts, projets) : elle se cherche.
-  | { type: "recherche"; search: Searcher; vide?: string }
+  | { type: "recherche"; search: Searcher; empty?: string }
   | { type: "multiple"; options: Option[] };
 
 export type Value = string | string[];
@@ -32,23 +32,23 @@ export type Value = string | string[];
 const WIDTH = 320;
 
 export function EditableCell({
-  colonne: column,
+  column: column,
   display,
-  valeur: value,
+  value: value,
   editor,
-  ouvert: isOpen,
+  opened: isOpen,
   onOpen,
   onClose,
   onSave,
   trigger = "cellule",
   valueLabel = null,
 }: {
-  colonne: string;
+  column: string;
   display: ReactNode;
-  valeur: Value;
+  value: Value;
   // null : les listes ne sont pas encore là ; le panneau le dit.
   editor: Editor | null;
-  ouvert: boolean;
+  opened: boolean;
   onOpen: () => void;
   onClose: () => void;
   // Rejette avec l'erreur de l'API ; résout une fois la rangée à jour.
@@ -121,15 +121,15 @@ export function EditableCell({
         </button>
       )}
       {isOpen && (
-        <Panel colonne={column} valeur={value} valueLabel={valueLabel} editor={editor} anchor={button} onCancel={close} onLeave={leave} onSave={onSave} onDone={close} />
+        <Panel column={column} value={value} valueLabel={valueLabel} editor={editor} anchor={button} onCancel={close} onLeave={leave} onSave={onSave} onDone={close} />
       )}
     </>
   );
 }
 
 function Panel({
-  colonne: column,
-  valeur: value,
+  column: column,
+  value: value,
   valueLabel,
   editor,
   anchor: anchor,
@@ -138,8 +138,8 @@ function Panel({
   onSave,
   onDone,
 }: {
-  colonne: string;
-  valeur: Value;
+  column: string;
+  value: Value;
   valueLabel: string | null;
   editor: Editor | null;
   anchor: React.RefObject<HTMLButtonElement | null>;
@@ -231,17 +231,17 @@ function Panel({
           <legend className="mb-1 p-0 text-xs font-bold text-texte-discret">{column}</legend>
           <ul className="m-0 flex max-h-56 list-none flex-col overflow-y-auto p-0">
             {editor.options.map((o) => {
-              const checkmark = (v as string[]).includes(o.cle);
+              const checkmark = (v as string[]).includes(o.key);
               return (
-                <li key={o.cle}>
+                <li key={o.key}>
                   <label className="flex min-h-11 items-center gap-2">
                     <input
                       type="checkbox"
                       checked={checkmark}
-                      onChange={() => setV(checkmark ? (v as string[]).filter((x) => x !== o.cle) : [...(v as string[]), o.cle])}
+                      onChange={() => setV(checkmark ? (v as string[]).filter((x) => x !== o.key) : [...(v as string[]), o.key])}
                       className="h-5 w-5 flex-none accent-prune"
                     />
-                    {o.libelle}
+                    {o.label}
                   </label>
                 </li>
               );
@@ -253,10 +253,10 @@ function Panel({
           {column}
           {editor.type === "recherche" ? (
             <SearchedChoice
-              valeur={v as string}
-              libelle={label}
+              value={v as string}
+              chosenLabel={label}
               search={editor.search}
-              vide={editor.vide}
+              empty={editor.empty}
               label={column}
               openToDeparture
               invalid={!!error}
@@ -277,10 +277,10 @@ function Panel({
                 }
               }}
               aria-describedby={described} aria-invalid={error ? true : undefined} className={field}>
-              {editor.vide !== undefined && <option value="">{editor.vide}</option>}
+              {editor.empty !== undefined && <option value="">{editor.empty}</option>}
               {editor.options.map((o) => (
-                <option key={o.cle} value={o.cle}>
-                  {o.libelle}
+                <option key={o.key} value={o.key}>
+                  {o.label}
                 </option>
               ))}
             </select>

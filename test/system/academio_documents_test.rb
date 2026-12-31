@@ -10,14 +10,14 @@ class AcademioDocumentsTest < ApplicationSystemTestCase
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
     @hub.ensure_default_poles!
     pole = @hub.poles.find_by!(canonical_key: "academy")
-    @projet = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user, pole: pole, featured: true)
-    @projet.project_memberships.create!(user: @user)
-    @vault = @projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    Recording.compose!(bucket: @projet, creator: @user, parent: @vault, recordable: Vault.new, title: "Conventions formateurs")
-    Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    @project = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user, pole: pole, featured: true)
+    @project.project_memberships.create!(user: @user)
+    @vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Vault.new, title: "Conventions formateurs")
+    Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                        recordable: CloudLink.new(url: "https://docs.google.com/spreadsheets/d/abc", service: "google_drive"),
                        title: "Suivi des inscriptions 2027")
-    doc = Recording.compose!(bucket: @projet, creator: @user, parent: @vault, recordable: Document.new,
+    doc = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new,
                              title: "Charte des formateur·rices")
     doc.recordable.update!(body: "<div>Accueil, horaires, matériel.</div>")
   end

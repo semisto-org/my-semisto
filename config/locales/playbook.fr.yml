@@ -47,7 +47,7 @@ fr:
     coauteurs_titre: Co-auteurs
     coauteurs_intro: Un co-auteur peut ajouter, modifier et supprimer les pages de ce chapitre.
     ajouter_coauteur: Ajouter un co-auteur
-    confirmer_retrait_coauteur: "Retirer %{nom} des co-auteurs de ce chapitre ?"
+    confirmer_retrait_coauteur: "Retirer %{name} des co-auteurs de ce chapitre ?"
     page_cle: Page clé
     page_cle_invite: "C'est une page clé : confirme que tu l'as lue."
     j_ai_lu: J'ai lu
@@ -64,7 +64,7 @@ fr:
     historique_lien:
       one: une version précédente
       other: "%{count} versions précédentes"
-    modifie_par: "%{nom} a modifié la page le %{date}"
+    modifie_par: "%{name} a modifié la page le %{date}"
     titre_change: "Titre :"
     precedente: Page précédente
     suivante: Page suivante
@@ -86,20 +86,20 @@ fr:
       revision_aide: À cette date, les auteurs reçoivent un rappel pour relire la page.
       page_cle: Page clé
       page_cle_aide: Chacun est invité à confirmer « J'ai lu ».
-    rappel_revision: "Il est temps de relire « %{titre} »"
+    rappel_revision: "Il est temps de relire « %{title} »"
     flash:
       admins_only: Seuls les admins du hub gèrent les chapitres du Playbook.
       titre_requis: Donne un titre.
       chapitre_cree: Chapitre créé.
       chapitre_modifie: Chapitre enregistré.
-      coauteur_ajoute: "%{nom} est co-auteur du chapitre."
+      coauteur_ajoute: "%{name} est co-auteur du chapitre."
       coauteur_retire: Co-auteur retiré.
       page_creee: Page créée.
       page_modifiee: Page enregistrée.
       lu: Merci, c'est noté.
       chapitre_supprime: Chapitre supprimé. Un admin peut le récupérer depuis la corbeille du Playbook.
       page_supprimee: Page supprimée. Un admin peut la récupérer depuis la corbeille du Playbook.
-      restaure: "« %{titre} » est restauré."
+      restaure: "« %{title} » est restauré."
       deplace: Ordre enregistré.
       coauteur_inconnu: Choisis une personne de l'équipe du hub.
       date_illisible: Donne la date de révision au format jour, mois, année.

@@ -98,10 +98,10 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # nous n'avions pas du tout ; et « Hide completed », qui n'est pas un
   # interrupteur d'écran mais une LIGNE REPLIÉE au pied de CHAQUE liste.
 
-  def complete(title, liste: @selected_list, par: @user)
-    task = Recording.compose!(bucket: @project, creator: par, parent: liste,
+  def complete(title, list: @selected_list, by: @user)
+    task = Recording.compose!(bucket: @project, creator: by, parent: list,
                                recordable: Todo.new, title: title)
-    task.recordable.complete!(by: par)
+    task.recordable.complete!(by: by)
     task
   end
 
@@ -253,7 +253,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     complete("Commander les plants")
     other = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                recordable: Todolist.new, title: "Plantation d'automne")
-    complete("Creuser les trous", liste: other)
+    complete("Creuser les trous", list: other)
 
     # #792 — les deux listes sont entièrement cochées, donc repliées par défaut.
     # Ce test parle du pli des ACCOMPLIES à l'intérieur d'une liste : on demande
@@ -307,7 +307,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # La chaîne de classes de la grille, telle qu'elle n'existe qu'à un endroit.
   ROW = "grid-cols-[120px_1fr]"
 
-  def formulaire
+  def form
     css_select("[data-testid=todo-add-form]").first
   end
 
@@ -338,7 +338,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     assert_equal 1, page_drawings.size, "un seul dessin de rangée sur la page tâche"
 
     get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
-    rows_form = formulaire.css("[data-testid=todo-field-row]")
+    rows_form = form.css("[data-testid=todo-field-row]")
     assert_equal 6, rows_form.size,
       "Assigné·e·s · Quand c'est fait · Échéance · Répéter · Notes · Sous-tâches — six rangées, une seule grille"
 
@@ -359,7 +359,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "sous sm la rangée empile le libellé au-dessus de la valeur" do
     get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
 
-    classes = formulaire.css("[data-testid=todo-field-row]").first["class"].to_s
+    classes = form.css("[data-testid=todo-field-row]").first["class"].to_s
     assert_match(/(\A| )grid( |\z)/, classes, "une grille, empilée par défaut")
     assert_match(/(\A| )sm:#{Regexp.escape(ROW)}( |\z)/, classes,
       "les deux colonnes n'apparaissent qu'à partir de sm")
@@ -372,7 +372,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "le titre se saisit dans un textarea, pas dans un champ d'une ligne" do
     get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
 
-    form = formulaire
+    form = self.form
     assert_includes form.css("textarea").map { |t| t["name"] }, "todo[title]",
       "leur champ de titre est un textarea — un titre de tâche est une phrase"
     assert_not_includes form.css("input").map { |i| i["name"] }, "todo[title]",
@@ -389,7 +389,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "le formulaire s'ouvre sur la case de la future tâche, inerte" do
     get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
 
-    checkbox_to_check = formulaire.css("[data-testid=todo-add-checkbox]").first
+    checkbox_to_check = form.css("[data-testid=todo-add-checkbox]").first
     assert checkbox_to_check, "la case précède le champ de titre, comme chez eux"
     assert_equal "span", checkbox_to_check.name, "un span : ni input, ni bouton"
 
@@ -410,7 +410,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "sept champs, six libellés dans la grille, et deux boutons pairs" do
     get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
 
-    form = formulaire
+    form = self.form
     %w[todo-add-title todo-add-watchers todo-add-assignees todo-add-due todo-add-repeat
        todo-add-notes todo-add-subtask todo-add-submit todo-add-cancel].each do |marker|
       assert_equal 1, form.css("[data-testid=#{marker}]").size,
@@ -457,7 +457,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "sans JavaScript, la création reste possible" do
     get todoset_path(@todoset, ancienne: 1)
 
-    form = formulaire
+    form = self.form
     assert form, "le formulaire est dans le HTML SERVI, pas monté par un contrôleur"
     assert_equal todolist_todos_path(@selected_list), form["action"]
     assert_equal "post", form["method"].to_s.downcase
@@ -475,7 +475,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "le formulaire ne pose aucun cadre cumulé" do
     get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
 
-    [ formulaire, css_select("[data-testid=todo-add]").first ].each do |block|
+    [ form, css_select("[data-testid=todo-add]").first ].each do |block|
       classes = block["class"].to_s
       assert_not_includes classes, "shadow"
       assert_not_includes classes, "rounded"
@@ -572,7 +572,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     task = @selected_list.children.where(recordable_type: "Todo").order(:created_at).first
 
     get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
-    creation_rows = formulaire.css("[data-testid=todo-field-row]").map { |r| r["class"].to_s }.uniq
+    creation_rows = form.css("[data-testid=todo-field-row]").map { |r| r["class"].to_s }.uniq
 
     get todoset_path(@todoset, edition: task.id, ancienne: 1)
     form = css_select("[data-testid=todo-edit-form]").first
@@ -636,7 +636,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     assert form_trash, "le VRAI bouton vit dans la carte, sur la MÊME route spine que le ··· des pages d'item"
 
     # Le retour : ces deux gestes reviennent à la LISTE, pas au projet — le
-    # champ caché `retour=todoset` le dit au contrôleur spine.
+    # champ caché `return_to=todoset` le dit au contrôleur spine.
     [ form_archive, form_trash ].each do |f|
       assert_equal "todoset", f.css("input[name=retour]").first&.[]("value"),
         "depuis la liste, on reste sur la liste"

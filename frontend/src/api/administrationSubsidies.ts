@@ -8,7 +8,7 @@ import type { AdministrationHome, Columns, Option } from "./administration";
 // tiroir avec ses tranches (recettes) et ses dépenses justifiées, et les
 // gestes de la v1 : créer, modifier, supprimer, une cellule, relier, détacher.
 
-export type SubsidyReport = { etat: "done" | "late" | "soon" | "later"; libelle: string };
+export type SubsidyReport = { state: "done" | "late" | "soon" | "later"; label: string };
 
 export type SubsidyRow = {
   id: number;
@@ -28,24 +28,24 @@ export type SubsidyRow = {
   report: SubsidyReport | null;
 };
 
-export type SubsidyList = Pick<AdministrationHome, "contexte" | "barre"> & {
+export type SubsidyList = Pick<AdministrationHome, "context" | "bar"> & {
   subtitle: string;
-  en_cours: { granted_cents: number; received_cents: number; to_receive_cents: number };
-  colonnes: Columns;
-  lignes: SubsidyRow[];
-  totaux: { nombre: number; granted_cents: number; received_cents: number; to_receive_cents: number; justified_cents: number; to_justify_cents: number };
-  options: { structures: { id: number; nom: string }[]; statuses: Option[]; poles: Option[] };
-  vide: string | null;
+  in_progress: { granted_cents: number; received_cents: number; to_receive_cents: number };
+  columns: Columns;
+  rows: SubsidyRow[];
+  totals: { number: number; granted_cents: number; received_cents: number; to_receive_cents: number; justified_cents: number; to_justify_cents: number };
+  options: { structures: { id: number; name: string }[]; statuses: Option[]; poles: Option[] };
+  empty: string | null;
   help: string;
 };
 
 export type SubsidyDocument = {
   id: number;
-  nom: string;
+  name: string;
   reference: string;
   date: string;
   amount_cents: number;
-  categorie: string | null;
+  category: string | null;
   // Les tranches seulement.
   received?: boolean;
   subsidies_section?: boolean;
@@ -54,7 +54,7 @@ export type SubsidyDocument = {
 export type SubsidyKind = "installments" | "expenses";
 
 export type SubsidyRecord = SubsidyRow & {
-  structure: { id: number; nom: string };
+  structure: { id: number; name: string };
   funder_id: number | null;
   funder_name: string | null;
   project_id: number | null;
@@ -92,7 +92,7 @@ export function useSubsidies(params: URLSearchParams, active: boolean) {
 export function useSubsidy(id: number | null) {
   return useQuery<SubsidyRecord>({
     queryKey: ["administratif", "subside", id],
-    queryFn: ({ signal }) => api<{ subside: SubsidyRecord }>(`/my/administration/subsidies/${id}`, { signal }).then((r) => r.subside),
+    queryFn: ({ signal }) => api<{ subsidy: SubsidyRecord }>(`/my/administration/subsidies/${id}`, { signal }).then((r) => r.subsidy),
     enabled: id !== null,
   });
 }
@@ -117,17 +117,17 @@ export type SubsidyInput = {
   notes: string;
 };
 
-type Answer = { subside: SubsidyRecord; message: string };
+type Answer = { subsidy: SubsidyRecord; message: string };
 
 export const createSubsidy = (input: SubsidyInput) => api<Answer>("/my/administration/subsidies", { method: "POST", body: input });
 export const editSubsidy = (id: number, input: SubsidyInput) => api<Answer>(`/my/administration/subsidies/${id}`, { method: "PATCH", body: input });
 export const deleteSubsidy = (id: number) => api<{ message: string }>(`/my/administration/subsidies/${id}`, { method: "DELETE" });
 
 export const subsidyField = (id: number, field: string, value: string | string[]) =>
-  api<{ ligne: SubsidyRow }>(`/my/administration/subsidies/${id}/field`, { method: "PATCH", body: { field: field, value: value } }).then((r) => r.ligne);
+  api<{ row: SubsidyRow }>(`/my/administration/subsidies/${id}/field`, { method: "PATCH", body: { field: field, value: value } }).then((r) => r.row);
 
 export const linkRecords = (id: number, kind: SubsidyKind, ids: number[]) =>
-  api<Answer & { refus: { nom: string; messages: string[] }[] }>(`/my/administration/subsidies/${id}/records`, { method: "POST", body: { sorte: kind, ids } });
+  api<Answer & { refusal: { name: string; messages: string[] }[] }>(`/my/administration/subsidies/${id}/records`, { method: "POST", body: { kind: kind, ids } });
 
 export const detachRecord = (id: number, kind: SubsidyKind, record: number) =>
   api<Answer>(`/my/administration/subsidies/${id}/records/${kind}/${record}`, { method: "DELETE" });

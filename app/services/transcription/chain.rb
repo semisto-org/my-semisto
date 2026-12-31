@@ -182,13 +182,13 @@ module Transcription
     # rien produire ; son absence signale un simple fichier de données.
     def elements
       [
-        { cle: :ffmpeg, nom: "ffmpeg", chemin: ffmpeg, probe: %w[-version] },
-        { cle: :whisper_cli, nom: "whisper-cli", chemin: whisper_cli, probe: %w[--help] },
-        { cle: :whisper_model, nom: "modèle whisper", chemin: whisper_model },
-        { cle: :python, nom: "python sherpa-onnx", chemin: python, probe: [ "-c", "pass" ] },
-        { cle: :segmentation_model, nom: "modèle segmentation", chemin: segmentation_model },
-        { cle: :embedding_model, nom: "modèle empreintes", chemin: embedding_model },
-        { cle: :diarize_script, nom: "script de diarisation", chemin: diarize_script }
+        { key: :ffmpeg, name: "ffmpeg", path: ffmpeg, probe: %w[-version] },
+        { key: :whisper_cli, name: "whisper-cli", path: whisper_cli, probe: %w[--help] },
+        { key: :whisper_model, name: "modèle whisper", path: whisper_model },
+        { key: :python, name: "python sherpa-onnx", path: python, probe: [ "-c", "pass" ] },
+        { key: :segmentation_model, name: "modèle segmentation", path: segmentation_model },
+        { key: :embedding_model, name: "modèle empreintes", path: embedding_model },
+        { key: :diarize_script, name: "script de diarisation", path: diarize_script }
       ]
     end
 
@@ -213,7 +213,7 @@ module Transcription
     # démarre pas porte en plus la raison, et ne se confond donc pas avec lui.
     def missing
       report.reject { |e| e[:started] }
-            .map { |e| [ "#{e[:nom]} (#{e[:chemin]})", e[:message] ].compact.join(" : ") }
+            .map { |e| [ "#{e[:name]} (#{e[:path]})", e[:message] ].compact.join(" : ") }
     end
 
     def available? = missing.empty?
@@ -230,7 +230,7 @@ module Transcription
         else
                  "NE DÉMARRE PAS"
         end
-        [ format("%-22s %-14s %s", e[:nom], state, e[:chemin]), e[:message] && "    ↳ #{e[:message]}" ].compact
+        [ format("%-22s %-14s %s", e[:name], state, e[:path]), e[:message] && "    ↳ #{e[:message]}" ].compact
       end.flatten.join("\n")
     end
 
@@ -251,7 +251,7 @@ module Transcription
 
     # ── Interne ────────────────────────────────────────────────────────────────
 
-    def signature = elements.map { |e| e[:chemin] }
+    def signature = elements.map { |e| e[:path] }
 
     def expired?
       return false if @report.nil? || @report.all? { |e| e[:started] }
@@ -261,15 +261,15 @@ module Transcription
 
     def poll_all
       @probe_a = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      elements.map { |item| etat(item) }
+      elements.map { |item| state(item) }
     end
 
-    def etat(item)
-      present = item[:probe] ? executable?(item[:chemin]) : File.file?(item[:chemin])
+    def state(item)
+      present = item[:probe] ? executable?(item[:path]) : File.file?(item[:path])
       return item.merge(present: false, started: false, message: nil) unless present
       return item.merge(present: true, started: true, message: nil) unless item[:probe]
 
-      started, message = launch([ item[:chemin], *item[:probe] ])
+      started, message = launch([ item[:path], *item[:probe] ])
       item.merge(present: true, started: started, message: message)
     end
 

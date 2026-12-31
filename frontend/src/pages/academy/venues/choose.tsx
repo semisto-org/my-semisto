@@ -96,7 +96,7 @@ export function ChooseButton({ venue, session, sessions, up = false, className =
         }}
         className={`${classesButton("primary", !up)} ${up ? "!h-12 w-full !justify-between !pl-5 !pr-2 !text-[15px]" : ""}`}
       >
-        <ButtonContent variant="primary" enTete={!up}>Choisir ce lieu</ButtonContent>
+        <ButtonContent variant="primary" header={!up}>Choisir ce lieu</ButtonContent>
       </button>
       {open && (
         <div className={`absolute right-0 z-30 w-[18.5rem] max-w-[calc(100vw-24px)] rounded-[14px] bg-white p-1.5 shadow-menu ${up ? "bottom-full mb-2 !w-full" : "top-full mt-1.5"}`}>

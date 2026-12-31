@@ -14,15 +14,15 @@ import { EssentialContent } from "./essentials/EssentialContent";
 // dans l'URL, donc un lien se partage. Lecture seulement. Le fil complet est
 // derrière « Voir tout le fil ».
 
-const ALL = { valeur: "", libelle: "Tous les projets" };
-const EVERYONE = { valeur: "", libelle: "Tout le monde" };
+const ALL = { value: "", label: "Tous les projets" };
+const EVERYONE = { value: "", label: "Tout le monde" };
 
 export function Essentials() {
   const [params, setParams] = useSearchParams();
   const period = params.get("period") ?? "";
   const project = params.get("project_id") ?? "";
   const person = params.get("person_id") ?? "";
-  const query = useHubEssentials({ periode: period, projet: project, personne: person });
+  const query = useHubEssentials({ period: period, project: project, person: person });
   const data = query.data;
   const title = useRef<HTMLHeadingElement>(null);
   const [announcement, announce] = useAnnouncer();
@@ -39,8 +39,8 @@ export function Essentials() {
     );
 
   // Les choix des filtres : ceux du serveur (projets que je lis, membres du hub).
-  const projects: Option[] = [ALL, ...(data?.projets ?? []).map((p) => ({ valeur: String(p.id), libelle: p.name }))];
-  const people: Option[] = [EVERYONE, ...(data?.personnes ?? []).map((p) => ({ valeur: String(p.id), libelle: p.name }))];
+  const projects: Option[] = [ALL, ...(data?.projects ?? []).map((p) => ({ value: String(p.id), label: p.name }))];
+  const people: Option[] = [EVERYONE, ...(data?.people ?? []).map((p) => ({ value: String(p.id), label: p.name }))];
   const filter = project !== "" || person !== "";
 
   // Le résultat d'un changement de période ou de filtre se dit à voix haute.
@@ -55,9 +55,9 @@ export function Essentials() {
     if (seen.current === key) return;
     seen.current = key;
     announce(
-      data.vide
-        ? `Rien de marquant sur ${data.periode} jours.`
-        : `${data.periode} jours : ${data.compteurs.messages} messages, ${data.compteurs.evenements} événements, ${data.compteurs.taches} tâches terminées, ${data.compteurs.heures_label} prestées.`,
+      data.empty
+        ? `Rien de marquant sur ${data.period} jours.`
+        : `${data.period} jours : ${data.counts.messages} messages, ${data.counts.events} événements, ${data.counts.tasks} tâches terminées, ${data.counts.hours_label} prestées.`,
     );
   }, [data, query.isFetching, period, project, person, announce]);
 
@@ -76,7 +76,7 @@ export function Essentials() {
 
   return (
     <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
-      <Breadcrumb items={[{ libelle: "Essentiel" }]} />
+      <Breadcrumb items={[{ label: "Essentiel" }]} />
       <header className="flex flex-col gap-3">
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Activité
@@ -88,7 +88,7 @@ export function Essentials() {
               label="Projet"
               visibleLabel="text-sm font-bold text-encre-douce"
               options={projects}
-              valeur={project}
+              value={project}
               onChoose={(v) => settle("project_id", v || null)}
               testId="essentiel-projet"
             />
@@ -98,7 +98,7 @@ export function Essentials() {
               label="Personne"
               visibleLabel="text-sm font-bold text-encre-douce"
               options={people}
-              valeur={person}
+              value={person}
               onChoose={(v) => settle("person_id", v || null)}
               testId="essentiel-personne"
             />
@@ -116,7 +116,7 @@ export function Essentials() {
       </header>
 
       {initialFailure(query) ? (
-        <Failure quoi="l'essentiel" query={query} testId="essentiel-echec" />
+        <Failure what="l'essentiel" query={query} testId="essentiel-echec" />
       ) : !data ? (
         <p role="status" className="text-texte-discret">
           Chargement de l'essentiel…

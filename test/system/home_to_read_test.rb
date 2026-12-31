@@ -29,11 +29,11 @@ class HomeToReadSystemTest < ApplicationSystemTestCase
     @conversation = PingConversation.create!(hub: @hub, name: "Devis serre")
     [ @first_one, @second_one ].each { |u| @conversation.ping_participants.create!(user: u) }
 
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @second_one)
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @second_one)
     [ @first_one, @second_one ].each do |u|
-      @projet.project_memberships.create!(user: u).update_column(:created_at, 2.days.ago)
+      @project.project_memberships.create!(user: u).update_column(:created_at, 2.days.ago)
     end
-    tool = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @second_one)
+    tool = @project.install_tool!(kind: "campfire", name: "Chat", creator: @second_one)
     tool.update!(settings: { "auto_subscribe" => false })
     # Le décor de #1262 : membre du projet, PAS abonné au salon.
     @chat = tool.root_recording
@@ -80,7 +80,7 @@ class HomeToReadSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=a-lire-campfire-count]", text: "2 nouveaux"
 
     js_click("[data-testid=a-lire-campfire]")
-    assert_current_path MessagingHub::Links.salon(@chat), wait: SERVER_WAIT
+    assert_current_path MessagingHub::Links.room(@chat), wait: SERVER_WAIT
 
     visit root_path(ancienne: 1)
     assert_no_selector "[data-testid=a-lire-campfire]"

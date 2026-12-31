@@ -20,16 +20,16 @@ const me = (role: string) => ({
 });
 
 const FRAME = {
-  hub: { id: 1, nom: "Semisto Wallonie" },
+  hub: { id: 1, name: "Semisto Wallonie" },
   navigation: [
     {
-      cle: "hub",
-      libelle: "Le hub",
-      entrees: [
-        { cle: "poles", libelle: "Pôles", url: "/app/hub/settings/poles" },
-        { cle: "outils", libelle: "Outils", url: "/app/hub/settings/tools" },
-        { cle: "categories_messages", libelle: "Catégories de messages", url: "/app/hub/settings/message-categories" },
-        { cle: "types_reunion", libelle: "Types de réunion", url: "/app/hub/settings/meeting-types" },
+      key: "hub",
+      label: "Le hub",
+      entries: [
+        { key: "poles", label: "Pôles", url: "/app/hub/settings/poles" },
+        { key: "outils", label: "Outils", url: "/app/hub/settings/tools" },
+        { key: "categories_messages", label: "Catégories de messages", url: "/app/hub/settings/message-categories" },
+        { key: "types_reunion", label: "Types de réunion", url: "/app/hub/settings/meeting-types" },
       ],
     },
   ],
@@ -38,17 +38,17 @@ const FRAME = {
 const POLES: PoleSettings = {
   ...FRAME,
   poles: [
-    { id: 1, cle: "design", libelle: "Design", actif: true, rules: [{ id: 9, rate: 30, pole_rate: 70, starting_on: "2026-01-01", retirable: true }] },
-    { id: 2, cle: "academy", libelle: "Academy", actif: false, rules: [] },
+    { id: 1, key: "design", label: "Design", active: true, rules: [{ id: 9, rate: 30, pole_rate: 70, starting_on: "2026-01-01", retirable: true }] },
+    { id: 2, key: "academy", label: "Academy", active: false, rules: [] },
   ],
 };
 
 const TOOLS: ToolSettings = {
   ...FRAME,
-  outils: [
-    { cle: "message_board", nom: "Annonces", default_name: "Messages", custom_name: "Annonces", togglable: true, actif: true, projets: 3, consequence: null },
-    { cle: "campfire", nom: "Salon", default_name: "Salon", custom_name: null, togglable: true, actif: false, projets: 0, consequence: "Déborde du projet : les salons quittent les projets." },
-    { cle: "palette", nom: "Palette", default_name: "Palette", custom_name: null, togglable: false, actif: true, projets: null, consequence: null },
+  tools: [
+    { key: "message_board", name: "Annonces", default_name: "Messages", custom_name: "Annonces", togglable: true, active: true, projects: 3, consequence: null },
+    { key: "campfire", name: "Salon", default_name: "Salon", custom_name: null, togglable: true, active: false, projects: 0, consequence: "Déborde du projet : les salons quittent les projets." },
+    { key: "palette", name: "Palette", default_name: "Palette", custom_name: null, togglable: false, active: true, projects: null, consequence: null },
   ],
 };
 
@@ -65,20 +65,20 @@ const TYPES: MeetingTypeSettings = {
   ...FRAME,
   types: [
     {
-      id: 4, nom: "Semisto Day", description: "La réunion mensuelle", topics_call: true, organizers_reminder: false, tasks_reminder: false, meetings: 2, page: "/app/meetings/types/4",
-      liens: [
-        { id: 11, libelle: "Dossier", url: "/projects", interne: true },
-        { id: 12, libelle: "Visio", url: "https://visio.exemple.org/semisto", interne: false },
+      id: 4, name: "Semisto Day", description: "La réunion mensuelle", topics_call: true, organizers_reminder: false, tasks_reminder: false, meetings: 2, page: "/app/meetings/types/4",
+      links: [
+        { id: 11, label: "Dossier", url: "/projects", internal: true },
+        { id: 12, label: "Visio", url: "https://visio.exemple.org/semisto", internal: false },
       ],
     },
-    { id: 5, nom: "Pépinière", description: "", topics_call: false, organizers_reminder: false, tasks_reminder: false, meetings: 0, page: "/app/meetings/types/5", liens: [] },
+    { id: 5, name: "Pépinière", description: "", topics_call: false, organizers_reminder: false, tasks_reminder: false, meetings: 0, page: "/app/meetings/types/5", links: [] },
   ],
 };
 
 type Call = { url: string; method: string; body?: unknown };
 type Answers<E> = Record<string, [unknown, number, ((e: E) => void)?]>;
 
-function stub<E>(screen: string, key: string, state: E, { role = "admin", reponses: answers = {} as Answers<E> } = {}) {
+function stub<E>(screen: string, key: string, state: E, { role = "admin", replies: answers = {} as Answers<E> } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -120,14 +120,14 @@ afterEach(() => {
 
 describe("Réglages du hub : Pôles", () => {
   it("un membre non admin voit l'accès réservé", async () => {
-    stub("poles", "hub_reglages_poles", structuredClone(POLES), { role: "member" });
+    stub("poles", "hub_settings_poles", structuredClone(POLES), { role: "member" });
     renderPage("/hub/settings/poles");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
   });
 
   it("les pôles, leur état et leurs règles ; renommer et basculer", async () => {
-    const calls = stub("poles", "hub_reglages_poles", structuredClone(POLES), {
-      reponses: { "PATCH /api/v1/hub_settings/poles/2": [{}, 200, (e) => (e.poles[1]!.actif = true)] },
+    const calls = stub("poles", "hub_settings_poles", structuredClone(POLES), {
+      replies: { "PATCH /api/v1/hub_settings/poles/2": [{}, 200, (e) => (e.poles[1]!.active = true)] },
     });
     renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Design" });
@@ -139,8 +139,8 @@ describe("Réglages du hub : Pôles", () => {
   });
 
   it("une règle : le taux se vérifie avant l'envoi, le champ fautif prend le focus à chaque refus", async () => {
-    const calls = stub("poles", "hub_reglages_poles", structuredClone(POLES), {
-      reponses: { "POST /api/v1/hub_settings/poles/2/contribution_rules": [{}, 201, (e) => e.poles[1]!.rules.push({ id: 10, rate: 25, pole_rate: 75, starting_on: "2026-07-01", retirable: true })] },
+    const calls = stub("poles", "hub_settings_poles", structuredClone(POLES), {
+      replies: { "POST /api/v1/hub_settings/poles/2/contribution_rules": [{}, 201, (e) => e.poles[1]!.rules.push({ id: 10, rate: 25, pole_rate: 75, starting_on: "2026-07-01", retirable: true })] },
     });
     renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Academy" });
@@ -166,8 +166,8 @@ describe("Réglages du hub : Pôles", () => {
   });
 
   it("retirer une règle refusée : l'alerte dit pourquoi et prend le focus", async () => {
-    stub("poles", "hub_reglages_poles", structuredClone(POLES), {
-      reponses: { "DELETE /api/v1/hub_settings/poles/1/contribution_rules/9": [{ error: { code: "rule_in_use" } }, 422] },
+    stub("poles", "hub_settings_poles", structuredClone(POLES), {
+      replies: { "DELETE /api/v1/hub_settings/poles/1/contribution_rules/9": [{ error: { code: "rule_in_use" } }, 422] },
     });
     renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Design" });
@@ -181,8 +181,8 @@ describe("Réglages du hub : Pôles", () => {
 
 describe("Réglages du hub : Pôles, autres refus", () => {
   it("un retrait refusé pour une autre raison dit celle du serveur", async () => {
-    stub("poles", "hub_reglages_poles", structuredClone(POLES), {
-      reponses: { "DELETE /api/v1/hub_settings/poles/1/contribution_rules/9": [{ error: { code: "invalid", messages: ["Le serveur a refusé."] } }, 422] },
+    stub("poles", "hub_settings_poles", structuredClone(POLES), {
+      replies: { "DELETE /api/v1/hub_settings/poles/1/contribution_rules/9": [{ error: { code: "invalid", messages: ["Le serveur a refusé."] } }, 422] },
     });
     renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Design" });
@@ -196,7 +196,7 @@ describe("Réglages du hub : Pôles, autres refus", () => {
 
 describe("Réglages du hub : Outils", () => {
   it("le nom, le nom d'origine, l'usage, la conséquence et l'outil sans bascule", async () => {
-    stub("tools", "hub_reglages_outils", structuredClone(TOOLS));
+    stub("tools", "hub_settings_tools", structuredClone(TOOLS));
     renderPage("/hub/settings/tools");
     await screen.findByRole("heading", { level: 3, name: "Annonces" });
     expect(card("Annonces")).toHaveTextContent("Par défaut : Messages");
@@ -208,10 +208,10 @@ describe("Réglages du hub : Outils", () => {
   });
 
   it("désactiver se confirme, puis le focus revient au bouton ; renommer l'annonce", async () => {
-    const calls = stub("tools", "hub_reglages_outils", structuredClone(TOOLS), {
-      reponses: {
-        "PATCH /api/v1/hub_settings/tools/message_board/toggle": [{}, 200, (e) => (e.outils[0]!.actif = false)],
-        "PATCH /api/v1/hub_settings/tools/message_board": [{}, 200, (e) => ((e.outils[0]!.nom = "Messages"), (e.outils[0]!.custom_name = null))],
+    const calls = stub("tools", "hub_settings_tools", structuredClone(TOOLS), {
+      replies: {
+        "PATCH /api/v1/hub_settings/tools/message_board/toggle": [{}, 200, (e) => (e.tools[0]!.active = false)],
+        "PATCH /api/v1/hub_settings/tools/message_board": [{}, 200, (e) => ((e.tools[0]!.name = "Messages"), (e.tools[0]!.custom_name = null))],
       },
     });
     renderPage("/hub/settings/tools");
@@ -233,8 +233,8 @@ describe("Réglages du hub : Outils", () => {
 
 describe("Réglages du hub : Catégories de messages", () => {
   it("modifier la liste, retirer une ligne, en ajouter une, puis enregistrer d'un bloc", async () => {
-    const calls = stub("message-categories", "hub_reglages_categories", structuredClone(CATEGORIES), {
-      reponses: { "PUT /api/v1/hub_settings/message_categories": [{}, 200, (e) => ((e.personnalisees = true), (e.categories = [{ emoji: "📣", name: "Annonce" }, { emoji: null, name: "Chantier" }]))] },
+    const calls = stub("message-categories", "hub_settings_categories", structuredClone(CATEGORIES), {
+      replies: { "PUT /api/v1/hub_settings/message_categories": [{}, 200, (e) => ((e.personnalisees = true), (e.categories = [{ emoji: "📣", name: "Annonce" }, { emoji: null, name: "Chantier" }]))] },
     });
     renderPage("/hub/settings/message-categories");
     await screen.findByLabelText("Nom de la catégorie 5");
@@ -253,8 +253,8 @@ describe("Réglages du hub : Catégories de messages", () => {
 
   it("une liste vide est refusée avant l'envoi, à chaque fois ; revenir à l'origine se confirme", async () => {
     const state: CategorySettings = { ...structuredClone(CATEGORIES), personnalisees: true, categories: [{ emoji: null, name: "Chantier" }] };
-    const calls = stub("message-categories", "hub_reglages_categories", state, {
-      reponses: { "DELETE /api/v1/hub_settings/message_categories": [{}, 200, (e) => ((e.personnalisees = false), (e.categories = ORIGIN))] },
+    const calls = stub("message-categories", "hub_settings_categories", state, {
+      replies: { "DELETE /api/v1/hub_settings/message_categories": [{}, 200, (e) => ((e.personnalisees = false), (e.categories = ORIGIN))] },
     });
     renderPage("/hub/settings/message-categories");
     fireEvent.change(await screen.findByLabelText("Nom de la catégorie 1"), { target: { value: "" } });
@@ -280,7 +280,7 @@ describe("Réglages du hub : Catégories de messages", () => {
 
 describe("Réglages du hub : Types de réunion", () => {
   it("les types, leurs réunions, leurs liens dans l'ordre, interne ou externe", async () => {
-    stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES));
+    stub("meeting-types", "hub_settings_meeting_types", structuredClone(TYPES));
     renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
     const day = card("Semisto Day");
@@ -295,8 +295,8 @@ describe("Réglages du hub : Types de réunion", () => {
   });
 
   it("descendre un lien : l'ordre relu, et le focus passe à l'autre flèche au bout", async () => {
-    const calls = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES), {
-      reponses: { "PATCH /api/v1/meeting_types/4/links/11/move": [{}, 200, (e) => e.types[0]!.liens.reverse()] },
+    const calls = stub("meeting-types", "hub_settings_meeting_types", structuredClone(TYPES), {
+      replies: { "PATCH /api/v1/meeting_types/4/links/11/move": [{}, 200, (e) => e.types[0]!.links.reverse()] },
     });
     renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
@@ -310,10 +310,10 @@ describe("Réglages du hub : Types de réunion", () => {
     // Le navigateur peut servir une frame avant le rendu qui rend le bouton : on joue ce cas,
     // un requestAnimationFrame immédiat. Seul un effet post-commit retrouve alors la cible.
     vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => (f(0), 0));
-    stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES), {
-      reponses: {
-        "PATCH /api/v1/meeting_types/4": [{}, 200, (e) => void (e.types[0]!.nom = "Journée Semisto")],
-        "PATCH /api/v1/meeting_types/4/links/11": [{}, 200, (e) => void (e.types[0]!.liens[0]!.libelle = "Classeur")],
+    stub("meeting-types", "hub_settings_meeting_types", structuredClone(TYPES), {
+      replies: {
+        "PATCH /api/v1/meeting_types/4": [{}, 200, (e) => void (e.types[0]!.name = "Journée Semisto")],
+        "PATCH /api/v1/meeting_types/4/links/11": [{}, 200, (e) => void (e.types[0]!.links[0]!.label = "Classeur")],
       },
     });
     renderPage("/hub/settings/meeting-types");
@@ -340,7 +340,7 @@ describe("Réglages du hub : Types de réunion", () => {
   });
 
   it("un lien à l'adresse invalide est refusé sur son champ, avant l'envoi", async () => {
-    const calls = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES));
+    const calls = stub("meeting-types", "hub_settings_meeting_types", structuredClone(TYPES));
     renderPage("/hub/settings/meeting-types");
     await screen.findByRole("heading", { level: 3, name: "Pépinière" });
     const form = screen.getByRole("form", { name: "Ajouter un lien à Pépinière" });
@@ -355,12 +355,12 @@ describe("Réglages du hub : Types de réunion", () => {
   });
 
   it("ajouter un type avec ses deux cases, puis le supprimer : le focus suit", async () => {
-    const calls = stub("meeting-types", "hub_reglages_types_reunion", structuredClone(TYPES), {
-      reponses: {
+    const calls = stub("meeting-types", "hub_settings_meeting_types", structuredClone(TYPES), {
+      replies: {
         "POST /api/v1/meeting_types": [
           { meeting_type: { id: 6 } },
           201,
-          (e) => e.types.push({ id: 6, nom: "Conseil", description: "", topics_call: false, organizers_reminder: true, tasks_reminder: false, meetings: 0, page: "/app/meetings/types/6", liens: [] }),
+          (e) => e.types.push({ id: 6, name: "Conseil", description: "", topics_call: false, organizers_reminder: true, tasks_reminder: false, meetings: 0, page: "/app/meetings/types/6", links: [] }),
         ],
         "DELETE /api/v1/meeting_types/4": [{}, 204, (e) => e.types.splice(0, 1)],
       },

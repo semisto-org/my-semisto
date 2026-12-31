@@ -57,7 +57,7 @@ type Zone = "actives" | "attente";
 // `i` est l'index parmi les cartes VISIBLES de la zone : sous filtre, il est
 // retraduit en position dans la liste non filtrée.
 function positionFor(column: Column, cardId: number, zone: Zone, i: number, filter = ""): number {
-  const all = column.cartes.filter((c) => c.id !== cardId);
+  const all = column.cards.filter((c) => c.id !== cardId);
   const inZone = all.filter((c) => c.on_hold === (zone === "attente"));
   const visible = filter === "" ? inZone : inZone.filter((c) => withoutAccents(c.title).includes(filter));
   if (i < visible.length) return all.indexOf(visible[i]!);
@@ -68,18 +68,18 @@ function positionFor(column: Column, cardId: number, zone: Zone, i: number, filt
 
 type Ctx = {
   data: Table;
-  projetId: string;
+  projectId: string;
   writable: boolean;
   hubId: number;
   announce: (t: string) => void;
-  erreur: (t: string | null) => void;
-  deplacer: (card: SummaryCard, target: Destination, to: string) => void;
+  error: (t: string | null) => void;
+  move: (card: SummaryCard, target: Destination, to: string) => void;
   dragged: number | null;
   setDragged: (id: number | null) => void;
   draggedColumn: number | null;
   setDraggedColumn: (id: number | null) => void;
   moveColumn: (id: number, before: number | null) => void;
-  filtre: string;
+  filter: string;
   focusCard: (id: number, columnId?: number) => void;
   // Le focus de page : le premier des sélecteurs qui existe, sinon le titre.
   focusPage: (...selectors: string[]) => void;
@@ -108,7 +108,7 @@ export function CardTable() {
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link to={valid ? `/projects/${id}` : "/projects"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
-          {data ? data.projet.name : "Projet"}
+          {data ? data.project.name : "Projet"}
         </Link>
       </nav>
       <p role="status" className="sr-only">
@@ -127,9 +127,9 @@ export function CardTable() {
           </p>
         </>
       ) : data ? (
-        <Page data={data} projetId={id} titre={title} announce={announce} />
+        <Page data={data} projectId={id} title={title} announce={announce} />
       ) : initialFailure(query) ? (
-        <Failure quoi="le tableau" query={query} />
+        <Failure what="le tableau" query={query} />
       ) : (
         <p role="status" className="text-texte-discret">
           Chargement du tableau…
@@ -143,7 +143,7 @@ export function CardTable() {
 // archives du projet) : on les voit ici et on les rouvre avec leurs cartes. Il faut
 // pouvoir écrire dans le projet ; un projet en lecture les montre sans bouton.
 function ArchivedColumns({ ctx }: { ctx: Ctx }) {
-  const { data, projetId: projectId, hubId, writable } = ctx;
+  const { data, projectId, hubId, writable } = ctx;
   const [open, setOpen] = useState(false);
   const reopen = useReopenColumn(projectId);
   const list = data.archived_columns;
@@ -165,7 +165,7 @@ function ArchivedColumns({ ctx }: { ctx: Ctx }) {
           {list.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-encre/10 bg-white px-3 py-1">
               <span className="min-w-0 break-words font-bold text-encre [overflow-wrap:anywhere]">{c.name}</span>
-              <span className="text-sm text-texte-discret">{c.cartes === 0 ? "Aucune carte" : c.cartes === 1 ? "1 carte" : `${c.cartes} cartes`}</span>
+              <span className="text-sm text-texte-discret">{c.cards === 0 ? "Aucune carte" : c.cards === 1 ? "1 carte" : `${c.cards} cartes`}</span>
               {writable && (
                 <button
                   type="button"
@@ -173,7 +173,7 @@ function ArchivedColumns({ ctx }: { ctx: Ctx }) {
                   aria-label={`Rouvrir la colonne « ${c.name} »`}
                   onClick={() => {
                     if (reopen.isPending) return;
-                    ctx.erreur(null);
+                    ctx.error(null);
                     reopen.mutate(
                       { hubId, id: c.id },
                       {
@@ -181,7 +181,7 @@ function ArchivedColumns({ ctx }: { ctx: Ctx }) {
                           ctx.announce(`Colonne « ${c.name} » rouverte avec ses cartes.`);
                           ctx.focusPage(`[data-column-link="${c.id}"]`, "[data-archived-toggle]");
                         },
-                        onError: (e) => ctx.erreur(refusal(e, "La colonne n'a pas pu être rouverte. Réessaie.")),
+                        onError: (e) => ctx.error(refusal(e, "La colonne n'a pas pu être rouverte. Réessaie.")),
                       },
                     );
                   }}
@@ -198,9 +198,9 @@ function ArchivedColumns({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function Page({ data, projetId: projectId, titre: title, announce }: { data: Table; projetId: string; titre: React.RefObject<HTMLHeadingElement | null>; announce: (t: string) => void }) {
-  const writable = data.projet.writable;
-  const hubId = data.projet.hub_id;
+function Page({ data, projectId, title, announce }: { data: Table; projectId: string; title: React.RefObject<HTMLHeadingElement | null>; announce: (t: string) => void }) {
+  const writable = data.project.writable;
+  const hubId = data.project.hub_id;
   const [params, setParams] = useSearchParams();
   const filter = params.get("filter") ?? "";
   const setFilter = (v: string) =>
@@ -219,7 +219,7 @@ function Page({ data, projetId: projectId, titre: title, announce }: { data: Tab
   const [draggedColumn, setDraggedColumn] = useState<number | null>(null);
   const after = useFocusAfter();
   const move = useMove(projectId);
-  const order = useOrderColumns(projectId, data.tableau.id);
+  const order = useOrderColumns(projectId, data.table.id);
 
   const say = (t: string | null) => {
     setError(t);
@@ -228,16 +228,16 @@ function Page({ data, projetId: projectId, titre: title, announce }: { data: Tab
 
   const ctx: Ctx = {
     data,
-    projetId: projectId,
+    projectId: projectId,
     writable,
     hubId,
     announce,
-    erreur: say,
+    error: say,
     dragged,
     setDragged,
     draggedColumn,
     setDraggedColumn,
-    filtre: withoutAccents(filter.trim()),
+    filter: withoutAccents(filter.trim()),
     // Une carte qui sort du tableau visible (Terminé, Pas maintenant, colonne repliée,
     // hors filtre) n'a plus de lien : le focus va au rail ou à la colonne de destination, sinon au titre.
     focusCard: (id, columnId) =>
@@ -257,7 +257,7 @@ function Page({ data, projetId: projectId, titre: title, announce }: { data: Tab
         }
         return title.current;
       }),
-    deplacer: (card, target, to) => {
+    move: (card, target, to) => {
       say(null);
       move.mutate(
         { hubId, carteId: card.id, ...target },
@@ -275,14 +275,14 @@ function Page({ data, projetId: projectId, titre: title, announce }: { data: Tab
       );
     },
     moveColumn: (id, before) => {
-      const work = data.colonnes.filter((c) => c.kind === "normal").map((c) => c.id);
+      const work = data.columns.filter((c) => c.kind === "normal").map((c) => c.id);
       const without = work.filter((x) => x !== id);
       const i = before === null ? without.length : without.indexOf(before);
       if (i < 0) return;
       without.splice(i, 0, id);
       if (without.every((x, k) => x === work[k])) return;
       say(null);
-      const name = data.colonnes.find((c) => c.id === id)?.name ?? "";
+      const name = data.columns.find((c) => c.id === id)?.name ?? "";
       order.mutate(
         { hubId, ids: without },
         {
@@ -296,26 +296,26 @@ function Page({ data, projetId: projectId, titre: title, announce }: { data: Tab
     },
   };
 
-  const triage = data.colonnes.find((c) => c.kind === "triage");
-  const work = data.colonnes.filter((c) => c.kind === "normal");
-  const notNow = data.colonnes.find((c) => c.kind === "not_now");
-  const finished = data.colonnes.find((c) => c.kind === "done");
-  const first = data.colonnes[0];
+  const triage = data.columns.find((c) => c.kind === "triage");
+  const work = data.columns.filter((c) => c.kind === "normal");
+  const notNow = data.columns.find((c) => c.kind === "not_now");
+  const finished = data.columns.find((c) => c.kind === "done");
+  const first = data.columns[0];
 
   // Sous filtre, une colonne devenue vide disparaît ; hors filtre, toutes restent.
-  const visible = (c: Column | undefined) => c !== undefined && (ctx.filtre === "" || filteredCards(c, ctx.filtre).length > 0);
-  const total = data.colonnes.reduce((n, c) => n + c.cartes.length, 0);
-  const found = data.colonnes.reduce((n, c) => n + filteredCards(c, ctx.filtre).length, 0);
+  const visible = (c: Column | undefined) => c !== undefined && (ctx.filter === "" || filteredCards(c, ctx.filter).length > 0);
+  const total = data.columns.reduce((n, c) => n + c.cards.length, 0);
+  const found = data.columns.reduce((n, c) => n + filteredCards(c, ctx.filter).length, 0);
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black text-encre focus:outline-none">
-          {data.tableau.title}
+          {data.table.title}
         </h1>
-        {data.projet.archived && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Projet archivé</span>}
+        {data.project.archived && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Projet archivé</span>}
       </div>
-      <ToolActions recordingId={data.tableau.id} hubId={data.projet.hub_id} announce={announce} />
+      <ToolActions recordingId={data.table.id} hubId={data.project.hub_id} announce={announce} />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
@@ -339,14 +339,14 @@ function Page({ data, projetId: projectId, titre: title, announce }: { data: Tab
           </div>
         </div>
         {writable && first && (
-          <Link to={`/projects/${projectId}/card-tables/${data.tableau.id}/cards/new?column=${first.id}`} className={mainClass}>
+          <Link to={`/projects/${projectId}/card-tables/${data.table.id}/cards/new?column=${first.id}`} className={mainClass}>
             Ajouter une carte
           </Link>
         )}
         {data.archived_columns.length > 0 && <ArchivedColumns ctx={ctx} />}
       </div>
 
-      {ctx.filtre !== "" && (
+      {ctx.filter !== "" && (
         <p role="status" className="m-0 text-sm text-encre-douce">
           {found === 0 ? "Aucune carte ne correspond." : `${found} carte${found > 1 ? "s" : ""} sur ${total}.`}
         </p>
@@ -359,19 +359,19 @@ function Page({ data, projetId: projectId, titre: title, announce }: { data: Tab
 
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          {visible(triage) && <ViewColumn ctx={ctx} colonne={triage!} horizontal />}
+          {visible(triage) && <ViewColumn ctx={ctx} column={triage!} horizontal />}
           <div className="flex flex-col gap-2 lg:flex-row lg:flex-nowrap lg:overflow-x-auto lg:pb-2" data-testid="colonnes-de-travail">
             {work.filter(visible).map((c, i, list) => (
-              <ViewColumn key={c.id} ctx={ctx} colonne={c} rang={{ i, sur: list.length, previous: list[i - 1]?.id ?? null, following: list[i + 1]?.id ?? null }} />
+              <ViewColumn key={c.id} ctx={ctx} column={c} rank={{ i, on_dark: list.length, previous: list[i - 1]?.id ?? null, following: list[i + 1]?.id ?? null }} />
             ))}
-            {writable && ctx.filtre === "" && <AddColumn ctx={ctx} />}
+            {writable && ctx.filter === "" && <AddColumn ctx={ctx} />}
           </div>
-          {work.length === 0 && ctx.filtre === "" && !writable && <p className="m-0 text-texte-discret">Aucune colonne de travail pour l'instant.</p>}
+          {work.length === 0 && ctx.filter === "" && !writable && <p className="m-0 text-texte-discret">Aucune colonne de travail pour l'instant.</p>}
         </div>
         {(visible(notNow) || visible(finished)) && (
           <div className="flex shrink-0 flex-row gap-4 lg:w-16 lg:flex-col">
-            {visible(notNow) && <Rail ctx={ctx} colonne={notNow!} />}
-            {visible(finished) && <Rail ctx={ctx} colonne={finished!} />}
+            {visible(notNow) && <Rail ctx={ctx} column={notNow!} />}
+            {visible(finished) && <Rail ctx={ctx} column={finished!} />}
           </div>
         )}
       </div>
@@ -379,16 +379,16 @@ function Page({ data, projetId: projectId, titre: title, announce }: { data: Tab
   );
 }
 
-const filteredCards = (c: Column, filter: string) => (filter === "" ? c.cartes : c.cartes.filter((k) => withoutAccents(k.title).includes(filter)));
+const filteredCards = (c: Column, filter: string) => (filter === "" ? c.cards : c.cards.filter((k) => withoutAccents(k.title).includes(filter)));
 
 // Pas maintenant et Terminé : un rail vertical qui ouvre la page de la colonne,
 // et qui reçoit aussi une carte lâchée dessus.
-function Rail({ ctx, colonne: column }: { ctx: Ctx; colonne: Column }) {
-  const n = filteredCards(column, ctx.filtre).length;
+function Rail({ ctx, column }: { ctx: Ctx; column: Column }) {
+  const n = filteredCards(column, ctx.filter).length;
   const [hover, setHover] = useState(false);
   return (
     <Link
-      to={`/projects/${ctx.projetId}/columns/${column.id}`}
+      to={`/projects/${ctx.projectId}/columns/${column.id}`}
       style={surface(column, "to left")}
       data-testid={`rail-${column.kind}`}
       data-column-link={column.id}
@@ -402,9 +402,9 @@ function Rail({ ctx, colonne: column }: { ctx: Ctx; colonne: Column }) {
         setHover(false);
         if (ctx.dragged === null) return;
         e.preventDefault();
-        const card = ctx.data.colonnes.flatMap((c) => c.cartes).find((c) => c.id === ctx.dragged);
+        const card = ctx.data.columns.flatMap((c) => c.cards).find((c) => c.id === ctx.dragged);
         ctx.setDragged(null);
-        if (card) ctx.deplacer(card, { colonneId: column.id, enAttente: false }, column.name);
+        if (card) ctx.move(card, { colonneId: column.id, pending: false }, column.name);
       }}
       className={`group flex min-h-11 flex-1 flex-row items-center justify-center gap-3 rounded px-3 py-3 text-encre no-underline hover:brightness-95 lg:min-h-32 lg:flex-col lg:px-0 lg:py-4 ${focus} ${hover ? "ring-2 ring-prune" : ""}`}
     >
@@ -427,7 +427,7 @@ function AddColumn({ ctx }: { ctx: Ctx }) {
   const [error, setError] = useState<string | null>(null);
   const button_ = useRef<HTMLButtonElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
-  const add = useAddColumn(ctx.projetId, ctx.data.tableau.id);
+  const add = useAddColumn(ctx.projectId, ctx.data.table.id);
   const after = useFocusAfter();
   const fieldId = useId();
   useEffect(() => {
@@ -501,14 +501,14 @@ function AddColumn({ ctx }: { ctx: Ctx }) {
   );
 }
 
-type Rank = { i: number; sur: number; previous: number | null; following: number | null };
+type Rank = { i: number; on_dark: number; previous: number | null; following: number | null };
 
-function ViewColumn({ ctx, colonne: column, horizontal = false, rang: rank }: { ctx: Ctx; colonne: Column; horizontal?: boolean; rang?: Rank }) {
+function ViewColumn({ ctx, column, horizontal = false, rank }: { ctx: Ctx; column: Column; horizontal?: boolean; rank?: Rank }) {
   const { writable } = ctx;
-  const cards = filteredCards(column, ctx.filtre);
+  const cards = filteredCards(column, ctx.filter);
   const active = cards.filter((c) => !c.on_hold);
   const pending = cards.filter((c) => c.on_hold);
-  const fold = useFold(ctx.projetId);
+  const fold = useFold(ctx.projectId);
   const after = useFocusAfter();
   const titleId = useId();
   const [hover, setHover] = useState<Zone | "colonne" | null>(null);
@@ -524,7 +524,7 @@ function ViewColumn({ ctx, colonne: column, horizontal = false, rang: rank }: { 
           ctx.announce(r.collapsed ? `Colonne « ${column.name} » repliée.` : `Colonne « ${column.name} » dépliée.`);
           after(() => document.querySelector<HTMLElement>(`[data-column-toggle="${column.id}"]`));
         },
-        onError: (e) => ctx.erreur(refusal(e, "La colonne n'a pas pu être repliée.")),
+        onError: (e) => ctx.error(refusal(e, "La colonne n'a pas pu être repliée.")),
       },
     );
   };
@@ -534,10 +534,10 @@ function ViewColumn({ ctx, colonne: column, horizontal = false, rang: rank }: { 
     ctx.setDragged(null);
     setHover(null);
     if (id === null) return;
-    const card = ctx.data.colonnes.flatMap((c) => c.cartes).find((c) => c.id === id);
+    const card = ctx.data.columns.flatMap((c) => c.cards).find((c) => c.id === id);
     if (!card) return;
     const i = uploadIndex(zoneEl, y, id);
-    ctx.deplacer(card, { colonneId: column.id, enAttente: zone === "attente", position: positionFor(column, id, zone, i, ctx.filtre) }, zone === "attente" ? `${column.name} : en attente` : column.name);
+    ctx.move(card, { colonneId: column.id, pending: zone === "attente", position: positionFor(column, id, zone, i, ctx.filter) }, zone === "attente" ? `${column.name} : en attente` : column.name);
   };
 
   const zoneProps = (zone: Zone) => ({
@@ -578,10 +578,10 @@ function ViewColumn({ ctx, colonne: column, horizontal = false, rang: rank }: { 
     return (
       <section aria-labelledby={titleId} style={surface(column)} className={`${width} rounded p-3`} data-testid="colonne" {...onColumn}>
         <div className="flex flex-row items-center gap-2 lg:flex-col">
-          <FallbackToggle ref={toggled} colonne={column} folded onClick={toggle} writable={writable} />
+          <FallbackToggle ref={toggled} column={column} folded onClick={toggle} writable={writable} />
           <h2 id={titleId} className="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-encre-douce lg:[transform:rotate(180deg)] lg:[writing-mode:vertical-rl]">
             {column.name}
-            <span className="sr-only">, repliée, {column.cartes.length} carte{column.cartes.length > 1 ? "s" : ""}</span>
+            <span className="sr-only">, repliée, {column.cards.length} carte{column.cards.length > 1 ? "s" : ""}</span>
           </h2>
         </div>
       </section>
@@ -620,12 +620,12 @@ function ViewColumn({ ctx, colonne: column, horizontal = false, rang: rank }: { 
               ⠿
             </span>
           )}
-          {writable && column.collapsible && <FallbackToggle ref={toggled} colonne={column} folded={false} onClick={toggle} writable />}
-          {writable && <ColumnMenu ctx={ctx} colonne={column} rang={rank} />}
+          {writable && column.collapsible && <FallbackToggle ref={toggled} column={column} folded={false} onClick={toggle} writable />}
+          {writable && <ColumnMenu ctx={ctx} column={column} rank={rank} />}
         </div>
       </div>
 
-      <Watchers colonne={column} />
+      <Watchers column={column} />
 
       <div
         {...(writable ? zoneProps("actives") : {})}
@@ -635,11 +635,11 @@ function ViewColumn({ ctx, colonne: column, horizontal = false, rang: rank }: { 
         {active.length > 0 ? (
           <ul aria-label={`Cartes de la colonne ${column.name}`} className={`m-0 list-none gap-2 p-0 ${horizontal ? "flex flex-wrap" : "flex flex-col"}`}>
             {active.map((c) => (
-              <ViewCard key={c.id} ctx={ctx} carte={c} colonne={column} tint={tint} horizontal={horizontal} />
+              <ViewCard key={c.id} ctx={ctx} card={c} column={column} tint={tint} horizontal={horizontal} />
             ))}
           </ul>
         ) : (
-          <p className="m-0 py-1 text-sm text-texte-discret">{ctx.filtre ? "Aucune carte ne correspond." : "Aucune carte."}</p>
+          <p className="m-0 py-1 text-sm text-texte-discret">{ctx.filter ? "Aucune carte ne correspond." : "Aucune carte."}</p>
         )}
       </div>
 
@@ -650,7 +650,7 @@ function ViewColumn({ ctx, colonne: column, horizontal = false, rang: rank }: { 
             {pending.length > 0 ? (
               <ul aria-label={`Cartes en attente de la colonne ${column.name}`} className={`m-0 list-none gap-2 p-0 ${horizontal ? "flex flex-wrap" : "flex flex-col"}`}>
                 {pending.map((c) => (
-                  <ViewCard key={c.id} ctx={ctx} carte={c} colonne={column} tint={tint} horizontal={horizontal} />
+                  <ViewCard key={c.id} ctx={ctx} card={c} column={column} tint={tint} horizontal={horizontal} />
                 ))}
               </ul>
             ) : (
@@ -662,7 +662,7 @@ function ViewColumn({ ctx, colonne: column, horizontal = false, rang: rank }: { 
 
       {writable && (
         <Link
-          to={`/projects/${ctx.projetId}/card-tables/${ctx.data.tableau.id}/cards/new?column=${column.id}`}
+          to={`/projects/${ctx.projectId}/card-tables/${ctx.data.table.id}/cards/new?column=${column.id}`}
           className={`mt-3 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-filet-champ px-3 text-sm text-encre no-underline hover:border-prune/40 hover:bg-survol-liste ${focus}`}
         >
           Ajouter une carte
@@ -675,8 +675,8 @@ function ViewColumn({ ctx, colonne: column, horizontal = false, rang: rank }: { 
 
 
 
-const FallbackToggle = forwardRef<HTMLButtonElement, { colonne: Column; folded: boolean; onClick: () => void; writable: boolean }>(function FallbackToggle(
-  { colonne: column, folded, onClick, writable },
+const FallbackToggle = forwardRef<HTMLButtonElement, { column: Column; folded: boolean; onClick: () => void; writable: boolean }>(function FallbackToggle(
+  { column, folded, onClick, writable },
   ref,
 ) {
   if (!writable || !column.collapsible) return null;
@@ -695,7 +695,7 @@ const FallbackToggle = forwardRef<HTMLButtonElement, { colonne: Column; folded: 
   );
 });
 
-function Watchers({ colonne: column }: { colonne: Column }) {
+function Watchers({ column }: { column: Column }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-encre-douce">
       {column.watchers.length > 0 ? (
@@ -719,7 +719,7 @@ function Watchers({ colonne: column }: { colonne: Column }) {
   );
 }
 
-function ViewCard({ ctx, carte: card, colonne: column, tint, horizontal }: { ctx: Ctx; carte: SummaryCard; colonne: Column; tint: string | undefined; horizontal: boolean }) {
+function ViewCard({ ctx, card, column, tint, horizontal }: { ctx: Ctx; card: SummaryCard; column: Column; tint: string | undefined; horizontal: boolean }) {
   const finished = column.kind === "done";
   const delay = card.due_on !== null && !finished && overdue(card.due_on, ctx.data.date);
   const [moved, setMoved] = useState(false);
@@ -741,7 +741,7 @@ function ViewCard({ ctx, carte: card, colonne: column, tint, horizontal }: { ctx
       className={`rounded border border-encre/10 px-3 py-2 ${tint ? "" : "bg-white"} ${ctx.dragged === card.id ? "opacity-50" : ""} ${horizontal ? "w-64 shrink-0" : ""}`}
     >
       <Link
-        to={`/projects/${ctx.projetId}/cards/${card.id}`}
+        to={`/projects/${ctx.projectId}/cards/${card.id}`}
         data-card-link={card.id}
         draggable={false}
         className={`inline-flex min-h-11 w-full items-center text-sm leading-snug [overflow-wrap:anywhere] ${finished ? "text-texte-discret line-through" : "text-encre"} hover:underline ${focus}`}
@@ -766,7 +766,7 @@ function ViewCard({ ctx, carte: card, colonne: column, tint, horizontal }: { ctx
             </span>
           </span>
         )}
-        <Assigned personnes={card.assignees} />
+        <Assigned people={card.assignees} />
         {ctx.writable && (
           <button
             ref={trigger}
@@ -782,8 +782,8 @@ function ViewCard({ ctx, carte: card, colonne: column, tint, horizontal }: { ctx
       {moved && (
         <MovePanel
           ctx={ctx}
-          carte={card}
-          colonne={column}
+          card={card}
+          column={column}
           onClose={() => {
             setMoved(false);
             after(() => trigger.current ?? document.querySelector<HTMLElement>(`[data-card-link="${card.id}"]`));
@@ -795,19 +795,19 @@ function ViewCard({ ctx, carte: card, colonne: column, tint, horizontal }: { ctx
 }
 
 // L'alternative au glisser : la destination et la position, au clavier comme au toucher.
-function MovePanel({ ctx, carte: card, colonne: column, onClose }: { ctx: Ctx; carte: SummaryCard; colonne: Column; onClose: () => void }) {
+function MovePanel({ ctx, card, column, onClose }: { ctx: Ctx; card: SummaryCard; column: Column; onClose: () => void }) {
   const id = useId();
-  const destinations = ctx.data.colonnes.flatMap((c) => [
-    { valeur: String(c.id), libelle: c.name },
-    ...(c.on_hold_enabled ? [{ valeur: `${c.id}:hold`, libelle: `${c.name} : en attente` }] : []),
+  const destinations = ctx.data.columns.flatMap((c) => [
+    { value: String(c.id), label: c.name },
+    ...(c.on_hold_enabled ? [{ value: `${c.id}:hold`, label: `${c.name} : en attente` }] : []),
   ]);
   const current = `${column.id}${card.on_hold ? ":hold" : ""}`;
   const [to, setTo] = useState(current);
   const dest = readDestination(to);
-  const target = ctx.data.colonnes.find((c) => c.id === dest.colonneId)!;
-  const zone: Zone = dest.enAttente ? "attente" : "actives";
-  const neighbours = target.cartes.filter((c) => c.id !== card.id && c.on_hold === dest.enAttente);
-  const currentRank = to === current ? column.cartes.filter((c) => c.on_hold === card.on_hold).findIndex((c) => c.id === card.id) : neighbours.length;
+  const target = ctx.data.columns.find((c) => c.id === dest.colonneId)!;
+  const zone: Zone = dest.pending ? "attente" : "actives";
+  const neighbours = target.cards.filter((c) => c.id !== card.id && c.on_hold === dest.pending);
+  const currentRank = to === current ? column.cards.filter((c) => c.on_hold === card.on_hold).findIndex((c) => c.id === card.id) : neighbours.length;
   const [rank, setRank] = useState(String(currentRank));
   const select = useRef<HTMLSelectElement>(null);
   useEffect(() => select.current?.focus(), []);
@@ -819,7 +819,7 @@ function MovePanel({ ctx, carte: card, colonne: column, onClose }: { ctx: Ctx; c
     const i = Number(rank);
     const moved = to !== current || i !== currentRank;
     if (!moved) return onClose();
-    ctx.deplacer(card, { colonneId: dest.colonneId, enAttente: dest.enAttente, position: positionFor(target, card.id, zone, i) }, destinations.find((d) => d.valeur === to)?.libelle ?? target.name);
+    ctx.move(card, { colonneId: dest.colonneId, pending: dest.pending, position: positionFor(target, card.id, zone, i) }, destinations.find((d) => d.value === to)?.label ?? target.name);
     onClose();
   };
 
@@ -830,8 +830,8 @@ function MovePanel({ ctx, carte: card, colonne: column, onClose }: { ctx: Ctx; c
       </label>
       <select id={`${id}-vers`} ref={select} value={to} onChange={(e) => setTo(e.target.value)} className={fieldClass}>
         {destinations.map((d) => (
-          <option key={d.valeur} value={d.valeur}>
-            {d.libelle}
+          <option key={d.value} value={d.value}>
+            {d.label}
           </option>
         ))}
       </select>
@@ -858,7 +858,7 @@ function MovePanel({ ctx, carte: card, colonne: column, onClose }: { ctx: Ctx; c
   );
 }
 
-function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: Column; rang?: Rank }) {
+function ColumnMenu({ ctx, column, rank }: { ctx: Ctx; column: Column; rank?: Rank }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<null | "renommer" | "jeter" | "archiver">(null);
   const [title, setTitle] = useState(column.title);
@@ -866,10 +866,10 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
   const [nameError, setNameError] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const idMenu = useId();
-  const settle = useSettle(ctx.projetId);
-  const archive = useArchiveColumn(ctx.projetId);
-  const discard = useDiscardColumn(ctx.projetId);
-  const watch = useWatch(ctx.projetId);
+  const settle = useSettle(ctx.projectId);
+  const archive = useArchiveColumn(ctx.projectId);
+  const discard = useDiscardColumn(ctx.projectId);
+  const watch = useWatch(ctx.projectId);
   const after = useFocusAfter();
   const titleField = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -883,11 +883,11 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
     setNameError(null);
     after(() => trigger.current);
   };
-  const settleAndSay = (settings: Parameters<typeof settle.mutate>[0]["reglages"], says: string, afterOk?: () => void) => {
+  const settleAndSay = (settings: Parameters<typeof settle.mutate>[0]["settings"], says: string, afterOk?: () => void) => {
     if (settle.isPending) return;
     setError(null);
     settle.mutate(
-      { hubId: ctx.hubId, id: column.id, reglages: settings },
+      { hubId: ctx.hubId, id: column.id, settings: settings },
       {
         onSuccess: () => {
           ctx.announce(says);
@@ -902,7 +902,7 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
   // La colonne disparaît avec son menu : le focus va au menu de la colonne de
   // travail précédente, sinon à « Ajouter une colonne », sinon au titre.
   const afterRemoval = () => {
-    const work = ctx.data.colonnes.filter((c) => c.kind === "normal");
+    const work = ctx.data.columns.filter((c) => c.kind === "normal");
     const before = work[work.findIndex((c) => c.id === column.id) - 1];
     ctx.focusPage(...(before ? [`[data-column-menu="${before.id}"]`] : []), "[data-add-column]");
   };
@@ -936,7 +936,7 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
               {error}
             </p>
           )}
-          <Link to={`/projects/${ctx.projetId}/card-tables/${ctx.data.tableau.id}/cards/new?column=${column.id}`} className={`${item} no-underline`}>
+          <Link to={`/projects/${ctx.projectId}/card-tables/${ctx.data.table.id}/cards/new?column=${column.id}`} className={`${item} no-underline`}>
             Ajouter une carte
           </Link>
 
@@ -997,8 +997,8 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
                 type="button"
                 disabled={rank.following === null}
                 onClick={() => {
-                  const afterNext = ctx.data.colonnes.filter((c) => c.kind === "normal").findIndex((c) => c.id === rank.following);
-                  const work = ctx.data.colonnes.filter((c) => c.kind === "normal");
+                  const afterNext = ctx.data.columns.filter((c) => c.kind === "normal").findIndex((c) => c.id === rank.following);
+                  const work = ctx.data.columns.filter((c) => c.kind === "normal");
                   ctx.moveColumn(column.id, work[afterNext + 1]?.id ?? null);
                 }}
                 className={`${item} disabled:opacity-50`}
@@ -1012,7 +1012,7 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
             <fieldset className="m-0 border-0 px-2 py-1">
               <legend className="p-0 text-sm font-bold text-encre">Couleur</legend>
               <div className="mt-1 flex flex-wrap gap-1">
-                {[...ctx.data.couleurs, null].map((c) => (
+                {[...ctx.data.colors, null].map((c) => (
                   <button
                     key={c ?? "aucune"}
                     type="button"
@@ -1049,7 +1049,7 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
             aria-pressed={column.watched}
             onClick={() =>
               watch.mutate(
-                { hubId: ctx.hubId, id: column.id, guetter: !column.watched },
+                { hubId: ctx.hubId, id: column.id, watching: !column.watched },
                 {
                   onSuccess: () => {
                     ctx.announce(column.watched ? `Tu ne suis plus la colonne « ${column.name} ».` : `Tu suis la colonne « ${column.name} ».`);
@@ -1068,9 +1068,9 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
             <div className="mt-1 flex flex-col gap-1 border-t border-encre/10 pt-2">
               {mode === "archiver" ? (
                 <ConfirmationOnline
-                  texte={`Archiver la colonne « ${column.name} » avec ses cartes ?`}
-                  libelle="Archiver la colonne"
-                  envoi={archive.isPending}
+                  text={`Archiver la colonne « ${column.name} » avec ses cartes ?`}
+                  label="Archiver la colonne"
+                  sending={archive.isPending}
                   onConfirm={() =>
                     archive.mutate(
                       { hubId: ctx.hubId, id: column.id },
@@ -1092,10 +1092,10 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
               )}
               {mode === "jeter" ? (
                 <ConfirmationOnline
-                  texte={`Mettre la colonne « ${column.name} » à la corbeille ?`}
-                  libelle="Mettre la colonne à la corbeille"
+                  text={`Mettre la colonne « ${column.name} » à la corbeille ?`}
+                  label="Mettre la colonne à la corbeille"
                   danger
-                  envoi={discard.isPending}
+                  sending={discard.isPending}
                   onConfirm={() =>
                     discard.mutate(
                       { hubId: ctx.hubId, id: column.id },

@@ -12,28 +12,28 @@ export type ContactAccess = "membre" | "promouvoir" | "sans_email";
 
 export type ContactRow = {
   id: number;
-  nom: string;
-  initiales: string;
+  name: string;
+  initials: string;
   organisation: boolean;
-  ligne: string | null;
+  row: string | null;
   url: string;
   organisations: string[];
   labels: string[];
-  acces: ContactAccess | null;
-  derniere_visite: string | null;
+  access: ContactAccess | null;
+  last_visit: string | null;
   never_came: boolean;
-  mis_a_jour: string;
+  updated: string;
   // Of an organisation (null for a person, `logo_url` until one is found).
   logo_url: string | null;
   site: string | null;
   city: string | null;
-  personnes: number | null;
+  people: number | null;
 };
 
 export type ContactList = {
   type: "person" | "organisation";
-  filtres: { q: string; tag_id: number | null; acces: "on" | "off" | null; tri: "name" | "updated"; direction: "asc" | "desc" };
-  labels: { id: number; nom: string }[];
+  filters: { q: string; tag_id: number | null; access: "on" | "off" | null; sort_order: "name" | "updated"; direction: "asc" | "desc" };
+  labels: { id: number; name: string }[];
   total: number;
   page: number;
   pages: number;
@@ -42,8 +42,8 @@ export type ContactList = {
   export_max: number;
   other_family: number | null;
   admin: boolean;
-  liens: { nouveau: string; doublons: string; fusion: string };
-  lignes: ContactRow[];
+  links: { new_item: string; duplicates: string; merging: string };
+  rows: ContactRow[];
 };
 
 export function useContacts(params: URLSearchParams, enabled = true) {
@@ -83,35 +83,35 @@ export function usePromoteContact() {
 export type CrmContactRecord = {
   contact: {
     id: number;
-    nom: string;
-    initiales: string;
+    name: string;
+    initials: string;
     organisation: boolean;
     email: string | null;
-    autres_emails: { id: number; email: string }[];
-    telephone: string | null;
-    tva: string | null;
+    other_emails: { id: number; email: string }[];
+    phone: string | null;
+    vat: string | null;
     linkedin: string | null;
     // Of an organisation: its website, its logo, and whether there is a place to look for one.
     site: string | null;
     logo_url: string | null;
     searchable_logo: boolean;
     region: string | null;
-    derniere_visite: { le: string | null; libelle: string } | null;
+    last_visit: { le: string | null; label: string } | null;
     stage: string | null;
     membership_declined: string | null;
     labels: string[];
-    liees: { titre: string; contacts: { id: number; nom: string; url: string; logo_url: string | null }[] };
+    linked: { title: string; contacts: { id: number; name: string; url: string; logo_url: string | null }[] };
     notes_html: string | null;
   };
-  liens: { modifier: string; fusion: string };
+  links: { edit: string; merging: string };
   // L'onglet Accès (C4) : admins du hub, personnes seulement.
   access_tab: boolean;
-  academy: ContactRecord["historique"] | null;
+  academy: ContactRecord["history"] | null;
   /** By me. */
   bookmarked: boolean;
   commentable: boolean;
-  commentaires: ContactComment[];
-  activite: ContactRecord["activite"];
+  comments: ContactComment[];
+  activity: ContactRecord["activity"];
 };
 
 export const crmRecordKey = (id: number) => ["contacts", "fiche", id] as const;
@@ -140,7 +140,7 @@ export function useCrmForm(id: number | null, kind: string | null, enabled = tru
   });
 }
 
-type Saved = { contact: { id: number; nom: string; url: string }; message: string };
+type Saved = { contact: { id: number; name: string; url: string }; message: string };
 
 export function useCreateContactCrm() {
   const client = useQueryClient();
@@ -208,7 +208,7 @@ export function useRemoveEmailContact(id: number) {
 export function useCommentContactCrm(id: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (html: string) => api<{ commentaire: ContactComment; message: string }>(`/my/contacts/${id}/comments`, { method: "POST", body: { body: html } }),
+    mutationFn: (html: string) => api<{ comment: ContactComment; message: string }>(`/my/contacts/${id}/comments`, { method: "POST", body: { body: html } }),
     onSuccess: () => client.invalidateQueries({ queryKey: crmRecordKey(id) }),
   });
 }
@@ -219,30 +219,30 @@ export function useCommentContactCrm(id: number) {
 // Réglages (lentille, rôle, départ du hub) la relit sans rien de plus.
 
 export type AccessContact = {
-  contact: { id: number; nom: string; prenom: string };
-  my_semisto: { etat: ContactAccess };
-  compte: boolean;
+  contact: { id: number; name: string; first_name: string };
+  my_semisto: { state: ContactAccess };
+  account: boolean;
   hub: {
     id: number;
-    nom: string;
-    actif: boolean;
+    name: string;
+    active: boolean;
     membership_id?: number;
     user_id?: number;
     role?: "admin" | "member";
     // C0: « Ses projets » (own) or « Tous les projets » (all).
     projects_access?: "own" | "all";
     only_admin?: boolean;
-    moi?: boolean;
+    me?: boolean;
     lenses?: string[];
   };
-  lenses: { cle: string; libelle: string }[];
-  projets: { id: number; nom: string; url: string; archive: boolean; role: "admin" | "member"; last_human: boolean; groupes: string[] }[];
-  addable_projects: { id: number; nom: string }[];
-  activer: { possible: boolean; new_account: boolean };
+  lenses: { key: string; label: string }[];
+  projects: { id: number; name: string; url: string; archive: boolean; role: "admin" | "member"; last_human: boolean; groups: string[] }[];
+  addable_projects: { id: number; name: string }[];
+  enable: { possible: boolean; new_account: boolean };
   // `team` : la prise d'identité d'équipe (cet onglet) ; `member` : son espace
   // membre (nouvel onglet). `partielle` : active ici, mais seul son espace membre s'ouvre.
   impersonation: { possible: boolean; mode: "team" | "member"; partielle: boolean };
-  sees: { espace_membre: boolean; application: boolean; admin: boolean; projets: number; readable_projects: number; lenses: string[] };
+  sees: { member_space: boolean; application: boolean; admin: boolean; projects: number; readable_projects: number; lenses: string[] };
 };
 
 export const accessKey = (id: number) => ["hub-reglages", "contact-acces", id] as const;
@@ -271,7 +271,7 @@ function useAccessAction<V, R extends { contact_access?: AccessContact }>(id: nu
 }
 
 export const useEnableInHub = (id: number) =>
-  useAccessAction<void, { contact_access: AccessContact; invite: boolean }>(id, () => api(`/my/contacts/${id}/access/hub`, { method: "POST" }));
+  useAccessAction<void, { contact_access: AccessContact; invitee: boolean }>(id, () => api(`/my/contacts/${id}/access/hub`, { method: "POST" }));
 
 export const useAddToProject = (id: number) =>
   useAccessAction<number, { contact_access: AccessContact }>(id, (projectId) =>

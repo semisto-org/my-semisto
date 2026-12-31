@@ -7,7 +7,7 @@ import { buttonClass, SettingsFrame, cardClass, field as fieldClass, subtleLink 
 // projets, enregistrée d'un bloc. Les projets existants et les modèles gardent
 // les leurs. Une liste personnalisée peut revenir aux cinq d'origine. Admins du hub.
 
-type Row = { cle: number; emoji: string; name: string };
+type Row = { key: number; emoji: string; name: string };
 
 export function Categories() {
   const admin = useHubAdmin();
@@ -15,7 +15,7 @@ export function Categories() {
   const [announcement, setAnnouncement] = useState("");
 
   return (
-    <SettingsFrame titre="Catégories de messages" screen="categories_messages" admin={admin} query={query}>
+    <SettingsFrame title="Catégories de messages" screen="categories_messages" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -32,7 +32,7 @@ export function Categories() {
 function List({ d, announce }: { d: CategorySettings; announce: (t: string) => void }) {
   const save = useSaveCategories();
   const next = useRef(0);
-  const from = (cs: CategorySettings["categories"]) => cs.map((c) => ({ cle: next.current++, emoji: c.emoji ?? "", name: c.name }));
+  const from = (cs: CategorySettings["categories"]) => cs.map((c) => ({ key: next.current++, emoji: c.emoji ?? "", name: c.name }));
   const [rows, setRows] = useState<Row[]>(() => from(d.categories));
   const toFocus = useRef<string | null>(null);
   const { set: setError, message } = useRefusal("categories-erreur");
@@ -51,17 +51,17 @@ function List({ d, announce }: { d: CategorySettings; announce: (t: string) => v
     toFocus.current = null;
   });
 
-  const edit = (key: number, k: "emoji" | "name", v: string) => setRows((ls) => ls.map((l) => (l.cle === key ? { ...l, [k]: v } : l)));
+  const edit = (key: number, k: "emoji" | "name", v: string) => setRows((ls) => ls.map((l) => (l.key === key ? { ...l, [k]: v } : l)));
   const add = () => {
-    const l = { cle: next.current++, emoji: "", name: "" };
+    const l = { key: next.current++, emoji: "", name: "" };
     setRows((ls) => [...ls, l]);
-    toFocus.current = `categorie-${l.cle}-nom`;
+    toFocus.current = `categorie-${l.key}-nom`;
   };
   const remove = (i: number) => {
     const remainder = rows.filter((_, j) => j !== i);
     setRows(remainder);
     const neighbourRecord = remainder[Math.min(i, remainder.length - 1)];
-    toFocus.current = neighbourRecord ? `categorie-${neighbourRecord.cle}-nom` : "categories-ajouter";
+    toFocus.current = neighbourRecord ? `categorie-${neighbourRecord.key}-nom` : "categories-ajouter";
   };
 
   const send = (e: FormEvent) => {
@@ -103,23 +103,23 @@ function List({ d, announce }: { d: CategorySettings; announce: (t: string) => v
         </div>
         <ol className="m-0 flex list-none flex-col gap-2 p-0">
           {rows.map((l, i) => (
-            <li key={l.cle} className="flex items-center gap-2">
-              <label htmlFor={`categorie-${l.cle}-emoji`} className="sr-only">
+            <li key={l.key} className="flex items-center gap-2">
+              <label htmlFor={`categorie-${l.key}-emoji`} className="sr-only">
                 {`Emoji de la catégorie ${i + 1}`}
               </label>
               <input
-                id={`categorie-${l.cle}-emoji`}
+                id={`categorie-${l.key}-emoji`}
                 value={l.emoji}
-                onChange={(e) => edit(l.cle, "emoji", e.target.value)}
+                onChange={(e) => edit(l.key, "emoji", e.target.value)}
                 className={`${fieldClass.replace("w-full ", "")} w-16 flex-none text-center`}
               />
-              <label htmlFor={`categorie-${l.cle}-nom`} className="sr-only">
+              <label htmlFor={`categorie-${l.key}-nom`} className="sr-only">
                 {`Nom de la catégorie ${i + 1}`}
               </label>
               <input
-                id={`categorie-${l.cle}-nom`}
+                id={`categorie-${l.key}-nom`}
                 value={l.name}
-                onChange={(e) => edit(l.cle, "name", e.target.value)}
+                onChange={(e) => edit(l.key, "name", e.target.value)}
                 placeholder="Ajouter une catégorie…"
                 className={`${fieldClass.replace("w-full ", "")} w-0 min-w-0 flex-1`}
               />

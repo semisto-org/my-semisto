@@ -54,7 +54,7 @@ function TemplateList({ mailboxId, onPick, onWrite, written, close }: Omit<Props
   return (
     <>
       {!templates ? (
-        <div className="p-2.5">{isError ? <p className="m-0 text-courant text-encre">Les réponses types n'ont pas pu être chargées.</p> : <Skeleton lignes={3} label="Chargement des réponses types" />}</div>
+        <div className="p-2.5">{isError ? <p className="m-0 text-courant text-encre">Les réponses types n'ont pas pu être chargées.</p> : <Skeleton rows={3} label="Chargement des réponses types" />}</div>
       ) : templates.length === 0 ? (
         <p className="m-0 px-2.5 py-2 text-courant text-texte-discret">Garde ici les textes que tu envoies souvent depuis cette boîte.</p>
       ) : (
@@ -130,7 +130,7 @@ export function TemplateSheet({ mailbox, template, onClose }: { mailbox: { id: n
       <form noValidate onSubmit={submit} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.stopPropagation(); submit(e); } }} className="max-h-[calc(100dvh-5rem)] overflow-y-auto px-1 pb-1 pt-1.5 md:px-[18px] md:pb-[18px] md:pt-5">
         <h2 className="m-0 text-h2 font-black leading-tight text-encre">{title}</h2>
         <p className="m-0 mt-1 text-courant text-texte-discret">{mailbox.personal ? "Pour ta boîte personnelle." : `Pour toute l'équipe, dans la boîte ${mailbox.name}.`}</p>
-        <TextField label="Nom" className="mt-4" value={name} maxLength={80} autoComplete="off" onChange={(e) => setName(e.target.value)} erreur={tried && !name.trim() ? "Donne-lui un nom." : undefined} />
+        <TextField label="Nom" className="mt-4" value={name} maxLength={80} autoComplete="off" onChange={(e) => setName(e.target.value)} error={tried && !name.trim() ? "Donne-lui un nom." : undefined} />
         <div className="mt-4 flex items-center justify-between gap-3">
           <span id={`${ids}-body`} className="text-libelle font-black text-encre">Texte</span>
           <button type="button" onClick={() => text.current?.type(FIRST_NAME)} className={`min-h-11 rounded text-secondaire font-bold text-prune underline hover:text-encre md:min-h-7 ${FOCUS}`}>Insérer le prénom</button>
@@ -154,10 +154,10 @@ export function TemplateSheet({ mailbox, template, onClose }: { mailbox: { id: n
       </form>
       {asking && template.id && (
         <ConfirmationModal
-          titre="Supprimer cette réponse type ?"
-          libelle={remove.isPending ? "Suppression…" : "Supprimer"}
+          title="Supprimer cette réponse type ?"
+          label={remove.isPending ? "Suppression…" : "Supprimer"}
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           onCancel={() => setAsking(false)}
           onConfirm={() => remove.mutate(template.id as number, {
             onSuccess: () => { toast("Réponse type supprimée", undefined, "mail"); onClose(); },

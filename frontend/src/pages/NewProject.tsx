@@ -38,7 +38,7 @@ export function NewProject() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <Breadcrumb items={[{ libelle: "Projets", to: BACK }, { libelle: "Nouveau projet" }]} />
+      <Breadcrumb items={[{ label: "Projets", to: BACK }, { label: "Nouveau projet" }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
         Nouveau projet
       </h1>
@@ -62,9 +62,9 @@ export function NewProject() {
 
 function Form({ f, requestType, requestTemplate }: { f: NewProjectForm; requestType: string | null; requestTemplate: number | null }) {
   const ids = useId();
-  const knownTemplate = requestTemplate !== null && f.modeles.some((m) => m.id === requestTemplate);
+  const knownTemplate = requestTemplate !== null && f.templates.some((m) => m.id === requestTemplate);
   const [mode, setMode] = useState<Mode>(knownTemplate ? "modele" : "vierge");
-  const withTemplates = f.modeles.length > 0;
+  const withTemplates = f.templates.length > 0;
 
   return (
     <>
@@ -119,7 +119,7 @@ function BlankProject({ f, requestType }: { f: NewProjectForm; requestType: stri
   // La case suit le type tant qu'on n'y a pas touché (un design naît pointable).
   const [timesheets, setTimesheets] = useState(f.types_with_timesheets.includes(departureType));
   const [touchedCheckbox, setTouchedCheckbox] = useState(false);
-  const [tools, setTools] = useState<string[]>(() => f.outils.map((o) => o.kind));
+  const [tools, setTools] = useState<string[]>(() => f.tools.map((o) => o.kind));
   const [nameError, setNameError] = useState<string | null>(null);
   const [nErrors, setNErrors] = useState(0);
   const [alert, setAlert, nAlert] = useAlert();
@@ -147,7 +147,7 @@ function BlankProject({ f, requestType }: { f: NewProjectForm; requestType: stri
     create.mutate(
       { hubId: f.hub.id, name: name.trim(), kind: type, time_tracking_enabled: timesheets, tools: [...tools, ...f.always_tools] },
       {
-        onSuccess: (r) => navigate(`/projects/${r.project.id}`, { state: { annonce: "Projet créé." } }),
+        onSuccess: (r) => navigate(`/projects/${r.project.id}`, { state: { announcement: "Projet créé." } }),
         onError: (e) => setAlert(refusal(e, "Le projet n'a pas pu être créé. Ta saisie est gardée.")),
       },
     );
@@ -208,11 +208,11 @@ function BlankProject({ f, requestType }: { f: NewProjectForm; requestType: stri
         Ce projet doit avoir des timesheets
       </label>
 
-      {f.outils.length > 0 && (
+      {f.tools.length > 0 && (
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className={`${labelClass} mb-2`}>Outils à activer</legend>
           <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:grid-cols-3">
-            {f.outils.map((o) => (
+            {f.tools.map((o) => (
               <label
                 key={o.kind}
                 className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-encre/14 bg-white px-3 text-[15px] text-encre has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune hover:bg-survol-liste"
@@ -266,9 +266,9 @@ function FromATemplate({ f, requestTemplate }: { f: NewProjectForm; requestTempl
   const reason = search.trim();
   const visible = useMemo(() => {
     const m = flat(reason);
-    return f.modeles.filter((x) => !m || flat(x.name).includes(m));
-  }, [f.modeles, reason]);
-  const template = f.modeles.find((x) => x.id === chosen) ?? null;
+    return f.templates.filter((x) => !m || flat(x.name).includes(m));
+  }, [f.templates, reason]);
+  const template = f.templates.find((x) => x.id === chosen) ?? null;
 
   // Pendant une recherche, le nombre trouvé est dit.
   useEffect(() => {
@@ -295,7 +295,7 @@ function FromATemplate({ f, requestTemplate }: { f: NewProjectForm; requestTempl
     create.mutate(
       { hubId: f.hub.id, template_id: template.id, name: name.trim() },
       {
-        onSuccess: (r) => navigate(`/projects/${r.project.id}`, { state: { annonce: `Projet créé depuis le modèle « ${template.name} ».` } }),
+        onSuccess: (r) => navigate(`/projects/${r.project.id}`, { state: { announcement: `Projet créé depuis le modèle « ${template.name} ».` } }),
         onError: (e) => setAlert(refusal(e, "Le projet n'a pas pu être créé. Ta saisie est gardée.")),
       },
     );

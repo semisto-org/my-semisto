@@ -299,10 +299,10 @@ class ProjectsController < ApplicationController
     @project.tab_tools(current_hub).where(kind: "designer_map")
             .select(&:designer_card_stale?).each(&:refresh_designer_card_later)
     @chat_offered = Tool.hub_offers?("campfire", current_hub)
-    @channels = @chat_offered ? @project.salons : []
+    @channels = @chat_offered ? @project.rooms : []
     @chat_unread = Campfire.unread_counts_by_tool_for(Current.user, @channels.select(&:enabled))
-    @members = @project.members.par_nom
-    @not_members = current_hub.users.where.not(id: @project.member_ids).par_nom
+    @members = @project.members.by_name
+    @not_members = current_hub.users.where.not(id: @project.member_ids).by_name
   end
 
   # La corbeille et les éléments archivés d'un projet vivent dans l'app React
@@ -442,7 +442,7 @@ class ProjectsController < ApplicationController
   def channel_to_reopen(project)
     id = params[:canal].presence
     channel = id && Recording.where(bucket_id: project.id, recordable_type: "Campfire").find_by(id: id)
-    channel && MessagingHub::Links.salon(channel)
+    channel && MessagingHub::Links.room(channel)
   end
 
   # La lentille d'origine reprend la main si le projet créé est bien de son

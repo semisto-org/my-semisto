@@ -36,7 +36,7 @@ module Adminland
     private
 
     def load_selection
-      @people = current_hub.users.where(kind: "human").par_nom
+      @people = current_hub.users.where(kind: "human").by_name
       @survivor = @people.find_by(id: params[:survivor_id])
       @absorbed = @people.find_by(id: params[:absorbed_id])
     end

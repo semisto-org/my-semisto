@@ -8,11 +8,11 @@ import { ReportFrame, inFailure, WorkList } from "./shared";
 export function UpcomingReport() {
   const query = useUpcoming(14);
   return (
-    <ReportFrame section="tasks" titre="À venir" intro="Le travail ouvert qui arrive à échéance dans les 14 prochains jours, aujourd'hui compris." pret={!!query.data} cle="a-venir" busy={query.isPlaceholderData}>
+    <ReportFrame section="tasks" title="À venir" intro="Le travail ouvert qui arrive à échéance dans les 14 prochains jours, aujourd'hui compris." ready={!!query.data} itemKey="a-venir" busy={query.isPlaceholderData}>
       {inFailure(query) ? (
-        <Failure quoi="ce rapport" query={query} testId="rapports-echec" />
+        <Failure what="ce rapport" query={query} testId="rapports-echec" />
       ) : !query.data ? null : (
-        <WorkList items={query.data.items} vide="Rien n'arrive à échéance dans les 14 prochains jours." nom="Travail à venir" />
+        <WorkList items={query.data.items} empty="Rien n'arrive à échéance dans les 14 prochains jours." name="Travail à venir" />
       )}
     </ReportFrame>
   );
@@ -29,16 +29,16 @@ export function OverdueReport() {
   const query = useOverdue();
   const d = query.data;
   return (
-    <ReportFrame section="tasks" titre="En retard" intro="Le travail ouvert dont l'échéance est passée, groupé par ampleur du retard." pret={!!d} cle="retards">
+    <ReportFrame section="tasks" title="En retard" intro="Le travail ouvert dont l'échéance est passée, groupé par ampleur du retard." ready={!!d} itemKey="retards">
       {initialFailure(query) ? (
-        <Failure quoi="ce rapport" query={query} testId="rapports-echec" />
+        <Failure what="ce rapport" query={query} testId="rapports-echec" />
       ) : !d ? null : d.total === 0 ? (
-        <WorkList items={[]} vide="Rien n'est en retard. Bravo." nom="Travail en retard" />
+        <WorkList items={[]} empty="Rien n'est en retard. Bravo." name="Travail en retard" />
       ) : (
         TRANCHES.filter(([k]) => d.buckets[k].length > 0).map(([k, label]) => (
           <section key={k} className="flex flex-col gap-2" data-testid={`retard-${k}`}>
             <h2 className="m-0 text-lg font-black text-encre">{label}</h2>
-            <WorkList items={d.buckets[k]} vide="" nom={label} />
+            <WorkList items={d.buckets[k]} empty="" name={label} />
           </section>
         ))
       )}
@@ -49,11 +49,11 @@ export function OverdueReport() {
 export function NotAssignedReport() {
   const query = useNotAssigned();
   return (
-    <ReportFrame section="tasks" titre="Sans personne" intro="Le travail ouvert que personne n'a pris." pret={!!query.data} cle="non-assignes">
+    <ReportFrame section="tasks" title="Sans personne" intro="Le travail ouvert que personne n'a pris." ready={!!query.data} itemKey="non-assignes">
       {initialFailure(query) ? (
-        <Failure quoi="ce rapport" query={query} testId="rapports-echec" />
+        <Failure what="ce rapport" query={query} testId="rapports-echec" />
       ) : !query.data ? null : (
-        <WorkList items={query.data.items} vide="Tout le travail ouvert a quelqu'un dessus." nom="Travail non assigné" />
+        <WorkList items={query.data.items} empty="Tout le travail ouvert a quelqu'un dessus." name="Travail non assigné" />
       )}
     </ReportFrame>
   );

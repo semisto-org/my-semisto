@@ -164,7 +164,7 @@ class PlantDetection
   end
 
   def appeler(block)
-    NovaBrain.structured(prompt: invite, tool: TOOL, blocks: [ block ], system: SYSTEM,
+    NovaBrain.structured(prompt: invitee, tool: TOOL, blocks: [ block ], system: SYSTEM,
                          hub: hub, project: design, triggered_by: @actor,
                          task: TASK, max_tokens: MAX_TOKENS)
   rescue NovaBrain::Unconfigured, NovaBrain::NoStructuredAnswer, NovaBrain::Refused,
@@ -174,7 +174,7 @@ class PlantDetection
   end
 
   # ── L'INVITE. Ce qu'elle contient, et RIEN de plus (ISC-1400) ─────────────
-  def invite
+  def invitee
     rows = palette_lines
     instruction = +"Regarde cette photo et déclare les plantes que tu reconnais.\n\n"
     if rows.any?

@@ -15,9 +15,9 @@ module Academio
     self.interface_key = "academio"
 
     def show
-      @projet = current_hub.poles.find_by(canonical_key: "academy")&.home_project
-      @root = vault_root(@projet)
-      @dossier = requested_folder if @root
+      @project = current_hub.poles.find_by(canonical_key: "academy")&.home_project
+      @root = vault_root(@project)
+      @folder = requested_folder if @root
       # v2 (2026-12) : le coffre du pôle est l'écran React `/app/academy/documents` (mêmes dossiers, tris, filtres, gestes
       # que le coffre d'un projet ; y compris la page « absent », que l'écran dit lui-même). Redirigé APRÈS la garde (la
       # lentille `academio`, le coffre par `visible_recording!`) et AVANT `trainers_folder`, qui écrit : l'écran React
@@ -28,7 +28,7 @@ module Academio
 
       @lens_vault = @root
       @trainers_folder = trainers_folder
-      load_vault_screen(@dossier || @root)
+      load_vault_screen(@folder || @root)
     end
 
     private
@@ -37,12 +37,12 @@ module Academio
     # est celui que la garde a retrouvé sous la racine (jamais l'id de la requête) ; sans lui, la racine. Tri, type et
     # extension sont bornés comme le fait `VaultsController#show`.
     def redirects_to_react_screen
-      return false if turbo_frame_request? || (@dossier && !vault_recording_readable_in_react?(@dossier))
+      return false if turbo_frame_request? || (@folder && !vault_recording_readable_in_react?(@folder))
 
       sort = VaultOrdering.normalize(params[:sort])
       type = params[:type] if VaultScreen::TYPES.include?(params[:type])
       extension = params[:file_type].to_s.downcase[/\A[a-z0-9]{1,12}\z/]
-      redirects_hub_screen_to_react(id: @dossier&.id, sort: (sort unless sort == VaultOrdering::DEFAULT), type: type, file_type: extension)
+      redirects_hub_screen_to_react(id: @folder&.id, sort: (sort unless sort == VaultOrdering::DEFAULT), type: type, file_type: extension)
     end
 
     # 2026-10-28 — le dossier « Espace formateur », partagé avec les
@@ -51,7 +51,7 @@ module Academio
     # dans le projet ouvre l'onglet.
     def trainers_folder
       resources = MySemisto::TrainerResources.new(current_hub)
-      return resources.folder unless @projet.writable_by?(Current.user)
+      return resources.folder unless @project.writable_by?(Current.user)
 
       resources.ensure!(creator: Current.user)
     end

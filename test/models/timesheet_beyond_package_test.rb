@@ -13,7 +13,7 @@ class TimesheetBeyondPackageTest < ActiveSupport::TestCase
     @user = users(:one)
   end
 
-  def feuille(billable: true, beyond_package: false)
+  def sheet(billable: true, beyond_package: false)
     Timesheet.new(user: @user, worked_on: Date.current, hours: 2,
                   billable: billable, beyond_package: beyond_package)
   end
@@ -22,15 +22,15 @@ class TimesheetBeyondPackageTest < ActiveSupport::TestCase
   # aucune des lignes existantes n'a jamais déclaré d'heure hors forfait.
   test "une ligne neuve n'est pas hors forfait" do
     assert_not Timesheet.new.beyond_package?
-    assert feuille.valid?
+    assert sheet.valid?
   end
 
   test "une heure facturable peut être hors forfait" do
-    assert feuille(billable: true, beyond_package: true).valid?
+    assert sheet(billable: true, beyond_package: true).valid?
   end
 
   test "une heure Semos ne peut jamais être hors forfait" do
-    sheet = feuille(billable: false, beyond_package: true)
+    sheet = self.sheet(billable: false, beyond_package: true)
 
     assert_not sheet.valid?
     assert_includes sheet.errors.full_messages.join(" "), "hors forfait"
@@ -41,13 +41,13 @@ class TimesheetBeyondPackageTest < ActiveSupport::TestCase
   end
 
   test "une heure Semos ordinaire reste valide" do
-    assert feuille(billable: false, beyond_package: false).valid?
+    assert sheet(billable: false, beyond_package: false).valid?
   end
 
   # La contrainte de base, celle que `update_column` ne contourne pas : la
   # validation seule laisserait passer une console, un import ou un `update_all`.
   test "la base refuse l'invariant même en contournant la validation" do
-    sheet = feuille(billable: true, beyond_package: true)
+    sheet = self.sheet(billable: true, beyond_package: true)
     sheet.save!(validate: false)
 
     assert_raises ActiveRecord::StatementInvalid do
@@ -58,7 +58,7 @@ class TimesheetBeyondPackageTest < ActiveSupport::TestCase
   # ISC-1242 — AUCUN BACKFILL : une ligne écrite avant la colonne se relit telle
   # quelle, hors forfait à faux, et reste modifiable sans rien déclarer.
   test "une ligne existante reste inchangée et modifiable" do
-    sheet = feuille.tap(&:save!)
+    sheet = self.sheet.tap(&:save!)
 
     assert_not sheet.reload.beyond_package?
     assert sheet.update(hours: 3)

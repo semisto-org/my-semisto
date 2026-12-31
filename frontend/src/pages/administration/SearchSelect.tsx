@@ -16,10 +16,10 @@ const WAITING = 200;
 const CREATE = "__creer__";
 
 export function SearchedChoice({
-  valeur: value,
-  libelle: labelText,
+  value: value,
+  chosenLabel: labelText,
   search,
-  vide: empty,
+  empty: empty,
   onChoose,
   label: label,
   id: fieldId,
@@ -29,15 +29,15 @@ export function SearchedChoice({
   disabled = false,
   className = "",
   testId,
-  creer: create,
+  create: create,
 }: {
   // La clé choisie ("" : aucune) et son libellé.
-  valeur: string;
-  libelle: string | null;
+  value: string;
+  chosenLabel: string | null;
   search: Searcher;
   // Le choix « aucun » en tête de liste (« Aucun client ») ; absent, on ne
   // peut que choisir une option.
-  vide?: string;
+  empty?: string;
   onChoose: (key: string, labelText: string | null) => void;
   // Le nom du champ. Toujours donné : un <label> qui entoure le champ
   // entourerait aussi la liste et l'annonce, et les lirait dans son nom.
@@ -52,7 +52,7 @@ export function SearchedChoice({
   testId?: string;
   // Créer à la volée ce que la personne a tapé (v1 : « créer un fournisseur »).
   // Proposé en fin de liste dès deux lettres tapées, sans option au même nom.
-  creer?: (labelText: string) => Promise<Option>;
+  create?: (labelText: string) => Promise<Option>;
 }) {
   const id = useId();
   const list = `${id}-liste`;
@@ -122,9 +122,9 @@ export function SearchedChoice({
   const inProgress = isOpen && groups === null && !error;
   const name = (t: string) => t.trim().toLowerCase();
   const found = (groups ?? []).flatMap((g) => g.options);
-  const canCreate = create !== undefined && isOpen && !inProgress && query.length >= 2 && !found.some((o) => name(o.libelle) === name(query));
-  const createOption: Option = { cle: CREATE, libelle: `Créer le contact « ${query} »` };
-  const options: Option[] = [...(withEmpty ? [{ cle: "", libelle: empty }] : []), ...found, ...(canCreate ? [createOption] : [])];
+  const canCreate = create !== undefined && isOpen && !inProgress && query.length >= 2 && !found.some((o) => name(o.label) === name(query));
+  const createOption: Option = { key: CREATE, label: `Créer le contact « ${query} »` };
+  const options: Option[] = [...(withEmpty ? [{ key: "", label: empty }] : []), ...found, ...(canCreate ? [createOption] : [])];
 
   const close = () => {
     setOpen(false);
@@ -135,14 +135,14 @@ export function SearchedChoice({
   // le même rendu la voient tout de suite).
   const creation = useRef(false);
   const choose = (o: Option) => {
-    if (o.cle === CREATE && create) {
+    if (o.key === CREATE && create) {
       if (creation.current) return;
       creation.current = true;
       create(query).then(
         (created) => {
           creation.current = false;
           close();
-          onChoose(created.cle, created.libelle);
+          onChoose(created.key, created.label);
         },
         (err) => {
           creation.current = false;
@@ -152,12 +152,12 @@ export function SearchedChoice({
       return;
     }
     close();
-    if (o.cle !== value) onChoose(o.cle, o.cle === "" ? null : o.libelle);
+    if (o.key !== value) onChoose(o.key, o.key === "" ? null : o.label);
   };
   const open = () => {
     if (disabled) return;
     setOpen(true);
-    setActive(Math.max(0, options.findIndex((o) => o.cle === value)));
+    setActive(Math.max(0, options.findIndex((o) => o.key === value)));
   };
 
   const pressedKey = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -189,10 +189,10 @@ export function SearchedChoice({
   let rank = withEmpty ? 1 : 0;
   const option = (o: Option, i: number) => (
     <li
-      key={o.cle || "aucun"}
+      key={o.key || "aucun"}
       id={`${id}-${i}`}
       role="option"
-      aria-selected={o.cle === value}
+      aria-selected={o.key === value}
       onMouseDown={(e) => e.preventDefault()}
       onClick={(e) => {
         // Dans un <label>, le clic irait aussi au champ et rouvrirait la liste.
@@ -201,10 +201,10 @@ export function SearchedChoice({
       }}
       onMouseEnter={() => setActive(i)}
       className={`flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[15px] font-normal ${i === active ? "bg-encre/5" : ""} ${
-        o.cle === value ? "font-bold text-encre" : "text-encre-douce"
+        o.key === value ? "font-bold text-encre" : "text-encre-douce"
       }`}
     >
-      {o.libelle}
+      {o.label}
     </li>
   );
 
@@ -254,12 +254,12 @@ export function SearchedChoice({
         data-heading={place?.top ? "haut" : "bas"}
         className={`absolute left-0 right-0 z-40 m-0 ${place?.top ? "bottom-full mb-1" : "mt-1"} max-h-72 list-none overflow-y-auto rounded-2xl border border-encre/10 bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.12)]`}
       >
-        {withEmpty && option({ cle: "", libelle: empty }, 0)}
+        {withEmpty && option({ key: "", label: empty }, 0)}
         {(groups ?? []).map((g, n) =>
-          g.libelle ? (
-            <li key={g.libelle} role="group" aria-labelledby={`${id}-g${n}`} className="m-0 p-0">
+          g.label ? (
+            <li key={g.label} role="group" aria-labelledby={`${id}-g${n}`} className="m-0 p-0">
               <span id={`${id}-g${n}`} role="presentation" className="block px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-texte-discret">
-                {g.libelle}
+                {g.label}
               </span>
               <ul role="presentation" className="m-0 list-none p-0">
                 {g.options.map((o) => option(o, rank++))}
@@ -288,7 +288,7 @@ const bare = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").to
 export function localSearcher(options: Option[], limited = 20): Searcher {
   return (q) => {
     const searched = bare(q.trim());
-    const found = options.filter((o) => !searched || bare(o.libelle).includes(searched)).slice(0, limited);
-    return Promise.resolve([{ libelle: null, options: found }]);
+    const found = options.filter((o) => !searched || bare(o.label).includes(searched)).slice(0, limited);
+    return Promise.resolve([{ label: null, options: found }]);
   };
 }

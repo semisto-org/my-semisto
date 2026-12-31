@@ -16,73 +16,73 @@ const me = (grants: string[]) => ({
   },
 });
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url });
 
 const CATALOGUE: Catalogue = {
-  onglets: [tab("activities", "Activités", "/app/academy"), tab("tasks", "Tâches", "/academio/tasks")],
-  sous_onglets: [tab("activities", "Prochainement", "/app/academy"), tab("types", "Types d'activité", "/app/academy/types"), tab("experience", "Experience", "/academio/experience")],
+  tabs: [tab("activities", "Activités", "/app/academy"), tab("tasks", "Tâches", "/academio/tasks")],
+  subtabs: [tab("activities", "Prochainement", "/app/academy"), tab("types", "Types d'activité", "/app/academy/types"), tab("experience", "Experience", "/academio/experience")],
   actions: { add_type: "/app/academy/types/new" },
   types: [
     {
-      id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", name_color: "Vert", description: "Formation longue", resume: "2 tarifs · 1 pack",
-      base_price: { libelle: "Participation", price_cents: 145000, deposit_cents: 72500 }, etapes: 9, a_venir: 1,
+      id: 4, name: "Concevoir sa forêt comestible", color: "#22C55E", name_color: "Vert", description: "Formation longue", digest: "2 tarifs · 1 pack",
+      base_price: { label: "Participation", price_cents: 145000, deposit_cents: 72500 }, steps: 9, upcoming: 1,
       url: "/app/academy/types/4", url_workflow: "/app/academy/types/4/workflow", activity_url: "/app/academy/types/4/sessions",
     },
     {
-      id: 5, nom: "Greffe de fruitiers", couleur: "#EF4444", name_color: "Rouge", description: "", resume: "Gabarit vide",
-      base_price: null, etapes: 0, a_venir: 0,
+      id: 5, name: "Greffe de fruitiers", color: "#EF4444", name_color: "Rouge", description: "", digest: "Gabarit vide",
+      base_price: null, steps: 0, upcoming: 0,
       url: "/app/academy/types/5", url_workflow: "/app/academy/types/5/workflow", activity_url: "/app/academy/types/5/sessions",
     },
   ],
 };
 
 const RECORD: TypeRecord = {
-  id: 4, nom: "Concevoir sa forêt comestible", description: "Formation longue", notes: "<p>Prévoir des bottes</p>", site_web: "",
-  question: { texte: "", required: false }, experience: false, couleur: "#22C55E",
-  couleurs: [{ hex: "#EF4444", nom: "Rouge" }, { hex: "#22C55E", nom: "Vert" }, { hex: "#3B82F6", nom: "Bleu" }],
-  tarifs: [
-    { libelle: "Participation", price_cents: 145000, deposit_cents: 72500, places: null },
-    { libelle: "Tarif réduit", price_cents: 95050, deposit_cents: null, places: 4 },
+  id: 4, name: "Concevoir sa forêt comestible", description: "Formation longue", notes: "<p>Prévoir des bottes</p>", site_web: "",
+  question: { text: "", required: false }, experience: false, color: "#22C55E",
+  colors: [{ hex: "#EF4444", name: "Rouge" }, { hex: "#22C55E", name: "Vert" }, { hex: "#3B82F6", name: "Bleu" }],
+  rates: [
+    { label: "Participation", price_cents: 145000, deposit_cents: 72500, places: null },
+    { label: "Tarif réduit", price_cents: 95050, deposit_cents: null, places: 4 },
   ],
-  packs: [{ nom: "Duo", price_cents: 270000, deposit_cents: 100000 }],
-  formateurs: [7],
-  offerable_trainers: [{ id: 7, nom: "Fanny Exemple" }, { id: 8, nom: "Hugo Exemple" }],
-  emails: [{ cle: "confirmation", libelle: "Confirmation d'inscription", actif: true }, { cle: "feedback", libelle: "Demande de retour après la séance", actif: false }],
-  modele_couts: {
+  packs: [{ name: "Duo", price_cents: 270000, deposit_cents: 100000 }],
+  trainers: [7],
+  offerable_trainers: [{ id: 7, name: "Fanny Exemple" }, { id: 8, name: "Hugo Exemple" }],
+  emails: [{ key: "confirmation", label: "Confirmation d'inscription", active: true }, { key: "feedback", label: "Demande de retour après la séance", active: false }],
+  cost_model: {
     filled: true, participants: 20, margin_percent: 20, total_cost_cents: 412000, cost_per_seat_cents: 20600,
     advised_price_cents: 31000, charged_price_cents: null, participant_threshold: 12,
   },
-  sessions_rattachees: 2,
-  etapes: 9,
-  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/costs" },
+  attached_sessions: 2,
+  steps: 9,
+  links: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activity: "/app/academy/types/4/sessions", cost_model: "/app/academy/types/4/costs" },
 };
 
 const NEW: NewType = {
-  nom: "", description: "", notes: "", site_web: "", question: { texte: "", required: false }, experience: false, couleur: "#3B82F6",
-  couleurs: RECORD.couleurs, tarifs: [], packs: [], formateurs: [], offerable_trainers: RECORD.offerable_trainers,
-  emails: [{ cle: "confirmation", libelle: "Confirmation d'inscription", actif: true }, { cle: "feedback", libelle: "Demande de retour après la séance", actif: true }],
-  liens: { catalogue: "/app/academy/types", activite: "/app/academy/types/:id/sessions" },
+  name: "", description: "", notes: "", site_web: "", question: { text: "", required: false }, experience: false, color: "#3B82F6",
+  colors: RECORD.colors, rates: [], packs: [], trainers: [], offerable_trainers: RECORD.offerable_trainers,
+  emails: [{ key: "confirmation", label: "Confirmation d'inscription", active: true }, { key: "feedback", label: "Demande de retour après la séance", active: true }],
+  links: { catalogue: "/app/academy/types", activity: "/app/academy/types/:id/sessions" },
 };
 
 // La page du type créé, vide : celle où mène la création.
 const PAGE: PageType = {
-  onglets: CATALOGUE.onglets, sous_onglets: CATALOGUE.sous_onglets,
-  type: { id: 4, nom: "Taille douce", couleur: "#EF4444", description: "", site_web: null, notes_html: null, etapes: 0 },
-  modele_couts: { price_cents: null },
-  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/4", workflow: "/app/academy/types/4/workflow", modele_couts: "/app/academy/types/4/costs", organize: "/app/academy/sessions/new?type=4" },
-  a_venir: [], passees: [], next_class_sessions: [],
+  tabs: CATALOGUE.tabs, subtabs: CATALOGUE.subtabs,
+  type: { id: 4, name: "Taille douce", color: "#EF4444", description: "", site_web: null, notes_html: null, steps: 0 },
+  cost_model: { price_cents: null },
+  links: { catalogue: "/app/academy/types", record_sheet: "/app/academy/types/4", workflow: "/app/academy/types/4/workflow", cost_model: "/app/academy/types/4/costs", organize: "/app/academy/sessions/new?type=4" },
+  upcoming: [], past: [], next_class_sessions: [],
 };
 
 type Call = { url: string; method: string; body?: unknown };
 
 function stub({
   grants = ["academio"],
-  statut: status = 200,
+  status: status = 200,
   patch = 200,
-  suppression: deletion = 204,
-  fiche: record = RECORD,
+  deletion: deletion = 204,
+  record_sheet: record = RECORD,
   creation = 201,
-}: { grants?: string[]; statut?: number; patch?: number; suppression?: number; fiche?: TypeRecord; creation?: number } = {}) {
+}: { grants?: string[]; status?: number; patch?: number; deletion?: number; record_sheet?: TypeRecord; creation?: number } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -100,7 +100,7 @@ function stub({
         return deletion === 204 ? ok(null, 204) : ok({ error: { code: "training_type_has_experience_slots" } }, deletion);
       if (url.endsWith("/academio/types") && method === "POST")
         return creation === 201 ? ok({ type: { id: 4 } }, 201) : ok({ error: { code: "invalid", messages: ["Nom est déjà utilisé"] } }, creation);
-      if (url.endsWith("/my/academy/types/new")) return ok({ academy_type_nouveau: NEW });
+      if (url.endsWith("/my/academy/types/new")) return ok({ academy_type_new: NEW });
       if (url.endsWith("/my/academy/types")) return ok({ academy_types: CATALOGUE });
       if (url.endsWith("/my/academy/types/4")) return ok({ academy_type: record });
       if (url.endsWith("/my/academy/types/4/sessions")) return ok({ academy_type_sessions: PAGE });
@@ -203,7 +203,7 @@ describe("Academy, Types d'activité", () => {
 
   it("la fiche : des notes avec une vidéo brute se lisent ici, restent telles quelles, et ne repartent pas", async () => {
     const notes = '<div>Plan du site</div><video src="https://exemple.org/v.mp4"></video>';
-    const calls = stub({ fiche: { ...RECORD, notes } });
+    const calls = stub({ record_sheet: { ...RECORD, notes } });
     renderPage("/academy/types/4");
     expect(await screen.findByRole("group", { name: "Notes" })).toHaveTextContent("Plan du site");
     expect(screen.queryByRole("textbox", { name: "Notes" })).not.toBeInTheDocument();
@@ -217,7 +217,7 @@ describe("Academy, Types d'activité", () => {
 
   it("la fiche : des notes avec un fichier joint se modifient ici, le fichier gardé repart avec son sgid", async () => {
     const source = '<div>Plan du site</div><action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="plan.pdf" filesize="2048"></action-text-attachment>';
-    const calls = stub({ fiche: { ...RECORD, notes: "<div>Plan du site</div>", notes_editable: true, notes_source_html: source } });
+    const calls = stub({ record_sheet: { ...RECORD, notes: "<div>Plan du site</div>", notes_editable: true, notes_source_html: source } });
     renderPage("/academy/types/4");
     expect(await screen.findByRole("textbox", { name: "Notes" })).toBeInTheDocument();
     expect(screen.getByText("plan.pdf (2 Ko)")).toBeInTheDocument();
@@ -230,7 +230,7 @@ describe("Academy, Types d'activité", () => {
   });
 
   it("la fiche : des notes que le serveur dit illisibles pour l'éditeur restent telles quelles", async () => {
-    const calls = stub({ fiche: { ...RECORD, notes: "<table><tr><td>x</td></tr></table>", notes_editable: false, notes_source_html: null } });
+    const calls = stub({ record_sheet: { ...RECORD, notes: "<table><tr><td>x</td></tr></table>", notes_editable: false, notes_source_html: null } });
     renderPage("/academy/types/4");
     expect(await screen.findByText(/elles restent telles quelles/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
@@ -247,7 +247,7 @@ describe("Academy, Types d'activité", () => {
   });
 
   it("la fiche sans tarif : pas de ligne de base fantôme, 0 place reste 0, le nom vide est dit et reçoit le focus", async () => {
-    const calls = stub({ fiche: { ...RECORD, tarifs: [], packs: [] } });
+    const calls = stub({ record_sheet: { ...RECORD, rates: [], packs: [] } });
     renderPage("/academy/types/4");
     expect(await screen.findByLabelText("Places max.", { selector: "#base-places" })).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Ajouter un tarif" }));
@@ -276,7 +276,7 @@ describe("Academy, Types d'activité", () => {
   });
 
   it("la fiche : les places du prix de base partent dans sa ligne, et 0 place se relit 0", async () => {
-    const calls = stub({ fiche: { ...RECORD, tarifs: [{ libelle: "Participation", price_cents: 2000, deposit_cents: null, places: 0 }], packs: [] } });
+    const calls = stub({ record_sheet: { ...RECORD, rates: [{ label: "Participation", price_cents: 2000, deposit_cents: null, places: 0 }], packs: [] } });
     renderPage("/academy/types/4");
     const seats = await screen.findByLabelText("Places max.", { selector: "#base-places" });
     expect(seats).toHaveValue("0");
@@ -344,9 +344,9 @@ describe("Academy, Types d'activité", () => {
 
   it("la fiche : avec un filtre, décocher un·e formateur·rice qui n'y correspond pas garde sa case sous le focus jusqu'au prochain filtre", async () => {
     const proposable_trainers = ["Fanny Exemple", "Hugo Exemple", "Inès Alpha", "Jules Alpha", "Karim Alpha", "Lina Alpha", "Marc Alpha", "Nora Alpha", "Oscar Alpha"].map(
-      (name, i) => ({ id: 7 + i, nom: name }),
+      (name, i) => ({ id: 7 + i, name: name }),
     );
-    stub({ fiche: { ...RECORD, formateurs: [7], offerable_trainers: proposable_trainers } });
+    stub({ record_sheet: { ...RECORD, trainers: [7], offerable_trainers: proposable_trainers } });
     renderPage("/academy/types/4");
     const filter = await screen.findByLabelText("Filtrer les formateur·rices");
     fireEvent.change(filter, { target: { value: "alpha" } });
@@ -389,7 +389,7 @@ describe("Academy, Types d'activité", () => {
   });
 
   it("supprimer un type qui porte des dates Experience : refusé, et dit pourquoi", async () => {
-    stub({ suppression: 409 });
+    stub({ deletion: 409 });
     renderPage("/academy/types/4");
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer" }));
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer le type" }));
@@ -404,12 +404,12 @@ describe("Academy, Types d'activité", () => {
   });
 
   it("le serveur refuse (403) ou ne trouve pas le type (404)", async () => {
-    stub({ statut: 403 });
+    stub({ status: 403 });
     renderPage("/academy/types");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
     cleanup();
     vi.unstubAllGlobals();
-    stub({ statut: 404 });
+    stub({ status: 404 });
     renderPage("/academy/types/99/workflow");
     expect(await screen.findByRole("heading", { name: "Type d'activité introuvable" })).toBeInTheDocument();
     await act(async () => {});

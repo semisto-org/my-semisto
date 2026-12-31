@@ -15,7 +15,7 @@ require "test_helper"
 class TimesheetNoteTest < ActiveSupport::TestCase
   setup { @user = users(:one) }
 
-  def ligne(description:, persisted: false)
+  def row(description:, persisted: false)
     ts = Timesheet.new(user: @user, worked_on: Date.current, hours: 2, description: description)
     ts.save!(validate: false) if persisted
     ts
@@ -26,22 +26,22 @@ class TimesheetNoteTest < ActiveSupport::TestCase
   end
 
   test "une note de 140 caractères passe à la création" do
-    assert ligne(description: "x" * Timesheet::NOTE_MAX).valid?
+    assert row(description: "x" * Timesheet::NOTE_MAX).valid?
   end
 
   test "une note de 141 caractères ne passe pas à la création" do
-    ts = ligne(description: "x" * (Timesheet::NOTE_MAX + 1))
+    ts = row(description: "x" * (Timesheet::NOTE_MAX + 1))
     assert_not ts.valid?
     assert_includes ts.errors.attribute_names, :description
   end
 
   test "une note vide ou absente passe : elle est facultative" do
-    assert ligne(description: nil).valid?
-    assert ligne(description: "").valid?
+    assert row(description: nil).valid?
+    assert row(description: "").valid?
   end
 
   test "une ligne legacy de 300 caractères reste MODIFIABLE" do
-    ts = ligne(description: "y" * 300, persisted: true)
+    ts = row(description: "y" * 300, persisted: true)
 
     assert ts.valid?(:update), "la borne ne doit pas s'appliquer à l'édition d'une ligne existante"
     assert ts.update(hours: 3.5), "corriger les heures d'une ligne legacy doit rester possible"

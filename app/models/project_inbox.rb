@@ -50,7 +50,7 @@ class ProjectInbox
         id: forward.id,
         title: forward.title,
         status: forward.status,
-        forwarded_by: personne(forward.creator),
+        forwarded_by: person(forward.creator),
         from_name: email.from_name.presence,
         from_email: email.from_email.presence,
         created_at: forward.created_at.iso8601,
@@ -63,7 +63,7 @@ class ProjectInbox
       # « Répondre à … » is offered only when the sender is known: without an
       # address there is no one to answer (`Recording#reply_comment_under_forward`).
       can_reply: writable && email.from_email.present?,
-      **fil(forward, user)
+      **thread(forward, user)
     }
   end
 

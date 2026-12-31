@@ -34,7 +34,7 @@ function usePersonChoice() {
       },
       { replace: true },
     );
-  return { id, choose, absent, enAttente: pending };
+  return { id, choose, absent, pending: pending };
 }
 
 function AbsentPerson({ absent }: { absent: boolean }) {
@@ -49,16 +49,16 @@ function AbsentPerson({ absent }: { absent: boolean }) {
 function PersonChoice({ id, choose }: { id: number | null; choose: (value: string) => void }) {
   const people = usePeoplePostponement();
   const me = people.data?.find((p) => p.me);
-  const options = (people.data ?? []).map((p) => ({ valeur: p.me ? "" : String(p.id), libelle: p.me ? `${p.display_name} (moi)` : p.display_name }));
+  const options = (people.data ?? []).map((p) => ({ value: p.me ? "" : String(p.id), label: p.me ? `${p.display_name} (moi)` : p.display_name }));
   if (!people.data) {
-    return inFailure(people) ? <Failure quoi="les personnes du hub" query={people} testId="rapports-personnes-echec" /> : null;
+    return inFailure(people) ? <Failure what="les personnes du hub" query={people} testId="rapports-personnes-echec" /> : null;
   }
   return (
     <SearchableList
       label="Personne"
       visibleLabel="text-sm font-bold text-encre"
-      options={options.length > 0 ? options : [{ valeur: "", libelle: me?.display_name ?? "Moi" }]}
-      valeur={id && people.data.some((p) => p.id === id && !p.me) ? String(id) : ""}
+      options={options.length > 0 ? options : [{ value: "", label: me?.display_name ?? "Moi" }]}
+      value={id && people.data.some((p) => p.id === id && !p.me) ? String(id) : ""}
       onChoose={choose}
       testId="rapport-personne"
     />
@@ -66,48 +66,48 @@ function PersonChoice({ id, choose }: { id: number | null; choose: (value: strin
 }
 
 export function PersonTaskReport() {
-  const { id, choose, absent, enAttente: pending } = usePersonChoice();
+  const { id, choose, absent, pending } = usePersonChoice();
   const query = usePersonTasks(id, null, !pending);
   const who = query.data?.person;
   return (
-    <ReportFrame section="tasks" titre="Par personne" intro="Le travail ouvert qui est assigné à une personne, dans les projets que tu peux voir." pret={!!query.data} cle={`taches-${id ?? "moi"}`}>
+    <ReportFrame section="tasks" title="Par personne" intro="Le travail ouvert qui est assigné à une personne, dans les projets que tu peux voir." ready={!!query.data} itemKey={`taches-${id ?? "moi"}`}>
       <PersonChoice id={id} choose={choose} />
       <AbsentPerson absent={absent} />
       {inFailure(query) ? (
-        <Failure quoi="ce rapport" query={query} testId="rapports-echec" />
+        <Failure what="ce rapport" query={query} testId="rapports-echec" />
       ) : !query.data ? (
         <p role="status" className="m-0 text-texte-discret" data-testid="rapports-chargement">
           Chargement…
         </p>
       ) : (
-        <PersonList items={query.data.items} nom={who?.me ? "toi" : (who?.display_name ?? "cette personne")} me={!!who?.me} />
+        <PersonList items={query.data.items} name={who?.me ? "toi" : (who?.display_name ?? "cette personne")} me={!!who?.me} />
       )}
     </ReportFrame>
   );
 }
 
 // Le même bloc que les autres rapports de travail (échéance, projet, co-assignés).
-function PersonList({ items, nom: name, me }: { items: AssignedWork[]; nom: string; me: boolean }) {
+function PersonList({ items, name, me }: { items: AssignedWork[]; name: string; me: boolean }) {
   return (
     <WorkList
       items={items}
-      nom={me ? "Mes tâches assignées" : `Les tâches de ${name}`}
-      vide={me ? "Rien ne t'est assigné en ce moment." : `Rien n'est assigné à ${name} en ce moment.`}
+      name={me ? "Mes tâches assignées" : `Les tâches de ${name}`}
+      empty={me ? "Rien ne t'est assigné en ce moment." : `Rien n'est assigné à ${name} en ce moment.`}
     />
   );
 }
 
 export function PersonActivityReport() {
-  const { id, choose, absent, enAttente: pending } = usePersonChoice();
+  const { id, choose, absent, pending } = usePersonChoice();
   const [params] = useSearchParams();
   const me = useMe();
   const days = periodOf(params.get("days"));
   const target = id ?? me.data?.id ?? null;
   return (
-    <ReportFrame section="figures" titre="Activité d'une personne" intro="Les messages, commentaires et mises à jour d'une personne, dans les projets que tu peux voir." pret={target !== null} cle={`activite-${target}`}>
+    <ReportFrame section="figures" title="Activité d'une personne" intro="Les messages, commentaires et mises à jour d'une personne, dans les projets que tu peux voir." ready={target !== null} itemKey={`activite-${target}`}>
       <PersonChoice id={id} choose={choose} />
       <AbsentPerson absent={absent} />
-      {target !== null && !pending && <MyActivity key={String(target)} personne={{ id: target, hubId: null, days, enRapport: true }} />}
+      {target !== null && !pending && <MyActivity key={String(target)} person={{ id: target, hubId: null, days, enRapport: true }} />}
     </ReportFrame>
   );
 }

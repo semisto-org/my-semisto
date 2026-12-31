@@ -78,8 +78,8 @@
       <% end %>
       <% if n.recording&.title.present? %><span class="italic">« <%= n.recording.title %> »</span><% end %>
       <%# ISC-1043 (#1161) — LE MOTIF de l'annulation, à même la ligne. %>
-      <% if n.kind == "cancelled" && (motif = n.recording&.recordable.try(:cancellation_reason)).present? %>
-        <span class="text-loam-500" data-testid="notif-cancel-reason">(<%= motif %>)</span>
+      <% if n.kind == "cancelled" && (reason = n.recording&.recordable.try(:cancellation_reason)).present? %>
+        <span class="text-loam-500" data-testid="notif-cancel-reason">(<%= reason %>)</span>
       <% end %>
       <%# « Rejoindre » a quitté les rappels (Michael, 2026-11-16) : une
           notification se lit souvent après coup, et rejoindre une réunion

@@ -17,59 +17,59 @@ const me = (grants: string[]) => ({
 
 const SCREENS: Record<string, string> = { transactions: "transactions", reconciliation: "reconciliation", expenses: "expenses", revenues: "revenues", structures: "structures", finance_categories: "categories", caisse: "cash" };
 const v1 = (path: string) => `/app/administration/${SCREENS[path]}?fiscal_year=2026`;
-const entry = (key: string, label: string, url: string, badge: number | null = null) => ({ cle: key, libelle: label, url, badge });
+const entry = (key: string, label: string, url: string, badge: number | null = null) => ({ key: key, label: label, url, badge });
 
 const HOME: AdministrationHome = {
-  contexte: {
-    structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Yggdrasil" }],
+  context: {
+    structures: [{ id: 1, name: "Semisto ASBL" }, { id: 2, name: "Yggdrasil" }],
     structure: null,
-    exercice: 2026,
-    exercices: [{ annee: 2026, cloture: false }, { annee: 2025, cloture: true }],
+    fiscal_year: 2026,
+    fiscal_years: [{ year: 2026, closing: false }, { year: 2025, closing: true }],
     admin: false,
   },
-  barre: {
-    accueil: entry("overview", "Accueil", "/app/administration"),
-    groupes: [
-      { cle: "argent", libelle: "Argent", entrees: [entry("transactions", "Mouvements", v1("transactions")), entry("reconciliation", "Rapprochement", v1("reconciliation"), 4)] },
-      { cle: "pieces", libelle: "Pièces", entrees: [entry("expenses", "Dépenses", v1("expenses"), 2)] },
+  bar: {
+    home: entry("overview", "Accueil", "/app/administration"),
+    groups: [
+      { key: "argent", label: "Argent", entries: [entry("transactions", "Mouvements", v1("transactions")), entry("reconciliation", "Rapprochement", v1("reconciliation"), 4)] },
+      { key: "pieces", label: "Pièces", entries: [entry("expenses", "Dépenses", v1("expenses"), 2)] },
     ],
-    reglages: [entry("structures", "Réglages", v1("structures")), entry("finance_categories", "Catégories", v1("finance_categories"))],
+    settings: [entry("structures", "Réglages", v1("structures")), entry("finance_categories", "Catégories", v1("finance_categories"))],
   },
-  periode: { libelle: "Exercice 2026", annee: 2026, trimestre: { cle: "2026-T4", libelle: "Ce trimestre" }, actif: "exercice" },
-  indicateurs: {
+  period: { label: "Exercice 2026", year: 2026, quarter: { key: "2026-T4", label: "Ce trimestre" }, active: "exercice" },
+  indicators: {
     compared_year: 2025,
-    recettes: { cents: 1_250_000, ecart: 12, series: [0, 100, 200] },
-    depenses: { cents: 1_400_000, ecart: 8, series: [100, 0, 300] },
-    resultat: { cents: -150_000, shared_pot_cents: 20_000, series: [-100, 100, -100] },
-    caisse: { cents: 8_000, au: null, series: [], url: v1("caisse") },
+    revenues: { cents: 1_250_000, gap: 12, series: [0, 100, 200] },
+    expenses: { cents: 1_400_000, gap: 8, series: [100, 0, 300] },
+    result: { cents: -150_000, shared_pot_cents: 20_000, series: [-100, 100, -100] },
+    cash_register: { cents: 8_000, until: null, series: [], url: v1("caisse") },
   },
-  vide: false,
+  empty: false,
   on_hold: {
-    a_payer: {
-      titre: "Paiements à faire", vide: "Rien à payer, tout est réglé.", total_cents: 16_000, nombre: 3, being_processed: 1, en_retard: 1, overdue_cents: 3_000,
-      url: "/app/administration/expenses?fiscal_year=2026&status=ready_for_payment", autres: 1,
-      pieces: [
-        { id: 7, libelle: "Pépinière Exemple", detail: "Plants de haie", being_processed: false, echeance: "2026-10-23", days_overdue: 10, amount_cents: 3_000, url: "/app/administration/expenses?record=7" },
-        { id: 8, libelle: "Facture récente", detail: null, being_processed: true, echeance: "2026-12-30", days_overdue: null, amount_cents: 12_000, url: "/app/administration/expenses?record=8" },
+    to_pay: {
+      title: "Paiements à faire", empty: "Rien à payer, tout est réglé.", total_cents: 16_000, number: 3, being_processed: 1, overdue: 1, overdue_cents: 3_000,
+      url: "/app/administration/expenses?fiscal_year=2026&status=ready_for_payment", other: 1,
+      records: [
+        { id: 7, label: "Pépinière Exemple", detail: "Plants de haie", being_processed: false, due_date: "2026-10-23", days_overdue: 10, amount_cents: 3_000, url: "/app/administration/expenses?record=7" },
+        { id: 8, label: "Facture récente", detail: null, being_processed: true, due_date: "2026-12-30", days_overdue: null, amount_cents: 12_000, url: "/app/administration/expenses?record=8" },
       ],
     },
     to_collect: {
-      titre: "Recettes en attente de paiement", vide: "Aucune recette en attente.", total_cents: 0, nombre: 0, being_processed: 0, en_retard: 0, overdue_cents: 0,
-      url: "/app/administration/revenues?fiscal_year=2026&status=confirmed", autres: 0, pieces: [],
+      title: "Recettes en attente de paiement", empty: "Aucune recette en attente.", total_cents: 0, number: 0, being_processed: 0, overdue: 0, overdue_cents: 0,
+      url: "/app/administration/revenues?fiscal_year=2026&status=confirmed", other: 0, records: [],
     },
   },
-  a_traiter: {
+  to_process: {
     total: 3,
-    lignes: [{ cle: "depenses_sans_justificatif", libelle: "Dépenses sans justificatif", hint: null, ton: "a_faire", nombre: 3, amount_cents: 4_000, url: "/app/administration/expenses?receipt=missing" }],
+    rows: [{ key: "depenses_sans_justificatif", label: "Dépenses sans justificatif", hint: null, tone: "a_faire", number: 3, amount_cents: 4_000, url: "/app/administration/expenses?receipt=missing" }],
   },
-  echeances: [{ cle: "tva", date: "2027-01-20", titre: "Déclaration TVA T4 2026", detail: "Semisto ASBL", jours: 5, url: "/app/administration/vat?fiscal_year=2026" }],
-  recentes: {
-    recettes: { url: v1("revenues"), pieces: [{ id: 3, libelle: "Atelier greffe", date: "2026-11-28", detail: "Formations", amount_cents: 50_000, url: "/app/administration/revenues?record=3" }] },
-    depenses: { url: v1("expenses"), pieces: [] },
+  due_dates: [{ key: "tva", date: "2027-01-20", title: "Déclaration TVA T4 2026", detail: "Semisto ASBL", days: 5, url: "/app/administration/vat?fiscal_year=2026" }],
+  recent: {
+    revenues: { url: v1("revenues"), records: [{ id: 3, label: "Atelier greffe", date: "2026-11-28", detail: "Formations", amount_cents: 50_000, url: "/app/administration/revenues?record=3" }] },
+    expenses: { url: v1("expenses"), records: [] },
   },
 };
 
-function stub({ grants = ["administratio"], accueil: home = HOME, statut: status = 200 }: { grants?: string[]; accueil?: AdministrationHome; statut?: number } = {}) {
+function stub({ grants = ["administratio"], home = HOME, status = 200 }: { grants?: string[]; home?: AdministrationHome; status?: number } = {}) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -207,7 +207,7 @@ describe("Administratif, accueil", () => {
   });
 
   it("un hub sans pièce : l'état vide, sans blocs", async () => {
-    stub({ accueil: { ...HOME, vide: true, on_hold: null, a_traiter: null, echeances: [], recentes: null } });
+    stub({ home: { ...HOME, empty: true, on_hold: null, to_process: null, due_dates: [], recent: null } });
     renderPage("/administration");
     expect(await screen.findByTestId("accueil-vide")).toHaveTextContent("Les finances du hub, en un coup d'œil");
     expect(screen.queryByTestId("a-traiter")).toBeNull();
@@ -222,7 +222,7 @@ describe("Administratif, accueil", () => {
   });
 
   it("un 403 du serveur dit aussi l'accès réservé", async () => {
-    stub({ statut: 403 });
+    stub({ status: 403 });
     renderPage("/administration");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
   });

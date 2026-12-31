@@ -182,7 +182,7 @@ function NoteAutosave({ m, point, feedback, wide }: { m: MeetingPage; point: Age
           invalid={!!error}
           describedBy={error ? `${id}-error` : `${id}-hint`}
           onChange={onChange}
-          hauteur={wide ? "min-h-64 lg:min-h-80" : "min-h-40"}
+          height={wide ? "min-h-64 lg:min-h-80" : "min-h-40"}
         />
       </div>
       {error && (

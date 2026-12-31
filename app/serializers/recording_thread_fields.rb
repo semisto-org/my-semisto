@@ -11,7 +11,7 @@ module RecordingThreadFields
   def call(recording, viewer:, writable:)
     {
       # Chaque commentaire porte ce que lit son ••• (v1 `shared/_comment_menu`).
-      comments: commentaires(recording, viewer, writable),
+      comments: comments(recording, viewer, writable),
       can_comment: writable,
       # Lisible par tous, posé et retiré par qui écrit au projet (`Boost` garde la frontière).
       boosts: recording.boosts.includes(:booster).map { |b| { id: b.id, content: b.content, author: b.booster&.display_name, mine: b.booster_id == viewer&.id } },
@@ -20,10 +20,10 @@ module RecordingThreadFields
     }
   end
 
-  def commentaires(recording, viewer, writable)
+  def comments(recording, viewer, writable)
     list = recording.comments.includes(:creator, :recordable).to_a
     menu = CommentMenuFields.new(list, viewer: viewer, writable: writable)
-    list.map { |c| commentaire(c).merge(menu.for(c)) }
+    list.map { |c| comment(c).merge(menu.for(c)) }
   end
 
   # Qui sera prévenu, et les deux gestes de v1 : « Ne pas me notifier / Me
@@ -42,7 +42,7 @@ module RecordingThreadFields
     force_circle = recording.recordable.respond_to?(:always_comment_recipients)
     subscribers = recording.comment_audience.sort_by { |u| [ strengths.key?(u.id) ? 0 : 1, u.display_name.to_s ] }
     project = recording.bucket
-    candidates = writable && project.respond_to?(:mentionable_users) ? project.mentionable_users.par_nom.to_a.reject(&:ai?) : []
+    candidates = writable && project.respond_to?(:mentionable_users) ? project.mentionable_users.by_name.to_a.reject(&:ai?) : []
     subscriber_ids = subscribers.map(&:id).to_set
     {
       sentence: I18n.t(HELPERS.subscription_sentence_key(recording), count: subscribers.size),
@@ -62,7 +62,7 @@ module RecordingThreadFields
     }
   end
 
-  def commentaire(c)
+  def comment(c)
     body = c.recordable
     {
       id: c.id,

@@ -18,7 +18,7 @@ class ProjectTasks
   # Ce que chaque ligne lit de sa tâche, chargé une fois pour tout l'onglet.
   PRELOADED = [ :assignees, :rich_text_notes, { series_parent: :recording } ].freeze
 
-  attr_reader :user, :projet
+  attr_reader :user, :project
 
   # Le projet `id`, s'il est ouvrable par `user` dans un de ses hubs ; sinon nil.
   def self.find(user, id)
@@ -29,12 +29,12 @@ class ProjectTasks
 
   # `q` : le « Filtrer… » de la v1 (`TodosetBoard`), un filtre de VUE (le titre ET le corps des tâches, accents
   # ignorés) : une liste dont le TITRE correspond reste entière, une liste sans correspondance disparaît.
-  # `gestes: false` : l'appelant n'offre ni abonnement à l'outil ni gestes groupés (la lentille Academy › Tâches, comme la v1) ;
-  # `abonne`, `personnes` et `targets` ne sont alors pas calculés (faux et vides).
-  def initialize(user, project, q: nil, gestes: true)
+  # `gestures: false` : l'appelant n'offre ni abonnement à l'outil ni gestes groupés (la lentille Academy › Tâches, comme la v1) ;
+  # `subscriber`, `people` et `targets` ne sont alors pas calculés (faux et vides).
+  def initialize(user, project, q: nil, gestures: true)
     @user = user
-    @projet = project
-    @actions = gestes
+    @project = project
+    @actions = gestures
     @q = q.is_a?(String) ? q.strip.presence : nil
   end
 
@@ -42,43 +42,43 @@ class ProjectTasks
   def todoset
     return @todoset if defined?(@todoset)
     # « Tâches » du collectif : le todoset hors projet du seau `Library`.
-    return @todoset = projet.ensure_todoset!(user) if collectif?
+    return @todoset = project.ensure_todoset!(user) if collective?
 
     # Le premier outil Tâches installé (ordre d'id) : sans ordre, PostgreSQL rend l'un ou l'autre.
-    tool = projet.tools.enabled.where(kind: "todoset").order(:id).first
-    @todoset = tool && Tool.hub_offers?("todoset", projet.hub) ? tool.root_recording : nil
+    tool = project.tools.enabled.where(kind: "todoset").order(:id).first
+    @todoset = tool && Tool.hub_offers?("todoset", project.hub) ? tool.root_recording : nil
     @todoset = nil if @todoset && @todoset.status != "active"
     @todoset
   end
 
   # La section « Tâches » du hub (hors projet) plutôt que l'onglet d'un projet.
-  def collectif? = projet.is_a?(Library)
+  def collective? = project.is_a?(Library)
 
   def as_json(*)
     {
       date: Date.current.iso8601,
-      projet: {
-        id: projet.id, name: (collectif? ? todoset&.title : projet.name), hub_id: projet.hub_id,
-        archived: projet.status == "archived",
-        read_only: projet.read_only_for?(user),
-        collectif: collectif?,
-        outils: outils
+      project: {
+        id: project.id, name: (collective? ? todoset&.title : project.name), hub_id: project.hub_id,
+        archived: project.status == "archived",
+        read_only: project.read_only_for?(user),
+        collective: collective?,
+        tools: tools
       },
-      todoset: todoset && tableau
+      todoset: todoset && table
     }
   end
 
   private
 
   # Les onglets voisins s'ouvrent dans la v1, par la racine de leur outil.
-  def outils
-    return {} if collectif?
+  def tools
+    return {} if collective?
 
-    roots = projet.tools.visible(projet.hub).where(kind: %w[message_board vault]).includes(:root_recording)
+    roots = project.tools.visible(project.hub).where(kind: %w[message_board vault]).includes(:root_recording)
     roots.to_h { |t| [ t.kind == "vault" ? :documents : :messages, t.root_recording&.id ] }
   end
 
-  def tableau
+  def table
     board = TodosetBoard.new(todoset, q: @q)
     @filter = board.todo_filter
     @whole = board.whole_list_ids
@@ -98,50 +98,50 @@ class ProjectTasks
       id: todoset.id,
       title: todoset.title,
       # #792 : « Afficher les listes terminées », retenu par personne et par outil.
-      listes_terminees_affichees: user.view_preference("todoset:#{todoset.id}:completed_lists") == "1",
+      shown_finished_lists: user.view_preference("todoset:#{todoset.id}:completed_lists") == "1",
       # Le filtre en vigueur (v1 : sous un filtre, les listes terminées ne se replient plus, la recherche l'emporte).
-      filtre: @q,
+      filter: @q,
       # « Me notifier quand des tâches sont ajoutées » (v1 ISC-890) : l'abonnement de la personne à l'OUTIL.
-      abonne: @actions && todoset.subscribed?(user),
+      subscriber: @actions && todoset.subscribed?(user),
       # Les gestes groupés (v1 #791), pour qui écrit : les personnes à assigner (`assignable_users`, comme `members` de la v1)
       # et les conteneurs où ranger un lot (listes et groupes, jamais la liste système des tâches libres).
-      personnes: personnes,
+      people: people,
       targets: targets(board, lists),
       # « Déplacer… » du ••• de la page (v1 `todosets#move`, ISC-889) : les projets
       # où l'on écrit, le même choix que `gestures` de la spine. Vide en lecture seule.
       destinations: destinations,
       free: {
         list_id: board.loose_list&.id,
-        taches: board.loose_todos.map { ligne(_1) },
-        terminees: board.loose_done.map { ligne(_1) }
+        tasks: board.loose_todos.map { row(_1) },
+        completed: board.loose_done.map { row(_1) }
       },
-      lists: lists.filter_map { |l| liste(l, groups.fetch(l.id, []), tasks, board.completed_list_ids.include?(l.id)) }
+      lists: lists.filter_map { |l| list(l, groups.fetch(l.id, []), tasks, board.completed_list_ids.include?(l.id)) }
     }
   end
 
-  def personnes
-    return [] if !@actions || projet.read_only_for?(user)
+  def people
+    return [] if !@actions || project.read_only_for?(user)
 
-    projet.assignable_users.map { |u| { id: u.id, name: u.display_name } }.sort_by { _1[:name].to_s.downcase }
+    project.assignable_users.map { |u| { id: u.id, name: u.display_name } }.sort_by { _1[:name].to_s.downcase }
   end
 
   def targets(board, lists)
-    return [] if !@actions || projet.read_only_for?(user)
+    return [] if !@actions || project.read_only_for?(user)
 
     titles = lists.to_h { [ _1.id, _1.title ] }
     board.bulk_targets.map do |c|
-      { id: c.id, title: c.title, liste: (titles[c.parent_id] if c.parent_id != todoset.id) }
+      { id: c.id, title: c.title, list: (titles[c.parent_id] if c.parent_id != todoset.id) }
     end
   end
 
   def destinations
-    return [] if collectif? || projet.read_only_for?(user)
+    return [] if collective? || project.read_only_for?(user)
 
-    Project.accessible_to(user, projet.hub).where.not(id: projet.id).order(:name)
+    Project.accessible_to(user, project.hub).where.not(id: project.id).order(:name)
            .map { |p| { id: p.id, name: p.name, hq: p.hq? } }.sort_by { |d| d[:hq] ? 0 : 1 }
   end
 
-  def liste(recording, groups, tasks, finished)
+  def list(recording, groups, tasks, finished)
     all = tasks.fetch(recording.id, []) + groups.flat_map { tasks.fetch(_1.id, []) }
     # Sous un filtre (v1 `todosets/_lists`) : seules les tâches retenues, sauf dans une liste trouvée par son titre ;
     # une liste sans aucune tâche retenue (et dont le titre ne correspond pas) disparaît.
@@ -154,24 +154,24 @@ class ProjectTasks
       ts = in_progress.call(tasks.fetch(g.id, []))
       next if !whole && guard.call(tasks.fetch(g.id, [])).empty?
 
-      { id: g.id, title: g.title, taches: ts.map { ligne(_1) } }
+      { id: g.id, title: g.title, tasks: ts.map { row(_1) } }
     end
     {
       id: recording.id,
       title: recording.title,
       description: recording.recordable.description.to_plain_text.to_s.squish.presence,
       finished: finished,
-      taches: in_progress.call(tasks.fetch(recording.id, [])).map { ligne(_1) },
-      groupes: in_groups,
+      tasks: in_progress.call(tasks.fetch(recording.id, [])).map { row(_1) },
+      groups: in_groups,
       # Comme la v1 : les accomplies de toute la liste (groupes compris), sous le
       # pli, dans l'ordre `position, created_at` de la liste entière (NULLS LAST).
-      terminees: guard.call(all).select { _1.recordable.completed? }
+      completed: guard.call(all).select { _1.recordable.completed? }
                        .sort_by { [ _1.position.nil? ? 1 : 0, _1.position.to_i, _1.created_at ] }
-                       .map { ligne(_1) }
+                       .map { row(_1) }
     }
   end
 
-  def ligne(recording)
+  def row(recording)
     todo = recording.recordable
     st = @subtasks[recording.id]
     {
@@ -184,7 +184,7 @@ class ProjectTasks
       recurrence: recurrence(todo),
       assignees: todo.assignees.map { |u| { id: u.id, name: u.display_name } },
       subtasks: st && { total: st[:total], done: st[:done] },
-      commentaires: @comment_rows.fetch(recording.id, 0),
+      comments: @comment_rows.fetch(recording.id, 0),
       notes: todo.notes.present?
     }
   end

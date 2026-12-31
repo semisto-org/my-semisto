@@ -4,25 +4,25 @@
 # à l'API de l'écran v2 (`/my/administration/peppol/fetch`).
 #
 # Le résultat dit l'un de trois états :
-#   :releve        la boîte a été lue ; `fetched` factures nouvelles, `erreurs` illisibles ;
+#   :releve        la boîte a été lue ; `fetched` factures nouvelles, `errors` illisibles ;
 #   :non_configure Recommand n'est pas configuré sur ce serveur (ou la structure n'a pas d'identifiant) ;
 #   :injoignable   Recommand ne répond pas : rien n'est cassé, le job réessaiera.
 class Administratio::PeppolStatement
   NETWORK_ERRORS = [ RecommandClient::Error, SocketError, Timeout::Error, IOError, SystemCallError,
                      Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError ].freeze
 
-  Outcome = Data.define(:etat, :fetched, :erreurs) do
-    def releve? = etat == :releve
+  Outcome = Data.define(:state, :fetched, :errors) do
+    def statement? = state == :releve
 
     # Le message de l'écran, comme le flash v1.
     def message
       key = "flash.administratio_peppol_invoices"
-      case etat
+      case state
       when :non_configure then I18n.t("#{key}.non_configure")
       when :injoignable then I18n.t("#{key}.recommand_injoignable")
       else
         text = I18n.t("#{key}.recommand_recuperees", count: fetched)
-        text += " #{I18n.t("#{key}.erreurs", count: erreurs)}" if erreurs.positive?
+        text += " #{I18n.t("#{key}.erreurs", count: errors)}" if errors.positive?
         text
       end
     end
@@ -35,19 +35,19 @@ class Administratio::PeppolStatement
   end
 
   def call
-    return resultat(:non_configure) unless RecommandConfig.configured?
+    return result(:non_configure) unless RecommandConfig.configured?
 
     company_id = SalesInvoiceDelivery.company_id_for(Structure.default_for(@hub))
-    return resultat(:non_configure) if company_id.blank?
+    return result(:non_configure) if company_id.blank?
 
     report = RecommandInbox.sync!(hub: @hub, client: RecommandClient.from_config(company_id: company_id))
-    Outcome.new(etat: :releve, fetched: report.staged.size, erreurs: report.errors.size)
+    Outcome.new(state: :releve, fetched: report.staged.size, errors: report.errors.size)
   rescue *NETWORK_ERRORS => e
     Rails.logger.warn("[recommand] boîte de réception illisible : #{e.class} #{e.message}")
-    resultat(:injoignable)
+    result(:injoignable)
   end
 
   private
 
-  def resultat(state) = Outcome.new(etat: state, fetched: 0, erreurs: 0)
+  def result(state) = Outcome.new(state: state, fetched: 0, errors: 0)
 end

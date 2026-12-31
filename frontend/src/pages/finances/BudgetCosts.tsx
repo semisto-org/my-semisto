@@ -17,14 +17,14 @@ export function BudgetCosts() {
   const [params] = useSearchParams();
   const query = useFinancesUnitCosts(params.get("structure_id"), lens === true);
   return (
-    <FinanceFrame titre="Coûts et budget" lentille={lens} query={query} sameEmpty>
+    <FinanceFrame title="Coûts et budget" lens={lens} query={query} sameEmpty>
       {(page) => <Content page={page} />}
     </FinanceFrame>
   );
 }
 
 // « – » sans détail se dit « aucun ».
-function Value({ value, calcul: calculation }: { value: string; calcul: FinancesUnitCosts["designs"]["rows"][number]["per_m2"]["calcul"] }) {
+function Value({ value, calculation: calculation }: { value: string; calculation: FinancesUnitCosts["designs"]["rows"][number]["per_m2"]["calculation"] }) {
   if (value === "–" && !calculation)
     return (
       <>
@@ -32,7 +32,7 @@ function Value({ value, calcul: calculation }: { value: string; calcul: Finances
         <span className="sr-only">aucun</span>
       </>
     );
-  return <PopoverCalculation calcul={calculation} value={value} />;
+  return <PopoverCalculation calculation={calculation} value={value} />;
 }
 
 function Content({ page }: { page: FinancesUnitCosts }) {
@@ -71,7 +71,7 @@ function Content({ page }: { page: FinancesUnitCosts }) {
                       <span className="block text-xs text-texte-discret">{r.totals}</span>
                     </th>
                     <td className="relative px-3 py-2 text-right align-middle tabular-nums text-encre-douce">
-                      <Value value={r.participants} calcul={null} />
+                      <Value value={r.participants} calculation={null} />
                     </td>
                     <td className="relative px-3 py-2 text-right align-middle tabular-nums text-encre">
                       <Value {...r.revenue_pp} />
@@ -80,7 +80,7 @@ function Content({ page }: { page: FinancesUnitCosts }) {
                       <Value {...r.cost_pp} />
                     </td>
                     <td className={`relative py-2 pl-3 text-right align-middle font-bold tabular-nums ${r.margin_pp.negative ? "text-ton-erreur" : "text-encre"}`}>
-                      <Value value={r.margin_pp.value} calcul={r.margin_pp.calcul} />
+                      <Value value={r.margin_pp.value} calculation={r.margin_pp.calculation} />
                     </td>
                   </tr>
                 ))}

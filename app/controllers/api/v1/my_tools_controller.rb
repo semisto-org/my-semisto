@@ -10,7 +10,7 @@ module Api
 
       def index
         open_polls = Current.hub.polls.open_now.count
-        render json: { outils: {
+        render json: { tools: {
           title: I18n.t("team_tools.title"),
           subtitle: I18n.t("team_tools.subtitle"),
           tools: [

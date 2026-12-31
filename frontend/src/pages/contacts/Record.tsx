@@ -51,7 +51,7 @@ export function RecordView() {
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <ArianeContacts courant={d?.contact.nom ?? "Contact"} />
+      <ArianeContacts current={d?.contact.name ?? "Contact"} />
       {refuse ? (
         <ContactBookedAccess />
       ) : notFound ? (
@@ -71,33 +71,33 @@ export function RecordView() {
           </button>
         </div>
       ) : d ? (
-        <Content d={d} titre={title} />
+        <Content d={d} title={title} />
       ) : null}
     </div>
   );
 }
 
-function Content({ d, titre: title }: { d: CrmContactRecord; titre: React.RefObject<HTMLHeadingElement | null> }) {
+function Content({ d, title }: { d: CrmContactRecord; title: React.RefObject<HTMLHeadingElement | null> }) {
   const c = d.contact;
   const [params] = useSearchParams();
   const { hash } = useLocation();
   const relation = useRelationship(c.id);
-  const tabs: { cle: Tab; libelle: string }[] = [
-    { cle: "relationship", libelle: "Relation" },
-    { cle: "details", libelle: "Fiche" },
-    ...(d.academy ? [{ cle: "academy" as const, libelle: "Academy" }] : []),
+  const tabs: { key: Tab; label: string }[] = [
+    { key: "relationship", label: "Relation" },
+    { key: "details", label: "Fiche" },
+    ...(d.academy ? [{ key: "academy" as const, label: "Academy" }] : []),
     ...(d.commentable
       ? [
-          { cle: "comments" as const, libelle: "Commentaires" },
-          { cle: "activity" as const, libelle: "Activité" },
+          { key: "comments" as const, label: "Commentaires" },
+          { key: "activity" as const, label: "Activité" },
         ]
       : []),
-    ...(d.access_tab ? [{ cle: "access" as const, libelle: "Accès" }] : []),
+    ...(d.access_tab ? [{ key: "access" as const, label: "Accès" }] : []),
   ];
   // Un lien vers un commentaire (`#comment-<id>`) ouvre l'onglet qui les montre,
   // même sans `?tab=comments`.
   const request = params.get("tab") ?? (linkToAComment(hash) ? "comments" : null);
-  const active: Tab = tabs.find((o) => o.cle === request)?.cle ?? "relationship";
+  const active: Tab = tabs.find((o) => o.key === request)?.key ?? "relationship";
   const role = relation.data?.organisations[0];
 
   return (
@@ -108,7 +108,7 @@ function Content({ d, titre: title }: { d: CrmContactRecord; titre: React.RefObj
             <LogoButton c={c} />
           ) : (
             <span aria-hidden="true" className="flex h-14 w-14 flex-none items-center justify-center rounded-2xl bg-encre text-lg font-bold text-white">
-              {c.initiales}
+              {c.initials}
             </span>
           )}
           <div className="min-w-0">
@@ -118,7 +118,7 @@ function Content({ d, titre: title }: { d: CrmContactRecord; titre: React.RefObj
               tabIndex={-1}
               className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
             >
-              {c.nom}
+              {c.name}
             </h1>
             {role && (
               <p className="m-0 mt-1 text-encre-douce [overflow-wrap:anywhere]">
@@ -136,17 +136,17 @@ function Content({ d, titre: title }: { d: CrmContactRecord; titre: React.RefObj
       <nav aria-label="Sections de la fiche" className="-mx-1 overflow-x-auto px-1">
         <ul className="m-0 flex list-none gap-1 border-b border-encre/10 p-0 pb-1">
           {tabs.map((o) => (
-            <li key={o.cle} className="flex-none">
+            <li key={o.key} className="flex-none">
               <Link
-                to={o.cle === "relationship" ? "?" : `?tab=${o.cle}`}
+                to={o.key === "relationship" ? "?" : `?tab=${o.key}`}
                 replace
-                aria-current={o.cle === active ? "true" : undefined}
-                data-testid={`onglet-${o.cle}`}
+                aria-current={o.key === active ? "true" : undefined}
+                data-testid={`onglet-${o.key}`}
                 className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  o.cle === active ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
+                  o.key === active ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
-                {o.libelle}
+                {o.label}
               </Link>
             </li>
           ))}
@@ -158,7 +158,7 @@ function Content({ d, titre: title }: { d: CrmContactRecord; titre: React.RefObj
       {active === "academy" && d.academy && <History h={d.academy} />}
       {active === "comments" && <Comments d={d} />}
       {active === "activity" &&
-        (d.activite.length > 0 ? <Activity activite={d.activite} /> : <p className="m-0 text-encre-douce">Aucune activité pour l'instant.</p>)}
+        (d.activity.length > 0 ? <Activity activity={d.activity} /> : <p className="m-0 text-encre-douce">Aucune activité pour l'instant.</p>)}
       {active === "access" && d.access_tab && <Access id={c.id} />}
     </>
   );
@@ -169,7 +169,7 @@ function Actions({ d }: { d: CrmContactRecord }) {
   const remove = useDeleteContactCrm(d.contact.id);
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
-  const [errorText, setError] = useState<{ texte: string; n: number } | null>(null);
+  const [errorText, setError] = useState<{ text: string; n: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -180,14 +180,14 @@ function Actions({ d }: { d: CrmContactRecord }) {
     <div className="flex flex-col items-end gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <ContactBookmark path={`/my/contacts/${d.contact.id}`} queryKey={crmRecordKey(d.contact.id)} bookmarked={d.bookmarked} />
-        <AppLink url={`/app/contacts/requests?${new URLSearchParams({ new: "1", contact: String(d.contact.id), name: d.contact.nom })}`} className={`${buttonClass} border border-encre/20 text-encre`} data-testid="nouvelle-demande">
+        <AppLink url={`/app/contacts/requests?${new URLSearchParams({ new: "1", contact: String(d.contact.id), name: d.contact.name })}`} className={`${buttonClass} border border-encre/20 text-encre`} data-testid="nouvelle-demande">
           <Icon name="flag" size={15} />
           Nouvelle demande
         </AppLink>
-        <AppLink url={d.liens.modifier} className={`${buttonClass} border border-encre/20 text-encre`}>
+        <AppLink url={d.links.edit} className={`${buttonClass} border border-encre/20 text-encre`}>
           Modifier
         </AppLink>
-        <AppLink url={d.liens.fusion} className={`${buttonClass} border border-encre/20 text-encre`}>
+        <AppLink url={d.links.merging} className={`${buttonClass} border border-encre/20 text-encre`}>
           Fusionner
         </AppLink>
         <button
@@ -203,10 +203,10 @@ function Actions({ d }: { d: CrmContactRecord }) {
       </div>
       {confirm && (
         <ConfirmationOnline
-          texte={`Supprimer la fiche de ${d.contact.nom} ? Ses étiquettes, liens et commentaires disparaissent avec elle. C'est définitif.`}
-          libelle="Supprimer la fiche"
+          text={`Supprimer la fiche de ${d.contact.name} ? Ses étiquettes, liens et commentaires disparaissent avec elle. C'est définitif.`}
+          label="Supprimer la fiche"
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           testId="confirmer-suppression"
           onCancel={() => {
             setConfirm(false);
@@ -221,7 +221,7 @@ function Actions({ d }: { d: CrmContactRecord }) {
                 const text = forbidden
                   ? "Supprimer une fiche demande l'accès aux Contacts dans ce hub. Demande-le à un·e admin du hub."
                   : "La fiche n'a pas pu être supprimée. Réessaie.";
-                setError((a) => ({ texte: text, n: (a?.n ?? 0) + 1 }));
+                setError((a) => ({ text: text, n: (a?.n ?? 0) + 1 }));
               },
             })
           }
@@ -229,7 +229,7 @@ function Actions({ d }: { d: CrmContactRecord }) {
       )}
       {errorText && (
         <p key={errorText.n} ref={alert} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-encre focus:outline-none">
-          {errorText.texte}
+          {errorText.text}
         </p>
       )}
     </div>
@@ -249,7 +249,7 @@ function Field({ term, children, testId }: { term: string; children: ReactNode; 
 export const siteName = (url: string) => url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
 
 export function Coordinates({ c, column = false }: { c: CrmContactRecord["contact"]; column?: boolean }) {
-  const fields = c.email || c.autres_emails.length > 0 || c.telephone || c.tva || c.site || c.linkedin || c.region || c.derniere_visite || c.stage || c.membership_declined;
+  const fields = c.email || c.other_emails.length > 0 || c.phone || c.vat || c.site || c.linkedin || c.region || c.last_visit || c.stage || c.membership_declined;
   if (!fields) return <p className="m-0 text-sm text-texte-discret">Aucune coordonnée.</p>;
   return (
     <dl className={`m-0 grid grid-cols-1 gap-x-6 gap-y-2 text-sm ${column ? "" : "sm:grid-cols-2"}`}>
@@ -260,21 +260,21 @@ export function Coordinates({ c, column = false }: { c: CrmContactRecord["contac
           </a>
         </Field>
       )}
-      {c.autres_emails.length > 0 && (
-        <Field term={c.autres_emails.length > 1 ? "Autres adresses" : "Autre adresse"}>
-          <OtherEmails contactId={c.id} emails={c.autres_emails} />
+      {c.other_emails.length > 0 && (
+        <Field term={c.other_emails.length > 1 ? "Autres adresses" : "Autre adresse"}>
+          <OtherEmails contactId={c.id} emails={c.other_emails} />
         </Field>
       )}
-      {c.telephone && (
+      {c.phone && (
         <Field term="Téléphone">
-          <a href={`tel:${c.telephone.replace(/[^\d+]/g, "")}`} className={textLinkClass}>
-            {c.telephone}
+          <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className={textLinkClass}>
+            {c.phone}
           </a>
         </Field>
       )}
-      {c.tva && (
+      {c.vat && (
         <Field term="N° de TVA">
-          <span className="font-mono">{c.tva}</span>
+          <span className="font-mono">{c.vat}</span>
         </Field>
       )}
       {c.site && (
@@ -292,9 +292,9 @@ export function Coordinates({ c, column = false }: { c: CrmContactRecord["contac
         </Field>
       )}
       {c.region && <Field term="Région">{c.region}</Field>}
-      {c.derniere_visite && (
+      {c.last_visit && (
         <Field term="Dernière connexion à My Semisto" testId="derniere-visite">
-          {c.derniere_visite.le ? <time dateTime={c.derniere_visite.le}>{c.derniere_visite.libelle}</time> : c.derniere_visite.libelle}
+          {c.last_visit.le ? <time dateTime={c.last_visit.le}>{c.last_visit.label}</time> : c.last_visit.label}
         </Field>
       )}
       {c.stage && <Field term="Stage">{c.stage}</Field>}
@@ -303,7 +303,7 @@ export function Coordinates({ c, column = false }: { c: CrmContactRecord["contac
   );
 }
 
-function OtherEmails({ contactId, emails }: { contactId: number; emails: CrmContactRecord["contact"]["autres_emails"] }) {
+function OtherEmails({ contactId, emails }: { contactId: number; emails: CrmContactRecord["contact"]["other_emails"] }) {
   const [chosen, setChosen] = useState<{ id: number; email: string } | null>(null);
   const remove = useRemoveEmailContact(contactId);
   const close = () => { setChosen(null); remove.reset(); };
@@ -320,7 +320,7 @@ function OtherEmails({ contactId, emails }: { contactId: number; emails: CrmCont
         ))}
       </ul>
       {chosen && (
-        <ConfirmationModal titre="Retirer cette adresse ?" libelle={remove.isPending ? "Un instant…" : "Retirer"} envoi={remove.isPending} onCancel={close} onConfirm={() => remove.mutate(chosen.id, { onSuccess: close })}>
+        <ConfirmationModal title="Retirer cette adresse ?" label={remove.isPending ? "Un instant…" : "Retirer"} sending={remove.isPending} onCancel={close} onConfirm={() => remove.mutate(chosen.id, { onSuccess: close })}>
           {remove.isError ? <span role="alert">L'adresse n'a pas été retirée. Réessaie.</span> : `Les emails de ${chosen.email} ne seront plus reliés à cette fiche.`}
         </ConfirmationModal>
       )}
@@ -328,7 +328,7 @@ function OtherEmails({ contactId, emails }: { contactId: number; emails: CrmCont
   );
 }
 
-export function Labels({ noms: names }: { noms: string[] }) {
+export function Labels({ names }: { names: string[] }) {
   if (names.length === 0) return null;
   return (
     <ul aria-label="Étiquettes" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
@@ -342,19 +342,19 @@ export function Labels({ noms: names }: { noms: string[] }) {
 }
 
 // `organisations`: the links are a person's organisations, shown with their logo.
-export function Linked({ liees: linked, titleId, organisations = false }: { liees: CrmContactRecord["contact"]["liees"]; titleId: string; organisations?: boolean }) {
+export function Linked({ linked, titleId, organisations = false }: { linked: CrmContactRecord["contact"]["linked"]; titleId: string; organisations?: boolean }) {
   if (linked.contacts.length === 0) return null;
   return (
     <section aria-labelledby={titleId}>
       <h2 id={titleId} className={sectionTitleClass}>
-        {linked.titre}
+        {linked.title}
       </h2>
       <ul className="m-0 mt-1 list-none p-0 text-sm">
         {linked.contacts.map((l) => (
           <li key={l.id}>
             <AppLink url={l.url} className={`${textLinkClass} gap-2.5`}>
-              {organisations && <OrganisationLogo name={l.nom} src={l.logo_url} size={32} />}
-              {l.nom}
+              {organisations && <OrganisationLogo name={l.name} src={l.logo_url} size={32} />}
+              {l.name}
             </AppLink>
           </li>
         ))}
@@ -368,8 +368,8 @@ function Identity({ d }: { d: CrmContactRecord }) {
   return (
     <article className={`${cardClass} flex flex-col gap-4 p-5 sm:p-6`} aria-label="Coordonnées">
       <Coordinates c={c} />
-      <Labels noms={c.labels} />
-      <Linked liees={c.liees} titleId="t-liees" organisations={!c.organisation} />
+      <Labels names={c.labels} />
+      <Linked linked={c.linked} titleId="t-liees" organisations={!c.organisation} />
       {c.notes_html && (
         <section aria-labelledby="t-notes" className="text-sm">
           <h2 id="t-notes" className={sectionTitleClass}>
@@ -393,7 +393,7 @@ function Comments({ d }: { d: CrmContactRecord }) {
   const [announcement, setAnnouncement] = useState("");
   const [focusLast, setFocusLast] = useState(false);
   const list = useRef<HTMLOListElement>(null);
-  useReachComment(d.commentaires);
+  useReachComment(d.comments);
 
   useEffect(() => {
     if (!focusLast) return;
@@ -401,7 +401,7 @@ function Comments({ d }: { d: CrmContactRecord }) {
     if (!last) return;
     last.focus();
     setFocusLast(false);
-  }, [focusLast, d.commentaires.length]);
+  }, [focusLast, d.comments.length]);
 
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -432,12 +432,12 @@ function Comments({ d }: { d: CrmContactRecord }) {
       <h2 id="t-commentaires" className={sectionTitleClass}>
         Commentaires
       </h2>
-      {d.commentaires.length === 0 ? (
+      {d.comments.length === 0 ? (
         <p className="m-0 text-encre-douce">Aucun commentaire.</p>
       ) : (
         <ol ref={list} className="m-0 flex list-none flex-col gap-3 p-0">
-          {d.commentaires.map((c) => {
-            const author = c.author?.nom ?? "Quelqu'un";
+          {d.comments.map((c) => {
+            const author = c.author?.name ?? "Quelqu'un";
             return (
               <li key={c.id} id={commentAnchor(c.id)} tabIndex={-1} className={`flex gap-3 rounded-xl border border-encre/10 bg-white p-4 ${focus}`}>
                 <span aria-hidden="true" className="flex-none">

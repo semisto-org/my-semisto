@@ -22,8 +22,8 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
     @other_one.update!(first_name: "Julie", last_name: "Exemple")
     @outside = User.create!(email_address: "dehors-fils@exemple.org", password: "motdepasse-123", first_name: "Hors", last_name: "Projet")
     Membership.create!(user: @outside, hub: @hub, role: "member")
-    @projet = new_project("Verger", [ @other_one, @me ])
-    @channel = channel_of(@projet)
+    @project = new_project("Verger", [ @other_one, @me ])
+    @channel = channel_of(@project)
     @root = Current.set(user: @other_one, hub: @hub) { @channel.recordable.lines.create!(creator: @other_one, body: "On plante samedi ?") }
     sign_in_as @me
     post switch_hub_path(@hub)
@@ -58,11 +58,11 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
     assert_not CampfireLine.find(json.dig("message", "id")).also_in_channel
 
     get "/api/v1/my/messaging/channels/#{@channel.id}"
-    stream = json["messages"].map { _1["corps"] }
+    stream = json["messages"].map { _1["body"] }
     assert_includes stream, "Oui, à 9 h"
     assert_not_includes stream, "Seulement dans le fil"
     root = json["messages"].find { _1["id"] == @root.id }
-    assert_equal 2, root["reponses"]
+    assert_equal 2, root["replies"]
     assert_equal [ "Léa Martin" ].size, root["last_responders"].size
     assert root["last_answer_at"]
   end
@@ -90,16 +90,16 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
     answer = json.dig("message", "id")
     get "/api/v1/my/messaging/channels/#{@channel.id}/threads/#{answer}"
     assert_response :success
-    assert_equal @root.id, json.dig("racine", "id")
-    assert_equal [ "Oui" ], json["reponses"].map { _1["corps"] }
-    assert json["suivi"]
+    assert_equal @root.id, json.dig("root", "id")
+    assert_equal [ "Oui" ], json["replies"].map { _1["body"] }
+    assert json["tracked"]
     assert json["concerned"]
-    assert_equal "canal", json.dig("conversation", "lieu")
+    assert_equal "canal", json.dig("conversation", "location")
 
     post "/api/v1/thread_unfollows", params: { kind: "campfire", id: @channel.id, message_id: @root.id }, headers: ORIGIN, as: :json
     assert_response :created
     get "/api/v1/my/messaging/channels/#{@channel.id}/threads/#{@root.id}"
-    assert_not json["suivi"]
+    assert_not json["tracked"]
     assert json["concerned"]
   end
 
@@ -134,20 +134,20 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/messaging/threads"
     assert_response :success
-    thread = json["fils"].find { _1["root_id"] == root.id }
-    assert_equal "direct", thread["lieu"]
+    thread = json["threads"].find { _1["root_id"] == root.id }
+    assert_equal "direct", thread["location"]
     assert_equal conv.id, thread["conversation_id"]
-    assert_equal 1, thread["non_lus"]
+    assert_equal 1, thread["unread"]
 
     post "/api/v1/my/messaging/pings/#{conv.id}/threads/#{root.id}/read", headers: ORIGIN
     assert_response :no_content
     get "/api/v1/my/messaging/threads"
-    assert_equal 0, json["fils"].find { _1["root_id"] == root.id }["non_lus"]
+    assert_equal 0, json["threads"].find { _1["root_id"] == root.id }["unread"]
 
     post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { rich_body: "<p>Super</p>", thread_parent_id: root.id, also_in_channel: false }, headers: ORIGIN, as: :json
     assert_response :created
     get "/api/v1/my/messaging/pings/#{conv.id}/threads/#{root.id}"
-    assert_equal %w[Oui Super], json["reponses"].map { _1["corps"] }
+    assert_equal %w[Oui Super], json["replies"].map { _1["body"] }
   end
 
   test "gardé de côté : le repère sur le message, et la liste ne montre pas un salon devenu inaccessible" do
@@ -159,7 +159,7 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/messaging/channels/#{@channel.id}"
     assert_equal guard, json["messages"].find { _1["id"] == @root.id }["guard_id"]
     get "/api/v1/my/messaging"
-    assert_equal 1, json.dig("messagerie", "guards_to_process")
+    assert_equal 1, json.dig("messaging", "guards_to_process")
 
     get "/api/v1/my/saved_messages"
     assert_equal [ guard ], json["saved_messages"].map { _1["id"] }

@@ -33,7 +33,7 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
     stub_connection current_user: user
     subscribe subject_type: "AgendaItem", subject_id: item.id
   end
-  def flux = "collab_doc:#{CollabDoc.for!(@budget).id}"
+  def flow = "collab_doc:#{CollabDoc.for!(@budget).id}"
 
   # ── ISC-1442 — les frontières ──────────────────────────────────────────────
 
@@ -128,7 +128,7 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
 
   test "une mise à jour est journalisée avec son seq et rediffusée à tous, émetteur compris" do
     subscribe_user @organizer
-    assert_broadcasts(flux, 1) do
+    assert_broadcasts(flow, 1) do
       perform :update, payload: b64("u1"), client: "c1"
     end
     doc = CollabDoc.for!(@budget)

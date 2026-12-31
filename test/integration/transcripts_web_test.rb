@@ -108,7 +108,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
 
   # ISC-1017 — l'audio se sert derrière la MÊME frontière que la page.
   test "l'enregistrement n'est servi qu'à qui voit la réunion" do
-    transcript = MeetingTranscript.drop_audio!(entry: @entry, by: @organizer, fichier: audio)
+    transcript = MeetingTranscript.drop_audio!(entry: @entry, by: @organizer, file: audio)
     transcript.mark_ready!(lines: macwhisper)
 
     sign_in(@reader)
@@ -127,7 +127,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
   # ISC-1019 — l'attribution s'enregistre VOIX PAR VOIX : fermer l'onglet au
   # milieu d'une séance de vingt minutes ne coûte rien.
   test "attribuer UNE seule voix persiste, et rend le compteur rédigé" do
-    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, contenu: macwhisper)
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, content: macwhisper)
     transcript.update!(source: "server")
     voice = transcript.speakers.first
 
@@ -147,7 +147,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "attribuer les voix : elles sont nommées, et l'empreinte s'enrôle" do
-    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, contenu: macwhisper)
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, content: macwhisper)
     transcript.update!(source: "server")
     transcript.speakers.first.update!(embedding: [ 1.0, 0.2, 0.1, 0.0 ])
     voice = transcript.speakers.to_a
@@ -165,7 +165,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "attribuer une voix à quelqu'un hors du hub est refusé, nommément" do
-    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, contenu: macwhisper)
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, content: macwhisper)
     intruder = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
 
     sign_in(@reader)
@@ -178,7 +178,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le téléchargement rend la MÊME forme plate, avec les noms attribués" do
-    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, contenu: macwhisper)
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, content: macwhisper)
     transcript.speakers.first.assign!(@organizer.id)
 
     sign_in(@reader)

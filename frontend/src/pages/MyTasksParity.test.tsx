@@ -22,16 +22,16 @@ const HUBS = [{ id: 1, name: "Semisto Wallonie" }];
 const MANGO = { key: "nursery", label: "Nursery", color: "#ef9b0d", ink: "#8a5700" };
 const task = (id: number, title: string, extra: Partial<Task> = {}): Task => ({
   id, title, type: "Todo", due_on: null, project: "Pépinière", project_id: 5, hub_id: 1, list: "Semis", priority: false, completable: true,
-  assignees: [], carte: false, colonne: null, pole: MANGO, lieu: { id: 70, title: "Semis", url: "/projects/5/todolists/70" }, lien: `/projects/5/todos/${id}`, ...extra,
+  assignees: [], card: false, column: null, pole: MANGO, location: { id: 70, title: "Semis", url: "/projects/5/todolists/70" }, link: `/projects/5/todos/${id}`, ...extra,
 });
 
 const OPEN: Open = {
   date: "2026-12-01",
   hubs: HUBS,
-  taches: [
+  tasks: [
     task(11, "Commander les greffons", { assignees: [{ id: 1, name: "Léa Martin", short: "Léa" }, { id: 2, name: "Julie Collin", short: "Julie" }] }),
-    task(12, "Répondre au devis", { project: "Verger nord", project_id: 6, list: "Devis", lieu: { id: 71, title: "Devis", url: "/projects/6/todolists/71" }, pole: null, priority: true }),
-    task(13, "Fiche du pommier", { type: "Card", completable: false, carte: true, colonne: "À faire", list: null, lieu: { id: 80, title: "Fiches", url: "/projects/5/card-tables/80" }, lien: "/projects/5/cards/13" }),
+    task(12, "Répondre au devis", { project: "Verger nord", project_id: 6, list: "Devis", location: { id: 71, title: "Devis", url: "/projects/6/todolists/71" }, pole: null, priority: true }),
+    task(13, "Fiche du pommier", { type: "Card", completable: false, card: true, column: "À faire", list: null, location: { id: 80, title: "Fiches", url: "/projects/5/card-tables/80" }, link: "/projects/5/cards/13" }),
   ],
   reminders: [
     { id: 3, title: "Relire le message de Julie", due_on: null, hub_id: 1, completed_at: null, saved_message_id: 9 },
@@ -40,23 +40,23 @@ const OPEN: Open = {
 
 const FINISHED: Finished = {
   hubs: HUBS,
-  taches: [],
+  tasks: [],
   reminders: [{ id: 4, title: "Appeler le pépiniériste", due_on: null, hub_id: 1, completed_at: "2026-11-30T10:00:00Z", saved_message_id: null }],
 };
 
 const ENTRUSTED: Entrusted = {
   date: "2026-12-01",
   hubs: HUBS,
-  groupes: [
-    { person: { id: 8, name: "Julie Collin" }, taches: [task(30, "Tondre la prairie", { due_on: "2026-12-03" }), task(32, "Tailler les haies", { project: "Verger nord", project_id: 6, pole: null })] },
-    { person: { id: 9, name: "Hugo Petit" }, taches: [task(33, "Semer les courges")] },
+  groups: [
+    { person: { id: 8, name: "Julie Collin" }, tasks: [task(30, "Tondre la prairie", { due_on: "2026-12-03" }), task(32, "Tailler les haies", { project: "Verger nord", project_id: 6, pole: null })] },
+    { person: { id: 9, name: "Hugo Petit" }, tasks: [task(33, "Semer les courges")] },
   ],
-  terminees: [{ person: { id: 8, name: "Julie Collin" }, taches: [task(31, "Pailler le verger", { completed_at: "2026-11-30T09:00:00Z" })] }],
+  completed: [{ person: { id: 8, name: "Julie Collin" }, tasks: [task(31, "Pailler le verger", { completed_at: "2026-11-30T09:00:00Z" })] }],
 };
 
 type Call = { url: string; method: string; headers: Record<string, string>; body: unknown };
 
-function stub({ entrusted = ENTRUSTED, ouvertes: open = OPEN }: { entrusted?: Entrusted; ouvertes?: Open } = {}) {
+function stub({ entrusted = ENTRUSTED, opened: open = OPEN }: { entrusted?: Entrusted; opened?: Open } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -206,8 +206,8 @@ describe("Mes tâches : la parité de la v1", () => {
 
   it("Assignées par moi : une carte garde le nom de sa table, sans deux-points orphelin", async () => {
     const card = (id: number, title: string, column: string | null) =>
-      task(id, title, { type: "Card", completable: false, carte: true, colonne: column, list: null, lieu: { id: 80, title: "Fiches", url: "/projects/5/card-tables/80" }, lien: `/projects/5/cards/${id}` });
-    stub({ entrusted: { ...ENTRUSTED, groupes: [{ person: { id: 8, name: "Julie Collin" }, taches: [card(40, "Fiche du poirier", "En cours"), card(41, "Fiche du prunier", null)] }], terminees: [] } });
+      task(id, title, { type: "Card", completable: false, card: true, column: column, list: null, location: { id: 80, title: "Fiches", url: "/projects/5/card-tables/80" }, link: `/projects/5/cards/${id}` });
+    stub({ entrusted: { ...ENTRUSTED, groups: [{ person: { id: 8, name: "Julie Collin" }, tasks: [card(40, "Fiche du poirier", "En cours"), card(41, "Fiche du prunier", null)] }], completed: [] } });
     renderPage("/my/tasks?view=delegated");
     const pearTree = (await screen.findByRole("link", { name: "Fiche du poirier" })).closest("div.border-t") as HTMLElement;
     expect(pearTree).toHaveTextContent("Fiches : En cours");
@@ -217,8 +217,8 @@ describe("Mes tâches : la parité de la v1", () => {
   });
 
   it("Par projet : une carte sans colonne a pour sous-liste « Table de cartes », sans deux-points orphelin", async () => {
-    const without = task(50, "Fiche du cerisier", { type: "Card", completable: false, carte: true, colonne: null, list: null, lieu: { id: 80, title: "Fiches", url: "/projects/5/card-tables/80" }, lien: "/projects/5/cards/50" });
-    stub({ ouvertes: { ...OPEN, taches: [without], reminders: [] } });
+    const without = task(50, "Fiche du cerisier", { type: "Card", completable: false, card: true, column: null, list: null, location: { id: 80, title: "Fiches", url: "/projects/5/card-tables/80" }, link: "/projects/5/cards/50" });
+    stub({ opened: { ...OPEN, tasks: [without], reminders: [] } });
     renderPage("/my/tasks?view=all&group=project");
     await screen.findByRole("link", { name: "Fiche du cerisier" });
     expect(screen.getAllByTestId("my-tasks-sublist").map((h) => h.textContent)).toEqual(["Table de cartes"]);
@@ -236,7 +236,7 @@ describe("Mes tâches : la parité de la v1", () => {
   });
 
   it("Assignées par moi : l'état vide dit ce qui viendra, et celui des terminées l'est aussi", async () => {
-    stub({ entrusted: { ...ENTRUSTED, groupes: [], terminees: [] } });
+    stub({ entrusted: { ...ENTRUSTED, groups: [], completed: [] } });
     renderPage("/my/tasks?view=delegated");
     const empty = await screen.findByTestId("assigned-blank");
     expect(empty).toHaveTextContent("Rien en attente");

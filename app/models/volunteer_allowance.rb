@@ -89,10 +89,10 @@ class VolunteerAllowance < ApplicationRecord
 
   def within_scale
     return if on.nil? || amount_cents.to_i <= 0 || days.to_i <= 0
-    flat_rate = VolunteeringScale.forfait(on.year)
+    flat_rate = VolunteeringScale.flat_rate(on.year)
     return errors.add(:on, :bareme_unknown, year: on.year) unless flat_rate
 
-    day = (flat_rate[:jour] * 100).to_i
+    day = (flat_rate[:day] * 100).to_i
     errors.add(:amount_cents, :over_day, max: format_eur(day * days)) if amount_cents > day * days
     yearly = ((special_category ? flat_rate[:an_majore] : flat_rate[:an]) * 100).to_i
     total = same_person_allowances.sum(:amount_cents) + amount_cents

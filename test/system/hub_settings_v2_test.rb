@@ -23,7 +23,7 @@ class HubSettingsV2Test < ApplicationSystemTestCase
   def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
@@ -48,7 +48,7 @@ class HubSettingsV2Test < ApplicationSystemTestCase
 
     assert_selector "[data-testid=settings-announcement]", text: "Savoir « Tarifs de la pépinière » ajouté.", wait: SERVER_WAIT
     skill = NovaSkill.find_by!(hub: @hub, title: "Tarifs de la pépinière")
-    assert_includes skill.corps, "Un scion greffé : 12 €."
+    assert_includes skill.plain_body, "Un scion greffé : 12 €."
     assert_equal "quand on demande un prix", skill.usage
 
     find("button[aria-label='Couper « Tarifs de la pépinière »']").click

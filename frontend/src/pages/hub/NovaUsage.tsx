@@ -22,7 +22,7 @@ export function NovaUsage() {
   const end = params.get("end_date");
   const query = useNovaUsage(start, end, admin === true);
   return (
-    <SettingsFrame titre="Consommation de Nova" screen="nova" admin={admin} query={query}>
+    <SettingsFrame title="Consommation de Nova" screen="nova" admin={admin} query={query}>
       {(d) => <Content d={d} onFilter={(s, e) => setParams({ start_date: s, end_date: e })} />}
     </SettingsFrame>
   );
@@ -53,11 +53,11 @@ function Content({ d, onFilter }: { d: Usage; onFilter: (start: string, end: str
       <Filter d={d} onFilter={onFilter} />
       <Totals total={d.total} />
       <Trend d={d} />
-      <Table id="nova-usage-by-project" titre="Par projet" colonne="Projet" lignes={d.by_project} />
-      <Table id="nova-usage-by-ping" titre="Par conversation" colonne="Message direct" lignes={d.by_ping} />
-      <Table id="nova-usage-by-model" titre="Par modèle" colonne="Modèle" lignes={d.by_model} />
-      <Table id="nova-usage-by-task" titre="Par tâche" colonne="Tâche" lignes={d.by_task} />
-      <Table id="nova-usage-by-user" titre="Par utilisateur déclencheur" colonne="Utilisateur" lignes={d.by_user} />
+      <Table id="nova-usage-by-project" title="Par projet" column="Projet" rows={d.by_project} />
+      <Table id="nova-usage-by-ping" title="Par conversation" column="Message direct" rows={d.by_ping} />
+      <Table id="nova-usage-by-model" title="Par modèle" column="Modèle" rows={d.by_model} />
+      <Table id="nova-usage-by-task" title="Par tâche" column="Tâche" rows={d.by_task} />
+      <Table id="nova-usage-by-user" title="Par utilisateur déclencheur" column="Utilisateur" rows={d.by_user} />
     </>
   );
 }
@@ -169,7 +169,7 @@ function Trend({ d }: { d: Usage }) {
   );
 }
 
-function Table({ id, titre: title, colonne: column, lignes: rows }: { id: string; titre: string; colonne: string; lignes: NovaUsageGroup[] }) {
+function Table({ id, title: title, column: column, rows: rows }: { id: string; title: string; column: string; rows: NovaUsageGroup[] }) {
   const titleId = useId();
   const num = "px-4 py-2 text-right";
   return (

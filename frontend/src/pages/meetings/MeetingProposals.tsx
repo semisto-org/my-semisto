@@ -312,7 +312,7 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                       kind={confirmed}
                       p={p}
                       mine={it.mine}
-                      titre={it.title}
+                      title={it.title}
                       busy={busy}
                       onYes={() => (confirmed === "postpone" ? postponeIt(it.id) : takeOut(it.id, it.mine))}
                       onNo={() => cancel(it.id, confirmed)}
@@ -445,7 +445,7 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
 
 // The confirmation of a postponement (it names where the point lands, or why
 // it cannot) or of a removal. Escape is « Annuler ».
-function Confirm(props: { id: number; kind: "postpone" | "remove"; p: Proposals; mine: boolean; titre: string; busy: boolean; onYes: () => void; onNo: () => void }) {
+function Confirm(props: { id: number; kind: "postpone" | "remove"; p: Proposals; mine: boolean; title: string; busy: boolean; onYes: () => void; onNo: () => void }) {
   const { id, kind, p, mine, busy, onYes, onNo } = props;
   const q = `proposal-q-${id}`;
   const d = `proposal-d-${id}`;

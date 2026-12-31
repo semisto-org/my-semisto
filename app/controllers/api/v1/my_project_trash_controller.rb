@@ -9,7 +9,7 @@ module Api
 
       def trash
         screen = project_screen
-        render json: { project_trash: screen.corbeille } if screen
+        render json: { project_trash: screen.trash } if screen
       end
 
       def archived
@@ -26,7 +26,7 @@ module Api
           return nil
         end
 
-        Current.hub = screen.projet.hub
+        Current.hub = screen.project.hub
         require_scope!(:projecto)
         performed? ? nil : screen
       end

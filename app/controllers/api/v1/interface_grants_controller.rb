@@ -25,7 +25,7 @@ module Api
         user = User.where(id: Current.hub.memberships.select(:user_id))
                    .find(params.require(:interface_grant).require(:user_id))
 
-        grant = InterfaceGrant.grant_from_hub(hub: Current.hub, user: user, interface: interface, par: Current.user)
+        grant = InterfaceGrant.grant_from_hub(hub: Current.hub, user: user, interface: interface, by: Current.user)
         raise ActiveRecord::RecordInvalid, grant unless grant.persisted?
 
         render json: InterfaceGrantResource.new(grant).serialize, status: :created
@@ -36,7 +36,7 @@ module Api
       end
 
       def destroy
-        governed_scope.find(params[:id]).remove_from_hub!(par: Current.user)
+        governed_scope.find(params[:id]).remove_from_hub!(by: Current.user)
         head :no_content
       end
 

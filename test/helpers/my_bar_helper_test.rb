@@ -8,7 +8,7 @@ class MyBarHelperTest < ActionView::TestCase
   setup do
     @user = users(:two)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Jardin Delvaux", kind: "circle", creator: users(:one),
+    @project = Project.create!(hub: @hub, name: "Jardin Delvaux", kind: "circle", creator: users(:one),
                               time_tracking_enabled: true)
   end
 

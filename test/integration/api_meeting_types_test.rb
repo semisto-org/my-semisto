@@ -20,8 +20,8 @@ class ApiMeetingTypesTest < ActionDispatch::IntegrationTest
     @auth_two = { "Authorization" => "Bearer #{ApiToken.create!(user: @second_one, hub: @hub, name: "cli-deux").raw_token}" }
   end
 
-  def edit!(title, at_time, projet: @project, calendrier: @schedule)
-    recording = Recording.compose!(bucket: projet, creator: @first_one, parent: calendrier,
+  def edit!(title, at_time, project: @project, calendar: @schedule)
+    recording = Recording.compose!(bucket: project, creator: @first_one, parent: calendar,
                                    recordable: ScheduleEntry.new(starts_at: at_time, meeting_type: @type),
                                    title: title)
     recording.recordable
@@ -66,7 +66,7 @@ class ApiMeetingTypesTest < ActionDispatch::IntegrationTest
     open = edit!("Semisto Day — ouvert", 20.days.ago)
     closed = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @first_one, access: "invite_only")
     calendar = closed.install_tool!(kind: "schedule", name: "Calendrier", creator: @first_one).root_recording
-    edit!("Semisto Day — fermé", 10.days.ago, projet: closed, calendrier: calendar)
+    edit!("Semisto Day — fermé", 10.days.ago, project: closed, calendar: calendar)
 
     get "/api/v1/meeting_types/#{@type.id}", headers: @auth_two
     assert_response :success

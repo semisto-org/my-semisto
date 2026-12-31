@@ -16,7 +16,7 @@ class DesignLossAlertTest < ActionDispatch::IntegrationTest
     @chapel.project_memberships.find_or_create_by!(user: users(:one))
   end
 
-  def depense!(cents)
+  def expense!(cents)
     expense = @hub.expenses.create!(name: "Freelance", amount_excl_vat_cents: cents, vat_rate: "0", status: "paid",
                                     invoice_date: Date.current - 2, category: "Prestations", structure: @world[:structure])
     expense.allocations.create!(project: @chapel, amount_cents: cents)
@@ -36,7 +36,7 @@ class DesignLossAlertTest < ActionDispatch::IntegrationTest
   end
 
   test "un ping par seuil franchi, aux membres du projet et à la lentille Finances, puis réarmé" do
-    depense!(1_300_000) # 1 850 + 13 000 = 14 850 / 18 400 = 81 %
+    expense!(1_300_000) # 1 850 + 13 000 = 14 850 / 18 400 = 81 %
     assert_difference -> { pings_to(@user).count } => 1, -> { pings_to(users(:one)).count } => 1 do
       Financio::DesignLossAlert.check_hub!(@hub)
     end
@@ -48,7 +48,7 @@ class DesignLossAlertTest < ActionDispatch::IntegrationTest
       Financio::DesignLossAlert.check_hub!(@hub) # même seuil : silence
     end
 
-    depense!(400_000) # 18 850 > 18 400
+    expense!(400_000) # 18 850 > 18 400
     assert_difference -> { pings_to(@user).count } => 1 do
       Financio::DesignLossAlert.check_hub!(@hub)
     end
@@ -62,14 +62,14 @@ class DesignLossAlertTest < ActionDispatch::IntegrationTest
 
   test "un projet terminé ne déclenche rien" do
     @chapel.update!(design_phase: "completed")
-    depense!(3_000_000)
+    expense!(3_000_000)
     assert_no_difference -> { PingMessage.count } do
       Financio::DesignLossAlert.check_hub!(@hub)
     end
   end
 
   test "le badge sur Design Lab et le bandeau sur le Reporting" do
-    depense!(1_700_000) # 18 850 > 18 400
+    expense!(1_700_000) # 18 850 > 18 400
     sign_in_as @user
     post switch_hub_path(@hub)
 

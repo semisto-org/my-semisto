@@ -9,7 +9,7 @@ const project = (zoom: number) => (lat: number, lng: number) => {
   return { x: ((lng + 180) / 360) * scale, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * scale };
 };
 
-const municipality = (key: string, lat: number, lng: number) => ({ cle: key, lat, lng });
+const municipality = (key: string, lat: number, lng: number) => ({ key: key, lat, lng });
 
 describe("placerPastilles : des positions arrondies à la commune qui s'empilent", () => {
   // Trois communes que l'arrondi du serveur pose au même point.
@@ -17,9 +17,9 @@ describe("placerPastilles : des positions arrondies à la commune qui s'empilent
 
   it("au même point, aucun zoom ne les séparerait : chaque commune garde sa pastille, en éventail", () => {
     const badges = placeBadges(samePoint, project(8), 8);
-    expect(badges.map((p) => p.municipalities.map((c) => c.cle))).toEqual([["namur"], ["jambes"], ["salzinnes"]]);
+    expect(badges.map((p) => p.municipalities.map((c) => c.key))).toEqual([["namur"], ["jambes"], ["salzinnes"]]);
     // Toutes posées sur le même point de la carte…
-    expect(new Set(badges.map((p) => p.anchor.cle))).toEqual(new Set(["namur"]));
+    expect(new Set(badges.map((p) => p.anchor.key))).toEqual(new Set(["namur"]));
     // …et décalées à l'écran assez pour ne plus se chevaucher.
     const offsets = badges.map((p) => p.offset);
     expect(new Set(offsets.map((d) => d.join(","))).size).toBe(3);
@@ -41,7 +41,7 @@ describe("placerPastilles : des positions arrondies à la commune qui s'empilent
     const near = [municipality("namur", 50.47, 4.87), municipality("jambes", 50.46, 4.88)];
     const far = placeBadges(near, project(8), 8);
     expect(far).toHaveLength(1);
-    expect(far[0]!.municipalities.map((c) => c.cle)).toEqual(["namur", "jambes"]);
+    expect(far[0]!.municipalities.map((c) => c.key)).toEqual(["namur", "jambes"]);
     expect(far[0]!.offset).toEqual([0, 0]);
 
     const nearby = placeBadges(near, project(ZOOM_SEPARATION), ZOOM_SEPARATION);

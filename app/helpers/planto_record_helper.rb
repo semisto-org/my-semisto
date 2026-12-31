@@ -100,7 +100,7 @@ module PlantoRecordHelper
     return if tokens.empty?
     palette = {
       loam:    "bg-loam-100 text-loam-700",
-      feuille: "bg-feuille-50 text-feuille-700 ring-1 ring-inset ring-feuille-600/15",
+      leaf: "bg-feuille-50 text-feuille-700 ring-1 ring-inset ring-feuille-600/15",
       humus:   "bg-humus-50 text-humus-700 ring-1 ring-inset ring-humus-500/15",
       lichen:  "bg-lichen-100 text-lichen-700"
     }

@@ -20,12 +20,12 @@ module MySemisto
                 MySemisto::Home.moment
       @home = MySemisto::Home.new(current_member, activities: activities)
       # Étape 4b — les nouvelles du mois, écrites dans le fil du QG.
-      @news = MySemisto::MonthlyNews.pour(current_member)
+      @news = MySemisto::MonthlyNews.for_record(current_member)
       # 2026-11-04 — Food Forest Heroes : la quête du Welcome Day, jusqu'au badge.
       @welcome_quest = current_member.asbl_member? && !impersonating?
       # P.2 — commande pépinière active surfacée en carte d'accueil (§3).
       # 2026-10-28 : plus tant que la pépinière est gelée (`Nursery::FreezeSwitch`).
-      @active_nursery_order = helpers.active_nursery_order(current_member) unless Nursery::FreezeSwitch.actif?
+      @active_nursery_order = helpers.active_nursery_order(current_member) unless Nursery::FreezeSwitch.active?
       # Academy (2026-10-22) — les sondages où il est invité, pas encore répondus.
       @polls = Poll.awaiting(current_member).to_a
       # 2026-10-28 — un membre absent de l'annuaire est invité à s'y ajouter.

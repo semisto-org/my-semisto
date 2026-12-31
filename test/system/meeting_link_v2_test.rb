@@ -20,10 +20,10 @@ class MeetingLinkV2Test < ApplicationSystemTestCase
     @organizer = users(:one)
     @me = users(:two)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Coordination de la forêt comestible", kind: "circle", creator: @organizer, access: "all_access")
-    [ @organizer, @me ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
-    @rec = Recording.compose!(bucket: @projet, creator: @organizer, parent: agenda, title: "Semisto Day d'automne",
+    @project = Project.create!(hub: @hub, name: "Coordination de la forêt comestible", kind: "circle", creator: @organizer, access: "all_access")
+    [ @organizer, @me ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @rec = Recording.compose!(bucket: @project, creator: @organizer, parent: agenda, title: "Semisto Day d'automne",
                               recordable: ScheduleEntry.new(starts_at: 2.days.from_now.change(hour: 9), ends_at: 2.days.from_now.change(hour: 11),
                                                             location: "Les 4 Sources, grande salle"))
     @rec.recordable.designate_organizers!([ @organizer.id ])
@@ -42,7 +42,7 @@ class MeetingLinkV2Test < ApplicationSystemTestCase
   def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")

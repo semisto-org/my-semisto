@@ -15,19 +15,19 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.memberships.where.not(hub_id: @hub.id).delete_all
     @user.update!(full_name: "Michael Brasseur")
-    @mailys = membre("mailys-1032@terranova.test", "Maïlys Vanloo")
-    @louis = membre("louis-1032@terranova.test", "Louis Grosjean")
+    @mailys = member("mailys-1032@terranova.test", "Maïlys Vanloo")
+    @louis = member("louis-1032@terranova.test", "Louis Grosjean")
 
     @hub.ensure_default_poles!
-    @cursus = projet("Cursus 2026-2027", @hub.poles.find { |p| p.canonical_key == "academy" })
-    @garden = projet("Jardin Dupont", @hub.poles.find { |p| p.canonical_key == "design_lab" })
-    @it = projet("Cercle IT", nil)
+    @cursus = project("Cursus 2026-2027", @hub.poles.find { |p| p.canonical_key == "academy" })
+    @garden = project("Jardin Dupont", @hub.poles.find { |p| p.canonical_key == "design_lab" })
+    @it = project("Cercle IT", nil)
 
     entrust(@cursus, "Chantier de septembre", "Relire le programme du module 3", @mailys, due: Date.current + 3)
     entrust(@cursus, "Chantier de septembre", "Réserver la salle de Namur", @louis, due: Date.current - 2)
     entrust(@garden, "Relevé de terrain", "Photographier la haie nord", @mailys, due: Date.current + 9)
     entrust(@it, "Infrastructure", "Migrer le DNS vers Cloudflare", @louis)
-    carte(@garden, "Commander le grillage de protection", @louis)
+    card(@garden, "Commander le grillage de protection", @louis)
 
     entrust(@cursus, "Chantier de septembre", "Envoyer les convocations", @mailys).recordable.complete!(by: @mailys)
     entrust(@garden, "Relevé de terrain", "Commander les piquets", @louis).recordable.complete!(by: @louis)
@@ -73,13 +73,13 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
 
   private
 
-  def membre(email, name)
+  def member(email, name)
     u = User.create!(email_address: email, password: "password-1032-abcd", full_name: name)
     Membership.create!(user: u, hub: @hub, role: "member")
     u
   end
 
-  def projet(name, pole)
+  def project(name, pole)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, pole: pole)
     [ @user, @mailys, @louis ].each { |u| p.project_memberships.find_or_create_by!(user: u) }
     p
@@ -97,7 +97,7 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
     rec
   end
 
-  def carte(project, title, person)
+  def card(project, title, person)
     table = project.install_tool!(kind: "card_table", name: "Chantiers 2026", creator: @user).root_recording
     column = table.children.detect { |c| c.recordable_type == "CardColumn" }
     rec = Recording.compose!(bucket: project, creator: @user, parent: column,

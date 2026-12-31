@@ -185,7 +185,7 @@ class AccessModelTest < ActionDispatch::IntegrationTest
     sign_in_admin!
     patch "#{BASE}/people/#{@membership.id}/projects_access", params: { projects_access: "own" }, headers: SAME_ORIGIN
     assert_response :success
-    assert_equal "own", json.dig("personne", "projects_access")
+    assert_equal "own", json.dig("person", "projects_access")
     assert_equal "own", @membership.reload.projects_access
 
     patch "#{BASE}/people/#{@membership.id}/projects_access", params: { projects_access: "everything" }, headers: SAME_ORIGIN
@@ -197,7 +197,7 @@ class AccessModelTest < ActionDispatch::IntegrationTest
     assert_equal "all", memberships(:one_catalunya).reload.projects_access
 
     get "#{BASE}/people"
-    row = json["hub_settings_people"]["personnes"].find { |p| p["membership_id"] == @membership.id }
+    row = json["hub_settings_people"]["people"].find { |p| p["membership_id"] == @membership.id }
     assert_equal "own", row["projects_access"]
 
     sign_in_as @member
@@ -221,7 +221,7 @@ class AccessModelTest < ActionDispatch::IntegrationTest
     patch "#{BASE}/projects/#{project.id}/members/#{@member.id}/role", params: { role: "member" }, headers: SAME_ORIGIN
     assert_response :success
     assert_equal "member", project.project_memberships.find_by(user: @member).role
-    row = json["projet"]["membres"].find { |m| m["id"] == @member.id }
+    row = json["project"]["members"].find { |m| m["id"] == @member.id }
     assert_equal "member", row["role"]
 
     # Lea is now the only human admin: Nova (member of every project) does not count.
@@ -243,8 +243,8 @@ class AccessModelTest < ActionDispatch::IntegrationTest
     assert_equal "admin", elsewhere.project_memberships.find_by(user: @admin).role
 
     get "#{BASE}/projects"
-    listed = (json["hub_reglages_projets"]["ouverts"] + json["hub_reglages_projets"]["invitation"]).find { |p| p["id"] == project.id }
-    assert_equal({ lea.id => "admin", @member.id => "member" }, listed["membres"].to_h { |m| [ m["id"], m["role"] ] }.slice(lea.id, @member.id))
+    listed = (json["hub_settings_projects"]["opened"] + json["hub_settings_projects"]["invitation"]).find { |p| p["id"] == project.id }
+    assert_equal({ lea.id => "admin", @member.id => "member" }, listed["members"].to_h { |m| [ m["id"], m["role"] ] }.slice(lea.id, @member.id))
 
     sign_in_as @member
     post switch_hub_path(@hub)

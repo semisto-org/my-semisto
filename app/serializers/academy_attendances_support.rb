@@ -5,36 +5,36 @@ module AcademyAttendancesSupport
     list = page.list
     {
       id: list.id,
-      nom: page.activity.name,
+      name: page.activity.name,
       url: "/app/academy/sessions/#{list.id}",
       attendances_url: "/app/academy/sessions/#{list.id}/attendance",
       day_of_url: "/app/academy/sessions/#{list.id}/day-of",
       toggle_url: "/api/v1/participant_lists/#{list.id}/attendance/toggle",
-      lecture: reading
+      reading: reading
     }
   end
 
   # L'en-tête et les onglets de la session, les mêmes que sur la page
   # Inscrit·es (`AcademySessionResource`).
-  def self.entete(page, reading)
+  def self.header(page, reading)
     ps = page.page_session
     {
       session: AcademySessionResource.session(ps),
-      onglets: AcademySessionResource.onglets(ps, reading),
-      reglages: reading ? nil : "/app/academy/sessions/#{ps.list.id}/settings"
+      tabs: AcademySessionResource.tabs(ps, reading),
+      settings: reading ? nil : "/app/academy/sessions/#{ps.list.id}/settings"
     }
   end
 
-  def self.seance(page, rec)
+  def self.class_session(page, rec)
     entry = rec.recordable
     {
       id: rec.id,
-      debut: entry.starts_at.iso8601,
-      fin: entry.ends_at&.iso8601,
-      jour: entry.starts_at.to_date.iso8601,
-      journee: entry.all_day,
-      heure: (entry.all_day ? nil : I18n.l(entry.starts_at, format: "%H:%M")),
-      lieu: page.lieu(rec)
+      start: entry.starts_at.iso8601,
+      finish: entry.ends_at&.iso8601,
+      day: entry.starts_at.to_date.iso8601,
+      all_day: entry.all_day,
+      hour: (entry.all_day ? nil : I18n.l(entry.starts_at, format: "%H:%M")),
+      location: page.location(rec)
     }
   end
 end

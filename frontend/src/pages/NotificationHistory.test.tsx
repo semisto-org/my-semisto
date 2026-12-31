@@ -18,17 +18,17 @@ const ME = {
 const row = (id: number, title: string, extra: Partial<HistoryRow> = {}): HistoryRow => ({
   id, ids: [id], kind: "comment", sentence: "a commenté", complement: null, actors: ["Julie"], actors_total: 1, title,
   recording_id: 100 + id, project: "Verger", hub_id: 1, created_at: new Date(Date.now() - 3_600_000).toISOString(), count: 1,
-  lue: false, groupe: "7", arretable: true, ...extra,
+  read: false, group: "7", arretable: true, ...extra,
 });
 
 const DATA: History = {
   hub: { id: 1, name: "Semisto Wallonie" },
   news: [
     row(1, "Tailler les pommiers"),
-    row(2, "Semer", { groupe: "8", project: "Potager" }),
-    row(3, "Rappel", { groupe: "none", project: null, recording_id: null, arretable: false, kind: "hub_export_ready", sentence: "Ton export est prêt", actors: [], actors_total: 0 }),
+    row(2, "Semer", { group: "8", project: "Potager" }),
+    row(3, "Rappel", { group: "none", project: null, recording_id: null, arretable: false, kind: "hub_export_ready", sentence: "Ton export est prêt", actors: [], actors_total: 0 }),
   ],
-  previous: [row(4, "Déjà vu", { lue: true })],
+  previous: [row(4, "Déjà vu", { read: true })],
 };
 
 function stub(initial: History | null = DATA, action500 = false) {
@@ -54,14 +54,14 @@ function stub(initial: History | null = DATA, action500 = false) {
           const b = state.previous.find((l) => l.id === id);
           if (a && body?.read !== "0") {
             state.news = state.news.filter((l) => l.id !== id);
-            state.previous = [{ ...a, lue: true }, ...state.previous];
+            state.previous = [{ ...a, read: true }, ...state.previous];
           } else if (b && body?.read === "0") {
             state.previous = state.previous.filter((l) => l.id !== id);
-            state.news = [{ ...b, lue: false }, ...state.news];
+            state.news = [{ ...b, read: false }, ...state.news];
           }
         } else if (state && url.endsWith("/read_all")) {
-          const seen = state.news.filter((l) => !body?.group || l.groupe === body.group).map((l) => ({ ...l, lue: true }));
-          state.news = state.news.filter((l) => body?.group && l.groupe !== body.group);
+          const seen = state.news.filter((l) => !body?.group || l.group === body.group).map((l) => ({ ...l, read: true }));
+          state.news = state.news.filter((l) => body?.group && l.group !== body.group);
           state.previous = [...seen, ...state.previous];
         }
         return ok({ marked_read: 1 });

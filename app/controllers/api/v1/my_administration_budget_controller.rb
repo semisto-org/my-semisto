@@ -15,9 +15,9 @@ module Api
     # approuvé, pôle d'un autre hub, AG d'une autre structure) donne 422 avec
     # son code ; un montant illisible donne 422 `invalid_amount`.
     class MyAdministrationBudgetController < MyAdministrationController
-      before_action :set_budget, only: %i[notes approuver remove_approval add_row]
+      before_action :set_budget, only: %i[notes approve remove_approval add_row]
       before_action :set_row, only: %i[edit_row remove_row]
-      before_action :require_api_admin!, only: %i[approuver remove_approval]
+      before_action :require_api_admin!, only: %i[approve remove_approval]
 
       rescue_from ActiveRecord::RecordInvalid do |e|
         code = e.record.errors.details[:base].map { |d| d[:error] }.first || "invalid"
@@ -29,25 +29,25 @@ module Api
         structure = requested_structure || ::Structure.default_for(current_hub)
         return render_error("no_structure", :not_found) unless structure
         @budget = ::Budget.for(structure, budget_year)
-        render json: { administration_budget: cadre(structure, requested_fiscal_year).merge(vue.as_json) }
+        render json: { administration_budget: framed(structure, requested_fiscal_year).merge(view.as_json) }
       end
 
       # POST /my/administration/budget {structure_id, annee, preremplir}
       # Créer le budget de l'année : vide, ou pré-rempli du réalisé de l'année
-      # d'avant. Sur un brouillon existant, `preremplir` remplace ses lignes.
+      # d'avant. Sur un brouillon existant, `prefill` remplace ses lignes.
       # Écrire vise la structure nommée : une structure inconnue de ce hub donne
       # 404 (jamais la structure par défaut, dont on écraserait le brouillon).
       # Un budget qui existe déjà ne se « crée » pas une seconde fois.
-      def creer
+      def create
         structure = params[:structure_id].present? ? requested_structure : ::Structure.default_for(current_hub)
         return render_error("not_found", :not_found) unless structure
         @budget = ::Budget.for(structure, budget_year)
-        if ActiveModel::Type::Boolean.new.cast(params[:preremplir])
+        if ActiveModel::Type::Boolean.new.cast(params[:prefill])
           @budget.prefill!
           answer(t("prefilled", year: @budget.year - 1))
         elsif @budget.persisted?
           render_error("already_exists", :unprocessable_content, budget_id: @budget.id,
-                       messages: [ I18n.t("administratif.budget.existe_deja", annee: @budget.year) ])
+                       messages: [ I18n.t("administratif.budget.existe_deja", year: @budget.year) ])
         else
           @budget.save!
           answer(t("created"))
@@ -63,7 +63,7 @@ module Api
 
       # PATCH /my/administration/budget/:id/approval {assembly_id} : une AG de ce hub
       # (et, par le modèle, de la structure du budget).
-      def approuver
+      def approve
         @budget.approve!(current_hub.general_assemblies.find_by(id: params[:assembly_id].presence))
         answer(t("approved"))
       end
@@ -81,7 +81,7 @@ module Api
         row = @budget.lines.build(attrs)
         row.position = @budget.lines.maximum(:position).to_i + 1
         row.save!
-        answer(t("line_added"), ligne: row.id)
+        answer(t("line_added"), row: row.id)
       end
 
       # PATCH /my/administration/budget/lines/:id {montant, sens, pole_id, categorie} : les clés envoyées.
@@ -89,7 +89,7 @@ module Api
         attrs = row_attributes(amount_required: false)
         return if performed?
         @row.update!(attrs)
-        answer(t("line_saved"), ligne: @row.id)
+        answer(t("line_saved"), row: @row.id)
       end
 
       # DELETE /my/administration/budget/lines/:id
@@ -120,13 +120,13 @@ module Api
       # Seules les clés envoyées changent. Le montant se lit comme partout
       # (`EnteredAmount`) : « 1.234 » ou « 12,345 » ne s'arrondissent pas, ils se refusent.
       def row_attributes(amount_required:)
-        p = params.permit(:direction, :pole_id, :categorie, :montant)
+        p = params.permit(:direction, :pole_id, :category, :amount)
         attrs = {}
         attrs["kind"] = p[:direction] if p.key?(:direction)
         attrs["pole_id"] = p[:pole_id].presence if p.key?(:pole_id)
-        attrs["category"] = p[:categorie] if p.key?(:categorie)
-        if p.key?(:montant) || amount_required
-          cents = ::EnteredAmount.cents(p[:montant])
+        attrs["category"] = p[:category] if p.key?(:category)
+        if p.key?(:amount) || amount_required
+          cents = ::EnteredAmount.cents(p[:amount])
           if cents.nil? || cents.negative?
             render_error("invalid_amount", :unprocessable_content, messages: [ I18n.t("administratif.budget.montant_illisible") ])
             return
@@ -142,11 +142,11 @@ module Api
 
       def admin? = @admin ||= Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? == true
 
-      def vue = ::Administratio::BudgetView.new(hub: current_hub, structure: @budget.structure, budget: @budget, admin: admin?)
+      def view = ::Administratio::BudgetView.new(hub: current_hub, structure: @budget.structure, budget: @budget, admin: admin?)
 
-      def answer(message, ligne: nil)
+      def answer(message, row: nil)
         @budget = ::Budget.includes(lines: :pole).find(@budget.id)
-        render json: { budget: vue.as_json, message: message, row_id: ligne }
+        render json: { budget: view.as_json, message: message, row_id: row }
       end
     end
   end

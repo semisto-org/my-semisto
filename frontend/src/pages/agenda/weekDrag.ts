@@ -13,23 +13,23 @@ const THRESHOLD_PX = 8;
 export const DRAG_TITLE = "Glisser pour déplacer vers un autre jour ou une autre heure";
 
 type Session = {
-  evenement: Event;
+  event: Event;
   pointerId: number;
   x0: number;
   y0: number;
-  actif: boolean;
+  active: boolean;
   minOffset: number;
   enteredDay: string;
 };
 
 type State = {
   sourceId: number | null;
-  apercu: Transaction | null;
+  preview: Transaction | null;
   invalid: boolean;
   targets: string[];
 };
 
-const REST: State = { sourceId: null, apercu: null, invalid: false, targets: [] };
+const REST: State = { sourceId: null, preview: null, invalid: false, targets: [] };
 
 export function useDragWeek(days: string[], hStart: number, endHour: number) {
   const move = useMoveEvent();
@@ -40,9 +40,9 @@ export function useDragWeek(days: string[], hStart: number, endHour: number) {
   const blockClick = useRef(false);
   const nodes = useRef(new Map<string, HTMLElement>());
   const registrants = useRef(new Map<string, (el: HTMLDivElement | null) => void>());
-  const grid = useRef({ jours: days, hStart, hEnd: endHour });
+  const grid = useRef({ days: days, hStart, hEnd: endHour });
   const inFlight = useRef(false);
-  grid.current = { jours: days, hStart, hEnd: endHour };
+  grid.current = { days: days, hStart, hEnd: endHour };
   inFlight.current = move.isPending;
 
   useEffect(
@@ -81,26 +81,26 @@ export function useDragWeek(days: string[], hStart: number, endHour: number) {
       if (!day) continue;
       const r = el.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) continue;
-      list.push({ zone, jour: day, left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+      list.push({ zone, day: day, left: r.left, right: r.right, top: r.top, bottom: r.bottom });
     }
     return list;
   };
 
-  const set = (s: Session, x: number, y: number): { mouvement: Transaction | null; invalid: boolean } => {
+  const set = (s: Session, x: number, y: number): { transaction: Transaction | null; invalid: boolean } => {
     const { hStart: start, hEnd: end } = grid.current;
     const aimed = aim(x, y, boxes(), start, end);
-    if (!aimed.jour) return { mouvement: null, invalid: true };
-    if (header(s.evenement)) {
-      const delta = gapInDays(aimed.jour, s.enteredDay);
-      return { mouvement: shiftDays(s.evenement, delta), invalid: false };
+    if (!aimed.day) return { transaction: null, invalid: true };
+    if (header(s.event)) {
+      const delta = gapInDays(aimed.day, s.enteredDay);
+      return { transaction: shiftDays(s.event, delta), invalid: false };
     }
     if (aimed.zone === "heures" && aimed.minutes != null) {
-      return { mouvement: scheduleMove(s.evenement, aimed.jour, aimed.minutes - s.minOffset, true), invalid: false };
+      return { transaction: scheduleMove(s.event, aimed.day, aimed.minutes - s.minOffset, true), invalid: false };
     }
     if (aimed.zone === "bande") {
-      return { mouvement: scheduleMove(s.evenement, aimed.jour, minutesOf(s.evenement.starts_at), false), invalid: false };
+      return { transaction: scheduleMove(s.event, aimed.day, minutesOf(s.event.starts_at), false), invalid: false };
     }
-    return { mouvement: null, invalid: true };
+    return { transaction: null, invalid: true };
   };
 
   // The click is dispatched synchronously after pointerup, before a timeout. Escape happens
@@ -128,7 +128,7 @@ export function useDragWeek(days: string[], hStart: number, endHour: number) {
     remove.current?.();
     remove.current = null;
     setState(REST);
-    if (!s?.actif) return;
+    if (!s?.active) return;
     if (issue === "annule") {
       blockUntilToNextRelease();
       announce("Déplacement annulé.");
@@ -143,30 +143,30 @@ export function useDragWeek(days: string[], hStart: number, endHour: number) {
     const aimed = aim(ev.clientX, ev.clientY, boxes(), start, end);
     const raw = aimed.minutes != null ? aimed.minutes - minutesOf(e.starts_at) : 0;
     const s: Session = {
-      evenement: e,
+      event: e,
       pointerId: ev.pointerId,
       x0: ev.clientX,
       y0: ev.clientY,
-      actif: false,
+      active: false,
       minOffset: Math.min(minutesDuration(e), Math.max(0, raw)),
-      enteredDay: aimed.jour ?? dayOf(e.starts_at),
+      enteredDay: aimed.day ?? dayOf(e.starts_at),
     };
     session.current = s;
 
     const shift = (pe: PointerEvent) => {
       const current = session.current;
       if (!current || pe.pointerId !== current.pointerId) return;
-      if (!current.actif) {
+      if (!current.active) {
         if (Math.hypot(pe.clientX - current.x0, pe.clientY - current.y0) < THRESHOLD_PX) return;
-        current.actif = true;
+        current.active = true;
       }
-      const { mouvement: transaction, invalid } = set(current, pe.clientX, pe.clientY);
-      const week = grid.current.jours;
+      const { transaction: transaction, invalid } = set(current, pe.clientX, pe.clientY);
+      const week = grid.current.days;
       setState({
-        sourceId: current.evenement.id,
-        apercu: invalid ? null : transaction,
+        sourceId: current.event.id,
+        preview: invalid ? null : transaction,
         invalid,
-        targets: transaction && !invalid ? targetDays(transaction, week, header(current.evenement)) : [],
+        targets: transaction && !invalid ? targetDays(transaction, week, header(current.event)) : [],
       });
     };
 
@@ -175,17 +175,17 @@ export function useDragWeek(days: string[], hStart: number, endHour: number) {
       if (!current || pe.pointerId !== current.pointerId) return;
       // pointercancel is the last event for that pointer: no click, no later pointerup.
       if (pe.type === "pointercancel") {
-        const active = current.actif;
+        const active = current.active;
         finish(active ? "depose" : "silence");
         if (active) announce("Déplacement annulé.");
         return;
       }
-      if (!current.actif) {
+      if (!current.active) {
         finish("silence");
         return;
       }
-      const { mouvement: transaction, invalid } = set(current, pe.clientX, pe.clientY);
-      const title = current.evenement.title;
+      const { transaction: transaction, invalid } = set(current, pe.clientX, pe.clientY);
+      const title = current.event.title;
       finish("depose");
       if (invalid || !transaction) {
         announce("Déplacement annulé.");
@@ -202,7 +202,7 @@ export function useDragWeek(days: string[], hStart: number, endHour: number) {
       const current = session.current;
       if (ke.key !== "Escape" || !current) return;
       ke.preventDefault();
-      finish(current.actif ? "annule" : "silence");
+      finish(current.active ? "annule" : "silence");
     };
 
     window.addEventListener("pointermove", shift);
@@ -224,5 +224,5 @@ export function useDragWeek(days: string[], hStart: number, endHour: number) {
     return true;
   };
 
-  return { register: registering, start: begin, forbidClick, annonce: announcement, ...state };
+  return { register: registering, start: begin, forbidClick, announcement: announcement, ...state };
 }

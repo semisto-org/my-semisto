@@ -24,7 +24,7 @@ const menuItem = `flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-l
 const classeThumbnailClass = "flex h-11 w-11 flex-none items-center justify-center overflow-hidden rounded-lg border border-encre/10 bg-fond-vide text-texte-discret";
 
 export function FileRow({ item }: { item: EverythingItem }) {
-  const f = item.fichier;
+  const f = item.file;
   const open = useOpenViewer();
   const name = item.title?.trim() || item.type_label;
   const panel = useId();
@@ -43,15 +43,15 @@ export function FileRow({ item }: { item: EverythingItem }) {
   }, [isOpen]);
 
   if (!f) return null;
-  const preview = f.apercu && f.preview_url && open ? f.apercu : null;
+  const preview = f.preview && f.preview_url && open ? f.preview : null;
   const thumbnailContent = f.thumb ? (
     <img src={f.thumb} alt="" loading="lazy" className="h-full w-full object-cover" data-testid="tout-vignette" />
   ) : (
     <span aria-hidden="true" data-testid="tout-vignette-repli">
-      {f.genre === "document" ? "📄" : f.genre === "lien" ? "↗" : "📎"}
+      {f.kind === "document" ? "📄" : f.kind === "lien" ? "↗" : "📎"}
     </span>
   );
-  const edit = f.can_write && "app" in item.lien && f.genre !== "upload" ? (f.genre === "document" ? `${item.lien.app}/edit` : item.lien.app) : null;
+  const edit = f.can_write && "app" in item.link && f.kind !== "upload" ? (f.kind === "document" ? `${item.link.app}/edit` : item.link.app) : null;
 
   const close = () => {
     setOpen(false);
@@ -76,13 +76,13 @@ export function FileRow({ item }: { item: EverythingItem }) {
           <span className={classeThumbnailClass}>{thumbnailContent}</span>
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <AppLink lien={item.lien} className={`inline-flex min-h-11 min-w-0 items-center font-bold text-encre no-underline hover:underline ${focus}`}>
+          <AppLink link={item.link} className={`inline-flex min-h-11 min-w-0 items-center font-bold text-encre no-underline hover:underline ${focus}`}>
             <span className="[overflow-wrap:anywhere]">{name}</span>
           </AppLink>
-          {f.legende && <span className="text-sm text-encre-douce [overflow-wrap:anywhere]">{f.legende}</span>}
-          {f.genre === "lien" && f.adresse && <span className="text-sm text-texte-discret [overflow-wrap:anywhere]">{f.adresse}</span>}
+          {f.caption && <span className="text-sm text-encre-douce [overflow-wrap:anywhere]">{f.caption}</span>}
+          {f.kind === "lien" && f.address && <span className="text-sm text-texte-discret [overflow-wrap:anywhere]">{f.address}</span>}
           <span className="text-sm text-texte-discret [overflow-wrap:anywhere]" data-testid="tout-provenance">
-            {[item.title?.trim() ? item.type_label : null, f.genre === "lien" ? f.service : null, f.taille ? size(f.taille) : null, item.project.name, item.holder, item.creator.name, new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: TIMEZONE }).format(new Date(item.created_at))]
+            {[item.title?.trim() ? item.type_label : null, f.kind === "lien" ? f.service : null, f.size ? size(f.size) : null, item.project.name, item.holder, item.creator.name, new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: TIMEZONE }).format(new Date(item.created_at))]
               .filter(Boolean)
               .join(" · ")}
           </span>
@@ -115,7 +115,7 @@ export function FileRow({ item }: { item: EverythingItem }) {
               <span aria-hidden="true">•••</span>
             </button>
             <div id={panel} role="group" aria-label={`Actions sur ${name}`} hidden={!isOpen} className="absolute right-0 z-10 mt-1 w-56 rounded-xl border border-encre/10 bg-white p-1 shadow-lg">
-              <AppLink lien={item.lien} className={menuItem}>
+              <AppLink link={item.link} className={menuItem}>
                 Ouvrir
               </AppLink>
               {edit && (
@@ -124,7 +124,7 @@ export function FileRow({ item }: { item: EverythingItem }) {
                 </Link>
               )}
               {f.download_url && (
-                <a href={f.download_url} download={f.nom} className={menuItem} data-testid="tout-telecharger">
+                <a href={f.download_url} download={f.name} className={menuItem} data-testid="tout-telecharger">
                   Télécharger
                 </a>
               )}

@@ -55,7 +55,7 @@ const DATA: NovaNetwork = {
 
 type Call = { url: string; method: string; body: unknown };
 
-function stub({ lire: read = { status: 200, json: { network_nova: DATA } as unknown }, write: write = { status: 200, json: {} as unknown } } = {}) {
+function stub({ read = { status: 200, json: { network_nova: DATA } as unknown }, write = { status: 200, json: {} as unknown } } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -217,14 +217,14 @@ describe("Les savoirs de Nova du réseau", () => {
   });
 
   it("à qui n'est pas superadmin, la page le dit, sans « Réessayer » ; un échec garde « Réessayer »", async () => {
-    stub({ lire: { status: 403, json: { error: { code: "forbidden" } } } });
+    stub({ read: { status: 403, json: { error: { code: "forbidden" } } } });
     renderPage();
     expect((await screen.findByTestId("network-nova-refus")).textContent).toBe("Cette page est réservée aux superadmins.");
     expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ lire: { status: 500, json: { error: { code: "boom" } } } });
+    stub({ read: { status: 500, json: { error: { code: "boom" } } } });
     renderPage();
     const retry = await screen.findByRole("button", { name: "Réessayer" });
     retry.focus();

@@ -21,18 +21,18 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
     @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: set, recordable: Todolist.new, title: "Sprint")
 
     # L'événement est à MOI, la tâche est à L'AUTRE : chaque filtre doit trancher.
-    @event = evenement("Atelier taille", participants: [ @user ])
-    @task = tache("Commander les greffons", assignees: [ @other_one ])
+    @event = event("Atelier taille", participants: [ @user ])
+    @task = task("Commander les greffons", assignees: [ @other_one ])
   end
 
   # ── Filtre par personne ─────────────────────────────────────────────────
   test "le filtre par personne montre les événements dont elle est participante" do
-    other_event = evenement("Réunion Louis", participants: [ @other_one ])
+    other_event = event("Réunion Louis", participants: [ @other_one ])
 
     get calendar_path(view: "calendar", person_id: @other_one.id, show: "events", ancienne: 1)
     assert_response :success
     assert_match other_event.title, response.body
-    assert_no_match(/Atelier taille/, grille)
+    assert_no_match(/Atelier taille/, grid)
   end
 
   # 2026-10-28 — « Voir l'agenda de… » se cherche (`select-search`). Chaque
@@ -65,7 +65,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   end
 
   test "le filtre par personne montre les tâches datées qui lui sont assignées" do
-    mine = tache("Tailler les fruitiers", assignees: [ @user ])
+    mine = task("Tailler les fruitiers", assignees: [ @user ])
 
     get calendar_path(view: "calendar", person_id: @other_one.id, show: "events_tasks", ancienne: 1)
     assert_match @task.title, response.body
@@ -94,7 +94,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
 
     get calendar_path(view: "calendar", show: "tasks", ancienne: 1)
     assert_match @task.title, response.body
-    assert_no_match(/Atelier taille/, grille)
+    assert_no_match(/Atelier taille/, grid)
 
     get calendar_path(view: "calendar", show: "events_tasks", ancienne: 1)
     assert_match @event.title, response.body
@@ -113,8 +113,8 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
     elsewhere.recordable.participants << @other_one
 
     get calendar_path(view: "calendar", person_id: @other_one.id, show: "events", project_ids: [ @project.id ], ancienne: 1)
-    assert_no_match(/Réunion ailleurs/, grille, "le filtre projet doit continuer de mordre")
-    assert_no_match(/Atelier taille/, grille, "…et le filtre personne aussi")
+    assert_no_match(/Réunion ailleurs/, grid, "le filtre projet doit continuer de mordre")
+    assert_no_match(/Atelier taille/, grid, "…et le filtre personne aussi")
   end
 
   test "les filtres voyagent dans les liens de navigation de mois" do
@@ -133,7 +133,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
     get calendar_path(view: "calendar", scope: "mine", person_id: @other_one.id, show: "events", ancienne: 1)
     # La personne l'emporte : on voit ce que suit @autre, et non l'intersection
     # des deux — qui, ici, serait vide et donnerait un écran vide inexplicable.
-    assert_no_match(/Atelier taille/, grille)
+    assert_no_match(/Atelier taille/, grid)
 
     # Et le lien « Moi » proposé par la page efface bien la personne.
     assert_select "a[href*='scope=mine']" do |links|
@@ -173,13 +173,13 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   # Ce qui était trop large, c'est la question. Le sujet de ces bancs est le
   # FILTRE du calendrier : l'oracle se pose sur `[data-testid=calendar-grid]`.
   # Les assertions du flux iCal ne changent pas — il n'a pas de layout.
-  def grille
+  def grid
     nodes = css_select("[data-testid=calendar-grid]")
     assert nodes.any?, "la grille du calendrier doit être rendue pour qu'une absence y veuille dire quelque chose"
     nodes.map(&:to_s).join
   end
 
-  def evenement(title, participants: [])
+  def event(title, participants: [])
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                              recordable: ScheduleEntry.new(starts_at: Date.current.noon, all_day: true),
                              title: title)
@@ -187,7 +187,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
     rec
   end
 
-  def tache(title, assignees: [])
+  def task(title, assignees: [])
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                              recordable: Todo.new(due_on: Date.current), title: title)
     assignees.each { |u| rec.recordable.assignees << u }

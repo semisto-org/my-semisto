@@ -27,7 +27,7 @@ import { useFocusToArrival } from "../project/arrivalAnnouncement";
 // pas. Un seul formulaire à la fois, dans la page.
 
 type Announce = (text: string, refusal?: boolean) => void;
-type Editing = { know: KnowNetwork | null; retour: HTMLElement | null } | null;
+type Editing = { know: KnowNetwork | null; return_to: HTMLElement | null } | null;
 
 const day = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${iso}T12:00:00`));
 
@@ -42,7 +42,7 @@ export function NovaNetwork() {
   const [editing, setEditing] = useState<Editing>(null);
   const focusAfter = useFocusAfter();
   const close = (target?: () => HTMLElement | null) => {
-    const back = editing?.retour;
+    const back = editing?.return_to;
     setEditing(null);
     focusAfter(target ?? (() => (back?.isConnected ? back : document.querySelector<HTMLElement>('[data-testid="network-nova-skill-new"]'))));
   };
@@ -77,7 +77,7 @@ export function NovaNetwork() {
           Cette page est réservée aux superadmins.
         </p>
       ) : failure ? (
-        <Failure quoi="les savoirs du réseau" query={query} testId="network-nova-echec" />
+        <Failure what="les savoirs du réseau" query={query} testId="network-nova-echec" />
       ) : query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…
@@ -90,14 +90,14 @@ export function NovaNetwork() {
           ) : (
             <button
               type="button"
-              onClick={(e) => setEditing({ know: null, retour: e.currentTarget })}
+              onClick={(e) => setEditing({ know: null, return_to: e.currentTarget })}
               className={`${createButtonClass} self-start`}
               data-testid="network-nova-skill-new"
             >
               Ajouter un savoir global
             </button>
           )}
-          <Knowledge d={d} ouvrir={(know, back) => setEditing({ know, retour: back })} />
+          <Knowledge d={d} open_action={(know, back) => setEditing({ know, return_to: back })} />
           <Uploads d={d} announce={announce} />
         </>
       ) : null}
@@ -105,7 +105,7 @@ export function NovaNetwork() {
   );
 }
 
-function Knowledge({ d, ouvrir: open }: { d: Data; ouvrir: (s: KnowNetwork, back: HTMLElement) => void }) {
+function Knowledge({ d, open_action: open }: { d: Data; open_action: (s: KnowNetwork, back: HTMLElement) => void }) {
   return (
     <section aria-labelledby="network-nova-savoirs" className="flex flex-col gap-2">
       <h2 id="network-nova-savoirs" className="m-0 text-lg font-bold text-encre">
@@ -256,7 +256,7 @@ function KnowForm({
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className={`h-5 w-5 accent-prune ${focus}`} />
         Actif
       </label>
-      {refusal.refus && !refusal.refus.champ && <div data-testid="network-nova-error">{refusal.message}</div>}
+      {refusal.refusal && !refusal.refusal.field && <div data-testid="network-nova-error">{refusal.message}</div>}
       {confirm && s ? (
         <Confirm
           text={`Retirer « ${s.title} » de tous les hubs ? Nova ne le saura plus nulle part.`}
@@ -348,7 +348,7 @@ function Uploads({ d, announce }: { d: Data; announce: Announce }) {
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Dépôts du réseau" data-testid="network-nova-repos-list">
           {d.repos.map((r) => (
-            <UploadRow key={r.id} depot={r} announce={announce} focusAfter={focusAfter} />
+            <UploadRow key={r.id} upload={r} announce={announce} focusAfter={focusAfter} />
           ))}
         </ul>
       )}
@@ -396,7 +396,7 @@ function Uploads({ d, announce }: { d: Data; announce: Announce }) {
   );
 }
 
-function UploadRow({ depot: r, announce, focusAfter }: { depot: NetworkUpload; announce: Announce; focusAfter: ReturnType<typeof useFocusAfter> }) {
+function UploadRow({ upload: r, announce, focusAfter }: { upload: NetworkUpload; announce: Announce; focusAfter: ReturnType<typeof useFocusAfter> }) {
   const remove = useRemoveNetworkUpload();
   const [confirm, setConfirm] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);

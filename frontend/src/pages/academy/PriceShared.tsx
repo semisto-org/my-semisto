@@ -49,19 +49,19 @@ export function check(fields: [id: string, error: string | null][]): Errors {
 // Un champ texte avec son étiquette, son aide et son erreur, reliées.
 export function Field({
   id,
-  libelle: label,
-  valeur: value,
+  label,
+  value,
   onChange,
-  erreur: error,
+  error,
   help: helpText,
   className = "",
   ...remainder
 }: {
   id: string;
-  libelle: string;
-  valeur: string;
+  label: string;
+  value: string;
   onChange: (v: string) => void;
-  erreur?: string;
+  error?: string;
   help?: string;
   className?: string;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "value" | "onChange" | "className">) {
@@ -89,9 +89,9 @@ export function Field({
 // `cle` : où dire la réponse (un bloc, ou la ligne d'un tarif) ; `retour` : l'id
 // à focaliser si le focus s'est perdu (le bouton du geste a disparu).
 export type Act = (g: PriceAction, success: string | ((answer: unknown) => string), key: string, back: string, after?: () => void) => void;
-export type Echo = { cle: string; message: string } | null;
+export type Echo = { key: string; message: string } | null;
 
-export function Block({ id, titre: title, enTete: header, children }: { id: string; titre: string; enTete?: ReactNode; children: ReactNode }) {
+export function Block({ id, title, header, children }: { id: string; title: string; header?: ReactNode; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className={`${card} flex min-w-0 flex-col gap-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">

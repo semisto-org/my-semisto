@@ -15,68 +15,68 @@ import type { RecordingThread } from "./recordingThread";
 // `htmlPlaybook` avant d'être injectés. Écrire (chapitres, co-auteurs, pages,
 // ordre, corbeille) passe par app/controllers/api/v1/my_playbook_edition_controller.rb.
 
-export type Status = { cle: "draft" | "review" | "published"; libelle: string };
-export type Person = { id: number; nom: string; avatar_url: string | null };
-export type PageLink = { id: number; titre: string; lien: string };
+export type Status = { key: "draft" | "review" | "published"; label: string };
+export type Person = { id: number; name: string; avatar_url: string | null };
+export type PageLink = { id: number; title: string; link: string };
 
 export type TableOfContents = {
-  chapters: { id: number; titre: string; lien: string; pages: (PageLink & { statut: Status | null })[] }[];
-  gestion: boolean;
+  chapters: { id: number; title: string; link: string; pages: (PageLink & { status: Status | null })[] }[];
+  management: boolean;
 };
 
 export type PlaybookHome = {
-  sommaire: TableOfContents;
+  toc: TableOfContents;
   to_read: PageLink[];
   to_read_title: string | null;
   // Admin du hub : nouveau chapitre, corbeille.
-  gestion: boolean;
+  management: boolean;
 };
 
 export type PlaybookChapter = {
-  sommaire: TableOfContents;
+  toc: TableOfContents;
   id: number;
-  titre: string;
+  title: string;
   description_html: string | null;
   coauthors: Person[];
-  pages: (PageLink & { statut: Status | null; cle: boolean; authors: string })[];
+  pages: (PageLink & { status: Status | null; key: boolean; authors: string })[];
   // ecrire : nouvelle page et ordre des pages (admin ou co-auteur) ; modifier : le chapitre (admin).
-  gestes: { write: boolean; modifier: boolean };
+  gestures: { write: boolean; edit: boolean };
 };
 
 export type PagePlaybook = {
-  sommaire: TableOfContents;
+  toc: TableOfContents;
   id: number;
-  titre: string;
-  chapitre: { id: number; titre: string; lien: string };
+  title: string;
+  chapter: { id: number; title: string; link: string };
   authors: Person[];
-  mis_a_jour: string;
-  historique: { libelle: string; lien: string } | null;
-  statut: Status | null;
-  revision: { texte: string; echue: boolean } | null;
+  updated: string;
+  history: { label: string; link: string } | null;
+  status: Status | null;
+  revision: { text: string; overdue: boolean } | null;
   body_html: string | null;
-  page_key: { lue: string | null; invite: string; lecteurs: { titre: string; noms: string | null } | null } | null;
-  previous: { titre: string; lien: string } | null;
-  following: { titre: string; lien: string } | null;
+  page_key: { read: string | null; invitee: string; readers: { title: string; names: string | null } | null } | null;
+  previous: { title: string; link: string } | null;
+  following: { title: string; link: string } | null;
   comment_prompt: string;
   hub_id: number;
-  fil: RecordingThread;
+  thread: RecordingThread;
   // Commenter et suivre écrivent dans le QG : faux pour qui le lit sans pouvoir y écrire.
   open_thread: boolean;
-  gestes: { modifier: boolean };
+  gestures: { edit: boolean };
 };
 
 export type PlaybookHistory = {
-  sommaire: TableOfContents;
+  toc: TableOfContents;
   id: number;
-  titre: string;
-  lien: string;
+  title: string;
+  link: string;
   intro: string;
-  vide: string;
+  empty: string;
   versions: {
     author: Person;
-    libelle: string;
-    titre: { avant: string; apres: string } | null;
-    chunks: { genre: "egal" | "retire" | "ajoute"; texte: string }[];
+    label: string;
+    title: { before: string; after: string } | null;
+    chunks: { kind: "egal" | "retire" | "ajoute"; text: string }[];
   }[];
 };
 
@@ -130,50 +130,50 @@ export function useJaiRead(id: number) {
 // Écrire
 
 export type RichText = { editable: boolean; source_html: string | null };
-export type Member = { id: number; nom: string };
-export type PossibleStatus = { cle: Status["cle"]; libelle: string };
+export type Member = { id: number; name: string };
+export type PossibleStatus = { key: Status["key"]; label: string };
 
 export type ChapterEditing = {
   id: number;
-  titre: string;
-  lien: string;
+  title: string;
+  link: string;
   description: RichText;
   // Le formulaire v1 : il garde les pièces jointes, et sait en ajouter.
   v1: string;
   coauthors: Member[];
   candidates: Member[];
-  rang: { position: number; total: number };
+  rank: { position: number; total: number };
 };
 
 export type NewPage = {
-  chapitre: { id: number; titre: string; lien: string };
+  chapter: { id: number; title: string; link: string };
   statuses: PossibleStatus[];
-  membres: Member[];
+  members: Member[];
   authors: number[];
 };
 
 export type PageEditing = {
   id: number;
-  titre: string;
-  lien: string;
-  chapitre: { id: number; titre: string; lien: string };
-  corps: RichText;
+  title: string;
+  link: string;
+  chapter: { id: number; title: string; link: string };
+  body: RichText;
   v1: string;
-  statut: Status["cle"];
+  status: Status["key"];
   page_key: boolean;
   reviewed_on: string | null;
   authors: number[];
   statuses: PossibleStatus[];
-  membres: Member[];
+  members: Member[];
 };
 
 export type Trash = {
   intro: string;
-  vide: string;
-  elements: { id: number; titre: string; genre: string; chapitre: string | null; deleted_on: string }[];
+  empty: string;
+  elements: { id: number; title: string; kind: string; chapter: string | null; deleted_on: string }[];
 };
 
-export type PageToWrite = { title: string; body?: string; status: Status["cle"]; key_page: boolean; review_on: string | null; author_ids: number[] };
+export type PageToWrite = { title: string; body?: string; status: Status["key"]; key_page: boolean; review_on: string | null; author_ids: number[] };
 export type Direction = "up" | "down";
 
 const chapterEditingKey = (id: number) => ["playbook", "edition-chapitre", id] as const;
@@ -237,7 +237,7 @@ export const useRemoveCoauthor = (id: number) =>
 function useDelete(path: string, key: readonly unknown[]) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api<{ notice: string; lien: string }>(path, { method: "DELETE" }),
+    mutationFn: () => api<{ notice: string; link: string }>(path, { method: "DELETE" }),
     onSuccess: () => {
       client.removeQueries({ queryKey: key });
       void client.invalidateQueries({ queryKey: PLAYBOOK });
@@ -269,7 +269,7 @@ export function usePageEditing(id: number) {
 export function useCreatePage(chapterId: number) {
   const reread = useReread();
   return useMutation({
-    mutationFn: (p: PageToWrite) => api<{ lien: string; notice: string }>(`/my/playbook/chapters/${chapterId}/pages`, { method: "POST", body: p }),
+    mutationFn: (p: PageToWrite) => api<{ link: string; notice: string }>(`/my/playbook/chapters/${chapterId}/pages`, { method: "POST", body: p }),
     onSuccess: () => void reread(),
   });
 }
@@ -277,7 +277,7 @@ export function useCreatePage(chapterId: number) {
 export function useEditPage(id: number) {
   const reread = useReread();
   return useMutation({
-    mutationFn: (p: PageToWrite) => api<{ lien: string; notice: string }>(`/my/playbook/pages/${id}`, { method: "PATCH", body: p }),
+    mutationFn: (p: PageToWrite) => api<{ link: string; notice: string }>(`/my/playbook/pages/${id}`, { method: "PATCH", body: p }),
     onSuccess: () => void reread(),
   });
 }

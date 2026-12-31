@@ -18,24 +18,24 @@ const ME = {
   },
 };
 const TABLE_OF_CONTENTS = {
-  hub: { id: 1, name: "Semisto Wallonie" }, non_lus: [], favoris: [], qg: null, sections: [],
+  hub: { id: 1, name: "Semisto Wallonie" }, unread: [], favorites: [], qg: null, sections: [],
   directs: [], no_channel: false, no_direct_message: false, guards_to_process: 1, unread_threads: 2,
 };
 const JULIE = { id: 2, name: "Julie Exemple" };
 const LEA = { id: 1, name: "Léa Martin" };
 
 const msg = (id: number, body: string, extra: Partial<Message> = {}): Message => ({
-  id, corps: body, body_html: `<p>${body}</p>`, edit_body: null, author: JULIE, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
-  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false, ...extra,
+  id, body: body, body_html: `<p>${body}</p>`, edit_body: null, author: JULIE, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
+  replies: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, files: [], voice_note: null,
+  boosts: [], reply_to: null, editable: false, destroyable: false, previews: [], preview_hideable: false, ...extra,
 });
 
-const CONVERSATION = { lieu: "canal" as const, id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, sourdine: false};
+const CONVERSATION = { location: "canal" as const, id: 40, name: "Verger d'Erpent", project: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, mute: false};
 
 const CHANNEL: Pane = {
   conversation: CONVERSATION,
   messages: [
-    msg(11, "On plante samedi ?", { reponses: 2, last_responders: [LEA, JULIE], last_answer_at: "2026-12-01T11:00:00Z" }),
+    msg(11, "On plante samedi ?", { replies: 2, last_responders: [LEA, JULIE], last_answer_at: "2026-12-01T11:00:00Z" }),
     msg(12, "Je prends la bêche.", { thread_of: "Julie", root_thread_id: 11 }),
     msg(13, "Les tuteurs sont là."),
   ],
@@ -45,15 +45,15 @@ const CHANNEL: Pane = {
 
 const DISCUSSION: DiscussionThread = {
   conversation: CONVERSATION,
-  racine: CHANNEL.messages[0]!,
-  reponses: [msg(12, "Je prends la bêche.", { thread_of: "Julie", root_thread_id: 11, author: LEA, mine: true }), msg(14, "Et moi les gants.", { root_thread_id: 11 })],
-  suivi: true,
+  root: CHANNEL.messages[0]!,
+  replies: [msg(12, "Je prends la bêche.", { thread_of: "Julie", root_thread_id: 11, author: LEA, mine: true }), msg(14, "Et moi les gants.", { root_thread_id: 11 })],
+  tracked: true,
   concerned: true,
 };
 
 const THREADS: FollowedThread[] = [
-  { lieu: "canal", conversation_id: 40, nom: "Verger d'Erpent", root_id: 11, author: JULIE, short_author: "Julie", excerpt: "On plante samedi ?", reponses: 2, derniere: "2026-12-01T11:00:00Z", non_lus: 2 },
-  { lieu: "direct", conversation_id: 9, nom: "Julie", root_id: 31, author: LEA, short_author: "Léa", excerpt: "Le devis ?", reponses: 1, derniere: "2026-11-30T09:00:00Z", non_lus: 0 },
+  { location: "canal", conversation_id: 40, name: "Verger d'Erpent", root_id: 11, author: JULIE, short_author: "Julie", excerpt: "On plante samedi ?", replies: 2, latest: "2026-12-01T11:00:00Z", unread: 2 },
+  { location: "direct", conversation_id: 9, name: "Julie", root_id: 31, author: LEA, short_author: "Léa", excerpt: "Le devis ?", replies: 1, latest: "2026-11-30T09:00:00Z", unread: 0 },
 ];
 
 const guard = (id: number, extra: Partial<Guard> = {}): Guard => ({
@@ -63,9 +63,9 @@ const guard = (id: number, extra: Partial<Guard> = {}): Guard => ({
 
 type Call = { url: string; method: string; body: unknown };
 
-function stub({ discussion = DISCUSSION, gardes: guards = [guard(5), guard(6, { message_id: 12, thread_root_id: 11, excerpt: "" })] } = {}) {
+function stub({ discussion = DISCUSSION, saved_items: guards = [guard(5), guard(6, { message_id: 12, thread_root_id: 11, excerpt: "" })] } = {}) {
   const calls: Call[] = [];
-  const state = { canal: structuredClone(CHANNEL), discussion: structuredClone(discussion), gardes: structuredClone(guards) };
+  const state = { channel: structuredClone(CHANNEL), discussion: structuredClone(discussion), saved_items: structuredClone(guards) };
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
@@ -75,44 +75,44 @@ function stub({ discussion = DISCUSSION, gardes: guards = [guard(5), guard(6, { 
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       const empty = () => Promise.resolve(new Response(null, { status: 204 }));
       if (url.endsWith("/me")) return ok(ME);
-      if (url.endsWith("/my/messaging")) return ok({ messagerie: TABLE_OF_CONTENTS });
+      if (url.endsWith("/my/messaging")) return ok({ messaging: TABLE_OF_CONTENTS });
       if (url.endsWith("/read")) return empty();
-      if (url.endsWith("/my/messaging/threads")) return ok({ fils: THREADS });
+      if (url.endsWith("/my/messaging/threads")) return ok({ threads: THREADS });
       if (url.endsWith("/thread_unfollows")) {
-        state.discussion.suivi = method === "DELETE";
+        state.discussion.tracked = method === "DELETE";
         return method === "DELETE" ? empty() : ok({}, 201);
       }
       if (url.includes("/my/saved_messages?status=")) {
         const done = url.endsWith("completed");
-        return ok({ saved_messages: state.gardes.filter((g) => g.completed === done) });
+        return ok({ saved_messages: state.saved_items.filter((g) => g.completed === done) });
       }
       if (url.endsWith("/my/saved_messages") && method === "POST") {
-        state.canal.messages.find((m) => m.id === body.message_id)!.guard_id = 77;
+        state.channel.messages.find((m) => m.id === body.message_id)!.guard_id = 77;
         return ok({ saved_message: guard(77) }, 201);
       }
       const action = url.match(/\/my\/saved_messages\/(\d+)(\/task)?$/);
       if (action) {
         const id = Number(action[1]);
-        const g = state.gardes.find((x) => x.id === id);
+        const g = state.saved_items.find((x) => x.id === id);
         if (action[2]) Object.assign(g!, { personal_reminder_id: 300, completed: true, completed_at: "2026-12-02T09:00:00Z" });
         else if (method === "PATCH") g!.completed = body.saved_message.completed;
         else {
-          state.gardes = state.gardes.filter((x) => x.id !== id);
-          for (const m of state.canal.messages) if (m.guard_id === id) m.guard_id = null;
+          state.saved_items = state.saved_items.filter((x) => x.id !== id);
+          for (const m of state.channel.messages) if (m.guard_id === id) m.guard_id = null;
         }
         return method === "DELETE" ? empty() : ok({ saved_message: g }, action[2] ? 201 : 200);
       }
       if (url.includes("/threads/")) return ok(structuredClone(state.discussion));
       if (url.endsWith("/messages") && method === "POST") {
         const fresh = msg(20, body.rich_body.replace(/<[^>]+>/g, ""), { mine: true, author: LEA, root_thread_id: body.thread_parent_id ?? null });
-        if (body.thread_parent_id) state.discussion.reponses.push(fresh);
-        if (!body.thread_parent_id || body.also_in_channel) state.canal.messages.push(fresh);
+        if (body.thread_parent_id) state.discussion.replies.push(fresh);
+        if (!body.thread_parent_id || body.also_in_channel) state.channel.messages.push(fresh);
         return ok({ message: fresh }, 201);
       }
-      return ok(structuredClone(state.canal));
+      return ok(structuredClone(state.channel));
     }),
   );
-  return { calls, etat: state };
+  return { calls, state: state };
 }
 
 let client = makeQueryClient();
@@ -222,7 +222,7 @@ describe("Messagerie : les fils de discussion", () => {
     cleanup();
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME)));
-      if (url.endsWith("/my/messaging")) return Promise.resolve(new Response(JSON.stringify({ messagerie: TABLE_OF_CONTENTS })));
+      if (url.endsWith("/my/messaging")) return Promise.resolve(new Response(JSON.stringify({ messaging: TABLE_OF_CONTENTS })));
       if (url.includes("/threads/")) return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
       return Promise.resolve(new Response(JSON.stringify(CHANNEL)));
     }));
@@ -303,7 +303,7 @@ describe("Messagerie : gardés de côté", () => {
   });
 
   it("l'onglet Traités : remettre à traiter, ne plus garder de côté ; vide, il le dit", async () => {
-    const { calls } = stub({ gardes: [guard(5, { completed: true, completed_at: "2026-12-01T12:00:00Z" }), guard(8, { completed: true, completed_at: "2026-12-01T12:00:00Z", personal_reminder_id: 4 })] });
+    const { calls } = stub({ saved_items: [guard(5, { completed: true, completed_at: "2026-12-01T12:00:00Z" }), guard(8, { completed: true, completed_at: "2026-12-01T12:00:00Z", personal_reminder_id: 4 })] });
     renderPage("/messaging/saved?status=completed");
     expect(await screen.findByText(/Traité le 1 décembre/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Traités", current: "page" })).toBeInTheDocument();
@@ -363,13 +363,13 @@ describe("Messagerie : le panneau du fil, au clavier et en direct", () => {
   });
 
   it("une réponse d'autrui arrivée à la relecture est annoncée ; la sienne et celles du premier chargement se taisent", async () => {
-    const { etat: state } = stub();
+    const { state: state } = stub();
     renderPage("/messaging/channel/40/thread/11");
     const p = await panel();
     await within(p).findByText("Et moi les gants.");
     const announcement = within(p).getByTestId("annonce-fil-nouvelles");
     expect(announcement).toBeEmptyDOMElement();
-    state.discussion.reponses.push(msg(15, "J'arrive.", { author: { id: 3, name: "Marc Exemple" } }), msg(16, "Moi aussi.", { author: LEA, mine: true }));
+    state.discussion.replies.push(msg(15, "J'arrive.", { author: { id: 3, name: "Marc Exemple" } }), msg(16, "Moi aussi.", { author: LEA, mine: true }));
     // La relecture des 10 s, provoquée.
     await client.refetchQueries({ queryKey: ["messagerie"] });
     await waitFor(() => expect(announcement).toHaveTextContent("1 nouveau message de Marc Exemple."));

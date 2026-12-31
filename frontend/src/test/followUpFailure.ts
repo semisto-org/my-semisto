@@ -22,7 +22,7 @@ export function stubRetainedFailure(me: unknown) {
   return { relacher: () => relacher() };
 }
 
-export async function probeRetry({ alerte: alert, chargement: loading, relacher }: { alerte: string; chargement: string; relacher: () => void }) {
+export async function probeRetry({ alert, loading, relacher }: { alert: string; loading: string; relacher: () => void }) {
   const button = await screen.findByRole("button", { name: "Réessayer" });
   button.focus();
   fireEvent.click(button);

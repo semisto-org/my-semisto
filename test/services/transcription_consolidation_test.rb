@@ -52,7 +52,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
   # premier tour (un seul voisin possible), puis un après chaque tour multiple
   # de trois, tantôt collé au tour d'avant (0,4 s), tantôt au tour d'après
   # (0,3 s), pour que la règle du plus proche se voie.
-  def releve
+  def statement
     tours = []
     fragments = []
     cursor = 1.0
@@ -86,7 +86,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
   end
 
   test "le relevé du 03/09 : onze voix rendent TROIS voix, chaque miette allant à celle que le relevé nomme" do
-    tours, embeddings, _ = releve
+    tours, embeddings, _ = statement
     assert_equal 11, embeddings.size, "onze empreintes en entrée, comme dans le relevé"
     BREADCRUMBS.each { |m, (to, cos, _)| assert_in_delta cos, VoicePrint.cosine(embeddings[m], embeddings[to]), 1e-9 }
 
@@ -98,7 +98,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
   end
 
   test "les parts de parole après repli sont celles du relevé : 46 / 31 / 22" do
-    tours, embeddings, _ = releve
+    tours, embeddings, _ = statement
     after = parts(consolider(tours, embeddings)["turns"])
 
     assert_in_delta 0.465, after["speaker_0"], 0.01
@@ -107,7 +107,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
   end
 
   test "les 101 fragments sans empreinte rejoignent leur voisin, et aucun ne fonde une voix" do
-    tours, embeddings, fragments = releve
+    tours, embeddings, fragments = statement
     assert_equal 101, fragments.size
 
     result = consolider(tours, embeddings)
@@ -118,7 +118,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
   end
 
   test "un fragment va au tour réel le plus PROCHE dans le temps — avant, après, ou le seul disponible" do
-    tours, embeddings, fragments = releve
+    tours, embeddings, fragments = statement
     result = consolider(tours, embeddings)
     by_start = result["turns"].index_by { |t| t["start"] }
 
@@ -131,7 +131,7 @@ class TranscriptionConsolidationTest < ActiveSupport::TestCase
   end
 
   test "une voix sous la part nommée est une miette ; au-dessus, une vraie voix — et la part se surcharge" do
-    tours, embeddings, _ = releve
+    tours, embeddings, _ = statement
     # À 30 %, speaker_2 (22 %) devient elle-même une miette : repliée sur la plus proche.
     assert_equal 2, consolider(tours, embeddings, negligible_share: 0.30)["embeddings"].size
     # À 0 %, rien n'est une miette : les onze voix restent.

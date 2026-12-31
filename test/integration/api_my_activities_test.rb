@@ -134,7 +134,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
 
   # ── La fiche (GET /api/v1/my/activities/:id), jumelle de `academy#show` ──
 
-  def fiche(activity)
+  def record_sheet(activity)
     get "/api/v1/my/activities/#{activity.id}"
     assert_response :success
     body["member_activity"]
@@ -157,7 +157,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     add_document(a, "Programme")
     add_document(a, "Fiche taille", entry: featured.recordable)
 
-    f = fiche(a)
+    f = record_sheet(a)
     assert_nil f["trainer_space"]
     assert_equal "Taille des petits fruits", f["name"]
     assert_equal "Semisto Academy", f["eyebrow"]
@@ -197,7 +197,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     add_session(a, "", Time.zone.local(2026, 3, 15, 9))
     a.update!(share_participant_directory: true)
 
-    f = fiche(a)
+    f = record_sheet(a)
     assert_equal "Session passée", f.dig("featured", "eyebrow")
     assert_nil f.dig("featured", "countdown")
     assert_equal "Session 1", f.dig("featured", "heading")
@@ -218,7 +218,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     e = add_session(a, "Les outils", Time.zone.local(2026, 11, 6, 9)).recordable
     e.update!(notes: %(<p>Bonjour</p><script>alert(1)</script><a href="javascript:alert(2)">x</a><img src="x" onerror="alert(3)">),
               meals_info: %(<p onclick="alert(4)">Repas</p>))
-    v = fiche(a)["featured"]
+    v = record_sheet(a)["featured"]
     assert_includes v["notes_html"], "Bonjour"
     assert_no_match(/<script|javascript:|onerror/, v["notes_html"])
     assert_includes v.dig("practical", "meals_html"), "Repas"
@@ -231,7 +231,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     other.update!(facilitator_ids: [ Contact.for_user!(@hub, @user).id ])
-    assert_equal({ "id" => other.id, "trainer_space" => "/app/member/trainer/#{other.id}" }, fiche(other))
+    assert_equal({ "id" => other.id, "trainer_space" => "/app/member/trainer/#{other.id}" }, record_sheet(other))
 
     @member.member_enrollments.destroy_all
     get "/api/v1/my/activities/#{other.id}"
@@ -251,7 +251,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     past = add_session(a, "Les outils", Time.zone.local(2026, 11, 1, 9)).recordable
     future = add_session(a, "Récolter", Time.zone.local(2026, 11, 20, 10)).recordable
 
-    f = fiche(a)
+    f = record_sheet(a)
     assert_equal [ { "state" => "open" }, nil ], f["sessions"].map { _1["feedback"] }, "jamais sur une session à venir"
 
     review(a, future, rating: 5, would_recommend: true)
@@ -286,7 +286,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     the_entry = add_session(led, "Greffe", Time.zone.local(2026, 11, 1, 9)).recordable
     enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
     led.update!(facilitator_ids: [ Contact.for_user!(@hub, @user).id ])
-    assert_nil fiche(led).dig("featured", "feedback"), "un formateur non inscrit ne donne pas d'avis"
+    assert_nil record_sheet(led).dig("featured", "feedback"), "un formateur non inscrit ne donne pas d'avis"
     review(led, the_entry, rating: 5, would_recommend: true)
     assert_response :not_found
 
@@ -297,7 +297,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     sign_in_as admin
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
-    assert_nil fiche(a).dig("featured", "feedback"), "on lit comme le membre, sans formulaire"
+    assert_nil record_sheet(a).dig("featured", "feedback"), "on lit comme le membre, sans formulaire"
     review(a, entry, rating: 5, would_recommend: true)
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
@@ -327,7 +327,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     transient(a, "Sacha", carpooling: "seeking", email: nil)
     transient(a, "Noa", carpooling: "none")
 
-    c = fiche(a)["carpooling"]
+    c = record_sheet(a)["carpooling"]
     assert c["can_act"]
     assert_equal({ "place" => "Non renseigné", "status" => { "key" => "none", "label" => "Pas de covoiturage", "color" => "#a89f92" },
                    "city" => "", "postal_code" => "", "country" => "BE" }, c["mine"])
@@ -348,7 +348,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal %w[seeking Liège 4000 FR], [ me.carpooling, me.departure_city, me.departure_postal_code, me.departure_country ]
 
     me.update!(departure_country: "Espagne")
-    assert_equal "BE", fiche(a).dig("carpooling", "mine", "country"), "un pays hors liste retombe sur la Belgique, comme le select v1"
+    assert_equal "BE", record_sheet(a).dig("carpooling", "mine", "country"), "un pays hors liste retombe sur la Belgique, comme le select v1"
     trip(a, carpooling: "seeking", departure_city: "Liège", departure_postal_code: "4000", departure_country: "BE")
     assert_response :success
     assert_equal "BE", me.reload.departure_country
@@ -364,11 +364,11 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
 
   test "le covoiturage : absent d'une activité passée et pour un non-inscrit" do
     past = enroll(create_activity("Greffer", Date.new(2026, 10, 1), Date.new(2026, 10, 1)))
-    assert_nil fiche(past)["carpooling"]
+    assert_nil record_sheet(past)["carpooling"]
     led = create_activity("Module greffe", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
     enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
     led.update!(facilitator_ids: [ Contact.for_user!(@hub, @user).id ])
-    assert_nil fiche(led)["carpooling"]
+    assert_nil record_sheet(led)["carpooling"]
     trip(led, carpooling: "offering")
     assert_response :not_found
     contacter(led, participant_id: transient(led, "Dominique", carpooling: "offering").id, message: "Bonjour")
@@ -410,7 +410,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     sign_in_as admin
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
-    c = fiche(a)["carpooling"]
+    c = record_sheet(a)["carpooling"]
     assert_not c["can_act"]
     assert_not c.dig("drivers", "riders").first["contactable"]
     trip(a, carpooling: "offering")
@@ -468,7 +468,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     j1 = add_session(a, "Les outils", Time.zone.local(2026, 11, 8, 9)).recordable
     add_session(a, "La coupe", Time.zone.local(2026, 11, 9, 9))
 
-    f = fiche(a)
+    f = record_sheet(a)
     assert_nil f["trainer_space"]
     assert_equal 200.megabytes, f.dig("trainer_tools", "max_bytes")
     assert_equal [ "Les outils · 8 nov. 2026", "La coupe · 9 nov. 2026" ], f.dig("trainer_tools", "sessions").map { _1["label"] }
@@ -481,7 +481,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal({ "count" => 1, "notice" => "1 document ajouté." }, body)
     doc = TrainingDocument.find_by!(name: "Programme")
     assert_equal [ "Programme", "trainer", j1.id ], [ doc.name, doc.uploaded_by, doc.schedule_entry_id ]
-    assert_equal [ doc.recording.id ], fiche(a)["sessions"].first["documents"].map { _1["id"] }
+    assert_equal [ doc.recording.id ], record_sheet(a)["sessions"].first["documents"].map { _1["id"] }
 
     # Un même fichier ne porte qu'un document : doublon du lot fondu, blob déjà attaché refusé.
     double = upload("double.txt", "Deux fois")
@@ -508,12 +508,12 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "Document supprimé.", body["notice"]
     assert_equal "trashed", doc.recording.reload.status
-    assert_empty fiche(a)["sessions"].first["documents"]
+    assert_empty record_sheet(a)["sessions"].first["documents"]
 
     patch "/api/v1/my/activities/#{a.id}/sessions/#{j1.id}/album", params: { photo_album_url: " https://photos.exemple.org/album " }, headers: ORIGIN, as: :json
     assert_response :success
     assert_equal "Album photo mis à jour.", body["notice"]
-    s1 = fiche(a)["sessions"].first
+    s1 = record_sheet(a)["sessions"].first
     assert_equal [ "https://photos.exemple.org/album", "https://photos.exemple.org/album" ], [ s1["album_url"], s1["album_input"] ]
     patch "/api/v1/my/activities/#{a.id}/sessions/#{j1.id}/album", params: { photo_album_url: "pas un lien" }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
@@ -529,15 +529,15 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
   test "les gestes du formateur : pas pour un·e inscrit·e ni un simple accès ; oui pour le formateur seul ; refusés en prise d'identité" do
     registered = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
     reader_trainer!(registered)
-    assert_nil fiche(registered)["trainer_tools"], "un inscrit qui forme aussi n'a pas le dépôt (AC-2)"
+    assert_nil record_sheet(registered)["trainer_tools"], "un inscrit qui forme aussi n'a pas le dépôt (AC-2)"
     entry = add_session(registered, "Accueil", Time.zone.local(2026, 11, 8, 9)).recordable
-    assert_nil fiche(registered).dig("featured", "album_input")
+    assert_nil record_sheet(registered).dig("featured", "album_input")
     patch "/api/v1/my/activities/#{registered.id}/sessions/#{entry.id}/album", params: { photo_album_url: "" }, headers: ORIGIN, as: :json
     assert_response :not_found
 
     accedee = create_activity("Lecture", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
     accedee.update!(access_contact_ids: [ Contact.for_user!(@hub, @user).id ])
-    assert_nil fiche(accedee)["trainer_tools"]
+    assert_nil record_sheet(accedee)["trainer_tools"]
     post "/api/v1/my/activities/#{accedee.id}/documents", params: { files: [ upload ] }, headers: ORIGIN, as: :json
     assert_response :not_found
 
@@ -552,7 +552,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     sign_in_as admin
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
-    assert_nil fiche(a)["trainer_tools"], "on lit comme le membre, sans geste"
+    assert_nil record_sheet(a)["trainer_tools"], "on lit comme le membre, sans geste"
     delete "/api/v1/my/activities/#{a.id}/documents/1", headers: ORIGIN
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
@@ -575,7 +575,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :created
 
     sign_in_as @user
-    f = fiche(a)
+    f = record_sheet(a)
     assert_not_includes response.body, "SECRET-DE-B"
     assert_equal [ { "state" => "open" }, nil ], f["sessions"].map { _1["feedback"] }, "mon avis reste à donner : celui de B n'est pas le mien"
   end

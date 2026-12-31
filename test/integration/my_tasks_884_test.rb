@@ -22,18 +22,18 @@ class MyTasks884Test < ActionDispatch::IntegrationTest
     @design = @hub.poles.find { |p| p.canonical_key == "design_lab" }
     assert @academy && @design, "le décor a besoin des deux pôles"
 
-    @p_academy = projet("Cursus 2026", pole: @academy)
-    @p_design = projet("Jardin Dupont", pole: @design)
-    @p_without = projet("Cercle IT", pole: nil)
+    @p_academy = project("Cursus 2026", pole: @academy)
+    @p_design = project("Jardin Dupont", pole: @design)
+    @p_without = project("Cercle IT", pole: nil)
   end
 
-  def projet(name, pole:)
+  def project(name, pole:)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, pole: pole)
     p.project_memberships.find_or_create_by!(user: @user)
     p
   end
 
-  def tache(project, title, assignee: @user)
+  def task(project, title, assignee: @user)
     todoset = project.tools.find_by(kind: "todoset")&.root_recording ||
               project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
     list = todoset.children.find { |c| c.recordable_type == "Todolist" } ||
@@ -60,7 +60,7 @@ class MyTasks884Test < ActionDispatch::IntegrationTest
   # ── A — « Tâches prioritaires », et une séparation nette ───────────────────
 
   test "la zone s'appelle « Tâches prioritaires » sur les DEUX surfaces" do
-    tache(@p_academy, "Préparer la session")
+    task(@p_academy, "Préparer la session")
 
     two_surfaces do |path|
       assert_select "[data-testid=up-next]", 1, path
@@ -78,7 +78,7 @@ class MyTasks884Test < ActionDispatch::IntegrationTest
   end
 
   test "la séparation entre les prioritaires et la suite se voit" do
-    tache(@p_academy, "Préparer la session")
+    task(@p_academy, "Préparer la session")
 
     two_surfaces do |path|
       # La zone prioritaire est un BLOC À PART (encadré), pas un titre suivi du reste.
@@ -95,7 +95,7 @@ class MyTasks884Test < ActionDispatch::IntegrationTest
 # se coche à un endroit et reste ouverte à l'autre — c'est le genre de défaut
 # qu'on met des semaines à nommer.
 test "une tâche prioritaire QUITTE la liste principale — elle n'est pas montrée deux fois" do
-  rec = tache(@p_academy, "Préparer la session")
+  rec = task(@p_academy, "Préparer la session")
   UpNextItem.toggle!(user: @user, recording: rec)
 
   two_surfaces do |path|
@@ -110,9 +110,9 @@ end
   # ── C — les couleurs de pôle ───────────────────────────────────────────────
 
   test "le libellé de projet porte la couleur douce de SON pôle" do
-    tache(@p_academy, "Préparer la session")
-    tache(@p_design, "Relever le terrain")
-    tache(@p_without, "Migrer le DNS")
+    task(@p_academy, "Préparer la session")
+    task(@p_design, "Relever le terrain")
+    task(@p_without, "Migrer le DNS")
 
     help = ApplicationController.helpers
     two_surfaces do |path|
@@ -130,7 +130,7 @@ end
   end
 
   test "le texte prend l'encre PLEINE du pôle — pas du blanc sur un fond à 12 %" do
-    tache(@p_academy, "Préparer la session")
+    task(@p_academy, "Préparer la session")
     get my_tasks_path(ancienne: 1)
     style = css_select("[data-testid=my-tasks-project-name][data-pole=academy]").first["style"].to_s
     assert_includes style, "color: #b01a19", "l'encre pleine sur son fond clair — lisible"
@@ -150,7 +150,7 @@ end
   # ── B — « Ce que j'ai confié » au niveau du premier onglet ─────────────────
 
   test "l'onglet confié adopte le gabarit de ligne du premier" do
-    tache(@p_academy, "Relire le programme", assignee: @other_one)
+    task(@p_academy, "Relire le programme", assignee: @other_one)
 
     [ my_assigned_tasks_path(ancienne: 1), my_tasks_popup_path(tab: "assigned") ].each do |path|
       get path
@@ -168,7 +168,7 @@ end
   # ── D — le geste d'archivage, et SURTOUT son retour ────────────────────────
 
   test "chaque ligne porte un geste d'archivage, à côté de la flèche" do
-    tache(@p_academy, "Préparer la session")
+    task(@p_academy, "Préparer la session")
 
     two_surfaces do |path|
       assert_select "[data-testid=my-task-archive]", 1, path
@@ -177,7 +177,7 @@ end
   end
 
   test "archiver depuis la POPUP ramène sur la popup, pas sur la page de fond" do
-    t = tache(@p_academy, "Préparer la session")
+    t = task(@p_academy, "Préparer la session")
 
     patch archive_my_task_path(t, popup: "1", tab: "mine", q: "", completed: nil)
     # C'EST LE TEST QUI COMPTE : `redirect_back` renverrait sur la page de fond,
@@ -186,22 +186,22 @@ end
   end
 
   test "archiver depuis la popup conserve l'onglet, le filtre et le dépli" do
-    t = tache(@p_academy, "Préparer la session")
+    t = task(@p_academy, "Préparer la session")
 
     patch archive_my_task_path(t, popup: "1", tab: "mine", q: "session", completed: "1")
     assert_redirected_to my_tasks_popup_path(tab: "mine", q: "session", completed: "1")
   end
 
   test "archiver depuis la PAGE PLEINE reste sur l'écran" do
-    t = tache(@p_academy, "Préparer la session")
+    t = task(@p_academy, "Préparer la session")
 
     patch archive_my_task_path(t), headers: { "HTTP_REFERER" => my_tasks_path }
     assert_redirected_to my_tasks_path
   end
 
   test "la tâche est ARCHIVÉE — pas supprimée — et quitte la liste" do
-    t = tache(@p_academy, "Préparer la session")
-    tache(@p_design, "Relever le terrain")
+    t = task(@p_academy, "Préparer la session")
+    task(@p_design, "Relever le terrain")
 
     patch archive_my_task_path(t, popup: "1")
     t.reload
@@ -215,7 +215,7 @@ end
   end
 
   test "une tâche archivée par erreur reste restaurable par la spine" do
-    t = tache(@p_academy, "Préparer la session")
+    t = task(@p_academy, "Préparer la session")
     patch archive_my_task_path(t, popup: "1")
 
     # Le chemin EXISTANT de la spine — aucun second mécanisme n'a été introduit.
@@ -231,7 +231,7 @@ end
                             creator: @user, access: "invite_only")
     private.project_memberships.where.not(user: User.nova).destroy_all
     private.project_memberships.find_or_create_by!(user: @user)
-    t = tache(private, "Secret")
+    t = task(private, "Secret")
 
     # `@autre` est MEMBRE DU HUB mais pas du projet — et surtout pas admin.
     # Se connecter en admin ne prouverait rien : un admin de hub voit tout, et

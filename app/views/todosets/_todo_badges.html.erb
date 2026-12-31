@@ -37,10 +37,10 @@
   <% toggle_url = local_assigns[:toggle_url] %>
   <% deplie = local_assigns[:deplie] %>
   <% tout_fait = st[:done].to_i == st[:total].to_i %>
-  <% pastille = "inline-flex flex-none items-center gap-1 rounded-full py-0.5 pl-1 pr-1.5 text-xs tabular-nums transition" %>
-  <% teinte = deplie ? "bg-brand-600 text-white" : (tout_fait ? "bg-feuille-50 text-feuille-700" : "bg-loam-100 text-loam-600") %>
+  <% badge = "inline-flex flex-none items-center gap-1 rounded-full py-0.5 pl-1 pr-1.5 text-xs tabular-nums transition" %>
+  <% tint = deplie ? "bg-brand-600 text-white" : (tout_fait ? "bg-feuille-50 text-feuille-700" : "bg-loam-100 text-loam-600") %>
   <% if toggle_url %>
-    <%= link_to toggle_url, class: "#{pastille} #{teinte} hover:bg-brand-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
+    <%= link_to toggle_url, class: "#{badge} #{tint} hover:bg-brand-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
           data: { testid: "todo-line-subtasks", turbo_frame: "todo_line_#{todo.id}" },
           title: t("ui.voir_les_sous_taches"), "aria-expanded": deplie.to_s,
           "aria-controls": "todo_subtasks_#{todo.id}" do %>
@@ -49,7 +49,7 @@
       <span><%= st[:done] %>/<%= st[:total] %></span>
     <% end %>
   <% else %>
-    <span class="<%= pastille %> <%= teinte %> pl-1.5" data-testid="todo-line-subtasks" title="<%= t("ui.sous_taches") %>"><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 6"/></svg><%= st[:done] %>/<%= st[:total] %></span>
+    <span class="<%= badge %> <%= tint %> pl-1.5" data-testid="todo-line-subtasks" title="<%= t("ui.sous_taches") %>"><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 6"/></svg><%= st[:done] %>/<%= st[:total] %></span>
   <% end %>
 <% end %>
 <% Array(tr.try(:assignees)).first(2).each do |a| %>

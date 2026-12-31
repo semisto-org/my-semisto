@@ -5,7 +5,7 @@ import { focus } from "../AcademyLayout";
 // Une modale (v1 : `tn-modal`) : titre, contenu, Échap et un clic à côté la
 // ferment, le focus y reste enfermé et part sur le premier champ (sinon le
 // titre). À la fermeture, l'appelant rend le focus à ce qui l'a ouverte.
-export function Dialog({ titre: title, onClose, children }: { titre: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title: title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLHeadingElement>(null);

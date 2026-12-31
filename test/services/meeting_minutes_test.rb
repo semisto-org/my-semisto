@@ -44,8 +44,8 @@ class MeetingMinutesTest < ActiveSupport::TestCase
   # un transcript, et — depuis #1169 — si un scribe a documenté les points. Un
   # double plutôt qu'une réunion complète : le sujet du banc est la DEMANDE, pas
   # le rassemblement (couvert par meeting_material_test).
-  Material = Struct.new(:texte, :avec_transcript, :avec_notes_de_points) do
-    def to_s = texte
+  Material = Struct.new(:text, :avec_transcript, :avec_notes_de_points) do
+    def to_s = text
     def transcript? = avec_transcript
     def point_notes? = avec_notes_de_points
   end

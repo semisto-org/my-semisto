@@ -22,10 +22,10 @@ const announcement = (id: number, title: string, extra: Partial<Announcement> = 
 });
 
 const ALL: MyMarketplace = {
-  filtres: { kind: null, semisto: false, q: null },
+  filters: { kind: null, semisto: false, q: null },
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   moderation: null,
-  debouches: [{ id: 7, hub_id: 1, title: "Godet", description: "Un plant de la pépinière-école.", pole: "Pépinière-école", price: "1 Semos", details: ["Il t'en reste 30 cette année"] }],
+  outlets: [{ id: 7, hub_id: 1, title: "Godet", description: "Un plant de la pépinière-école.", pole: "Pépinière-école", price: "1 Semos", details: ["Il t'en reste 30 cette année"] }],
   announcements: [
     announcement(1, "Confiture de cornouilles", { mine: true, validated: false, author: { id: 1, name: "Léa Martin" }, photo_url: "/rails/active_storage/x.jpg" }),
     announcement(2, "Taille-haie", { kind: "rental", kind_label: "Location", price: "3 Semos par journée", hub_id: 2 }),
@@ -179,7 +179,7 @@ describe("Marketplace", () => {
   });
 
   it("aucun résultat avec un paiement : il est nommé et « Retirer les filtres » les efface", async () => {
-    const calls = stub((url) => (url.includes("pay=") ? { ...structuredClone(ALL), announcements: [], debouches: [] } : structuredClone(ALL)));
+    const calls = stub((url) => (url.includes("pay=") ? { ...structuredClone(ALL), announcements: [], outlets: [] } : structuredClone(ALL)));
     renderPage("/marketplace?filter=mine&pay=donation&validated=1");
     expect(await screen.findByText(/Aucune annonce pour ces filtres : Mes annonces, Don à Semisto\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retirer les filtres" }));
@@ -193,8 +193,8 @@ describe("Marketplace", () => {
       url.includes("filter=mine")
         ? {
             ...structuredClone(ALL),
-            filtres: { kind: null, semisto: false, mine: true, q: null },
-            debouches: [],
+            filters: { kind: null, semisto: false, mine: true, q: null },
+            outlets: [],
             announcements: [
               announcement(1, "Confiture de cornouilles", { mine: true, status: "archived" }),
               announcement(3, "Cours de djembé", { mine: true, status: "withdrawn", validated: false }),
@@ -217,14 +217,14 @@ describe("Marketplace", () => {
   });
 
   it("« Mes annonces » sans annonce : le texte de la v1", async () => {
-    stub(() => ({ ...structuredClone(ALL), filtres: { kind: null, semisto: false, mine: true, q: null }, announcements: [], debouches: [] }));
+    stub(() => ({ ...structuredClone(ALL), filters: { kind: null, semisto: false, mine: true, q: null }, announcements: [], outlets: [] }));
     renderPage("/marketplace?filter=mine");
     expect(await screen.findByText("Tu n'as encore publié aucune annonce.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retirer les filtres" })).not.toBeInTheDocument();
   });
 
   it("sur « Proposé par Semisto », les débouchés seuls", async () => {
-    stub(() => ({ ...structuredClone(ALL), filtres: { kind: null, semisto: true, q: null }, announcements: [] }));
+    stub(() => ({ ...structuredClone(ALL), filters: { kind: null, semisto: true, q: null }, announcements: [] }));
     renderPage("/marketplace?filter=semisto");
     await screen.findByRole("link", { name: "Godet" });
     expect(screen.queryByRole("region", { name: "Annonces des membres" })).not.toBeInTheDocument();
@@ -233,7 +233,7 @@ describe("Marketplace", () => {
 
   it("sur « Proposé par Semisto », le solde et mes bons, comme la v1", async () => {
     stub(() => ({
-      ...structuredClone(ALL), filtres: { kind: null, semisto: true, q: null }, announcements: [],
+      ...structuredClone(ALL), filters: { kind: null, semisto: true, q: null }, announcements: [],
       semos: {
         wallet: { status: "active", balance_cents: 1000, spendable_cents: 1500 },
         vouchers: [{
@@ -254,7 +254,7 @@ describe("Marketplace", () => {
   });
 
   it("sur « Proposé par Semisto » sans portefeuille : l'activer mène à la charte", async () => {
-    stub(() => ({ ...structuredClone(ALL), filtres: { kind: null, semisto: true, q: null }, announcements: [], semos: { wallet: null, vouchers: [] } }));
+    stub(() => ({ ...structuredClone(ALL), filters: { kind: null, semisto: true, q: null }, announcements: [], semos: { wallet: null, vouchers: [] } }));
     renderPage("/marketplace?filter=semisto");
     const row = await screen.findByTestId("semos-outlets-spendable");
     expect(row).toHaveTextContent("Pour dépenser des Semos, active d'abord ton portefeuille.");
@@ -263,7 +263,7 @@ describe("Marketplace", () => {
   });
 
   it("« Proposé par Semisto » sans recherche ni débouché : le texte vide de la section, comme en v1", async () => {
-    stub(() => ({ ...structuredClone(ALL), filtres: { kind: null, semisto: true, q: null }, announcements: [], debouches: [] }));
+    stub(() => ({ ...structuredClone(ALL), filters: { kind: null, semisto: true, q: null }, announcements: [], outlets: [] }));
     renderPage("/marketplace?filter=semisto");
     const semisto = await screen.findByRole("region", { name: "Proposé par Semisto" });
     expect(within(semisto).getByText("Aucun pôle ne propose encore de débouché en Semos. Ils apparaîtront ici dès qu'un pôle en ouvre un.")).toBeInTheDocument();
@@ -272,7 +272,7 @@ describe("Marketplace", () => {
   });
 
   it("aucun résultat : les filtres actifs sont nommés, et on peut les retirer", async () => {
-    const calls = stub((url) => (url.includes("q=") ? { ...structuredClone(ALL), announcements: [], debouches: [] } : structuredClone(ALL)));
+    const calls = stub((url) => (url.includes("q=") ? { ...structuredClone(ALL), announcements: [], outlets: [] } : structuredClone(ALL)));
     renderPage("/marketplace?kind=service&q=figue");
     expect(await screen.findByText("Aucune annonce pour ces filtres : Services, « figue ». Essaie un autre mot, ou retire un filtre.")).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "Services, «\u00a0figue\u00a0» : 0 annonce.")).toBe(true));

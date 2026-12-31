@@ -23,34 +23,34 @@ const ME = {
 const RECORD_URL = "/app/projects/11/participants/4/registrations";
 
 const registered = (id: number, name: string, x: Partial<RegistrationDetails> = {}): RegistrationDetails => ({
-  id, participant_id: id + 1000, nom: name, fiche: `${RECORD_URL}/${id}`, statut: "registered", status_label: "Inscrit",
-  email: null, telephone: null, covoiturage: null, photos: false, tarif: null, promo: null, question: null, reponse: null,
-  paiement: { etat: "unpaid", libelle: "Rien reçu", waiting_days: null, place_released: false, overdue_due_date: false, paid_cents: 0, due_cents: 30000, open_link: null, overpaid_cents: 0 },
-  echeancier: null,
+  id, participant_id: id + 1000, name: name, record_sheet: `${RECORD_URL}/${id}`, status: "registered", status_label: "Inscrit",
+  email: null, phone: null, carpool: null, photos: false, rate: null, promo: null, question: null, reply: null,
+  payment: { state: "unpaid", label: "Rien reçu", waiting_days: null, place_released: false, overdue_due_date: false, paid_cents: 0, due_cents: 30000, open_link: null, overpaid_cents: 0 },
+  schedule: null,
   ...x,
 });
 
 const PAGE: PageSession = {
   id: 4,
-  lecture: false,
-  outil: { projet: { id: 11, nom: "Cercle jardinage" }, titre: "Participants" },
-  session: { projet_id: 11, nom: "Cercle jardinage", parcours: { cle: "", libelle: "" }, type: null, du: null, au: null, lieu: null, animateurs: [], annulee: false, day_of: null },
-  onglets: [],
-  reglages: null,
+  reading: false,
+  tool: { project: { id: 11, name: "Cercle jardinage" }, title: "Participants" },
+  session: { project_id: 11, name: "Cercle jardinage", track: { key: "", label: "" }, type: null, from: null, until: null, location: null, facilitators: [], canceled: false, day_of: null },
+  tabs: [],
+  settings: null,
   places: { taken: 1, capacity: 8, free: 7, awaiting_deposit: 0 },
-  prix: { base_cents: 25000, deposit_cents: null, tva: null, other_rates: 0, packs: 0, modifier: null },
-  resume: { inscriptions: 2, confirmed: 1, to_confirm: 1, waiting_list: 0, collected_cents: 0, expected_cents: 60000, remainder_cents: 60000, partial_remainder: 0, remainder_without_payment: 2 },
-  inscriptions: [registered(101, "Alice EXEMPLE", { statut: "confirmed", status_label: "Confirmé" }), registered(102, "Bruno EXEMPLE")],
-  a_traiter: [],
+  price: { base_cents: 25000, deposit_cents: null, vat: null, other_rates: 0, packs: 0, edit: null },
+  digest: { registrations: 2, confirmed: 1, to_confirm: 1, waiting_list: 0, collected_cents: 0, expected_cents: 60000, remainder_cents: 60000, partial_remainder: 0, remainder_without_payment: 2 },
+  registrations: [registered(101, "Alice EXEMPLE", { status: "confirmed", status_label: "Confirmé" }), registered(102, "Bruno EXEMPLE")],
+  to_process: [],
   waiting_list: [],
-  annulees: [],
+  canceled: [],
   days_to_process: 30,
-  public_registration: { mode: "", mode_label: "", lien: null, apercu: null },
+  public_registration: { mode: "", mode_label: "", link: null, preview: null },
   emails_auto: { planned: [], url: "" },
-  formulaire: {
-    tarifs: [{ id: 31, libelle: "Plein tarif" }],
-    statuses: [{ cle: "registered", libelle: "Inscrit" }, { cle: "confirmed", libelle: "Confirmé" }],
-    payment_kinds: [{ cle: "full", libelle: "Total" }],
+  form: {
+    rates: [{ id: 31, label: "Plein tarif" }],
+    statuses: [{ key: "registered", label: "Inscrit" }, { key: "confirmed", label: "Confirmé" }],
+    payment_kinds: [{ key: "full", label: "Total" }],
     payment_methods: [{ key: "transfer", label: "Virement" }, { key: "cash", label: "Espèces" }, { key: "bancontact", label: "Bancontact" }, { key: "other", label: "Autre" }],
     plan_reminder_days: { before: 7, after: 3 },
     plan_cc_email: "formations@exemple.org",
@@ -60,7 +60,7 @@ const PAGE: PageSession = {
 const RECORD: Registration = {
   id: 101,
   session: { id: 4, name: "Cercle jardinage", url: "/app/projects/11/participants/4" },
-  outil: { projet: { id: 11, nom: "Cercle jardinage" }, titre: "Participants" },
+  tool: { project: { id: 11, name: "Cercle jardinage" }, title: "Participants" },
   writable: true,
   contact: { id: 7, name: "Alice EXEMPLE", first_name: "Alice", last_name: "Exemple", email: "alice@exemple.org", phone: null, region: null, organisations: [], contacts_url: null, can_merge: false },
   fields: { status: "registered", participant_category_id: null, carpooling: "none", departure_postal_code: null, departure_city: null, departure_country: null, photo_consent: false, internal_note_html: "" },
@@ -72,14 +72,14 @@ const RECORD: Registration = {
   answers: { source: "manual", source_label: "Saisie à la main", membership_opt_in: false, newsletter_opt_in: false, terms_accepted_at: null, question: null, answer: null, referral_question: "Comment as-tu connu cette formation ?", referral: null, fields: [], form_empty: true },
 };
 
-const WITH_SCHEDULE: RegistrationDetails["echeancier"] = {
-  echeances: [
-    { id: 1, libelle: "Acompte", amount_cents: 10000, echeance: "2026-11-01", etat: "paid", paid: true, state_label: "Payée", unmarkable: true },
-    { id: 2, libelle: "Solde", amount_cents: 20000, echeance: "2026-12-01", etat: "upcoming", paid: false, state_label: "À venir", unmarkable: false },
+const WITH_SCHEDULE: RegistrationDetails["schedule"] = {
+  due_dates: [
+    { id: 1, label: "Acompte", amount_cents: 10000, due_date: "2026-11-01", state: "paid", paid: true, state_label: "Payée", unmarkable: true },
+    { id: 2, label: "Solde", amount_cents: 20000, due_date: "2026-12-01", state: "upcoming", paid: false, state_label: "À venir", unmarkable: false },
   ],
   remainder_cents: 20000,
   total_cents: 30000,
-  retard: null,
+  delay: null,
 };
 
 function stub(page: PageSession = PAGE) {
@@ -155,7 +155,7 @@ describe("Participants d'un projet (ancien outil), liste", () => {
         if (url.endsWith("/me")) return ok(ME);
         const tableOfContents = answerEmptyTableOfContents(url);
         if (tableOfContents) return tableOfContents;
-        return ok({ academy_session: { ...PAGE, lecture: true, formulaire: null } });
+        return ok({ academy_session: { ...PAGE, reading: true, form: null } });
       }),
     );
     renderPage("/projects/11/participants/4");
@@ -181,13 +181,13 @@ describe("Participants d'un projet (ancien outil), liste", () => {
 
   it("« Inscrire quelqu'un » écrit par le point d'API de la liste", async () => {
     stub();
-    const writings: { url: string; corps: unknown }[] = [];
+    const writings: { url: string; body: unknown }[] = [];
     const base = globalThis.fetch as unknown as Mock<typeof fetch>;
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation((url: string, init?: RequestInit) => {
         if (init?.method && init.method !== "GET") {
-          writings.push({ url, corps: JSON.parse(String(init.body)) });
+          writings.push({ url, body: JSON.parse(String(init.body)) });
           return Promise.resolve(new Response(JSON.stringify({ participant: { recording_id: 103 } }), { status: 201 }));
         }
         return base(url, init);
@@ -199,7 +199,7 @@ describe("Participants d'un projet (ancien outil), liste", () => {
     fireEvent.click(screen.getByRole("button", { name: "Inscrire" }));
     await waitFor(() => expect(writings).toHaveLength(1));
     expect(writings[0]?.url).toMatch(/\/api\/v1\/participant_lists\/4\/participants$/);
-    expect((writings[0]?.corps as { email: string }).email).toBe("carla@exemple.org");
+    expect((writings[0]?.body as { email: string }).email).toBe("carla@exemple.org");
   });
 });
 
@@ -248,7 +248,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
   });
 
   it("l'échéancier : envoyer, retirer ou cocher une échéance refusé en prise d'identité dit le refus, sans « réessaie »", async () => {
-    const page: PageSession = { ...PAGE, inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, echeancier: WITH_SCHEDULE }] };
+    const page: PageSession = { ...PAGE, registrations: [PAGE.registrations[0]!, { ...PAGE.registrations[1]!, schedule: WITH_SCHEDULE }] };
     for (const message of [IDENTITY_REFUSAL, undefined]) {
       refuseWritings(message);
       // `refuseWritings` rejoue `stub()` : on le rebranche sur la page à échéancier.
@@ -279,7 +279,7 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
   });
 
   it("l'échéancier de l'outil dit « cette liste » quand la lecture seule le refuse, pas « cette session »", async () => {
-    const page: PageSession = { ...PAGE, inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, echeancier: WITH_SCHEDULE }] };
+    const page: PageSession = { ...PAGE, registrations: [PAGE.registrations[0]!, { ...PAGE.registrations[1]!, schedule: WITH_SCHEDULE }] };
     stub(page);
     const reading = globalThis.fetch as unknown as Mock<typeof fetch>;
     vi.stubGlobal(

@@ -7,29 +7,29 @@ class AcademyPromoCodesResource
 
   HELP = ApplicationController.helpers
 
-  Page = Data.define(:codes, :utilisations)
+  Page = Data.define(:codes, :uses)
 
-  root_key :academy_codes_promo
+  root_key :academy_promo_codes
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets(:settings) }
-  attribute(:actions) { |_| { nouveau: Academio::ReactLinks.new_promo_code } }
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+  attribute(:subtabs) { |_| AcademyActivitiesResource.subtabs(:settings) }
+  attribute(:actions) { |_| { new_item: Academio::ReactLinks.new_promo_code } }
   attribute :codes do |p|
     p.codes.map do |code|
-      used = p.utilisations[code.id].to_i
+      used = p.uses[code.id].to_i
       state = code.state
       {
         id: code.id,
         code: code.code,
         reduction: code.summary,
-        etat: state.to_s,
+        state: state.to_s,
         state_label: I18n.t("academio.promo_codes.states.#{state}"),
-        activites: code.activities.map(&:name).sort,
-        libelle: code.label.presence,
+        activities: code.activities.map(&:name).sort,
+        label: code.label.presence,
         validite: (HELP.academio_promo_validity(code) if code.starts_on || code.ends_on),
-        utilisations: used,
+        uses: used,
         uses_label: code.max_uses ? I18n.t("academio.promo_codes.uses_of", count: used, max: code.max_uses) : I18n.t("academio.promo_codes.uses", count: used),
-        modifier: Academio::ReactLinks.promo_code(code.id)
+        edit: Academio::ReactLinks.promo_code(code.id)
       }
     end
   end

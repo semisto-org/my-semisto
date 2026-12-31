@@ -57,8 +57,8 @@ class AcademyEmailDeliveryTest < ActiveSupport::TestCase
   end
 
   test "l'idempotence automatique se compte PAR SÉANCE" do
-    one = seance!("Week-end 1", Time.zone.local(2026, 10, 3, 9))
-    two = seance!("Week-end 2", Time.zone.local(2026, 11, 7, 9))
+    one = class_session!("Week-end 1", Time.zone.local(2026, 10, 3, 9))
+    two = class_session!("Week-end 2", Time.zone.local(2026, 11, 7, 9))
 
     assert AcademyEmailDelivery.record_once!(participant: @participant, kind: "reminder", schedule_entry: one)
     assert_not AcademyEmailDelivery.record_once!(participant: @participant, kind: "reminder", schedule_entry: one)
@@ -85,13 +85,13 @@ class AcademyEmailDeliveryTest < ActiveSupport::TestCase
   # changement de délai ferait mentir l'écran sans faire rougir un test.
 
   test "le rappel part sept jours avant la séance, la demande de retour le lendemain de sa fin" do
-    entry = seance!("Week-end 1", Time.zone.local(2026, 10, 3, 9), Time.zone.local(2026, 10, 4, 17))
+    entry = class_session!("Week-end 1", Time.zone.local(2026, 10, 3, 9), Time.zone.local(2026, 10, 4, 17))
     assert_equal Date.new(2026, 9, 26), AcademyLifecycleEmailsJob.reminder_date_for(entry)
     assert_equal Date.new(2026, 10, 5), AcademyLifecycleEmailsJob.feedback_date_for(entry)
   end
 
   test "une séance sans fin déclarée se termine quand elle commence" do
-    entry = seance!("Journée", Time.zone.local(2026, 10, 3, 9))
+    entry = class_session!("Journée", Time.zone.local(2026, 10, 3, 9))
     assert_equal Date.new(2026, 10, 4), AcademyLifecycleEmailsJob.feedback_date_for(entry)
   end
 
@@ -111,7 +111,7 @@ class AcademyEmailDeliveryTest < ActiveSupport::TestCase
       title: contact.display_name).recordable
   end
 
-  def seance!(title, starts_at, ends_at = nil)
+  def class_session!(title, starts_at, ends_at = nil)
     Recording.compose!(bucket: @activity, creator: @user,
       recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at),
       title: title).recordable

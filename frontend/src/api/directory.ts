@@ -7,36 +7,36 @@ import { api } from "./client";
 
 export type MemberCard = {
   id: number;
-  nom: string;
+  name: string;
   letter: string;
   city: string | null;
   // La commune (dernier morceau de la ville) : la carte la montre, jamais l'adresse.
-  commune: string | null;
+  municipality: string | null;
   // Le nom de la commune normalisé par le serveur : la seule clé de regroupement de la carte.
   municipality_key: string | null;
   bio: string | null;
-  competences: string[];
-  couleur: string;
-  initiales: string;
+  skills: string[];
+  color: string;
+  initials: string;
   avatar_url: string | null;
   position: [number, number] | null;
 };
 
 export type Directory = {
-  stats: { membres: number; municipalities: number };
-  invitation_annuaire: boolean;
-  moi: { id: number; commune: string | null; municipality_key: string | null; position: [number, number] | null };
-  popular: { libelle: string; nombre: number; cle: string }[];
-  membres: MemberCard[];
+  stats: { members: number; municipalities: number };
+  directory_invitation: boolean;
+  me: { id: number; municipality: string | null; municipality_key: string | null; position: [number, number] | null };
+  popular: { label: string; number: number; key: string }[];
+  members: MemberCard[];
 };
 
 export type MemberRecord = MemberCard & {
   bio_html: string | null;
   email: string;
-  telephone: string | null;
-  tel: string | null;
+  phone: string | null;
+  dialable: string | null;
   linkedin: string | null;
-  activites: { id: number; nom: string; dates: string; couleur: string }[];
+  activities: { id: number; name: string; dates: string; color: string }[];
   semos: boolean;
 };
 

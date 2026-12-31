@@ -153,7 +153,7 @@ fr:
     my_task_archive: Archiver cette tâche
     my_task_archive_confirm: "« %{title} » quitte tes listes. Tu la retrouveras dans les archivés du projet."
     my_tasks_others: Le reste de mes tâches
-    my_tasks_card_table: "Table de cartes : %{colonne}"
+    my_tasks_card_table: "Table de cartes : %{column}"
     my_tasks_sans_liste: Sans liste
     my_tasks_show_completed: Afficher aussi mes tâches terminées
     my_tasks_hide_completed: Masquer mes tâches terminées
@@ -340,7 +340,7 @@ fr:
     chat_du_projet: Chat du projet
     chat_active: Activé
     chat_desactiver_confirm: "Désactiver le chat de ce projet ? Ses salons disparaissent de la Messagerie, les messages sont conservés."
-    chat_ouvrir_salon: "Ouvrir %{salon} dans la Messagerie"
+    chat_ouvrir_salon: "Ouvrir %{room} dans la Messagerie"
     chat_menu: Salons et réglages du chat
     chat_non_lus:
       one: "%{count} non lu"
@@ -359,7 +359,7 @@ fr:
     # 2026-10-07 — une carte du Semisto Designer, affichée comme dans sa liste.
     tool_designer_map: Semisto Designer
     conception_ancien: Conception (ancien)
-    outil_ancien: "%{nom} (ancien)"
+    outil_ancien: "%{name} (ancien)"
     url_carte_designer: URL de la carte sur le Semisto Designer
     adminland_admins: Administrateurs
     adminland_manage_roles: Gérer les rôles
@@ -567,7 +567,7 @@ fr:
     meeting_presence_now: "Sur la page en ce moment"
     meeting_attended_mark: "Présent·e pendant la réunion"
     meeting_pas_d_heures: "Pas d'heures pointées"
-    meeting_heures_total: "Heures pointées : %{lignes}"
+    meeting_heures_total: "Heures pointées : %{rows}"
     meeting_aussi_la: "aussi là"
     meeting_qui_est_la: "Qui est là"
     reserve_organisateurs: "Réservé aux organisateurs"
@@ -595,7 +595,7 @@ fr:
     chat_reply: Répondre
     # #796 — de quoi parle une ligne citée qui n'a pas de texte.
     chat_excerpt_voice_note: une note vocale
-    chat_excerpt_attachment: "un fichier : %{nom}"
+    chat_excerpt_attachment: "un fichier : %{name}"
     chat_excerpt_empty: un message sans texte
     # #790 — l'abonnement d'une liste, nommé par ce qu'il FAIT. Deux libellés :
     # l'état courant se lit dans l'item, on n'a pas à deviner s'il active ou coupe.
@@ -649,7 +649,7 @@ fr:
     kbd_silence: Silence (Shhh…)
     afficher: Afficher
     # #493 — la tuile « À faire » agit depuis la page projet.
-    preview_todo_check: "Marquer accompli : %{titre}"
+    preview_todo_check: "Marquer accompli : %{title}"
     preview_tout_est_fait: Tout est fait
     report_col_work: Travail
     report_col_project: Projet
@@ -846,7 +846,7 @@ fr:
     cloud_link_edit: Modifier ce lien
     # #808 — les réglages d'une INSTANCE d'outil (renommer, retirer, éditer un lien).
     reglages_de_l_outil: Réglages de l'outil
-    tool_name_hint: "Vide, l'outil reprend son nom par défaut dans ce hub : « %{defaut} »."
+    tool_name_hint: "Vide, l'outil reprend son nom par défaut dans ce hub : « %{default_name} »."
     tool_name_hint_link: Vide, la tuile affiche l'adresse elle-même.
     tool_url: Adresse du lien
     tool_description_hint: Une phrase pour dire ce qu'on trouve au bout du lien. Facultatif.
@@ -883,12 +883,12 @@ fr:
     exports_title: Exporter les données du hub
     exports_card_sub: Tout sortir de My Semisto, en HTML lisible sans rien installer.
     exports_intro: Une archive ZIP contenant tout le contenu du hub (messages, documents, tâches, cartes, événements) en pages HTML qu'on ouvre dans un navigateur, avec les fichiers joints à côté.
-    exports_scope: "Projets actifs et archivés ; la corbeille est exclue. L'archive reste téléchargeable %{jours} jours, puis son lien se ferme."
+    exports_scope: "Projets actifs et archivés ; la corbeille est exclue. L'archive reste téléchargeable %{days} jours, puis son lien se ferme."
     exports_start: Lancer un export
     exports_download: Télécharger l'archive
     exports_expired: lien expiré
     exports_empty: Aucun export lancé pour l'instant.
-    exports_counts: "%{recordings} éléments · %{fichiers} fichiers"
+    exports_counts: "%{recordings} éléments · %{files} fichiers"
     exports_status_pending: En attente
     exports_status_running: En cours…
     exports_status_ready: Prête
@@ -1292,7 +1292,7 @@ fr:
     # ISC-1348 — l'heure RELATIVE de la ligne de notification.
     notif_time_now: à l'instant
     notif_time_ago: il y a %{duration}
-    notif_time_yesterday: hier %{heure}
+    notif_time_yesterday: hier %{hour}
     stop_notifications: Couper les notifications
     rien_de_plus_ancien: Rien de plus ancien.
     # Clés centralisées 2026-07-19 (elles vivaient en `default:` inline dans les vues).
@@ -1478,9 +1478,9 @@ fr:
     # #807 — la corbeille des PROJETS. La confirmation annonce le PRIX et la
     # sortie de secours, jamais « es-tu sûr ? ».
     corbeiller_le_projet: Mettre le projet à la corbeille
-    corbeiller_ce_projet: Tout ce que contient ce projet quitte l'application pour toute l'équipe. Un admin pourra le restaurer depuis l'Adminland pendant %{jours} jours ; après quoi il sera supprimé pour de bon.
+    corbeiller_ce_projet: Tout ce que contient ce projet quitte l'application pour toute l'équipe. Un admin pourra le restaurer depuis l'Adminland pendant %{days} jours ; après quoi il sera supprimé pour de bon.
     projets_corbeille: À la corbeille
-    projets_corbeille_intro: Ces projets ne sont plus visibles de personne. Ils sont supprimés pour de bon %{jours} jours après leur mise à la corbeille, sauf ceux qui portent de la comptabilité, gardés indéfiniment.
+    projets_corbeille_intro: Ces projets ne sont plus visibles de personne. Ils sont supprimés pour de bon %{days} jours après leur mise à la corbeille, sauf ceux qui portent de la comptabilité, gardés indéfiniment.
     restaurer_depuis_adminland: Restaurer à l'Adminland
     hub_trash_projects: Projets
     hub_trash_items: Éléments
@@ -1658,7 +1658,7 @@ fr:
     docs_bulk_target: Dossier de destination
     docs_bulk_move: Déplacer
     # #1177 — la cible de sortie du glisser, révélée le temps du geste seulement.
-    docs_move_up_to: Remonter dans %{dossier}
+    docs_move_up_to: Remonter dans %{folder}
     docs_bulk_copy: Copier
     docs_bulk_rename: Renommer
     docs_bulk_rename_placeholder: Nouveau nom (1 élément)
@@ -1984,14 +1984,14 @@ fr:
     merge_people_same: Choisis deux comptes différents.
     merge_people_needs_superadmin: "%{people} appartient aussi à un autre hub : la fusion d'un compte touche tous ses hubs, seul un superadmin peut la faire."
     merge_people_counts_intro: "En validant, voici ce qui passera de %{absorbed} à %{survivor} :"
-    merge_people_count_recordings: "%{nombre} enregistrement(s) créés (messages, documents, tâches…)"
-    merge_people_count_events: "%{nombre} événement(s) d'activité"
-    merge_people_count_comments: "%{nombre} commentaire(s)"
-    merge_people_count_boosts: "%{nombre} boost(s)"
-    merge_people_count_subscriptions: "%{nombre} abonnement(s)"
-    merge_people_count_assignments: "%{nombre} assignation(s) de tâches et de cartes"
-    merge_people_count_hours: "%{nombre} heure(s) de timesheet"
-    merge_people_count_enrollments: "%{nombre} adhésion(s)"
+    merge_people_count_recordings: "%{number} enregistrement(s) créés (messages, documents, tâches…)"
+    merge_people_count_events: "%{number} événement(s) d'activité"
+    merge_people_count_comments: "%{number} commentaire(s)"
+    merge_people_count_boosts: "%{number} boost(s)"
+    merge_people_count_subscriptions: "%{number} abonnement(s)"
+    merge_people_count_assignments: "%{number} assignation(s) de tâches et de cartes"
+    merge_people_count_hours: "%{number} heure(s) de timesheet"
+    merge_people_count_enrollments: "%{number} adhésion(s)"
     merge_people_double_paid: "⚠ Cotisation payée deux fois dans : %{hubs}. La fusion garde les deux paiements visibles sur l'adhésion restante : l'avoir éventuel reste un geste manuel."
     merge_people_alias_note: "L'adresse %{email} restera un alias du compte survivant : les emails transférés continueront d'arriver, mais elle ne permettra plus de se connecter."
     merge_people_definitive: Cette fusion est définitive. Elle ne peut pas être annulée.
@@ -2027,13 +2027,13 @@ fr:
     mes_heures_hors_forfait: Hors forfait
     mes_heures_benevole: Bénévole
     mes_heures_reporting: Reporting
-    mes_heures_reporting_aide: "Toutes les données du projet %{projet} : intervenants, recettes, dépenses"
-    mes_heures_sous_total: "Sous-total %{mois}"
-    mes_heures_sous_total_facturable: "%{heures} facturables"
-    mes_heures_sous_total_semos: "%{heures} Semos"
+    mes_heures_reporting_aide: "Toutes les données du projet %{project} : intervenants, recettes, dépenses"
+    mes_heures_sous_total: "Sous-total %{month}"
+    mes_heures_sous_total_facturable: "%{hours} facturables"
+    mes_heures_sous_total_semos: "%{hours} Semos"
     # 2026-10-24 — la liste façon Airtable, éditable en ligne.
     mes_heures_actions: Actions
-    mes_heures_modifier_cellule: "Modifier : %{champ}"
+    mes_heures_modifier_cellule: "Modifier : %{field}"
     mes_heures_enregistre: Enregistré.
     mes_heures_reseau: Pas de réponse du serveur. Réessaie, ou Échap pour annuler.
     mes_heures_km_verrou: Déjà remboursés dans une note de frais
@@ -2110,7 +2110,7 @@ fr:
     vat_number_invalid_be: "Un numéro belge, c'est BE suivi de 10 chiffres commençant par 0 ou 1."
     vat_number_invalid_check: "Ce numéro belge a une faute de frappe : sa clé de contrôle ne tombe pas juste."
     vat_number_invalid_form: "Un numéro de TVA commence par le code du pays (BE, FR, NL…) suivi de 2 à 13 caractères."
-    vat_number_ok: "Numéro valable : %{numero}"
+    vat_number_ok: "Numéro valable : %{number}"
     organisations_liees: Organisations liées
     personnes_liees: Personnes liées
     modifier_le_contact: Modifier le contact
@@ -2370,7 +2370,7 @@ fr:
     pp_role_owner: Propriétaire
     pp_role_admin: Admin
     corbeille_commentaire: Commentaire
-    corbeille_commentaire_sur: "Commentaire sur « %{porteur} »"
+    corbeille_commentaire_sur: "Commentaire sur « %{holder} »"
     pp_role_member: Membre
     pp_promote: Promouvoir admin
     pp_demote: Rétrograder

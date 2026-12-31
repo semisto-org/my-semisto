@@ -20,7 +20,7 @@ export function Breadcrumb({ steps, current }: { steps: { label: string; to: str
   return (
     <Breadcrumbs
       className="print:hidden"
-      items={[...steps.map((s) => ({ libelle: s.label, to: s.to })), { libelle: current }]}
+      items={[...steps.map((s) => ({ label: s.label, to: s.to })), { label: current }]}
     />
   );
 }
@@ -31,7 +31,7 @@ export function LoadState({ query, what, children }: { query: Query; what: strin
   const pending = query.isPending && query.fetchStatus !== "idle";
   const error = query.error;
   const retry = () => void query.refetch();
-  if (pending) return <Skeleton lignes={5} label={`Chargement de ${what.toLowerCase()}…`} />;
+  if (pending) return <Skeleton rows={5} label={`Chargement de ${what.toLowerCase()}…`} />;
   const status = (error as { status?: number } | null)?.status;
   if (status === 404 || status === 403)
     return (
@@ -288,7 +288,7 @@ export function UsefulLinks({ id, links }: { id: string; links: { id: number; la
 // « Copier le lien » sans l'ouvrir, pour le coller ailleurs (v1
 // `shared/_copy_icon_button` à côté de « Rejoindre »). L'issue s'annonce ; un
 // navigateur qui refuse la copie le dit, sans bloquer le reste.
-export function CopyLink({ url, quoi: what, feedback, testId, focusName }: { url: string; quoi: string; feedback: Feedback; testId: string; focusName?: string }) {
+export function CopyLink({ url, what: what, feedback, testId, focusName }: { url: string; what: string; feedback: Feedback; testId: string; focusName?: string }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);

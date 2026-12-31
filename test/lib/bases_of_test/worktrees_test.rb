@@ -43,8 +43,8 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [])
 
-    assert_equal [ wt ], report.supprimes
-    assert_empty report.echecs
+    assert_equal [ wt ], report.deleted
+    assert_empty report.failures
     refute Dir.exist?(wt), "le répertoire de travail est toujours là"
     refute_includes known_worktrees(upload), wt,
       "git worktree list le déclare encore vivant : il continuerait à protéger ses bases"
@@ -58,9 +58,9 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [])
 
-    assert_empty report.supprimes
+    assert_empty report.deleted
     assert Dir.exist?(wt), "un worktree porteur de travail inédit a été supprimé"
-    assert_equal "travail non poussé sur une remote", motif(upload, wt)
+    assert_equal "travail non poussé sur une remote", reason(upload, wt)
   end
 
   # ── LE PIÈGE NOMMÉ PAR L'ISSUE ────────────────────────────────────────────
@@ -84,7 +84,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [])
 
-    assert_equal [ wt ], report.supprimes
+    assert_equal [ wt ], report.deleted
     refute Dir.exist?(wt)
   end
 
@@ -98,7 +98,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [])
 
-    assert_empty report.supprimes
+    assert_empty report.deleted
     assert Dir.exist?(wt), "un contenu qui n'est PAS en amont a été jugé poussé"
   end
 
@@ -113,7 +113,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [])
 
-    assert_empty report.supprimes
+    assert_empty report.deleted
     assert Dir.exist?(wt)
   end
 
@@ -125,9 +125,9 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [])
 
-    assert_empty report.supprimes
+    assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_match(/session en vol \(verrou, pid #{Process.pid} vivant\)/, motif(upload, wt))
+    assert_match(/session en vol \(verrou, pid #{Process.pid} vivant\)/, reason(upload, wt))
   end
 
   test "un worktree dont un processus a le cwd n'est jamais ramassé, verrou ou pas" do
@@ -136,9 +136,9 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [ File.join(wt, "app", "models") ])
 
-    assert_empty report.supprimes
+    assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_equal "session en vol (un processus y a son cwd)", motif(upload, wt, cwds: [ File.join(wt, "sous", "dossier") ])
+    assert_equal "session en vol (un processus y a son cwd)", reason(upload, wt, cwds: [ File.join(wt, "sous", "dossier") ])
   end
 
   test "le verrou d'un pid MORT ne protège plus, et se lève explicitement" do
@@ -149,7 +149,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [])
 
-    assert_equal [ wt ], report.supprimes, "un verrou devenu pierre tombale a protégé pour toujours"
+    assert_equal [ wt ], report.deleted, "un verrou devenu pierre tombale a protégé pour toujours"
     refute Dir.exist?(wt)
   end
 
@@ -160,9 +160,9 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [])
 
-    assert_empty report.supprimes
+    assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_match(/verrou sans pid lisible/, motif(upload, wt))
+    assert_match(/verrou sans pid lisible/, reason(upload, wt))
   end
 
   # ── Les autres verrous ────────────────────────────────────────────────────
@@ -173,9 +173,9 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [])
 
-    assert_empty report.supprimes
+    assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_equal "arbre sale (modifications ou fichiers non suivis)", motif(upload, wt)
+    assert_equal "arbre sale (modifications ou fichiers non suivis)", reason(upload, wt)
 
     # Ceinture ET bretelles : même si le jugement se trompait un jour, le geste
     # nu (`remove` sans `--force`) refuse un arbre sale. C'est ce refus qu'on
@@ -193,16 +193,16 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [])
 
-    assert_empty report.supprimes
+    assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_equal "pas un worktree d'agent", motif(upload, wt)
+    assert_equal "pas un worktree d'agent", reason(upload, wt)
   end
 
   test "le dépôt principal est hors de portée" do
     upload = build_repository
 
-    assert_equal "répertoire de travail principal", motif(upload, upload)
-    assert_empty ramasser(upload, cwds: []).supprimes
+    assert_equal "répertoire de travail principal", reason(upload, upload)
+    assert_empty ramasser(upload, cwds: []).deleted
   end
 
   test "la fenêtre d'âge protège un worktree actif il y a moins de douze heures" do
@@ -210,11 +210,11 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     wt = add_worktree(upload, "agent-de-cette-nuit", "claude/issue-11-cette-nuit")
 
     # L'horloge de la passe est celle de MAINTENANT : le worktree vient de naître.
-    report = W.ramasser(depot: upload, now: Time.now, heures: 12, cwds: [])
+    report = W.ramasser(upload: upload, now: Time.now, hours: 12, cwds: [])
 
-    assert_empty report.supprimes
+    assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_match(/actif il y a moins de 12 h/, motif(upload, wt, now: Time.now))
+    assert_match(/actif il y a moins de 12 h/, reason(upload, wt, now: Time.now))
   end
 
   # ── La sonde aveugle abandonne, elle ne conclut pas ───────────────────────
@@ -222,10 +222,10 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     upload = build_repository
     wt = add_worktree(upload, "agent-fini", "claude/issue-12-fini")
 
-    report = W.ramasser(depot: upload, now: Time.now + 48 * 3600, heures: 12, cwds: nil)
+    report = W.ramasser(upload: upload, now: Time.now + 48 * 3600, hours: 12, cwds: nil)
 
-    assert_empty report.supprimes
-    assert_match(/sonde des processus indisponible/, report.abandon.to_s)
+    assert_empty report.deleted
+    assert_match(/sonde des processus indisponible/, report.stopped.to_s)
     assert Dir.exist?(wt), "un worktree a été retiré alors qu'on ne pouvait pas savoir s'il travaillait"
     assert_includes File.read(BasesOfTest.journal_file), "passe abandonnée"
   end
@@ -247,17 +247,17 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     upload = build_repository
     wt = add_worktree(upload, "agent-fini", "claude/issue-13-fini")
 
-    report = W.ramasser(depot: upload, now: Time.now + 48 * 3600, cwds: [])
+    report = W.ramasser(upload: upload, now: Time.now + 48 * 3600, cwds: [])
 
-    assert_empty report.supprimes
+    assert_empty report.deleted
     assert Dir.exist?(wt)
-    assert_match(/désactivé/, report.abandon.to_s)
+    assert_match(/désactivé/, report.stopped.to_s)
   end
 
   test "un dépôt illisible ne lève pas et ne ramasse rien" do
     assert_nothing_raised do
-      report = W.ramasser(depot: "/chemin/qui/n/existe/pas", now: Time.now, cwds: [])
-      assert_empty report.supprimes
+      report = W.ramasser(upload: "/chemin/qui/n/existe/pas", now: Time.now, cwds: [])
+      assert_empty report.deleted
       assert_equal 0, report.examines
     end
   end
@@ -283,9 +283,9 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
     report = ramasser(upload, cwds: [ occupied ])
 
-    assert_equal [ finished, deceased ].sort, report.supprimes.sort,
+    assert_equal [ finished, deceased ].sort, report.deleted.sort,
       "le ramassage n'a pas libéré exactement les worktrees terminés"
-    assert_empty report.echecs
+    assert_empty report.failures
 
     [ finished, deceased ].each { |wt| refute Dir.exist?(wt), "#{wt} aurait dû partir" }
     [ in_flight, occupied, sale, unseen, upload ].each { |wt| assert Dir.exist?(wt), "#{wt} n'aurait jamais dû partir" }
@@ -306,10 +306,10 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     })
 
     report = BasesOfTest::PastView.new(
-      racine: Rails.root.to_s, now: Time.now, connexion: connection,
-      motif: "terranova_2026_test_tn1236%", racines: [], jours: 7,
+      root: Rails.root.to_s, now: Time.now, connexion: connection,
+      reason: "terranova_2026_test_tn1236%", roots: [], days: 7,
       worktrees: BasesOfTest::Worktrees::ReportView.new(
-        examines: 1, candidates: [], supprimes: [ gone ], echecs: [], abandon: nil
+        examines: 1, candidates: [], deleted: [ gone ], failures: [], stopped: nil
       )
     ).run_code
 
@@ -322,8 +322,8 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     connection = FakeConnection.new(bases: { "terranova_2026_test_tn1236_jeune" => Time.now })
 
     report = BasesOfTest::PastView.new(
-      racine: Rails.root.to_s, now: Time.now, connexion: connection,
-      motif: "terranova_2026_test_tn1236%", racines: [], jours: 7
+      root: Rails.root.to_s, now: Time.now, connexion: connection,
+      reason: "terranova_2026_test_tn1236%", roots: [], days: 7
     ).run_code
 
     assert_empty report.deleted
@@ -336,8 +336,8 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     report = nil
     stub_singleton(BasesOfTest::Worktrees, :ramasser, ->(**_options) { flunk "la passe a touché aux worktrees sans qu'on le demande" }) do
       report = BasesOfTest::PastView.new(
-        racine: Rails.root.to_s, now: Time.now,
-        connexion: FakeConnection.new(bases: {}), motif: "terranova_2026_test_tn1236%", racines: []
+        root: Rails.root.to_s, now: Time.now,
+        connexion: FakeConnection.new(bases: {}), reason: "terranova_2026_test_tn1236%", roots: []
       ).run_code
     end
 
@@ -350,8 +350,8 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     stub_singleton(BasesOfTest::Worktrees, :ramasser, ->(**_options) { raise Errno::ENOENT, "git" }) do
       assert_nothing_raised do
         BasesOfTest::PastView.new(
-          racine: Rails.root.to_s, now: Time.now, connexion: connection,
-          motif: "terranova_2026_test_tn1236%", racines: [], worktrees: :auto
+          root: Rails.root.to_s, now: Time.now, connexion: connection,
+          reason: "terranova_2026_test_tn1236%", roots: [], worktrees: :auto
         ).run_code
       end
     end
@@ -362,7 +362,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
   class FakeConnection
     def initialize(bases:) = @bases = bases
-    def lignes(sql)
+    def rows(sql)
       return [ [ "4096" ] ] if sql.include?("pg_database_size")
 
       @bases.map { |name, date| [ name, date.to_f.to_s ] }
@@ -373,18 +373,18 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
   end
 
   private
-    def ramasser(upload, cwds:, now: Time.now + 48 * 3600, heures: 12)
-      W.ramasser(depot: upload, now: now, heures: heures, cwds: cwds)
+    def ramasser(upload, cwds:, now: Time.now + 48 * 3600, hours: 12)
+      W.ramasser(upload: upload, now: now, hours: hours, cwds: cwds)
     end
 
-    def motif(upload, path, cwds: [], now: Time.now + 48 * 3600)
-      verdict = W.juger(depot: upload, now: now, cwds: cwds, heures: 12)
-        .find { |v| v.chemin == path }
+    def reason(upload, path, cwds: [], now: Time.now + 48 * 3600)
+      verdict = W.juger(upload: upload, now: now, cwds: cwds, hours: 12)
+        .find { |v| v.path == path }
       assert verdict, "aucun verdict pour #{path}"
-      verdict.motif
+      verdict.reason
     end
 
-    def known_worktrees(upload) = W.read(upload).map(&:chemin)
+    def known_worktrees(upload) = W.read(upload).map(&:path)
 
     # Un dépôt complet et jetable : une remote nue + un clone, pour que
     # `--remotes`, `origin/HEAD` et `git cherry` aient tous un sens réel.

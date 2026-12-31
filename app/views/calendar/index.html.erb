@@ -45,27 +45,27 @@
         <%# ── Les projets actifs RANGÉS PAR PÔLE, dans l'ordre des pastilles, chacun
             sous un intitulé qui coche ou décoche tout le groupe d'un clic.
             ISC-1336 (#1273) — les projets rangés restent en bas, annoncés. %>
-        <% archives, actifs = @projects.partition(&:archived?)
-           par_pole = actifs.group_by { |p| @project_pole_keys[p.id] }
-           groupes = @pole_keys.filter_map { |k| [ par_pole[k], @pole_labels[k], @pole_colors[k], k ] if par_pole[k] }
-           groupes << [ archives, t("ui.projets_archives"), nil, "archived" ] if archives.any? %>
-        <% groupes.each_with_index do |(groupe, intitule, couleur, cle), index| %>
-          <% ids = groupe.map(&:id)
+        <% archives, active = @projects.partition(&:archived?)
+           by_pole = active.group_by { |p| @project_pole_keys[p.id] }
+           groups = @pole_keys.filter_map { |k| [ by_pole[k], @pole_labels[k], @pole_colors[k], k ] if by_pole[k] }
+           groups << [ archives, t("ui.projets_archives"), nil, "archived" ] if archives.any? %>
+        <% groups.each_with_index do |(group, intitule, color, key), index| %>
+          <% ids = group.map(&:id)
              tous_coches = (ids - @selected_project_ids).empty?
-             cible = tous_coches ? (base_ids - ids) : (base_ids | ids) %>
+             target = tous_coches ? (base_ids - ids) : (base_ids | ids) %>
           <% if index.positive? %><li class="my-1 border-t border-loam-100"></li><% end %>
           <li class="flex items-center justify-between gap-2 px-2 pb-0.5 pt-1" data-testid="calendar-project-group">
             <span class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400"
-                  data-testid="<%= cle == "archived" ? "calendar-archived-group" : "calendar-pole-group" %>">
-              <% if couleur %><span class="h-2 w-2 rounded-full" style="background-color: <%= couleur %>"></span><% end %>
+                  data-testid="<%= key == "archived" ? "calendar-archived-group" : "calendar-pole-group" %>">
+              <% if color %><span class="h-2 w-2 rounded-full" style="background-color: <%= color %>"></span><% end %>
               <%= intitule %>
             </span>
             <%= link_to (tous_coches ? t("ui.cal_group_uncheck_all") : t("ui.cal_group_check_all")),
-                  calendar_path(qp.merge("project_ids" => cible).except("starred")),
+                  calendar_path(qp.merge("project_ids" => target).except("starred")),
                   class: "rounded px-1.5 py-0.5 text-xs text-brand-700 transition hover:bg-loam-50",
                   data: { testid: "calendar-group-toggle" } %>
           </li>
-          <% groupe.each do |project|
+          <% group.each do |project|
                hex = @project_colors[project.id]
                checked = @selected_project_ids.include?(project.id)
                toggled = checked ? (base_ids - [project.id]) : (base_ids + [project.id]) %>
@@ -96,9 +96,9 @@
         <%= link_to "‹", calendar_path(qp.merge("month" => (@month << 1).strftime("%Y-%m"))), class: "flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100", "aria-label": t("ui.cal_prev"), data: { shortcut: "prev", testid: "cal-prev" } %>
         <%= link_to "›", calendar_path(qp.merge("month" => (@month >> 1).strftime("%Y-%m"))), class: "flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100", "aria-label": t("ui.cal_next"), data: { shortcut: "next", testid: "cal-next" } %>
         <div class="ml-1">
-          <%= render "shared/calendar_month_picker", mois: @month,
+          <%= render "shared/calendar_month_picker", month: @month,
                 anchor: Date.new((params[:picker_year].presence || @month.year).to_i, 1, 1),
-                url_pour: ->(cible) { calendar_path(qp.merge("month" => cible.strftime("%Y-%m"), "picker_year" => cible.year)) } %>
+                url_pour: ->(target) { calendar_path(qp.merge("month" => target.strftime("%Y-%m"), "picker_year" => target.year)) } %>
         </div>
       </div>
       <%= link_to t("ui.cal_today"), calendar_path(qp.except("month")), class: "rounded-lg border border-loam-200 px-3 py-1 text-sm text-brand-700 transition hover:bg-loam-50", data: { shortcut: "today" } %>
@@ -158,23 +158,23 @@
           horizontalement, sur UNE ligne, dans sa propre boîte. %>
       <div class="-mx-1 flex w-full min-w-0 flex-nowrap gap-1.5 overflow-x-auto px-1 md:mx-0 md:w-auto md:flex-wrap md:overflow-visible md:px-0"
            role="group" aria-label="<%= t("ui.cal_hub_poles_label") %>" data-testid="calendar-pole-pills">
-        <% @pole_keys.each do |cle|
-             allumee = @selected_poles.empty? || @selected_poles.include?(cle)
+        <% @pole_keys.each do |key|
+             allumee = @selected_poles.empty? || @selected_poles.include?(key)
              actuels = @selected_poles.empty? ? @pole_keys : @selected_poles
-             suivants = allumee ? (actuels - [ cle ]) : (actuels + [ cle ])
+             suivants = allumee ? (actuels - [ key ]) : (actuels + [ key ])
              suivants = [] if suivants.empty? || suivants.sort == @pole_keys.sort
-             cible = suivants.empty? ? qp.except("poles", "kinds") : qp.except("kinds").merge("poles" => suivants)
-             hex = @pole_colors[cle]
-             libelle = @pole_labels[cle]
-             nb = @pole_counts.fetch(cle, 0) %>
-          <%= link_to calendar_path(cible),
+             target = suivants.empty? ? qp.except("poles", "kinds") : qp.except("kinds").merge("poles" => suivants)
+             hex = @pole_colors[key]
+             label = @pole_labels[key]
+             nb = @pole_counts.fetch(key, 0) %>
+          <%= link_to calendar_path(target),
                 class: "inline-flex flex-none items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition #{allumee ? "border-solid text-loam-800" : "border-dashed border-loam-300 text-loam-400"}",
                 style: (allumee ? "border-color: #{hex}; background-color: color-mix(in srgb, #{hex} 12%, white);" : nil),
-                title: t("ui.cal_hub_pole_count", pole: libelle, count: nb),
+                title: t("ui.cal_hub_pole_count", pole: label, count: nb),
                 aria: { pressed: allumee.to_s },
-                data: { testid: "calendar-pole-pill", pole: cle, on: allumee.to_s } do %>
+                data: { testid: "calendar-pole-pill", pole: key, on: allumee.to_s } do %>
             <span class="h-2 w-2 flex-none rounded-full" style="<%= allumee ? "background-color: #{hex}" : "box-shadow: inset 0 0 0 1.5px #{hex}" %>" aria-hidden="true"></span>
-            <%= libelle %>
+            <%= label %>
             <span class="font-normal <%= allumee ? "text-loam-500" : "text-loam-400" %>" data-testid="calendar-pole-count"><%= nb %></span>
           <% end %>
         <% end %>
@@ -299,13 +299,13 @@
                   <% if conge %>
                     <% conge_label = conge.label.presence || t("school_holidays.calendar_label") %>
                     <% veille = @school_holiday_by_day[day - 1] %>
-                    <% debut = day.monday? || veille.nil? || veille.label.to_s != conge.label.to_s %>
+                    <% start = day.monday? || veille.nil? || veille.label.to_s != conge.label.to_s %>
                     <div class="-mx-1.5 mb-1 flex h-5 items-center gap-1 bg-humus-100 px-1.5 text-xs leading-none text-humus-800 <%= "opacity-60" unless in_month %>"
                          title="<%= t("school_holidays.calendar_title", detail: conge_label) %>" data-calendar-item data-testid="cal-school-holiday">
-                      <% if debut %>
-                        <% suite = (day..day.end_of_week(:monday)).take_while { |d| @school_holiday_by_day[d]&.label.to_s == conge.label.to_s }.size %>
+                      <% if start %>
+                        <% more_available = (day..day.end_of_week(:monday)).take_while { |d| @school_holiday_by_day[d]&.label.to_s == conge.label.to_s }.size %>
                         <%= dash_icon("palm-tree", size: 12, css: "flex-none") %>
-                        <span class="relative z-10 flex-none overflow-hidden text-ellipsis whitespace-nowrap" style="max-width: calc(<%= suite %> * 100% - 1.5rem)"
+                        <span class="relative z-10 flex-none overflow-hidden text-ellipsis whitespace-nowrap" style="max-width: calc(<%= more_available %> * 100% - 1.5rem)"
                               data-testid="cal-school-holiday-label"><%= conge_label %></span>
                       <% end %>
                     </div>
@@ -330,7 +330,7 @@
                             visages (organisateurs d'abord), bulle au clic. %>
                         <%= render "shared/calendar_cell_item", item: item,
                               href: item[:href] || "#",
-                              couleur: item[:color], compact: false, hub: true %>
+                              color: item[:color], compact: false, hub: true %>
                       <% end %>
                     <% end %>
                   </div>
@@ -346,7 +346,7 @@
               <% end %>
             </div>
             <% if week_bands.any? %>
-              <%= render "shared/calendar_band_layer", bands: week_bands, bulle: true, gap: "gap-x-2", doux: true,
+              <%= render "shared/calendar_band_layer", bands: week_bands, bulle: true, gap: "gap-x-2", soft: true,
                     top: CalendarBands::BAND_TOP_OFFSET + (week_holiday ? 24 : 0) %>
             <% end %>
             </div>

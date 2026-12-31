@@ -21,7 +21,7 @@ module Api
 
       # Remplissage : inscrits, places, présence, par type puis par date. Même
       # périmètre que la v1 : activités accessibles, actives, hors gabarits et démos.
-      def remplissage
+      def filling
         filling = ::Academio::FillRate.new(hub_academy_projects.outside_demo)
         render json: AcademyFillingResource.new(filling).serialize
       end

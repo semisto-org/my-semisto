@@ -65,9 +65,9 @@ export function MemberActivity() {
   const back = (
     <Breadcrumb
       items={[
-        { libelle: "Accueil", to: "/" },
-        { libelle: "Mes activités", to: "/member/activities" },
-        { libelle: f?.name ?? "Activité" },
+        { label: "Accueil", to: "/" },
+        { label: "Mes activités", to: "/member/activities" },
+        { label: f?.name ?? "Activité" },
       ]}
     />
   );
@@ -90,7 +90,7 @@ export function MemberActivity() {
             Les activités sont réservées aux membres de l'association.
           </p>
         ) : initialFailure(query) ? (
-          <Failure quoi="cette activité" query={query} testId="activite-echec" />
+          <Failure what="cette activité" query={query} testId="activite-echec" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Chargement de l'activité…
@@ -101,7 +101,7 @@ export function MemberActivity() {
 
   const v = f.featured;
   return (
-    <TrainerActions activityId={f.id} outils={f.trainer_tools} cle={["my-activity", id]}>
+    <TrainerActions activityId={f.id} tools={f.trainer_tools} itemKey={["my-activity", id]}>
       <div className="hb-page mx-auto flex max-w-5xl flex-col gap-5 pb-10" data-testid="fiche-activite">
         {back}
         <section className="mp-hero !mt-0" data-testid="activite-entete">
@@ -187,7 +187,7 @@ export function MemberActivity() {
               {v.appointment && <p className="m-0 mt-0.5 text-sm text-texte-discret">{v.appointment}</p>}
               {v.notes_html && <RichText html={v.notes_html} level={3} className="mt-3 text-sm text-encre-douce" />}
               <Album url={v.album_url} />
-              <TrainerAlbum sessionId={v.id} valeur={v.album_input} />
+              <TrainerAlbum sessionId={v.id} value={v.album_input} />
               <DocumentsSession documents={v.documents} />
               <SessionReview activityId={f.id} sessionId={v.id} review={v.feedback} />
             </section>
@@ -197,7 +197,7 @@ export function MemberActivity() {
                   Infos pratiques
                 </h2>
                 <div className="mt-4">
-                  <Practice p={v.practical} niveau={3} />
+                  <Practice p={v.practical} level={3} />
                 </div>
               </section>
             )}
@@ -318,9 +318,9 @@ function Row({ s, activityId }: { s: TimelineSession; activityId: number }) {
       </summary>
       <div className="flex flex-col gap-4 border-t border-encre/7 p-4">
         {s.notes_html && <RichText html={s.notes_html} level={4} className="text-sm text-encre-douce" />}
-        {s.practical && <Practice p={s.practical} niveau={4} />}
+        {s.practical && <Practice p={s.practical} level={4} />}
         <Album url={s.album_url} />
-        <TrainerAlbum sessionId={s.id} valeur={s.album_input} />
+        <TrainerAlbum sessionId={s.id} value={s.album_input} />
         <DocumentsSession documents={s.documents} />
         <SessionReview activityId={activityId} sessionId={s.id} review={s.feedback} />
       </div>
@@ -330,7 +330,7 @@ function Row({ s, activityId }: { s: TimelineSession; activityId: number }) {
 
 // `niveau` : le niveau des titres écrits dans les repas et l'hébergement,
 // sous la section qui les porte (h2 « Infos pratiques », ou h3 d'une session).
-function Practice({ p, niveau: level }: { p: InfosPractices; niveau: number }) {
+function Practice({ p, level: level }: { p: InfosPractices; level: number }) {
   const block = (title: string, content: ReactNode) => (
     <div>
       <p className={labelClass}>{title}</p>
@@ -417,7 +417,7 @@ export function Document({ d }: { d: ActivityDocument }) {
           Télécharger
         </a>
       )}
-      <DocumentRemoval documentId={d.id} nom={d.name} />
+      <DocumentRemoval documentId={d.id} name={d.name} />
     </li>
   );
 }

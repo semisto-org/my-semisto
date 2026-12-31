@@ -21,21 +21,21 @@ const ME = {
 const ev = (id: number, title: string, extra: Partial<Event> = {}): Event => ({
   id, title, starts_at: "2026-12-02T09:00:00Z", ends_at: "2026-12-02T11:00:00Z", all_day: false, location: "Les 4 Sources",
   cancelled: false, project: "Chantier participatif", project_id: 5, archived: false, hub_id: 1, pole: "transversal",
-  organizers: ["Julie Collin"], participants: 2, people_count: 2, mine: false, organizes: false, openable: true, website_url: null, en_cours: false, ...extra,
+  organizers: ["Julie Collin"], participants: 2, people_count: 2, mine: false, organizes: false, openable: true, website_url: null, in_progress: false, ...extra,
 });
 
 const AGENDA: Agenda = {
-  debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-12-02", person_id: null, q: null, favoris: false,
+  start: "2026-11-30", finish: "2026-12-06", scope: "all", show: "events", date: "2026-12-02", person_id: null, q: null, favorites: false,
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Bruxelles" }],
   poles: [{ key: "transversal", label: "Transversal", color: "#5b5781" }, { key: "academy", label: "Academy", color: "#b01a19" }],
-  evenements: [
+  events: [
     ev(1, "Réunion des bénévoles"),
     ev(2, "Coordination Europe", { hub_id: 2, starts_at: "2026-12-03T09:00:00Z", ends_at: "2026-12-03T10:00:00Z" }),
     ev(3, "Taille d'hiver", { pole: "academy", openable: false, website_url: "https://www.exemple.org/taille", starts_at: "2026-12-04T09:00:00Z", ends_at: "2026-12-04T11:00:00Z" }),
   ],
-  taches: [], conges: [], birthdays: [], total: 3,
-  a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] },
-  abonnements: [],
+  tasks: [], holidays: [], birthdays: [], total: 3,
+  upcoming: { this_week: [], next_week: [], later: [] },
+  subscriptions: [],
 };
 
 const page = (id: number, extra: Partial<MeetingPage> = {}) =>
@@ -59,7 +59,7 @@ function stub(pages: Record<number, MeetingPage | number> = { 1: page(1), 2: pag
       calls.push({ url, method: init.method ?? "GET", hub: headers.get("X-Hub-Id") });
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(status === 204 ? null : JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return ok(ME);
-      if (url.includes("/agenda/filters")) return ok({ filtres: { personnes: [], projets: [] } });
+      if (url.includes("/agenda/filters")) return ok({ filters: { people: [], projects: [] } });
       if (url.includes("/agenda")) return ok({ agenda });
       const m = url.match(/\/my\/meetings\/(\d+)$/);
       if (m) {
@@ -139,7 +139,7 @@ describe("Agenda, panneau d'un événement", () => {
   it("une réunion en cours : le tiroir le dit avec le point vert", async () => {
     const agenda = {
       ...AGENDA,
-      evenements: [ev(1, "Réunion des bénévoles", { en_cours: true }), ...AGENDA.evenements.slice(1)],
+      events: [ev(1, "Réunion des bénévoles", { in_progress: true }), ...AGENDA.events.slice(1)],
     };
     stub({ 1: page(1, { meeting_mode: true, status: "running", started_at: "2026-12-02T09:00:00Z" }), 2: page(2) }, 204, agenda);
     renderPage();

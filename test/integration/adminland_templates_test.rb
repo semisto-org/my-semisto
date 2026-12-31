@@ -43,7 +43,7 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get "#{API}/templates"
     assert_response :success
-    names = JSON.parse(response.body).dig("hub_reglages_modeles", "modeles").map { |m| m["nom"] }
+    names = JSON.parse(response.body).dig("hub_settings_templates", "templates").map { |m| m["name"] }
     assert_equal [ "Type : Formation 2j" ], names
     assert_no_match(/Plantilla Catalana/, response.body)
   end
@@ -84,7 +84,7 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get "#{API}/templates"
     assert_response :success
-    assert_equal({ "modeles" => [], "archives" => [] }, JSON.parse(response.body)["hub_reglages_modeles"].slice("modeles", "archives"))
+    assert_equal({ "templates" => [], "archives" => [] }, JSON.parse(response.body)["hub_settings_templates"].slice("templates", "archives"))
   end
 
   test "the Adminland dashboard links to the templates screen" do
@@ -126,8 +126,8 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     assert @wal_template.reload.archived?
 
     get "#{API}/templates"
-    list = JSON.parse(response.body)["hub_reglages_modeles"]
-    assert_equal [], list["modeles"]
+    list = JSON.parse(response.body)["hub_settings_templates"]
+    assert_equal [], list["templates"]
     assert_equal [ @wal_template.id ], list["archives"].map { |m| m["id"] }
   end
 
@@ -138,7 +138,7 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     patch restore_hub_settings_template_path(@wal_template)
     assert_equal "active", @wal_template.reload.status
     get "#{API}/templates"
-    assert_equal [ @wal_template.id ], JSON.parse(response.body).dig("hub_reglages_modeles", "modeles").map { |m| m["id"] }
+    assert_equal [ @wal_template.id ], JSON.parse(response.body).dig("hub_settings_templates", "templates").map { |m| m["id"] }
   end
 
   test "deleting a template moves it to the trash (#133)" do
@@ -148,7 +148,7 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_templates_path
     assert @wal_template.reload.trashed?
     get "#{API}/templates"
-    assert_equal [], JSON.parse(response.body).dig("hub_reglages_modeles", "modeles")
+    assert_equal [], JSON.parse(response.body).dig("hub_settings_templates", "templates")
   end
 
   # Le filtre par nom se fait dans l'écran React (`ProjetsModeles.test.tsx`, « filtrer, renommer… »).

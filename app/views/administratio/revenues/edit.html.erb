@@ -5,7 +5,7 @@
       à côté (Administratio::DrawerEditing). Le justificatif se lit au-dessus
       du formulaire, repliable. %>
   <%= render layout: "administratio/tiroir_piece",
-        locals: { labelledby: "revenue-edit-title", testid: "revenue-edit-drawer", piece_id: @revenue.id,
+        locals: { labelledby: "revenue-edit-title", testid: "revenue-edit-drawer", record_id: @revenue.id,
                   url: administratio_revenue_path(@revenue) } do %>
     <%= render layout: "administratio/drawer_form",
           locals: { title: t("administratio.revenues.edit_title"), title_id: "revenue-edit-title", testid: "revenue-edit",
@@ -49,7 +49,7 @@
   </div>
   <% if previewed %>
     <%= render "administratio/apercu_justificatif", attachments: attachments, previewed: previewed,
-          chemin: ->(id) { edit_administratio_revenue_path(@revenue, preview: id) }, testid: "revenue-document-preview" %>
+          path: ->(id) { edit_administratio_revenue_path(@revenue, preview: id) }, testid: "revenue-document-preview" %>
   <% end %>
 </div>
 <% end %>

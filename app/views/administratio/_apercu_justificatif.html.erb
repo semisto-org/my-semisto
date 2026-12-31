@@ -17,7 +17,7 @@
       <div class="flex flex-wrap gap-1.5 border-b border-loam-100 px-4 py-2" data-testid="document-preview-switcher">
         <% attachments.each_with_index do |attachment, index| %>
           <% current = attachment.id == previewed.id %>
-          <%= link_to chemin.call(attachment.id),
+          <%= link_to path.call(attachment.id),
                 class: "max-w-[12rem] truncate rounded-full px-2.5 py-1 text-xs font-medium transition #{current ? 'bg-brand-600 text-white' : 'border border-loam-200/70 bg-white text-loam-600 hover:text-brand-700'}",
                 title: attachment.filename.to_s,
                 data: { testid: "document-preview-tab", current: current } do %>

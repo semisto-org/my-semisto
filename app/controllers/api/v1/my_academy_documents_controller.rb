@@ -14,7 +14,7 @@ module Api
         project = Current.hub.poles.find_by(canonical_key: "academy")&.home_project
         absence, root_id = vault_root(project)
         render json: AcademyDocumentsResource.new(
-          { projet: project, absence: absence, root_id: root_id,
+          { project: project, absence: absence, root_id: root_id,
             trainers_folder_id: (trainers_folder_id if root_id),
             can_write: root_id.present? && project.writable_by?(Current.user) }
         ).serialize

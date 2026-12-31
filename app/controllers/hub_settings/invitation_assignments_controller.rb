@@ -30,6 +30,6 @@ module HubSettings
     # Bornés au HUB COURANT : un `user_ids` forgé ne peut désigner que des gens
     # qui sont déjà membres d'ici. Sans ça, cet écran deviendrait une porte pour
     # glisser n'importe quel compte du réseau dans les projets de ce hub.
-    def invited_users = HubInvitation.membres(current_hub, params[:user_ids])
+    def invited_users = HubInvitation.members(current_hub, params[:user_ids])
   end
 end

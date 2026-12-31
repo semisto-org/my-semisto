@@ -29,7 +29,7 @@ module Uploads
     # ISC-1299 — relancer après un échec, ou le jour où la chaîne serveur
     # arrive enfin. La MÊME transcription repart : son `work` est conservé, donc
     # le pipeline reprend à la première tranche manquante.
-    def relance
+    def follow_up
       transcription = @upload.transcriptions.first
       return resend(alert: t("upload_transcription.erreur_rien_a_relancer")) if transcription.nil?
 

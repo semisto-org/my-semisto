@@ -12,60 +12,60 @@ export type Choice = "yes" | "maybe" | "no";
 
 export type SummaryPoll = {
   id: number;
-  titre: string;
-  sorte: Kind;
+  title: string;
+  kind: Kind;
   kind_label: string;
-  ouvert: boolean;
+  opened: boolean;
   state_label: string;
   rows_label: string;
   until_date: string | null;
-  reponses: number;
+  replies: number;
   answers_label: string;
   url: string;
 };
 
 export type PollList = {
-  compte: string;
+  account: string;
   subtitle: string;
-  actions: { nouveau: string; outils: string };
-  sondages: SummaryPoll[];
+  actions: { new_item: string; tools: string };
+  polls: SummaryPoll[];
 };
 
-export type Column = { id: number; jour: string; date: string; heures: string | null; en_tete: boolean; oui: number; maybe: number };
+export type Column = { id: number; day: string; date: string; hours: string | null; at_top: boolean; yes: number; maybe: number };
 
 export type Poll = {
   id: number;
-  titre: string;
-  sorte: Kind;
+  title: string;
+  kind: Kind;
   kind_label: string;
-  ouvert: boolean;
+  opened: boolean;
   state_label: string;
   description: string | null;
-  reponses: number;
+  replies: number;
   answers_label: string;
-  echeance: string | null;
+  due_date: string | null;
   public_link: string;
   // La personne connectée a déjà répondu : le grand bouton devient « Modifier ma réponse ».
   i_answered: boolean;
   manageable: boolean;
-  liens: { modifier: string; outils: string };
-  suppression: { titre: string; impact: string };
-  dates: { colonnes: Column[]; lignes: { id: number; nom: string; choix: Choice[] }[] } | null;
-  questions: { id: number; libelle: string; reponses: { id: number; nom: string; texte: string }[] }[] | null;
-  invites: { id: number; nom: string; has_answered: boolean }[];
+  links: { edit: string; tools: string };
+  deletion: { title: string; impact: string };
+  dates: { columns: Column[]; rows: { id: number; name: string; choice: Choice[] }[] } | null;
+  questions: { id: number; label: string; replies: { id: number; name: string; text: string }[] }[] | null;
+  invitees: { id: number; name: string; has_answered: boolean }[];
 };
 
 export function usePolls() {
   return useQuery<PollList>({
     queryKey: ["sondages"],
-    queryFn: ({ signal }) => api<{ sondages: PollList }>("/my/polls", { signal }).then((r) => r.sondages),
+    queryFn: ({ signal }) => api<{ polls: PollList }>("/my/polls", { signal }).then((r) => r.polls),
   });
 }
 
 export function usePoll(id: string | undefined) {
   return useQuery<Poll>({
     queryKey: ["sondages", id],
-    queryFn: ({ signal }) => api<{ sondage: Poll }>(`/my/polls/${id}`, { signal }).then((r) => r.sondage),
+    queryFn: ({ signal }) => api<{ poll: Poll }>(`/my/polls/${id}`, { signal }).then((r) => r.poll),
     enabled: Boolean(id && /^\d+$/.test(id)),
   });
 }
@@ -75,9 +75,9 @@ export function useTogglePoll(id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (action: "close" | "reopen") =>
-      api<{ sondage: Poll; message: string }>(`/my/polls/${id}/${action}`, { method: "POST" }),
+      api<{ poll: Poll; message: string }>(`/my/polls/${id}/${action}`, { method: "POST" }),
     onSuccess: (r) => {
-      client.setQueryData(["sondages", String(id)], r.sondage);
+      client.setQueryData(["sondages", String(id)], r.poll);
       void client.invalidateQueries({ queryKey: ["sondages"], exact: true });
     },
   });
@@ -95,29 +95,29 @@ export function useDeletePoll(id: number) {
 }
 
 // Le formulaire (GET /my/polls/new?kind=, GET /my/polls/{id}/edit).
-export type Row = { id: number | null; date: string | null; debut: string; fin: string; libelle: string };
+export type Row = { id: number | null; date: string | null; start: string; finish: string; label: string };
 
 export type Form = {
   id: number | null;
-  sorte: Kind | null;
+  kind: Kind | null;
   kind_label: string | null;
-  titre: string;
+  title: string;
   description: string;
   limit_date: string | null;
-  lignes: Row[];
-  invites: number[];
-  candidates: { id: number; libelle: string }[];
-  avertissement: string | null;
-  sortes: { cle: Kind; libelle: string; help: string }[];
-  texts: { example_title: string; lignes: string; rows_help: string; ajouter: string } | null;
-  liens: { retour: string; outils: string };
+  rows: Row[];
+  invitees: number[];
+  candidates: { id: number; label: string }[];
+  warning: string | null;
+  kinds: { key: Kind; label: string; help: string }[];
+  texts: { example_title: string; rows: string; rows_help: string; add: string } | null;
+  links: { return_to: string; tools: string };
 };
 
-export function usePollForm(key: { sorte: string | null } | { id: string | undefined }) {
-  const path = "id" in key ? `/my/polls/${key.id}/edit` : `/my/polls/new${key.sorte ? `?kind=${encodeURIComponent(key.sorte)}` : ""}`;
+export function usePollForm(key: { kind: string | null } | { id: string | undefined }) {
+  const path = "id" in key ? `/my/polls/${key.id}/edit` : `/my/polls/new${key.kind ? `?kind=${encodeURIComponent(key.kind)}` : ""}`;
   return useQuery<Form>({
     queryKey: ["sondages", "formulaire", path],
-    queryFn: ({ signal }) => api<{ formulaire: Form }>(path, { signal }).then((r) => r.formulaire),
+    queryFn: ({ signal }) => api<{ form: Form }>(path, { signal }).then((r) => r.form),
     enabled: !("id" in key) || Boolean(key.id && /^\d+$/.test(key.id)),
     // Un formulaire se relit à chaque ouverture : les lignes et les invités ont pu changer.
     gcTime: 0,
@@ -137,9 +137,9 @@ export function useSavePoll(id: number | null) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: Sending) =>
-      api<{ sondage: Poll; message: string }>(id ? `/my/polls/${id}` : "/my/polls", { method: id ? "PATCH" : "POST", body: body }),
+      api<{ poll: Poll; message: string }>(id ? `/my/polls/${id}` : "/my/polls", { method: id ? "PATCH" : "POST", body: body }),
     onSuccess: (r) => {
-      client.setQueryData(["sondages", String(r.sondage.id)], r.sondage);
+      client.setQueryData(["sondages", String(r.poll.id)], r.poll);
       void client.invalidateQueries({ queryKey: ["sondages"], exact: true });
     },
   });

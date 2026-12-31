@@ -5,9 +5,9 @@
 # que l'API de l'écran v2 serve les mêmes. Ce module les rend : chaque
 # `calcul_*` d'une vue y est délégué, avec la structure choisie de l'écran.
 module FinancioCalculationsHelper
-  # Le montant `valeur` (le bloc) devient survolable et cliquable.
+  # Le montant `value` (le bloc) devient survolable et cliquable.
   def financio_calculation(calculation, align: :right, testid: nil, &block)
-    render "financio/calcul", calcul: calculation, valeur: capture(&block), align: align, testid: testid
+    render "financio/calcul", calculation: calculation, value: capture(&block), align: align, testid: testid
   end
 
   # Hors de la lentille (le reporting du Design Labs Dashboard), pas de structure.
@@ -15,6 +15,6 @@ module FinancioCalculationsHelper
     @financio_calculations ||= Financio::Calculations.new(structure_param: (structure_param if respond_to?(:structure_param)))
   end
 
-  delegate :calcul_disponible, :calcul_autonomie, :calcul_resultat, :calcul_encours, :calcul_projection, :calcul_total_ledger, :calcul_resultat_ledger, :calcul_categorie, :calcul_personne, :calcul_pole_recettes, :calcul_pole_depenses, :calcul_pole_contribution, :calcul_pole_par_heure, :calcul_marche, :calcul_resultat_poles, :calcul_dl_encaisse, :calcul_dl_heures, :calcul_dl_solde, :calcul_dl_par_heure, :calcul_formation, :calcul_m2, :financio_m2_amount, :calcul_km_cout,
+  delegate :available_calculation, :autonomy_calculation, :result_calculation, :outstanding_calculation, :projection_calculation, :ledger_total_calculation, :ledger_result_calculation, :category_calculation, :person_calculation, :pole_revenues_calculation, :pole_expenses_calculation, :pole_contribution_calculation, :pole_per_hour_calculation, :market_calculation, :poles_result_calculation, :dl_collected_calculation, :dl_hours_calculation, :dl_balance_calculation, :dl_per_hour_calculation, :training_calculation, :m2_calculation, :financio_m2_amount, :km_cost_calculation,
            to: :financio_calculations
 end

@@ -12,54 +12,54 @@
 class ProjectCloudLink
   include RecordingThread
 
-  attr_reader :user, :projet, :hub, :lien
+  attr_reader :user, :project, :hub, :link
 
   def initialize(user, project, hub, link_id)
     @user = user
-    @projet = project
+    @project = project
     @hub = hub
-    @lien = Recording.where(bucket: project, recordable_type: "CloudLink").where.not(status: "trashed")
+    @link = Recording.where(bucket: project, recordable_type: "CloudLink").where.not(status: "trashed")
                      .includes(:creator, recordable: :rich_text_notes).find(link_id)
-    raise ActiveRecord::RecordNotFound unless ProjectVaults.new(project, hub).attached?(@lien)
+    raise ActiveRecord::RecordNotFound unless ProjectVaults.new(project, hub).attached?(@link)
   end
 
   # Les services proposés au formulaire (création et modification), dans
   # l'ordre de la v1. « Déduit de l'adresse » est l'absence de choix.
   def self.services
-    CloudLink::SERVICES.map { |key, config| { cle: key, libelle: config[:label] || I18n.t("ui.cloud_service_other") } }
+    CloudLink::SERVICES.map { |key, config| { key: key, label: config[:label] || I18n.t("ui.cloud_service_other") } }
   end
 
   def as_json(*)
-    writable = projet.writable_by?(user)
-    link = lien.recordable
+    writable = project.writable_by?(user)
+    cloud = link.recordable
     {
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        archived: projet.status == "archived", writable: writable
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        archived: project.status == "archived", writable: writable
       },
-      dossier: { id: dossier.id, title: dossier.title },
-      lien: {
-        id: lien.id,
-        title: lien.title,
-        status: lien.status,
-        author: personne(lien.creator),
-        created_at: lien.created_at.iso8601,
-        url: link.url,
-        url_sure: UrlWeb.sure(link.url),
-        service: link.service.presence,
-        effective_service: link.effective_service,
-        service_label: link.service_label,
-        notes_html: html(link.notes, "h1" => "h2")
+      folder: { id: folder.id, title: folder.title },
+      link: {
+        id: link.id,
+        title: link.title,
+        status: link.status,
+        author: person(link.creator),
+        created_at: link.created_at.iso8601,
+        url: cloud.url,
+        url_sure: UrlWeb.sure(cloud.url),
+        service: cloud.service.presence,
+        effective_service: cloud.effective_service,
+        service_label: cloud.service_label,
+        notes_html: html(cloud.notes, "h1" => "h2")
       },
-      **fil(lien, user),
-      edit: (writable ? { notes_editable: notes_editable?, notes_source_html: (html_source_with_attachments(link.notes) if notes_editable?), services: self.class.services } : nil)
+      **thread(link, user),
+      edit: (writable ? { notes_editable: notes_editable?, notes_source_html: (html_source_with_attachments(cloud.notes) if notes_editable?), services: self.class.services } : nil)
     }
   end
 
   # La même règle garde le PATCH (`my_project_cloud_links#update`).
-  def notes_editable? = editable_source_with_attachments?(lien.recordable.notes)
+  def notes_editable? = editable_source_with_attachments?(link.recordable.notes)
 
   private
 
-  def dossier = @dossier ||= Recording.find(lien.parent_id)
+  def folder = @folder ||= Recording.find(link.parent_id)
 end

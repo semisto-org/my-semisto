@@ -219,7 +219,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
     voice.define_singleton_method(:assign!) { |*| raise MeetingTranscriptSpeaker::NotAParticipant }
     assert_no_difference -> { Contact.where(hub: @hub).count } do
       assert_raises(MeetingTranscriptSpeaker::NotAParticipant) do
-        transcript.assign_contact!(voice, nom: "Camille Exemple", email: "camille@exemple.org")
+        transcript.assign_contact!(voice, name: "Camille Exemple", email: "camille@exemple.org")
       end
     end
   end

@@ -15,16 +15,16 @@ import { ClosedNotebooks, card as cardClass, field as fieldClass, fieldError as 
 // les dernières issues. Chaque carte n'offre que les gestes du rôle du membre.
 
 const GROUPS = [
-  { cle: "review", titre: "À relire" },
-  { cle: "design", titre: "À mettre en forme" },
-  { cle: "author", titre: "Chez l'auteur" },
+  { key: "review", title: "À relire" },
+  { key: "design", title: "À mettre en forme" },
+  { key: "author", title: "Chez l'auteur" },
 ] as const;
 
 export function NotebookWorkshop() {
   const query = useWorkshop();
   const title = useRef<HTMLHeadingElement>(null);
-  const { lier: linkSuccess, focus: focusSuccess } = useFocusAfterRender<"succes">();
-  const [success, setSuccess] = useState<{ texte: string; n: number } | null>(null);
+  const { link: linkSuccess, focus: focusSuccess } = useFocusAfterRender<"succes">();
+  const [success, setSuccess] = useState<{ text: string; n: number } | null>(null);
   const d = query.data;
   useFocusToArrival(d ? "atelier" : initialFailure(query) ? "erreur" : null, title);
   // Arrivé par « Ouvrir l'atelier » des Réglages (#carnet-12) : la carte se montre
@@ -37,14 +37,14 @@ export function NotebookWorkshop() {
 
   // Un geste fait : la carte change de groupe ; la phrase de la v1 prend le focus.
   const done = (message: string) => {
-    setSuccess((s) => ({ texte: message, n: (s?.n ?? 0) + 1 }));
+    setSuccess((s) => ({ text: message, n: (s?.n ?? 0) + 1 }));
     focusSuccess("succes");
   };
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="carnet-workshop">
       <NotebookTitle
-        titre="Atelier des carnets"
+        title="Atelier des carnets"
         h1={title}
         intro="Les carnets proposés par les membres, de l'idée à la publication. Les relecteurs valident le sujet, puis le document de l'auteur, ou lui demandent une nouvelle version. Le graphiste met en forme et publie. Chaque geste prévient la personne suivante par email."
       />
@@ -57,12 +57,12 @@ export function NotebookWorkshop() {
           className="m-0 rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes focus:outline-none"
           data-testid="workshop-done-message"
         >
-          {success.texte}
+          {success.text}
         </p>
       )}
       {!d ? (
         initialFailure(query) ? (
-          <ClosedNotebooks query={query} quoi="l'atelier" />
+          <ClosedNotebooks query={query} what="l'atelier" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Chargement de l'atelier…
@@ -70,17 +70,17 @@ export function NotebookWorkshop() {
         )
       ) : (
         <>
-          {GROUPS.map(({ cle: key, titre: name }) => (
+          {GROUPS.map(({ key, title: name }) => (
             <section key={key} className="mt-4" aria-labelledby={`atelier-${key}`} data-testid={`workshop-group-${key}`}>
               <h2 id={`atelier-${key}`} className="m-0 text-sm font-semibold uppercase tracking-wide text-texte-discret">
-                {name} · {d.groupes[key].length}
+                {name} · {d.groups[key].length}
               </h2>
-              {d.groupes[key].length === 0 ? (
+              {d.groups[key].length === 0 ? (
                 <p className="m-0 mt-2 text-sm text-texte-discret">Rien pour l'instant.</p>
               ) : (
                 <ul className="m-0 mt-2 flex list-none flex-col gap-3 p-0">
-                  {d.groupes[key].map((c) => (
-                    <Proposal key={c.id} c={c} fait={done} />
+                  {d.groups[key].map((c) => (
+                    <Proposal key={c.id} c={c} done={done} />
                   ))}
                 </ul>
               )}
@@ -94,14 +94,14 @@ export function NotebookWorkshop() {
               <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm text-encre-douce">
                 {d.issues.map((i) => (
                   <li key={i.id}>
-                    <span className="font-medium text-encre">{i.titre}</span>
+                    <span className="font-medium text-encre">{i.title}</span>
                     <span aria-hidden="true"> · </span>
-                    {i.etat}
-                    {i.en_ligne && (
+                    {i.state}
+                    {i.online && (
                       <>
                         <span aria-hidden="true"> · </span>
                         <Link to={`/member/notebooks/${i.id}`} className="inline-flex min-h-11 items-center text-prune hover:underline">
-                          Lire<span className="sr-only"> « {i.titre} »</span>
+                          Lire<span className="sr-only"> « {i.title} »</span>
                         </Link>
                       </>
                     )}
@@ -116,7 +116,7 @@ export function NotebookWorkshop() {
   );
 }
 
-function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) => void }) {
+function Proposal({ c, done }: { c: WorkshopCard; done: (message: string) => void }) {
   const id = useId();
   const action = useWorkshopAction();
   const [note, setNote] = useState("");
@@ -134,7 +134,7 @@ function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) 
     setPdfError(null);
     if (g === "publish") setProgress(0);
     action.mutate(
-      { id: c.id, geste: g, note, pdf: g === "publish" ? pdf ?? undefined : undefined, progres: g === "publish" ? setProgress : undefined },
+      { id: c.id, gesture: g, note, pdf: g === "publish" ? pdf ?? undefined : undefined, progress: g === "publish" ? setProgress : undefined },
       {
         onSuccess: (r) => done(r.message),
         onError: (e) => {
@@ -158,17 +158,17 @@ function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) 
     focus(what);
   };
 
-  const reread = c.gestes.includes("approve_topic") || c.gestes.includes("approve_manuscript");
-  const publish = c.gestes.includes("publish");
+  const reread = c.gestures.includes("approve_topic") || c.gestures.includes("approve_manuscript");
+  const publish = c.gestures.includes("publish");
 
   return (
-    <li id={`carnet-${c.id}`} className={cardClass} data-testid="workshop-item" data-stage={c.etape} aria-labelledby={titleId}>
+    <li id={`carnet-${c.id}`} className={cardClass} data-testid="workshop-item" data-stage={c.step} aria-labelledby={titleId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={titleId} className="m-0 break-words text-base font-semibold text-encre [overflow-wrap:anywhere]">
-          {c.titre}
+          {c.title}
         </h3>
         <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-prune" data-testid="workshop-stage">
-          {c.etat}
+          {c.state}
         </span>
       </div>
       <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-xs text-texte-discret" data-testid="workshop-author">
@@ -178,9 +178,9 @@ function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) 
             {c.author.email}
           </a>
         )}
-        {c.author?.telephone && (
-          <a href={`tel:${c.author.telephone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center text-prune hover:underline">
-            {c.author.telephone}
+        {c.author?.phone && (
+          <a href={`tel:${c.author.phone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center text-prune hover:underline">
+            {c.author.phone}
           </a>
         )}
       </p>
@@ -232,16 +232,16 @@ function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) 
             data-testid="workshop-note"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={sheetPillClass} aria-disabled={action.isPending || undefined} onClick={() => perform(c.gestes.includes("approve_topic") ? "approve_topic" : "approve_manuscript")} data-testid="workshop-approve">
-              {c.gestes.includes("approve_topic") ? "Valider le sujet" : "Valider le document"}
-              <span className="sr-only"> « {c.titre} »</span>
+            <button type="button" className={sheetPillClass} aria-disabled={action.isPending || undefined} onClick={() => perform(c.gestures.includes("approve_topic") ? "approve_topic" : "approve_manuscript")} data-testid="workshop-approve">
+              {c.gestures.includes("approve_topic") ? "Valider le sujet" : "Valider le document"}
+              <span className="sr-only"> « {c.title} »</span>
             </button>
-            {c.gestes.includes("request_changes") && (
+            {c.gestures.includes("request_changes") && (
               <button type="button" className={lightPillClass} aria-disabled={action.isPending || undefined} onClick={() => perform("request_changes")} data-testid="workshop-request-changes">
-                À retravailler<span className="sr-only"> « {c.titre} »</span>
+                À retravailler<span className="sr-only"> « {c.title} »</span>
               </button>
             )}
-            {c.gestes.includes("decline") && confirm !== "decline" && (
+            {c.gestures.includes("decline") && confirm !== "decline" && (
               <button
                 ref={(el) => {
                   refs.current.decline = el;
@@ -251,16 +251,16 @@ function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) 
                 onClick={() => setConfirm("decline")}
                 data-testid="workshop-decline"
               >
-                Décliner<span className="sr-only"> « {c.titre} »</span>
+                Décliner<span className="sr-only"> « {c.title} »</span>
               </button>
             )}
           </div>
           {confirm === "decline" && (
             <ConfirmationOnline
-              texte="Décliner cette proposition ? L'auteur reçoit ton mot par email."
-              libelle="Décliner"
+              text="Décliner cette proposition ? L'auteur reçoit ton mot par email."
+              label="Décliner"
               danger
-              envoi={action.isPending}
+              sending={action.isPending}
               testId="workshop-decline-confirm"
               onConfirm={() => perform("decline")}
               onCancel={() => cancel("decline")}
@@ -298,9 +298,9 @@ function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) 
           )}
           {confirm === "publish" ? (
             <ConfirmationOnline
-              texte="Publier ce carnet ? Tous les membres pourront le lire, et l'auteur est prévenu."
-              libelle="Publier le carnet"
-              envoi={action.isPending}
+              text="Publier ce carnet ? Tous les membres pourront le lire, et l'auteur est prévenu."
+              label="Publier le carnet"
+              sending={action.isPending}
               testId="workshop-publish-confirm"
               onConfirm={() => perform("publish")}
               onCancel={() => cancel("publish")}
@@ -316,7 +316,7 @@ function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) 
                 onClick={() => setConfirm("publish")}
                 data-testid="workshop-publish-submit"
               >
-                Publier le carnet<span className="sr-only"> « {c.titre} »</span>
+                Publier le carnet<span className="sr-only"> « {c.title} »</span>
               </button>
             </div>
           )}
@@ -326,8 +326,8 @@ function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) 
             </p>
           )}
         </div>
-      ) : c.attente ? (
-        <p className="m-0 mt-3 text-sm italic text-texte-discret">{c.attente}</p>
+      ) : c.waiting ? (
+        <p className="m-0 mt-3 text-sm italic text-texte-discret">{c.waiting}</p>
       ) : null}
     </li>
   );

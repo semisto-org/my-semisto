@@ -41,15 +41,15 @@ const accessRefusal = (e: unknown) => {
 // ouvre ou ferme le projet à tout le hub : le geste est confirmé en disant ce
 // qu'il change.
 export function Access({ d, announce }: Section) {
-  const open = d.projet.access === "all_access";
-  const change = useChangeAccess(d.projet.id, d.projet.hub_id);
+  const open = d.project.access === "all_access";
+  const change = useChangeAccess(d.project.id, d.project.hub_id);
   const [confirm, setConfirm] = useState(false);
   const [alert, setAlert, nAlert] = useAlert();
   const toggle = useRef<HTMLButtonElement>(null);
-  const [renderFocus, setRenderFocus] = useState(0);
+  const [returnFocus, setRenderFocus] = useState(0);
   useEffect(() => {
-    if (renderFocus > 0) toggle.current?.focus();
-  }, [renderFocus]);
+    if (returnFocus > 0) toggle.current?.focus();
+  }, [returnFocus]);
   const target = open ? "invite_only" : "all_access";
 
   return (
@@ -57,7 +57,7 @@ export function Access({ d, announce }: Section) {
       <p className="m-0 text-[15px] text-encre">
         Ce projet est <strong>{open ? "accessible à tout le hub" : "sur invitation"}</strong>.{" "}
         {open ? "Tous les membres du hub y ont accès." : "Seules les personnes ci-dessous y ont accès."}{" "}
-        {d.projet.hq && "L'Agenda et le fil du hub y vivent : son accès ne se change pas."}
+        {d.project.hq && "L'Agenda et le fil du hub y vivent : son accès ne se change pas."}
       </p>
       {d.can_change_access && !confirm && (
         <div>
@@ -73,14 +73,14 @@ export function Access({ d, announce }: Section) {
       )}
       {confirm && (
         <ConfirmationOnline
-          texte={
+          text={
             open
               ? "Passer ce projet sur invitation ? Les membres du hub qui ne figurent pas dans la liste n'y auront plus accès."
               : "Ouvrir ce projet à tout le hub ? Tous les membres du hub y auront accès, sans invitation."
           }
-          libelle={open ? "Passer sur invitation" : "Ouvrir à tout le hub"}
+          label={open ? "Passer sur invitation" : "Ouvrir à tout le hub"}
           danger={open}
-          envoi={change.isPending}
+          sending={change.isPending}
           namedByQuestion
           onConfirm={() => {
             if (change.isPending) return;
@@ -116,16 +116,16 @@ export function Access({ d, announce }: Section) {
 // membre (v1 : cloche et bulle). Se met-on en sourdine soi-même ? Non.
 export function PersonActions({ m, d, announce, alert }: { m: ProjectMember; d: Data; announce: (t: string) => void; alert: (t: string) => void }) {
   const navigate = useNavigate();
-  const mute = useMute(d.projet.id, d.projet.hub_id);
-  const open = useOpenDirect(d.projet.hub_id);
-  if (m.moi) return null;
+  const mute = useMute(d.project.id, d.project.hub_id);
+  const open = useOpenDirect(d.project.hub_id);
+  if (m.me) return null;
 
   const toggle = () => {
     if (mute.isPending) return;
     mute.mutate(
-      { userId: m.id, muet: !m.sourdine },
+      { userId: m.id, muted: !m.mute },
       {
-        onSuccess: () => announce(m.sourdine ? `Les notifications de ${m.name} sont réactivées.` : `${m.name} est en sourdine.`),
+        onSuccess: () => announce(m.mute ? `Les notifications de ${m.name} sont réactivées.` : `${m.name} est en sourdine.`),
         onError: () => alert(`La sourdine de ${m.name} n'a pas pu être changée. Réessaie dans un instant.`),
       },
     );
@@ -133,9 +133,9 @@ export function PersonActions({ m, d, announce, alert }: { m: ProjectMember; d: 
   const write = () => {
     if (open.isPending) return;
     open.mutate(
-      { personnes: [m.id] },
+      { people: [m.id] },
       {
-        onSuccess: (c) => navigate(messagingLink("direct", c.id, d.projet.hub_id), { state: { focusTitre: true } }),
+        onSuccess: (c) => navigate(messagingLink("direct", c.id, d.project.hub_id), { state: { focusTitre: true } }),
         onError: (e) => alert(e instanceof ApiError && e.status === 403 ? `Tu ne peux pas écrire à ${m.name}.` : "La conversation n'a pas pu s'ouvrir. Réessaie dans un instant."),
       },
     );
@@ -145,14 +145,14 @@ export function PersonActions({ m, d, announce, alert }: { m: ProjectMember; d: 
     <>
       <button
         type="button"
-        aria-pressed={m.sourdine}
+        aria-pressed={m.mute}
         aria-disabled={mute.isPending || undefined}
         onClick={toggle}
-        className={`${buttonClass} ${m.sourdine ? "bg-tuile-ble text-ton-attention ring-1 ring-inset ring-ton-attention/30" : "bg-white text-encre ring-1 ring-inset ring-encre/14"}`}
+        className={`${buttonClass} ${m.mute ? "bg-tuile-ble text-ton-attention ring-1 ring-inset ring-ton-attention/30" : "bg-white text-encre ring-1 ring-inset ring-encre/14"}`}
       >
         {/* Le nom reste constant ; l'état se lit par aria-pressed. */}
         <span className="sr-only">Sourdine pour {m.name}</span>
-        <span aria-hidden="true">{m.sourdine ? "En sourdine" : "Sourdine"}</span>
+        <span aria-hidden="true">{m.mute ? "En sourdine" : "Sourdine"}</span>
       </button>
       <button type="button" aria-disabled={open.isPending || undefined} onClick={write} className={`${buttonClass} bg-white text-encre ring-1 ring-inset ring-prune/40`}>
         Écrire <span className="sr-only">à {m.name}</span>
@@ -171,9 +171,9 @@ export function Groups({ d, announce }: Section) {
   const [search, setSearch] = useState("");
   const [confirm, setConfirm] = useState<number | null>(null);
   const [target, setTarget] = useState<{ id: number; n: number } | null>(null);
-  const link = useLinkGroup(d.projet.id, d.projet.hub_id);
+  const link = useLinkGroup(d.project.id, d.project.hub_id);
   const [alert, setAlert, nAlert] = useAlert();
-  const open = d.projet.access === "all_access";
+  const open = d.project.access === "all_access";
   const canManage = d.can_manage_groups && !open;
 
   useEffect(() => {
@@ -188,7 +188,7 @@ export function Groups({ d, announce }: Section) {
     if (link.isPending) return;
     setAlert(null);
     link.mutate(
-      { groupId: g.id, lier: !g.linked },
+      { groupId: g.id, link: !g.linked },
       {
         onSuccess: () => {
           setConfirm(null);
@@ -247,7 +247,7 @@ export function Groups({ d, announce }: Section) {
                     <code className="flex-none text-xs text-texte-discret">@{g.handle}</code>
                   </div>
                   <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">
-                    {g.membres === 0 ? "Aucun membre" : `${g.apercu.join(", ")}${g.membres > g.apercu.length ? ` et ${g.membres - g.apercu.length} autre${g.membres - g.apercu.length > 1 ? "s" : ""}` : ""}`}
+                    {g.members === 0 ? "Aucun membre" : `${g.preview.join(", ")}${g.members > g.preview.length ? ` et ${g.members - g.preview.length} autre${g.members - g.preview.length > 1 ? "s" : ""}` : ""}`}
                   </p>
                   <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                     {g.linked ? (
@@ -256,7 +256,7 @@ export function Groups({ d, announce }: Section) {
                         <span className="text-encre-douce">{g.drifted_here < 2 ? `${g.drifted_here} personne ici par ce groupe` : `${g.drifted_here} personnes ici par ce groupe`}</span>
                       </>
                     ) : (
-                      g.membres > 0 && <span className="text-encre-douce">{nbPeople(g.membres)}</span>
+                      g.members > 0 && <span className="text-encre-douce">{nbPeople(g.members)}</span>
                     )}
                   </p>
                   {canManage && confirm !== g.id && (
@@ -274,14 +274,14 @@ export function Groups({ d, announce }: Section) {
                   )}
                   {canManage && confirm === g.id && (
                     <ConfirmationOnline
-                      texte={
+                      text={
                         g.linked
                           ? `Retirer « ${g.name} » de ce projet ? Les personnes qui n'y sont que par ce groupe perdront l'accès.`
                           : `Ajouter « ${g.name} » à ce projet ? Toutes ses personnes y seront invitées.`
                       }
-                      libelle={g.linked ? "Retirer le groupe" : "Ajouter le groupe"}
+                      label={g.linked ? "Retirer le groupe" : "Ajouter le groupe"}
                       danger={g.linked}
-                      envoi={link.isPending}
+                      sending={link.isPending}
                       namedByQuestion
                       onConfirm={() => confirmAction(g)}
                       onCancel={() => {
@@ -308,7 +308,7 @@ export function Groups({ d, announce }: Section) {
 
 function NewGroup({ d, announce }: Section) {
   const ids = useId();
-  const create = useCreateGroup(d.projet.id, d.projet.hub_id);
+  const create = useCreateGroup(d.project.id, d.project.hub_id);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const nameField = useRef<HTMLInputElement>(null);

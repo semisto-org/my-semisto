@@ -24,7 +24,7 @@ class MessageComposer
     @user = user
     @project = project
     @hub = hub
-    boards = ProjectMessages.new(user, project, hub).tableaux
+    boards = ProjectMessages.new(user, project, hub).tables
     @board = board_id.present? ? boards.find { |b| b.id == board_id.to_i } : boards.first
     raise ActiveRecord::RecordNotFound unless @board
     raise NotWritable unless project.writable_by?(user)
@@ -34,7 +34,7 @@ class MessageComposer
     {
       project: { id: project.id, name: project.name, hub_id: project.hub_id },
       board: { id: board.id, title: board.title },
-      categories: categories.map { |c| { id: c.id, label: c.label, news: MySemisto::MonthlyNews.categorie?(c) } },
+      categories: categories.map { |c| { id: c.id, label: c.label, news: MySemisto::MonthlyNews.category?(c) } },
       subscribers: (project.notified_members.to_a - [ user ]).map { person(_1) },
       people: project.assignable_users.to_a.reject { _1.id == user.id || _1.ai? }.map { person(_1) }
     }
@@ -48,7 +48,7 @@ class MessageComposer
     rescue ActiveRecord::RecordNotUnique
       nil # two first openings at once: the set the first one wrote is enough
     end
-    MySemisto::MonthlyNews.proposed(MessageCategory.where(bucket: project).ordered.to_a, user, garder: keep)
+    MySemisto::MonthlyNews.proposed(MessageCategory.where(bucket: project).ordered.to_a, user, keep: keep)
   end
 
   private

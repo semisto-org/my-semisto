@@ -98,7 +98,7 @@ export function Exports() {
   };
 
   return (
-    <SettingsFrame<HubExports> titre="Exports" screen="exports" admin={admin} query={query}>
+    <SettingsFrame<HubExports> title="Exports" screen="exports" admin={admin} query={query}>
       {(data) => (
         <>
           <section className={`${cardClass} flex flex-col gap-3 p-5 sm:p-6`} aria-labelledby="export-new-title">
@@ -262,7 +262,7 @@ export function Trash() {
   };
 
   return (
-    <SettingsFrame titre="Corbeille" screen="trash" admin={admin} query={query}>
+    <SettingsFrame title="Corbeille" screen="trash" admin={admin} query={query}>
       {(data) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">
@@ -390,7 +390,7 @@ export function Emails() {
     apply({ q: params.get("q") ?? "", kind: params.get("kind") ?? "", status: params.get("status") ?? "", page: n > 1 ? String(n) : "" });
 
   return (
-    <SettingsFrame<HubEmails> titre="E-mails envoyés" screen="emails" admin={admin} query={query}>
+    <SettingsFrame<HubEmails> title="E-mails envoyés" screen="emails" admin={admin} query={query}>
       {(data) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">

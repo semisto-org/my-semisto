@@ -8,22 +8,22 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
     @admin = users(:one)
     @author = users(:two)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Cercle lecteurs", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Cercle lecteurs", kind: "circle",
                               access: "all_access", creator: @admin)
-    @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
-    @message = Recording.compose!(bucket: @projet, creator: @author, parent: @board,
+    @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
+    @message = Recording.compose!(bucket: @project, creator: @author, parent: @board,
                                   recordable: Message.new, title: "Assemblée de novembre")
     @reader = User.create!(email_address: "lectrice@example.com", full_name: "Léa Lectrice", password: "secret123")
     @absent = User.create!(email_address: "absent@example.com", full_name: "Abel Absent", password: "secret123")
     [ @reader, @absent ].each { |u| @hub.memberships.create!(user: u, role: "member") }
-    [ @admin, @author, @reader, @absent ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
+    [ @admin, @author, @reader, @absent ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
   end
 
   # La page v1 d'un message d'un projet ordinaire est celle de l'app React (#293) ; « Vu par » s'y prouve dans
   # `api_thread_comment_actions_test` et `RecordingThread.test.tsx`. Seuls les tests de la page v1 passent
   # le projet en session Academy, la seule dont la page est encore servie ; les tests de modèle restent
   # sur un projet ordinaire.
-  def in_academy_session! = @projet.update_columns(kind: "academy")
+  def in_academy_session! = @project.update_columns(kind: "academy")
 
   def connected(user)
     sign_in_as user
@@ -46,7 +46,7 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
 
   test "Nova n'est ni lectrice ni attendue" do
     nova = User.nova
-    @projet.project_memberships.find_or_create_by!(user: nova)
+    @project.project_memberships.find_or_create_by!(user: nova)
     @message.mark_read!(nova)
 
     readers = RecordingReaders.new(@message)
@@ -78,7 +78,7 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
       range.each do |i|
         u = User.create!(email_address: "foule#{i}@example.com", full_name: "Foule #{i}", password: "secret123")
         @hub.memberships.create!(user: u, role: "member")
-        @projet.project_memberships.create!(user: u)
+        @project.project_memberships.create!(user: u)
         @message.mark_read!(u) if i.even?
       end
     end

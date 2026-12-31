@@ -31,7 +31,7 @@ class BillitInvoice::ProposalsList
     @hub = invoice.hub
   end
 
-  def liste
+  def list
     @selected_list ||= pool.filter_map { record_note(_1) }.sort_by { [ -_1.score, _1.gap_days || 99_999, -_1.record.id ] }
   end
 
@@ -39,7 +39,7 @@ class BillitInvoice::ProposalsList
 
   attr_reader :invoice
 
-  def montant = invoice.total_incl_vat_cents.to_i.abs
+  def amount = invoice.total_incl_vat_cents.to_i.abs
 
   def pool
     scope = @hub.expenses.where(billit_order_id: nil).includes(:supplier_contact).with_attached_documents
@@ -48,16 +48,16 @@ class BillitInvoice::ProposalsList
       scope = scope.where(invoice_date: pane)
     end
     tol = tolerance
-    scope.where("ABS(expenses.total_incl_vat_cents) BETWEEN ? AND ?", montant - tol, montant + tol).limit(200).to_a
+    scope.where("ABS(expenses.total_incl_vat_cents) BETWEEN ? AND ?", amount - tol, amount + tol).limit(200).to_a
   end
 
   # L'écart de montant toléré pour une dépense « approchante » : 10 %, au moins
   # 20 €, jamais plus de la moitié de la facture.
-  def tolerance = [ [ montant / 10, 2_000 ].max, montant / 2 ].min
+  def tolerance = [ [ amount / 10, 2_000 ].max, amount / 2 ].min
 
   def record_note(expense)
     t = ->(key, **vars) { I18n.t("administratio.peppol_invoices.raison.#{key}", **vars) }
-    gap_cents = expense.total_incl_vat_cents.to_i.abs - montant
+    gap_cents = expense.total_incl_vat_cents.to_i.abs - amount
     exact = gap_cents.zero?
     score = exact ? BASE : 10
     reasons = [ exact ? t.(:montant) : t.(:montant_proche) ]
@@ -79,7 +79,7 @@ class BillitInvoice::ProposalsList
     number = quotes_number?(expense)
     if number
       score += 45
-      reasons << t.(:numero, numero: invoice.order_number)
+      reasons << t.(:numero, number: invoice.order_number)
     end
 
     third_party = expense.supplier_contact&.display_name.presence || expense.supplier.presence
@@ -99,8 +99,8 @@ class BillitInvoice::ProposalsList
     end
 
     score = [ score, SAFE - 1 ].min unless exact
-    ProposalItem.new(kind: :expense, record: expense, titre: expense.name.presence || "–", date:, gap_days: gap,
-                    tiers: third_party, reference: expense.piece_reference.presence, statut: expense.status,
+    ProposalItem.new(kind: :expense, record: expense, title: expense.name.presence || "–", date:, gap_days: gap,
+                    party: third_party, reference: expense.piece_reference.presence, status: expense.status,
                     amount_cents: expense.total_incl_vat_cents, gap_cents: gap_cents, reasons: reasons, alerts: alerts, score:)
   end
 
@@ -116,7 +116,7 @@ class BillitInvoice::ProposalsList
   # Un mot du fournisseur de la facture retrouvé dans celui de la dépense (ou dans
   # son nom : « Abonnement mobile UNDO »).
   def same_supplier?(third_party, name)
-    words = TextItem.new(invoice.counterparty.to_s).mots
+    words = TextItem.new(invoice.counterparty.to_s).words
     return false if words.empty?
 
     TextItem.new([ third_party, name ].compact.join(" ")).sharing?(words)

@@ -21,12 +21,12 @@ const ME = {
 const FORM: IdeaForm = {
   hubs: [],
   chantiers: [
-    { cle: "kids", libelle: "Semisto Kids" },
-    { cle: "experience", libelle: "Semisto Experience" },
+    { key: "kids", label: "Semisto Kids" },
+    { key: "experience", label: "Semisto Experience" },
   ],
   durations: [
-    { cle: "one_off", libelle: "Ponctuelle" },
-    { cle: "role", libelle: "Rôle dans la durée" },
+    { key: "one_off", label: "Ponctuelle" },
+    { key: "role", label: "Rôle dans la durée" },
   ],
   intro: "Une idée de mission ? Propose-la : l'équipe du hub la relit.",
 };
@@ -62,24 +62,24 @@ const POSITIONING: Positioning = {
     duration_label: "Sur quelle durée ?",
     chantiers_hint: "Trois au plus.",
   },
-  choix: {
+  choice: {
     paths: [
-      { cle: "discovering", libelle: "Je découvre" },
-      { cle: "practicing", libelle: "J'ai une pratique régulière" },
+      { key: "discovering", label: "Je découvre" },
+      { key: "practicing", label: "J'ai une pratique régulière" },
     ],
     chantiers: [
-      { cle: "kids", libelle: "Semisto Kids" },
-      { cle: "experience", libelle: "Semisto Experience" },
-      { cle: "communication", libelle: "Communication" },
-      { cle: "transversal", libelle: "Transversal" },
+      { key: "kids", label: "Semisto Kids" },
+      { key: "experience", label: "Semisto Experience" },
+      { key: "communication", label: "Communication" },
+      { key: "transversal", label: "Transversal" },
     ],
     times: [
-      { cle: "few_hours_month", libelle: "Quelques heures par mois" },
-      { cle: "two_four_week", libelle: "2 à 4 h par semaine" },
+      { key: "few_hours_month", label: "Quelques heures par mois" },
+      { key: "two_four_week", label: "2 à 4 h par semaine" },
     ],
     durations: [
-      { cle: "one_off", libelle: "Ponctuel (une mission courte)" },
-      { cle: "year_plus", libelle: "1 an ou plus" },
+      { key: "one_off", label: "Ponctuel (une mission courte)" },
+      { key: "year_plus", label: "1 an ou plus" },
     ],
   },
 };
@@ -126,7 +126,7 @@ describe("Proposer une mission", () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/my/missions/proposal")) return { status: 200, body: { member_mission_proposal: FORM } };
       if (url.endsWith("/my/missions/proposals") && method === "POST")
-        return { status: 201, body: { id: 9, lien: "/app/member/missions/9", notice: "Merci ! Ton idée est proposée." } };
+        return { status: 201, body: { id: 9, link: "/app/member/missions/9", notice: "Merci ! Ton idée est proposée." } };
       return undefined;
     });
     const router = renderPage("/member/missions/propose");
@@ -150,9 +150,9 @@ describe("Proposer une mission", () => {
   it("une idée sans chantier part avec category null ; avec plusieurs hubs, le hub se choisit dans une liste cherchable", async () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/my/missions/proposal"))
-        return { status: 200, body: { member_mission_proposal: { ...FORM, hubs: [{ id: 1, nom: "Semisto Wallonie" }, { id: 2, nom: "Semisto Bruxelles" }] } } };
+        return { status: 200, body: { member_mission_proposal: { ...FORM, hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Bruxelles" }] } } };
       if (url.endsWith("/my/missions/proposals") && method === "POST")
-        return { status: 201, body: { id: 9, lien: "/app/member/missions/9", notice: "Merci !" } };
+        return { status: 201, body: { id: 9, link: "/app/member/missions/9", notice: "Merci !" } };
       return undefined;
     });
     const router = renderPage("/member/missions/propose");
@@ -199,7 +199,7 @@ describe("Mon positionnement", () => {
   it("relu tel quel ; au-delà de trois chantiers le focus revient aux chantiers, sinon tout part et la liste s'ouvre", async () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/my/missions/positioning") && method === "PATCH")
-        return { status: 200, body: { member_positioning: POSITIONING, notice: "Merci ! Ton positionnement est enregistré.", lien: "/app/member/missions" } };
+        return { status: 200, body: { member_positioning: POSITIONING, notice: "Merci ! Ton positionnement est enregistré.", link: "/app/member/missions" } };
       if (url.endsWith("/my/missions/positioning")) return { status: 200, body: { member_positioning: POSITIONING } };
       if (url.endsWith("/my/missions")) return { status: 500, body: {} };
       return undefined;
@@ -241,7 +241,7 @@ describe("Mon positionnement", () => {
   it("enregistré tel quel, une durée non répondue part en null", async () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/my/missions/positioning") && method === "PATCH")
-        return { status: 200, body: { member_positioning: POSITIONING, notice: "Merci !", lien: "/app/member/missions" } };
+        return { status: 200, body: { member_positioning: POSITIONING, notice: "Merci !", link: "/app/member/missions" } };
       if (url.endsWith("/my/missions/positioning")) return { status: 200, body: { member_positioning: POSITIONING } };
       return undefined;
     });

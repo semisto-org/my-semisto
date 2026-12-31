@@ -219,7 +219,7 @@ const ME = {
     id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
-    grants: [], espace_membre: false, active_member: true,
+    grants: [], member_space: false, active_member: true,
   },
 };
 

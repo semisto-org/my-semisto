@@ -32,18 +32,18 @@ export function FinanceReport() {
   const years = lastYears.current.length > 0 ? lastYears.current : [Number(currentYear)];
 
   return (
-    <ReportFrame section="figures" titre="Par projet" intro="Recettes, dépenses et solde de l'exercice, projet par projet, hors TVA." pret={!!d} cle="finances" busy={query.isPlaceholderData}>
+    <ReportFrame section="figures" title="Par projet" intro="Recettes, dépenses et solde de l'exercice, projet par projet, hors TVA." ready={!!d} itemKey="finances" busy={query.isPlaceholderData}>
       <SearchableList
         label="Exercice"
         visibleLabel="text-sm font-bold text-encre"
-        options={years.map((a) => ({ valeur: String(a), libelle: String(a) }))}
-        valeur={currentYear}
+        options={years.map((a) => ({ value: String(a), label: String(a) }))}
+        value={currentYear}
         onChoose={(v) => setParams((p) => { const n = new URLSearchParams(p); n.set("year", v); return n; }, { replace: true })}
         testId="finances-annee"
         className="w-[180px]"
       />
       {inFailure(query) ? (
-        <Failure quoi="ce rapport" query={query} testId="rapports-echec" />
+        <Failure what="ce rapport" query={query} testId="rapports-echec" />
       ) : !d ? null : (
         <>
           <dl className="m-0 grid gap-4 sm:grid-cols-3">
@@ -61,8 +61,8 @@ export function FinanceReport() {
             </div>
           </dl>
           {/* With the finance right, the pôles have their own page next to this one. */}
-          {!finance && <Table titre="Par pôle" colonne="Pôle" lignes={d.by_pole} testId="finances-par-pole" />}
-          <Table titre="Par projet" colonne="Projet" lignes={d.by_project} testId="finances-par-projet" />
+          {!finance && <Table title="Par pôle" column="Pôle" rows={d.by_pole} testId="finances-par-pole" />}
+          <Table title="Par projet" column="Projet" rows={d.by_project} testId="finances-par-projet" />
           <section className={`${cardClass} p-5`} data-testid="finances-academy">
             <h2 className="m-0 text-lg font-black text-encre">Activités</h2>
             <p className="m-0 mt-1 text-sm text-encre-douce">
@@ -86,7 +86,7 @@ export function FinanceReport() {
   );
 }
 
-function Table({ titre: title, colonne: column, lignes: rows, testId }: { titre: string; colonne: string; lignes: FinanceRow[]; testId: string }) {
+function Table({ title: title, column: column, rows: rows, testId }: { title: string; column: string; rows: FinanceRow[]; testId: string }) {
   return (
     <section className="flex flex-col gap-2" data-testid={testId}>
       <h2 className="m-0 text-lg font-black text-encre">{title}</h2>

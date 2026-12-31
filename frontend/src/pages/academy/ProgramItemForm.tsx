@@ -78,7 +78,7 @@ export function ProgramItemForm({
   };
   const remove = () => item && change.mutate({ action: "remove", id: item.id }, { onSuccess: () => onDone(`${item.title} : supprimé.`), onError: fail });
 
-  const days = program.days.map((d) => ({ valeur: d.date, libelle: dayName(d.date) }));
+  const days = program.days.map((d) => ({ value: d.date, label: dayName(d.date) }));
 
   return (
     <form onSubmit={submit} noValidate className="flex min-h-full flex-col gap-5 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))] sm:px-7" data-testid="program-item-form">
@@ -87,7 +87,7 @@ export function ProgramItemForm({
           <h2 id="program-item-title" className="m-0 text-2xl font-black leading-tight text-encre">
             {item ? "Modifier le moment" : "Ajouter un moment"}
           </h2>
-          <p className="m-0 mt-1 text-courant text-texte-discret">{program.entete.session.nom}</p>
+          <p className="m-0 mt-1 text-courant text-texte-discret">{program.header.session.name}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Fermer" className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-fond-vide text-xl text-prune ${focus}`}>
           <span aria-hidden="true">×</span>
@@ -100,36 +100,36 @@ export function ProgramItemForm({
         </p>
       )}
 
-      <TextField id={`${ids}-title`} label="Que se passe-t-il ?" value={title} onChange={(e) => setTitle(e.target.value)} erreur={errors.title} maxLength={160} autoComplete="off" autoFocus={!item} />
+      <TextField id={`${ids}-title`} label="Que se passe-t-il ?" value={title} onChange={(e) => setTitle(e.target.value)} error={errors.title} maxLength={160} autoComplete="off" autoFocus={!item} />
 
       {days.length > 0 ? (
-        <SearchableList label="Jour" visibleLabel="text-libelle font-black text-encre" compact options={days} valeur={day} onChoose={setDay} inputId={`${ids}-day`} />
+        <SearchableList label="Jour" visibleLabel="text-libelle font-black text-encre" compact options={days} value={day} onChoose={setDay} inputId={`${ids}-day`} />
       ) : (
-        <TextField id={`${ids}-day`} label="Jour" type="date" value={day} onChange={(e) => setDay(e.target.value)} erreur={errors.day} />
+        <TextField id={`${ids}-day`} label="Jour" type="date" value={day} onChange={(e) => setDay(e.target.value)} error={errors.day} />
       )}
 
       <div className="flex flex-col gap-1.5">
         <div className="grid grid-cols-2 items-start gap-3.5">
-          <TextField id={`${ids}-starts`} label="De" type="time" value={starts} onChange={(e) => setStarts(e.target.value)} erreur={errors.starts} />
-          <TextField id={`${ids}-ends`} label="À" type="time" value={ends} onChange={(e) => setEnds(e.target.value)} erreur={errors.ends} />
+          <TextField id={`${ids}-starts`} label="De" type="time" value={starts} onChange={(e) => setStarts(e.target.value)} error={errors.starts} />
+          <TextField id={`${ids}-ends`} label="À" type="time" value={ends} onChange={(e) => setEnds(e.target.value)} error={errors.ends} />
         </div>
         <p className="m-0 text-secondaire text-texte-discret">Sans heure, le moment vaut pour toute la journée : le thème du jour, par exemple.</p>
       </div>
 
       <div className="[&_input]:max-w-none [&_legend]:text-libelle [&_legend]:font-black [&_legend]:text-encre">
-        <PeopleChoice titre="Qui anime ? (facultatif)" textHelp="Les contacts de l'annuaire Academy." proposable={program.facilitator_candidates} chosen={people} onChange={setPeople} />
+        <PeopleChoice title="Qui anime ? (facultatif)" textHelp="Les contacts de l'annuaire Academy." proposable={program.facilitator_candidates} chosen={people} onChange={setPeople} />
       </div>
       {errors.facilitator_ids && <p className="m-0 text-secondaire font-bold text-alerte">{errors.facilitator_ids}</p>}
 
-      <Rich id={`${ids}-details`} libelle="Détails (facultatif)" initial={details.current} editable onChange={(html) => (details.current = html)} />
+      <Rich id={`${ids}-details`} label="Détails (facultatif)" initial={details.current} editable onChange={(html) => (details.current = html)} />
 
       <div className="mt-auto">
         {removing ? (
           <ConfirmationOnline
             danger
-            envoi={change.isPending}
-            libelle="Supprimer"
-            texte="Supprimer ce moment du déroulement ?"
+            sending={change.isPending}
+            label="Supprimer"
+            text="Supprimer ce moment du déroulement ?"
             onConfirm={remove}
             onCancel={() => {
               setRemoving(false);

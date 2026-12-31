@@ -2,7 +2,7 @@
     clients belges assujettis à déclarer (≥ 250 € HTVA), le fichier XML pour
     Intervat, et ce qu'il reste à compléter. Le calcul vit dans `ClientListing`. %>
 <% content_for :title, t("administratio.tva.listing.title", year: @listing.year) %>
-<% retour = { structure_id: @structure&.id, year: @listing.year } %>
+<% return_to = { structure_id: @structure&.id, year: @listing.year } %>
 
 <% actions = capture do %>
   <%= form_with url: listing_administratio_tva_path, method: :get, class: "flex items-center gap-2" do %>
@@ -80,7 +80,7 @@
 
 <div class="mt-4" data-testid="listing-file">
   <% if @listing.ready? %>
-    <%= link_to listing_administratio_tva_path(retour.merge(format: :xml)), data: { turbo: false, testid: "listing-download" },
+    <%= link_to listing_administratio_tva_path(return_to.merge(format: :xml)), data: { turbo: false, testid: "listing-download" },
           class: "inline-flex items-center gap-2 rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800" do %>
       <%= nav_icon("download", size: 15) %><%= t("administratio.tva.listing.download") %>
     <% end %>

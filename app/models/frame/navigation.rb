@@ -8,8 +8,8 @@
 # fait que les rassembler. Les déplacer dans le cadre, c'est l'étape 5.
 module Frame
   class Navigation
-    Section = Data.define(:key, :entrees)
-    Entry  = Data.define(:key, :libelle, :chemin, :couleur, :icone, :prefixes) do
+    Section = Data.define(:key, :entries)
+    Entry  = Data.define(:key, :label, :path, :color, :icon, :prefixes) do
       # Un préfixe qui finit par « / » se lit EXACT (une racine : « / », « /my/ ») ;
       # les autres couvrent aussi leurs sous-pages.
       def active?(current)
@@ -65,12 +65,12 @@ module Frame
       for_whom == :membre ? @portal.call("/") : routes.root_path
     end
 
-    def titre(for_whom = mode) = "cadre.titres.#{for_whom}"
+    def title(for_whom = mode) = "cadre.titres.#{for_whom}"
 
     # L'interrupteur « Membre / Hub » : seulement pour qui a les deux mondes,
     # un compte dans un hub ET un espace membre. Un membre sans compte n'a que
     # le portail, et sa barre à lui (`my_semisto/shared/_sidebar`).
-    def switch? = equipe? && member&.portal_reachable? == true
+    def switch? = team? && member&.portal_reachable? == true
 
     # L'infobulle de chaque côté de l'interrupteur. 2026-10-28 (Michael) — le
     # côté hub porte le nom du hub courant (« Semisto Wallonie »).
@@ -88,18 +88,18 @@ module Frame
     def sections
       @sections ||= begin
         if mode == :membre
-          [ Section.new(:espace, espace) ]
+          [ Section.new(:espace, space) ]
         else
           user&.interface_grants&.load
           # 2026-10-28 (Michael) — « Gestion » (Finances, Administratif,
           # Contacts) remonte sous l'Academy et Design Morning, avant « Outils ».
           [
-            Section.new(:travail,  travail),
+            Section.new(:travail,  work),
             Section.new(:tableaux, apps(TABLES, :tableaux)),
             Section.new(:gestion,  apps(MANAGEMENT, :gestion)),
-            Section.new(:outils,   apps(TOOLS, :outils) + outils_equipe)
+            Section.new(:outils,   apps(TOOLS, :outils) + team_tools)
           ]
-        end.reject { |s| s.entrees.empty? }
+        end.reject { |s| s.entries.empty? }
       end
     end
 
@@ -123,7 +123,7 @@ module Frame
 
     def routes = Rails.application.routes.url_helpers
 
-    def espace
+    def space
       return [] unless member&.portal_reachable?
       the_member = member.asbl_member?
       # 2026-10-28 — plus d'entrée « Accueil » : le logo y mène.
@@ -133,7 +133,7 @@ module Frame
         # le formateur a le sien, l'Espace formateur, et ne garde « Mes
         # formations » que s'il y a aussi une inscription.
         (portal_entry(:academy, "/academy", "my_semisto.nav.academy") if the_member && formations?),
-        (portal_entry(:trainer, "/trainer", "my_semisto.nav.trainer") if the_member && formateur?),
+        (portal_entry(:trainer, "/trainer", "my_semisto.nav.trainer") if the_member && trainer?),
         # 2026-10-23 — les carnets écrits par des membres, à télécharger.
         (portal_entry(:carnets, "/notebooks", "my_semisto.nav.carnets") if the_member),
         # 2026-10-28 — la marketplace des membres.
@@ -150,8 +150,8 @@ module Frame
       ].compact
     end
 
-    def travail
-      return [] unless equipe?
+    def work
+      return [] unless team?
       c = COLORS[:travail]
       # 2026-10-28 (Michael) — ni « Projets » (le logo y mène) ni « Mes heures »
       # (la My Bar pointe et ouvre les heures). 2026-10-27 — la Messagerie n'a
@@ -161,7 +161,7 @@ module Frame
         Entry.new(:agenda, "cadre.entrees.agenda", "/app/agenda", c, :agenda, [ "/app/agenda", routes.calendar_path ]),
         # 2026-12 : l'essentiel est en React (`/app/activity`) ; `/activity` (fil
         # complet compris) garde l'entrée allumée.
-        Entry.new(:activite, "cadre.entrees.activite", "/app/activity", c, :activite, [ "/app/activity", routes.activity_path ]),
+        Entry.new(:activite, "cadre.entrees.activite", "/app/activity", c, :activity, [ "/app/activity", routes.activity_path ]),
         # 2026-10-24 — le Playbook de Semisto : vision, opérationnel, gouvernance.
         # 2026-12 — en React (`/app/playbook`) ; ses formulaires v1 restants
         # (`/playbook/…/edit`) gardent l'entrée allumée.
@@ -174,10 +174,10 @@ module Frame
     # 2026-10-28 (Michael) — l'entrée mène à « Outils d'équipe », dont les
     # Sondages sont une sous-page. 2026-12 : la page et ses sous-pages sont en
     # React (`/app/tools`) ; l'entrée y mène directement.
-    def outils_equipe
-      return [] unless equipe?
+    def team_tools
+      return [] unless team?
       path = "/app/tools"
-      [ Entry.new(:outils_equipe, "cadre.entrees.outils_equipe", path, COLORS[:outils], :outils_equipe, [ path ]) ]
+      [ Entry.new(:outils_equipe, "cadre.entrees.outils_equipe", path, COLORS[:outils], :team_tools, [ path ]) ]
     end
 
     # Une app gelée (`Interface::FROZEN_SHELLS`) quitte la barre comme elle a
@@ -198,16 +198,16 @@ module Frame
       Entry.new(key, label, path, color, key, [ prefix ])
     end
 
-    def formateur?
+    def trainer?
       return @trainer if defined?(@trainer)
       @trainer = MySemisto::TrainerActivities.for(member).any?
     end
 
     def formations?
-      !formateur? || MySemisto::AccessibleActivities.for(member).beyond_training_any?
+      !trainer? || MySemisto::AccessibleActivities.for(member).beyond_training_any?
     end
 
-    def equipe?
+    def team?
       return @team if defined?(@team)
       @team = user.present? && user.memberships.exists?
     end

@@ -30,7 +30,7 @@ module Api
         hq = hub.ensure_hq!(Current.user)
         previous = previous_edition(hub)
         start = start_for(params[:date])
-        people = personnes(hq.people_candidates)
+        people = people(hq.people_candidates)
         # À l'ouverture du composer neuf : la personne courante comme
         # organisatrice et participante, si elle figure parmi les proposables.
         # « Planifier la prochaine » remplace via `prefill`.
@@ -56,7 +56,7 @@ module Api
           # « Planifier la prochaine » (v1 `next_editions#new`) : le type, le
           # titre, les organisateurs et les participants de l'édition donnée ; la
           # date reste VIDE (décision Michael), c'est au composer de la demander.
-          prefill: (prochaine(previous) if previous),
+          prefill: (next_one(previous) if previous),
           **meeting_types(hub)
         } }
       end
@@ -102,8 +102,8 @@ module Api
           pole_id: entry.pole_id&.to_s,
           poles: current_project.academy? ? [] : poles(hub),
           can_write: current_project.writable_by?(Current.user),
-          projects: projects.map { |p| projet(p) },
-          people: personnes(current_project.people_candidates),
+          projects: projects.map { |p| project(p) },
+          people: people(current_project.people_candidates),
           # La logistique d'une activité Academy : ce que le composer v1 posait sous « Logistique (facultatif) ».
           # L'hébergement et les repas sont du texte riche (HTML assaini) ; « à emporter » une ligne par entrée.
           logistics: {
@@ -116,7 +116,7 @@ module Api
           },
           # Vide hors d'une activité Academy : ni le projet de l'événement ni ceux où la personne peut le
           # déplacer n'en sont une, l'annuaire n'a rien à faire dans la réponse.
-          facilitators: projects.any?(&:academy?) ? animateurs(current_project.hub, entry.facilitator_ids) : [],
+          facilitators: projects.any?(&:academy?) ? facilitators(current_project.hub, entry.facilitator_ids) : [],
           **meeting_types(hub)
         } }
       end
@@ -135,7 +135,7 @@ module Api
         rec
       end
 
-      def prochaine(rec)
+      def next_one(rec)
         entry = rec.recordable
         {
           title: entry.meeting_type.name,
@@ -178,14 +178,14 @@ module Api
         hub.poles.where(enabled: true).find_by(id: pole_id)&.id&.to_s
       end
 
-      def projet(p) = { value: p.id.to_s, label: p.name, pole: p.pole&.label, academy: p.academy? }
+      def project(p) = { value: p.id.to_s, label: p.name, pole: p.pole&.label, academy: p.academy? }
 
       # Les animateurs sont des CONTACTS du hub (l'annuaire Academy, plus ceux déjà choisis), comme en v1.
-      def animateurs(hub, already_chosen = [])
+      def facilitators(hub, already_chosen = [])
         Contact.offerable_facilitators(hub, already_chosen).map { |c| { id: c.id, name: c.display_name } }
       end
 
-      def personnes(users)
+      def people(users)
         users.select(&:human?).sort_by { |u| u.full_name.to_s.downcase }.map { |u| { id: u.id, name: u.full_name } }
       end
 

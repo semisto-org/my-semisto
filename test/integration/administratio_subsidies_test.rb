@@ -49,8 +49,8 @@ class AdministratioSubsidiesTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/administration/fiscal-years?mode=annex&record=#{fy.id}&structure_id=#{@structure.id}"
     get "/api/v1/my/administration/fiscal-years/#{fy.id}"
     assert_response :success
-    rights = response.parsed_body.dig("exercice", "annexe", "texts").find { |t| t["cle"] == "droits_engagements" }
-    assert_match "Haies 2026", rights["valeur"]
+    rights = response.parsed_body.dig("fiscal_year", "annex", "texts").find { |t| t["key"] == "droits_engagements" }
+    assert_match "Haies 2026", rights["value"]
     assert_match I18n.t("administratio.fiscal_years.annex.fields.droits_engagements_subsidies"), rights["help"]
 
     delete unlink_administratio_subsidy_path(subsidy), params: { kind: "expenses", piece_id: @expense.id }

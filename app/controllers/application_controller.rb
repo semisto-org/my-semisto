@@ -273,7 +273,7 @@ class ApplicationController < ActionController::Base
   # 2026-10-08 (Michael) — un geste du coffre (dépôt, lien cloud, dossier, lot,
   # archive) RAMÈNE LÀ D'OÙ L'ON VIENT. La lentille Academy rend le coffre du
   # projet Academy dans sa propre page (`academio/documents`) ; ses formulaires
-  # portent `retour=academio`, et sans ce détour chaque dépôt renverrait la
+  # portent `return_to=academio`, et sans ce détour chaque dépôt renverrait la
   # coordination dans le projet qu'elle voulait justement ne plus ouvrir.
   # Le paramètre ne choisit qu'une page de la lentille, jamais une URL libre :
   # aucune redirection ouverte possible.

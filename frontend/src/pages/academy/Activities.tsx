@@ -92,20 +92,20 @@ export function Activities() {
         </div>
       ) : home.data ? (
         <>
-          <Tabs onglets={home.data.onglets} under={home.data.sous_onglets} />
-          <SeasonTimeline frise={home.data.frise} chargement={home.isPlaceholderData} />
-          <ThisWeek {...home.data.cette_semaine} />
-          <OverduePayments inscriptions={home.data.overdue_due_dates ?? []} />
-          <Sessions upcoming={home.data.a_venir} passees={home.data.passees} ajouter={home.data.actions.add_activity} />
+          <Tabs tabs={home.data.tabs} under={home.data.subtabs} />
+          <SeasonTimeline timeline={home.data.timeline} loading={home.isPlaceholderData} />
+          <ThisWeek {...home.data.this_week} />
+          <OverduePayments registrations={home.data.overdue_due_dates ?? []} />
+          <Sessions upcoming={home.data.upcoming} past={home.data.past} add={home.data.actions.add_activity} />
         </>
       ) : null}
     </div>
   );
 }
 
-function Tabs({ onglets: tabs, under }: { onglets: Tab[]; under: Tab[] }) {
+function Tabs({ tabs, under }: { tabs: Tab[]; under: Tab[] }) {
   const to = (list: Tab[], key: string) =>
-    list.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === key }));
+    list.map((o) => ({ key: o.key, label: o.label, url: o.url, current: o.key === key }));
   return (
     <StackedSectionTabs
       primary={{ label: "Sections de l'Academy", items: to(tabs, "activities") }}
@@ -117,28 +117,28 @@ function Tabs({ onglets: tabs, under }: { onglets: Tab[]; under: Tab[] }) {
 // ── La frise ────────────────────────────────────────────────────────────────
 
 // « Janvier à octobre 2027 », « Octobre 2026 à juillet 2027 ».
-function period(du: string, to: string) {
+function period(from: string, to: string) {
   const end = yearMonth(to).toLowerCase();
-  if (du.slice(0, 4) !== to.slice(0, 4)) return `${yearMonth(du)} à ${end}`;
-  const month = yearMonth(du).replace(/\s\d{4}$/, "");
+  if (from.slice(0, 4) !== to.slice(0, 4)) return `${yearMonth(from)} à ${end}`;
+  const month = yearMonth(from).replace(/\s\d{4}$/, "");
   return `${month} à ${end}`;
 }
 
-const daysBetweenIncluded = (du: string, to: string) => Math.round((Date.parse(to) - Date.parse(du)) / 86_400_000) + 1;
+const daysBetweenIncluded = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 
-function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timeline; chargement: boolean }) {
-  const first = `${timeline.debut}-01`;
-  const total = daysBetweenIncluded(first, timeline.fin);
-  const place = (du: string, to: string) => {
-    const a = du < first ? first : du;
-    const b = to > timeline.fin ? timeline.fin : to;
+function SeasonTimeline({ timeline, loading }: { timeline: Timeline; loading: boolean }) {
+  const first = `${timeline.start}-01`;
+  const total = daysBetweenIncluded(first, timeline.finish);
+  const place = (from: string, to: string) => {
+    const a = from < first ? first : from;
+    const b = to > timeline.finish ? timeline.finish : to;
     const left = ((daysBetweenIncluded(first, a) - 1) / total) * 100;
     const width = Math.max((daysBetweenIncluded(a, b) / total) * 100, 0.9);
     return { left: `${left.toFixed(2)}%`, width: `${width.toFixed(2)}%` };
   };
   const today = dayOf(new Date());
-  const withToday = today >= first && today <= timeline.fin;
-  const [bubble, setBubble] = useState<{ seance: ClassSession; anchor: HTMLElement; x: number; y: number; top: number } | null>(null);
+  const withToday = today >= first && today <= timeline.finish;
+  const [bubble, setBubble] = useState<{ class_session: ClassSession; anchor: HTMLElement; x: number; y: number; top: number } | null>(null);
   // WCAG 1.4.13 : la bulle se survole. Quitter la séance la ferme après un
   // court délai, que l'entrée du pointeur sur la bulle annule.
   const closing = useRef<number | undefined>(undefined);
@@ -172,9 +172,9 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
   const show = (classSession: ClassSession, el: HTMLElement) => {
     cancelClosing();
     const r = el.getBoundingClientRect();
-    setBubble({ seance: classSession, anchor: el, x: r.left, y: r.bottom, top: r.top });
+    setBubble({ class_session: classSession, anchor: el, x: r.left, y: r.bottom, top: r.top });
   };
-  const inConflict = timeline.lignes.flatMap((l) => l.class_sessions).filter((s) => s.conflicts.length > 0);
+  const inConflict = timeline.rows.flatMap((l) => l.class_sessions).filter((s) => s.conflicts.length > 0);
 
   const grid = "grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]";
 
@@ -182,7 +182,7 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
     <section aria-labelledby="frise-titre" className={`${cardClass} p-4 sm:p-5`} aria-busy={loading || undefined}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h2 id="frise-titre" className="m-0 text-lg font-black text-encre">
-          {period(first, timeline.fin)}
+          {period(first, timeline.finish)}
         </h2>
         <div className="-ml-3 flex flex-wrap items-center sm:ml-0">
           <Link to={`/academy?start=${timeline.previous}`} className={`${buttonClass} px-3 text-sm text-prune`}>
@@ -202,7 +202,7 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
           <div className={grid}>
             <span />
             <div className="relative h-5" aria-hidden="true">
-              {timeline.mois.map((m) => (
+              {timeline.month.map((m) => (
                 <span key={m} className="absolute bottom-0 border-l border-encre/10 pl-1 font-bold uppercase tracking-wide text-texte-discret" style={place(m, monthLast(m))}>
                   {shortMonth(m)}
                 </span>
@@ -210,7 +210,7 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
             </div>
           </div>
 
-          {timeline.lignes.length === 0 && (
+          {timeline.rows.length === 0 && (
             <div className={grid}>
               <span />
               <p className="m-0 rounded-lg bg-fond-vide px-3 py-3 text-sm text-texte-discret">Aucune séance sur ces dix mois.</p>
@@ -218,17 +218,17 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
           )}
 
           <ul className="m-0 list-none space-y-1.5 p-0">
-            {timeline.lignes.map((row) => (
-              <li key={row.url + row.nom} className={grid} data-testid="frise-ligne">
-                <AppLink url={row.url} title={row.nom} className={`flex min-h-11 items-center truncate font-bold text-encre no-underline hover:underline ${focus}`}>
-                  <span className="truncate">{row.nom}</span>
+            {timeline.rows.map((row) => (
+              <li key={row.url + row.name} className={grid} data-testid="frise-ligne">
+                <AppLink url={row.url} title={row.name} className={`flex min-h-11 items-center truncate font-bold text-encre no-underline hover:underline ${focus}`}>
+                  <span className="truncate">{row.name}</span>
                 </AppLink>
                 <ul className="relative m-0 h-11 list-none rounded bg-encre/7 p-0">
                   {row.class_sessions.map((s) => {
-                    const dates = shortRange(s.du, s.au);
-                    const open = bubble?.seance.id === s.id;
+                    const dates = shortRange(s.from, s.until);
+                    const open = bubble?.class_session.id === s.id;
                     return (
-                      <li key={s.id} className="absolute inset-y-1.5" style={place(s.du, s.au)}>
+                      <li key={s.id} className="absolute inset-y-1.5" style={place(s.from, s.until)}>
                         <AppLink
                           url={s.url}
                           data-testid="frise-seance"
@@ -239,7 +239,7 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
                           onFocus={(e: FocusEvent<HTMLElement>) => show(s, e.currentTarget)}
                           onBlur={() => setBubble(null)}
                           className={`block h-full rounded-sm hover:opacity-80 ${focus} ${s.conflicts.length ? "ring-2 ring-alerte ring-offset-1" : ""}`}
-                          style={{ background: s.couleur }}
+                          style={{ background: s.color }}
                         >
                           <span className="sr-only">
                             {s.session}, {dates}
@@ -257,9 +257,9 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
           <div className={grid} data-testid="frise-conges">
             <span className="text-texte-discret">Congés scolaires</span>
             <ul className="relative m-0 h-7 list-none rounded bg-encre/5 p-0">
-              {timeline.conges.map((c) => (
-                <li key={c.du} className="absolute inset-y-1 rounded-sm bg-tuile-ble" style={place(c.du, c.au)} title={[c.libelle, shortRange(c.du, c.au)].filter(Boolean).join(", ")}>
-                  <span className="sr-only">{[c.libelle ?? "Congés scolaires", shortRange(c.du, c.au)].join(", ")}</span>
+              {timeline.holidays.map((c) => (
+                <li key={c.from} className="absolute inset-y-1 rounded-sm bg-tuile-ble" style={place(c.from, c.until)} title={[c.label, shortRange(c.from, c.until)].filter(Boolean).join(", ")}>
+                  <span className="sr-only">{[c.label ?? "Congés scolaires", shortRange(c.from, c.until)].join(", ")}</span>
                 </li>
               ))}
             </ul>
@@ -302,27 +302,27 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
                 <AppLink url={s.url} className={`font-bold text-encre underline ${focus}`}>
                   {s.session}
                 </AppLink>
-                , {shortRange(s.du, s.au)} : <span className="text-ton-erreur">{s.conflicts.join(" · ")}</span>
+                , {shortRange(s.from, s.until)} : <span className="text-ton-erreur">{s.conflicts.join(" · ")}</span>
               </li>
             ))}
           </ul>
         </div>
       )}
 
-      {bubble && <Bubble seance={bubble.seance} x={bubble.x} y={bubble.y} top={bubble.top} onMouseEnter={cancelClosing} onMouseLeave={closeSoon} />}
+      {bubble && <Bubble class_session={bubble.class_session} x={bubble.x} y={bubble.y} top={bubble.top} onMouseEnter={cancelClosing} onMouseLeave={closeSoon} />}
     </section>
   );
 }
 
 // L'infobulle d'une séance (v1 `_frise_tooltip`) : quand, la session entière,
 // où, avec qui, combien d'inscrit·es, le workflow, et les conflits.
-function Bubble({ seance: s, x, y, top, onMouseEnter, onMouseLeave }: { seance: ClassSession; x: number; y: number; top: number; onMouseEnter: () => void; onMouseLeave: () => void }) {
+function Bubble({ class_session: s, x, y, top, onMouseEnter, onMouseLeave }: { class_session: ClassSession; x: number; y: number; top: number; onMouseEnter: () => void; onMouseLeave: () => void }) {
   const width = Math.min(288, window.innerWidth - 16);
   const left = Math.max(8, Math.min(x, window.innerWidth - width - 8));
   const below = y + 260 < window.innerHeight;
-  const sameDay = s.du === s.au;
-  const hours = !s.journee && s.fin && sameDay ? `, ${hourOf(s.debut)} à ${hourOf(s.fin)}` : "";
-  const session = s.session_from && (s.session_from !== s.du || (s.session_to ?? s.session_from) !== s.au) ? shortRange(s.session_from, s.session_to) : null;
+  const sameDay = s.from === s.until;
+  const hours = !s.all_day && s.finish && sameDay ? `, ${hourOf(s.start)} à ${hourOf(s.finish)}` : "";
+  const session = s.session_from && (s.session_from !== s.from || (s.session_to ?? s.session_from) !== s.until) ? shortRange(s.session_from, s.session_to) : null;
   return (
     <div
       id="frise-bulle"
@@ -334,7 +334,7 @@ function Bubble({ seance: s, x, y, top, onMouseEnter, onMouseLeave }: { seance: 
       style={{ left: left, width: width, ...(below ? { top: y + 6 } : { bottom: window.innerHeight - top + 6 }) }}
     >
       <p className="m-0 flex items-start gap-2">
-        <span aria-hidden="true" className="mt-1 h-2.5 w-2.5 flex-none rounded-sm" style={{ background: s.couleur }} />
+        <span aria-hidden="true" className="mt-1 h-2.5 w-2.5 flex-none rounded-sm" style={{ background: s.color }} />
         <span className="min-w-0">
           <span className="block font-bold leading-snug text-encre">{s.session}</span>
           {s.type && <span className="block text-texte-discret">{s.type}</span>}
@@ -342,13 +342,13 @@ function Bubble({ seance: s, x, y, top, onMouseEnter, onMouseLeave }: { seance: 
       </p>
       <dl className="m-0 mt-2 space-y-1">
         <Done term="Séance">
-          {shortRange(s.du, s.au)}
+          {shortRange(s.from, s.until)}
           {hours}
         </Done>
         {session && <Done term="Session">{session}</Done>}
-        {s.lieu && <Done term="Lieu">{s.lieu}</Done>}
-        <Done term="Animateur·rices">{s.animateurs.length ? s.animateurs.join(", ") : "Aucun·e animateur·rice"}</Done>
-        <Done term="Inscrit·es">{seats(s.inscrits, s.capacity)}</Done>
+        {s.location && <Done term="Lieu">{s.location}</Done>}
+        <Done term="Animateur·rices">{s.facilitators.length ? s.facilitators.join(", ") : "Aucun·e animateur·rice"}</Done>
+        <Done term="Inscrit·es">{seats(s.registrants, s.capacity)}</Done>
         {s.workflow && <Done term="Workflow">{workflowSummary(s.workflow)}</Done>}
       </dl>
       {s.conflicts.length > 0 && (
@@ -379,10 +379,10 @@ function seats(registrants: number, capacity: number | null) {
 }
 
 function workflowSummary(w: WorkflowStep) {
-  if (w.etat === "a_lancer") return "Workflow à lancer";
-  if (w.etat === "termine") return "Workflow terminé";
-  const next = w.prochaine ? `, ${w.prochaine.titre}${w.prochaine.echeance ? ` (${dueDateDay(w.prochaine.echeance)})` : ""}` : "";
-  const toProcess = w.a_traiter > 0 ? `, ${w.a_traiter} à traiter` : "";
+  if (w.state === "a_lancer") return "Workflow à lancer";
+  if (w.state === "termine") return "Workflow terminé";
+  const next = w.next_one ? `, ${w.next_one.title}${w.next_one.due_date ? ` (${dueDateDay(w.next_one.due_date)})` : ""}` : "";
+  const toProcess = w.to_process > 0 ? `, ${w.to_process} à traiter` : "";
   return `${w.phase_label ?? ""}${next}${toProcess}`;
 }
 
@@ -401,7 +401,7 @@ const RUN_BADGES: Record<string, string> = {
   task_removed: "bg-encre/7 text-encre-douce",
 };
 
-function ThisWeek({ total, echeances: dueDates }: { total: number; echeances: WorkflowDueDate[] }) {
+function ThisWeek({ total, due_dates: dueDates }: { total: number; due_dates: WorkflowDueDate[] }) {
   if (total === 0) return null;
   return (
     <section aria-labelledby="semaine-titre">
@@ -413,14 +413,14 @@ function ThisWeek({ total, echeances: dueDates }: { total: number; echeances: Wo
         {dueDates.map((e) => (
           <li key={e.id}>
             <AppLink url={e.url} className={`flex min-h-11 flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-encre no-underline hover:bg-survol-liste ${focus}`}>
-              <span className={`w-24 flex-none text-xs font-bold tabular-nums ${e.en_retard ? "text-ton-erreur" : "text-texte-discret"}`}>
-                {e.en_retard ? "En retard" : e.echeance ? dueDateDay(e.echeance) : ""}
+              <span className={`w-24 flex-none text-xs font-bold tabular-nums ${e.overdue ? "text-ton-erreur" : "text-texte-discret"}`}>
+                {e.overdue ? "En retard" : e.due_date ? dueDateDay(e.due_date) : ""}
               </span>
               <span className="flex-none text-xs text-texte-discret">{e.kind_label}</span>
               <span className="min-w-0 flex-[1_1_12rem] font-bold [overflow-wrap:anywhere]">
-                {e.titre}
+                {e.title}
                 {e.status_label && (
-                  <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${RUN_BADGES[e.statut] ?? "bg-encre/7 text-encre-douce"}`}>
+                  <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${RUN_BADGES[e.status] ?? "bg-encre/7 text-encre-douce"}`}>
                     {e.status_label}
                   </span>
                 )}
@@ -443,9 +443,9 @@ function ThisWeek({ total, echeances: dueDates }: { total: number; echeances: Wo
 // Toutes sessions confondues, le plus ancien retard d'abord. Chaque ligne ouvre
 // l'inscription dans sa session, « Encaisser » déplié.
 
-function OverduePayments({ inscriptions: registrations }: { inscriptions: OverdueRegistration[] }) {
+function OverduePayments({ registrations }: { registrations: OverdueRegistration[] }) {
   if (registrations.length === 0) return null;
-  const total = registrations.reduce((sum, i) => sum + i.retard.overdue_cents, 0);
+  const total = registrations.reduce((sum, i) => sum + i.delay.overdue_cents, 0);
   return (
     <section aria-labelledby="retards-titre">
       <h2 id="retards-titre" className="m-0 mb-1 flex items-baseline gap-2 text-[19px] font-black text-encre">
@@ -461,17 +461,17 @@ function OverduePayments({ inscriptions: registrations }: { inscriptions: Overdu
               url={i.url}
               className={`grid min-h-11 grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 px-4 py-3 text-encre no-underline hover:bg-survol-liste sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] ${focus}`}
             >
-              <span className="text-[15px] font-bold tabular-nums text-ton-erreur">{euros(i.retard.overdue_cents)}</span>
+              <span className="text-[15px] font-bold tabular-nums text-ton-erreur">{euros(i.delay.overdue_cents)}</span>
               <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
-                <span className="font-bold">{i.nom}</span>
+                <span className="font-bold">{i.name}</span>
                 <span className="inline-flex items-baseline gap-1.5 text-xs text-texte-discret">
-                  <span aria-hidden="true" className="inline-block size-2 flex-none translate-y-[-1px] rounded-full" style={{ background: i.couleur }} />
+                  <span aria-hidden="true" className="inline-block size-2 flex-none translate-y-[-1px] rounded-full" style={{ background: i.color }} />
                   {i.session}
                 </span>
               </span>
               <span className="col-start-2 flex flex-col text-xs text-texte-discret sm:col-start-3 sm:text-right">
-                <span className="font-semibold text-ton-erreur">{from(i.retard)}</span>
-                <span>{followUps(i.retard)}</span>
+                <span className="font-semibold text-ton-erreur">{from(i.delay)}</span>
+                <span>{followUps(i.delay)}</span>
               </span>
             </AppLink>
           </li>
@@ -485,7 +485,7 @@ function OverduePayments({ inscriptions: registrations }: { inscriptions: Overdu
 
 const GRID_CLASS = "lg:grid-cols-[10.5rem_minmax(0,2.2fr)_8rem_minmax(0,1fr)_minmax(0,1.8fr)]";
 
-function Sessions({ upcoming, passees: past, ajouter: add }: { upcoming: SessionAcademy[]; passees: SessionAcademy[]; ajouter: string }) {
+function Sessions({ upcoming, past, add }: { upcoming: SessionAcademy[]; past: SessionAcademy[]; add: string }) {
   if (upcoming.length === 0 && past.length === 0) {
     return (
       <section aria-labelledby="sessions-titre" className={`${cardClass} p-6`}>
@@ -545,7 +545,7 @@ export function SessionList({ sessions }: { sessions: SessionAcademy[] }) {
 
 // One line per place. The API joins them with « · »; a clamp would hide the second
 // place when the names are long (a meeting point stands in for a missing location).
-function Venues({ lieu: venue }: { lieu: string | null }) {
+function Venues({ location: venue }: { location: string | null }) {
   const names = venue ? venue.split(" · ").filter(Boolean) : [];
   if (names.length === 0) return <span className="min-w-0" />;
   return (
@@ -558,18 +558,18 @@ function Venues({ lieu: venue }: { lieu: string | null }) {
 }
 
 function SessionRow({ s }: { s: SessionAcademy }) {
-  const fill = s.capacity ? Math.min(s.inscrits / s.capacity, 1) : null;
+  const fill = s.capacity ? Math.min(s.registrants / s.capacity, 1) : null;
   const full = fill !== null && fill >= 1;
   return (
     <AppLink url={s.url} data-testid="session" className={`grid min-h-11 grid-cols-1 items-center gap-x-4 gap-y-1.5 px-4 py-3 text-encre no-underline hover:bg-survol-liste ${GRID_CLASS} ${focus}`}>
-      <span className="text-xs font-bold tabular-nums text-texte-discret">{shortRange(s.du, s.au) ?? "date à fixer"}</span>
+      <span className="text-xs font-bold tabular-nums text-texte-discret">{shortRange(s.from, s.until) ?? "date à fixer"}</span>
       <span className="flex min-w-0 items-start gap-2.5">
-        <span aria-hidden="true" className="mt-1.5 size-2.5 flex-none rounded-full" style={{ background: s.couleur }} />
+        <span aria-hidden="true" className="mt-1.5 size-2.5 flex-none rounded-full" style={{ background: s.color }} />
         <span className="min-w-0">
-          <span className="line-clamp-2 block font-bold [overflow-wrap:anywhere]">{s.nom}</span>
+          <span className="line-clamp-2 block font-bold [overflow-wrap:anywhere]">{s.name}</span>
           <span className="flex flex-wrap items-center gap-1.5 text-xs text-texte-discret">
-            {s.type && <span>{s.type.nom}</span>}
-            {s.annulee && <span className="rounded-full bg-tuile-rose px-2 py-0.5 font-bold text-ton-erreur">Annulée</span>}
+            {s.type && <span>{s.type.name}</span>}
+            {s.canceled && <span className="rounded-full bg-tuile-rose px-2 py-0.5 font-bold text-ton-erreur">Annulée</span>}
           </span>
         </span>
       </span>
@@ -578,25 +578,25 @@ function SessionRow({ s }: { s: SessionAcademy }) {
           {s.capacity ? (
             <>
               <span className={`font-bold tabular-nums ${full ? "text-prune" : "text-encre"}`}>
-                {s.inscrits} / {s.capacity}
+                {s.registrants} / {s.capacity}
               </span>
               <span className="sr-only"> inscrits</span>
               {full && <span className="text-prune">complet</span>}
             </>
           ) : (
             <>
-              <span className="font-bold tabular-nums text-encre">{s.inscrits}</span>
-              <span className="text-texte-discret">{s.inscrits > 1 ? "inscrits" : "inscrit"}, illimité</span>
+              <span className="font-bold tabular-nums text-encre">{s.registrants}</span>
+              <span className="text-texte-discret">{s.registrants > 1 ? "inscrits" : "inscrit"}, illimité</span>
             </>
           )}
         </span>
         {fill !== null && (
           <span aria-hidden="true" className="mt-1 block h-1 w-full max-w-[7rem] overflow-hidden rounded-full bg-tuile-lavande">
-            <span className="block h-full rounded-full" style={{ width: `${Math.round(fill * 100)}%`, background: full ? ACCENT : s.couleur }} />
+            <span className="block h-full rounded-full" style={{ width: `${Math.round(fill * 100)}%`, background: full ? ACCENT : s.color }} />
           </span>
         )}
       </span>
-      <Venues lieu={s.lieu} />
+      <Venues location={s.location} />
       <span className="min-w-0">{s.workflow ? <WorkflowStepView w={s.workflow} /> : <span className="text-xs text-texte-discret">Pas de workflow</span>}</span>
     </AppLink>
   );
@@ -608,7 +608,7 @@ function SessionRow({ s }: { s: SessionAcademy }) {
 const PHASES = ["prepare", "publish", "before", "during", "after", "close"];
 
 function WorkflowStepView({ w }: { w: WorkflowStep }) {
-  const current = w.etat === "termine" ? PHASES.length : w.etat === "a_lancer" ? -1 : Math.max(0, PHASES.indexOf(w.phase ?? ""));
+  const current = w.state === "termine" ? PHASES.length : w.state === "a_lancer" ? -1 : Math.max(0, PHASES.indexOf(w.phase ?? ""));
   return (
     <span className="block min-w-0 text-xs" data-testid="workflow">
       <span aria-hidden="true" className="flex gap-0.5">
@@ -617,20 +617,20 @@ function WorkflowStepView({ w }: { w: WorkflowStep }) {
         ))}
       </span>
       <span className="mt-1.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-        {w.etat === "a_lancer" ? (
+        {w.state === "a_lancer" ? (
           <span className="text-texte-discret">Workflow à lancer</span>
-        ) : w.etat === "termine" ? (
+        ) : w.state === "termine" ? (
           <span className="text-ton-succes">Workflow terminé</span>
         ) : (
           <>
             <span className="flex-none font-bold text-encre">{w.phase_label}</span>
-            {w.prochaine && (
+            {w.next_one && (
               <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">
-                {w.prochaine.titre}
-                {w.prochaine.echeance ? `, ${dueDateDay(w.prochaine.echeance)}` : ""}
+                {w.next_one.title}
+                {w.next_one.due_date ? `, ${dueDateDay(w.next_one.due_date)}` : ""}
               </span>
             )}
-            {w.a_traiter > 0 && <span className="flex-none rounded-full bg-tuile-rose px-1.5 font-bold text-ton-erreur">{w.a_traiter} à traiter</span>}
+            {w.to_process > 0 && <span className="flex-none rounded-full bg-tuile-rose px-1.5 font-bold text-ton-erreur">{w.to_process} à traiter</span>}
           </>
         )}
       </span>

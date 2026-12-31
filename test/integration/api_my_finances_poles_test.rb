@@ -33,13 +33,13 @@ class ApiMyFinancesPolesTest < ActionDispatch::IntegrationTest
     bars = page.dig("waterfall", "bars")
     assert_equal %w[outside common result], bars.last(3).map { _1["kind"] }
     # Le détail retombe sur le montant affiché (au signe près, comme en v1).
-    bars.each { |bar| assert_equal bar["value"].delete("+−-"), bar.dig("calcul", "result", "value").delete("+−-"), bar["label"] }
+    bars.each { |bar| assert_equal bar["value"].delete("+−-"), bar.dig("calculation", "result", "value").delete("+−-"), bar["label"] }
     bars.each { |bar| assert_operator bar["bottom"] + bar["height"], :<=, page.dig("waterfall", "height") + 2 }
 
     design = page["cards"].find { _1["label"] == "Design Lab" }
     assert_not design["unlinked"]
     assert_equal %w[revenues direct contribution], design["figures"].map { _1["key"] }
-    assert design["figures"].all? { _1["calcul"] }
+    assert design["figures"].all? { _1["calculation"] }
     assert design["hours"], "Design Lab a des heures déclarées"
 
     insurances = page.dig("common", "items").find { _1["label"] == "Assurances" }
@@ -60,7 +60,7 @@ class ApiMyFinancesPolesTest < ActionDispatch::IntegrationTest
     financio_grant!(@user)
     get URL, params: { period: "rolling" }, as: :json
     common = page.dig("waterfall", "bars").find { _1["kind"] == "common" }
-    url = common.dig("calcul", "links", 0, "url")
+    url = common.dig("calculation", "links", 0, "url")
     assert url.start_with?("/app/finances/records?"), url
     assert_includes url, "common=1"
   end

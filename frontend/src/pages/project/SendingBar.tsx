@@ -8,12 +8,12 @@ import type { Announce } from "./RecordingThread";
 export const PERCENT = (fraction: number) => Math.min(100, Math.max(0, Math.floor(fraction * 100)));
 
 export function SendingBar({
-  nom: name,
+  name: name,
   fraction,
   preparation = false,
   announce,
 }: {
-  nom: string;
+  name: string;
   fraction: number;
   preparation?: boolean;
   announce?: Announce;

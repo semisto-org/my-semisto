@@ -16,7 +16,7 @@ const me = {
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "admin", default: true }],
     grants: [],
-    espace_membre: false,
+    member_space: false,
     superadmin: true,
     impersonation: null,
   },

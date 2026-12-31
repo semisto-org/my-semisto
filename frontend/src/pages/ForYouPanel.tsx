@@ -41,7 +41,7 @@ export function useForYouBar(active = true) {
   const [isOpen, setOpen] = useState(false);
   const total = countForYou(forYou.data);
 
-  const renderFocus = useCallback(() => {
+  const returnFocus = useCallback(() => {
     const entry = [...document.querySelectorAll<HTMLElement>("[data-for-you-entry]")].find((e) => e.offsetParent !== null || e.getClientRects().length > 0);
     (entry ?? document.querySelector<HTMLElement>("[data-for-you-entry]"))?.focus();
   }, []);
@@ -49,9 +49,9 @@ export function useForYouBar(active = true) {
   const close = useCallback(
     (focus = true) => {
       setOpen(false);
-      if (focus) window.setTimeout(renderFocus, 0);
+      if (focus) window.setTimeout(returnFocus, 0);
     },
-    [renderFocus],
+    [returnFocus],
   );
 
   const open = useCallback(() => setOpen(true), []);
@@ -74,26 +74,26 @@ export function useForYouBar(active = true) {
     if (!wide) setOpen(false);
   }, [path, wide]);
 
-  return { ouvert: isOpen, ouvrir: open, close: close, total, wide };
+  return { opened: isOpen, open_action: open, close: close, total, wide };
 }
 
 export type ForYouBar = ReturnType<typeof useForYouBar>;
 
 // My Bar / « Plus » entry: toggles the panel. Not a page link.
 export function ForYouEntry({
-  barre: bar,
+  bar,
   className,
-  actif: active = "",
-  taille: size = 17,
+  active = "",
+  size = 17,
   label,
   labelClass,
   onLight = false,
   dense = false,
 }: {
-  barre: ForYouBar;
+  bar: ForYouBar;
   className: string;
-  actif?: string;
-  taille?: number;
+  active?: string;
+  size?: number;
   label?: string;
   labelClass?: string;
   onLight?: boolean;
@@ -104,8 +104,8 @@ export function ForYouEntry({
   const badgePlace = pinnedToEntry ? "right-px top-px" : dense ? "-right-2.5 -top-1" : "-right-2.5 -top-2";
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    if (bar.ouvert) bar.close();
-    else bar.ouvrir();
+    if (bar.opened) bar.close();
+    else bar.open_action();
   };
   return (
     <button
@@ -114,9 +114,9 @@ export function ForYouEntry({
       data-for-you-entry=""
       aria-label={caption}
       title={caption}
-      aria-expanded={bar.ouvert}
-      aria-controls={bar.ouvert ? FOR_YOU_PANEL_ID : undefined}
-      className={`${className} ${bar.ouvert ? active : ""}`}
+      aria-expanded={bar.opened}
+      aria-controls={bar.opened ? FOR_YOU_PANEL_ID : undefined}
+      className={`${className} ${bar.opened ? active : ""}`}
     >
       <span className={`${pinnedToEntry ? "" : "relative "}inline-flex`}>
         <Icon name="bell" size={size} />
@@ -137,16 +137,16 @@ export function ForYouEntry({
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 
-export function ForYouPanel({ barre: bar }: { barre: ForYouBar }) {
-  if (!bar.ouvert) return null;
-  return <Panel barre={bar} />;
+export function ForYouPanel({ bar }: { bar: ForYouBar }) {
+  if (!bar.opened) return null;
+  return <Panel bar={bar} />;
 }
 
-function Panel({ barre: bar }: { barre: ForYouBar }) {
+function Panel({ bar }: { bar: ForYouBar }) {
   const box = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const modal = !bar.wide;
-  const { close: close } = bar;
+  const { close } = bar;
 
   useEffect(() => {
     title.current?.focus({ preventScroll: true });

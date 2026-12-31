@@ -18,24 +18,24 @@ class CalendarHubScopeSystemTest < ApplicationSystemTestCase
     @intern.memberships.where.not(hub_id: @hub.id).delete_all
     @intern.update!(full_name: "Lou Stagiaire")
 
-    @own_one = projet("Stage maraichage")
+    @own_one = project("Stage maraichage")
     @own_one.project_memberships.find_or_create_by!(user: @intern)
-    @collective = projet("Cursus 2026-2027")
+    @collective = project("Cursus 2026-2027")
 
     @day = Date.current.beginning_of_month + 14
-    evenement(@collective, "Weekly Academy", @day.to_time.change(hour: 9, min: 30),
+    event(@collective, "Weekly Academy", @day.to_time.change(hour: 9, min: 30),
               participants: [ @intern ])
-    evenement(@collective, "Comite de pilotage", @day.to_time.change(hour: 14))
-    evenement(@own_one, "Taille des fruitiers", @day.to_time.change(hour: 17))
+    event(@collective, "Comite de pilotage", @day.to_time.change(hour: 14))
+    event(@own_one, "Taille des fruitiers", @day.to_time.change(hour: 17))
   end
 
-  def projet(name)
+  def project(name)
     p = Project.create!(hub: @hub, name: name, kind: "circle", access: "invite_only", creator: @patron)
     p.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
     p
   end
 
-  def evenement(project, title, start, participants: [])
+  def event(project, title, start, participants: [])
     rec = Recording.compose!(bucket: project, creator: @patron,
                              parent: project.tools.find_by(kind: "schedule").root_recording,
                              recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour),
@@ -104,7 +104,7 @@ class CalendarHubScopeSystemTest < ApplicationSystemTestCase
     JS
     assert_not_equal colors["autrui"]["background"], colors["mienne"]["background"],
       "le fond distingue les deux (#{colors.inspect})"
-    assert_not_equal colors["autrui"]["encre"], colors["mienne"]["encre"],
+    assert_not_equal colors["autrui"]["ink"], colors["mienne"]["ink"],
       "l'encre du titre distingue les deux (#{colors.inspect})"
 
     # ISC-1079 — « Ce qui me concerne » ne laisse que les miens, tous projets

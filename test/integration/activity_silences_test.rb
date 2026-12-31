@@ -28,8 +28,8 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # juillet, quatre jours avant aujourd'hui. Calculé du côté ancien, le fil
   # annonçait « 10 jours » entre le 31 et le 30 juillet : deux jours consécutifs.
   test "le silence au-dessus d'une journée décrit le trou du côté récent" do
-    evenement("Récent", @user, 1.day.ago)
-    evenement("Ancien", @user, 12.days.ago)
+    event("Récent", @user, 1.day.ago)
+    event("Ancien", @user, 12.days.ago)
 
     get activity_feed_path
     assert_response :success
@@ -41,8 +41,8 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   end
 
   test "deux journées consécutives n'inventent pas de silence entre elles" do
-    evenement("Hier", @user, 1.day.ago)
-    evenement("Avant-hier", @user, 2.days.ago)
+    event("Hier", @user, 1.day.ago)
+    event("Avant-hier", @user, 2.days.ago)
 
     get activity_feed_path
 
@@ -55,7 +55,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # 0 jour » serait du bruit. L'heure est ancrée à midi : `2.hours.ago` passé
   # minuit tombe la veille, et le test dépendrait de l'heure à laquelle il tourne.
   test "une journée active aujourd'hui n'annonce aucun silence en tête" do
-    evenement("Ce matin", @user, Time.current.middle_of_day)
+    event("Ce matin", @user, Time.current.middle_of_day)
 
     get activity_feed_path
     assert_select "[data-testid=activity-day]", 1
@@ -63,9 +63,9 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque journée annonce combien de personnes ont bougé" do
-    evenement("A", @user, Time.current.middle_of_day)
-    evenement("B", @other_one, Time.current.middle_of_day - 1.minute)
-    evenement("C", @user, Time.current.middle_of_day - 2.minutes)
+    event("A", @user, Time.current.middle_of_day)
+    event("B", @other_one, Time.current.middle_of_day - 1.minute)
+    event("C", @user, Time.current.middle_of_day - 2.minutes)
 
     get activity_feed_path
     assert_select "[data-testid=activity-actors]", 1 do |nodes|
@@ -75,8 +75,8 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   end
 
   test "le fil se filtre par personne, et le filtre reste dans le même formulaire que le projet" do
-    evenement("Fait par moi", @user, Time.current.middle_of_day)
-    evenement("Fait par elle", @other_one, Time.current.middle_of_day - 1.minute)
+    event("Fait par moi", @user, Time.current.middle_of_day)
+    event("Fait par elle", @other_one, Time.current.middle_of_day - 1.minute)
 
     get activity_feed_path(person_id: @other_one.id)
     assert_response :success
@@ -97,7 +97,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
 
   test "on ne peut pas filtrer sur quelqu'un d'un autre hub" do
     foreign = User.create!(full_name: "Pau Català", email_address: "pau@example.org", password: "motdepasse123")
-    evenement("Visible", @user, Time.current.middle_of_day)
+    event("Visible", @user, Time.current.middle_of_day)
 
     get activity_feed_path(person_id: foreign.id)
     assert_response :success
@@ -108,8 +108,8 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # « Filter… » — le troisième filtre de leur ligne. Filtre de VUE : il porte sur
   # ce qu'on LIT dans une ligne, pas sur le corps des messages.
   test "le champ Filter réduit le fil au terme cherché" do
-    evenement("Taille des pommiers", @user, Time.current.middle_of_day)
-    evenement("Commande de paillage", @user, Time.current.middle_of_day - 1.minute)
+    event("Taille des pommiers", @user, Time.current.middle_of_day)
+    event("Commande de paillage", @user, Time.current.middle_of_day - 1.minute)
 
     get activity_feed_path(q: "paillage")
     assert_response :success
@@ -119,7 +119,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   end
 
   test "on peut filtrer sur le nom du projet ou celui de la personne" do
-    evenement("Chose", @other_one, Time.current.middle_of_day)
+    event("Chose", @other_one, Time.current.middle_of_day)
 
     get activity_feed_path(q: "Cercle IT")
     assert_match "Chose", response.body, "le nom du PROJET fait partie de ce qu'on lit dans la ligne"
@@ -132,8 +132,8 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # dernières lignes et se serait tu sur le reste : la question porte sur le fil,
   # pas sur sa dernière page.
   test "le filtre cherche au-delà des 100 dernières lignes" do
-    evenement("Aiguille dans la botte", @user, 200.days.ago)
-    120.times { |i| evenement("Bruit #{i}", @user, Time.current.middle_of_day - i.minutes) }
+    event("Aiguille dans la botte", @user, 200.days.ago)
+    120.times { |i| event("Bruit #{i}", @user, Time.current.middle_of_day - i.minutes) }
 
     get activity_feed_path(q: "Aiguille")
     assert_match "Aiguille dans la botte", response.body,
@@ -143,7 +143,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # Les trois filtres se conservent l'un l'autre : changer de projet ne doit pas
   # effacer le terme, et filtrer ne doit pas effacer le projet.
   test "les trois filtres se conservent" do
-    evenement("Chose", @user, Time.current.middle_of_day)
+    event("Chose", @user, Time.current.middle_of_day)
 
     get activity_feed_path(q: "Chose", project_id: @project.id)
     assert_select "form[data-testid=activity-filter] input[type=hidden][name=q][value=?]", "Chose", 1
@@ -196,7 +196,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   end
 
   test "un message sans pièce jointe non plus" do
-    evenement("Simple message", @user, Time.current.middle_of_day)
+    event("Simple message", @user, Time.current.middle_of_day)
 
     get activity_feed_path
     assert_select "[data-testid=activity-thumb]", 0
@@ -205,7 +205,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # ── #1030 — UNE seule lecture : le RÉSUMÉ ─────────────────────────────────
 
   test "l'écran n'offre plus qu'une lecture, et ?vue=frise ne ressuscite rien" do
-    evenement("Chose", @user, Time.current.middle_of_day)
+    event("Chose", @user, Time.current.middle_of_day)
 
     get activity_feed_path
     assert_select "[data-testid=activity-views]", 0, "la bascule Frise | Résumé est retirée"
@@ -229,7 +229,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
     other_project.project_memberships.create!(user: @user)
     other_board = other_project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
 
-    message = evenement("Point de chantier", @user, Time.current.middle_of_day)
+    message = event("Point de chantier", @user, Time.current.middle_of_day)
     # Deux événements de PLUS sur le même objet.
     2.times { message.record_event!(actor: @user, action: "commented") }
     Event.where(target: message).update_all(created_at: Time.current.middle_of_day)
@@ -252,7 +252,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # champs cachés dans celui du texte. Sans ça, changer de projet effacerait le
   # terme sous les doigts (et réciproquement).
   test "les trois filtres se conservent l'un l'autre" do
-    evenement("Chose", @user, Time.current.middle_of_day)
+    event("Chose", @user, Time.current.middle_of_day)
 
     get activity_feed_path(q: "Chose", project_id: @project.id)
     assert_response :success
@@ -266,7 +266,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   end
 
   test "sans filtre posé, pas de croix d'effacement" do
-    evenement("Chose", @user, Time.current.middle_of_day)
+    event("Chose", @user, Time.current.middle_of_day)
 
     get activity_feed_path
     assert_select "[data-testid=activity-clear-filters]", 0,
@@ -276,8 +276,8 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # Les silences et le compte de personnes restent affichés dans les deux
   # lectures : ce sont des propriétés de la JOURNÉE, pas de la frise.
   test "le résumé garde les silences et le compte de personnes" do
-    evenement("Récent", @user, 1.day.ago)
-    evenement("Ancien", @user, 12.days.ago)
+    event("Récent", @user, 1.day.ago)
+    event("Ancien", @user, 12.days.ago)
 
     get activity_feed_path(vue: "resume")
     assert_select "[data-testid=activity-silence]", 2
@@ -288,7 +288,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
 
   # `compose!` ne consigne rien au fil : c'est `record_event!` qui le fait. Le
   # test crée donc l'événement explicitement, comme le font les contrôleurs.
-  def evenement(title, actor, at_time)
+  def event(title, actor, at_time)
     recording = Recording.compose!(bucket: @project, creator: actor, parent: @board,
                                    recordable: Message.new, title: title)
     recording.record_event!(actor: actor, action: "created")

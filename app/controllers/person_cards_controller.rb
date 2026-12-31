@@ -27,6 +27,6 @@ class PersonCardsController < ApplicationController
 
   private
     def card_locals
-      { person: @person, membership: @membership, groups: @groups, moi: @me, pingable: @pingable }
+      { person: @person, membership: @membership, groups: @groups, me: @me, pingable: @pingable }
     end
 end

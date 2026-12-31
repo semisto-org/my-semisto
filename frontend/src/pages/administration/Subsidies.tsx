@@ -54,8 +54,8 @@ const SCREEN: Screen = {
   singulier: "subside",
   plural: "subsides",
   Name: "Subside",
-  recherche: "",
-  vide: "",
+  search_query: "",
+  empty: "",
   masculin: true,
 };
 const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
@@ -74,21 +74,21 @@ const REPORTS: Record<string, string> = {
   soon: "font-bold text-ton-attention",
   later: "text-encre-douce",
 };
-const KINDS: Record<SubsidyKind, { titre: string; help: string; vide: string; link: string; legende: string; screen: string }> = {
+const KINDS: Record<SubsidyKind, { title: string; help: string; empty: string; link: string; caption: string; screen: string }> = {
   installments: {
-    titre: "Tranches reçues",
+    title: "Tranches reçues",
     help: "Les recettes qui versent le subside. Une recette confirmée mais pas encore encaissée compte comme annoncée.",
-    vide: "Aucune tranche reliée.",
+    empty: "Aucune tranche reliée.",
     link: "Relier des recettes",
-    legende: "Recettes de la structure, sans subside",
+    caption: "Recettes de la structure, sans subside",
     screen: "/administration/revenues",
   },
   expenses: {
-    titre: "Dépenses justifiées",
+    title: "Dépenses justifiées",
     help: "Les dépenses présentées au pouvoir subsidiant (HTVA). Sont proposées celles de la période couverte, celles du projet ou du pôle du subside d'abord.",
-    vide: "Aucune dépense reliée.",
+    empty: "Aucune dépense reliée.",
     link: "Relier des dépenses",
-    legende: "Dépenses de la structure, sans subside",
+    caption: "Dépenses de la structure, sans subside",
     screen: "/administration/expenses",
   },
 };
@@ -103,19 +103,19 @@ export function Subsidies() {
   const edit = params.get("mode") === "edit";
   const t = useRecordTable<SubsidyRow>({
     screen: SCREEN,
-    liste: query.data,
-    cle: "subsides",
+    list: query.data,
+    key: "subsides",
     recordKey: "subside",
     saveField: subsidyField,
-    nom: (d) => d.title,
+    name: (d) => d.title,
   });
   const cell: Cells<SubsidyRow, SubsidyList> = { ...t.cellule, options: query.data ?? null };
 
   return (
     <AdministrationFrame
-      titre="Subsides"
+      title="Subsides"
       screen="subsidies"
-      lentille={lens}
+      lens={lens}
       query={query}
       structureRequired
       subtitle={(l) => l.subtitle}
@@ -131,43 +131,43 @@ export function Subsidies() {
             {query.isPlaceholderData ? "Mise à jour de la liste…" : ""}
           </p>
           <p role="status" className="sr-only" data-testid="annonce">
-            {t.annonce}
+            {t.announcement}
           </p>
           <p className="m-0 text-sm text-encre-douce" data-testid="en-cours">
-            Subsides accordés : accordé <strong className="tabular-nums text-encre">{euros(l.en_cours.granted_cents)}</strong> · reçu{" "}
-            <strong className="tabular-nums text-encre">{euros(l.en_cours.received_cents)}</strong> · à recevoir{" "}
-            <strong className="tabular-nums text-encre">{euros(l.en_cours.to_receive_cents)}</strong>
+            Subsides accordés : accordé <strong className="tabular-nums text-encre">{euros(l.in_progress.granted_cents)}</strong> · reçu{" "}
+            <strong className="tabular-nums text-encre">{euros(l.in_progress.received_cents)}</strong> · à recevoir{" "}
+            <strong className="tabular-nums text-encre">{euros(l.in_progress.to_receive_cents)}</strong>
             <span className="block text-xs text-texte-discret">{l.help}</span>
           </p>
-          {l.lignes.length === 0 ? (
+          {l.rows.length === 0 ? (
             <p className={`${cardClass} m-0 p-6 text-encre-douce`} data-testid="liste-vide">
-              {l.vide}
+              {l.empty}
             </p>
           ) : (
             <Table<SubsidyRow>
-              legende="Subsides"
-              colonnes={l.colonnes}
+              caption="Subsides"
+              columns={l.columns}
               definitions={definitions(l, params, cell)}
-              lignes={l.lignes}
-              cle={(d) => d.id}
+              rows={l.rows}
+              itemKey={(d) => d.id}
               current={record}
-              labelFooter={`Total · ${l.totaux.nombre === 1 ? "1 subside" : `${l.totaux.nombre} subsides`}`}
+              labelFooter={`Total · ${l.totals.number === 1 ? "1 subside" : `${l.totals.number} subsides`}`}
               onColumns={t.setColumns}
               onOpen={(d) => navigate(withIt(params, { record: String(d.id), mode: null }))}
-              ouvrir={(d) => <OpenDetail to={withIt(params, { record: String(d.id), mode: null })} nom={d.title} />}
+              open_action={(d) => <OpenDetail to={withIt(params, { record: String(d.id), mode: null })} name={d.title} />}
             />
           )}
           {(record !== null || fresh) && (
             <SubsidyDrawer
               id={record}
-              modifier={edit}
-              liste={l}
-              titre={l.lignes.find((d) => d.id === record)?.title ?? null}
+              edit={edit}
+              list={l}
+              title={l.rows.find((d) => d.id === record)?.title ?? null}
               go={(changes) => navigate(withIt(params, { mode: null, ...changes }), { replace: true })}
               announce={t.setAnnouncement}
               onClose={t.closeDrawer}
               onDeleted={t.deleted}
-              retour={t.retour}
+              return_to={t.return_to}
             />
           )}
         </div>
@@ -178,14 +178,14 @@ export function Subsidies() {
 
 // ── Les colonnes ─────────────────────────────────────────────────────────────
 
-function Status({ statut: status }: { statut: { cle: string; libelle: string } }) {
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${STATUSES[status.cle] ?? STATUSES.requested}`}>{status.libelle}</span>;
+function Status({ status: status }: { status: { key: string; label: string } }) {
+  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${STATUSES[status.key] ?? STATUSES.requested}`}>{status.label}</span>;
 }
 
 function Report({ d }: { d: { report: SubsidyRow["report"] } }) {
   return d.report ? (
-    <span className={`text-xs ${REPORTS[d.report.etat]}`} data-condition={d.report.etat}>
-      {d.report.libelle}
+    <span className={`text-xs ${REPORTS[d.report.state]}`} data-condition={d.report.state}>
+      {d.report.label}
     </span>
   ) : null;
 }
@@ -197,13 +197,13 @@ function definitions(
   params: URLSearchParams,
   cell: Cells<SubsidyRow, SubsidyList>,
 ): Record<string, DefinitionColumn<SubsidyRow>> {
-  const editable = editableFields<SubsidyRow>(list.colonnes.labels, cell);
+  const editable = editableFields<SubsidyRow>(list.columns.labels, cell);
   const amount = (key: keyof SubsidyRow, accent = false) => ({
     right: true,
     render: (d: SubsidyRow) => (
       <span className={`tabular-nums ${accent && (d[key] as number) > 0 ? "font-bold text-ton-attention" : "text-encre-douce"}`}>{euros(d[key] as number)}</span>
     ),
-    total: euros(list.totaux[key as keyof SubsidyList["totaux"]] as number),
+    total: euros(list.totals[key as keyof SubsidyList["totals"]] as number),
   });
   return {
     title: {
@@ -239,8 +239,8 @@ function definitions(
       render: editable(
         "status",
         "status",
-        (d) => <Status statut={d.status} />,
-        (d) => d.status.cle,
+        (d) => <Status status={d.status} />,
+        (d) => d.status.key,
         { type: "choix", options: list.options.statuses },
       ),
     },
@@ -253,7 +253,7 @@ function definitions(
         (d) => entered(d.granted_cents),
         { type: "montant" },
       ),
-      total: euros(list.totaux.granted_cents),
+      total: euros(list.totals.granted_cents),
     },
     received: amount("received_cents"),
     to_receive: amount("to_receive_cents", true),
@@ -284,34 +284,34 @@ function definitions(
 
 function SubsidyDrawer({
   id,
-  modifier: edit,
-  liste: list,
-  titre: title,
+  edit: edit,
+  list: list,
+  title: title,
   go,
   announce,
   onClose,
   onDeleted,
-  retour: back,
+  return_to: back,
 }: {
   id: number | null;
-  modifier: boolean;
-  liste: SubsidyList;
-  titre: string | null;
+  edit: boolean;
+  list: SubsidyList;
+  title: string | null;
   go: Go;
   announce: (text: string) => void;
   onClose: () => void;
   onDeleted: (id: number) => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
 }) {
   const query = useSubsidy(id);
   const titleId = useId();
   const form = id === null || edit;
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       {form && (id === null || query.data) ? (
         <Form
-          fiche={id === null ? null : query.data!}
-          liste={list}
+          record_sheet={id === null ? null : query.data!}
+          list={list}
           titleId={titleId}
           onClose={onClose}
           onCancel={() => (id === null ? onClose() : go({ record: String(id) }))}
@@ -321,12 +321,12 @@ function SubsidyDrawer({
           }}
         />
       ) : query.data ? (
-        <RecordView fiche={query.data} titleId={titleId} go={go} announce={announce} onClose={onClose} onDeleted={() => onDeleted(query.data!.id)} />
+        <RecordView record_sheet={query.data} titleId={titleId} go={go} announce={announce} onClose={onClose} onDeleted={() => onDeleted(query.data!.id)} />
       ) : (
         <RecordLoading
           titleId={titleId}
-          titre={title ?? "Subside"}
-          erreur={query.isError ? "Impossible de charger ce subside." : null}
+          title={title ?? "Subside"}
+          error={query.isError ? "Impossible de charger ce subside." : null}
           onClose={onClose}
         />
       )}
@@ -335,14 +335,14 @@ function SubsidyDrawer({
 }
 
 function RecordView({
-  fiche: record,
+  record_sheet: record,
   titleId,
   go,
   announce,
   onClose,
   onDeleted,
 }: {
-  fiche: SubsidyRecord;
+  record_sheet: SubsidyRecord;
   titleId: string;
   go: Go;
   announce: (text: string) => void;
@@ -364,13 +364,13 @@ function RecordView({
     // Le projet financé s'ouvre, comme le lien de la fiche v1.
     ["Projet", record.project ? <Link to={`/projects/${record.project.id}`} className={`inline-flex min-h-11 items-center ${linkClass}`}>{record.project.name}</Link> : null],
     ["Pôle", record.pole],
-    ["Structure", record.structure.nom],
+    ["Structure", record.structure.name],
   ];
   return (
     <article className="flex flex-col" data-testid="fiche-subside">
       <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
-          <Status statut={record.status} />
+          <Status status={record.status} />
           <span className="min-w-0 truncate">{[record.funder, record.reference].filter(Boolean).join(" · ")}</span>
           <span className="ml-auto">
             <Close onClose={onClose} />
@@ -421,12 +421,12 @@ function RecordView({
           </div>
         </dl>
         {record.notes && <p className="m-0 whitespace-pre-line text-sm text-encre-douce">{record.notes}</p>}
-        <LinkedRecords fiche={record} sorte="installments" announce={announce} />
-        <LinkedRecords fiche={record} sorte="expenses" announce={announce} />
+        <LinkedRecords record_sheet={record} kind="installments" announce={announce} />
+        <LinkedRecords record_sheet={record} kind="expenses" announce={announce} />
         <Deletion
           screen={SCREEN}
-          fiche={{ id: record.id, libelle: record.title, suppression: { possible: true, reason_required: false, refus: null } }}
-          supprimer={(id) => deleteSubsidy(id)}
+          record_sheet={{ id: record.id, label: record.title, deletion: { possible: true, reason_required: false, refusal: null } }}
+          delete_item={(id) => deleteSubsidy(id)}
           explanation={confirmation}
           announce={announce}
           onDeleted={onDeleted}
@@ -438,7 +438,7 @@ function RecordView({
 
 // Les tranches ou les dépenses reliées, Détacher sur chacune, et le geste qui
 // en relie d'autres (les pièces de la structure, sans subside, comme la v1).
-function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: SubsidyRecord; sorte: SubsidyKind; announce: (text: string) => void }) {
+function LinkedRecords({ record_sheet: record, kind: kind, announce }: { record_sheet: SubsidyRecord; kind: SubsidyKind; announce: (text: string) => void }) {
   const client = useQueryClient();
   const s = KINDS[kind];
   const records = record[kind];
@@ -487,21 +487,21 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
   };
   const act = async (
     g: number | "relier",
-    action: () => Promise<{ subside: SubsidyRecord; message: string; refus?: { nom: string; messages: string[] }[] }>,
+    action: () => Promise<{ subsidy: SubsidyRecord; message: string; refusal?: { name: string; messages: string[] }[] }>,
   ) => {
     if (sending) return;
     setSending(true);
     setError(null);
     try {
       const r = await action();
-      client.setQueryData(["administratif", "subside", record.id], r.subside);
+      client.setQueryData(["administratif", "subside", record.id], r.subsidy);
       void client.invalidateQueries({ queryKey: ["administratif", "subsides"] });
       void client.invalidateQueries({ queryKey: ["administratif", kind === "installments" ? "recettes" : "depenses"] });
       announce(r.message);
       close(g);
       // En partie relié : l'alerte (qui prend le focus) redit ce qui a abouti
       // avant ce qui a été refusé.
-      if (r.refus?.length) refuse(`${r.message} ${r.refus.map((x) => `${x.nom} : ${x.messages.join(" ")}`).join(" ")}`, true);
+      if (r.refusal?.length) refuse(`${r.message} ${r.refusal.map((x) => `${x.name} : ${x.messages.join(" ")}`).join(" ")}`, true);
     } catch (e) {
       refuse(refusalMessage(refusalOf(e), "L'opération n'a pas abouti. Réessaie."));
     } finally {
@@ -515,7 +515,7 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
   };
   const row = (p: SubsidyDocument) => (
     <>
-      <span className="tabular-nums text-encre-douce">{day(p.date)}</span> <span className="text-encre">{p.nom}</span>{" "}
+      <span className="tabular-nums text-encre-douce">{day(p.date)}</span> <span className="text-encre">{p.name}</span>{" "}
       <span className="font-mono text-xs text-texte-discret">{p.reference}</span>
     </>
   );
@@ -523,7 +523,7 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
   return (
     <section aria-labelledby={`${id}-titre`} data-testid={`pieces-${kind}`}>
       <h3 id={`${id}-titre`} ref={title} tabIndex={-1} className="m-0 text-sm font-black text-encre focus:outline-none">
-        {s.titre}
+        {s.title}
       </h3>
       <p className="m-0 mt-1 text-xs text-texte-discret">{s.help}</p>
       {error && (
@@ -539,7 +539,7 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
         </p>
       )}
       {records.length === 0 ? (
-        <p className="m-0 mt-2 text-sm text-texte-discret">{s.vide}</p>
+        <p className="m-0 mt-2 text-sm text-texte-discret">{s.empty}</p>
       ) : (
         <ul className="m-0 mt-2 list-none divide-y divide-encre/7 rounded-2xl border border-encre/10 p-0">
           {records.map((p) => (
@@ -548,7 +548,7 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
                 <span className="min-w-0">
                   <span className="tabular-nums text-encre-douce">{day(p.date)}</span>{" "}
                   <Link to={`${s.screen}?record=${p.id}`} className={`inline-flex min-h-11 items-center ${linkClass}`}>
-                    {p.nom}
+                    {p.name}
                   </Link>{" "}
                   <span className="font-mono text-xs text-texte-discret">{p.reference}</span>
                   {p.received === false && <span className="ml-1 rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">annoncée</span>}
@@ -562,7 +562,7 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
                       ref={(b) => {
                         buttons.current[String(p.id)] = b;
                       }}
-                      aria-label={`Détacher « ${p.nom} » du subside`}
+                      aria-label={`Détacher « ${p.name} » du subside`}
                       onClick={() => {
                         setError(null);
                         setAction(p.id);
@@ -578,7 +578,7 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
               </div>
               {gesture === p.id && (
                 <div className="flex flex-col gap-2 rounded-xl bg-tuile-rose p-3" data-testid="confirmer-detacher">
-                  <p className="m-0 text-sm text-encre">Détacher « {p.nom} » du subside ? La pièce reste en compta.</p>
+                  <p className="m-0 text-sm text-encre">Détacher « {p.name} » du subside ? La pièce reste en compta.</p>
                   <div className="flex flex-wrap gap-2">
                     <button
                       ref={confirm}
@@ -603,7 +603,7 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
         (gesture === "relier" ? (
           <form onSubmit={link} noValidate className="mt-3 flex flex-col gap-3" data-testid={`relier-${kind}`}>
             <fieldset className="m-0 border-0 p-0">
-              <legend className="mb-2 text-xs font-bold text-texte-discret">{s.legende}</legend>
+              <legend className="mb-2 text-xs font-bold text-texte-discret">{s.caption}</legend>
               <ul className="m-0 max-h-80 list-none overflow-y-auto rounded-2xl border border-encre/10 p-0">
                 {candidates.map((p, i) => (
                   <li key={p.id} className="border-b border-encre/7 last:border-0">
@@ -617,9 +617,9 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
                       />
                       <span className="min-w-0 flex-1">
                         {row(p)}
-                        {(p.categorie || p.subsidies_section) && (
+                        {(p.category || p.subsidies_section) && (
                           <span className="block text-xs text-texte-discret">
-                            {[p.categorie, p.subsidies_section ? "rubrique subsides" : null].filter(Boolean).join(" · ")}
+                            {[p.category, p.subsidies_section ? "rubrique subsides" : null].filter(Boolean).join(" · ")}
                           </span>
                         )}
                       </span>
@@ -669,15 +669,15 @@ type FieldForm = (typeof ORDER)[number];
 const ALIAS: Record<string, FieldForm> = { granted_cents: "granted_euros" };
 
 function Form({
-  fiche: record,
-  liste: list,
+  record_sheet: record,
+  list: list,
   titleId,
   onClose,
   onCancel,
   onSaved,
 }: {
-  fiche: SubsidyRecord | null;
-  liste: SubsidyList;
+  record_sheet: SubsidyRecord | null;
+  list: SubsidyList;
   titleId: string;
   onClose: () => void;
   onCancel: () => void;
@@ -686,14 +686,14 @@ function Form({
   const client = useQueryClient();
   const title = useRecordTitle();
   const id = useId();
-  const structure = list.contexte.structure?.id ?? list.options.structures[0]?.id ?? null;
+  const structure = list.context.structure?.id ?? list.options.structures[0]?.id ?? null;
   const [v, setV] = useState<SubsidyInput>(() => ({
     title: record?.title ?? "",
     structure_id: String(record?.structure.id ?? structure ?? ""),
     funder_id: record?.funder_id ? String(record.funder_id) : "",
     funder_name: record && !record.funder_id ? (record.funder_name ?? "") : "",
     reference: record?.reference ?? "",
-    status: record?.status.cle ?? "granted",
+    status: record?.status.key ?? "granted",
     granted_euros: record && record.granted_cents > 0 ? entered(record.granted_cents) : "",
     decided_on: record?.decided_on ?? "",
     period_starts_on: record?.period_starts_on ?? "",
@@ -735,9 +735,9 @@ function Form({
     setSending(true);
     try {
       const r = record ? await editSubsidy(record.id, v) : await createSubsidy(v);
-      client.setQueryData(["administratif", "subside", r.subside.id], r.subside);
+      client.setQueryData(["administratif", "subside", r.subsidy.id], r.subsidy);
       void client.invalidateQueries({ queryKey: ["administratif", "subsides"] });
-      onSaved(r.subside, r.message);
+      onSaved(r.subsidy, r.message);
     } catch (err) {
       const r = refusalOf(err);
       if (r.code !== "invalid") return refuse({}, refusalMessage(r));
@@ -803,10 +803,10 @@ function Form({
       <div className="flex flex-col gap-1">
         <span className="text-xs font-bold text-texte-discret">Pouvoir subsidiant</span>
         <SearchedChoice
-          valeur={v.funder_id}
-          libelle={labels.funder}
+          value={v.funder_id}
+          chosenLabel={labels.funder}
           search={searchContacts}
-          vide="Aucun contact"
+          empty="Aucun contact"
           label="Pouvoir subsidiant"
           onChoose={(key, label) => {
             setV((x) => ({ ...x, funder_id: key, funder_name: key ? "" : x.funder_name }));
@@ -837,7 +837,7 @@ function Form({
             <select value={v.structure_id} onChange={(e) => set("structure_id", e.target.value)} className={`${fieldClass} border-filet-champ`}>
               {list.options.structures.map((s) => (
                 <option key={s.id} value={String(s.id)}>
-                  {s.nom}
+                  {s.name}
                 </option>
               ))}
             </select>
@@ -847,8 +847,8 @@ function Form({
           État
           <select value={v.status} onChange={(e) => set("status", e.target.value)} className={`${fieldClass} border-filet-champ`}>
             {list.options.statuses.map((o) => (
-              <option key={o.cle} value={o.cle}>
-                {o.libelle}
+              <option key={o.key} value={o.key}>
+                {o.label}
               </option>
             ))}
           </select>
@@ -867,10 +867,10 @@ function Form({
       <div className="flex flex-col gap-1">
         <span className="text-xs font-bold text-texte-discret">Projet financé</span>
         <SearchedChoice
-          valeur={v.project_id}
-          libelle={labels.project}
+          value={v.project_id}
+          chosenLabel={labels.project}
           search={(q, signal) => searchProjects(q, signal)}
-          vide="Aucun"
+          empty="Aucun"
           label="Projet financé"
           onChoose={(key, label) => {
             set("project_id", key);
@@ -883,8 +883,8 @@ function Form({
         <select value={v.pole_id} onChange={(e) => set("pole_id", e.target.value)} className={`${fieldClass} border-filet-champ`}>
           <option value="">Aucun</option>
           {list.options.poles.map((o) => (
-            <option key={o.cle} value={o.cle}>
-              {o.libelle}
+            <option key={o.key} value={o.key}>
+              {o.label}
             </option>
           ))}
         </select>

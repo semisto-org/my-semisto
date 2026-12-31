@@ -53,10 +53,10 @@ const failureReason = (code: string) =>
         : "envoi interrompu, réessaie";
 
 type Sort = "name" | "recent" | "size";
-const SORTS: { valeur: Sort; libelle: string }[] = [
-  { valeur: "name", libelle: "Nom" },
-  { valeur: "recent", libelle: "Récents" },
-  { valeur: "size", libelle: "Taille" },
+const SORTS: { value: Sort; label: string }[] = [
+  { value: "name", label: "Nom" },
+  { value: "recent", label: "Récents" },
+  { value: "size", label: "Taille" },
 ];
 
 export function Library() {
@@ -66,7 +66,7 @@ export function Library() {
   if (isLoading) {
     return (
       <div className="max-w-page">
-        <Skeleton label="Chargement de la Bibliothèque" lignes={6} />
+        <Skeleton label="Chargement de la Bibliothèque" rows={6} />
       </div>
     );
   }
@@ -99,7 +99,7 @@ function FolderPage({ data }: { data: LibraryFolder }) {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [fresh, setNew] = useState<Set<number>>(new Set());
   const [params, setParams] = useSearchParams();
-  const sort: Sort = SORTS.some((t) => t.valeur === params.get("sort")) ? (params.get("sort") as Sort) : "name";
+  const sort: Sort = SORTS.some((t) => t.value === params.get("sort")) ? (params.get("sort") as Sort) : "name";
   const [term, setTerm] = useState("");
   const [deferredTerm, setDeferredTerm] = useState("");
   const announcement = useReceivedAnnouncement();
@@ -121,9 +121,9 @@ function FolderPage({ data }: { data: LibraryFolder }) {
       setFailure("Un envoi est déjà en cours. Attends qu'il se termine pour en déposer d'autres.");
       return;
     }
-    const refused = directories.map((name) => ({ nom: name, code: "directory" }));
-    const report = (failures: { nom: string; code: string }[]) =>
-      setFailure(failures.length === 0 ? null : `Pas envoyé : ${failures.map((f) => `${f.nom} (${failureReason(f.code)})`).join(", ")}.`);
+    const refused = directories.map((name) => ({ name: name, code: "directory" }));
+    const report = (failures: { name: string; code: string }[]) =>
+      setFailure(failures.length === 0 ? null : `Pas envoyé : ${failures.map((f) => `${f.name} (${failureReason(f.code)})`).join(", ")}.`);
     setSent("");
     report(refused);
     if (files.length === 0) return;
@@ -131,12 +131,12 @@ function FolderPage({ data }: { data: LibraryFolder }) {
     setProgress(0);
     setSending(`Envoi de ${fileCount(files.length)} dans « ${name} »…`);
     drop.mutate(
-      { parentId, hubId, fichiers: files, progres: setProgress },
+      { parentId, hubId, files: files, progress: setProgress },
       {
         onSuccess: (r) => {
-          if (r.poses.length > 0) setSent(`${fileCount(r.poses.length)} ${r.poses.length === 1 ? "ajouté" : "ajoutés"} dans « ${name} ».`);
-          if (parentId === data.id) setNew(new Set(r.poses.map((p) => p.id)));
-          report([...refused, ...r.echecs]);
+          if (r.placed.length > 0) setSent(`${fileCount(r.placed.length)} ${r.placed.length === 1 ? "ajouté" : "ajoutés"} dans « ${name} ».`);
+          if (parentId === data.id) setNew(new Set(r.placed.map((p) => p.id)));
+          report([...refused, ...r.failures]);
         },
         onError: () => setFailure("Les fichiers n'ont pas pu être envoyés. Réessaie."),
       },
@@ -206,10 +206,10 @@ function FolderPage({ data }: { data: LibraryFolder }) {
   const archive = useArchiveSelection();
   const [chosen, setChosen] = useState<Set<number>>(new Set());
   const [panel, setPanel] = useState<
-    { quoi: "renommer"; item: { id: number; title: string; type?: string } } | { quoi: "deplacer"; ids: number[]; nom: string } | null
+    { what: "renommer"; item: { id: number; title: string; type?: string } } | { what: "deplacer"; ids: number[]; name: string } | null
   >(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [review, setReview] = useState<{ texte: string; render?: number[] } | null>(null);
+  const [review, setReview] = useState<{ text: string; render?: number[] } | null>(null);
   const busy = rename.isPending || move.isPending || discard.isPending || archive.isPending;
 
   const toggle = (id: number) =>
@@ -239,7 +239,7 @@ function FolderPage({ data }: { data: LibraryFolder }) {
           const nb = r.moved.length;
           const refusal = r.failures.filter((f) => f.code !== "already_there").length;
           setReview({
-            texte:
+            text:
               (nb ? `${nb === 1 ? "1 élément déplacé" : `${nb} éléments déplacés`} dans « ${r.folder.title} ».` : "Rien n'a été déplacé.") +
               (refusal ? ` ${refusal} n'${refusal > 1 ? "ont" : "a"} pas pu l'être (un dossier ne va pas dans lui-même).` : ""),
           });
@@ -255,17 +255,17 @@ function FolderPage({ data }: { data: LibraryFolder }) {
         setChosen(new Set());
         setReview(
           r.trashed.length
-            ? { texte: `${nameOf(r.trashed)} mis à la corbeille.`, render: r.trashed }
-            : { texte: "Rien n'a été mis à la corbeille." },
+            ? { text: `${nameOf(r.trashed)} mis à la corbeille.`, render: r.trashed }
+            : { text: "Rien n'a été mis à la corbeille." },
         );
       },
-      onError: (e) => setReview({ texte: refusalReason(e) }),
+      onError: (e) => setReview({ text: refusalReason(e) }),
     });
   };
 
   const render = async (ids: number[]) => {
     await api("/my/library/restore", { method: "POST", body: { ids } });
-    setReview({ texte: ids.length > 1 ? "Les éléments sont revenus." : "L'élément est revenu." });
+    setReview({ text: ids.length > 1 ? "Les éléments sont revenus." : "L'élément est revenu." });
     await qc.invalidateQueries({ queryKey: [ "bibliotheque" ] });
   };
 
@@ -275,22 +275,22 @@ function FolderPage({ data }: { data: LibraryFolder }) {
       {
         onSuccess: (r) => {
           setChosen(new Set());
-          setReview({ texte: `Archive de ${r.count === 1 ? "1 élément" : `${r.count} éléments`} en préparation. Le lien apparaît ici dès qu'elle est prête.` });
+          setReview({ text: `Archive de ${r.count === 1 ? "1 élément" : `${r.count} éléments`} en préparation. Le lien apparaît ici dès qu'elle est prête.` });
         },
-        onError: (e) => setReview({ texte: refusalReason(e) }),
+        onError: (e) => setReview({ text: refusalReason(e) }),
       },
     );
   };
 
   const action = (g: Action, item: LibraryItem) => {
-    if (g === "renommer") openPanel({ quoi: "renommer", item });
-    else if (g === "deplacer") openPanel({ quoi: "deplacer", ids: [ item.id ], nom: `« ${item.title} »` });
+    if (g === "renommer") openPanel({ what: "renommer", item });
+    else if (g === "deplacer") openPanel({ what: "deplacer", ids: [ item.id ], name: `« ${item.title} »` });
     else if (g === "corbeille") discardIds([ item.id ]);
     else if (g === "lien") {
       const address = `${window.location.origin}/app${linkOf(item)}`;
       void navigator.clipboard?.writeText(address).then(
-        () => setReview({ texte: `Lien de « ${item.title} » copié.` }),
-        () => setReview({ texte: `Lien : ${address}` }),
+        () => setReview({ text: `Lien de « ${item.title} » copié.` }),
+        () => setReview({ text: `Lien : ${address}` }),
       );
     }
   };
@@ -323,7 +323,7 @@ function FolderPage({ data }: { data: LibraryFolder }) {
                 <button
                   type="button"
                   aria-label={`Renommer le dossier ${data.title}`}
-                  onClick={() => openPanel({ quoi: "renommer", item: { id: data.id, title: data.title, type: "vault" } })}
+                  onClick={() => openPanel({ what: "renommer", item: { id: data.id, title: data.title, type: "vault" } })}
                   className="inline-flex h-10 w-10 items-center justify-center rounded-full text-texte-discret hover:bg-canevas hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
                 >
                   <Icon name="pencil" size={20} />
@@ -334,7 +334,7 @@ function FolderPage({ data }: { data: LibraryFolder }) {
             )
           }
           // À la racine, le fil ne dirait que le titre de la page.
-          breadcrumb={data.root ? [] : data.breadcrumb.map((m, i) => ({ libelle: m.title, to: i === 0 ? "/library" : `/library/folders/${m.id}` }))}
+          breadcrumb={data.root ? [] : data.breadcrumb.map((m, i) => ({ label: m.title, to: i === 0 ? "/library" : `/library/folders/${m.id}` }))}
           meta={summary(data.items)}
           actions={
             data.writable && (
@@ -372,13 +372,13 @@ function FolderPage({ data }: { data: LibraryFolder }) {
         />
       </div>
 
-      <AnnouncementBanner texte={announcement} />
+      <AnnouncementBanner text={announcement} />
 
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
-        <LibraryTree currentId={data.id} cible={targetItem} />
+        <LibraryTree currentId={data.id} target={targetItem} />
 
         <section className="min-w-0 flex-1">
-          {!data.root && <FolderAccess key={data.id} dossier={data} />}
+          {!data.root && <FolderAccess key={data.id} folder={data} />}
           <p role="status" className={drop.isPending || sent ? "m-0 mb-4 text-sm font-semibold text-encre" : "sr-only"}>
             {drop.isPending ? sending : sent}
           </p>
@@ -427,35 +427,35 @@ function FolderPage({ data }: { data: LibraryFolder }) {
               {refusal}
             </p>
           )}
-          {panel?.quoi === "renommer" && (
+          {panel?.what === "renommer" && (
             <RenamePanel
               key={panel.item.id}
               item={panel.item}
-              envoi={rename.isPending}
-              erreur={actionError}
+              sending={rename.isPending}
+              error={actionError}
               onCancel={() => setPanel(null)}
               onValidate={(t) =>
                 rename.mutate(
                   { id: panel.item.id, title: t },
-                  { onSuccess: () => (setPanel(null), setReview({ texte: `Renommé en « ${t} ».` })), onError: (e) => setActionError(refusalReason(e)) },
+                  { onSuccess: () => (setPanel(null), setReview({ text: `Renommé en « ${t} ».` })), onError: (e) => setActionError(refusalReason(e)) },
                 )
               }
             />
           )}
-          {panel?.quoi === "deplacer" && (
+          {panel?.what === "deplacer" && (
             <MovePanel
-              nom={panel.nom}
+              name={panel.name}
               ids={panel.ids}
               currentFolder={data.id}
-              envoi={move.isPending}
-              erreur={actionError}
+              sending={move.isPending}
+              error={actionError}
               onCancel={() => setPanel(null)}
               onValidate={(id) => moveTo(panel.ids, id)}
             />
           )}
           {review && (
             <p role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-tuile-lavande px-4 py-3 text-sm font-semibold text-encre">
-              <span>{review.texte}</span>
+              <span>{review.text}</span>
               {review.render && review.render.length > 0 && (
                 <button type="button" onClick={() => void render(review.render!)} className="font-bold text-prune underline underline-offset-2">
                   Annuler
@@ -487,20 +487,20 @@ function FolderPage({ data }: { data: LibraryFolder }) {
               onChange={(e) => setTerm(e.target.value)}
               className="min-w-0 flex-[1_1_20rem]"
             />
-            <SegmentedControl label="Trier" valeur={sort} onChange={changeSort} choix={SORTS} />
+            <SegmentedControl label="Trier" value={sort} onChange={changeSort} choice={SORTS} />
           </div>
 
           {inSearch ? (
-            <Results term={deferredTerm.trim()} items={results} chargement={search.isLoading} />
+            <Results term={deferredTerm.trim()} items={results} loading={search.isLoading} />
           ) : data.items.length === 0 ? (
-            <UploadZone ecriture={data.writable} hover={dropTarget?.folderId === null} onChoose={() => fileRef.current?.click()} onCreate={open} />
+            <UploadZone writing={data.writable} hover={dropTarget?.folderId === null} onChoose={() => fileRef.current?.click()} onCreate={open} />
           ) : (
             <>
               {chosen.size > 0 && !inSearch && (
                 <SelectionBar
-                  nombre={chosen.size}
+                  number={chosen.size}
                   busy={busy}
-                  onMove={() => openPanel({ quoi: "deplacer", ids: [ ...chosen ], nom: nameOf([ ...chosen ]) })}
+                  onMove={() => openPanel({ what: "deplacer", ids: [ ...chosen ], name: nameOf([ ...chosen ]) })}
                   onDownload={() => downloadSelection([ ...chosen ])}
                   onDiscard={() => discardIds([ ...chosen ])}
                   onEmpty={() => setChosen(new Set())}
@@ -518,7 +518,7 @@ function FolderPage({ data }: { data: LibraryFolder }) {
                       >
                         <FolderRow
                           item={d}
-                          gestes={data.writable ? { chosen: chosen.has(d.id), onToggle: toggle, onAction: action, onDrag: startDragged(d) } : undefined}
+                          gestures={data.writable ? { chosen: chosen.has(d.id), onToggle: toggle, onAction: action, onDrag: startDragged(d) } : undefined}
                         />
                       </li>
                     ))}
@@ -546,8 +546,8 @@ function FolderPage({ data }: { data: LibraryFolder }) {
                       <li key={f.id} className={ROW_CLASS}>
                         <FileRow
                           item={f}
-                          nouveau={fresh.has(f.id)}
-                          gestes={data.writable ? { chosen: chosen.has(f.id), onToggle: toggle, onAction: action, onDrag: startDragged(f) } : undefined}
+                          new_item={fresh.has(f.id)}
+                          gestures={data.writable ? { chosen: chosen.has(f.id), onToggle: toggle, onAction: action, onDrag: startDragged(f) } : undefined}
                         />
                       </li>
                     ))}
@@ -583,7 +583,7 @@ type RowActions = { chosen: boolean; onToggle: (id: number) => void; onAction: (
 const LIST_CLASS = "m-0 list-none rounded-2xl border border-encre/10 bg-white p-0";
 const ROW_CLASS = "border-t border-encre/10 first:rounded-t-2xl first:border-t-0 last:rounded-b-2xl *:rounded-[inherit]";
 
-function FolderRow({ item, gestes: actions }: { item: LibraryItem; gestes?: RowActions }) {
+function FolderRow({ item, gestures: actions }: { item: LibraryItem; gestures?: RowActions }) {
   return (
     <div
       draggable={!!actions}
@@ -636,14 +636,14 @@ const linkOf = (item: LibraryItem) =>
 
 function FileRow({
   item,
-  nouveau: fresh = false,
+  new_item: fresh = false,
   withFolder = false,
-  gestes: actions,
+  gestures: actions,
 }: {
   item: LibraryItem;
-  nouveau?: boolean;
+  new_item?: boolean;
   withFolder?: boolean;
-  gestes?: RowActions;
+  gestures?: RowActions;
 }) {
   const bytes = item.file?.byte_size;
   const download = item.type === "upload" ? item.file?.download_url : null;
@@ -680,7 +680,7 @@ function FileRow({
 
 // Le type d'un élément, en pastille de couleur : PDF, image, tableur, Drive…
 export function Badge({ item }: { item: LibraryItem }) {
-  const { libelle: label, couleur: color } = kind(item);
+  const { label, color } = kind(item);
   const [broken, setBroken] = useState(false);
   // Une image se montre en vignette ; tout le reste (et une vignette qui ne
   // charge pas) garde sa pastille de type, plus lisible qu'une page de PDF réduite.
@@ -696,22 +696,22 @@ export function Badge({ item }: { item: LibraryItem }) {
   );
 }
 
-export function kind(item: LibraryItem): { libelle: string; couleur: string; nom: string } {
-  if (item.type === "document") return { libelle: "Doc", couleur: "var(--color-prune)", nom: "Document" };
-  if (item.type === "cloud_link") return { libelle: "Drive", couleur: "#1a73e8", nom: "Lien Google Drive" };
+export function kind(item: LibraryItem): { label: string; color: string; name: string } {
+  if (item.type === "document") return { label: "Doc", color: "var(--color-prune)", name: "Document" };
+  if (item.type === "cloud_link") return { label: "Drive", color: "#1a73e8", name: "Lien Google Drive" };
   const type = item.file?.content_type ?? "";
   const ext = /\.([a-z0-9]{1,5})$/i.exec(item.file?.filename ?? item.title)?.[1]?.toUpperCase();
-  if (type === "application/pdf") return { libelle: "PDF", couleur: "#a3271f", nom: "PDF" };
-  if (type.startsWith("image/")) return { libelle: ext ?? "IMG", couleur: "var(--color-vert-action)", nom: "Image" };
-  if (/sheet|excel|csv/.test(type)) return { libelle: ext ?? "XLS", couleur: "var(--color-vert-action-fort)", nom: "Tableur" };
-  if (/word|opendocument\.text/.test(type)) return { libelle: ext ?? "DOC", couleur: "#234766", nom: "Texte" };
-  if (type.startsWith("video/")) return { libelle: ext ?? "VID", couleur: "#234766", nom: "Vidéo" };
-  if (type.startsWith("audio/")) return { libelle: ext ?? "SON", couleur: "#234766", nom: "Son" };
-  return { libelle: ext ?? "FIC", couleur: "var(--color-texte-discret)", nom: ext ? `Fichier ${ext}` : "Fichier" };
+  if (type === "application/pdf") return { label: "PDF", color: "#a3271f", name: "PDF" };
+  if (type.startsWith("image/")) return { label: ext ?? "IMG", color: "var(--color-vert-action)", name: "Image" };
+  if (/sheet|excel|csv/.test(type)) return { label: ext ?? "XLS", color: "var(--color-vert-action-fort)", name: "Tableur" };
+  if (/word|opendocument\.text/.test(type)) return { label: ext ?? "DOC", color: "#234766", name: "Texte" };
+  if (type.startsWith("video/")) return { label: ext ?? "VID", color: "#234766", name: "Vidéo" };
+  if (type.startsWith("audio/")) return { label: ext ?? "SON", color: "#234766", name: "Son" };
+  return { label: ext ?? "FIC", color: "var(--color-texte-discret)", name: ext ? `Fichier ${ext}` : "Fichier" };
 }
 
 export function meta(item: LibraryItem): string {
-  const chunks = [ item.type === "vault" ? "Dossier" : kind(item).nom ];
+  const chunks = [ item.type === "vault" ? "Dossier" : kind(item).name ];
   if (item.file?.byte_size != null) chunks.push(readableSize(item.file.byte_size));
   const when = whenReadable(item.type === "document" ? item.updated_at : item.created_at);
   const verb = item.type === "document" ? "modifié" : "ajouté";
@@ -764,8 +764,8 @@ export function sortBy(items: LibraryItem[], sort: Sort): LibraryItem[] {
   return copy.sort(byName);
 }
 
-function Results({ term, items, chargement: loading }: { term: string; items: LibraryItem[]; chargement: boolean }) {
-  if (loading) return <Skeleton label="Recherche en cours" lignes={3} />;
+function Results({ term, items, loading }: { term: string; items: LibraryItem[]; loading: boolean }) {
+  if (loading) return <Skeleton label="Recherche en cours" rows={3} />;
   if (items.length === 0)
     return (
       <p className="rounded-2xl border border-dashed border-encre/20 bg-fond-vide p-8 text-center text-texte-discret">
@@ -791,12 +791,12 @@ function Results({ term, items, chargement: loading }: { term: string; items: Li
 // Un dossier vide : une grande zone où glisser des fichiers depuis l'ordinateur
 // (le dépôt lui-même est pris par toute la fenêtre, `useFileDrop`).
 function UploadZone({
-  ecriture: writing,
+  writing,
   hover,
   onChoose,
   onCreate,
 }: {
-  ecriture: boolean;
+  writing: boolean;
   hover: boolean;
   onChoose: () => void;
   onCreate: (what: "document" | "lien") => void;

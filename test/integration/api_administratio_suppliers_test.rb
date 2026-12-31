@@ -16,12 +16,12 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
     @brico = @hub.contacts.create!(kind: "organisation", organisation_name: "Brico Exemple", email: "compta@brico.exemple.org")
   end
 
-  def depense(supplier: "", contact: nil, euros: 100, status: "paid", date: Date.new(2026, 3, 10), structure: nil)
+  def expense(supplier: "", contact: nil, euros: 100, status: "paid", date: Date.new(2026, 3, 10), structure: nil)
     @hub.expenses.create!(name: "Achat", supplier: supplier, supplier_contact: contact, amount_excl_vat_euros: euros.to_s,
                           vat_rate: "21", status: status, payment_type: "bank_transfer", invoice_date: date, structure: structure)
   end
 
-  def lignes = response.parsed_body.dig("suppliers", "rows")
+  def rows = response.parsed_body.dig("suppliers", "rows")
 
   test "sans jeton : 401 ; sans le scope administratio : 403" do
     get "/api/v1/administratio/suppliers"
@@ -32,10 +32,10 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
   end
 
   test "le répertoire : un contact et un nom tapé, totaux HTVA et « à payer » TTC sur tout le filtre" do
-    depense(contact: @brico, euros: 100, status: "ready_for_payment")
-    depense(supplier: "Papeterie Exemple", euros: 10)
+    expense(contact: @brico, euros: 100, status: "ready_for_payment")
+    expense(supplier: "Papeterie Exemple", euros: 10)
     # Un nom tapé qui désigne un seul contact rejoint la ligne de ce contact.
-    depense(supplier: " brico exemple ", euros: 5)
+    expense(supplier: " brico exemple ", euros: 5)
 
     get "/api/v1/administratio/suppliers", headers: @auth
     assert_response :success
@@ -44,35 +44,35 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
     assert_equal false, body["capped"]
     assert_equal({ "expenses_excl_vat_cents" => 11_500, "revenues_excl_vat_cents" => 0, "to_pay_cents" => 12_100 }, body["totals"])
 
-    brico = lignes.find { |l| l["contact_id"] == @brico.id }
+    brico = rows.find { |l| l["contact_id"] == @brico.id }
     assert_equal [ "Brico Exemple", "supplier", 2, 10_500, 12_705, 12_100, "compta@brico.exemple.org" ],
                  brico.values_at("name", "role", "expenses_count", "expenses_excl_vat_cents", "expenses_incl_vat_cents", "to_pay_cents", "email")
-    stationery = lignes.find { |l| l["name"] == "Papeterie Exemple" }
+    stationery = rows.find { |l| l["name"] == "Papeterie Exemple" }
     assert_nil stationery["contact_id"]
     assert_equal "2026-03-10", stationery["last_record_on"]
   end
 
   test "filtres : année, structure, recherche, rôle et tri" do
-    depense(contact: @brico, euros: 100)
-    depense(supplier: "Papeterie Exemple", euros: 10, date: Date.new(2025, 6, 1))
+    expense(contact: @brico, euros: 100)
+    expense(supplier: "Papeterie Exemple", euros: 10, date: Date.new(2025, 6, 1))
 
     get "/api/v1/administratio/suppliers", params: { year: 2025 }, headers: @auth
-    assert_equal [ "Papeterie Exemple" ], lignes.map { _1["name"] }
+    assert_equal [ "Papeterie Exemple" ], rows.map { _1["name"] }
     assert_equal 2025, response.parsed_body.dig("suppliers", "year")
 
     get "/api/v1/administratio/suppliers", params: { q: "papet" }, headers: @auth
-    assert_equal [ "Papeterie Exemple" ], lignes.map { _1["name"] }
+    assert_equal [ "Papeterie Exemple" ], rows.map { _1["name"] }
 
     get "/api/v1/administratio/suppliers", params: { roles: [ "client" ] }, headers: @auth
-    assert_empty lignes
+    assert_empty rows
 
     get "/api/v1/administratio/suppliers", params: { sort: "depenses", direction: "asc" }, headers: @auth
-    assert_equal [ "Papeterie Exemple", "Brico Exemple" ], lignes.map { _1["name"] }
+    assert_equal [ "Papeterie Exemple", "Brico Exemple" ], rows.map { _1["name"] }
 
     structure = @hub.structures.create!(name: "Autre structure")
-    depense(supplier: "Atelier Exemple", euros: 1, structure: structure)
+    expense(supplier: "Atelier Exemple", euros: 1, structure: structure)
     get "/api/v1/administratio/suppliers", params: { structure_id: structure.id }, headers: @auth
-    assert_equal [ "Atelier Exemple" ], lignes.map { _1["name"] }
+    assert_equal [ "Atelier Exemple" ], rows.map { _1["name"] }
 
     foreign = @other_hub.structures.create!(name: "Structure d'ailleurs")
     get "/api/v1/administratio/suppliers", params: { structure_id: foreign.id }, headers: @auth
@@ -80,18 +80,18 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
   end
 
   test "sans pagination : au-delà du plafond, les lignes s'arrêtent, le pied compte tout et le dit" do
-    3.times { |i| depense(supplier: "Fournisseur #{i}", euros: 1) }
-    Api::V1::Administratio::SuppliersController.plafond = 2
+    3.times { |i| expense(supplier: "Fournisseur #{i}", euros: 1) }
+    Api::V1::Administratio::SuppliersController.cap = 2
     get "/api/v1/administratio/suppliers", headers: @auth
     body = response.parsed_body["suppliers"]
     assert_equal [ 3, 2, true, 2 ], [ body["total_count"], body["cap"], body["capped"], body["rows"].size ]
     assert_equal 300, body.dig("totals", "expenses_excl_vat_cents")
   ensure
-    Api::V1::Administratio::SuppliersController.plafond = Api::V1::Administratio::SuppliersController::CAP
+    Api::V1::Administratio::SuppliersController.cap = Api::V1::Administratio::SuppliersController::CAP
   end
 
   test "la fiche d'un contact : chiffres, fiche de facturation, dernières pièces ; jamais un contact d'un autre hub" do
-    depense(contact: @brico, euros: 100, status: "ready_for_payment")
+    expense(contact: @brico, euros: 100, status: "ready_for_payment")
     @hub.revenues.create!(name: "Atelier", contact: @brico, amount_excl_vat_cents: 5_000, vat_rate: "0", date: Date.new(2026, 4, 1))
 
     get "/api/v1/administratio/suppliers/#{@brico.id}", headers: @auth
@@ -110,7 +110,7 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
   end
 
   test "la fiche d'un nom tapé ; un nom qui désigne un contact rend sa fiche ; un nom vide est refusé" do
-    depense(supplier: "Papeterie Exemple", euros: 10)
+    expense(supplier: "Papeterie Exemple", euros: 10)
     get "/api/v1/administratio/suppliers/by-name", params: { name: "  papeterie exemple " }, headers: @auth
     assert_response :success
     f = response.parsed_body["supplier"]
@@ -127,7 +127,7 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
   end
 
   test "édition en ligne : n° de TVA et e-mail seulement, mêmes validations que la cellule" do
-    depense(contact: @brico, euros: 100)
+    expense(contact: @brico, euros: 100)
     patch "/api/v1/administratio/suppliers/#{@brico.id}/field", params: { field: "email", value: " achats@brico.exemple.org " },
                                                                  headers: @auth, as: :json
     assert_response :success
@@ -159,7 +159,7 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
 
   test "édition en ligne : un exercice clôturé ne verrouille pas un contact (comme en v1)" do
     structure = Structure.default_for(@hub)
-    depense(contact: @brico, euros: 100, structure: structure, date: Date.new(2025, 3, 10))
+    expense(contact: @brico, euros: 100, structure: structure, date: Date.new(2025, 3, 10))
     @hub.fiscal_years.create!(structure: structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
         .update_column(:status, "closed")
     patch "/api/v1/administratio/suppliers/#{@brico.id}/field", params: { field: "email", value: "ok@brico.exemple.org", year: 2025 },

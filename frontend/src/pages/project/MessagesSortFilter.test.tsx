@@ -15,15 +15,15 @@ const ME = {
   },
 };
 
-const base = (extra: Partial<ProjectMessages["projet"]> = {}): ProjectMessages => ({
-  projet: { id: 7, name: "Verger d'Erpent", hub_id: 1, archived: false, writable: true, ...extra },
-  outils: { taches: 70, documents: 71 },
-  tableaux: [{ id: 72, title: "Tableau de messages" }],
-  tableau: { id: 72, title: "Tableau de messages" },
-  brouillons: [],
+const base = (extra: Partial<ProjectMessages["project"]> = {}): ProjectMessages => ({
+  project: { id: 7, name: "Verger d'Erpent", hub_id: 1, archived: false, writable: true, ...extra },
+  tools: { tasks: 70, documents: 71 },
+  tables: [{ id: 72, title: "Tableau de messages" }],
+  table: { id: 72, title: "Tableau de messages" },
+  drafts: [],
   categories: [{ id: 10, label: "📢 Annonce" }],
   messages: [
-    { id: 101, title: "Plantation samedi", category: null, author: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-20T10:00:00Z", excerpt: null, commentaires: 0, pinned: false, lu: true },
+    { id: 101, title: "Plantation samedi", category: null, author: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-20T10:00:00Z", excerpt: null, comments: 0, pinned: false, read: true },
   ],
 });
 

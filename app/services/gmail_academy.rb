@@ -116,8 +116,8 @@ module GmailAcademy
   def access_token(now: Time.now.to_i)
     @lock.synchronize do
       entry = @entry
-      if entry && entry[:empreinte] == Config.fingerprint && entry[:expires_on] > now + MARGIN
-        entry[:jeton]
+      if entry && entry[:fingerprint] == Config.fingerprint && entry[:expires_on] > now + MARGIN
+        entry[:token]
       else
         answer = tuyau.post_form(Config.token_url,
                                   "grant_type" => "refresh_token",
@@ -126,7 +126,7 @@ module GmailAcademy
                                   "refresh_token" => Config.refresh_token)
         token = answer["access_token"].presence or raise ApiError, "Google n'a pas renvoyé de jeton d'accès"
         duration = answer["expires_in"].to_i
-        @entry = { empreinte: Config.fingerprint, jeton: token, expires_on: now + (duration.positive? ? duration : 3600) }
+        @entry = { fingerprint: Config.fingerprint, token: token, expires_on: now + (duration.positive? ? duration : 3600) }
         token
       end
     end

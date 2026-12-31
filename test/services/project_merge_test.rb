@@ -20,18 +20,18 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "tout le contenu passe dans la cible, outil par outil, et la source est archivée" do
-    list = compose(@source, racine(@source, "todoset"), Todolist.new, "Gestion de l'ASBL")
+    list = compose(@source, root(@source, "todoset"), Todolist.new, "Gestion de l'ASBL")
     task = compose(@source, list, Todo.new, "Dépôt des comptes")
     comment = compose(@source, task, Comment.new(body: "Fait en juin"), nil)
-    archived = compose(@source, racine(@source, "todoset"), Todolist.new, "Vieille liste")
+    archived = compose(@source, root(@source, "todoset"), Todolist.new, "Vieille liste")
     archived.update_columns(status: "archived")
-    free = compose(@source, racine(@source, "todoset").loose_todolist!(creator: @admin), Todo.new, "Tâche libre")
-    doc = compose(@source, racine(@source, "vault"), Document.new(body: "Statuts"), "Statuts 2025")
-    triage = racine(@source, "card_table").children.detect { |c| c.recordable.triage? }
+    free = compose(@source, root(@source, "todoset").loose_todolist!(creator: @admin), Todo.new, "Tâche libre")
+    doc = compose(@source, root(@source, "vault"), Document.new(body: "Statuts"), "Statuts 2025")
+    triage = root(@source, "card_table").children.detect { |c| c.recordable.triage? }
     card = compose(@source, triage, Card.new, "Adresse mail")
     sheet = Timesheet.compose_for!(project: @source, creator: @admin,
                                      sheet: Timesheet.new(user: @admin, worked_on: Date.current, hours: 2))
-    row = CampfireLine.create!(campfire: racine(@source, "campfire").recordable, creator: @admin, body: "Salut")
+    row = CampfireLine.create!(campfire: root(@source, "campfire").recordable, creator: @admin, body: "Salut")
     event = Event.create!(bucket: @source, target: doc, actor: @admin, action: "created")
 
     result = ProjectMerge.new(source: @source, target: @target, actor: @admin).call
@@ -39,10 +39,10 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
     [ list, task, comment, archived, free, doc, card, sheet ].each do |rec|
       assert_equal @target.id, rec.reload.bucket_id, "#{rec.recordable_type} « #{rec.title} » est resté dans la source"
     end
-    assert_equal racine(@target, "todoset").id, list.parent_id
-    assert_equal racine(@target, "todoset").id, archived.parent_id
-    assert_equal racine(@target, "todoset").loose_todolist.id, free.parent_id
-    assert_equal racine(@target, "vault").id, doc.parent_id
+    assert_equal root(@target, "todoset").id, list.parent_id
+    assert_equal root(@target, "todoset").id, archived.parent_id
+    assert_equal root(@target, "todoset").loose_todolist.id, free.parent_id
+    assert_equal root(@target, "vault").id, doc.parent_id
     assert_equal task.id, comment.parent_id
 
     # La cible n'avait pas de tableau : il voyage entier, racine comprise.
@@ -51,7 +51,7 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
     assert_equal @target.id, table.root_recording.bucket_id
     assert_equal table.root_recording.id, card.reload.parent.parent_id
 
-    assert_equal racine(@target, "campfire").recordable_id, row.reload.campfire_id
+    assert_equal root(@target, "campfire").recordable_id, row.reload.campfire_id
     assert_equal @target.id, event.reload.bucket_id
     assert @target.project_memberships.exists?(user: @member)
     assert @target.reload.time_tracking_enabled
@@ -66,9 +66,9 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
   test "cible sur invitation : les membres de la source gardent leurs assignations (liste et tâche libre)" do
     @target.update!(access: "invite_only")
     refute @target.project_memberships.exists?(user: @member)
-    list = compose(@source, racine(@source, "todoset"), Todolist.new, "Gestion de l'ASBL")
+    list = compose(@source, root(@source, "todoset"), Todolist.new, "Gestion de l'ASBL")
     task = compose(@source, list, Todo.new, "Dépôt des comptes")
-    free = compose(@source, racine(@source, "todoset").loose_todolist!(creator: @admin), Todo.new, "Tâche libre")
+    free = compose(@source, root(@source, "todoset").loose_todolist!(creator: @admin), Todo.new, "Tâche libre")
     [ task, free ].each { |t| t.recordable.update!(assignee_ids: [ @member.id ]) }
 
     ProjectMerge.new(source: @source, target: @target, actor: @admin).call
@@ -82,7 +82,7 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "dry_run rend l'inventaire et ne touche à rien" do
-    list = compose(@source, racine(@source, "todoset"), Todolist.new, "Assurances")
+    list = compose(@source, root(@source, "todoset"), Todolist.new, "Assurances")
     compose(@source, list, Todo.new, "Renouveler la RC")
 
     result = ProjectMerge.new(source: @source, target: @target, actor: @admin).call(dry_run: true)
@@ -96,7 +96,7 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
 
   test "un second tableau de cartes : les colonnes système versent leurs cartes, les autres s'ajoutent" do
     @target.install_tool!(kind: "card_table", creator: @admin)
-    columns = racine(@source, "card_table").children.to_a
+    columns = root(@source, "card_table").children.to_a
     triage = columns.detect { |c| c.recordable.triage? }
     in_progress = columns.detect { |c| c.recordable.kind == "normal" }
     card = compose(@source, triage, Card.new, "À trier")
@@ -104,9 +104,9 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
 
     ProjectMerge.new(source: @source, target: @target, actor: @admin).call
 
-    triage_target = racine(@target, "card_table").children.detect { |c| c.recordable.triage? }
+    triage_target = root(@target, "card_table").children.detect { |c| c.recordable.triage? }
     assert_equal triage_target.id, card.reload.parent_id
-    assert_equal racine(@target, "card_table").id, in_progress.reload.parent_id
+    assert_equal root(@target, "card_table").id, in_progress.reload.parent_id
     assert_equal @target.id, in_progress.bucket_id
   end
 
@@ -118,30 +118,30 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "l'API : geste d'admin, dry_run puis fusion" do
-    compose(@source, racine(@source, "vault"), Document.new(body: "PV"), "PV de l'AG")
+    compose(@source, root(@source, "vault"), Document.new(body: "PV"), "PV de l'AG")
 
-    post "/api/v1/projects/#{@source.id}/merge", params: { target_project_id: @target.id }, headers: jeton(@member)
+    post "/api/v1/projects/#{@source.id}/merge", params: { target_project_id: @target.id }, headers: token(@member)
     assert_response :forbidden
 
     post "/api/v1/projects/#{@source.id}/merge", params: { target_project_id: @target.id, dry_run: true },
-                                                 headers: jeton(@admin)
+                                                 headers: token(@admin)
     assert_response :success
     assert_equal 1, json.dig("moved", "Document")
     assert_equal "active", @source.reload.status
 
-    post "/api/v1/projects/#{@source.id}/merge", params: { target_project_id: @target.id }, headers: jeton(@admin)
+    post "/api/v1/projects/#{@source.id}/merge", params: { target_project_id: @target.id }, headers: token(@admin)
     assert_response :success
     assert_equal "archived", @source.reload.status
     assert_equal 1, @target.recordings.where(recordable_type: "Document").count
 
-    post "/api/v1/projects/#{@target.id}/merge", params: { target_project_id: @source.id }, headers: jeton(@admin)
+    post "/api/v1/projects/#{@target.id}/merge", params: { target_project_id: @source.id }, headers: token(@admin)
     assert_response :unprocessable_content
     assert_equal "target_not_active", json.dig("error", "code")
   end
 
   private
 
-  def racine(project, kind) = project.tools.find_by(kind: kind).root_recording
+  def root(project, kind) = project.tools.find_by(kind: kind).root_recording
 
   def compose(project, parent, recordable, title)
     Recording.compose!(bucket: project, creator: @admin, parent: parent, recordable: recordable, title: title)
@@ -149,7 +149,7 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
 
   def json = JSON.parse(response.body)
 
-  def jeton(user)
+  def token(user)
     { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "t-#{user.id}-#{SecureRandom.hex(3)}",
                                                      scopes: %w[projecto]).raw_token}" }
   end

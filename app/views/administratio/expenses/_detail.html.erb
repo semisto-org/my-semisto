@@ -4,9 +4,9 @@
     tiroir (panneau : en-tête collé, ×, justificatif dans la fiche), attachments. %>
 <% badge_cls, status_label = expense_status_badge(expense.status) %>
 <% attachments = local_assigns[:attachments] || [] %>
-<% fait = "text-xs text-loam-500" %>
+<% done = "text-xs text-loam-500" %>
 
-<header class="<%= tiroir ? "sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]" : "border-b border-loam-100 pb-4" %>">
+<header class="<%= drawer ? "sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]" : "border-b border-loam-100 pb-4" %>">
   <div class="flex items-center gap-2 text-xs text-loam-600">
     <%# Audit comptable 2026-10-20 — le numéro de pièce (journal chronologique). %>
     <% if expense.numbered? %>
@@ -17,11 +17,11 @@
     <% if @drawer_saved %>
       <span class="inline-flex flex-none items-center gap-1 rounded-md bg-feuille-50 px-1.5 font-medium leading-5 text-feuille-700" role="status" data-testid="drawer-saved"><%= dash_icon("check", size: 11) %><%= t("administratio.drawer.saved_badge") %></span>
     <% end %>
-    <% if (who = expense.supplier.presence || expense.supplier_contact&.display_name) %><%= list_supplier_link(who, contact: expense.supplier_contact, nom: expense.supplier, classe: "min-w-0 truncate", testid: "fiche-fournisseur") %><% end %>
+    <% if (who = expense.supplier.presence || expense.supplier_contact&.display_name) %><%= list_supplier_link(who, contact: expense.supplier_contact, name: expense.supplier, classe: "min-w-0 truncate", testid: "fiche-fournisseur") %><% end %>
     <% if expense.cash? %>
       <span class="inline-flex flex-none items-center gap-1 rounded-md bg-humus-50 px-1.5 font-medium leading-5 text-humus-700"><%= dash_icon("package", size: 11) %><%= t("administratio.expenses.paid_cash") %></span>
     <% end %>
-    <% if tiroir %>
+    <% if drawer %>
       <span class="ml-auto flex flex-none items-center gap-1">
         <%= link_to administratio_expense_path(expense), target: "_top", title: t("administratio.fiche.ouvrir_en_page"),
               class: "link-plain flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
@@ -34,7 +34,7 @@
     <% end %>
   </div>
   <h2 id="expense-detail-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none"
-      <%= "data-piece-drawer-target=title" if tiroir %> data-testid="expense-detail-name"><%= expense.name.presence || "–" %></h2>
+      <%= "data-piece-drawer-target=title" if drawer %> data-testid="expense-detail-name"><%= expense.name.presence || "–" %></h2>
   <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
     <div data-testid="expense-detail-amounts">
       <p class="text-2xl font-bold tabular-nums text-loam-900" data-testid="expense-detail-ttc"><%= eur_cents(expense.total_incl_vat_cents) %></p>
@@ -49,14 +49,14 @@
             class: "link-plain inline-flex h-9 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-800 transition hover:bg-loam-50",
             data: { turbo_frame: "_top", testid: "expense-detail-duplicate" } %>
       <%# 2026-11-01 (Michael) — dans le panneau, « Modifier » y ouvre le formulaire. %>
-      <%= link_to t("ui.modifier"), edit_administratio_expense_path(expense), target: (tiroir ? nil : "_top"),
+      <%= link_to t("ui.modifier"), edit_administratio_expense_path(expense), target: (drawer ? nil : "_top"),
             class: "link-plain inline-flex h-9 items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink",
-            data: { turbo_frame: (tiroir ? "document_modal" : "_top"), testid: "expense-detail-edit" } %>
+            data: { turbo_frame: (drawer ? "document_modal" : "_top"), testid: "expense-detail-edit" } %>
     </div>
   </div>
 </header>
 
-<div class="<%= tiroir ? "px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" : "pt-4" %>">
+<div class="<%= drawer ? "px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" : "pt-4" %>">
   <%# Ventilation par taux quand la pièce est multi-taux. %>
   <% if expense.multi_rate? && expense.lines.any? %>
     <h3 class="mb-2 text-sm font-semibold text-loam-900"><%= t("administratio.fiche.lignes") %></h3>
@@ -73,19 +73,19 @@
   <%# ── Rattachements et dates ── %>
   <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
     <div>
-      <dt class="<%= fait %>"><%= t("administratio.expenses.invoice_date") %></dt>
+      <dt class="<%= done %>"><%= t("administratio.expenses.invoice_date") %></dt>
       <dd class="tabular-nums text-loam-800"><%= expense.invoice_date ? expense.invoice_date.strftime("%d/%m/%Y") : "–" %></dd>
     </div>
     <div>
-      <dt class="<%= fait %>"><%= t("administratio.expenses.payment_date") %></dt>
+      <dt class="<%= done %>"><%= t("administratio.expenses.payment_date") %></dt>
       <dd class="tabular-nums text-loam-800"><%= expense.payment_date ? expense.payment_date.strftime("%d/%m/%Y") : "–" %></dd>
     </div>
     <div>
-      <dt class="<%= fait %>"><%= t("administratio.expenses.category") %></dt>
+      <dt class="<%= done %>"><%= t("administratio.expenses.category") %></dt>
       <dd class="text-loam-800"><%= expense.category.presence || "–" %></dd>
     </div>
     <div>
-      <dt class="<%= fait %>"><%= t("administratio.expenses.poles") %></dt>
+      <dt class="<%= done %>"><%= t("administratio.expenses.poles") %></dt>
       <dd class="flex flex-wrap gap-x-3 text-loam-800">
         <% poles = expense.poles.sort_by(&:position) %>
         <% if poles.any? %>
@@ -97,14 +97,14 @@
     </div>
     <% if expense.structure && expense.hub.structures.many? %>
       <div>
-        <dt class="<%= fait %>"><%= t("administratio.fiche.structure") %></dt>
+        <dt class="<%= done %>"><%= t("administratio.fiche.structure") %></dt>
         <dd class="text-loam-800"><%= expense.structure.name %></dd>
       </div>
     <% end %>
     <%# Vide, la ventilation ne prend pas une ligne pour un « — » (revue PR 4). %>
     <% if expense.allocations.any? %>
       <div class="col-span-2">
-        <dt class="<%= fait %>"><%= t("administratio.expenses.allocations") %></dt>
+        <dt class="<%= done %>"><%= t("administratio.expenses.allocations") %></dt>
         <dd class="text-loam-800" data-testid="expense-detail-allocations">
           <%= expense.allocations.map { |a| "#{a.project.name} : #{eur_cents(a.amount_cents)}" }.join(" · ") %>
         </dd>
@@ -112,7 +112,7 @@
     <% end %>
   </dl>
 
-  <% if tiroir %>
+  <% if drawer %>
     <%= render "administratio/fiche_justificatif", attachments: attachments, testid_prefix: "expense",
           ajouter_path: edit_administratio_expense_path(expense) %>
   <% end %>
@@ -120,6 +120,6 @@
   <%= render "administratio/document_transactions", transactions: transactions,
         reconciled_cents: reconciled_cents, total_cents: expense.total_incl_vat_cents %>
 
-  <%= render "administratio/piece_journal", piece: expense %>
-  <%= render "administratio/piece_deletion", piece: expense, path: administratio_expense_path(expense), kind: :piece %>
+  <%= render "administratio/piece_journal", record: expense %>
+  <%= render "administratio/piece_deletion", record: expense, path: administratio_expense_path(expense), kind: :piece %>
 </div>

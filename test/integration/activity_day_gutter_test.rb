@@ -4,7 +4,7 @@ require "cgi"
 # #1132 — LA COLONNE DE DATE SURVIT À LA FRONTIÈRE DE PAGE.
 #
 # `activity/_days` omet la pastille de date quand une journée est coupée par une
-# frontière de tranche (`suite`) : deux fois « 2 septembre » se lirait comme deux
+# frontière de tranche (`more_available`) : deux fois « 2 septembre » se lirait comme deux
 # journées, et le compte de personnes actives de la seconde tranche mentirait.
 # L'omission était juste ; sa conséquence ne l'était pas. Sur écran large la
 # section est une rangée à deux colonnes — la pastille à gauche, le résumé à

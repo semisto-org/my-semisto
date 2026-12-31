@@ -12,18 +12,18 @@ class CalendarProjectsModalGroupsTest < ActionDispatch::IntegrationTest
     @pole_academy = @hub.poles.find_by!(canonical_key: "academy")
     @pole_design  = @hub.poles.find_by!(canonical_key: "design_lab")
 
-    @cursus  = projet("Cursus 2026-2027", pole: @pole_academy)
-    @leffe   = projet("Abbaye de Leffe", pole: @pole_design)
-    @brakel  = projet("Brakel", pole: @pole_design)
-    @hq      = projet("Semisto HQ")
-    @former  = projet("Plantation Beauvechain", pole: @pole_design)
+    @cursus  = project("Cursus 2026-2027", pole: @pole_academy)
+    @leffe   = project("Abbaye de Leffe", pole: @pole_design)
+    @brakel  = project("Brakel", pole: @pole_design)
+    @hq      = project("Semisto HQ")
+    @former  = project("Plantation Beauvechain", pole: @pole_design)
     @former.archive!
 
     sign_in_as @patron
     post switch_hub_path(@hub)
   end
 
-  def projet(name, pole: nil)
+  def project(name, pole: nil)
     p = Project.create!(hub: @hub, name: name, kind: "circle", access: "all_access",
                         creator: @patron, pole: pole)
     p.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
@@ -31,7 +31,7 @@ class CalendarProjectsModalGroupsTest < ActionDispatch::IntegrationTest
   end
 
   # { "ACADEMY" => ["Cursus 2026-2027", …], … } d'après la modale rendue.
-  def groupes
+  def groups
     modal = css_select("[data-testid=calendar-projects-modal]").first
     current = nil
     modal.css("li").each_with_object({}) do |li, acc|
@@ -57,7 +57,7 @@ class CalendarProjectsModalGroupsTest < ActionDispatch::IntegrationTest
   test "les projets actifs sont rangés sous leur pôle, les archivés en bas" do
     get calendar_path(ancienne: 1)
     assert_response :success
-    g = groupes
+    g = groups
     assert_includes g[@pole_academy.label], "Cursus 2026-2027"
     assert_includes g[@pole_design.label], "Abbaye de Leffe"
     assert_includes g[@pole_design.label], "Brakel"

@@ -33,7 +33,7 @@ export function MeetingTypes() {
   const [announcement, setAnnouncement] = useState("");
 
   return (
-    <SettingsFrame titre="Types de réunion" screen="types_reunion" admin={admin} query={query}>
+    <SettingsFrame title="Types de réunion" screen="types_reunion" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -67,22 +67,22 @@ export function MeetingTypes() {
 // Le formulaire d'un type : le même pour l'ajout et la modification.
 function FormType({
   prefix,
-  departure: departure,
-  libelle: label,
+  departure,
+  label,
   inProgress,
   send_out: send,
   cancel,
-  refus: refusal,
+  refusal,
   nameHelp,
 }: {
   nameHelp?: string;
   prefix: string;
   departure: FieldsType;
-  libelle: string;
+  label: string;
   inProgress: boolean;
   send_out: (v: FieldsType) => void;
   cancel?: () => void;
-  refus: ReturnType<typeof useRefusal>;
+  refusal: ReturnType<typeof useRefusal>;
 }) {
   const [v, setV] = useState<FieldsType>(departure);
   const nameId = `${prefix}-nom`;
@@ -216,7 +216,7 @@ function AddType({ announce }: { announce: (t: string) => void }) {
         Ajouter un type de réunion
       </h2>
       <p className="m-0 text-sm text-texte-discret">Les types se gèrent uniquement ici. Sur un événement, on choisit parmi cette liste.</p>
-      <FormType key={tour} prefix="type-ajouter" departure={EMPTY} libelle="Ajouter le type" inProgress={create.isPending} send_out={send} refus={refusal} />
+      <FormType key={tour} prefix="type-ajouter" departure={EMPTY} label="Ajouter le type" inProgress={create.isPending} send_out={send} refusal={refusal} />
     </section>
   );
 }
@@ -228,7 +228,7 @@ function CardType({ type, following: next, announce }: { type: MeetingType; foll
   const refusal = useRefusal(`type-${type.id}-erreur`);
   const editButton = useRef<HTMLButtonElement>(null);
   const deleteButton = useRef<HTMLButtonElement>(null);
-  const renderFocus = useFocusAfter();
+  const returnFocus = useFocusAfter();
   const question = useRef<HTMLParagraphElement>(null);
   const idT = `type-${type.id}-titre`;
   useEffect(() => {
@@ -244,7 +244,7 @@ function CardType({ type, following: next, announce }: { type: MeetingType; foll
         onSuccess: () => {
           setMode("lecture");
           announce(`Type « ${v.name} » mis à jour.`);
-          renderFocus(() => editButton.current);
+          returnFocus(() => editButton.current);
         },
         onError: (x) => refusal.set(`Pas enregistré : ${reason(x, "réessaie.")}`),
       },
@@ -258,7 +258,7 @@ function CardType({ type, following: next, announce }: { type: MeetingType; foll
     // Une promesse : la carte disparaît avec la liste relue.
     remove.mutateAsync(type.id).then(
       () => {
-        announce(`Type « ${type.nom} » supprimé.`);
+        announce(`Type « ${type.name} » supprimé.`);
         requestAnimationFrame(() => ((next && document.getElementById(`type-${next.id}-titre`)) ?? document.getElementById("types-liste"))?.focus());
       },
       (x) => {
@@ -280,7 +280,7 @@ function CardType({ type, following: next, announce }: { type: MeetingType; foll
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
           <h3 id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold text-encre focus:outline-none">
-            {type.nom}
+            {type.name}
           </h3>
           {type.description && <p className="m-0 whitespace-pre-line break-words text-sm text-encre-douce">{type.description}</p>}
           <p className="m-0 flex flex-wrap gap-2 text-sm text-texte-discret">
@@ -299,7 +299,7 @@ function CardType({ type, following: next, announce }: { type: MeetingType; foll
               ref={editButton}
               type="button"
               onClick={() => setMode("modifier")}
-              aria-label={`Modifier le type ${type.nom}`}
+              aria-label={`Modifier le type ${type.name}`}
               className={`${buttonClass} px-3 text-prune hover:bg-survol-liste`}
             >
               Modifier
@@ -310,7 +310,7 @@ function CardType({ type, following: next, announce }: { type: MeetingType; foll
               ref={deleteButton}
               type="button"
               onClick={() => setMode("supprimer")}
-              aria-label={`Supprimer le type ${type.nom}`}
+              aria-label={`Supprimer le type ${type.name}`}
               className={`${buttonClass} px-3 text-alerte hover:bg-tuile-rose`}
             >
               Supprimer
@@ -322,7 +322,7 @@ function CardType({ type, following: next, announce }: { type: MeetingType; foll
       {mode === "supprimer" && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
           <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
-            Supprimer le type « {type.nom} » ? {consequence} Ses liens utiles seront supprimés.
+            Supprimer le type « {type.name} » ? {consequence} Ses liens utiles seront supprimés.
           </p>
           <button type="button" onClick={launchDeletion} aria-disabled={remove.isPending || undefined} className={`${buttonClass} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
             {remove.isPending ? "Suppression…" : "Supprimer le type"}
@@ -331,7 +331,7 @@ function CardType({ type, following: next, announce }: { type: MeetingType; foll
             type="button"
             onClick={() => {
               setMode("lecture");
-              renderFocus(() => deleteButton.current);
+              returnFocus(() => deleteButton.current);
             }}
             className={subtleLinkClass}
           >
@@ -344,17 +344,17 @@ function CardType({ type, following: next, announce }: { type: MeetingType; foll
         <div className="rounded-xl bg-fond-vide p-3">
           <FormType
             prefix={`type-${type.id}`}
-            departure={{ name: type.nom, description: type.description, topics_call_enabled: type.topics_call, organizer_reminder_enabled: type.organizers_reminder, tasks_reminder_enabled: type.tasks_reminder }}
-            libelle="Enregistrer"
+            departure={{ name: type.name, description: type.description, topics_call_enabled: type.topics_call, organizer_reminder_enabled: type.organizers_reminder, tasks_reminder_enabled: type.tasks_reminder }}
+            label="Enregistrer"
             nameHelp="Toutes les réunions de ce type suivent le nouveau nom."
             inProgress={edit.isPending}
             send_out={save}
             cancel={() => {
               refusal.set(null);
               setMode("lecture");
-              renderFocus(() => editButton.current);
+              returnFocus(() => editButton.current);
             }}
-            refus={refusal}
+            refusal={refusal}
           />
         </div>
       ) : (
@@ -371,17 +371,17 @@ function Links({ type, announce }: { type: MeetingType; announce: (t: string) =>
   return (
     <div className="flex flex-col gap-3 border-t border-encre/10 pt-4">
       <h4 id={id} tabIndex={-1} className="m-0 text-sm font-bold text-encre-douce focus:outline-none">
-        Liens utiles <span className="font-normal text-texte-discret">({type.liens.length})</span>
+        Liens utiles <span className="font-normal text-texte-discret">({type.links.length})</span>
       </h4>
       <p className="m-0 text-sm text-texte-discret">
-        {type.liens.length === 0
+        {type.links.length === 0
           ? "Aucun lien pour l'instant : la fiche des réunions de ce type n'affiche pas la section."
-          : `Ces liens s'affichent, dans cet ordre, sur la fiche de chaque réunion « ${type.nom} ».`}
+          : `Ces liens s'affichent, dans cet ordre, sur la fiche de chaque réunion « ${type.name} ».`}
       </p>
-      {type.liens.length > 0 && (
+      {type.links.length > 0 && (
         <ol aria-labelledby={id} className="m-0 flex list-none flex-col gap-2 p-0">
-          {type.liens.map((l, i) => (
-            <LinkRow key={l.id} type={type} lien={l} rang={i} announce={announce} />
+          {type.links.map((l, i) => (
+            <LinkRow key={l.id} type={type} link={l} rank={i} announce={announce} />
           ))}
         </ol>
       )}
@@ -392,18 +392,18 @@ function Links({ type, announce }: { type: MeetingType; announce: (t: string) =>
 
 function LinkFields({
   prefix,
-  libelle: label,
+  label,
   url,
   setLabel,
   setUrl,
-  refus: refusal,
+  refusal,
 }: {
   prefix: string;
-  libelle: string;
+  label: string;
   url: string;
   setLabel: (v: string) => void;
   setUrl: (v: string) => void;
-  refus: ReturnType<typeof useRefusal>;
+  refusal: ReturnType<typeof useRefusal>;
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -489,8 +489,8 @@ function LinkForm({ type, announce }: { type: MeetingType; announce: (t: string)
   };
 
   return (
-    <form onSubmit={send} noValidate aria-label={`Ajouter un lien à ${type.nom}`} className="flex flex-col gap-3 rounded-xl bg-fond-vide p-3">
-      <LinkFields prefix={prefix} libelle={label} url={url} setLabel={setLabel} setUrl={setUrl} refus={refusal} />
+    <form onSubmit={send} noValidate aria-label={`Ajouter un lien à ${type.name}`} className="flex flex-col gap-3 rounded-xl bg-fond-vide p-3">
+      <LinkFields prefix={prefix} label={label} url={url} setLabel={setLabel} setUrl={setUrl} refusal={refusal} />
       {refusal.message}
       <div>
         <button type="submit" aria-disabled={add.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
@@ -501,25 +501,25 @@ function LinkForm({ type, announce }: { type: MeetingType; announce: (t: string)
   );
 }
 
-function LinkRow({ type, lien: link, rang: rank, announce }: { type: MeetingType; lien: UsefulLink; rang: number; announce: (t: string) => void }) {
+function LinkRow({ type, link, rank, announce }: { type: MeetingType; link: UsefulLink; rank: number; announce: (t: string) => void }) {
   const move = useMoveLink();
   const edit = useEditLink();
   const remove = useDeleteLink();
   const [mode, setMode] = useState<"lecture" | "modifier" | "supprimer">("lecture");
-  const [label, setLabel] = useState(link.libelle);
+  const [label, setLabel] = useState(link.label);
   const [url, setUrl] = useState(link.url);
   const prefix = `lien-${link.id}`;
   const refusal = useRefusal(`${prefix}-erreur`);
   const question = useRef<HTMLParagraphElement>(null);
   const first = rank === 0;
-  const last = rank === type.liens.length - 1;
+  const last = rank === type.links.length - 1;
   useEffect(() => {
     if (mode === "modifier") document.getElementById(`${prefix}-libelle`)?.focus();
     if (mode === "supprimer") question.current?.focus();
   }, [mode, prefix]);
 
-  const renderFocus = useFocusAfter();
-  const back = (what: string) => renderFocus(`${prefix}-${what}`);
+  const returnFocus = useFocusAfter();
+  const back = (what: string) => returnFocus(`${prefix}-${what}`);
 
   const shift = (direction: "up" | "down") => {
     if (move.isPending || (direction === "up" ? first : last)) return;
@@ -528,9 +528,9 @@ function LinkRow({ type, lien: link, rang: rank, announce }: { type: MeetingType
     move.mutateAsync({ typeId: type.id, id: link.id, direction }).then(
       () => {
         const fresh = direction === "up" ? rank : rank + 2;
-        announce(`« ${link.libelle} » est maintenant ${fresh === 1 ? "le premier" : `le ${fresh}e`} sur ${type.liens.length}.`);
+        announce(`« ${link.label} » est maintenant ${fresh === 1 ? "le premier" : `le ${fresh}e`} sur ${type.links.length}.`);
         // Arrivé au bout, son bouton ne bouge plus : le focus passe à l'autre.
-        const end = direction === "up" ? fresh === 1 : fresh === type.liens.length;
+        const end = direction === "up" ? fresh === 1 : fresh === type.links.length;
         back(end ? (direction === "up" ? "down" : "up") : direction);
       },
       (x) => refusal.set(`Pas déplacé : ${reason(x, "réessaie.")}`),
@@ -559,10 +559,10 @@ function LinkRow({ type, lien: link, rang: rank, announce }: { type: MeetingType
     if (remove.isPending) return;
     refusal.set(null);
     announce("");
-    const neighbour = type.liens[rank + 1] ?? type.liens[rank - 1];
+    const neighbour = type.links[rank + 1] ?? type.links[rank - 1];
     remove.mutateAsync({ typeId: type.id, id: link.id }).then(
       () => {
-        announce(`Lien « ${link.libelle} » retiré.`);
+        announce(`Lien « ${link.label} » retiré.`);
         requestAnimationFrame(() => ((neighbour && document.getElementById(`lien-${neighbour.id}-modifier`)) ?? document.getElementById(`type-${type.id}-liens`))?.focus());
       },
       (x) => {
@@ -575,8 +575,8 @@ function LinkRow({ type, lien: link, rang: rank, announce }: { type: MeetingType
   if (mode === "modifier") {
     return (
       <li className="rounded-xl bg-fond-vide p-3">
-        <form onSubmit={save} noValidate aria-label={`Modifier le lien ${link.libelle}`} className="flex flex-col gap-3">
-          <LinkFields prefix={prefix} libelle={label} url={url} setLabel={setLabel} setUrl={setUrl} refus={refusal} />
+        <form onSubmit={save} noValidate aria-label={`Modifier le lien ${link.label}`} className="flex flex-col gap-3">
+          <LinkFields prefix={prefix} label={label} url={url} setLabel={setLabel} setUrl={setUrl} refusal={refusal} />
           {refusal.message}
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" aria-disabled={edit.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
@@ -586,7 +586,7 @@ function LinkRow({ type, lien: link, rang: rank, announce }: { type: MeetingType
               type="button"
               onClick={() => {
                 refusal.set(null);
-                setLabel(link.libelle);
+                setLabel(link.label);
                 setUrl(link.url);
                 setMode("lecture");
                 back("modifier");
@@ -603,7 +603,7 @@ function LinkRow({ type, lien: link, rang: rank, announce }: { type: MeetingType
 
   const arrow = (direction: "up" | "down") => {
     const end = direction === "up" ? first : last;
-    const name = `${direction === "up" ? "Monter" : "Descendre"} « ${link.libelle} »`;
+    const name = `${direction === "up" ? "Monter" : "Descendre"} « ${link.label} »`;
     return (
       <button
         id={`${prefix}-${direction}`}
@@ -626,15 +626,15 @@ function LinkRow({ type, lien: link, rang: rank, announce }: { type: MeetingType
         <div className="flex min-w-0 flex-col">
           <a
             href={link.url}
-            {...(link.interne ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+            {...(link.internal ? {} : { target: "_blank", rel: "noopener noreferrer" })}
             className={`inline-flex min-h-11 items-center break-all font-bold text-prune underline ${focus}`}
           >
-            {link.libelle}
-            {!link.interne && <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>}
+            {link.label}
+            {!link.internal && <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>}
           </a>
           <span className="flex min-w-0 items-center gap-2 text-sm text-texte-discret">
-            <span className={`flex-none rounded-full px-2 ${link.interne ? "bg-encre/7 text-encre-douce" : "bg-tuile-pousse text-ton-succes"}`}>
-              {link.interne ? "interne" : "externe"}
+            <span className={`flex-none rounded-full px-2 ${link.internal ? "bg-encre/7 text-encre-douce" : "bg-tuile-pousse text-ton-succes"}`}>
+              {link.internal ? "interne" : "externe"}
             </span>
             <span className="min-w-0 break-all">{link.url}</span>
           </span>
@@ -646,7 +646,7 @@ function LinkRow({ type, lien: link, rang: rank, announce }: { type: MeetingType
             id={`${prefix}-modifier`}
             type="button"
             onClick={() => setMode("modifier")}
-            aria-label={`Modifier le lien ${link.libelle}`}
+            aria-label={`Modifier le lien ${link.label}`}
             className={`${buttonClass} px-3 text-prune hover:bg-survol-liste`}
           >
             Modifier
@@ -656,7 +656,7 @@ function LinkRow({ type, lien: link, rang: rank, announce }: { type: MeetingType
               id={`${prefix}-supprimer`}
               type="button"
               onClick={() => setMode("supprimer")}
-              aria-label={`Retirer le lien ${link.libelle}`}
+              aria-label={`Retirer le lien ${link.label}`}
               className={`${buttonClass} px-3 text-alerte hover:bg-tuile-rose`}
             >
               Retirer
@@ -667,7 +667,7 @@ function LinkRow({ type, lien: link, rang: rank, announce }: { type: MeetingType
       {mode === "supprimer" && (
         <div className="flex flex-wrap items-center gap-3">
           <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
-            Retirer le lien « {link.libelle} » ? Il disparaîtra de la fiche de toutes les réunions de ce type.
+            Retirer le lien « {link.label} » ? Il disparaîtra de la fiche de toutes les réunions de ce type.
           </p>
           <button type="button" onClick={launchDeletion} aria-disabled={remove.isPending || undefined} className={`${buttonClass} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
             {remove.isPending ? "Retrait…" : "Retirer le lien"}

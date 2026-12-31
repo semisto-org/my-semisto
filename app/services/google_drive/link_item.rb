@@ -24,9 +24,9 @@ module GoogleDrive
     SERVICES = { "document" => "Google Docs", "tableur" => "Google Sheets", "presentation" => "Google Slides",
                  "formulaire" => "Google Forms", "dessin" => "Google Drawings" }.freeze
 
-    attr_reader :genre, :id
+    attr_reader :kind, :id
 
-    def self.depuis(url)
+    def self.since(url)
       uri = URI.parse(url.to_s)
       return nil unless uri.is_a?(URI::HTTP)
 
@@ -47,24 +47,24 @@ module GoogleDrive
     end
 
     def initialize(kind, id)
-      @genre = kind
+      @kind = kind
       @id = id
     end
 
-    def service = SERVICES.fetch(genre, "Google Drive")
+    def service = SERVICES.fetch(kind, "Google Drive")
 
     # L'aperçu intégré, servi par Google à la personne qui regarde, avec SA
     # session : Terranova ne voit jamais le contenu, et quelqu'un qui n'a pas
     # accès au document voit la page de connexion de Google, pas le document.
     def embed_address
-      case genre
+      case kind
       when "dossier" then "https://drive.google.com/embeddedfolderview?id=#{id}#list"
       when "fichier" then "https://drive.google.com/file/d/#{id}/preview"
       when "formulaire" then "https://docs.google.com/forms/d/#{id}/viewform?embedded=true"
-      else "https://docs.google.com/#{DOCS.key(genre)}/d/#{id}/preview"
+      else "https://docs.google.com/#{DOCS.key(kind)}/d/#{id}/preview"
       end
     end
 
-    def ==(other) = other.is_a?(LinkItem) && other.genre == genre && other.id == id
+    def ==(other) = other.is_a?(LinkItem) && other.kind == kind && other.id == id
   end
 end

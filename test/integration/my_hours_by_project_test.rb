@@ -10,37 +10,37 @@ class MyHoursByProjectTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @worksite = projet("Jardin d'Erpent", kind: "design")
-    @other_one = projet("Verger de Namur", kind: "design")
+    @worksite = project("Jardin d'Erpent", kind: "design")
+    @other_one = project("Verger de Namur", kind: "design")
   end
 
-  def projet(name, kind:, access: "invite_only")
+  def project(name, kind:, access: "invite_only")
     p = Project.create!(hub: @hub, name: name, kind: kind, creator: users(:one), access: access,
                         time_tracking_enabled: true)
     p.project_memberships.find_or_create_by!(user: @user)
     p
   end
 
-  def heure(project, hours:, billable:, beyond_package: false)
+  def hour(project, hours:, billable:, beyond_package: false)
     Recording.compose!(bucket: project, creator: @user, parent: nil,
                        recordable: Timesheet.new(user: @user, hours: hours, billable: billable,
                                                  beyond_package: beyond_package, worked_on: Date.current),
                        title: "temps")
   end
 
-  def ligne(project) = css_select("[data-testid=mes-heures-projet][data-project-id='#{project.id}']").sole
+  def row(project) = css_select("[data-testid=mes-heures-projet][data-project-id='#{project.id}']").sole
 
   test "une ligne par projet : total, dans le forfait, hors forfait, bénévole" do
-    heure(@worksite, hours: 6, billable: true)
-    heure(@worksite, hours: 2, billable: true, beyond_package: true)
-    heure(@worksite, hours: 1.5, billable: false)
-    heure(@other_one, hours: 3, billable: true)
+    hour(@worksite, hours: 6, billable: true)
+    hour(@worksite, hours: 2, billable: true, beyond_package: true)
+    hour(@worksite, hours: 1.5, billable: false)
+    hour(@other_one, hours: 3, billable: true)
 
     get my_timesheets_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=mes-heures-projet]", 2
-    erpent = ligne(@worksite)
+    erpent = row(@worksite)
     assert_equal "9,5 h", erpent.at_css("[data-testid=projet-total]").text.strip
     assert_equal "6 h", erpent.at_css("[data-testid=projet-dans-forfait]").text.strip
     assert_equal "2 h", erpent.at_css("[data-testid=projet-hors-forfait]").text.strip
@@ -55,10 +55,10 @@ class MyHoursByProjectTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque projet mène à son Reporting, que le freelance peut ouvrir" do
-    heure(@worksite, hours: 4, billable: true)
+    hour(@worksite, hours: 4, billable: true)
 
     get my_timesheets_path(ancienne: 1)
-    assert_equal project_reporting_path(@worksite), ligne(@worksite).at_css("[data-testid=projet-reporting]")["href"]
+    assert_equal project_reporting_path(@worksite), row(@worksite).at_css("[data-testid=projet-reporting]")["href"]
 
     get project_reporting_path(@worksite, ancienne: 1)
     assert_response :success
@@ -74,12 +74,12 @@ class MyHoursByProjectTest < ActionDispatch::IntegrationTest
   test "pas de lien vers un Reporting qui refuserait la porte" do
     # Un gabarit garde ses heures dans la requête, mais `readable_in_hub` ne
     # l'ouvre à personne : la ligne reste, le lien non.
-    template = projet("Gabarit design", kind: "design")
-    heure(template, hours: 2, billable: false)
+    template = project("Gabarit design", kind: "design")
+    hour(template, hours: 2, billable: false)
     template.update_columns(is_template: true)
 
     get my_timesheets_path(ancienne: 1)
-    assert_empty ligne(template).css("[data-testid=projet-reporting]")
+    assert_empty row(template).css("[data-testid=projet-reporting]")
   end
 
   test "sans heure, pas de tableau par projet" do

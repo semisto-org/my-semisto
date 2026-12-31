@@ -22,15 +22,15 @@ const me = (role: string) => ({
 });
 
 const FRAME = {
-  hub: { id: 1, nom: "Semisto Wallonie" },
+  hub: { id: 1, name: "Semisto Wallonie" },
   navigation: [
     {
-      cle: "notebooks",
-      libelle: "Carnets",
-      entrees: [
-        { cle: "notebooks", libelle: "Carnets", url: "/app/hub/settings/notebooks" },
-        { cle: "notebook_team", libelle: "Équipe éditoriale", url: "/app/hub/settings/notebook-team" },
-        { cle: "notebook_requests", libelle: "Sujets demandés", url: "/app/hub/settings/notebook-requests" },
+      key: "notebooks",
+      label: "Carnets",
+      entries: [
+        { key: "notebooks", label: "Carnets", url: "/app/hub/settings/notebooks" },
+        { key: "notebook_team", label: "Équipe éditoriale", url: "/app/hub/settings/notebook-team" },
+        { key: "notebook_requests", label: "Sujets demandés", url: "/app/hub/settings/notebook-requests" },
       ],
     },
   ],
@@ -54,7 +54,7 @@ const NOTEBOOKS: NotebooksSettings = {
   candidates: CANDIDATES,
   open_requests: 2,
   proposals: [nb(20, "Les haies", { proposed_label: "Proposé par Inès Lambert le 2 octobre 2026", stage_label: "Document à relire", workshop_url: "/app/member/notebooks/workshop#carnet-20", pdf: null })],
-  carnets: [
+  notebooks: [
     nb(10, "Les mares"),
     nb(11, "La greffe", { published: true, state_label: "En ligne depuis le 1 octobre 2026", stats_label: "2 lecteurs · 3 ouvertures · dernière le 20 oct. 14:02" }),
   ],
@@ -109,13 +109,13 @@ afterEach(() => {
 
 describe("Hub settings: Carnets", () => {
   it("a member who is not admin sees the reserved access", async () => {
-    stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), { role: "member" });
+    stub("notebooks", "hub_settings_notebooks", structuredClone(NOTEBOOKS), { role: "member" });
     renderPage("/hub/settings/notebooks");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
   });
 
   it("proposals with their stage and workshop, carnets with their state, authors, PDF and readers", async () => {
-    const calls = stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
+    const calls = stub("notebooks", "hub_settings_notebooks", structuredClone(NOTEBOOKS), {
       replies: {
         "GET /api/v1/hub_settings/notebooks/11": [{ carnet: { readers: [{ member_id: 3, name: "Jeanne Dupont", opens: 2, last_read_at: "2026-10-20T14:02:00Z" }] } }, 200],
       },
@@ -140,9 +140,9 @@ describe("Hub settings: Carnets", () => {
 
   it("put a draft online: the focus stays on its button, now « Retirer »", async () => {
     immediateFrames();
-    stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
+    stub("notebooks", "hub_settings_notebooks", structuredClone(NOTEBOOKS), {
       replies: {
-        "PATCH /api/v1/hub_settings/notebooks/10/publish": [{}, 200, (s) => Object.assign(s.carnets[0]!, { published: true, state_label: "En ligne depuis le 3 décembre 2026", stats_label: "Pas encore lu." })],
+        "PATCH /api/v1/hub_settings/notebooks/10/publish": [{}, 200, (s) => Object.assign(s.notebooks[0]!, { published: true, state_label: "En ligne depuis le 3 décembre 2026", stats_label: "Pas encore lu." })],
       },
     });
     renderPage("/hub/settings/notebooks");
@@ -153,7 +153,7 @@ describe("Hub settings: Carnets", () => {
   });
 
   it("a refused publication says the model's reason in an alert that takes the focus", async () => {
-    stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
+    stub("notebooks", "hub_settings_notebooks", structuredClone(NOTEBOOKS), {
       replies: { "PATCH /api/v1/hub_settings/notebooks/10/publish": [{ error: { code: "invalid", messages: ["Fichier PDF doit être rempli(e)"] } }, 422] },
     });
     renderPage("/hub/settings/notebooks");
@@ -166,8 +166,8 @@ describe("Hub settings: Carnets", () => {
 
   it("delete is confirmed, then the next carnet takes the focus", async () => {
     immediateFrames();
-    const calls = stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
-      replies: { "DELETE /api/v1/hub_settings/notebooks/10": [{}, 204, (s) => s.carnets.splice(0, 1)] },
+    const calls = stub("notebooks", "hub_settings_notebooks", structuredClone(NOTEBOOKS), {
+      replies: { "DELETE /api/v1/hub_settings/notebooks/10": [{}, 204, (s) => s.notebooks.splice(0, 1)] },
     });
     renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
@@ -181,8 +181,8 @@ describe("Hub settings: Carnets", () => {
 
   it("edit: reorder and remove authors, add one, save; the focus comes back on « Modifier »", async () => {
     immediateFrames();
-    const calls = stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
-      replies: { "PATCH /api/v1/hub_settings/notebooks/10": [{}, 200, (s) => Object.assign(s.carnets[0]!, { title: "Les mares vivantes" })] },
+    const calls = stub("notebooks", "hub_settings_notebooks", structuredClone(NOTEBOOKS), {
+      replies: { "PATCH /api/v1/hub_settings/notebooks/10": [{}, 200, (s) => Object.assign(s.notebooks[0]!, { title: "Les mares vivantes" })] },
     });
     renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
@@ -217,7 +217,7 @@ describe("Hub settings: Carnets", () => {
   });
 
   it("a field the server refuses gets the refusal and the focus", async () => {
-    stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
+    stub("notebooks", "hub_settings_notebooks", structuredClone(NOTEBOOKS), {
       replies: { "PATCH /api/v1/hub_settings/notebooks/10": [{ error: { code: "invalid", messages: ["Titre est trop long"], fields: ["title"] } }, 422] },
     });
     renderPage("/hub/settings/notebooks");
@@ -232,8 +232,8 @@ describe("Hub settings: Carnets", () => {
   });
 
   it("new carnet: the PDF is required, then sent by direct upload, and the new carnet takes the focus", async () => {
-    const calls = stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
-      replies: { "POST /api/v1/hub_settings/notebooks": [{ carnet: { id: 12 } }, 201, (s) => s.carnets.unshift(nb(12, "Les champignons", { published: true, state_label: "En ligne depuis le 3 décembre 2026", stats_label: "Pas encore lu." }))] },
+    const calls = stub("notebooks", "hub_settings_notebooks", structuredClone(NOTEBOOKS), {
+      replies: { "POST /api/v1/hub_settings/notebooks": [{ carnet: { id: 12 } }, 201, (s) => s.notebooks.unshift(nb(12, "Les champignons", { published: true, state_label: "En ligne depuis le 3 décembre 2026", stats_label: "Pas encore lu." }))] },
     });
     renderPage("/hub/settings/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
@@ -257,9 +257,9 @@ describe("Hub settings: Carnets", () => {
   });
 
   it("a declined proposal put online moves to the list, and takes the focus there", async () => {
-    stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
+    stub("notebooks", "hub_settings_notebooks", structuredClone(NOTEBOOKS), {
       replies: {
-        "PATCH /api/v1/hub_settings/notebooks/30/publish": [{}, 200, (s) => s.carnets.push({ ...s.declined.splice(0, 1)[0]!, published: true, state_label: "En ligne depuis le 3 décembre 2026", stats_label: "Pas encore lu." })],
+        "PATCH /api/v1/hub_settings/notebooks/30/publish": [{}, 200, (s) => s.notebooks.push({ ...s.declined.splice(0, 1)[0]!, published: true, state_label: "En ligne depuis le 3 décembre 2026", stats_label: "Pas encore lu." })],
       },
     });
     renderPage("/hub/settings/notebooks");
@@ -276,7 +276,7 @@ describe("Hub settings: Carnets", () => {
 describe("Hub settings: Équipe éditoriale", () => {
   it("reviewers and designer from the hub's members, one save", async () => {
     const team: NotebookTeamSettings = { ...FRAME, candidates: CANDIDATES, reviewer_ids: [3], designer_ids: [] };
-    const calls = stub("notebook-team", "hub_reglages_notebook_team", team, { replies: { "PATCH /api/v1/hub_settings/notebook_team": [{}, 200] } });
+    const calls = stub("notebook-team", "hub_settings_notebook_team", team, { replies: { "PATCH /api/v1/hub_settings/notebook_team": [{}, 200] } });
     renderPage("/hub/settings/notebook-team");
     const reviewers = await screen.findByRole("group", { name: "Relecteurs" });
     const designers = screen.getByRole("group", { name: "Graphiste" });
@@ -300,12 +300,12 @@ describe("Hub settings: Sujets demandés", () => {
       { id: 41, title: "Les mares", votes: 1, votes_label: "1 vote", asked_label: "Demandé par un ancien membre le 1 octobre 2026", description_text: "" },
     ],
     resolved: [{ id: 42, title: "La greffe", state_label: "réalisée par « La greffe »" }],
-    published_carnets: [{ id: 11, title: "La greffe" }, { id: 12, title: "Les champignons des forêts comestibles" }],
+    published_notebooks: [{ id: 11, title: "La greffe" }, { id: 12, title: "Les champignons des forêts comestibles" }],
   };
 
   it("fulfil needs a carnet, chosen by searching; then the next request takes the focus", async () => {
     immediateFrames();
-    const calls = stub("notebook-requests", "hub_reglages_notebook_requests", structuredClone(REQUESTS), {
+    const calls = stub("notebook-requests", "hub_settings_notebook_requests", structuredClone(REQUESTS), {
       replies: { "PATCH /api/v1/hub_settings/notebook_requests/40/fulfill": [{}, 200, (s) => s.open.splice(0, 1)] },
     });
     renderPage("/hub/settings/notebook-requests");
@@ -331,7 +331,7 @@ describe("Hub settings: Sujets demandés", () => {
 
   it("delete is confirmed; reopen a resolved one: it takes the focus among the open ones", async () => {
     immediateFrames();
-    const calls = stub("notebook-requests", "hub_reglages_notebook_requests", structuredClone(REQUESTS), {
+    const calls = stub("notebook-requests", "hub_settings_notebook_requests", structuredClone(REQUESTS), {
       replies: {
         "DELETE /api/v1/hub_settings/notebook_requests/41": [{}, 204, (s) => s.open.splice(1, 1)],
         "PATCH /api/v1/hub_settings/notebook_requests/42/reopen": [

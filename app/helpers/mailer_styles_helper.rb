@@ -31,16 +31,16 @@
 module MailerStylesHelper
   COLORS = {
     canvas: "#f7f3ea",   # --color-canvas
-    carte: "#ffffff",
-    encre: "#1b1712",    # --color-loam-900
-    texte: "#332d25",    # --color-loam-700
-    doux: "#554c3f",     # --color-loam-500
+    card: "#ffffff",
+    ink: "#1b1712",    # --color-loam-900
+    text: "#332d25",    # --color-loam-700
+    soft: "#554c3f",     # --color-loam-500
     rule: "#dbd3c9",    # --color-loam-200
-    marque: "#5b5781",   # --color-brand-600 (prune)
-    marque_clair: "#efedf5",
-    alerte: "#7a2518",   # --color-danger-700 (grenade)
-    alerte_clair: "#fbeceb",
-    feuille: "#2f6334"   # --color-feuille-600
+    brand: "#5b5781",   # --color-brand-600 (prune)
+    brand_light: "#efedf5",
+    alert: "#7a2518",   # --color-danger-700 (grenade)
+    alert_light: "#fbeceb",
+    leaf: "#2f6334"   # --color-feuille-600
   }.freeze
 
   FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
@@ -54,33 +54,33 @@ module MailerStylesHelper
     # du layout, que garde Outlook, imposait 600 px à un téléphone de 390 — la
     # carte débordait de 234 px. Le CSS l'emporte sur l'attribut partout où il est
     # lu ; `max-width` reprend la borne.
-    carte: "width:100%;max-width:600px;margin:0 auto;background-color:#{COLORS[:carte]};" \
+    carte: "width:100%;max-width:600px;margin:0 auto;background-color:#{COLORS[:card]};" \
            "border:1px solid #{COLORS[:rule]};border-radius:16px;overflow:hidden;",
     entete: "padding:20px 24px;border-bottom:1px solid #{COLORS[:rule]};",
     # Un lien ou un titre sans espace (une URL collée, un nom de fichier) ne doit
     # pas élargir la carte sur un téléphone : il se coupe.
     corps: "padding:24px;overflow-wrap:break-word;word-wrap:break-word;",
     pied: "padding:16px 24px 24px;border-top:1px solid #{COLORS[:rule]};" \
-          "color:#{COLORS[:doux]};font-size:12px;line-height:18px;",
+          "color:#{COLORS[:soft]};font-size:12px;line-height:18px;",
 
-    titre: "margin:0 0 8px;font-size:22px;line-height:28px;font-weight:700;color:#{COLORS[:encre]};",
-    intro: "margin:0 0 20px;font-size:15px;line-height:22px;color:#{COLORS[:texte]};",
+    titre: "margin:0 0 8px;font-size:22px;line-height:28px;font-weight:700;color:#{COLORS[:ink]};",
+    intro: "margin:0 0 20px;font-size:15px;line-height:22px;color:#{COLORS[:text]};",
     # L'intitulé d'une section : le registre des majuscules espacées de l'app.
     section: "margin:24px 0 8px;font-size:11px;line-height:16px;font-weight:700;" \
-             "letter-spacing:1.2px;text-transform:uppercase;color:#{COLORS[:doux]};",
+             "letter-spacing:1.2px;text-transform:uppercase;color:#{COLORS[:soft]};",
     ligne: "padding:8px 0;border-bottom:1px solid #{COLORS[:rule]};font-size:15px;line-height:21px;",
-    lien: "color:#{COLORS[:marque]};text-decoration:underline;font-weight:600;",
-    meta: "color:#{COLORS[:doux]};font-size:13px;",
-    retard: "color:#{COLORS[:alerte]};font-size:13px;font-weight:700;",
+    lien: "color:#{COLORS[:brand]};text-decoration:underline;font-weight:600;",
+    meta: "color:#{COLORS[:soft]};font-size:13px;",
+    retard: "color:#{COLORS[:alert]};font-size:13px;font-weight:700;",
     # La pastille de projet — la pilule de l'app, en version e-mail.
     pastille: "display:inline-block;padding:2px 8px;border-radius:16px;" \
-              "background-color:#{COLORS[:marque_clair]};color:#{COLORS[:marque]};" \
+              "background-color:#{COLORS[:brand_light]};color:#{COLORS[:brand]};" \
               "font-size:12px;font-weight:600;",
     bouton: "display:inline-block;padding:10px 20px;border-radius:10px;" \
-            "background-color:#{COLORS[:marque]};color:#ffffff;text-decoration:none;" \
+            "background-color:#{COLORS[:brand]};color:#ffffff;text-decoration:none;" \
             "font-size:14px;font-weight:600;",
     vide: "margin:0;padding:14px 16px;border:1px dashed #{COLORS[:rule]};border-radius:12px;" \
-          "color:#{COLORS[:doux]};font-size:14px;line-height:20px;"
+          "color:#{COLORS[:soft]};font-size:14px;line-height:20px;"
   }.freeze
 
   def tn_mail(key) = STYLES.fetch(key)

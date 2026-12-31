@@ -28,7 +28,7 @@ export function Positioning() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="positioning">
-      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Missions", to: "/member/missions" }, { libelle: "Mon positionnement" }]} />
+      <Breadcrumb items={[{ label: "Accueil", to: "/" }, { label: "Missions", to: "/member/missions" }, { label: "Mon positionnement" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={h1} tabIndex={-1} className={h1TitleClass}>
           Mon positionnement
@@ -38,7 +38,7 @@ export function Positioning() {
       {d ? (
         <Questionnaire d={d} />
       ) : failure ? (
-        <Refusal query={query} quoi="ton positionnement" testId="positioning" />
+        <Refusal query={query} what="ton positionnement" testId="positioning" />
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…
@@ -59,7 +59,7 @@ function Questionnaire({ d }: { d: Data }) {
   const [duration, setDuration] = useState(d.duration);
   const [texts, setTexts] = useState({ location: d.location, profession: d.profession, attracted: d.attracted, contributions: d.contributions, message: d.message });
   const [alerts, setAlerts] = useState(d.hero_alerts);
-  const [worksiteError, setWorksiteError] = useState<{ texte: string; n: number } | null>(null);
+  const [worksiteError, setWorksiteError] = useState<{ text: string; n: number } | null>(null);
   const [alert, setAlert, nAlert] = useAlertText();
   const alertRef = useRef<HTMLParagraphElement>(null);
   const firstWorksite = useRef<HTMLInputElement>(null);
@@ -71,7 +71,7 @@ function Questionnaire({ d }: { d: Data }) {
     if (alert) alertRef.current?.focus();
   }, [alert, nAlert]);
 
-  const refuseWorksites = (text: string) => setWorksiteError((e) => ({ texte: text, n: (e?.n ?? 0) + 1 }));
+  const refuseWorksites = (text: string) => setWorksiteError((e) => ({ text: text, n: (e?.n ?? 0) + 1 }));
 
   const send = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +82,7 @@ function Questionnaire({ d }: { d: Data }) {
     save.mutate(
       { path, chantiers: worksites, time, duration, ...texts, hero_alerts: alerts },
       {
-        onSuccess: (r) => void navigate(r.lien.replace(/^\/app/, ""), { state: { message: r.notice } }),
+        onSuccess: (r) => void navigate(r.link.replace(/^\/app/, ""), { state: { message: r.notice } }),
         onError: (err) => {
           const refusal = err instanceof ApiError ? (err.details as { error?: { field?: string; message?: string } }).error : undefined;
           if (refusal?.field === "chantiers") return refuseWorksites(refusal.message ?? `Choisis ${d.max_worksites} chantiers au plus.`);
@@ -94,9 +94,9 @@ function Questionnaire({ d }: { d: Data }) {
 
   const radios = (name: string, choice: Choice[], value: string | null, change: (v: string) => void) =>
     choice.map((c) => (
-      <label key={c.cle} className={cardChoiceClass}>
-        <input type="radio" name={`${ids}-${name}`} value={c.cle} checked={value === c.cle} onChange={() => change(c.cle)} className="mt-1 size-4 flex-none accent-prune" data-testid={`positioning-${name}-${c.cle}`} />
-        <span>{c.libelle}</span>
+      <label key={c.key} className={cardChoiceClass}>
+        <input type="radio" name={`${ids}-${name}`} value={c.key} checked={value === c.key} onChange={() => change(c.key)} className="mt-1 size-4 flex-none accent-prune" data-testid={`positioning-${name}-${c.key}`} />
+        <span>{c.label}</span>
       </label>
     ));
 
@@ -146,7 +146,7 @@ function Questionnaire({ d }: { d: Data }) {
       <fieldset disabled={d.read_only} className="m-0 flex min-w-0 flex-col gap-7 border-0 p-0">
         <fieldset className="m-0 min-w-0 border-0 p-0">
           <legend className={captionClass}>{t.path_label}</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">{radios("path", d.choix.paths, path, setPath)}</div>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">{radios("path", d.choice.paths, path, setPath)}</div>
         </fieldset>
 
         <fieldset className="m-0 min-w-0 border-0 p-0" aria-describedby={worksiteError ? `${ids}-chantiers-aide ${ids}-chantiers-erreur` : `${ids}-chantiers-aide`}>
@@ -155,25 +155,25 @@ function Questionnaire({ d }: { d: Data }) {
             {t.chantiers_hint}
           </p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {d.choix.chantiers.map((c, i) => (
-              <label key={c.cle} className={cardChoiceClass}>
+            {d.choice.chantiers.map((c, i) => (
+              <label key={c.key} className={cardChoiceClass}>
                 <input
                   ref={i === 0 ? firstWorksite : undefined}
                   type="checkbox"
-                  value={c.cle}
-                  checked={worksites.includes(c.cle)}
-                  onChange={(e) => setWorksites((x) => (e.target.checked ? [...x, c.cle] : x.filter((k) => k !== c.cle)))}
+                  value={c.key}
+                  checked={worksites.includes(c.key)}
+                  onChange={(e) => setWorksites((x) => (e.target.checked ? [...x, c.key] : x.filter((k) => k !== c.key)))}
                   aria-invalid={worksiteError ? true : undefined}
                   className="mt-1 size-4 flex-none accent-prune"
-                  data-testid={`positioning-chantier-${c.cle}`}
+                  data-testid={`positioning-chantier-${c.key}`}
                 />
-                <span>{c.libelle}</span>
+                <span>{c.label}</span>
               </label>
             ))}
           </div>
           {worksiteError && (
             <p key={worksiteError.n} id={`${ids}-chantiers-erreur`} role="alert" className={`${fieldErrorClass} mt-2`}>
-              {worksiteError.texte}
+              {worksiteError.text}
             </p>
           )}
         </fieldset>
@@ -181,11 +181,11 @@ function Questionnaire({ d }: { d: Data }) {
         <div className="grid gap-7 sm:grid-cols-2">
           <fieldset className="m-0 min-w-0 border-0 p-0">
             <legend className={captionClass}>{t.time_label}</legend>
-            <div className="mt-2 flex flex-col gap-2">{radios("time", d.choix.times, time, setTime)}</div>
+            <div className="mt-2 flex flex-col gap-2">{radios("time", d.choice.times, time, setTime)}</div>
           </fieldset>
           <fieldset className="m-0 min-w-0 border-0 p-0">
             <legend className={captionClass}>{t.duration_label}</legend>
-            <div className="mt-2 flex flex-col gap-2">{radios("duration", d.choix.durations, duration, setDuration)}</div>
+            <div className="mt-2 flex flex-col gap-2">{radios("duration", d.choice.durations, duration, setDuration)}</div>
           </fieldset>
         </div>
 

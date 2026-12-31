@@ -157,7 +157,7 @@ Rails.application.routes.draw do
     # Étape 2 — l'équipe, l'engagement, le projet, les heures au-delà du temps prévu.
     post   "missions/:id/assignments",                 to: "my_semisto/mission_team#assign",   as: :mission_assignments
     delete "missions/:id/assignments/:assignment_id",  to: "my_semisto/mission_team#unassign", as: :mission_assignment
-    get    "missions/:id/engagement",                  to: "my_semisto/mission_team#engagement", as: :mission_engagement
+    get    "missions/:id/engagement",                  to: "my_semisto/mission_team#commitment", as: :mission_engagement
     post   "missions/:id/engagement",                  to: "my_semisto/mission_team#accept"
     post   "missions/:id/project",                     to: "my_semisto/mission_team#link_project", as: :mission_project
     post   "missions/:id/flags/:flag_id/clear",        to: "my_semisto/mission_team#clear_flag",   as: :mission_flag_clear
@@ -461,7 +461,7 @@ Rails.application.routes.draw do
     # Le chat du projet (2026-10-05) : activer/désactiver, ajouter un salon.
     # Les salons s'ouvrent dans la Messagerie, pas ici.
     resource :chat, only: [ :update ], controller: "projects/chats" do
-      post :salons, path: "channels"
+      post :salons, action: :rooms, path: "channels"
     end
     resources :timesheets, only: [ :create ]
     resources :needle_updates, only: [ :create ]
@@ -626,7 +626,7 @@ Rails.application.routes.draw do
   get "projects/:id/reporting", to: "reporting#show", as: :project_reporting
   get "my/timesheets", to: "my_timesheets#index", as: :my_timesheets
   # 2026-10-24 — édition en ligne d'UN champ depuis la liste de « Mes heures ».
-  patch "my/timesheets/:id/field", to: "my_timesheets#champ", as: :champ_my_timesheet
+  patch "my/timesheets/:id/field", to: "my_timesheets#field", as: :champ_my_timesheet
   # #770 — l'édition d'une ligne d'heures. `:id` est l'id du RECORDING, pas du
   # Timesheet : c'est la spine qui porte la visibilité et l'isolation de hub, et
   # `visible_recording!("Timesheet", id)` les applique d'un coup. Même convention
@@ -668,14 +668,14 @@ Rails.application.routes.draw do
   get "playbook/pages/:id", to: redirect("/app/playbook/pages/%{id}"), as: :playbook_page, constraints: { id: /\d+/ }
   get "playbook/pages/:id/history", to: redirect("/app/playbook/pages/%{id}/history"), as: :historique_playbook_page, constraints: { id: /\d+/ }
   resources :playbook_chapters, path: "playbook/chapters", only: %i[create edit update] do
-    member { patch :deplacer, path: "move" }
+    member { patch :deplacer, action: :move, path: "move" }
     resources :playbook_pages, path: "pages", only: %i[create]
     resources :coauthors, only: %i[create destroy], controller: "playbook_coauthors"
   end
   resources :playbook_pages, path: "playbook/pages", only: %i[edit update] do
     member do
-      patch :deplacer, path: "move"
-      post :lu, path: "read"
+      patch :deplacer, action: :move, path: "move"
+      post :lu, action: :read, path: "read"
     end
     resources :comments, only: [ :create ]
   end
@@ -833,7 +833,7 @@ Rails.application.routes.draw do
     end
     resources :cloud_links, only: [ :new, :create ] # ISC-157 — link to files from an external service
     member { get :download } # ISC-158 — "Download this folder" (zip async)
-    member { get :apercu, path: "preview" } # V4 — le contenu d'un dossier, DANS la liste (frame paresseuse)
+    member { get :apercu, action: :preview, path: "preview" } # V4 — le contenu d'un dossier, DANS la liste (frame paresseuse)
     member { patch :reorder } # V2 — « Sort manually » : l'ordre rangé à la main
   end
   # #569 — « garder les dossiers ouverts » est une préférence PERSONNELLE, pas
@@ -859,7 +859,7 @@ Rails.application.routes.draw do
     # saurait pas produire.
     resource :transcript, only: [ :create ], controller: "uploads/transcripts" do
       get :actions
-      post :retry, action: :relance
+      post :retry, action: :follow_up
     end
     resources :comments, only: [ :create ]
   end
@@ -1040,7 +1040,7 @@ end
       # Une réunion sur trois a un invité qui n'a pas de compte ; l'obliger à
       # passer par Contacto d'abord, c'est garantir que personne ne le fera.
       post :contact, action: :create_contact
-      post :retry, action: :relance
+      post :retry, action: :follow_up
       get :download
     end
     resource :last_time, only: [], controller: "schedule_entries/last_times" do
@@ -1119,20 +1119,20 @@ end
   # la Messagerie React passe par l'API (`/api/v1/my/messaging`).
   get "messaging", to: redirect { |_params, req| MessagingHub::Links.from_messaging(req.params) }, as: nil
   get "messaging/channels/new", to: redirect { |_params, req| MessagingHub::Links.from_messaging(req.params) }, as: nil
-  get "messaging/threads", to: redirect { |_params, req| MessagingHub::Links.from_messaging(req.params, vue: :fils) }, as: nil
-  get "messaging/saved", to: redirect { |_params, req| MessagingHub::Links.from_messaging(req.params, vue: :gardes) }, as: nil
+  get "messaging/threads", to: redirect { |_params, req| MessagingHub::Links.from_messaging(req.params, view: :fils) }, as: nil
+  get "messaging/saved", to: redirect { |_params, req| MessagingHub::Links.from_messaging(req.params, view: :gardes) }, as: nil
   # Le rappel de « Mes tâches » né d'un message gardé rouvre le message : il faut
   # retrouver la marque pour savoir dans quel canal (cf. `SavedMessagesController`).
   get "messaging/saved/:id", to: "saved_messages#show", as: :saved_message, constraints: { id: /\d+/ }
   { "channels" => :salon, "pings" => :ping }.each do |segment, venue|
     get "messaging/#{segment}/:id", constraints: { id: /\d+/ }, as: nil,
-        to: redirect { |params, req| MessagingHub::Links.from_messaging(req.params, lieu: venue == :salon ? :salon : :direct, id: params[:id]) }
+        to: redirect { |params, req| MessagingHub::Links.from_messaging(req.params, location: venue == :salon ? :salon : :direct, id: params[:id]) }
     %w[search older].each do |rest|
       get "messaging/#{segment}/:id/#{rest}", constraints: { id: /\d+/ }, as: nil,
-          to: redirect { |params, req| MessagingHub::Links.from_messaging(req.params, lieu: venue == :salon ? :salon : :direct, id: params[:id]) }
+          to: redirect { |params, req| MessagingHub::Links.from_messaging(req.params, location: venue == :salon ? :salon : :direct, id: params[:id]) }
     end
-    get "messaging/#{segment}/:id/threads/:fil", constraints: { id: /\d+/, fil: /\d+/ }, as: nil,
-        to: redirect { |params, req| MessagingHub::Links.from_messaging(req.params, lieu: venue == :salon ? :salon : :direct, id: params[:id], fil: params[:fil]) }
+    get "messaging/#{segment}/:id/threads/:thread", constraints: { id: /\d+/, thread: /\d+/ }, as: nil,
+        to: redirect { |params, req| MessagingHub::Links.from_messaging(req.params, location: venue == :salon ? :salon : :direct, id: params[:id], thread: params[:thread]) }
   end
   # « En ligne » (2026-10-14) : le battement d'un onglet ouvert, qui répond
   # lesquelles des personnes affichées sont en ligne (cf. OnlinePresencesController).
@@ -1151,7 +1151,7 @@ end
   # (`EverythingHelper::DEEP_LINKED_TYPES`) et les e-mails le lisent.
   get "campfires/:id", to: redirect { |params, req| MessagingHub::Links.from_former_address(:salon, params[:id], req.params) },
                        as: :campfire, constraints: { id: /\d+/ }
-  get "campfires/:id/files", to: redirect { |params, _req| MessagingHub::Links.salon(params[:id]) },
+  get "campfires/:id/files", to: redirect { |params, _req| MessagingHub::Links.room(params[:id]) },
                              as: nil, constraints: { id: /\d+/ }
   # Chatbot management (#49) : 2026-12, l'écran est en React
   # (`/app/chats/:id/chatbots`, API `/api/v1/recordings/:id/chatbots`) ; l'écran
@@ -1337,7 +1337,7 @@ end
     # Vitesse (2026-10-19) — le CORPS du panneau des notifications, chargé à
     # l'ouverture par un frame paresseux au lieu d'être rendu, caché, sur
     # chaque page (voir `shared/_notifications_sidebar`).
-    collection { get :panneau, path: "panel" }
+    collection { get :panneau, action: :panel, path: "panel" }
     # « Consommer, c'est lire » (parité sidebar, 2026-08-17) : suivre une
     # notification la marque lue PUIS mène à ce dont elle parle.
     member { get :open }
@@ -1816,7 +1816,7 @@ end
   namespace :administratio do
     root "home#index"
     resource  :overview, only: [ :show ], controller: "overview"    # vue d'ensemble (KPIs) — inc. 4
-    resource  :caisse, only: [ :show ], controller: "caisse", path: "cash"        # la caisse : solde + mouvements
+    resource  :cash_register, only: [ :show ], controller: "caisse", path: "cash"        # la caisse : solde + mouvements
     resource  :reconciliation, only: [ :show ], controller: "reconciliation" # rapprochement (inc. 5)
     resource  :tva, only: [ :show ], controller: "tva", path: "vat" do
       get    :intervat                                       # priorité 5 — fichier XML pour Intervat
@@ -1828,13 +1828,13 @@ end
       delete "adjustment/:adjustment_id", action: :destroy_adjustment, as: :destroy_regularisation
     end
     # 2026-10-21 — les pièces du trimestre se corrigent depuis la page TVA, un champ à la fois.
-    patch "vat/documents/:kind/:id/field", to: "vat_records#champ", as: :tva_piece_champ # kind : expense | revenue
+    patch "vat/documents/:kind/:id/field", to: "vat_records#field", as: :tva_piece_champ # kind : expense | revenue
     # Audit comptable (priorité 2) — exercices par structure, clôture et réouverture.
     resources :fiscal_years, only: %i[index show], path: "fiscal-years" do
       member do
         post :close
         post :reopen
-        get  :comptes, path: "accounts"                 # priorité 3 — comptes annuels (PDF)
+        get  :comptes, action: :accounts, path: "accounts"                 # priorité 3 — comptes annuels (PDF)
         get  :annexe, action: :annex, path: "annex"     # l'annexe (patrimoine, règles, engagements)
         patch :annexe, action: :update_annex, path: "annex"
         patch :approbation, action: :update_approval, path: "approval" # priorité 4 — AG, décharge, dépôt
@@ -1852,7 +1852,7 @@ end
       member do
         post   :link
         delete :unlink
-        patch  :champ, path: "field"
+        patch  :champ, action: :field, path: "field"
       end
     end
     # 2026-10-29 — l'échéancier administratif d'une structure, par exercice.
@@ -1873,7 +1873,7 @@ end
       post  :merge, on: :collection # rattacher un libellé hors liste à une catégorie
     end                # dashboard trimestriel + déclaration TVA
     resources :transactions, only: %i[index show new create edit update destroy] do # grand livre
-      patch :champ, on: :member, path: "field" # 2026-11-01 — édition en ligne d'UN champ depuis le tableau
+      patch :champ, action: :field, on: :member, path: "field" # 2026-11-01 — édition en ligne d'UN champ depuis le tableau
       member do
         post   :reconcile   # inc. 5 — rapprocher avec une dépense/recette
         delete :reconcile, action: :unreconcile # défaire le rapprochement
@@ -1881,7 +1881,7 @@ end
         post   :restore     # remettre dans la file
         get    :reconcile_panel # modale de rapprochement in-situ (page TVA)
         post   :reconcile_km          # payer + rapprocher une note de frais km
-        post   :reconcile_inscription # encaisser + rapprocher un paiement Academy/cotisation
+        post   :reconcile_inscription, action: :reconcile_registration # encaisser + rapprocher un paiement Academy/cotisation
       end
     end
     # #390 — typeahead contact + création à la volée depuis les formulaires finances.
@@ -1894,11 +1894,11 @@ end
     # liste via turbo-frame `document_modal`, page pleine par URL directe).
     resources :expenses, only: %i[index show new create edit update destroy] do    # dépenses (inc. 2)
       delete "documents/:attachment_id", to: "expenses#remove_document", on: :member, as: :document
-      patch :champ, on: :member, path: "field" # 2026-10-21 — édition en ligne d'UN champ depuis la liste
+      patch :champ, action: :field, on: :member, path: "field" # 2026-10-21 — édition en ligne d'UN champ depuis la liste
     end
     resources :revenues, only: %i[index show new create edit update destroy] do    # recettes (inc. 3)
       delete "documents/:attachment_id", to: "revenues#remove_document", on: :member, as: :document
-      patch :champ, on: :member, path: "field" # 2026-10-21 — édition en ligne d'UN champ depuis la liste
+      patch :champ, action: :field, on: :member, path: "field" # 2026-10-21 — édition en ligne d'UN champ depuis la liste
     end
     # 2026-11-01 — les colonnes des tableaux Recettes / Dépenses, choisies par personne.
     patch  "table-columns/:table", to: "table_columns#update", as: :table_columns
@@ -1907,11 +1907,11 @@ end
     # client compris) : ses dépenses, ses recettes, ses chiffres. `:id` est un
     # contact ; un fournisseur qui n'a qu'un nom tapé passe par `par-nom?nom=`.
     # 2026-11-01 — tableau « façon Airtable » : la ligne s'ouvre dans le panneau
-    # (`show` / `par_nom` dans la frame), la fiche de facturation s'y modifie
-    # (`edit` / `update`) ou depuis sa cellule (`champ`).
-    resources :fournisseurs, only: %i[index show edit update], controller: "suppliers", path: "suppliers" do
-      get :par_nom, on: :collection, path: "by-name"
-      patch :champ, on: :member, path: "field"
+    # (`show` / `by_name` dans la frame), la fiche de facturation s'y modifie
+    # (`edit` / `update`) ou depuis sa cellule (`field`).
+    resources :suppliers, only: %i[index show edit update], controller: "suppliers", path: "suppliers" do
+      get :by_name, on: :collection, path: "by-name"
+      patch :field, on: :member, path: "field"
     end
     # 2026-10-27 — les factures de vente émises dans Administratif (Billit →
     # Recommand.eu) : brouillon, puis émission (numéro, PDF, recette).
@@ -1925,7 +1925,7 @@ end
         post :unmark_sent
         post :refresh_delivery
         post :credit_note
-        patch :champ, path: "field" # 2026-11-01 — édition en ligne d'un brouillon depuis le tableau
+        patch :champ, action: :field, path: "field" # 2026-11-01 — édition en ligne d'un brouillon depuis le tableau
       end
     end
     # 2026-10-29 — le message des factures envoyées par e-mail, par structure et par pôle.
@@ -1938,7 +1938,7 @@ end
     # relève la boîte Recommand à la demande. (L'écran des ventes Billit est
     # retiré le 2026-10-29 avec Billit ; leur historique reste dans l'API.)
     resources :peppol_invoices, only: %i[index], path: "peppol-invoices" do
-      post :recuperer, on: :collection, path: "fetch"
+      post :recuperer, action: :recover, on: :collection, path: "fetch"
       member do
         post :convert
         post :attach
@@ -1962,7 +1962,7 @@ end
         # La fiche, dans le panneau latéral du tableau. L'id est un nombre : sans cela, `/members/new`
         # (« Ajouter un membre ») était pris pour la fiche d'un membre « new » et répondait 404.
         get   :show, path: "", constraints: { id: /\d+/ } # 2026-11-01
-        patch :champ, path: "field" # 2026-11-01 — une cellule du tableau
+        patch :champ, action: :field, path: "field" # 2026-11-01 — une cellule du tableau
         get   :edit_type            # formulaire « changer le type » (adhérent↔effectif, daté)
         patch :change_type
         post  :create_user_account  # promote_to_user! + Membership + PasswordsMailer.reset
@@ -1994,7 +1994,7 @@ end
         post :reject
         get  :pay   # formulaire « marquer payée » (date de paiement)
         post :pay, action: :mark_paid
-        patch :champ, path: "field"
+        patch :champ, action: :field, path: "field"
       end
     end
     # Epic #355 (P6) — demandes « devenir effectif » : décidées à l'AG, depuis
@@ -2014,14 +2014,14 @@ end
     # d'administration, registre UBO, registre des membres (PDF).
     resource :governance, only: :show, path: "governance", controller: "governance" do
       post :confirm_ubo
-      get  :registre, path: "registry"
+      get  :registre, action: :register, path: "registry"
     end
     resources :board_mandates, only: %i[new create edit update destroy], path: "mandates"
     resources :products, only: %i[index new create edit update destroy] do   # comptoir — produits (8.3b)
-      patch :champ, path: "field", on: :member
+      patch :champ, action: :field, path: "field", on: :member
     end
     resources :sales do                                                     # comptoir — ventes (8.3b)
-      patch :champ, path: "field", on: :member
+      patch :champ, action: :field, path: "field", on: :member
     end
   end
   # Contacto — lentille CRM sur les contacts existants (phase 6.1). Le shell
@@ -2747,7 +2747,7 @@ end
       get "my/missions/:id/team", to: "my_mission_team#show"
       post "my/missions/:id/assignments", to: "my_mission_team#assign"
       delete "my/missions/:id/assignments/:assignment_id", to: "my_mission_team#unassign"
-      get "my/missions/:id/engagement", to: "my_mission_team#engagement"
+      get "my/missions/:id/engagement", to: "my_mission_team#commitment"
       post "my/missions/:id/engagement", to: "my_mission_team#accept_commitment"
       post "my/missions/:id/project", to: "my_mission_team#link_project"
       post "my/missions/:id/flags/:flag_id/clear", to: "my_mission_team#clear_flag"
@@ -2840,7 +2840,7 @@ end
       get "agenda", to: "agenda#index"
       # v2 « My Bar »: the bottom personal bar (counts, event pill, days of its Agenda panel).
       get "my/bar", to: "my_bar#show"
-      get "agenda/filters", to: "agenda#filtres"
+      get "agenda/filters", to: "agenda#filters"
       # v2 : la liste des projets, tous hubs (« Mes projets » / « Tous les projets »).
       get "my/projects", to: "my_projects#index"
       # v2 : « Nouveau projet », ce que le formulaire propose dans le hub courant.
@@ -2888,7 +2888,7 @@ end
       get    "my/library",                              to: "my_library#show"
       get    "my/library/folders",                      to: "my_library#folders"
       post   "my/library/folders",                      to: "my_library#create_folder"
-      get    "my/library/folders/:id",                  to: "my_library#dossier"
+      get    "my/library/folders/:id",                  to: "my_library#folder"
       patch  "my/library/folders/:id",                  to: "my_library#update_folder"
       post   "my/library/folders/:id/archive",          to: "my_library#archive"
       post   "my/library/uploads",                      to: "my_library#create_uploads"
@@ -3026,7 +3026,7 @@ end
       get "my/administration/vat/listing", to: "my_administration_vat#listing"
       # v2 : les Volontaires d'Administratif (A19), lentille administratio.
       get "my/administration/volunteers", to: "my_administration_volunteers#index"
-      get "my/administration/volunteers/person", to: "my_administration_volunteers#personne"
+      get "my/administration/volunteers/person", to: "my_administration_volunteers#person"
       post "my/administration/volunteers/allowances", to: "my_administration_volunteers#create_flat_rate"
       delete "my/administration/volunteers/allowances/:id", to: "my_administration_volunteers#remove_flat_rate", constraints: { id: /\d+/ }
       # v2 : l'Échéancier d'Administratif (A20), lentille administratio.
@@ -3034,7 +3034,7 @@ end
       post "my/administration/deadlines", to: "my_administration_schedule#create"
       patch "my/administration/deadlines/:id", to: "my_administration_schedule#update", constraints: { id: /\d+/ }
       delete "my/administration/deadlines/:id", to: "my_administration_schedule#destroy", constraints: { id: /\d+/ }
-      patch "my/administration/vat/records/:sorte/:id", to: "my_administration_vat#piece", constraints: { sorte: /expense|revenue/, id: /\d+/ }
+      patch "my/administration/vat/records/:kind/:id", to: "my_administration_vat#record", constraints: { kind: /expense|revenue/, id: /\d+/ }
       get "my/tools", to: "my_tools#index"
       get "my/polls", to: "my_polls#index"
       get "my/polls/new", to: "my_polls#new"
@@ -3068,21 +3068,21 @@ end
       get "my/administration/subsidies/:id", to: "my_administration_subsidies#show", constraints: { id: /\d+/ }
       patch "my/administration/subsidies/:id", to: "my_administration_subsidies#update", constraints: { id: /\d+/ }
       delete "my/administration/subsidies/:id", to: "my_administration_subsidies#destroy", constraints: { id: /\d+/ }
-      patch "my/administration/subsidies/:id/field", to: "my_administration_subsidies#champ", constraints: { id: /\d+/ }
+      patch "my/administration/subsidies/:id/field", to: "my_administration_subsidies#field", constraints: { id: /\d+/ }
       post "my/administration/subsidies/:id/records", to: "my_administration_subsidies#link", constraints: { id: /\d+/ }
-      delete "my/administration/subsidies/:id/records/:sorte/:piece_id", to: "my_administration_subsidies#detach",
-                                                                       constraints: { id: /\d+/, sorte: /installments|expenses/, piece_id: /\d+/ }
-      get "my/administration/filters/:liste", to: "my_administration_filters#show"
-      put "my/administration/filters/:liste", to: "my_administration_filters#update"
+      delete "my/administration/subsidies/:id/records/:kind/:record_id", to: "my_administration_subsidies#detach",
+                                                                       constraints: { id: /\d+/, kind: /installments|expenses/, record_id: /\d+/ }
+      get "my/administration/filters/:list", to: "my_administration_filters#show"
+      put "my/administration/filters/:list", to: "my_administration_filters#update"
       get "my/administration/home", to: "my_administration#accueil"
-      get "my/administration/expenses", to: "my_administration#depenses"
+      get "my/administration/expenses", to: "my_administration#expenses"
       get "my/administration/expenses/form", to: "my_administration#expense_form"
       post "my/administration/expenses", to: "my_administration#create_expense"
-      get "my/administration/expenses/:id", to: "my_administration#depense"
+      get "my/administration/expenses/:id", to: "my_administration#expense"
       get "my/administration/mileage", to: "my_administration#mileage"
-      get "my/administration/suppliers", to: "my_administration#fournisseurs"
+      get "my/administration/suppliers", to: "my_administration#suppliers"
       get "my/administration/suppliers/by-name", to: "my_administration#supplier_by_name"
-      get "my/administration/suppliers/:id", to: "my_administration#fournisseur", constraints: { id: /\d+/ }
+      get "my/administration/suppliers/:id", to: "my_administration#supplier", constraints: { id: /\d+/ }
       patch "my/administration/suppliers/:id", to: "my_administration#edit_supplier", constraints: { id: /\d+/ }
       patch "my/administration/expenses/:id", to: "my_administration#edit_expense"
       delete "my/administration/expenses/:id", to: "my_administration#delete_expense"
@@ -3091,18 +3091,18 @@ end
       # v2 (A11) : les factures d'achat Peppol à traiter.
       get "my/administration/peppol", to: "my_administration_peppol#show"
       post "my/administration/peppol/fetch", to: "my_administration_peppol#record"
-      get "my/administration/peppol/:id", to: "my_administration_peppol#fiche", constraints: { id: /\d+/ }
-      post "my/administration/peppol/:id/create", to: "my_administration_peppol#creer", constraints: { id: /\d+/ }
-      post "my/administration/peppol/:id/attach", to: "my_administration_peppol#rattacher", constraints: { id: /\d+/ }
-      post "my/administration/peppol/:id/dismiss", to: "my_administration_peppol#ecarter", constraints: { id: /\d+/ }
-      post "my/administration/peppol/:id/restore", to: "my_administration_peppol#remettre", constraints: { id: /\d+/ }
+      get "my/administration/peppol/:id", to: "my_administration_peppol#record_sheet", constraints: { id: /\d+/ }
+      post "my/administration/peppol/:id/create", to: "my_administration_peppol#create", constraints: { id: /\d+/ }
+      post "my/administration/peppol/:id/attach", to: "my_administration_peppol#attach", constraints: { id: /\d+/ }
+      post "my/administration/peppol/:id/dismiss", to: "my_administration_peppol#dismiss", constraints: { id: /\d+/ }
+      post "my/administration/peppol/:id/restore", to: "my_administration_peppol#put_back", constraints: { id: /\d+/ }
       get "my/administration/revenues", to: "my_administration_revenues#index"
-      get "my/administration/revenues/form", to: "my_administration_revenues#formulaire"
+      get "my/administration/revenues/form", to: "my_administration_revenues#form"
       post "my/administration/revenues", to: "my_administration_revenues#create"
       get "my/administration/revenues/:id", to: "my_administration_revenues#show"
       patch "my/administration/revenues/:id", to: "my_administration_revenues#update"
       delete "my/administration/revenues/:id", to: "my_administration_revenues#destroy"
-      patch "my/administration/revenues/:id/field", to: "my_administration_revenues#champ"
+      patch "my/administration/revenues/:id/field", to: "my_administration_revenues#field"
       delete "my/administration/revenues/:id/receipts/:attachment_id", to: "my_administration_revenues#remove_receipt"
       get "my/administration/transactions", to: "my_administration_transactions#index"
       get "my/administration/reconciliation", to: "my_administration_reconciliation#show"
@@ -3112,18 +3112,18 @@ end
       post "my/administration/products", to: "my_administration_products#create"
       patch "my/administration/products/:id", to: "my_administration_products#update"
       delete "my/administration/products/:id", to: "my_administration_products#destroy"
-      patch "my/administration/products/:id/field", to: "my_administration_products#champ"
+      patch "my/administration/products/:id/field", to: "my_administration_products#field"
       # v2 : les factures de vente (tableau, fiche, brouillon, gestes d'argent) et le
       # message des factures envoyées par e-mail. Mêmes gestes que l'écran v1.
       get "my/administration/invoices", to: "my_administration_invoices#index"
-      get "my/administration/invoices/form", to: "my_administration_invoices#formulaire"
+      get "my/administration/invoices/form", to: "my_administration_invoices#form"
       get "my/administration/invoices/deposits", to: "my_administration_invoices#advances"
       get "my/administration/invoices/buyers/:id", to: "my_administration_invoices#purchaser", constraints: { id: /\d+/ }
       post "my/administration/invoices", to: "my_administration_invoices#create"
       get "my/administration/invoices/:id", to: "my_administration_invoices#show", constraints: { id: /\d+/ }
       patch "my/administration/invoices/:id", to: "my_administration_invoices#update", constraints: { id: /\d+/ }
       delete "my/administration/invoices/:id", to: "my_administration_invoices#destroy", constraints: { id: /\d+/ }
-      patch "my/administration/invoices/:id/field", to: "my_administration_invoices#champ", constraints: { id: /\d+/ }
+      patch "my/administration/invoices/:id/field", to: "my_administration_invoices#field", constraints: { id: /\d+/ }
       post "my/administration/invoices/:id/issue", to: "my_administration_invoices#issue", constraints: { id: /\d+/ }
       post "my/administration/invoices/:id/send", to: "my_administration_invoices#deliver", constraints: { id: /\d+/ }
       post "my/administration/invoices/:id/mark-sent", to: "my_administration_invoices#mark_sent", constraints: { id: /\d+/ }
@@ -3137,39 +3137,39 @@ end
       put "my/administration/invoice-templates", to: "my_administration_invoice_templates#upsert"
       delete "my/administration/invoice-templates", to: "my_administration_invoice_templates#destroy"
       get "my/administration/sales", to: "my_administration_sales#index"
-      get "my/administration/sales/form", to: "my_administration_sales#formulaire"
+      get "my/administration/sales/form", to: "my_administration_sales#form"
       post "my/administration/sales", to: "my_administration_sales#create"
       get "my/administration/sales/:id", to: "my_administration_sales#show"
       patch "my/administration/sales/:id", to: "my_administration_sales#update"
       delete "my/administration/sales/:id", to: "my_administration_sales#destroy"
-      patch "my/administration/sales/:id/field", to: "my_administration_sales#champ"
+      patch "my/administration/sales/:id/field", to: "my_administration_sales#field"
       get "my/administration/members", to: "my_administration_members#index"
       get "my/administration/members/contacts", to: "my_administration_members_bulk#contacts"
-      get "my/administration/members/fee-scale", to: "my_administration_members_bulk#bareme"
+      get "my/administration/members/fee-scale", to: "my_administration_members_bulk#fee_scale"
       get "my/administration/members/:id", to: "my_administration_members#show", constraints: { id: /\d+/ }
-      patch "my/administration/members/:id/field", to: "my_administration_members#champ", constraints: { id: /\d+/ }
-      post "my/administration/members/:id/addresses", to: "my_administration_members#ajouter_adresse", constraints: { id: /\d+/ }
-      delete "my/administration/members/:id/addresses/:email_id", to: "my_administration_members#retirer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
-      post "my/administration/members/:id/addresses/:email_id/resend", to: "my_administration_members#renvoyer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
-      patch "my/administration/members/:id/addresses/:email_id/primary", to: "my_administration_members#adresse_principale", constraints: { id: /\d+/, email_id: /\d+/ }
+      patch "my/administration/members/:id/field", to: "my_administration_members#field", constraints: { id: /\d+/ }
+      post "my/administration/members/:id/addresses", to: "my_administration_members#add_address", constraints: { id: /\d+/ }
+      delete "my/administration/members/:id/addresses/:email_id", to: "my_administration_members#remove_address", constraints: { id: /\d+/, email_id: /\d+/ }
+      post "my/administration/members/:id/addresses/:email_id/resend", to: "my_administration_members#resend_address", constraints: { id: /\d+/, email_id: /\d+/ }
+      patch "my/administration/members/:id/addresses/:email_id/primary", to: "my_administration_members#main_address", constraints: { id: /\d+/, email_id: /\d+/ }
       # v2 (C5) : les Réglages du hub, Personnes et Groupes (admins du hub).
-      get "my/hub/settings/people", to: "my_hub_admin_settings#personnes"
-      get "my/hub/settings/groups", to: "my_hub_admin_settings#groupes"
+      get "my/hub/settings/people", to: "my_hub_admin_settings#people"
+      get "my/hub/settings/groups", to: "my_hub_admin_settings#groups"
       get "my/hub/settings/poles", to: "my_hub_admin_settings#poles"
-      get "my/hub/settings/tools", to: "my_hub_admin_settings#outils"
+      get "my/hub/settings/tools", to: "my_hub_admin_settings#tools"
       get "my/hub/settings/message-categories", to: "my_hub_admin_settings#categories_messages"
       get "my/hub/settings/finance-categories", to: "my_hub_admin_settings#financial_categories"
-      get "my/hub/settings/meeting-types", to: "my_hub_admin_settings#types_reunion"
-      get "my/hub/settings/projects", to: "my_hub_admin_settings#projets"
-      get "my/hub/settings/templates", to: "my_hub_admin_settings#modeles"
-      get "my/hub/settings/list-templates", to: "my_hub_admin_settings#modeles_listes"
+      get "my/hub/settings/meeting-types", to: "my_hub_admin_settings#meeting_types"
+      get "my/hub/settings/projects", to: "my_hub_admin_settings#projects"
+      get "my/hub/settings/templates", to: "my_hub_admin_settings#templates"
+      get "my/hub/settings/list-templates", to: "my_hub_admin_settings#list_templates"
       get "my/hub/settings/semos-outlets", to: "my_hub_admin_settings#semos_outlets"
       get "my/hub/settings/marketplace", to: "my_hub_admin_settings#marketplace"
       get "my/hub/settings/notebooks", to: "my_hub_admin_settings#notebooks"
       get "my/hub/settings/notebook-team", to: "my_hub_admin_settings#notebook_team"
       get "my/hub/settings/notebook-requests", to: "my_hub_admin_settings#notebook_requests"
       post "my/hub/settings/people/:id/lenses", to: "my_hub_admin_settings#grant_lens", constraints: { id: /\d+/ }
-      delete "my/hub/settings/people/:id/lenses/:lentille", to: "my_hub_admin_settings#remove_lens", constraints: { id: /\d+/ }
+      delete "my/hub/settings/people/:id/lenses/:lens", to: "my_hub_admin_settings#remove_lens", constraints: { id: /\d+/ }
       put "my/hub/settings/people/:id/avatar", to: "my_hub_admin_settings#avatar", constraints: { id: /\d+/ }
       post "my/hub/settings/people/:id/login-link", to: "my_hub_admin_settings#sign_in_link", constraints: { id: /\d+/ }
       # C0 : le modèle d'accès v2 (niveau Projets d'une personne, rôle dans un projet).
@@ -3197,29 +3197,29 @@ end
       get "my/hub/settings/exports/:id/archive", to: "my_hub_data#archive", constraints: { id: /\d+/ }
       get "my/hub/settings/trash", to: "my_hub_data#trash"
       get "my/hub/settings/emails", to: "my_hub_data#emails"
-      get "my/administration/assemblies", to: "my_administration_governance#assemblees"
-      get "my/administration/governance", to: "my_administration_governance#gouvernance"
+      get "my/administration/assemblies", to: "my_administration_governance#assemblies"
+      get "my/administration/governance", to: "my_administration_governance#governance"
       post "my/administration/governance/ubo", to: "my_administration_governance#confirm_ubo"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administration/contacts", to: "my_administration_choices#contacts"
       get "my/administration/budget_lines", to: "my_administration_choices#budget_lines"
       post "my/administration/contacts", to: "my_administration_choices#create_contact"
-      get "my/administration/projects", to: "my_administration_choices#projets"
+      get "my/administration/projects", to: "my_administration_choices#projects"
       # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
-      get "my/administration/cash", to: "my_administration#caisse"
+      get "my/administration/cash", to: "my_administration#cash_register"
       # v2 (A21) : les exercices d'une structure, leur clôture, leurs comptes annuels.
       get "my/administration/fiscal-years", to: "my_administration_fiscal_years#show"
-      get "my/administration/fiscal-years/:id", to: "my_administration_fiscal_years#fiche", constraints: { id: /\d+/ }
-      post "my/administration/fiscal-years/:id/close", to: "my_administration_fiscal_years#cloturer", constraints: { id: /\d+/ }
-      post "my/administration/fiscal-years/:id/reopen", to: "my_administration_fiscal_years#rouvrir", constraints: { id: /\d+/ }
-      patch "my/administration/fiscal-years/:id/annex", to: "my_administration_fiscal_years#annexe", constraints: { id: /\d+/ }
-      patch "my/administration/fiscal-years/:id/approval", to: "my_administration_fiscal_years#approbation", constraints: { id: /\d+/ }
+      get "my/administration/fiscal-years/:id", to: "my_administration_fiscal_years#record_sheet", constraints: { id: /\d+/ }
+      post "my/administration/fiscal-years/:id/close", to: "my_administration_fiscal_years#close", constraints: { id: /\d+/ }
+      post "my/administration/fiscal-years/:id/reopen", to: "my_administration_fiscal_years#reopen", constraints: { id: /\d+/ }
+      patch "my/administration/fiscal-years/:id/annex", to: "my_administration_fiscal_years#annex", constraints: { id: /\d+/ }
+      patch "my/administration/fiscal-years/:id/approval", to: "my_administration_fiscal_years#approval", constraints: { id: /\d+/ }
       # v2 (A22) : le budget annuel d'une structure et ses lignes.
       # v2 (F1b) : la lentille Finances en React, en lecture (scope financio).
       get "my/finances/overview", to: "my_finances#overview"
       get "my/finances/treasury", to: "my_finances#treasury"
       get "my/finances/ledger", to: "my_finances#ledger"
-      get "my/finances/records", to: "my_finances#pieces"
+      get "my/finances/records", to: "my_finances#records"
       get "my/finances/poles", to: "my_finances#poles"
       get "my/finances/semos", to: "my_finances#semos"
       get "my/finances/decide", to: "my_finances#decide"
@@ -3228,15 +3228,15 @@ end
       get "my/finances/method", to: "my_finances#method_page"
       get "my/finances/planned_expense_form", to: "my_finances#planned_expense_form"
       get "my/administration/budget", to: "my_administration_budget#show"
-      post "my/administration/budget", to: "my_administration_budget#creer"
+      post "my/administration/budget", to: "my_administration_budget#create"
       patch "my/administration/budget/lines/:id", to: "my_administration_budget#edit_row", constraints: { id: /\d+/ }
       delete "my/administration/budget/lines/:id", to: "my_administration_budget#remove_row", constraints: { id: /\d+/ }
       patch "my/administration/budget/:id", to: "my_administration_budget#notes", constraints: { id: /\d+/ }
-      patch "my/administration/budget/:id/approval", to: "my_administration_budget#approuver", constraints: { id: /\d+/ }
+      patch "my/administration/budget/:id/approval", to: "my_administration_budget#approve", constraints: { id: /\d+/ }
       delete "my/administration/budget/:id/approval", to: "my_administration_budget#remove_approval", constraints: { id: /\d+/ }
       post "my/administration/budget/:id/lines", to: "my_administration_budget#add_row", constraints: { id: /\d+/ }
-      patch "my/administration/columns/:table", to: "my_administration#colonnes"
-      delete "my/administration/columns/:table", to: "my_administration#colonnes"
+      patch "my/administration/columns/:table", to: "my_administration#columns"
+      delete "my/administration/columns/:table", to: "my_administration#columns"
       # 2026-12-23, the Mail space: the shared mailboxes of the hub (scope `mail`).
       get  "mail", to: "mail#show"
       post "mail/sync", to: "mail#sync"
@@ -3308,7 +3308,7 @@ end
       get "my/contacts/export", to: "my_contacts#export"
       # C2 : la fiche, le formulaire, créer, modifier, supprimer, commenter.
       get "my/contacts/new", to: "my_contacts#new"
-      get "my/contacts/vat", to: "my_contacts#tva"
+      get "my/contacts/vat", to: "my_contacts#vat"
       post "my/contacts", to: "my_contacts#create"
       get "my/contacts/:id", to: "my_contacts#show", constraints: { id: /\d+/ }
       get "my/contacts/:id/edit", to: "my_contacts#edit", constraints: { id: /\d+/ }
@@ -3326,7 +3326,7 @@ end
       post "my/contacts/suggestions/refresh", to: "my_contact_suggestions#refresh"
       post "my/contacts/suggestions/accept", to: "my_contact_suggestions#accept"
       post "my/contacts/suggestions/dismiss", to: "my_contact_suggestions#dismiss"
-      get "my/contacts/duplicates", to: "my_contacts#doublons"
+      get "my/contacts/duplicates", to: "my_contacts#duplicates"
       get "my/contacts/merge", to: "my_contacts#comparison"
       post "my/contacts/merge", to: "my_contacts#fusionner"
       # v2 (C4) : l'onglet Accès de la fiche (admins du hub, personnes seulement).
@@ -3362,7 +3362,7 @@ end
       post "my/contacts/:id/tasks", to: "my_contact_relationships#create_task", constraints: { id: /\d+/ }
       post "my/contacts/:id/tasks/:task_id/done", to: "my_contact_relationships#complete_task", constraints: { id: /\d+/, task_id: /\d+/ }
       get "my/contacts/:id/access", to: "my_contact_access#show", constraints: { id: /\d+/ }
-      post "my/contacts/:id/access/hub", to: "my_contact_access#activer", constraints: { id: /\d+/ }
+      post "my/contacts/:id/access/hub", to: "my_contact_access#enable", constraints: { id: /\d+/ }
       post "my/contacts/:id/access/projects", to: "my_contact_access#add_project", constraints: { id: /\d+/ }
       delete "my/contacts/:id/access/projects/:project_id", to: "my_contact_access#remove_project", constraints: { id: /\d+/, project_id: /\d+/ }
       post "my/contacts/:id/access/impersonation", to: "my_contact_access#impersonation", constraints: { id: /\d+/ }
@@ -3370,12 +3370,12 @@ end
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
       get "my/academy/ideas", to: "my_academy_ideas#index"
-      get "my/academy/ideas/new", to: "my_academy_ideas#nouvelle"
+      get "my/academy/ideas/new", to: "my_academy_ideas#news_item"
       get "my/academy/ideas/:id", to: "my_academy_ideas#show", constraints: { id: /\d+/ }
       get "my/academy/promo-codes", to: "my_academy_promo_codes#index"
       # 2026-12-09 : v2 : « Bons-cadeaux » de l'Academy (lentille `academio`).
       get "my/academy/gift-vouchers", to: "my_academy_gift_vouchers#index"
-      get "my/academy/promo-codes/new", to: "my_academy_promo_codes#nouveau"
+      get "my/academy/promo-codes/new", to: "my_academy_promo_codes#new_item"
       get "my/academy/promo-codes/:id", to: "my_academy_promo_codes#show", constraints: { id: /\d+/ }
       # v2 : « Ajouter une activité », le formulaire d'une nouvelle session.
       get "my/academy/sessions/new", to: "my_academy_news_item#show"
@@ -3391,7 +3391,7 @@ end
       # v2 : l'onglet « Annuaire » de l'Academy (lentille `academio`) :
       # participant·es, formateur·rices, lieux et Réseau Academy.
       get "my/academy/directory/participants", to: "my_academy_directory#participants"
-      get "my/academy/directory/trainers", to: "my_academy_directory#formateurs"
+      get "my/academy/directory/trainers", to: "my_academy_directory#trainers"
       get "my/academy/directory/venues", to: "my_academy_venues#index"
       get "my/academy/directory/venues/new", to: "my_academy_venues#new"
       get "my/academy/directory/venues/geocode", to: "my_academy_venues#geocode"
@@ -3400,7 +3400,7 @@ end
       post "my/academy/directory/network/:id/add", to: "my_academy_directory#add_to_network"
       # v2 : la fiche d'un contact vue depuis l'Academy, sa création et ses commentaires.
       get "my/academy/contacts/new", to: "my_academy_contacts#new"
-      get "my/academy/contacts/vat", to: "my_academy_contacts#tva"
+      get "my/academy/contacts/vat", to: "my_academy_contacts#vat"
       post "my/academy/contacts", to: "my_academy_contacts#create"
       get "my/academy/contacts/:id", to: "my_academy_contacts#show", constraints: { id: /\d+/ }
       get "my/academy/contacts/:id/edit", to: "my_academy_contacts#edit", constraints: { id: /\d+/ }
@@ -3414,7 +3414,7 @@ end
       get "my/academy/sessions/:id/settings", to: "my_academy_settings#show"
       # v2 : le prix d'une session et ses autres tarifs (section « Prix » des réglages v1).
       get "my/academy/sessions/:id/pricing", to: "my_academy_price#show"
-      get "my/academy/sessions/:id/overview", to: "my_academy_sessions#apercu"
+      get "my/academy/sessions/:id/overview", to: "my_academy_sessions#preview"
       get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
       get "my/academy/sessions/:id/budget", to: "my_academy_sessions#budget"
       get "my/academy/sessions/:id/program", to: "my_academy_sessions#program"
@@ -3455,7 +3455,7 @@ end
       get "my/participant_lists/:id", to: "my_participant_lists#show", constraints: { id: /\d+/ }
       get "my/participant_lists/:id/registrations/:registration_id", to: "my_participant_lists#registration", constraints: { id: /\d+/, registration_id: /\d+/ }
       get "my/academy/sessions/:id/classes/new", to: "my_academy_sessions#new_class_session"
-      get "my/academy/sessions/:id/classes/:seance_id", to: "my_academy_sessions#seance", constraints: { seance_id: /\d+/ }
+      get "my/academy/sessions/:id/classes/:class_session_id", to: "my_academy_sessions#class_session", constraints: { class_session_id: /\d+/ }
       # v2 : l'onglet « Workflow » d'une session Academy.
       get "my/academy/sessions/:id/workflow", to: "my_academy_workflows#show"
       # v2 : l'onglet « E-mails » d'une session, et un e-mail écrit aux participant·es.
@@ -3464,7 +3464,7 @@ end
       get "my/academy/sessions/:id/messages/:message_id", to: "my_academy_emails#message", constraints: { message_id: /\d+/ }
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"
-      get "my/academy/reporting/occupancy", to: "my_academy_reporting#remplissage"
+      get "my/academy/reporting/occupancy", to: "my_academy_reporting#filling"
       get "my/academy/reporting/channels", to: "my_academy_reporting#channels"
       get "my/academy/reporting/traffic_sources", to: "my_academy_reporting#traffic_sources"
       # v2 : la page d'une session Academy, onglet « Inscrit·es » (garde de l'outil Formation).
@@ -3479,11 +3479,11 @@ end
       get "my/academy/settings/locations/:id", to: "my_academy_locations#show", constraints: { id: /\d+/ }
       # v2 : Semisto Experience de l'Academy (calendrier, page d'une date), lentille `academio`.
       get "my/academy/experience", to: "my_academy_experience#index"
-      get "my/academy/experience/trainers", to: "my_academy_experience#formateurs"
-      get "my/academy/experience/convention", to: "my_academy_experience#convention"
-      get "my/academy/experience/share-rules", to: "my_academy_experience#repartition"
+      get "my/academy/experience/trainers", to: "my_academy_experience#trainers"
+      get "my/academy/experience/convention", to: "my_academy_experience#agreement"
+      get "my/academy/experience/share-rules", to: "my_academy_experience#breakdown"
       get "my/academy/experience/messages", to: "my_academy_experience#messages"
-      get "my/academy/experience/messages/:id", to: "my_academy_experience#fil", constraints: { id: /\d+/ }
+      get "my/academy/experience/messages/:id", to: "my_academy_experience#thread", constraints: { id: /\d+/ }
       post "my/academy/experience/messages/:id/replies", to: "my_academy_experience#answer", constraints: { id: /\d+/ }
       get "my/academy/experience/:id", to: "my_academy_experience#show", constraints: { id: /\d+/ }
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
@@ -3506,7 +3506,7 @@ end
       end
       # v2 : « À lire » de l'accueil des projets (pings et salons non lus), dans le hub de X-Hub-Id.
       get "my/reading-queue", to: "my_reading_queue#show"
-      get "my/messaging/channels/:id", to: "my_messaging#salon"
+      get "my/messaging/channels/:id", to: "my_messaging#room"
       post "my/messaging/channels/:id/messages", to: "my_messaging#write_channel"
       post "my/messaging/channels/:id/read", to: "my_messaging#read_channel"
       get "my/messaging/pings/:id", to: "my_messaging#ping"
@@ -3515,13 +3515,13 @@ end
       get "my/messaging/channels/:id/mentionables", to: "my_messaging#channel_mentionables"
       get "my/messaging/channels/:id/members", to: "my_messaging#channel_members"
       get "my/messaging/pings/:id/mentionables", to: "my_messaging#ping_mentionables"
-      get "my/messaging/threads", to: "my_messaging#fils"
-      get "my/messaging/channels/:id/threads/:fil", to: "my_messaging#channel_thread"
-      post "my/messaging/channels/:id/threads/:fil/read", to: "my_messaging#read_channel_thread"
-      get "my/messaging/pings/:id/threads/:fil", to: "my_messaging#ping_thread"
+      get "my/messaging/threads", to: "my_messaging#threads"
+      get "my/messaging/channels/:id/threads/:thread", to: "my_messaging#channel_thread"
+      post "my/messaging/channels/:id/threads/:thread/read", to: "my_messaging#read_channel_thread"
+      get "my/messaging/pings/:id/threads/:thread", to: "my_messaging#ping_thread"
       # v2 : gérer ses conversations (PR5) : les personnes à qui écrire, ouvrir un
       # message direct, la sourdine, la présence « en ligne ».
-      get "my/messaging/people", to: "my_messaging#personnes"
+      get "my/messaging/people", to: "my_messaging#people"
       post "my/messaging/pings", to: "my_messaging#open_ping"
       post "my/messaging/channels/:id/mute", to: "my_messaging#mute_channel"
       delete "my/messaging/channels/:id/mute", to: "my_messaging#reactivate_channel"
@@ -3542,7 +3542,7 @@ end
       get "my/messaging/channels/:id/search", to: "my_messaging#find_channel"
       get "my/messaging/pings/:id/search", to: "my_messaging#find_ping"
       get "my/messaging/pings/:id/files", to: "my_messaging#ping_files"
-      post "my/messaging/pings/:id/threads/:fil/read", to: "my_messaging#read_ping_thread"
+      post "my/messaging/pings/:id/threads/:thread/read", to: "my_messaging#read_ping_thread"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.
       resources :marketplace_listings, path: "marketplace/listings", only: %i[index show]
@@ -3744,10 +3744,10 @@ end
   # déjà envoyé) mènent à la même page sous « /my », requête comprise. Posée en
   # DERNIER : une vraie route de l'app qui partage un préfixe (le lien public
   # des formateurs /experience/:token) passe toujours avant.
-  get "/:ancien(/*reste)", format: false,
-      constraints: { ancien: Regexp.union(Address::FORMER_PORTAL_PATHS) },
+  get "/:former(/*remaining)", format: false,
+      constraints: { former: Regexp.union(Address::FORMER_PORTAL_PATHS) },
       to: redirect { |params, request|
-        path = [ "/my", params[:ancien], params[:reste] ].compact.join("/")
+        path = [ "/my", params[:former], params[:remaining] ].compact.join("/")
         request.query_string.present? ? "#{path}?#{request.query_string}" : path
       }
 end

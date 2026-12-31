@@ -99,7 +99,7 @@ class PortalRedirectsTest < ActionDispatch::IntegrationTest
     keys = ReactRedirect::ENTRIES.keys.select { |key| key.start_with?("my_semisto/") }
     assert_operator keys.size, :>=, 35
     keys.each do |key|
-      path = ReactRedirect.chemin(key, { "chapitre" => "faq", "relais" => "4" }, id: 12)
+      path = ReactRedirect.path(key, { "chapter" => "faq", "relay" => "4" }, id: 12)
       assert path == "/app" || path.start_with?("/app/"), key
       assert MemberApiToken.screen?(URI(path).path), "#{key} : #{path}"
     end
@@ -112,7 +112,7 @@ class PortalRedirectsTest < ActionDispatch::IntegrationTest
       "my_semisto/nouvelles#show" => "/app/news/12",
       "my_semisto/assemblies#show" => "/app/member/assemblies/12",
       "my_semisto/carnets#show" => "/app/member/notebooks/12",
-      "my_semisto/mission_team#engagement" => "/app/member/missions/12/engagement",
+      "my_semisto/mission_team#commitment" => "/app/member/missions/12/engagement",
       "my_semisto/missions#show" => "/app/member/missions/12",
       "my_semisto/missions#edit" => "/app/member/missions/12/edit",
       "my_semisto/experience#show" => "/app/member/experience/12",
@@ -125,12 +125,12 @@ class PortalRedirectsTest < ActionDispatch::IntegrationTest
       "my_semisto/marketplace#show" => "/app/marketplace/12",
       "my_semisto/marketplace_orders#show" => "/app/marketplace/orders/12"
     }.each do |key, expected|
-      assert_equal expected, ReactRedirect.chemin(key, { "relais" => "4" }, id: 12), key
+      assert_equal expected, ReactRedirect.path(key, { "relay_id" => "4" }, id: 12), key
     end
-    assert_equal "/app/semos/send?to=7", ReactRedirect.chemin("my_semisto/semos_transfers#new", { "a" => "7" })
-    assert_equal "/app/marketplace/orders/12?paid=1", ReactRedirect.chemin("my_semisto/marketplace_orders#show", { "paid" => "1" }, id: 12)
-    assert_equal "/app/member/missions/hero-month?hub_id=3", ReactRedirect.chemin("my_semisto/heroes_together#hero_month", { "hub_id" => "9" }, hub_id: 3)
-    assert_equal "/app/semos/guide/a%20b", ReactRedirect.chemin("my_semisto/semos_guide#show", { "chapitre" => "a b" })
+    assert_equal "/app/semos/send?to=7", ReactRedirect.path("my_semisto/semos_transfers#new", { "a" => "7" })
+    assert_equal "/app/marketplace/orders/12?paid=1", ReactRedirect.path("my_semisto/marketplace_orders#show", { "paid" => "1" }, id: 12)
+    assert_equal "/app/member/missions/hero-month?hub_id=3", ReactRedirect.path("my_semisto/heroes_together#hero_month", { "hub_id" => "9" }, hub_id: 3)
+    assert_equal "/app/semos/guide/a%20b", ReactRedirect.path("my_semisto/semos_guide#show", { "chapitre" => "a b" })
   end
 
   test "sans session, la porte d'entrée du portail : jamais l'écran React" do

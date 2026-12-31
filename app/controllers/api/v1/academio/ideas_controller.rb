@@ -15,7 +15,7 @@ module Api
         def index
           # 2026-10-07 — mêmes recherche et filtres que l'écran.
           ideas = Current.hub.idea_notes
-          ideas = ideas.recherche(params[:q]) if params[:q].present?
+          ideas = ideas.search_query(params[:q]) if params[:q].present?
           ideas = ideas.in_category(params[:category]) if params[:category].present?
           ideas = ideas.taguees(params[:tag]) if params[:tag].present?
           ideas = ideas.order(updated_at: :desc)

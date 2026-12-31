@@ -34,10 +34,10 @@ const PERIODS: FinancesMileage["periods"] = {
 const MILEAGE: FinancesMileage = {
   frame: FRAME, title: "Nos kilomètres", subtitle: "Les km de nos missions.", periods: PERIODS, empty: null,
   kpis: [
-    { key: "km", label: "Kilomètres", value: "320 km", sub: "3 trajets", tone: null, calcul: null },
-    { key: "cost", label: "Coût au tarif du hub", value: "134 €", sub: "0,42 € par km", tone: "minus", calcul: calculation("Coût des déplacements", "134 €") },
-    { key: "co2", label: "CO₂ estimé", value: "≈ 54 kg", sub: "à 170 g par km", tone: null, calcul: null },
-    { key: "shared", label: "Km partageables", value: "80 km", sub: "1 jour à plusieurs voitures", tone: "plus", calcul: null },
+    { key: "km", label: "Kilomètres", value: "320 km", sub: "3 trajets", tone: null, calculation: null },
+    { key: "cost", label: "Coût au tarif du hub", value: "134 €", sub: "0,42 € par km", tone: "minus", calculation: calculation("Coût des déplacements", "134 €") },
+    { key: "co2", label: "CO₂ estimé", value: "≈ 54 kg", sub: "à 170 g par km", tone: null, calculation: null },
+    { key: "shared", label: "Km partageables", value: "80 km", sub: "1 jour à plusieurs voitures", tone: "plus", calculation: null },
   ],
   months: {
     title: "Kilomètres par mois", hint: "Un repère.", legend: [{ label: "Design Lab", color: "#6d7a00" }, { label: "Sans pôle (QG, événements)", color: null }],

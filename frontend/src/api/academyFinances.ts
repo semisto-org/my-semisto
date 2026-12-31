@@ -39,7 +39,7 @@ export type Contribution = {
 
 export type PageFinances = {
   id: number;
-  entete: ApiSessionHeader;
+  header: ApiSessionHeader;
   anything: boolean;
   summary: {
     collected_cents: number;

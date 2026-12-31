@@ -12,7 +12,7 @@
 #     (décision Michael, 2026-12 : « au niveau de la commune ») : le point de
 #     la commune géocodée sur son seul NOM (`CommunePosition`), arrondi à
 #     PRECISION décimales. Les coordonnées d'un membre n'entrent jamais dans le
-#     calcul ni dans la réponse, pas même les siennes dans `moi` ; sans commune
+#     calcul ni dans la réponse, pas même les siennes dans `me` ; sans commune
 #     connue, pas d'épingle ;
 #   · `municipality_key` : le nom de la commune normalisé par le serveur, seule clé
 #     de regroupement des deux cartes (v1 et v2) ;
@@ -56,34 +56,34 @@ class MemberDirectory
   def as_json(*)
     members = self.class.scope.with_attached_avatar_image.to_a
     {
-      stats: { membres: members.size, municipalities: my_semisto_municipalities_count(members) },
-      invitation_annuaire: !@impersonation && member.directory_invite?,
-      moi: {
+      stats: { members: members.size, municipalities: my_semisto_municipalities_count(members) },
+      directory_invitation: !@impersonation && member.directory_invite?,
+      me: {
         id: member.id,
-        commune: my_semisto_municipality(member.city),
+        municipality: my_semisto_municipality(member.city),
         municipality_key: CommunePosition.key_for_city(member.city),
         position: self.class.position_of(member, municipality_positions)
       },
-      popular: my_semisto_popular_skills(members).map { |label, number, key| { libelle: label, nombre: number, cle: key } },
-      membres: members.map { carte(_1) }
+      popular: my_semisto_popular_skills(members).map { |label, number, key| { label: label, number: number, key: key } },
+      members: members.map { card(_1) }
     }
   end
 
   # La fiche d'un membre de l'annuaire, nil s'il n'y figure pas.
-  def fiche(id)
+  def record_sheet(id)
     m = self.class.scope.find_by(id: id)
     return nil if m.nil?
 
-    carte(m).merge(
+    card(m).merge(
       bio_html: m.bio.present? ? m.bio_html.to_s : nil,
       email: m.email,
-      telephone: m.phone.presence,
-      tel: m.phone.present? ? m.phone.delete(" ") : nil,
+      phone: m.phone.presence,
+      dialable: m.phone.present? ? m.phone.delete(" ") : nil,
       linkedin: web_link(m.linkedin_url),
       # Les activités Academy que CE membre a suivies (inscriptions, tous hubs),
       # pas l'union des accès : la règle de la v1 (retour Michael 2026-07-11).
-      activites: MySemisto::AccessibleActivities.for(m).participations.map do |a|
-        { id: a.id, nom: a.name, dates: my_semisto_date_range(a.academy_first_day, a.academy_last_day), couleur: my_semisto_training_type_color(a) }
+      activities: MySemisto::AccessibleActivities.for(m).participations.map do |a|
+        { id: a.id, name: a.name, dates: my_semisto_date_range(a.academy_first_day, a.academy_last_day), color: my_semisto_training_type_color(a) }
       end,
       # Payer ce membre depuis sa fiche, si les deux ont un portefeuille ouvert dans le même hub.
       semos: Semos::Transfer.recipient?(member, m)
@@ -97,19 +97,19 @@ class MemberDirectory
   def l(...) = I18n.l(...)
   def web_link(url) = UrlWeb.sure(url)
 
-  def carte(m)
+  def card(m)
     skills = Array(m.expertise).filter_map { _1.to_s.strip.presence }
     {
       id: m.id,
-      nom: m.name,
+      name: m.name,
       letter: my_semisto_directory_letter(m),
       city: m.city.presence,
-      commune: my_semisto_municipality(m.city),
+      municipality: my_semisto_municipality(m.city),
       municipality_key: CommunePosition.key_for_city(m.city),
       bio: m.bio.present? ? m.bio_text : nil,
-      competences: skills,
-      couleur: my_semisto_avatar_color(m),
-      initiales: my_semisto_initials(m),
+      skills: skills,
+      color: my_semisto_avatar_color(m),
+      initials: my_semisto_initials(m),
       avatar_url: m.avatar_image.attached? ? Rails.application.routes.url_helpers.rails_blob_path(m.avatar_image, only_path: true) : nil,
       # La carte : à la position de leur COMMUNE (opt-in par construction),
       # jamais la leur ; sans commune connue, pas d'épingle.

@@ -21,30 +21,30 @@ const ME = {
 
 const task = (id: number, title: string, extra: Partial<ProjectTask> = {}): ProjectTask => ({
   id, title, completed: false, due_on: null, completable: true, recurrence: null,
-  assignees: [], subtasks: null, commentaires: 0, notes: false, ...extra,
+  assignees: [], subtasks: null, comments: 0, notes: false, ...extra,
 });
 
 const SECTION: ProjectTasks = {
   date: "2026-12-15",
-  projet: { id: 3, name: "Tâches", hub_id: 1, archived: false, read_only: false, collectif: true, outils: {} },
+  project: { id: 3, name: "Tâches", hub_id: 1, archived: false, read_only: false, collective: true, tools: {} },
   todoset: {
     id: 500,
     title: "Tâches",
-    listes_terminees_affichees: false,
+    shown_finished_lists: false,
     destinations: [],
-    personnes: [{ id: 1, name: "Léa Martin" }, { id: 2, name: "Tom Exemple" }],
+    people: [{ id: 1, name: "Léa Martin" }, { id: 2, name: "Tom Exemple" }],
     targets: [],
-    free: { list_id: null, taches: [], terminees: [] },
+    free: { list_id: null, tasks: [], completed: [] },
     lists: [
       {
         id: 600, title: "Rangement de la grange", description: null, finished: false,
-        taches: [task(601, "Trier les outils", { assignees: [{ id: 2, name: "Tom Exemple" }] }), task(602, "Ranger l'établi")],
-        groupes: [], terminees: [task(603, "Vider la remorque", { completed: true })],
+        tasks: [task(601, "Trier les outils", { assignees: [{ id: 2, name: "Tom Exemple" }] }), task(602, "Ranger l'établi")],
+        groups: [], completed: [task(603, "Vider la remorque", { completed: true })],
       },
       {
         id: 700, title: "Fête des semis", description: null, finished: false,
-        taches: [task(701, "Choisir la date"), task(702, "Réserver la salle", { due_on: "2026-12-20" }), task(703, "Prévenir les voisins", { due_on: "2026-12-10" })],
-        groupes: [], terminees: [],
+        tasks: [task(701, "Choisir la date"), task(702, "Réserver la salle", { due_on: "2026-12-20" }), task(703, "Prévenir les voisins", { due_on: "2026-12-10" })],
+        groups: [], completed: [],
       },
     ],
   },
@@ -52,19 +52,19 @@ const SECTION: ProjectTasks = {
 
 const PROJECT_LIST: ProjectTodolist = {
   date: "2026-12-15",
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, archived: false, read_only: false, writable: true },
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, archived: false, read_only: false, writable: true },
   todoset: { id: 100, title: "Tâches" },
-  liste: {
+  list: {
     id: 200, title: "Printemps", description: null, finished: false, status: "active",
     author: { id: 5, name: "Julie Exemple" }, created_at: "2026-11-02T10:00:00Z", description_html: null,
-    taches: [task(21, "Tailler les pommiers")], groupes: [], terminees: [],
+    tasks: [task(21, "Tailler les pommiers")], groups: [], completed: [],
   },
   fraction: { done: 0, total: 1 },
-  commentaires: [], boosts: [], subscribers: [], abonne: false, edit: null,
+  comments: [], boosts: [], subscribers: [], subscriber: false, edit: null,
 } as unknown as ProjectTodolist;
 
 const TODO = {
-  project: { id: 3, name: "Tâches", hub_id: 1, archived: false, writable: true, collectif: true },
+  project: { id: 3, name: "Tâches", hub_id: 1, archived: false, writable: true, collective: true },
   todoset: { id: 500, title: "Tâches" },
   list: { id: 600, title: "Rangement de la grange" },
   group: null,
@@ -96,9 +96,9 @@ function stub({ withOther = false }: { withOther?: boolean } = {}) {
         return answer({
           project_todolist: {
             ...PROJECT_LIST,
-            projet: { ...PROJECT_LIST.projet, id: 3, name: "Tâches", collectif: true },
-            todoset: { id: 500, title: "Tâches", personnes: SECTION.todoset!.personnes, other_lists: withOther ? [{ id: 600, title: "Rangement de la grange" }] : [] },
-            liste: { ...PROJECT_LIST.liste, groupes: [{ id: 250, title: "Semis", taches: [task(26, "Semer les fèves")] }] },
+            project: { ...PROJECT_LIST.project, id: 3, name: "Tâches", collective: true },
+            todoset: { id: 500, title: "Tâches", people: SECTION.todoset!.people, other_lists: withOther ? [{ id: 600, title: "Rangement de la grange" }] : [] },
+            list: { ...PROJECT_LIST.list, groups: [{ id: 250, title: "Semis", tasks: [task(26, "Semer les fèves")] }] },
           },
         });
       if (url.endsWith("/todolists/200/demote") && method === "POST") return answer({ recording: { id: 200 } });
@@ -107,9 +107,9 @@ function stub({ withOther = false }: { withOther?: boolean } = {}) {
         return answer({
           project_todolist: {
             ...PROJECT_LIST,
-            projet: { ...PROJECT_LIST.projet, id: 3, name: "Tâches", collectif: true },
-            todoset: { id: 500, title: "Tâches", personnes: SECTION.todoset!.personnes, other_lists: [] },
-            liste: { ...PROJECT_LIST.liste, id: 600, title: "Rangement de la grange", taches: SECTION.todoset!.lists[0]!.taches },
+            project: { ...PROJECT_LIST.project, id: 3, name: "Tâches", collective: true },
+            todoset: { id: 500, title: "Tâches", people: SECTION.todoset!.people, other_lists: [] },
+            list: { ...PROJECT_LIST.list, id: 600, title: "Rangement de la grange", tasks: SECTION.todoset!.lists[0]!.tasks },
           },
         });
       if (url.match(/\/my\/hub_tasks\/todos\/60[12]$/)) {
@@ -129,7 +129,7 @@ function stub({ withOther = false }: { withOther?: boolean } = {}) {
       if (url.match(/\/todos\/\d+$/) && method === "PATCH") return answer({});
       if (url.match(/\/todolists\/\d+$/) && method === "PATCH") return answer({});
       if (url.endsWith("/my/hub_tasks/todos/601/destinations"))
-        return answer({ destinations: { move: [{ project: { id: 3, name: "Tâches", collectif: true }, entries: [{ id: 610, label: "Achats" }] }], copy: [] } });
+        return answer({ destinations: { move: [{ project: { id: 3, name: "Tâches", collective: true }, entries: [{ id: 610, label: "Achats" }] }], copy: [] } });
       if (url.endsWith("/recordings/601/move") && method === "PATCH") return answer({ id: 601 });
       return answer({ error: { code: "not_found" } }, 404);
     }),

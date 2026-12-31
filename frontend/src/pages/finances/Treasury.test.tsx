@@ -33,7 +33,7 @@ const FRAME: FinancesTreasury["frame"] = {
   ask_url: null,
 };
 
-const cell = (value: string, tone: "strong" | "zero" | "plus" | "minus", explained = true) => ({ value, tone, calcul: explained ? calculation("Case", value) : null });
+const cell = (value: string, tone: "strong" | "zero" | "plus" | "minus", explained = true) => ({ value, tone, calculation: explained ? calculation("Case", value) : null });
 
 const PAGE: FinancesTreasury = {
   frame: FRAME, title: "Trésorerie", subtitle: "L'argent disponible.",
@@ -44,7 +44,7 @@ const PAGE: FinancesTreasury = {
   },
   moves: { title: "Derniers mouvements", empty: "Aucun mouvement.", more: "Toutes les pièces", more_url: "/app/finances/records?structure_id=1", items: [{ amount: "+ 250 €", positive: true, label: "Don de décembre" }] },
   accounts: {
-    title: "Où est l'argent aujourd'hui", total_label: "Total disponible", total: "37 287 €", calcul: calculation("Disponible aujourd'hui", "37 287 €"),
+    title: "Où est l'argent aujourd'hui", total_label: "Total disponible", total: "37 287 €", calculation: calculation("Disponible aujourd'hui", "37 287 €"),
     items: [{ id: 1, name: "Compte courant", structure: null, balance: "37 287 €", negative: false, bar: 100, last_movement: "Dernier mouvement le 10 novembre 2026" }],
   },
   projection: {
@@ -57,8 +57,8 @@ const PAGE: FinancesTreasury = {
     threshold: { label: "Face au seuil de sécurité (12 000 €)", cells: [{ below: false, text: "Au-dessus · +24 000 €" }, { below: false, text: "Au-dessus · +23 000 €" }, { below: true, text: "Sous le seuil · −1 000 €" }] },
     method: "Hypothèses : une estimation, pas une promesse.",
   },
-  receivables: { title: "Qui nous doit", total: "1 000 €", calcul: calculation("Ce qu'on nous doit", "1 000 €"), empty: "Aucune recette.", items: [{ id: 5, name: "Conférence Province", who: "Province fictive", due: "· échéance 18 août", late: "102 jours de retard", amount: "1 000 €" }], more: null },
-  payables: { title: "Ce que nous devons", total: "0 €", calcul: calculation("Ce qu'on doit", "0 €"), empty: "Aucune facture reçue en attente de paiement.", items: [], more: null },
+  receivables: { title: "Qui nous doit", total: "1 000 €", calculation: calculation("Ce qu'on nous doit", "1 000 €"), empty: "Aucune recette.", items: [{ id: 5, name: "Conférence Province", who: "Province fictive", due: "· échéance 18 août", late: "102 jours de retard", amount: "1 000 €" }], more: null },
+  payables: { title: "Ce que nous devons", total: "0 €", calculation: calculation("Ce qu'on doit", "0 €"), empty: "Aucune facture reçue en attente de paiement.", items: [], more: null },
   planned: {
     title: "Dépenses déjà prévues", add: "Signaler une dépense prévue", empty: "Aucune dépense prévue.", withdraw: "Retirer", withdraw_confirm: "Retirer cette dépense prévue ?",
     withdrawn: "Dépense prévue retirée.", not_yours: "Seule la personne qui l'a signalée peut retirer une dépense prévue, tant qu'elle est encore prévue.",

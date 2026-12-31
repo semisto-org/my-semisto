@@ -30,7 +30,7 @@ class ParticipantsController < ApplicationController
     # et un outil éteint ou masqué (l'écran React y répondrait 404).
     recording = visible_recording!("Participant", params[:id])
     if !turbo_frame_request? && (LinkV2.session_page(recording) || LinkV2.participants_page(recording))
-      # `projet` est toujours posé (ou retiré) ici : jamais celui de la requête.
+      # `project` est toujours posé (ou retiré) ici : jamais celui de la requête.
       return if redirects_hub_screen_to_react(id: recording.id, liste: recording.root_recording.id,
                                                  projet: (recording.bucket.academy? ? nil : recording.bucket_id))
     end

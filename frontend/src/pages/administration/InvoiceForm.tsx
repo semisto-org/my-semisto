@@ -27,21 +27,21 @@ import { Choice, afterRemoval, field as fieldClass, labelClass, secondary as sec
 // lit strictement. Aucun total n'est calculé ici : la TVA, l'arrondi au cent et
 // la numérotation restent ceux du serveur, qui les montre dans la fiche.
 
-type Row = InvoiceInputRow & { cle: string };
+type Row = InvoiceInputRow & { key: string };
 
 export function InvoiceForm({
-  fiche: record,
+  record_sheet: record,
   source,
   titleId,
-  entete: header,
+  header: header,
   onSaved,
   onCancel,
 }: {
   // null : une nouvelle facture.
-  fiche: InvoiceRecord | null;
-  source: { recette: string | null; duplicate: string | null };
+  record_sheet: InvoiceRecord | null;
+  source: { revenue: string | null; duplicate: string | null };
   titleId: string;
-  entete: ReactNode;
+  header: ReactNode;
   onSaved: (id: number, created: boolean) => void;
   onCancel: () => void;
 }) {
@@ -57,12 +57,12 @@ export function InvoiceForm({
       </header>
       {query.data ? (
         <Fields
-          key={`${record?.id ?? "nouvelle"}-${source.recette}-${source.duplicate}`}
-          fiche={record}
+          key={`${record?.id ?? "nouvelle"}-${source.revenue}-${source.duplicate}`}
+          record_sheet={record}
           data={query.data}
-          initial={record ? record.valeurs : query.data.valeurs}
+          initial={record ? record.field_values : query.data.field_values}
           initialBuyer={record ? record.purchaser : query.data.purchaser}
-          recette={record ? null : source.recette}
+          revenue={record ? null : source.revenue}
           duplication={!record && !!source.duplicate}
           onSaved={onSaved}
           onCancel={onCancel}
@@ -83,20 +83,20 @@ export function InvoiceForm({
 const euroEntered = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
 function Fields({
-  fiche: record,
+  record_sheet: record,
   data,
   initial,
   initialBuyer,
-  recette: revenue,
+  revenue: revenue,
   duplication,
   onSaved,
   onCancel,
 }: {
-  fiche: InvoiceRecord | null;
+  record_sheet: InvoiceRecord | null;
   data: Data;
   initial: InvoiceValues;
   initialBuyer: Buyer | null;
-  recette: string | null;
+  revenue: string | null;
   duplication: boolean;
   onSaved: (id: number, created: boolean) => void;
   onCancel: () => void;
@@ -107,7 +107,7 @@ function Fields({
   const counter = useRef(0);
   const [v, setV] = useState({
     title: initial.title,
-    structure_id: initial.structure_id ?? data.structures[0]?.cle ?? "",
+    structure_id: initial.structure_id ?? data.structures[0]?.key ?? "",
     contact_id: initial.contact_id ?? "",
     contact: initial.contact,
     pole_id: initial.pole_id ?? "",
@@ -117,7 +117,7 @@ function Fields({
     note: initial.note,
     prices_include_vat: initial.prices_include_vat,
   });
-  const [rows, setRows] = useState<Row[]>(() => initial.lignes.map((l, i) => ({ ...l, cle: `l${l.id ?? `n${i}`}` })));
+  const [rows, setRows] = useState<Row[]>(() => initial.rows.map((l, i) => ({ ...l, key: `l${l.id ?? `n${i}`}` })));
   const [buyer, setBuyer] = useState<Buyer | null>(initialBuyer);
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -141,17 +141,17 @@ function Fields({
   const aria = (...keys: string[]) => (invalid(...keys) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
   const visible = rows.filter((l) => !l._destroy);
 
-  const change = (key: string, x: Partial<InvoiceInputRow>) => setRows((ls) => ls.map((l) => (l.cle === key ? { ...l, ...x } : l)));
-  const add = (l: Omit<Row, "cle">) => {
+  const change = (key: string, x: Partial<InvoiceInputRow>) => setRows((ls) => ls.map((l) => (l.key === key ? { ...l, ...x } : l)));
+  const add = (l: Omit<Row, "key">) => {
     const key = `n${counter.current++}`;
-    setRows((ls) => [...ls, { ...l, cle: key }]);
+    setRows((ls) => [...ls, { ...l, key: key }]);
     setAim(key);
   };
-  const remove = (l: Row) => setRows((ls) => (l.id ? ls.map((x) => (x.cle === l.cle ? { ...x, _destroy: true } : x)) : ls.filter((x) => x.cle !== l.cle)));
+  const remove = (l: Row) => setRows((ls) => (l.id ? ls.map((x) => (x.key === l.key ? { ...x, _destroy: true } : x)) : ls.filter((x) => x.key !== l.key)));
   const move = (key: string, direction: -1 | 1) =>
     setRows((ls) => {
       const vis = ls.filter((l) => !l._destroy);
-      const i = vis.findIndex((l) => l.cle === key);
+      const i = vis.findIndex((l) => l.key === key);
       const j = i + direction;
       if (i < 0 || j < 0 || j >= vis.length) return ls;
       const a = ls.indexOf(vis[i]!);
@@ -254,13 +254,13 @@ function Fields({
         </label>
         {!note && (
           <>
-            <Choice libelle="Émise par" valeur={v.structure_id} options={data.structures} onChange={(x) => setV({ ...v, structure_id: x })} />
+            <Choice label="Émise par" value={v.structure_id} options={data.structures} onChange={(x) => setV({ ...v, structure_id: x })} />
             <div className={labelClass}>
               <span aria-hidden="true">Client</span>
-              <SearchedChoice valeur={v.contact_id} libelle={v.contact} search={searchContacts} vide="Aucun client" label="Client" onChoose={chooseClient} testId="choix-client" />
+              <SearchedChoice value={v.contact_id} chosenLabel={v.contact} search={searchContacts} empty="Aucun client" label="Client" onChoose={chooseClient} testId="choix-client" />
             </div>
             {v.contact_id && <ClientRecord purchaser={buyer} onChange={setBuyer} />}
-            <Choice libelle="Pôle" valeur={v.pole_id} options={data.poles} vide="Aucun" onChange={(x) => setV({ ...v, pole_id: x })} />
+            <Choice label="Pôle" value={v.pole_id} options={data.poles} empty="Aucun" onChange={(x) => setV({ ...v, pole_id: x })} />
           </>
         )}
       </fieldset>
@@ -288,11 +288,11 @@ function Fields({
           const n = visible.indexOf(l) + 1;
           const sfx = visible.length > 1 ? `, ligne ${n}` : "";
           return (
-            <div key={l.cle} data-line="" data-line-item={l.cle} className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_1fr]" data-testid={`ligne-${l.kind}`}>
+            <div key={l.key} data-line="" data-line-item={l.key} className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_1fr]" data-testid={`ligne-${l.kind}`}>
               {l.kind === "section" ? (
                 <label className={`${labelClass} sm:col-span-3`}>
                   Titre de la section{sfx}
-                  <input data-field="" value={l.description} onChange={(e) => change(l.cle, { description: e.target.value })} placeholder="Plantation de printemps" className={fieldClass} />
+                  <input data-field="" value={l.description} onChange={(e) => change(l.key, { description: e.target.value })} placeholder="Plantation de printemps" className={fieldClass} />
                 </label>
               ) : (
                 <>
@@ -301,7 +301,7 @@ function Fields({
                     <input
                       data-field=""
                       value={l.description}
-                      onChange={(e) => change(l.cle, { description: e.target.value })}
+                      onChange={(e) => change(l.key, { description: e.target.value })}
                       placeholder={l.kind === "advance" ? "Acompte déjà facturé : facture n° … du …" : ""}
                       className={fieldClass}
                       {...aria("lines.description", "lines_attributes.description")}
@@ -310,7 +310,7 @@ function Fields({
                   {l.kind === "item" && (
                     <label className={labelClass}>
                       Quantité{sfx}
-                      <input inputMode="decimal" autoComplete="off" value={l.quantity} onChange={(e) => change(l.cle, { quantity: e.target.value })} className={`${fieldClass} text-right tabular-nums`} {...aria("lines.quantity")} />
+                      <input inputMode="decimal" autoComplete="off" value={l.quantity} onChange={(e) => change(l.key, { quantity: e.target.value })} className={`${fieldClass} text-right tabular-nums`} {...aria("lines.quantity")} />
                     </label>
                   )}
                   <label className={`${labelClass} ${l.kind === "advance" ? "sm:col-start-2" : ""}`}>
@@ -320,19 +320,19 @@ function Fields({
                       autoComplete="off"
                       placeholder="0,00"
                       value={l.unit_price_euros}
-                      onChange={(e) => change(l.cle, { unit_price_euros: e.target.value })}
+                      onChange={(e) => change(l.key, { unit_price_euros: e.target.value })}
                       className={`${fieldClass} text-right tabular-nums`}
                       {...aria("lines.unit_price_euros", "lines.unit_price_cents", "lines_attributes.unit_price_euros")}
                     />
                   </label>
-                  <Choice libelle={`TVA${sfx}`} valeur={l.vat_rate} options={data.rate} onChange={(x) => change(l.cle, { vat_rate: x })} />
+                  <Choice label={`TVA${sfx}`} value={l.vat_rate} options={data.rate} onChange={(x) => change(l.key, { vat_rate: x })} />
                 </>
               )}
               <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
-                <button type="button" onClick={() => move(l.cle, -1)} disabled={visible[0] === l} className={`${secondaryClass} disabled:opacity-40`}>
+                <button type="button" onClick={() => move(l.key, -1)} disabled={visible[0] === l} className={`${secondaryClass} disabled:opacity-40`}>
                   Monter<span className="sr-only"> la ligne {n}</span>
                 </button>
-                <button type="button" onClick={() => move(l.cle, 1)} disabled={visible[visible.length - 1] === l} className={`${secondaryClass} disabled:opacity-40`}>
+                <button type="button" onClick={() => move(l.key, 1)} disabled={visible[visible.length - 1] === l} className={`${secondaryClass} disabled:opacity-40`}>
                   Descendre<span className="sr-only"> la ligne {n}</span>
                 </button>
                 <button type="button" onClick={(ev) => afterRemoval(ev.currentTarget, () => remove(l))} className={secondaryClass}>
@@ -529,10 +529,10 @@ function ClientEditing({ purchaser: buyer, onClosed }: { purchaser: Buyer; onClo
               key={c}
               v={values}
               set={set}
-              erreurs={invalid}
-              personne={person}
+              errors={invalid}
+              person={person}
               base="/my/administration"
-              libelle={CONTACT_LABELS[c]}
+              label={CONTACT_LABELS[c]}
               help="Le registre TVA européen remplit seulement les champs vides ; ce que tu as saisi reste."
               classeField={fieldClass}
               onEntry={save}

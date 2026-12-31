@@ -50,8 +50,8 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     body["member_profile"]
   end
 
-  def envoi(bytes, nom: "photo.png", type: "image/png", user: @user)
-    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: nom, byte_size: bytes.bytesize,
+  def sending(bytes, name: "photo.png", type: "image/png", user: @user)
+    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: name, byte_size: bytes.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
     blob.upload(StringIO.new(bytes))
     blob.signed_id
@@ -130,16 +130,16 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
   end
 
   test "la photo : mon envoi direct, une vraie image, 5 Mo au plus ; elle se retire" do
-    write :patch, "/api/v1/my/profile", avatar: envoi(PNG)
+    write :patch, "/api/v1/my/profile", avatar: sending(PNG)
     assert_response :success
     assert @member.reload.avatar_image.attached?
     assert_match %r{/rails/}, body.dig("member_profile", "avatar", "url")
 
-    write :patch, "/api/v1/my/profile", avatar: envoi("pas une image", nom: "photo.png")
+    write :patch, "/api/v1/my/profile", avatar: sending("pas une image", name: "photo.png")
     assert_response :unprocessable_content
     assert_equal [ I18n.t("my_semisto.profile.avatar.invalid") ], body.dig("error", "fields", "avatar")
 
-    write :patch, "/api/v1/my/profile", avatar: envoi(PNG, user: users(:two))
+    write :patch, "/api/v1/my/profile", avatar: sending(PNG, user: users(:two))
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", body.dig("error", "code")
 

@@ -14,10 +14,10 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
   setup do
     @me = users(:one)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @me, access: "invite_only")
-    @projet.project_memberships.create!(user: @me)
-    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
-    @event = Recording.compose!(bucket: @projet, creator: @me, parent: agenda,
+    @project = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @me, access: "invite_only")
+    @project.project_memberships.create!(user: @me)
+    agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
+    @event = Recording.compose!(bucket: @project, creator: @me, parent: agenda,
       recordable: ScheduleEntry.new(starts_at: 10.days.from_now.change(hour: 9)), title: "Chantier participatif")
     @form = @event.recordable.create_registration_form!(enabled: true, phone_requirement: "optional",
       fields: [ { "id" => "f_repas01", "kind" => "dropdown", "label" => "Repas", "help" => "", "required" => false, "options" => %w[Végé Omni] } ])
@@ -28,15 +28,15 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
   end
 
   def json = JSON.parse(response.body)
-  def chemin(suffix = "") = "/api/v1/my/events/#{@event.id}#{suffix}"
+  def path(suffix = "") = "/api/v1/my/events/#{@event.id}#{suffix}"
 
   def write(method, suffix, body = {}, headers: {})
-    send(method, chemin(suffix), params: body, as: :json, headers: WRITE.merge("X-Hub-Id" => @hub.id.to_s).merge(headers))
+    send(method, path(suffix), params: body, as: :json, headers: WRITE.merge("X-Hub-Id" => @hub.id.to_s).merge(headers))
   end
 
   test "la page : le formulaire, le lien public, les inscrit·es avec leurs réponses, les désinscriptions et les compteurs" do
     @form.registrations.create!(first_name: "Chloé", last_name: "Partie", email: "chloe@exemple.org").cancel!
-    get chemin("/registrations")
+    get path("/registrations")
     assert_response :success
     e = json["event_registrations"]
     assert_equal "Chantier participatif", e.dig("event", "title")
@@ -56,14 +56,14 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
 
   test "le téléphone saisi reste montré quand le formulaire ne le demande plus (comme le pointage v1)" do
     @form.update!(phone_requirement: "hidden")
-    get chemin("/registrations")
+    get path("/registrations")
     assert_equal "0400 00 00 01", json.dig("event_registrations", "registrations", 0, "phone")
     assert_nil json.dig("event_registrations", "registrations", 1, "phone")
   end
 
   test "sans formulaire : can_open, puis l'ouvrir ; pas sur un événement annulé" do
     @form.destroy!
-    get chemin("/registrations")
+    get path("/registrations")
     assert_nil json.dig("event_registrations", "form")
     assert json.dig("event_registrations", "can_open")
 
@@ -146,10 +146,10 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     @alice.set_attendance!("present")
     token = ApiToken.create!(user: @me, hub: @hub, name: "cli", scopes: [ "projecto" ])
     bearer = { "Authorization" => "Bearer #{token.raw_token}" }
-    get chemin("/registrations"), headers: bearer
+    get path("/registrations"), headers: bearer
     assert_response :success
     assert_no_enqueued_emails do
-      post chemin("/registrations/thank"), params: { subject: "Merci", body: "Texte" }, headers: bearer
+      post path("/registrations/thank"), params: { subject: "Merci", body: "Texte" }, headers: bearer
     end
     assert_response :forbidden
     assert_equal "screen_only", json.dig("error", "code")
@@ -166,13 +166,13 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
   end
 
   test "CSV : l'export de la v1, 404 sans formulaire" do
-    get chemin("/registrations/export"), headers: { "X-Hub-Id" => @hub.id.to_s }
+    get path("/registrations/export"), headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     assert_equal "text/csv; charset=utf-8", response.media_type + "; charset=utf-8"
     assert_includes response.body, "alice@exemple.org"
     assert_includes response.body, "Repas"
     @form.destroy!
-    get chemin("/registrations/export")
+    get path("/registrations/export")
     assert_response :not_found
   end
 
@@ -183,7 +183,7 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: @me.id, hub_id: @hub.id }
 
-    get chemin("/registrations")
+    get path("/registrations")
     assert_response :success
     assert json.dig("event_registrations", "impersonation")
     write(:patch, "/registrations/#{@alice.id}/attendance", { status: "present" })
@@ -202,27 +202,27 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     other.memberships.find_by!(hub: @hub).update!(projects_access: "own")
     sign_in_as other
     post switch_hub_path(@hub)
-    get chemin("/registrations")
+    get path("/registrations")
     assert_response :not_found
     write(:patch, "/registration_form", { enabled: false })
     assert_response :not_found
     assert @form.reload.enabled?
 
     sign_in_as @me
-    get chemin("/registrations"), headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s }
+    get path("/registrations"), headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s }
     assert_response :not_found
   end
 
   test "un membre du hub qui ne fait que LIRE le projet (invite_only) : 404 sur la page, l'export et chaque geste" do
     reader = users(:two)
     assert reader.memberships.exists?(hub: @hub)
-    refute @projet.writable_by?(reader)
+    refute @project.writable_by?(reader)
     assert Recording.openable_by(reader, @hub).exists?(@event.id), "le banc suppose un projet lisible"
     sign_in_as reader
     post switch_hub_path(@hub)
-    get chemin("/registrations")
+    get path("/registrations")
     assert_response :not_found
-    get chemin("/registrations/export")
+    get path("/registrations/export")
     assert_response :not_found
     write(:patch, "/registrations/#{@alice.id}/attendance", { status: "present" })
     assert_response :not_found
@@ -241,7 +241,7 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
 
   test "un jeton sans projecto est refusé" do
     token = ApiToken.create!(user: @me, hub: @hub, name: "fin", scopes: [ "financio" ])
-    get chemin("/registrations"), headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    get path("/registrations"), headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", json.dig("error", "code")
   end

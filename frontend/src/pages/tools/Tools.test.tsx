@@ -43,7 +43,7 @@ function stub(answer: () => Promise<Response>) {
       if (tableOfContents) return tableOfContents;
       if (url.endsWith("/my/tools")) return answer();
       return Promise.resolve(
-        new Response(JSON.stringify({ sondages: { compte: "", subtitle: "", actions: { nouveau: "", outils: "/app/tools" }, sondages: [] } })),
+        new Response(JSON.stringify({ polls: { account: "", subtitle: "", actions: { new_item: "", tools: "/app/tools" }, polls: [] } })),
       );
     }),
   );
@@ -66,7 +66,7 @@ afterEach(() => {
 
 describe("Outils d'équipe", () => {
   it("une tuile par outil, avec son compte de sondages ouverts ; elle mène à sa sous-page dans l'app", async () => {
-    stub(() => Promise.resolve(new Response(JSON.stringify({ outils: TOOLS }), { status: 200 })));
+    stub(() => Promise.resolve(new Response(JSON.stringify({ tools: TOOLS }), { status: 200 })));
     const router = renderPage("/tools");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Outils d'équipe"));
     expect(screen.getByText("Les outils dont toute l'équipe se sert, sans accès particulier.")).toBeTruthy();

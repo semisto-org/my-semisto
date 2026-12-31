@@ -11,18 +11,18 @@ class MyTasksPopupTest < ApplicationSystemTestCase
     # Le hub COURANT par défaut : la session du navigateur n'a pas de porte de
     # bascule à visiter en GET.
     @hub = @user.memberships.order(:created_at, :id).first.hub
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Plantation")
-    @task = tache("Commander les greffons")
-    tache("Pailler les fraisiers")
+    @task = task("Commander les greffons")
+    task("Pailler les fraisiers")
     sign_in_as @user
   end
 
-  def tache(title)
-    rec = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+  def task(title)
+    rec = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                              recordable: Todo.new, title: title)
     rec.recordable.assignees << @user
     rec
@@ -38,7 +38,7 @@ class MyTasksPopupTest < ApplicationSystemTestCase
     open_popup
     departure = current_path
 
-    assert_selector "[data-testid=my-tasks-project-name]", text: @projet.name
+    assert_selector "[data-testid=my-tasks-project-name]", text: @project.name
     assert_selector "[data-testid=my-tasks-sublist]", text: "Plantation"
     assert_selector "[data-testid=my-task]", count: 2
     screenshot_responsive("784-my-tasks-popup")
@@ -57,7 +57,7 @@ class MyTasksPopupTest < ApplicationSystemTestCase
   end
 
   test "les tâches terminées se déplient dans la popup" do
-    finished = tache("Déjà fait")
+    finished = task("Déjà fait")
     finished.recordable.complete!(by: @user)
 
     open_popup

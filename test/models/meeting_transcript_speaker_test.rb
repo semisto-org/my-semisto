@@ -16,7 +16,7 @@ class MeetingTranscriptSpeakerTest < ActiveSupport::TestCase
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Semisto Day — automne")
     @entry = @recording.recordable
     @entry.designate_participants!([ @first_one.id, @second_one.id ])
-    @transcript = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: [
+    @transcript = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, content: [
       { "speaker" => "speaker_0", "text" => "On attaque la parcelle sud." },
       { "speaker" => "speaker_1", "text" => "Le devis est arrivé." }
     ])
@@ -24,7 +24,7 @@ class MeetingTranscriptSpeakerTest < ActiveSupport::TestCase
     @voice = @transcript.speakers.first
   end
 
-  def empreinte = [ 1.0, 0.2, 0.1, 0.0 ]
+  def fingerprint = [ 1.0, 0.2, 0.1, 0.0 ]
   def near_fingerprint = [ 0.98, 0.25, 0.12, 0.02 ]
 
   # ── La garde ────────────────────────────────────────────────────────────────
@@ -54,14 +54,14 @@ class MeetingTranscriptSpeakerTest < ActiveSupport::TestCase
   # ── La boucle D16 ───────────────────────────────────────────────────────────
 
   test "la confirmation humaine ENRÔLE l'empreinte du hub — la correction est l'enrôlement" do
-    @voice.update!(embedding: empreinte)
+    @voice.update!(embedding: fingerprint)
 
     assert_difference -> { VoicePrint.where(hub: @hub).count }, 1 do
       @voice.assign!(@second_one.id)
     end
     print = VoicePrint.find_by(user: @second_one, hub: @hub)
     assert_equal 1, print.samples_count
-    assert VoicePrint.cosine(print.embedding, empreinte) > 0.99
+    assert VoicePrint.cosine(print.embedding, fingerprint) > 0.99
   end
 
   test "sans empreinte — transcript déposé à la main — l'attribution vaut quand même, elle ne nourrit rien" do
@@ -72,7 +72,7 @@ class MeetingTranscriptSpeakerTest < ActiveSupport::TestCase
   end
 
   test "une voix connue arrive PRÉ-ATTRIBUÉE, avec son score — mais pas confirmée" do
-    VoicePrint.enroll!(user: @second_one, hub: @hub, embedding: empreinte)
+    VoicePrint.enroll!(user: @second_one, hub: @hub, embedding: fingerprint)
     @voice.update!(embedding: near_fingerprint)
 
     assert_equal @second_one, @voice.pre_assign!(among: [ @first_one.id, @second_one.id ])
@@ -83,7 +83,7 @@ class MeetingTranscriptSpeakerTest < ActiveSupport::TestCase
   end
 
   test "corriger une reconnaissance fausse enrichit l'empreinte de LA BONNE personne" do
-    VoicePrint.enroll!(user: @first_one, hub: @hub, embedding: empreinte)
+    VoicePrint.enroll!(user: @first_one, hub: @hub, embedding: fingerprint)
     @voice.update!(embedding: near_fingerprint)
     @voice.pre_assign!(among: [ @first_one.id, @second_one.id ])
     assert_equal @first_one.id, @voice.reload.user_id
@@ -95,7 +95,7 @@ class MeetingTranscriptSpeakerTest < ActiveSupport::TestCase
   end
 
   test "la pré-attribution ne touche JAMAIS une voix qu'un humain a déjà tranchée" do
-    VoicePrint.enroll!(user: @first_one, hub: @hub, embedding: empreinte)
+    VoicePrint.enroll!(user: @first_one, hub: @hub, embedding: fingerprint)
     @voice.update!(embedding: near_fingerprint)
     @voice.assign!(@second_one.id)
 
@@ -104,7 +104,7 @@ class MeetingTranscriptSpeakerTest < ActiveSupport::TestCase
   end
 
   test "l'empreinte d'un AUTRE hub ne pré-attribue rien (D16)" do
-    VoicePrint.enroll!(user: @first_one, hub: hubs(:catalunya), embedding: empreinte)
+    VoicePrint.enroll!(user: @first_one, hub: hubs(:catalunya), embedding: fingerprint)
     @voice.update!(embedding: near_fingerprint)
 
     assert_nil @voice.pre_assign!(among: [ @first_one.id ])

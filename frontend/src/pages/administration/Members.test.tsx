@@ -21,60 +21,60 @@ const LABELS: Record<string, string> = {
 };
 
 const row = (id: number, extra: Partial<MemberRow> = {}): MemberRow => ({
-  id, member: `Anna Exemple ${id}`, other_addresses: 0, email: `anna${id}@exemple.org`, type: { cle: "adherent", libelle: "Adhérent" },
+  id, member: `Anna Exemple ${id}`, other_addresses: 0, email: `anna${id}@exemple.org`, type: { key: "adherent", label: "Adhérent" },
   joined_on: "2026-03-01", effectif_since: null,
-  fee: { cle: "pending", libelle: "À régler", requested_on: "2026-10-02", paid_on: null, reminder_on: null },
+  fee: { key: "pending", label: "À régler", requested_on: "2026-10-02", paid_on: null, reminder_on: null },
   fee_due: 2_000, account: false, address: "Rue Exemple 1, 5000 Namur", address_multiligne: false, left_on: null,
-  valeurs: { joined_on: "2026-03-01", address: "Rue Exemple 1, 5000 Namur" }, ...extra,
+  field_values: { joined_on: "2026-03-01", address: "Rue Exemple 1, 5000 Namur" }, ...extra,
 });
 
 const LIST: MemberList = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [{ cle: "association", libelle: "Association", entrees: [{ cle: "members", libelle: "Membres", url: "/app/administration/members?fiscal_year=2026", badge: null }] }],
-    reglages: [],
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: false },
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [{ key: "association", label: "Association", entries: [{ key: "members", label: "Membres", url: "/app/administration/members?fiscal_year=2026", badge: null }] }],
+    settings: [],
   },
-  colonnes: {
+  columns: {
     table: "members",
     order: ["member", "email", "type", "joined_on", "effectif_since", "fee", "fee_due", "account", "address", "left_on"],
     hidden: ["email", "effectif_since", "left_on"],
     required: ["member"],
-    defaut: true,
+    default: true,
     labels: LABELS,
   },
-  filtres: { membership_type: null, fee_status: null },
-  compteurs: { types: { adherent: 1, effectif: 1 }, cotisations: { current: 1, pending: 1 } },
-  lignes: [
+  filters: { membership_type: null, fee_status: null },
+  counts: { types: { adherent: 1, effectif: 1 }, membership_fees: { current: 1, pending: 1 } },
+  rows: [
     row(1, { other_addresses: 2 }),
     row(2, {
-      member: "Bruno Exemple", type: { cle: "effectif", libelle: "Effectif" }, fee: { cle: "current", libelle: "En ordre jusqu'au 31 déc. 2026", requested_on: null, paid_on: "2026-02-01", reminder_on: null },
-      fee_due: null, account: true, address: "Rue Exemple 2\n5530 Yvoir", address_multiligne: true, valeurs: { joined_on: "2026-03-01", address: "Rue Exemple 2\n5530 Yvoir" },
+      member: "Bruno Exemple", type: { key: "effectif", label: "Effectif" }, fee: { key: "current", label: "En ordre jusqu'au 31 déc. 2026", requested_on: null, paid_on: "2026-02-01", reminder_on: null },
+      fee_due: null, account: true, address: "Rue Exemple 2\n5530 Yvoir", address_multiligne: true, field_values: { joined_on: "2026-03-01", address: "Rue Exemple 2\n5530 Yvoir" },
     }),
   ],
   total: 2,
-  totaux: { fee_due: 2_000 },
-  aucun: false,
+  totals: { fee_due: 2_000 },
+  none: false,
   options: {
-    types: [{ cle: "adherent", libelle: "Adhérent" }, { cle: "effectif", libelle: "Effectif" }],
-    cotisations: [{ cle: "current", libelle: "En ordre" }, { cle: "offered", libelle: "Offerte" }, { cle: "pending", libelle: "À régler" }, { cle: "overdue", libelle: "Échue" }, { cle: "none", libelle: "Aucune" }],
-    sorties: [{ cle: "demission", libelle: "Démission" }, { cle: "exclusion", libelle: "Exclusion" }],
+    types: [{ key: "adherent", label: "Adhérent" }, { key: "effectif", label: "Effectif" }],
+    membership_fees: [{ key: "current", label: "En ordre" }, { key: "offered", label: "Offerte" }, { key: "pending", label: "À régler" }, { key: "overdue", label: "Échue" }, { key: "none", label: "Aucune" }],
+    exits: [{ key: "demission", label: "Démission" }, { key: "exclusion", label: "Exclusion" }],
   },
   admin: false,
-  demandes: [],
+  requests: [],
   next_ag: null,
   sendings: null,
-  liens: { nouveau: "/app/administration/members?record=new", promouvoir: "/app/administration/members/promote", bareme: "/app/administration/members/fee-scale" },
+  links: { new_item: "/app/administration/members?record=new", promote: "/app/administration/members/promote", fee_scale: "/app/administration/members/fee-scale" },
 };
 
 const record = (extra: Partial<MemberRecord> = {}): MemberRecord => ({
-  id: 1, nom: "Anna Exemple 1", email: "anna1@exemple.org", type: { cle: "adherent", libelle: "Adhérent" }, cotisation: { cle: "pending", libelle: "À régler" },
-  joined_on: "2026-03-01", effectif_since: null, compte: false, account_in_silence: false, structure: "Semisto ASBL",
-  registre: { address: "Rue Exemple 1, 5000 Namur", left_on: null, leave_reason: null, raison: null },
+  id: 1, name: "Anna Exemple 1", email: "anna1@exemple.org", type: { key: "adherent", label: "Adhérent" }, membership_fee: { key: "pending", label: "À régler" },
+  joined_on: "2026-03-01", effectif_since: null, account: false, account_in_silence: false, structure: "Semisto ASBL",
+  register: { address: "Rue Exemple 1, 5000 Namur", left_on: null, leave_reason: null, reason: null },
   journal_types: [{ type: "Adhérent", effective_on: "2026-03-01" }, { type: "Effectif", effective_on: "2026-06-01" }, { type: "Adhérent", effective_on: "2026-10-01" }],
-  cotisations: [{ id: 7, du: "2026-01-01", au: "2026-12-31", amount_cents: 2_000, statut: "à régler", paid_on: null }],
-  a_regler: { id: 7, amount_cents: 2_000, du: "2026-01-01", au: "2026-12-31", requested_on: "2026-10-02", reminder_on: null, possible_reminder: true },
-  adresses: { refus: null, principale: "anna1@exemple.org", secondary: [{ id: 31, email: "anna.bis@exemple.org", confirmed: true }, { id: 32, email: "anna.ter@exemple.org", confirmed: false }] },
+  membership_fees: [{ id: 7, from: "2026-01-01", until: "2026-12-31", amount_cents: 2_000, status: "à régler", paid_on: null }],
+  to_settle: { id: 7, amount_cents: 2_000, from: "2026-01-01", until: "2026-12-31", requested_on: "2026-10-02", reminder_on: null, possible_reminder: true },
+  addresses: { refusal: null, main: "anna1@exemple.org", secondary: [{ id: 31, email: "anna.bis@exemple.org", confirmed: true }, { id: 32, email: "anna.ter@exemple.org", confirmed: false }] },
   ...extra,
 });
 
@@ -82,11 +82,11 @@ type Call = { url: string; method: string; body?: string };
 
 function stub({
   grants = ["administratio"],
-  liste: list = LIST,
+  list = LIST,
   listFor,
-  membre: member = record(),
-  refus: refusal,
-}: { grants?: string[]; liste?: MemberList; listFor?: (url: string) => MemberList; membre?: MemberRecord; refus?: { code: string; messages?: string[]; fields?: Record<string, string[]> } } = {}) {
+  member = record(),
+  refusal,
+}: { grants?: string[]; list?: MemberList; listFor?: (url: string) => MemberList; member?: MemberRecord; refusal?: { code: string; messages?: string[]; fields?: Record<string, string[]> } } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -97,13 +97,13 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url.includes("/my/administration/columns/")) return ok({ colonnes: list.colonnes });
+      if (url.includes("/my/administration/columns/")) return ok({ columns: list.columns });
       if (method !== "GET" && refusal) return ok({ error: refusal }, 422);
       if (method === "POST" && url.endsWith("/administratio/members")) return ok({ member_enrollment: { id: 2 } }, 201);
-      if (url.includes("/field")) return ok({ ligne: { ...list.lignes[0]!, joined_on: "2025-09-20", valeurs: { ...list.lignes[0]!.valeurs, joined_on: "2025-09-20" } } });
-      if (url.includes("/addresses")) return ok({ membre: member }, method === "POST" && /addresses$/.test(url) ? 201 : 200);
+      if (url.includes("/field")) return ok({ row: { ...list.rows[0]!, joined_on: "2025-09-20", field_values: { ...list.rows[0]!.field_values, joined_on: "2025-09-20" } } });
+      if (url.includes("/addresses")) return ok({ member: member }, method === "POST" && /addresses$/.test(url) ? 201 : 200);
       if (url.includes("/administratio/members/")) return ok({});
-      if (/\/my\/administration\/members\/\d+/.test(url)) return ok({ membre: member });
+      if (/\/my\/administration\/members\/\d+/.test(url)) return ok({ member: member });
       if (url.includes("/my/administration/members")) return ok({ administration_members: listFor?.(url) ?? list });
       return ok({});
     }),
@@ -147,7 +147,7 @@ describe("Administratif, Membres", () => {
   });
 
   it("Ajouter un membre : un refus du serveur se lit dans une alerte, le tiroir reste ouvert", async () => {
-    stub({ refus: { code: "invalid", messages: ["Adresse e-mail invalide"] } });
+    stub({ refusal: { code: "invalid", messages: ["Adresse e-mail invalide"] } });
     const router = renderPage("/administration/members?record=new");
     const form = await screen.findByTestId("nouveau-membre");
     fireEvent.change(within(form).getByLabelText("Nom"), { target: { value: "Camille Exemple" } });
@@ -308,7 +308,7 @@ describe("Administratif, Membres", () => {
     const f = await screen.findByTestId("fiche-membre");
     expect(within(f).getByRole("form", { name: "Marquer la cotisation payée" })).toBeInTheDocument();
     cleanup();
-    stub({ membre: record({ a_regler: null }) });
+    stub({ member: record({ to_settle: null }) });
     const router = renderPage("/administration/members?intent=pay&record=1");
     const g = await screen.findByTestId("fiche-membre");
     expect(within(g).queryByRole("form", { name: "Marquer la cotisation payée" })).toBeNull();
@@ -341,7 +341,7 @@ describe("Administratif, Membres", () => {
   });
 
   it("un geste refusé par le serveur : l'alerte prend le focus", async () => {
-    stub({ refus: { code: "invalid", messages: ["Date effective invalide."] } });
+    stub({ refusal: { code: "invalid", messages: ["Date effective invalide."] } });
     renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     fireEvent.click(within(f).getByRole("button", { name: "Changer le type" }));
@@ -381,7 +381,7 @@ describe("Administratif, Membres", () => {
   });
 
   it("une adresse refusée : le message du serveur, à côté du champ", async () => {
-    stub({ refus: { code: "invalid", messages: ["E-mail n'est pas valide"], fields: { email: ["E-mail n'est pas valide"] } } });
+    stub({ refusal: { code: "invalid", messages: ["E-mail n'est pas valide"], fields: { email: ["E-mail n'est pas valide"] } } });
     renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     const section = within(f).getByTestId("addresses");
@@ -394,7 +394,7 @@ describe("Administratif, Membres", () => {
   });
 
   it("un renvoi refusé s'annonce sans marquer le champ d'ajout", async () => {
-    stub({ refus: { code: "invalid", messages: ["Trop de liens envoyés, réessaie plus tard."] } });
+    stub({ refusal: { code: "invalid", messages: ["Trop de liens envoyés, réessaie plus tard."] } });
     renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     const section = within(f).getByTestId("addresses");
@@ -408,7 +408,7 @@ describe("Administratif, Membres", () => {
   it("« Voir tous les membres » remet les filtres et pose le focus sur « Tous », jamais sur la page", async () => {
     stub({
       listFor: (url) =>
-        url.includes("membership_type=") ? { ...LIST, filtres: { membership_type: "effectif", fee_status: null }, lignes: [], total: 0 } : LIST,
+        url.includes("membership_type=") ? { ...LIST, filters: { membership_type: "effectif", fee_status: null }, rows: [], total: 0 } : LIST,
     });
     const router = renderPage("/administration/members?membership_type=effectif");
     fireEvent.click(await screen.findByRole("link", { name: "Voir tous les membres" }));
@@ -421,11 +421,11 @@ describe("Administratif, Membres", () => {
 
   it("une personne qui a un compte gère ses adresses elle-même : ni ajout, ni retrait, ni principale ici, et l'écran dit pourquoi", async () => {
     stub({
-      membre: record({
-        compte: true,
-        adresses: {
-          refus: { code: "compte_gere_par_la_personne", message: "Cette personne a un compte My Semisto : elle gère elle-même ses adresses, depuis « Mon compte »." },
-          principale: "anna1@exemple.org",
+      member: record({
+        account: true,
+        addresses: {
+          refusal: { code: "compte_gere_par_la_personne", message: "Cette personne a un compte My Semisto : elle gère elle-même ses adresses, depuis « Mon compte »." },
+          main: "anna1@exemple.org",
           secondary: [{ id: 31, email: "anna.bis@exemple.org", confirmed: true }],
         },
       }),
@@ -442,8 +442,8 @@ describe("Administratif, Membres", () => {
   // ── Ce que la page v1 `administratio/members` montrait (redirigée vers cet écran) ──
 
   it("la barre dit que l'exercice n'est pas lu ici, mais la structure se choisit et les filtres la gardent", async () => {
-    const two = { ...LIST, contexte: { ...LIST.contexte, structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Yggdrasil ASBL" }], structure: { id: 2, nom: "Yggdrasil ASBL" } } };
-    stub({ liste: two });
+    const two = { ...LIST, context: { ...LIST.context, structures: [{ id: 1, name: "Semisto ASBL" }, { id: 2, name: "Yggdrasil ASBL" }], structure: { id: 2, name: "Yggdrasil ASBL" } } };
+    stub({ list: two });
     renderPage("/administration/members?structure_id=2");
     await screen.findByTestId("tableau");
     expect(screen.getByTestId("exercice")).toHaveTextContent("Non filtré ici");
@@ -466,17 +466,17 @@ describe("Administratif, Membres", () => {
     expect(within(screen.getByTestId("structure")).queryByRole("button")).toBeNull();
     cleanup();
     vi.unstubAllGlobals();
-    stub({ liste: { ...LIST, contexte: { ...LIST.contexte, structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Yggdrasil ASBL" }] } } });
+    stub({ list: { ...LIST, context: { ...LIST.context, structures: [{ id: 1, name: "Semisto ASBL" }, { id: 2, name: "Yggdrasil ASBL" }] } } });
     renderPage("/administration/members");
     await screen.findByTestId("tableau");
     expect(within(screen.getByTestId("structure")).getByRole("button")).toBeInTheDocument();
   });
 
   it("la cotisation créée mais non envoyée dit « À régler » sans « Demande envoyée » ; le rappel déjà parti est daté", async () => {
-    const waiting = row(3, { member: "Cora Exemple", fee: { cle: "pending", libelle: "À régler", requested_on: null, paid_on: null, reminder_on: null } });
-    const sent = row(4, { member: "Dan Exemple", fee: { cle: "pending", libelle: "À régler", requested_on: "2026-07-18", paid_on: null, reminder_on: "2026-08-02" } });
-    const offerte = row(5, { member: "Eva Exemple", fee: { cle: "offered", libelle: "Offerte jusqu'au 31 déc. 2026", requested_on: null, paid_on: null, reminder_on: null }, fee_due: null });
-    stub({ liste: { ...LIST, lignes: [waiting, sent, offerte], total: 3 } });
+    const waiting = row(3, { member: "Cora Exemple", fee: { key: "pending", label: "À régler", requested_on: null, paid_on: null, reminder_on: null } });
+    const sent = row(4, { member: "Dan Exemple", fee: { key: "pending", label: "À régler", requested_on: "2026-07-18", paid_on: null, reminder_on: "2026-08-02" } });
+    const offerte = row(5, { member: "Eva Exemple", fee: { key: "offered", label: "Offerte jusqu'au 31 déc. 2026", requested_on: null, paid_on: null, reminder_on: null }, fee_due: null });
+    stub({ list: { ...LIST, rows: [waiting, sent, offerte], total: 3 } });
     renderPage("/administration/members");
     await screen.findByTestId("tableau");
     const [a, b, o] = screen.getAllByTestId("rangee");
@@ -489,14 +489,14 @@ describe("Administratif, Membres", () => {
   });
 
   it("le rappel : jamais proposé sans cotisation à régler ; une fois parti, la confirmation le dit", async () => {
-    stub({ membre: record({ a_regler: null, cotisation: { cle: "current", libelle: "En ordre" } }) });
+    stub({ member: record({ to_settle: null, membership_fee: { key: "current", label: "En ordre" } }) });
     renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     expect(within(f).queryByRole("button", { name: "Envoyer un rappel" })).toBeNull();
     expect(within(f).queryByRole("button", { name: "Marquer payée" })).toBeNull();
     cleanup();
     vi.unstubAllGlobals();
-    stub({ membre: record({ a_regler: { ...record().a_regler!, reminder_on: "2026-08-02" } }) });
+    stub({ member: record({ to_settle: { ...record().to_settle!, reminder_on: "2026-08-02" } }) });
     renderPage("/administration/members?record=1");
     const g = await screen.findByTestId("fiche-membre");
     fireEvent.click(within(g).getByRole("button", { name: "Envoyer un rappel" }));
@@ -504,12 +504,12 @@ describe("Administratif, Membres", () => {
   });
 
   it("la liste filtrée sans résultat le dit ; un hub sans membre invite à en ajouter", async () => {
-    stub({ liste: { ...LIST, lignes: [], total: 0, aucun: true } });
+    stub({ list: { ...LIST, rows: [], total: 0, none: true } });
     renderPage("/administration/members");
     expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun membre pour l'instant");
     cleanup();
     vi.unstubAllGlobals();
-    stub({ liste: { ...LIST, lignes: [], total: 0, filtres: { membership_type: "effectif", fee_status: null } } });
+    stub({ list: { ...LIST, rows: [], total: 0, filters: { membership_type: "effectif", fee_status: null } } });
     renderPage("/administration/members?membership_type=effectif");
     expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun membre ne correspond à ces filtres.");
   });

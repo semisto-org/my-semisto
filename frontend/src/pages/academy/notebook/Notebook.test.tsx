@@ -16,57 +16,57 @@ const me = (grants: string[]) => ({
   },
 });
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url });
 const TABS = [
   tab("activities", "Activités", "/app/academy"),
   tab("ideas", "Idées", "/app/academy/ideas"),
   tab("settings", "Réglages", "/app/academy/settings/promo-codes"),
 ];
 
-const idea = (id: number, title: string, x: Partial<Ideas["idees"][number]> = {}) => ({
-  id, titre: title, categorie: null, tags: [], apercu: null, modifier: `/app/academy/ideas/${id}`, ...x,
+const idea = (id: number, title: string, x: Partial<Ideas["ideas"][number]> = {}) => ({
+  id, title: title, category: null, tags: [], preview: null, edit: `/app/academy/ideas/${id}`, ...x,
 });
 
 function ideas(params: URLSearchParams, deleted: Set<number>): Ideas {
   const q = params.get("q") ?? "";
   const all = [
-    idea(1, "Visite d'une forêt comestible", { categorie: "Visite", tags: ["printemps"], apercu: "En mai, chez un voisin" }),
-    idea(2, "Atelier greffe", { categorie: "Atelier", tags: ["hiver"] }),
+    idea(1, "Visite d'une forêt comestible", { category: "Visite", tags: ["printemps"], preview: "En mai, chez un voisin" }),
+    idea(2, "Atelier greffe", { category: "Atelier", tags: ["hiver"] }),
     idea(3, "Taille douce"),
   ].filter((i) => !deleted.has(i.id));
-  const filtered = q ? all.filter((i) => i.titre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(q)) : all;
+  const filtered = q ? all.filter((i) => i.title.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(q)) : all;
   return {
-    onglets: TABS,
+    tabs: TABS,
     total: all.length,
-    filtres: { q, categorie: params.get("category"), tag: params.get("tag"), categories: ["Atelier", "Visite"], tags: ["hiver", "printemps"] },
-    mots: q ? q.split(" ") : [],
-    actions: { nouvelle: "/app/academy/ideas/new", activite: "/app/academy/types/{id}/sessions" },
-    idees: filtered,
+    filters: { q, category: params.get("category"), tag: params.get("tag"), categories: ["Atelier", "Visite"], tags: ["hiver", "printemps"] },
+    words: q ? q.split(" ") : [],
+    actions: { news_item: "/app/academy/ideas/new", activity: "/app/academy/types/{id}/sessions" },
+    ideas: filtered,
   };
 }
 
 // La page de l'activité née de l'idée, vide.
 const REGISTRY_PAGE: PageType = {
-  onglets: [], sous_onglets: [],
-  type: { id: 77, nom: "Greffe", couleur: "#EF4444", description: "", site_web: null, notes_html: null, etapes: 0 },
-  modele_couts: { price_cents: null },
-  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/77", workflow: "/app/academy/types/77/workflow", modele_couts: "/app/academy/types/77/costs", organize: "/app/academy/sessions/new?type=77" },
-  a_venir: [], passees: [], next_class_sessions: [],
+  tabs: [], subtabs: [],
+  type: { id: 77, name: "Greffe", color: "#EF4444", description: "", site_web: null, notes_html: null, steps: 0 },
+  cost_model: { price_cents: null },
+  links: { catalogue: "/app/academy/types", record_sheet: "/app/academy/types/77", workflow: "/app/academy/types/77/workflow", cost_model: "/app/academy/types/77/costs", organize: "/app/academy/sessions/new?type=77" },
+  upcoming: [], past: [], next_class_sessions: [],
 };
 
 const CODES: PromoCodes = {
-  onglets: TABS,
-  sous_onglets: [tab("promo_codes", "Codes promo", "/app/academy/settings/promo-codes"), tab("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
-  actions: { nouveau: "/app/academy/settings/promo-codes/new" },
+  tabs: TABS,
+  subtabs: [tab("promo_codes", "Codes promo", "/app/academy/settings/promo-codes"), tab("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
+  actions: { new_item: "/app/academy/settings/promo-codes/new" },
   codes: [
-    { id: 4, code: "FOCUS790", reduction: "Prix 790,00 €", etat: "valid", state_label: "Actif", activites: ["Focus forêt comestible", "Greffe"], libelle: "Anciens",
-      validite: "jusqu'au 31 mars", utilisations: 1, uses_label: "1 / 10 utilisations", modifier: "/app/academy/settings/promo-codes/4" },
-    { id: 5, code: "VIEUX", reduction: "−10 %", etat: "inactive", state_label: "Désactivé", activites: [], libelle: null,
-      validite: null, utilisations: 0, uses_label: "Jamais utilisé", modifier: "/app/academy/settings/promo-codes/5" },
+    { id: 4, code: "FOCUS790", reduction: "Prix 790,00 €", state: "valid", state_label: "Actif", activities: ["Focus forêt comestible", "Greffe"], label: "Anciens",
+      validite: "jusqu'au 31 mars", uses: 1, uses_label: "1 / 10 utilisations", edit: "/app/academy/settings/promo-codes/4" },
+    { id: 5, code: "VIEUX", reduction: "−10 %", state: "inactive", state_label: "Désactivé", activities: [], label: null,
+      validite: null, uses: 0, uses_label: "Jamais utilisé", edit: "/app/academy/settings/promo-codes/5" },
   ],
 };
 
-function stub({ grants = ["academio"], statut: status = 200 }: { grants?: string[]; statut?: number } = {}) {
+function stub({ grants = ["academio"], status: status = 200 }: { grants?: string[]; status?: number } = {}) {
   const calls: { url: string; method: string; body?: string }[] = [];
   const deleted = new Set<number>();
   vi.stubGlobal(
@@ -85,8 +85,8 @@ function stub({ grants = ["academio"], statut: status = 200 }: { grants?: string
       }
       if (url.includes("/academio/ideas/2/promote")) return ok({ activity_type: { id: 77, name: "Greffe" } }, 201);
       if (url.endsWith("/my/academy/types/77/sessions")) return ok({ academy_type_sessions: REGISTRY_PAGE });
-      if (url.includes("/my/academy/ideas")) return ok({ academy_idees: ideas(new URL(url, "http://x").searchParams, deleted) });
-      if (url.includes("/my/academy/promo-codes")) return ok({ academy_codes_promo: CODES });
+      if (url.includes("/my/academy/ideas")) return ok({ academy_ideas: ideas(new URL(url, "http://x").searchParams, deleted) });
+      if (url.includes("/my/academy/promo-codes")) return ok({ academy_promo_codes: CODES });
       return ok({});
     }),
   );
@@ -220,7 +220,7 @@ describe("Academy, Idées et Codes promo", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ statut: 403 });
+    stub({ status: 403 });
     renderPage("/academy/settings/promo-codes");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
   });

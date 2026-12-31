@@ -13,7 +13,7 @@ export function NotebookRequests() {
   const query = useNotebookRequestsSettings(admin === true);
   const [announcement, setAnnouncement] = useState("");
   return (
-    <SettingsFrame titre="Sujets demandés" screen="notebook_requests" admin={admin} query={query}>
+    <SettingsFrame title="Sujets demandés" screen="notebook_requests" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -46,7 +46,7 @@ function OpenRequests({ settings, announce }: { settings: NotebookRequestsSettin
               <OpenRequest
                 key={r.id}
                 request={r}
-                carnets={settings.published_carnets}
+                notebooks={settings.published_notebooks}
                 announce={announce}
                 leave={() => focusAfter(() => (next && document.getElementById(`request-${next.id}-title`)) ?? document.getElementById("requests-open"))}
               />
@@ -60,12 +60,12 @@ function OpenRequests({ settings, announce }: { settings: NotebookRequestsSettin
 
 function OpenRequest({
   request,
-  carnets: notebooks,
+  notebooks,
   announce,
   leave,
 }: {
   request: NotebookRequest;
-  carnets: { id: number; title: string }[];
+  notebooks: { id: number; title: string }[];
   announce: (t: string) => void;
   leave: () => void;
 }) {
@@ -102,7 +102,7 @@ function OpenRequest({
     run("fulfill", "Demande marquée réalisée.", Number(notebookId));
   };
 
-  const options = [{ valeur: "", libelle: "Réalisée par…" }, ...notebooks.map((c) => ({ valeur: String(c.id), libelle: c.title }))];
+  const options = [{ value: "", label: "Réalisée par…" }, ...notebooks.map((c) => ({ value: String(c.id), label: c.title }))];
 
   return (
     <li aria-labelledby={`${prefix}-title`} className={`${cardClass} flex flex-col gap-2 px-4 py-3`}>
@@ -156,7 +156,7 @@ function OpenRequest({
                 <SearchableList
                   label={`Le carnet qui répond à « ${request.title} »`}
                   options={options}
-                  valeur={notebookId}
+                  value={notebookId}
                   onChoose={setNotebookId}
                   inputId={`${prefix}-carnet`}
                   invalid={refusal.faulty(`${prefix}-carnet`)}

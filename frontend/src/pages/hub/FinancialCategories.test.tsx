@@ -20,14 +20,14 @@ const me = (role: string) => ({
 });
 
 const FRAME = {
-  hub: { id: 1, nom: "Semisto Wallonie" },
+  hub: { id: 1, name: "Semisto Wallonie" },
   navigation: [
     {
-      cle: "hub",
-      libelle: "Le hub",
-      entrees: [
-        { cle: "finance_categories", libelle: "Catégories comptables", url: "/app/hub/settings/finance-categories" },
-        { cle: "poles", libelle: "Pôles", url: "/app/hub/settings/poles" },
+      key: "hub",
+      label: "Le hub",
+      entries: [
+        { key: "finance_categories", label: "Catégories comptables", url: "/app/hub/settings/finance-categories" },
+        { key: "poles", label: "Pôles", url: "/app/hub/settings/poles" },
       ],
     },
   ],
@@ -36,15 +36,15 @@ const FRAME = {
 const STATE = (): FinancialCategorySettings => ({
   ...FRAME,
   categories: [
-    { id: 5, libelle: "Loyer", cote: "expense", actif: true },
-    { id: 6, libelle: "Ventes de plants", cote: "revenue", actif: false },
+    { id: 5, label: "Loyer", side: "expense", active: true },
+    { id: 6, label: "Ventes de plants", side: "revenue", active: false },
   ],
   sides: ["expense", "revenue", "both"],
 });
 
 type Call = { url: string; method: string; body?: unknown };
 
-function stub(state: FinancialCategorySettings, { role = "admin", refus: refusal = {} as Record<string, [unknown, number]> } = {}) {
+function stub(state: FinancialCategorySettings, { role = "admin", refusal = {} as Record<string, [unknown, number]> } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -61,17 +61,17 @@ function stub(state: FinancialCategorySettings, { role = "admin", refus: refusal
         const id = Number(url.split("/").pop());
         const body = JSON.parse(String(init?.body)) as { label?: string; kind?: string; enabled?: boolean };
         const c = state.categories.find((x) => x.id === id)!;
-        if (body.label !== undefined) c.libelle = body.label;
-        if (body.kind !== undefined) c.cote = body.kind as typeof c.cote;
-        if (body.enabled !== undefined) c.actif = body.enabled;
+        if (body.label !== undefined) c.label = body.label;
+        if (body.kind !== undefined) c.side = body.kind as typeof c.side;
+        if (body.enabled !== undefined) c.active = body.enabled;
         return ok({ finance_category: {} });
       }
       if (method === "POST") {
         const body = JSON.parse(String(init?.body)) as { label: string; kind: string };
-        state.categories.push({ id: 9, libelle: body.label, cote: body.kind as "both", actif: true });
+        state.categories.push({ id: 9, label: body.label, side: body.kind as "both", active: true });
         return ok({ finance_category: {} }, 201);
       }
-      if (url === "/api/v1/my/hub/settings/finance-categories") return ok({ hub_reglages_categories_financieres: state });
+      if (url === "/api/v1/my/hub/settings/finance-categories") return ok({ hub_settings_financial_categories: state });
       return ok({});
     }),
   );
@@ -140,7 +140,7 @@ describe("Réglages du hub : Catégories comptables", () => {
   });
 
   it("un nom vide ou refusé se dit sur le champ, qui prend le focus", async () => {
-    stub(STATE(), { refus: { "PATCH /api/v1/hub_settings/finance_categories/6": [{ error: { code: "invalid", messages: ["Le libellé est déjà pris."] } }, 422] } });
+    stub(STATE(), { refusal: { "PATCH /api/v1/hub_settings/finance_categories/6": [{ error: { code: "invalid", messages: ["Le libellé est déjà pris."] } }, 422] } });
     renderPage();
     await screen.findByTestId("finance-categories-list");
 

@@ -120,9 +120,9 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
         }
       })()
     JS
-    puts "\n  section « Nouveautés » : #{backgrounds['section']} · ligne non lue : #{backgrounds['item']} · panneau : #{backgrounds['panneau']}"
+    puts "\n  section « Nouveautés » : #{backgrounds['section']} · ligne non lue : #{backgrounds['item']} · panneau : #{backgrounds['panel']}"
 
-    assert_equal "rgb(255, 255, 255)", backgrounds["panneau"]
+    assert_equal "rgb(255, 255, 255)", backgrounds["panel"]
     assert_equal "rgb(253, 248, 238)", backgrounds["section"], "humus-50 PLEIN, et non plus à 40 %"
     assert_equal "rgb(255, 255, 255)", backgrounds["item"], "la ligne non lue reste blanche…"
     assert_not_equal backgrounds["section"], backgrounds["item"], "…et se détache donc de sa section"

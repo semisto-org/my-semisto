@@ -36,8 +36,8 @@ type Call = { url: string; method: string; body: unknown };
 type Answer = { status: number; json?: unknown };
 
 function stub({
-  liste: list = { status: 200, json: NETWORK } as Answer,
-  fiche: record = { status: 200, json: { hub: WALLONIE } } as Answer,
+  list: list = { status: 200, json: NETWORK } as Answer,
+  record_sheet: record = { status: 200, json: { hub: WALLONIE } } as Answer,
   write: write = undefined as Answer | undefined,
 } = {}) {
   const calls: Call[] = [];
@@ -90,7 +90,7 @@ describe("Le réseau des hubs", () => {
   });
 
   it("à qui n'est pas superadmin, la page le dit, sans « Réessayer »", async () => {
-    stub({ liste: { status: 403, json: { error: { code: "forbidden" } } } });
+    stub({ list: { status: 403, json: { error: { code: "forbidden" } } } });
     renderPage("/network/hubs");
     expect((await screen.findByTestId("reseau-refus")).textContent).toBe("Cette page est réservée aux superadmins.");
     expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
@@ -98,7 +98,7 @@ describe("Le réseau des hubs", () => {
   });
 
   it("un échec de chargement garde « Réessayer » monté pendant le nouvel essai", async () => {
-    stub({ liste: { status: 500 } });
+    stub({ list: { status: 500 } });
     renderPage("/network/hubs");
     const retry = await screen.findByRole("button", { name: "Réessayer" });
     retry.focus();
@@ -123,7 +123,7 @@ describe("Le réseau des hubs", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ fiche: { status: 404, json: { error: { code: "not_found" } } } });
+    stub({ record_sheet: { status: 404, json: { error: { code: "not_found" } } } });
     renderPage("/network/hubs/99");
     expect((await screen.findByTestId("hub-absent")).textContent).toBe("Ce hub n'existe pas.");
     expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();

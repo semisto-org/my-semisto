@@ -10,12 +10,12 @@ class MyTasksMoveSystemTest < ApplicationSystemTestCase
     @user = users(:one)
     @hub = @user.memberships.order(:created_at, :id).first.hub
 
-    @orchard = projet!("Verger nord")
+    @orchard = project!("Verger nord")
     set = @orchard.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @seedling = liste!(@orchard, set, "Semis")
-    @nursery = projet!("Pépinière")
+    @seedling = list!(@orchard, set, "Semis")
+    @nursery = project!("Pépinière")
     set2 = @nursery.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @rempotage = liste!(@nursery, set2, "Rempotage")
+    @rempotage = list!(@nursery, set2, "Rempotage")
 
     @task = TodoComposer.add!(@seedling, creator: @user,
                                        attrs: { title: "Commander les graines", assignee_ids: [ @user.id ] })
@@ -23,13 +23,13 @@ class MyTasksMoveSystemTest < ApplicationSystemTestCase
     sign_in_as @user
   end
 
-  def projet!(name)
+  def project!(name)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user)
     p.project_memberships.create!(user: @user)
     p
   end
 
-  def liste!(project, set, title)
+  def list!(project, set, title)
     Recording.compose!(bucket: project, creator: @user, parent: set, recordable: Todolist.new, title: title)
   end
 

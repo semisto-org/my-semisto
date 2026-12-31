@@ -9,7 +9,7 @@
 # retiré. Cette garde est ce qui l'empêche de revenir.
 #
 # LE MOTIF, EXACTEMENT : une variable locale reçoit un nœud (`el = find(…)`,
-# `ligne = first(…)`, `champ = zone.find(…)`), puis une instruction ULTÉRIEURE
+# `row = first(…)`, `field = zone.find(…)`), puis une instruction ULTÉRIEURE
 # passe cette variable — ou son `.native` — à `execute_script` /
 # `evaluate_script`. Entre les deux il y a au moins un aller-retour WebDriver
 # complet, pendant lequel un rendu Turbo peut remplacer le nœud ; Selenium lève
@@ -62,32 +62,32 @@ module CaptureThenScriptGuard
   # rien taire — sans quoi une liste vide laisserait croire à une porte éprouvée.
   EXCEPTIONS = {}.freeze
 
-  Site = Struct.new(:fichier, :ligne, :variable, :capture_row, keyword_init: true) do
-    def cle = "#{fichier}:#{ligne}"
+  Site = Struct.new(:file, :row, :variable, :capture_row, keyword_init: true) do
+    def key = "#{file}:#{row}"
   end
 
   class << self
     # Tous les sites À RISQUE du répertoire, exceptions comprises.
-    def sites(racine: Dir.pwd, motif: "test/system/*.rb")
-      Dir.glob(File.join(racine, motif)).sort.flat_map do |path|
-        analyse(path, relative: path.delete_prefix("#{racine}/"))
+    def sites(root: Dir.pwd, reason: "test/system/*.rb")
+      Dir.glob(File.join(root, reason)).sort.flat_map do |path|
+        analyse(path, relative: path.delete_prefix("#{root}/"))
       end
     end
 
     # Les sites qui font ROUGIR : ceux qui ne sont pas dans la liste d'exceptions.
     def faulty(exceptions: EXCEPTIONS, **options)
-      sites(**options).reject { |site| exceptions.key?(site.cle) }
+      sites(**options).reject { |site| exceptions.key?(site.key) }
     end
 
     # `nil` si tout va bien ; sinon un message qui dit QUOI FAIRE, pas seulement
     # combien. Un compte sans geste laisse chercher.
-    def verdict(racine: Dir.pwd, motif: "test/system/*.rb", exceptions: EXCEPTIONS)
-      remaining = faulty(racine: racine, motif: motif, exceptions: exceptions)
+    def verdict(root: Dir.pwd, reason: "test/system/*.rb", exceptions: EXCEPTIONS)
+      remaining = faulty(root: root, reason: reason, exceptions: exceptions)
       return nil if remaining.empty?
 
       rows = remaining.map do |site|
-        "  #{site.cle} — `#{site.variable}` est capturé ligne #{site.capture_row}, " \
-          "puis passé à un script ligne #{site.ligne}."
+        "  #{site.key} — `#{site.variable}` est capturé ligne #{site.capture_row}, " \
+          "puis passé à un script ligne #{site.row}."
       end
       <<~MESSAGE
         #{remaining.size} capture(s) de nœud passée(s) à execute_script/evaluate_script hors reprise (#1350) :
@@ -107,7 +107,7 @@ module CaptureThenScriptGuard
              deux gestes sous une même enveloppe repartiraient tous les deux à la reprise.
           4. Le rejeu est-il réellement impossible (l'identité du nœud EST l'oracle, ou le
              banc éprouve la reprise elle-même) ? Alors ajouter une entrée dans
-             CaptureThenScriptGuard::EXCEPTIONS — clé "#{remaining.first.cle}" — avec la
+             CaptureThenScriptGuard::EXCEPTIONS — clé "#{remaining.first.key}" — avec la
              raison écrite en toutes lettres.
       MESSAGE
     end
@@ -115,7 +115,7 @@ module CaptureThenScriptGuard
     def analyse(path, relative: path)
       sites = []
       visit(RubyVM::AbstractSyntaxTree.parse_file(path), {}, [], relative, sites)
-      sites.sort_by(&:ligne)
+      sites.sort_by(&:row)
     end
 
     private
@@ -144,7 +144,7 @@ module CaptureThenScriptGuard
             next if capture.nil?
             next if resumptions.any? { |range| range.cover?(capture) && range.cover?(row) }
 
-            sites << Site.new(fichier: file, ligne: row, variable: the_name, capture_row: capture)
+            sites << Site.new(file: file, row: row, variable: the_name, capture_row: capture)
           end
         end
       end
@@ -170,7 +170,7 @@ module CaptureThenScriptGuard
 
     # Les arguments d'un script, LE PREMIER MIS À PART (c'est le code JS). On rend
     # le nom de la variable locale dès qu'un argument est cette variable, ou son
-    # `.native`, ou un élément qu'on en tire (`lignes[0]`).
+    # `.native`, ou un élément qu'on en tire (`rows[0]`).
     def nodes_passed_to_script(call)
       args = call.type == :CALL ? call.children[2] : call.children[1]
       return [] unless args.is_a?(RubyVM::AbstractSyntaxTree::Node) && args.type == :LIST

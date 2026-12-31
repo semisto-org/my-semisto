@@ -10,9 +10,9 @@ import { useProjectHome } from "../../api/projectHome";
 // arrive from it).
 
 export type ProjectTab =
-  | "accueil"
+  | "home"
   | "messages"
-  | "taches"
+  | "tasks"
   | "documents"
   | "reporting";
 
@@ -22,14 +22,14 @@ const activeClass = `${tabClass} border-prune text-encre`;
 const otherClass = `${tabClass} border-transparent text-texte-discret hover:text-encre`;
 
 export function ProjectTabs({
-  projetId: projectId,
-  courant: current,
+  projectId,
+  current,
   messages,
   known,
   label = "Outils du projet",
 }: {
-  projetId: number;
-  courant: ProjectTab;
+  projectId: number;
+  current: ProjectTab;
   // The Messages screen shows one tab per message board in place of « Messages ».
   messages?: ReactNode;
   // What the current screen already knows (its own payload): shown at once,
@@ -38,12 +38,12 @@ export function ProjectTabs({
   label?: string;
 }) {
   const home = useProjectHome(projectId);
-  const tools = home.data?.outils ?? [];
+  const tools = home.data?.tools ?? [];
   // Reporting is not a tool: every design project has one.
   const a = (kind: string) =>
     kind === "reporting"
-      ? home.data?.projet.design === true
-      : tools.some((o) => o.kind === kind && o.racine !== null);
+      ? home.data?.project.design === true
+      : tools.some((o) => o.kind === kind && o.root !== null);
   // The current tab always shows (no empty row while loading).
   // Once the project home answers it decides alone (the project's shown tabs,
   // the same on every screen); until then the screen's own payload stands in.
@@ -68,12 +68,12 @@ export function ProjectTabs({
       aria-label={label}
       className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12"
     >
-      {link("accueil", base, "Accueil du projet")}
+      {link("home", base, "Accueil du projet")}
       {messages ??
         (shown("messages", "message_board") &&
           link("messages", `${base}/messages`, "Messages"))}
-      {shown("taches", "todoset") &&
-        link("taches", `${base}/tasks`, "Tâches")}
+      {shown("tasks", "todoset") &&
+        link("tasks", `${base}/tasks`, "Tâches")}
       {shown("documents", "vault") &&
         link("documents", `${base}/documents`, "Documents")}
       {shown("reporting", "reporting") &&

@@ -29,21 +29,21 @@ const cardClass = "rounded-carte bg-white shadow-carte-douce";
 
 const plural = (n: number, a: string, several: string) => `${n} ${n > 1 ? several : a}`;
 
-export function Session({ outil: tool = false }: { outil?: boolean }) {
+export function Session({ tool = false }: { tool?: boolean }) {
   const params = useParams();
   // Une session : `/academy/sessions/:id` ; un outil Participants : `/projects/:id/participants/:listeId`.
   const id = tool ? params.listId : params.id;
   const page = usePageSession(id, tool);
   const title = useRef<HTMLHeadingElement>(null);
   const notFound = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
-  const name = page.data?.session.nom;
+  const name = page.data?.session.name;
 
   return (
     <div className="flex max-w-page flex-col gap-6">
       {tool ? (
-        <MeetingThread steps={[{ label: page.data?.outil?.projet.nom ?? "Projet", to: `/projects/${page.data?.outil?.projet.id ?? params.id}` }]} current={page.data?.outil?.titre ?? "Participants"} />
+        <MeetingThread steps={[{ label: page.data?.tool?.project.name ?? "Projet", to: `/projects/${page.data?.tool?.project.id ?? params.id}` }]} current={page.data?.tool?.title ?? "Participants"} />
       ) : (
-        <SessionThread id={id} nom={name} page="Inscriptions" />
+        <SessionThread id={id} name={name} page="Inscriptions" />
       )}
 
       {page.isPending && page.fetchStatus !== "idle" ? (
@@ -62,7 +62,7 @@ export function Session({ outil: tool = false }: { outil?: boolean }) {
           <p className="m-0 text-encre-douce">{tool ? "Cette liste est introuvable, ou tu n'y as pas accès." : "Cette session est introuvable, ou tu n'y as pas accès."}</p>
         )
       ) : (
-        <Content page={page.data} titre={title} />
+        <Content page={page.data} title={title} />
       )}
     </div>
   );
@@ -71,22 +71,22 @@ export function Session({ outil: tool = false }: { outil?: boolean }) {
 function findTarget(c: Target): HTMLElement | null {
   const button = document.getElementById("bouton-inscrire");
   if (c === "inscrire") return button;
-  const row = document.querySelector<HTMLElement>(`[data-line-item="${c.inscription}"]`);
+  const row = document.querySelector<HTMLElement>(`[data-line-item="${c.registration}"]`);
   // Sortie du filtre ouvert (« À confirmer » une fois confirmée) : le filtre, pas le vide.
-  if (!row) return (c.quoi !== "nouvelle" && document.querySelector<HTMLElement>('[data-filter][aria-pressed="true"]')) || button;
+  if (!row) return (c.what !== "nouvelle" && document.querySelector<HTMLElement>('[data-filter][aria-pressed="true"]')) || button;
   // Un groupe replié (les annulées) : son résumé, pas une ligne cachée.
   const folded = row.closest("details:not([open])");
   if (folded) return folded.querySelector<HTMLElement>("summary");
   const name = row.querySelector<HTMLElement>("[data-name]");
-  if (c.quoi === "encaisser") return row.querySelector<HTMLElement>("[data-save]") ?? name;
-  if (c.quoi === "echeance") return row.querySelector<HTMLElement>("[data-mark-paid]") ?? row.querySelector<HTMLElement>("[data-schedule-title]") ?? name;
-  if (c.quoi === "plan") return row.querySelector<HTMLElement>("[data-schedule-title]") ?? name;
+  if (c.what === "encaisser") return row.querySelector<HTMLElement>("[data-save]") ?? name;
+  if (c.what === "echeance") return row.querySelector<HTMLElement>("[data-mark-paid]") ?? row.querySelector<HTMLElement>("[data-schedule-title]") ?? name;
+  if (c.what === "plan") return row.querySelector<HTMLElement>("[data-schedule-title]") ?? name;
   return name;
 }
 
-function Content({ page, titre: title }: { page: PageSession; titre: RefObject<HTMLHeadingElement | null> }) {
+function Content({ page, title }: { page: PageSession; title: RefObject<HTMLHeadingElement | null> }) {
   const [announcement, setAnnouncement] = useState("");
-  const [target, setTarget] = useState<{ c: Target; avant: PageSession | null; depuis: Element | null } | null>(null);
+  const [target, setTarget] = useState<{ c: Target; before: PageSession | null; since: Element | null } | null>(null);
   const timer = useRef<number | undefined>(undefined);
   // La région se vide avant chaque annonce : la même phrase deux fois se relit.
   const announce = (message: string) => {
@@ -99,30 +99,30 @@ function Content({ page, titre: title }: { page: PageSession; titre: RefObject<H
   // personne va ailleurs entre-temps, on ne le lui reprend pas : la cible tombe.
   useEffect(() => {
     if (!target) return;
-    if (target.avant !== page) {
+    if (target.before !== page) {
       setTarget(null);
       const here = document.activeElement;
       // On ne déplace le focus que s'il est resté sur le geste, ou s'il est tombé
       // (élément retiré) : jamais s'il est parti ailleurs.
-      if (here === target.depuis || here === null || here === document.body) findTarget(target.c)?.focus();
+      if (here === target.since || here === null || here === document.body) findTarget(target.c)?.focus();
       return;
     }
     const elsewhere = (e: FocusEvent) => {
-      if (e.target !== target.depuis) setTarget(null);
+      if (e.target !== target.since) setTarget(null);
     };
     document.addEventListener("focusin", elsewhere);
     return () => document.removeEventListener("focusin", elsewhere);
   }, [target, page]);
   const actions: Actions | null =
-    !page.lecture && page.formulaire
-      ? { listeId: page.id, page, formulaire: page.formulaire, announce, aim: (c, before, from) => setTarget({ c, avant: before ?? null, depuis: from === undefined ? document.activeElement : from }) }
+    !page.reading && page.form
+      ? { listId: page.id, page, form: page.form, announce, aim: (c, before, from) => setTarget({ c, before: before ?? null, since: from === undefined ? document.activeElement : from }) }
       : null;
   const [params, setParams] = useSearchParams();
   const aimed = Number(params.get("collect"));
   const filters = filter(page);
   // `?filter=` : the overview opens the list on what it announced.
   const asked = params.get("filter");
-  const [chosen, setChosen] = useState<FilterKey>(() => (page.waiting_list.some((l) => l.id === aimed) ? "waitlist" : (filters.find((f) => f.cle === asked)?.cle ?? "all")));
+  const [chosen, setChosen] = useState<FilterKey>(() => (page.waiting_list.some((l) => l.id === aimed) ? "waitlist" : (filters.find((f) => f.key === asked)?.key ?? "all")));
   // `?register=1` (« Inscrire quelqu'un » on the other pages of the session): the form is open on arrival.
   const [registering, setRegistering] = useState(params.has("register"));
   const register = () => {
@@ -130,7 +130,7 @@ function Content({ page, titre: title }: { page: PageSession; titre: RefObject<H
     if (params.has("register")) setParams((p) => (p.delete("register"), p), { replace: true });
   };
   // Un filtre qui s'est vidé et n'est plus proposé (la liste d'attente) : retour à « Toutes ».
-  const activeFilter = filters.find((f) => f.cle === chosen) ?? filters[0]!;
+  const activeFilter = filters.find((f) => f.key === chosen) ?? filters[0]!;
 
   const registerButton = actions && (
     <button id="bouton-inscrire" type="button" aria-expanded={registering} aria-controls="formulaire-inscription" onClick={register} className={`inline-flex ${registerLook} max-md:w-full`}>
@@ -144,18 +144,18 @@ function Content({ page, titre: title }: { page: PageSession; titre: RefObject<H
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      {page.outil ? (
+      {page.tool ? (
         <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4" data-testid="outil-entete">
           <div className="min-w-0">
             <h1 ref={title} tabIndex={-1} className="m-0 break-words text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight tracking-tight text-encre outline-none">
-              {page.outil.titre}
+              {page.tool.title}
             </h1>
-            <p className="m-0 mt-1 text-texte-discret">{page.outil.projet.nom}</p>
+            <p className="m-0 mt-1 text-texte-discret">{page.tool.project.name}</p>
           </div>
           <Gauges page={page} />
         </header>
       ) : (
-        <SessionHeader entete={page} actif="inscrits" titre={title} register={registerButton} />
+        <SessionHeader header={page} active="inscrits" title={title} register={registerButton} />
       )}
 
       <section aria-labelledby="titre-inscrits" data-help="session-registrants" className={`${cardClass} flex flex-col gap-3.5 px-4 pb-1.5 pt-[18px] md:gap-5 md:px-6 md:pb-[18px] md:pt-6`}>
@@ -164,10 +164,10 @@ function Content({ page, titre: title }: { page: PageSession; titre: RefObject<H
             Inscrit·es
           </h2>
           <div className="flex items-center gap-2 md:row-span-2">
-            {page.public_registration.lien && <CopyLink lien={page.public_registration.lien} />}
-            {page.outil && registerButton}
+            {page.public_registration.link && <CopyLink link={page.public_registration.link} />}
+            {page.tool && registerButton}
           </div>
-          {!page.outil && (
+          {!page.tool && (
             <div className="col-span-2 md:col-span-1">
               <Price page={page} />
               <PublicRegistration page={page} />
@@ -176,33 +176,33 @@ function Content({ page, titre: title }: { page: PageSession; titre: RefObject<H
         </div>
         {actions && registering && (
           <RegistrationForm
-            gestes={actions}
+            gestures={actions}
             close={(fresh, from) => {
               setRegistering(false);
               if (fresh) setChosen("all");
-              actions.aim(fresh ? { inscription: fresh, quoi: "nouvelle" } : "inscrire", fresh ? page : undefined, from);
+              actions.aim(fresh ? { registration: fresh, what: "nouvelle" } : "inscrire", fresh ? page : undefined, from);
             }}
           />
         )}
 
-        <Filters filtres={filters} actif={activeFilter.cle} choose={setChosen} />
-        {activeFilter.cle === "process" && (
+        <Filters filters={filters} active={activeFilter.key} choose={setChosen} />
+        {activeFilter.key === "process" && (
           <p className="m-0 text-secondaire text-texte-discret">Rien reçu depuis plus de {page.days_to_process} jours : une dernière relance, ou l'annulation.</p>
         )}
-        {activeFilter.lignes.length === 0 ? (
+        {activeFilter.rows.length === 0 ? (
           <p className="m-0 mb-3 rounded-vide bg-fond-vide p-[22px] text-texte-discret">
-            {page.resume.inscriptions === 0 && activeFilter.cle === "all" ? "Aucune inscription pour l'instant." : "Personne ici pour le moment."}
+            {page.digest.registrations === 0 && activeFilter.key === "all" ? "Aucune inscription pour l'instant." : "Personne ici pour le moment."}
           </p>
         ) : (
-          <Rows lignes={activeFilter.lignes} testid="inscriptions" headers />
+          <Rows rows={activeFilter.rows} testid="inscriptions" headers />
         )}
       </section>
 
-      {page.annulees.length > 0 && <Cancelled lignes={page.annulees} />}
+      {page.canceled.length > 0 && <Cancelled rows={page.canceled} />}
 
-      {!page.outil && <SessionFunnel id={String(page.id)} />}
+      {!page.tool && <SessionFunnel id={String(page.id)} />}
 
-      {!page.outil && <EmailsAuto page={page} />}
+      {!page.tool && <EmailsAuto page={page} />}
     </ContextActions.Provider>
   );
 }
@@ -211,20 +211,20 @@ function Gauges({ page }: { page: PageSession }) {
   return (
     <div className="flex w-full flex-wrap gap-6 sm:w-auto" data-testid="jauges">
       <Gauge
-        libelle={page.places.capacity ? `Places prises ${page.places.taken} / ${page.places.capacity}` : `Places prises ${page.places.taken} · illimitées`}
+        label={page.places.capacity ? `Places prises ${page.places.taken} / ${page.places.capacity}` : `Places prises ${page.places.taken} · illimitées`}
         part={page.places.capacity ? page.places.taken / page.places.capacity : 0}
-        couleur="bg-prune"
+        color="bg-prune"
       />
       <Gauge
-        libelle={`Encaissé ${euros(page.resume.collected_cents)} / ${euros(page.resume.expected_cents)}`}
-        part={page.resume.expected_cents ? page.resume.collected_cents / page.resume.expected_cents : 0}
-        couleur="bg-vert-action"
+        label={`Encaissé ${euros(page.digest.collected_cents)} / ${euros(page.digest.expected_cents)}`}
+        part={page.digest.expected_cents ? page.digest.collected_cents / page.digest.expected_cents : 0}
+        color="bg-vert-action"
       />
     </div>
   );
 }
 
-function Gauge({ libelle: label, part, couleur: color }: { libelle: string; part: number; couleur: string }) {
+function Gauge({ label, part, color }: { label: string; part: number; color: string }) {
   return (
     <div className="min-w-40 grow sm:grow-0">
       <div className="text-xs tabular-nums text-texte-discret">{label}</div>
@@ -236,37 +236,37 @@ function Gauge({ libelle: label, part, couleur: color }: { libelle: string; part
 }
 
 type FilterKey = "all" | "confirm" | "collect" | "process" | "waitlist";
-type Filter = { cle: FilterKey; nom: string; compte: string; lignes: RegistrationDetails[] };
+type Filter = { key: FilterKey; name: string; account: string; rows: RegistrationDetails[] };
 
 // Les filtres remplacent les trois tuiles de chiffres : chacun compte ce qui attend un geste.
 function filter(page: PageSession): Filter[] {
-  const live = [...page.inscriptions, ...page.a_traiter];
-  const toCollect = live.filter((l) => l.paiement.etat === "unpaid" || l.paiement.etat === "partial");
-  const remainder = toCollect.reduce((t, l) => t + l.paiement.due_cents - l.paiement.paid_cents, 0);
-  const f = (key: FilterKey, name: string, rows: RegistrationDetails[], continuation = ""): Filter => ({ cle: key, nom: name, lignes: rows, compte: `${rows.length}${continuation}` });
+  const live = [...page.registrations, ...page.to_process];
+  const toCollect = live.filter((l) => l.payment.state === "unpaid" || l.payment.state === "partial");
+  const remainder = toCollect.reduce((t, l) => t + l.payment.due_cents - l.payment.paid_cents, 0);
+  const f = (key: FilterKey, name: string, rows: RegistrationDetails[], continuation = ""): Filter => ({ key: key, name: name, rows: rows, account: `${rows.length}${continuation}` });
   return [
     f("all", "Toutes", live),
-    f("confirm", "À confirmer", live.filter((l) => l.statut === "registered")),
+    f("confirm", "À confirmer", live.filter((l) => l.status === "registered")),
     f("collect", "À encaisser", toCollect, remainder > 0 ? ` · ${euros(remainder)}` : ""),
-    ...(page.a_traiter.length ? [f("process", "À traiter", page.a_traiter)] : []),
+    ...(page.to_process.length ? [f("process", "À traiter", page.to_process)] : []),
     ...(page.waiting_list.length ? [f("waitlist", "Liste d'attente", page.waiting_list)] : []),
   ];
 }
 
-function Filters({ filtres: filters, actif: active, choose }: { filtres: Filter[]; actif: FilterKey; choose: (c: FilterKey) => void }) {
+function Filters({ filters, active, choose }: { filters: Filter[]; active: FilterKey; choose: (c: FilterKey) => void }) {
   return (
     <div role="group" aria-label="Filtrer les inscriptions" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:p-0 [&::-webkit-scrollbar]:hidden">
       {filters.map((f) => (
         <button
-          key={f.cle}
+          key={f.key}
           type="button"
           data-filter
-          data-help={f.cle === "process" ? "session-to-process" : undefined}
-          aria-pressed={f.cle === active}
-          onClick={() => choose(f.cle)}
-          className={`h-11 flex-none whitespace-nowrap rounded-full border border-encre/14 px-[13px] text-secondaire font-bold md:h-[34px] ${f.cle === active ? "bg-encre text-white" : "bg-white text-encre hover:bg-canevas"} ${focus}`}
+          data-help={f.key === "process" ? "session-to-process" : undefined}
+          aria-pressed={f.key === active}
+          onClick={() => choose(f.key)}
+          className={`h-11 flex-none whitespace-nowrap rounded-full border border-encre/14 px-[13px] text-secondaire font-bold md:h-[34px] ${f.key === active ? "bg-encre text-white" : "bg-white text-encre hover:bg-canevas"} ${focus}`}
         >
-          {f.nom} <span className={`font-normal ${f.cle === active ? "text-texte-sur-encre" : "text-texte-discret"}`}>{f.compte}</span>
+          {f.name} <span className={`font-normal ${f.key === active ? "text-texte-sur-encre" : "text-texte-discret"}`}>{f.account}</span>
         </button>
       ))}
     </div>
@@ -275,7 +275,7 @@ function Filters({ filtres: filters, actif: active, choose }: { filtres: Filter[
 
 const COLUMN_TITLE_CLASS = "px-3 text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret";
 
-function Rows({ lignes: rows, testid, headers = false }: { lignes: RegistrationDetails[]; testid: string; headers?: boolean }) {
+function Rows({ rows, testid, headers = false }: { rows: RegistrationDetails[]; testid: string; headers?: boolean }) {
   return (
     <div>
       {headers && (
@@ -297,26 +297,26 @@ function Rows({ lignes: rows, testid, headers = false }: { lignes: RegistrationD
 }
 
 function Price({ page }: { page: PageSession }) {
-  const p = page.prix;
+  const p = page.price;
   const chunks: string[] = [];
   if (p.base_cents !== null) {
     chunks.push(euros(p.base_cents));
     if (p.deposit_cents) chunks.push(`acompte ${euros(p.deposit_cents)}`);
-    if (p.tva) chunks.push(`TVA ${String(p.tva).replace(".", ",")} %`);
+    if (p.vat) chunks.push(`TVA ${String(p.vat).replace(".", ",")} %`);
     if (p.other_rates > 0) chunks.push(plural(p.other_rates, "autre tarif", "autres tarifs"));
     if (p.packs > 0) chunks.push(plural(p.packs, "pack", "packs"));
   }
-  const { taken: taken, capacity: capacity } = page.places;
+  const { taken, capacity } = page.places;
   return (
     <p className="m-0 text-courant text-texte-discret" data-testid="prix">
       {plural(taken, "place prise", "places prises")}
       {capacity ? ` sur ${capacity}` : ""}
       {" · "}
       {p.base_cents === null ? "Pas encore de prix" : chunks.join(" · ")}
-      {p.modifier && (
+      {p.edit && (
         <>
           {" · "}
-          <AppLink url={p.modifier} className={`text-prune underline hover:text-encre ${focus}`}>
+          <AppLink url={p.edit} className={`text-prune underline hover:text-encre ${focus}`}>
             {p.base_cents === null ? "Fixer le prix" : "Modifier le prix"}
           </AppLink>
         </>
@@ -326,7 +326,7 @@ function Price({ page }: { page: PageSession }) {
 }
 
 // Le lien public à partager. Le champ ne se montre que si le navigateur refuse de copier.
-function CopyLink({ lien: link }: { lien: string }) {
+function CopyLink({ link }: { link: string }) {
   const [copied, setCopy] = useState<"" | "ok" | "echec">("");
   const copy = async () => {
     try {
@@ -370,10 +370,10 @@ function PublicRegistration({ page }: { page: PageSession }) {
   return (
     <p className="m-0 text-courant text-texte-discret" data-testid="inscription-publique">
       Inscriptions en ligne : <span className="font-bold text-encre-douce">{i.mode_label.toLowerCase()}</span>
-      {i.apercu ? (
+      {i.preview ? (
         <>
           {" · "}
-          <a href={i.apercu} target="_blank" rel="noopener" className={`text-prune underline hover:text-encre ${focus}`}>
+          <a href={i.preview} target="_blank" rel="noopener" className={`text-prune underline hover:text-encre ${focus}`}>
             Voir le formulaire
           </a>
         </>
@@ -386,8 +386,8 @@ function PublicRegistration({ page }: { page: PageSession }) {
   );
 }
 
-function Cancelled({ lignes: rows }: { lignes: RegistrationDetails[] }) {
-  const toRefund = rows.filter((l) => l.paiement.etat === "refund_due").length;
+function Cancelled({ rows }: { rows: RegistrationDetails[] }) {
+  const toRefund = rows.filter((l) => l.payment.state === "refund_due").length;
   return (
     <details className={`${cardClass} group px-4 py-3 md:px-6 md:py-4`} data-testid="annulees">
       <summary className={`flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 font-bold text-texte-discret hover:text-encre ${focus} [&::-webkit-details-marker]:hidden`}>
@@ -396,7 +396,7 @@ function Cancelled({ lignes: rows }: { lignes: RegistrationDetails[] }) {
         {toRefund > 0 && <span className={`${badgeClass} bg-tuile-rose text-ton-erreur ring-ton-erreur/15`}>{toRefund} à rembourser</span>}
       </summary>
       <div className="mt-3">
-        <Rows lignes={rows} testid="liste-annulees" />
+        <Rows rows={rows} testid="liste-annulees" />
       </div>
     </details>
   );
@@ -409,8 +409,8 @@ function EmailsAuto({ page }: { page: PageSession }) {
       <span className="font-bold text-encre-douce">Partira tout seul :</span>
       {e.planned.length ? (
         e.planned.map((m) => (
-          <span key={`${m.genre}-${m.date}`} className="rounded-md border border-dashed border-encre/20 px-2 py-0.5 text-xs">
-            {m.libelle} · {shortDay(m.date)}
+          <span key={`${m.kind}-${m.date}`} className="rounded-md border border-dashed border-encre/20 px-2 py-0.5 text-xs">
+            {m.label} · {shortDay(m.date)}
           </span>
         ))
       ) : (
@@ -429,9 +429,9 @@ const fieldLabelClass = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-
 // « Inscrire quelqu'un à la main », comme la v1 : prénom, nom, e-mail, tarif
 // (sans liste quand il n'y en a qu'un), statut. La personne du hub est retrouvée
 // par son e-mail, ou créée (`Participant.register_manually!`).
-function RegistrationForm({ gestes: actions, close: close }: { gestes: Actions; close: (fresh?: number, from?: Element | null) => void }) {
-  const registering = useRegister(actions.listeId);
-  const rates = actions.formulaire.tarifs;
+function RegistrationForm({ gestures: actions, close }: { gestures: Actions; close: (fresh?: number, from?: Element | null) => void }) {
+  const registering = useRegister(actions.listId);
+  const rates = actions.form.rates;
   const [firstName, setFirstName] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -475,7 +475,7 @@ function RegistrationForm({ gestes: actions, close: close }: { gestes: Actions; 
             <select value={rate} onChange={(e) => setRate(e.target.value)} className={fieldClass}>
               {rates.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.libelle}
+                  {t.label}
                 </option>
               ))}
             </select>
@@ -484,9 +484,9 @@ function RegistrationForm({ gestes: actions, close: close }: { gestes: Actions; 
         <label className={fieldLabelClass}>
           Statut
           <select value={status} onChange={(e) => setStatus(e.target.value)} className={fieldClass}>
-            {actions.formulaire.statuses.map((st) => (
-              <option key={st.cle} value={st.cle}>
-                {st.libelle}
+            {actions.form.statuses.map((st) => (
+              <option key={st.key} value={st.key}>
+                {st.label}
               </option>
             ))}
           </select>
@@ -494,7 +494,7 @@ function RegistrationForm({ gestes: actions, close: close }: { gestes: Actions; 
       </div>
       {registering.isError && (
         <p role="alert" className="m-0 text-sm font-semibold text-alerte">
-          {errorMessage(registering.error, !!actions.page.outil)}
+          {errorMessage(registering.error, !!actions.page.tool)}
         </p>
       )}
       <div className="flex flex-wrap gap-2">

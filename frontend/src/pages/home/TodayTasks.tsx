@@ -31,7 +31,7 @@ export function mergeTicked(fromServer: HomeTask[], ticked: Ticked[]): { task: H
 }
 
 export function TodayTasks({ home, hubName }: { home: Home; hubName: (id: number | null) => string | null }) {
-  const actions = home.agir;
+  const actions = home.can_act;
   const fromServer = actions?.day_tasks ?? [];
   const tick = useCheck();
   const [ticked, setTicked] = useState<Ticked[]>([]);
@@ -55,7 +55,7 @@ export function TodayTasks({ home, hubName }: { home: Home; hubName: (id: number
     setFailure(null);
     mark(task, index, done);
     tick.mutate(
-      { id: task.id, hubId: task.hub_id, fait: done },
+      { id: task.id, hubId: task.hub_id, done: done },
       {
         onSuccess: () => announce(done ? `« ${task.title} » est terminée.` : `« ${task.title} » est rouverte.`),
         onError: () => {

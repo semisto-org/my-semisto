@@ -26,27 +26,27 @@ class ParallelismeTest < ActiveSupport::TestCase
   end
 
   test "une lecture basse sous charge est relevée au plancher" do
-    retained, reason = Parallelisme.decision(:number_of_processors, env: {}, detecte: 1, plafond: 10)
+    retained, reason = Parallelisme.decision(:number_of_processors, env: {}, detecte: 1, cap: 10)
 
     assert_equal Parallelisme::FLOOR, retained
     assert_match(/plancher/, reason)
   end
 
   test "le plancher ne dépasse jamais le matériel réel" do
-    retained, = Parallelisme.decision(:number_of_processors, env: {}, detecte: 1, plafond: 2)
+    retained, = Parallelisme.decision(:number_of_processors, env: {}, detecte: 1, cap: 2)
 
     assert_equal 2, retained, "sur une machine à 2 cœurs on ne demande pas 4 workers"
   end
 
   test "une lecture haute est plafonnée au matériel réel" do
-    retained, reason = Parallelisme.decision(:number_of_processors, env: {}, detecte: 16, plafond: 10)
+    retained, reason = Parallelisme.decision(:number_of_processors, env: {}, detecte: 16, cap: 10)
 
     assert_equal 10, retained
     assert_match(/plafonn/, reason)
   end
 
   test "une lecture nominale passe telle quelle" do
-    retained, reason = Parallelisme.decision(:number_of_processors, env: {}, detecte: 10, plafond: 10)
+    retained, reason = Parallelisme.decision(:number_of_processors, env: {}, detecte: 10, cap: 10)
 
     assert_equal 10, retained
     assert_equal "10 cœurs détectés", reason
@@ -65,23 +65,23 @@ class ParallelismeTest < ActiveSupport::TestCase
 
   # ── L'annonce ──────────────────────────────────────────────────────────────
   test "le mode est annoncé même avec un seul worker — le cas où Rails se tait" do
-    assert_match(/UN SEUL PROCESSUS — aucune/, annonce(size: 1, parallelise: false))
+    assert_match(/UN SEUL PROCESSUS — aucune/, announcement(size: 1, parallelise: false))
   end
 
   test "le mode est annoncé sous le seuil de parallélisation" do
-    row = annonce(size: 8, parallelise: false)
+    row = announcement(size: 8, parallelise: false)
 
     assert_match(/UN SEUL PROCESSUS \(sous le seuil/, row)
     assert_match(/50 tests/, row)
   end
 
   test "le mode est annoncé quand la suite est parallélisée" do
-    assert_match(/8 processus en parallèle/, annonce(size: 8, parallelise: true))
+    assert_match(/8 processus en parallèle/, announcement(size: 8, parallelise: true))
   end
 
   test "l'annonce porte toujours le nombre de tests, la raison et son origine" do
     [ [ 1, false ], [ 8, false ], [ 8, true ] ].each do |size, parallelise|
-      row = annonce(size: size, parallelise: parallelise)
+      row = announcement(size: size, parallelise: parallelise)
 
       assert_match(/\A\[banc\] 4242 tests — /, row)
       assert_match(/· raison de test ·/, row)
@@ -121,10 +121,10 @@ class ParallelismeTest < ActiveSupport::TestCase
   private
     # Construit une ligne d'annonce sans lancer de run : on renseigne les deux
     # variables que Rails calcule au démarrage, et on lit ce qui serait imprimé.
-    def annonce(size:, parallelise:)
+    def announcement(size:, parallelise:)
       runner = Parallelisme::AnnouncementItem.new(
         size: size, with: :processes, threshold: 50,
-        raison: "raison de test", origin: "test/quelque_part.rb:12"
+        reason: "raison de test", origin: "test/quelque_part.rb:12"
       )
       runner.instance_variable_set(:@tests_count, 4242)
       runner.instance_variable_set(:@parallelized, parallelise)

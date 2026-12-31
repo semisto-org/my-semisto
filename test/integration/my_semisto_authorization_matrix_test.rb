@@ -91,8 +91,8 @@ class MySemistoAuthorizationMatrixTest < ActionDispatch::IntegrationTest
     sess  = add_session(act, starts_at: 2.days.ago).recordable
     other = enroll(act, email: "target-#{role}@example.com").recordable # cible covoiturage
     case role
-    when :inscrit   then enroll(act, member: member)
-    when :formateur then make_trainer(act, member: member)
+    when :registrant   then enroll(act, member: member)
+    when :trainer then make_trainer(act, member: member)
     when :accedant  then grant_access(act, member: member)
     end # :stranger / :anon → aucune relation
     doc = add_document(act)
@@ -132,11 +132,11 @@ class MySemistoAuthorizationMatrixTest < ActionDispatch::IntegrationTest
   def expected_cell(subject, right)
     return :login     if subject == :anon
     return :not_found if subject == :stranger # aucun droit → 404 opaque partout
-    if subject == :inscrit
+    if subject == :registrant
       right == :upload ? :not_found : :ok      # lecture + feedback + covoiturage ; upload REFUSÉ
     elsif subject == :accedant
       right == :read ? :ok : :not_found        # accès accordé = PARTICIPANT en lecture SEULE : ni upload ni feedback/covoiturage
-    else # :formateur (non inscrit)
+    else # :trainer (non inscrit)
       right == :registered ? :not_found : :ok  # lecture + upload/album ; feedback/covoiturage REFUSÉS
     end
   end
@@ -152,7 +152,7 @@ class MySemistoAuthorizationMatrixTest < ActionDispatch::IntegrationTest
   # ── LA MATRICE ──────────────────────────────────────────────────────────────
   test "ISC-282 matrice d'autorisation — routes activité × 4 sujets, cellule par cellule" do
     holes = []
-    { anon: nil, stranger: @stranger, inscrit: @member, formateur: @member, accedant: @member }.each do |subject, member|
+    { anon: nil, stranger: @stranger, registrant: @member, trainer: @member, accedant: @member }.each do |subject, member|
       reset! # nouvelle session HTTP (cookies vierges) par sujet
       act, sess, doc, other = provision_activity(role: subject, member: member)
       sign_in_portal(member) unless subject == :anon
@@ -194,7 +194,7 @@ class MySemistoAuthorizationMatrixTest < ActionDispatch::IntegrationTest
   # ADHÉRENT franchit la porte d'auth et bute sur le 404 opaque des droits.
   test "P6 un membre sans adhésion ASBL ne franchit jamais l'auth du portail (login partout)" do
     disabled = Member.create!(email: "off-matrix@example.com", name: "Off", locale: "fr")
-    act, sess, doc, other = provision_activity(role: :inscrit, member: disabled)
+    act, sess, doc, other = provision_activity(role: :registrant, member: disabled)
     # Doctrine « droits live » : même inscrit à l'activité, sans adhésion ASBL le
     # gate refuse tout — on simule un retrait explicite par l'admin.
     disabled.reload.member_enrollments.destroy_all

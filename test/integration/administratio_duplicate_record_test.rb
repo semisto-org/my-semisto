@@ -14,7 +14,7 @@ class AdministratioDuplicateRecordTest < ActionDispatch::IntegrationTest
     @structure = structures(:yggdrasil)
     @poles = [ @hub.poles.create!(label: "Academy", canonical_key: "academy", position: 0, enabled: true),
                @hub.poles.create!(label: "Design Lab", canonical_key: "design", position: 1, enabled: true) ]
-    @projet = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
+    @project = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
     @contact = Contact.create!(hub: @hub, organisation_name: "Jardinerie du Bocq")
   end
 
@@ -24,7 +24,7 @@ class AdministratioDuplicateRecordTest < ActionDispatch::IntegrationTest
       pole_ids: @poles.map(&:id), category: "Logiciels", expense_type: "services_and_goods", billing_zone: "intra_eu",
       amount_excl_vat_euros: "100", vat_rate: "21", payment_type: "bank_card", status: "paid",
       invoice_date: Date.new(2026, 9, 3), payment_date: Date.new(2026, 9, 4), notes: "<p>Mensuel</p>",
-      allocations_attributes: [ { project_id: @projet.id, amount_euros: "60", note: "part design" } ]
+      allocations_attributes: [ { project_id: @project.id, amount_euros: "60", note: "part design" } ]
     )
     source.documents.attach(io: StringIO.new("%PDF-1.4"), filename: "facture.pdf", content_type: "application/pdf")
     assert source.reload.numbered?
@@ -35,7 +35,7 @@ class AdministratioDuplicateRecordTest < ActionDispatch::IntegrationTest
                  [ copy.name, copy.supplier, copy.supplier_contact_id, copy.structure_id, copy.category,
                    copy.billing_zone, copy.vat_rate, copy.amount_excl_vat_cents, copy.total_incl_vat_cents ]
     assert_equal @poles.map(&:id).sort, copy.pole_ids.sort
-    assert_equal [ [ @projet.id, nil, "part design" ] ], copy.allocations.map { |a| [ a.project_id, a.amount_cents, a.note ] }
+    assert_equal [ [ @project.id, nil, "part design" ] ], copy.allocations.map { |a| [ a.project_id, a.amount_cents, a.note ] }
     assert_equal "Mensuel", copy.notes.to_plain_text
     assert_equal [ Date.current, "processing", nil, nil, false ],
                  [ copy.invoice_date, copy.status, copy.payment_date, copy.piece_number, copy.documents.attached? ]
@@ -65,7 +65,7 @@ class AdministratioDuplicateRecordTest < ActionDispatch::IntegrationTest
       date: Date.new(2026, 9, 10), received_at: Date.new(2026, 9, 12), vat_rate: Revenue::MULTI_RATE,
       lines_attributes: [ { label: "Inscription", amount_euros: "200", vat_rate: "21" },
                           { label: "Repas", amount_euros: "30", vat_rate: "6" } ],
-      allocations_attributes: [ { project_id: @projet.id, amount_euros: "230" } ]
+      allocations_attributes: [ { project_id: @project.id, amount_euros: "230" } ]
     )
 
     copy = source.duplicata
@@ -74,7 +74,7 @@ class AdministratioDuplicateRecordTest < ActionDispatch::IntegrationTest
                    copy.contribution_cents, copy.vat_rate ]
     assert_equal [ [ "Inscription", "21", nil ], [ "Repas", "6", nil ] ],
                  copy.lines.map { |l| [ l.label, l.vat_rate, l.amount_excl_vat_cents ] }
-    assert_equal [ [ @projet.id, nil ] ], copy.allocations.map { |a| [ a.project_id, a.amount_cents ] }
+    assert_equal [ [ @project.id, nil ] ], copy.allocations.map { |a| [ a.project_id, a.amount_cents ] }
     assert_equal [ Date.current, "draft", nil, nil ], [ copy.date, copy.status, copy.received_at, copy.piece_number ]
   end
 

@@ -82,10 +82,10 @@ class ExperienceCancellationTest < ActionDispatch::IntegrationTest
     get edit_academio_experience_slot_path(@slot)
     assert_redirected_to "/app/academy/experience/#{@slot.id}"
     get "/api/v1/my/academy/experience/#{@slot.id}"
-    retained = JSON.parse(response.body).dig("academy_experience_date", "session_retenue")
+    retained = JSON.parse(response.body).dig("academy_experience_date", "retained_session")
     assert retained["cancellable"]
     assert retained["under_minimum"], "2 inscrits pour un minimum de 3"
-    assert_equal [ 2, 3 ], retained.values_at("inscrits", "minimum")
+    assert_equal [ 2, 3 ], retained.values_at("registrants", "minimum")
 
     refund = Struct.new(:id, :charge, :amount).new("re_1", "ch_1", 6000)
     stub_singleton(Stripe::Refund, :create, ->(*_a) { refund }) do
@@ -102,7 +102,7 @@ class ExperienceCancellationTest < ActionDispatch::IntegrationTest
     assert_not @activity.participant_list_root(creator: @user).recordable.registration_open?
 
     get "/api/v1/my/academy/experience/#{@slot.id}"
-    retained = JSON.parse(response.body).dig("academy_experience_date", "session_retenue")
+    retained = JSON.parse(response.body).dig("academy_experience_date", "retained_session")
     assert retained["cancelled_on"].present?
     assert_not retained["cancellable"]
     # Annuler une seconde fois ne refait rien.

@@ -69,7 +69,7 @@ module Api
       def load_workshop
         return if performed?
         @workshop = NotebookWorkshop.new(@notebooks)
-        render_error("not_in_team", :forbidden) unless @workshop.equipe?
+        render_error("not_in_team", :forbidden) unless @workshop.team?
       end
     end
   end

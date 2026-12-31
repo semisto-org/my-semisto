@@ -22,11 +22,11 @@ module Api
         FROZEN_FIELDS = ::Administratio::TransactionRow::FROZEN_FIELDS
         # `all=true` : tout le filtre, sans pagination ; au-delà, `capped` le dit.
         CAP = 5_000
-        class_attribute :plafond, default: CAP # abaissé par un test, jamais ailleurs
+        class_attribute :cap, default: CAP # abaissé par un test, jamais ailleurs
 
         before_action :set_transaction, only: %i[show update destroy reconcile unreconcile ignore restore
-                                                 reconcile_km reconcile_inscription reconcile_registrations
-                                                 propositions field]
+                                                 reconcile_km reconcile_registration reconcile_registrations
+                                                 proposals field]
 
         # GET /administratio/transactions — la forme paginée d'avant, plus ce
         # que le tableau v1 sait : onglets et compteurs, exercice, totaux des
@@ -41,7 +41,7 @@ module Api
           end
           base = base.where(date: Date.parse(params[:from])..) if params[:from].present?
           base = base.where(date: ..Date.parse(params[:to])) if params[:to].present?
-          base = base.where(date: Date.new(annee).all_year) if annee
+          base = base.where(date: Date.new(year).all_year) if year
           counts = TABS.index_with { |the_tab| tab_filter(base, the_tab).count }
           scope = base
           scope = scope.where(status: params[:status]) if params[:status].present?
@@ -51,17 +51,17 @@ module Api
           total = scope.count
           all = ActiveModel::Type::Boolean.new.cast(params[:all])
           rows = scope.includes(:cash_account, :reconciled_document).recent
-          rows = all ? rows.limit(plafond) : rows.offset(offset).limit(limit)
+          rows = all ? rows.limit(cap) : rows.offset(offset).limit(limit)
           closings = closed_fiscal_years
 
           render json: {
             transactions: rows.map { |tx| row_json(tx, closings) },
             # Les comptes du hub : le filtre, la cellule `cash_account_id` et la saisie.
             accounts: current_hub.cash_accounts.ordered.map { |a| { id: a.id, name: a.name, kind: a.kind } },
-            year: annee, tab: tab, counts_by_tab: counts, count_all: base.count,
+            year: year, tab: tab, counts_by_tab: counts, count_all: base.count,
             totals: { count: total, credit_cents: scope.credits.sum(:amount_cents), debit_cents: scope.debits.sum(:amount_cents).abs },
             category_labels: current_hub.transactions.where.not(category: [ nil, "" ]).distinct.order(:category).limit(200).pluck(:category),
-            cap: (plafond if all), capped: (total > plafond if all)
+            cap: (cap if all), capped: (total > cap if all)
           }.compact
         rescue ArgumentError
           render_error("invalid", :unprocessable_content, messages: [ "from/to : dates invalides (YYYY-MM-DD)" ])
@@ -211,7 +211,7 @@ module Api
         # générée, paiement marqué payé, mouvement rapproché.
         # Ou une inscription avec un solde dû (`participant_id`) : le paiement du
         # montant reçu est posé puis encaissé.
-        def reconcile_inscription
+        def reconcile_registration
           if params[:participant_id].present?
             participant = Participant.find(params[:participant_id])
             return render_not_found unless participant.bucket&.hub_id == current_hub.id
@@ -249,19 +249,19 @@ module Api
         # Rapprochement propose pour ce mouvement, notées par le MÊME moteur
         # (`Transaction::ProposalsList`) : niveau, score, raisons, alertes, écart de
         # date et de montant, et le geste qui rapproche (reconcile, reconcile_km,
-        # reconcile_inscription). `evidente` dit celle qu'Entrée rapprocherait.
-        def propositions
+        # reconcile_registration). `evidente` dit celle qu'Entrée rapprocherait.
+        def proposals
           engine = ::Transaction::ProposalsList.new(current_hub, [ @transaction ])
           obvious = engine.evidente(@transaction)
           render json: {
             transaction_id: @transaction.id,
-            propositions: engine.pour(@transaction).map { |p| proposal_json(p, obvious) }
+            proposals: engine.for_record(@transaction).map { |p| proposal_json(p, obvious) }
           }
         end
 
         private
 
-        def annee
+        def year
           a = params[:year].to_i
           a if a.between?(2000, 2100)
         end
@@ -297,11 +297,11 @@ module Api
           else { document_type: p.document_type, document_id: p.record.id }
           end
           {
-            kind: p.kind, id: p.record.id, title: p.titre, date: p.date&.iso8601, days_apart: p.gap_days,
-            counterparty: p.tiers, reference: p.reference, status: p.statut,
+            kind: p.kind, id: p.record.id, title: p.title, date: p.date&.iso8601, days_apart: p.gap_days,
+            counterparty: p.party, reference: p.reference, status: p.status,
             amount_cents: p.amount_cents, amount_gap_cents: p.gap_cents,
-            level: p.niveau, score: p.score, reasons: p.reasons, warnings: p.alerts,
-            obvious: obvious&.cle == p.cle,
+            level: p.level, score: p.score, reasons: p.reasons, warnings: p.alerts,
+            obvious: obvious&.key == p.key,
             action: { method: "POST", path: "/administratio/transactions/#{@transaction.id}/#{ACTIONS.fetch(p.kind)}", params: parameters }
           }
         end

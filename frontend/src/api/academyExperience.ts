@@ -9,59 +9,59 @@ import type { Tab } from "./academy";
 // (`/academio/experience_slots`, `/academio/experience_proposals`). Les types
 // suivent les entrées OpenAPI.
 
-export type Choice = { id: number; nom: string };
+export type Choice = { id: number; name: string };
 
 export type DateState = "open" | "deadline_passed" | "past" | "closed" | "assigned";
 
 export type CalendarDate = {
   id: number;
   date: string;
-  debut: string;
-  fin: string;
-  etat: DateState;
+  start: string;
+  finish: string;
+  state: DateState;
   state_label: string;
   theme: string | null;
-  lieu: string | null;
-  propositions: number;
-  session: { nom: string } | null;
+  location: string | null;
+  proposals: number;
+  session: { name: string } | null;
   limit_date: string | null;
   url: string;
 };
 
 export type Calendar = {
-  onglets: Tab[];
-  sous_onglets: Tab[];
-  volets: Tab[];
-  annee: number;
-  annees: number[];
+  tabs: Tab[];
+  subtabs: Tab[];
+  panes: Tab[];
+  year: number;
+  years: number[];
   types: Choice[];
-  lieux: Choice[];
-  liens: { types: string };
+  locations: Choice[];
+  links: { types: string };
   second_saturdays: boolean;
-  modele: { date: string | null; debut: string; fin: string; type_id: number | null; venue_id: number | null };
+  template: { date: string | null; start: string; finish: string; type_id: number | null; venue_id: number | null };
   dates: CalendarDate[];
 };
 
 export type Proposal = {
   id: number;
-  titre: string;
-  formateur: string;
-  adhesion: { cle: string; libelle: string };
-  statut: "submitted" | "selected" | "declined" | "withdrawn";
+  title: string;
+  trainer: string;
+  membership: { key: string; label: string };
+  status: "submitted" | "selected" | "declined" | "withdrawn";
   status_label: string;
-  resume: string;
-  details: { libelle: string; texte: string }[];
+  digest: string;
+  details: { label: string; text: string }[];
   minimum: number;
   maximum: number;
   price_cents: number;
   fees_cents: number;
-  frais: { libelle: string; amount_cents: number }[];
+  costs: { label: string; amount_cents: number }[];
   remuneration: string;
   billing_name: string;
   billing_number: string | null;
   contact: string;
-  telephone: string | null;
-  convention: string;
+  phone: string | null;
+  agreement: string;
   minimum_reglable: boolean;
   retenable: boolean;
   declinable: boolean;
@@ -71,33 +71,33 @@ export type PageDate = {
   date: {
     id: number;
     date: string;
-    debut: string;
-    fin: string;
-    etat: DateState;
+    start: string;
+    finish: string;
+    state: DateState;
     state_label: string;
     type_id: number;
     venue_id: number | null;
     theme: string;
     notes: string;
     limit_date: string | null;
-    statut: string;
+    status: string;
     closable: boolean;
   };
   types: Choice[];
-  lieux: Choice[];
-  session: { nom: string; url: string } | null;
-  session_retenue: {
+  locations: Choice[];
+  session: { name: string; url: string } | null;
+  retained_session: {
     proposal_id: number;
-    titre: string;
+    title: string;
     cancelled_on: string | null;
     cancellable: boolean;
-    inscrits: number | null;
+    registrants: number | null;
     minimum: number;
     under_minimum: boolean;
   } | null;
-  propositions: Proposal[];
+  proposals: Proposal[];
   deletable: boolean;
-  liens: { calendrier: string };
+  links: { calendar: string };
 };
 
 // Ce que le formulaire d'une date écrit (`ExperienceSlot::EDITABLE_ATTRIBUTES`).
@@ -146,7 +146,7 @@ type RenderedDate = { experience_slot: { id: number; date: string } };
 export const useOpenDate = () => useWriting<WrittenDate, RenderedDate>((d) => api("/academio/experience_slots", { method: "POST", body: d }));
 
 export const useSecondSaturdays = () =>
-  useWriting<{ annee: number; modele: Partial<WrittenDate> }, { experience_slots: { id: number }[] }>(({ annee: year, modele: template }) =>
+  useWriting<{ year: number; template: Partial<WrittenDate> }, { experience_slots: { id: number }[] }>(({ year: year, template: template }) =>
     api(`/academio/experience_slots/second_saturdays?year=${year}`, { method: "POST", body: template }),
   );
 
@@ -166,7 +166,7 @@ export const useDeleteDate = (id: number) => {
 export type ProposalAction = "select" | "decline" | "cancel";
 
 export const useProposalAction = () =>
-  useWriting<{ id: number; geste: ProposalAction }>(({ id, geste: action }) => api(`/academio/experience_proposals/${id}/${action}`, { method: "POST" }));
+  useWriting<{ id: number; gesture: ProposalAction }>(({ id, gesture: action }) => api(`/academio/experience_proposals/${id}/${action}`, { method: "POST" }));
 
 export const useMinimum = () =>
   useWriting<{ id: number; minimum: number }>(({ id, minimum }) =>

@@ -81,31 +81,31 @@ export function FileItem() {
   const markRead = useMarkReadDocument();
   const mark = useRef<number | null>(null);
   useEffect(() => {
-    if (!data || mark.current === data.fichier.id) return;
-    mark.current = data.fichier.id;
-    markRead.mutate({ id: data.fichier.id, hubId: data.projet.hub_id });
+    if (!data || mark.current === data.file.id) return;
+    mark.current = data.file.id;
+    markRead.mutate({ id: data.file.id, hubId: data.project.hub_id });
   }, [data, markRead]);
 
   const notFound = !valid || (!data && query.error instanceof ApiError && [403, 404].includes(query.error.status));
   // Arriver sur un fichier, par un lien, par l'adresse ou par la flèche d'un
   // voisin, pose le focus sur son titre dès qu'il est là, une fois par fichier.
-  const ready = data?.fichier.id === fileId || notFound || query.isError;
+  const ready = data?.file.id === fileId || notFound || query.isError;
   const focusSet = useRef<number | null>(null);
   useEffect(() => {
     if (!ready || focusSet.current === fileId) return;
     focusSet.current = fileId;
     title.current?.focus();
   }, [ready, fileId]);
-  const back = data ? folderLink(projectId, data.dossier.id) : `/projects/${projectId}/documents`;
+  const back = data ? folderLink(projectId, data.folder.id) : `/projects/${projectId}/documents`;
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link to={back} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
-          <span className="[overflow-wrap:anywhere]">{data ? data.dossier.title : "Documents"}</span>
+          <span className="[overflow-wrap:anywhere]">{data ? data.folder.title : "Documents"}</span>
         </Link>
-        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.projet.name}</span>}
+        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.project.name}</span>}
       </nav>
 
       <p role="status" className="sr-only">
@@ -123,10 +123,10 @@ export function FileItem() {
               {valid ? "Voir les documents du projet" : "Voir les projets"}
             </Link>
           </p>
-          {valid && <TrashLink projetId={projectId} classe={`font-bold text-prune underline ${focus}`} />}
+          {valid && <TrashLink projectId={projectId} classe={`font-bold text-prune underline ${focus}`} />}
         </>
       ) : data ? (
-        <Page key={data.fichier.id} data={data} titre={title} announce={announce} texte={text} setText={setText} />
+        <Page key={data.file.id} data={data} title={title} announce={announce} text={text} setText={setText} />
       ) : query.isError ? (
         <>
           <h1 ref={title} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
@@ -150,20 +150,20 @@ export function FileItem() {
 
 type PropsPage = {
   data: ProjectFile;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  title: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
-  texte: string;
+  text: string;
   setText: (t: string) => void;
 };
 
-function Page({ data, titre: title, announce, texte: text, setText }: PropsPage) {
-  const { fichier: file, projet: project, neighbours: neighbours } = data;
+function Page({ data, title, announce, text, setText }: PropsPage) {
+  const { file, project, neighbours } = data;
   const author = file.author?.name ?? "Quelqu'un";
   const target: Target = {
     ...data,
-    genre: "fichier",
+    kind: "fichier",
     recordingId: file.id,
-    cles: [projectUploadKey(project.id, file.id), ...DOCUMENTS_LISTS],
+    keys: [projectUploadKey(project.id, file.id), ...DOCUMENTS_LISTS],
   };
   return (
     <>
@@ -226,7 +226,7 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
           )}
         </div>
 
-        <Preview fichier={file} />
+        <Preview file={file} />
 
         {file.file && (
           <dl className="m-0 mt-4 grid grid-cols-1 gap-x-6 text-sm sm:grid-cols-2">
@@ -250,13 +250,13 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
         {file.notes_html && <div className={`${richBodyClass} mt-4`} dangerouslySetInnerHTML={{ __html: file.notes_html }} />}
 
         {file.transcribable && (
-          <FileTranscription projetId={project.id} uploadId={file.id} hubId={project.hub_id} writable={project.writable} announce={announce} />
+          <FileTranscription projectId={project.id} uploadId={file.id} hubId={project.hub_id} writable={project.writable} announce={announce} />
         )}
 
-        <Subscribers cible={target} announce={announce} />
+        <Subscribers target={target} announce={announce} />
       </article>
 
-      {project.writable && <Actions data={data} titre={title} announce={announce} />}
+      {project.writable && <Actions data={data} title={title} announce={announce} />}
 
       {project.writable && data.edit && <Annotate data={data} edit={data.edit} announce={announce} />}
 
@@ -264,16 +264,16 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
 
       <Versions versions={data.versions} />
 
-      <ItemActions recordingId={file.id} hubId={project.hub_id} announce={announce} nom="ce fichier" />
+      <ItemActions recordingId={file.id} hubId={project.hub_id} announce={announce} name="ce fichier" />
 
-      <Comments cible={target} announce={announce} texte={text} setText={setText} />
+      <Comments target={target} announce={announce} text={text} setText={setText} />
     </>
   );
 }
 
 // L'aperçu de la v1 : une image, un PDF, un lecteur audio ou vidéo ; sinon
 // « Aperçu indisponible ». Le lien inline est signé comme le téléchargement.
-function Preview({ fichier: file }: { fichier: ProjectFile["fichier"] }) {
+function Preview({ file }: { file: ProjectFile["file"] }) {
   const frame = "mt-5 flex min-h-48 items-center justify-center overflow-hidden rounded-xl border border-encre/10 bg-fond-vide p-3";
   const f = file.file;
   const src = f?.preview_url ?? null;
@@ -295,7 +295,7 @@ function Preview({ fichier: file }: { fichier: ProjectFile["fichier"] }) {
   if (type.startsWith("audio/") || type.startsWith("video/"))
     return (
       <div className={frame}>
-        <MediaReader genre={type.startsWith("audio/") ? "audio" : "video"} src={src} titre={file.title} />
+        <MediaReader kind={type.startsWith("audio/") ? "audio" : "video"} src={src} title={file.title} />
       </div>
     );
   return <p className={`${frame} m-0 text-texte-discret`}>Aperçu indisponible.</p>;
@@ -306,9 +306,9 @@ function Preview({ fichier: file }: { fichier: ProjectFile["fichier"] }) {
 // `localStorage` est toujours sous try/catch : en navigation privée, il peut jeter.
 const SPEED_KEY = "terranova:playback-rate";
 const SPEEDS = [
-  { rate: 1, libelle: "×1", nom: "Vitesse 1 fois" },
-  { rate: 1.5, libelle: "×1,5", nom: "Vitesse 1,5 fois" },
-  { rate: 2, libelle: "×2", nom: "Vitesse 2 fois" },
+  { rate: 1, label: "×1", name: "Vitesse 1 fois" },
+  { rate: 1.5, label: "×1,5", name: "Vitesse 1,5 fois" },
+  { rate: 2, label: "×2", name: "Vitesse 2 fois" },
 ];
 function rememberedSpeed(): number {
   try {
@@ -319,7 +319,7 @@ function rememberedSpeed(): number {
   }
 }
 
-function MediaReader({ genre: kind, src, titre: title }: { genre: "audio" | "video"; src: string; titre: string }) {
+function MediaReader({ kind, src, title }: { kind: "audio" | "video"; src: string; title: string }) {
   const media = useRef<HTMLMediaElement>(null);
   const [rate, setRate] = useState(rememberedSpeed);
   useEffect(() => {
@@ -361,7 +361,7 @@ function MediaReader({ genre: kind, src, titre: title }: { genre: "audio" | "vid
               key={v.rate}
               type="button"
               aria-pressed={rate === v.rate}
-              aria-label={v.nom}
+              aria-label={v.name}
               onClick={() => choose(v.rate)}
               className={`inline-flex min-h-11 min-w-11 items-center justify-center px-3 text-sm font-semibold hover:bg-survol-liste focus-visible:outline-offset-[-3px] ${
                 rate === v.rate
@@ -369,7 +369,7 @@ function MediaReader({ genre: kind, src, titre: title }: { genre: "audio" | "vid
                   : `text-encre-douce ${focus}`
               }`}
             >
-              {v.libelle}
+              {v.label}
             </button>
           ))}
         </div>
@@ -382,7 +382,7 @@ function MediaReader({ genre: kind, src, titre: title }: { genre: "audio" | "vid
 // formulaire se replie ; il s'ouvre au bouton, focus sur le nom.
 function Annotate({ data, edit, announce }: { data: ProjectFile; edit: NonNullable<ProjectFile["edit"]>; announce: Announce }) {
   const ids = useId();
-  const { projet: project, fichier: file } = data;
+  const { project, file } = data;
   const applyEdit = useEditFile(project.id, file.id);
   const [isOpen, setOpen] = useState(false);
   const [name, setName] = useState(file.title);
@@ -397,7 +397,7 @@ function Annotate({ data, edit, announce }: { data: ProjectFile; edit: NonNullab
   // Le focus part après le rendu qui monte sa cible (le champ à l'ouverture, le
   // bouton « Renommer ou annoter » à la fermeture) : un minuteur partait avant
   // que React ait remonté le bouton, et le focus tombait sur BODY.
-  const renderFocus = useFocusAfter();
+  const returnFocus = useFocusAfter();
   const busy = applyEdit.isPending;
 
   const open = () => {
@@ -407,11 +407,11 @@ function Annotate({ data, edit, announce }: { data: ProjectFile; edit: NonNullab
     setError(undefined);
     setAlert(null);
     setOpen(true);
-    renderFocus(() => nameField.current);
+    returnFocus(() => nameField.current);
   };
   const close = () => {
     setOpen(false);
-    renderFocus(() => toggle.current);
+    returnFocus(() => toggle.current);
   };
 
   const save = (e: React.FormEvent) => {
@@ -452,7 +452,7 @@ function Annotate({ data, edit, announce }: { data: ProjectFile; edit: NonNullab
         </p>
       ) : (
         <form noValidate onSubmit={save} className="flex flex-col gap-4 rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
-          <TitleField ids={ids} libelle="Nom" titre={name} setTitle={setName} erreur={error} cle={nError} busy={busy} titleField={nameField} />
+          <TitleField ids={ids} label="Nom" title={name} setTitle={setName} error={error} itemKey={nError} busy={busy} titleField={nameField} />
           <div className="flex flex-col gap-1">
             <label htmlFor={`${ids}-legende`} className={labelClass}>
               Légende
@@ -460,7 +460,7 @@ function Annotate({ data, edit, announce }: { data: ProjectFile; edit: NonNullab
             <input id={`${ids}-legende`} type="text" value={caption} onChange={(e) => setCaption(e.target.value)} readOnly={busy} className={fieldClass} />
           </div>
           {edit.notes_editable ? (
-            <Body ids={ids} editor={editor} initial={initial} libelle="Notes" />
+            <Body ids={ids} editor={editor} initial={initial} label="Notes" />
           ) : (
             <p className="m-0 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
               Les notes de ce fichier portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
@@ -489,7 +489,7 @@ function Annotate({ data, edit, announce }: { data: ProjectFile; edit: NonNullab
 // versions, le nouveau prend sa place. L'envoi dit sa progression.
 function Replace({ data, announce }: { data: ProjectFile; announce: Announce }) {
   const ids = useId();
-  const { projet: project, fichier: file } = data;
+  const { project, file } = data;
   const replace = useReplaceFile(project.id, file.id);
   const fileField = useRef<HTMLInputElement>(null);
   const [chosen, setChosen] = useState<File | null>(null);
@@ -501,14 +501,14 @@ function Replace({ data, announce }: { data: ProjectFile; announce: Announce }) 
   // choisi, fichier trop lourd), pas pour une panne d'envoi ou du serveur.
   const [invalid, setInvalid] = useState(false);
   const [nError, setNError] = useState(0);
-  const renderFocus = useFocusAfter();
+  const returnFocus = useFocusAfter();
   const busy = replace.isPending;
 
   const fail = (t: string, field: boolean) => {
     setError(t);
     setInvalid(field);
     setNError((n) => n + 1);
-    renderFocus(() => fileField.current);
+    returnFocus(() => fileField.current);
   };
 
   const send = (e: React.FormEvent) => {
@@ -523,7 +523,7 @@ function Replace({ data, announce }: { data: ProjectFile; announce: Announce }) 
     const check = new AbortController();
     stop.current = check;
     replace.mutate(
-      { fichier: chosen, hubId: project.hub_id, progres: setProgress, etape: (t) => setPreparation(t === "empreinte"), signal: check.signal },
+      { file: chosen, hubId: project.hub_id, progress: setProgress, step: (t) => setPreparation(t === "empreinte"), signal: check.signal },
       {
         onSuccess: () => {
           setChosen(null);
@@ -533,7 +533,7 @@ function Replace({ data, announce }: { data: ProjectFile; announce: Announce }) 
         onError: (err) => {
           if (check.signal.aborted) {
             announce("Envoi annulé. Le fichier actuel n'a pas changé.");
-            return renderFocus(() => fileField.current);
+            return returnFocus(() => fileField.current);
           }
           fail(fileRefusal(err, "La nouvelle version n'a pas pu être enregistrée."), err instanceof ApiError && err.code === "too_large");
         },
@@ -583,7 +583,7 @@ function Replace({ data, announce }: { data: ProjectFile; announce: Announce }) 
           </button>
         )}
       </form>
-      {busy && chosen && <SendingBar nom={chosen.name} fraction={progress} preparation={preparation} announce={announce} />}
+      {busy && chosen && <SendingBar name={chosen.name} fraction={progress} preparation={preparation} announce={announce} />}
       {error && (
         <p key={nError} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
@@ -627,8 +627,8 @@ function Versions({ versions }: { versions: ProjectFile["versions"] }) {
 }
 
 // Archiver, restaurer, mettre à la corbeille : le menu ••• de la v1, à plat.
-function Actions({ data, titre: title, announce }: { data: ProjectFile; titre: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
-  const { projet: project, fichier: file, dossier: folder } = data;
+function Actions({ data, title, announce }: { data: ProjectFile; title: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
+  const { project, file, folder } = data;
   const navigate = useNavigate();
   const keys = [projectUploadKey(project.id, file.id), ...DOCUMENTS_LISTS];
   const archiveIt = useArchiveRecording(file.id, keys);
@@ -637,14 +637,14 @@ function Actions({ data, titre: title, announce }: { data: ProjectFile; titre: R
   const [error, setError] = useState<string | null>(null);
   const [nError, setNError] = useState(0);
   const trigger = useRef<HTMLButtonElement>(null);
-  const renderFocus = useFocusAfter();
+  const returnFocus = useFocusAfter();
   const busy = archiveIt.isPending || trash.isPending;
   const archive = file.status === "archived";
 
   const failure = (e: unknown, defaultValue: string) => {
     if (e instanceof ApiError && e.code === "read_only_project") {
       announce("Tu lis ce projet sans pouvoir y écrire.");
-      renderFocus(() => title.current);
+      returnFocus(() => title.current);
       return;
     }
     setError(defaultValue);
@@ -690,24 +690,24 @@ function Actions({ data, titre: title, announce }: { data: ProjectFile; titre: R
       </ul>
       {confirm && (
         <ConfirmationOnline
-          texte="Mettre ce fichier à la corbeille ?"
-          libelle="Mettre à la corbeille"
+          text="Mettre ce fichier à la corbeille ?"
+          label="Mettre à la corbeille"
           namedByQuestion
           danger
-          envoi={trash.isPending}
+          sending={trash.isPending}
           onConfirm={() =>
             trash.mutate(project.hub_id, {
-              onSuccess: () => navigate(folderLink(project.id, folder.id), { state: { annonce: "Fichier mis à la corbeille." } }),
+              onSuccess: () => navigate(folderLink(project.id, folder.id), { state: { announcement: "Fichier mis à la corbeille." } }),
               onError: (e) => {
                 setConfirm(false);
                 failure(e, "Le fichier n'a pas pu être mis à la corbeille.");
-                renderFocus(() => trigger.current);
+                returnFocus(() => trigger.current);
               },
             })
           }
           onCancel={() => {
             setConfirm(false);
-            renderFocus(() => trigger.current);
+            returnFocus(() => trigger.current);
           }}
         />
       )}

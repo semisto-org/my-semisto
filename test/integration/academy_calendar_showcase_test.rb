@@ -21,16 +21,16 @@ class AcademyCalendarShowcaseTest < ActionDispatch::IntegrationTest
     @session = Project.create!(hub: @hub, name: "Focus — mars 2027", kind: "academy",
                                access: "invite_only", training_type: @type, creator: @patron)
     @session.project_memberships.create!(user: @patron)
-    @class_session = seance(@session, "Focus — jour 1", Time.zone.local(2026, 10, 12, 9))
+    @class_session = class_session(@session, "Focus — jour 1", Time.zone.local(2026, 10, 12, 9))
 
     @circle = Project.create!(hub: @hub, name: "Cercle des mardis", kind: "circle",
                               access: "all_access", creator: @patron)
-    @meeting = seance(@circle, "Réunion du cercle", Time.zone.local(2026, 10, 13, 18))
+    @meeting = class_session(@circle, "Réunion du cercle", Time.zone.local(2026, 10, 13, 18))
   end
 
   teardown { travel_back }
 
-  def seance(project, title, start)
+  def class_session(project, title, start)
     previous = Current.user
     Current.user = @patron
     Current.writable_projects = nil

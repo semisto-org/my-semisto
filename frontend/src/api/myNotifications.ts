@@ -58,8 +58,8 @@ export function useMarkRead() {
 // lien vers son ordre du jour.
 export type HistoryRow = NotifRow & {
   id: number;
-  lue: boolean;
-  groupe: string;
+  read: boolean;
+  group: string;
   arretable: boolean;
   hint?: string | null;
   brief?: { sentence: string; url: string } | null;
@@ -76,10 +76,10 @@ export function useNotificationHistory() {
 }
 
 export type HistoryAction =
-  | { geste: "lue"; id: number }
-  | { geste: "non_lue"; id: number }
-  | { geste: "tout"; groupe?: string }
-  | { geste: "arreter"; recording_id: number };
+  | { gesture: "lue"; id: number }
+  | { gesture: "non_lue"; id: number }
+  | { gesture: "tout"; group?: string }
+  | { gesture: "arreter"; recording_id: number };
 
 // Les gestes de la v1 : marquer lue / non lue, « Tout marquer lu » (du hub, ou d'un
 // projet), « Arrêter les notifications » d'un fil. Les mêmes routes que l'API
@@ -88,13 +88,13 @@ export function useHistoryAction() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (g: HistoryAction) => {
-      switch (g.geste) {
+      switch (g.gesture) {
         case "lue":
           return api(`/notifications/${g.id}/read`, { method: "POST", body: {} });
         case "non_lue":
           return api(`/notifications/${g.id}/read`, { method: "POST", body: { read: "0" } });
         case "tout":
-          return api("/notifications/read_all", { method: "POST", body: g.groupe ? { group: g.groupe } : {} });
+          return api("/notifications/read_all", { method: "POST", body: g.group ? { group: g.group } : {} });
         case "arreter":
           return api(`/recordings/${g.recording_id}/subscription`, { method: "DELETE" });
       }

@@ -7,8 +7,8 @@ class AcademyDocumentsResource
 
   root_key :academy_documents
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:projet) { |h| h[:projet] && h[:absence] != :no_access ? { id: h[:projet].id, nom: h[:projet].name } : nil }
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+  attribute(:project) { |h| h[:project] && h[:absence] != :no_access ? { id: h[:project].id, name: h[:project].name } : nil }
   attribute(:root_id) { |h| h[:root_id] }
   attribute(:trainers_folder_id) { |h| h[:trainers_folder_id] }
   # Vrai si la personne peut écrire dans le projet du coffre : c'est elle qui fait naître le dossier des formateur·rices
@@ -17,11 +17,11 @@ class AcademyDocumentsResource
   attribute(:absence) do |h|
     next nil unless h[:absence]
 
-    project = h[:projet]&.name
+    project = h[:project]&.name
     {
-      cle: h[:absence].to_s,
-      titre: I18n.t("academio.documents.absent.#{h[:absence]}", projet: project),
-      texte: I18n.t("academio.documents.absent.#{h[:absence]}_body")
+      key: h[:absence].to_s,
+      title: I18n.t("academio.documents.absent.#{h[:absence]}", project: project),
+      text: I18n.t("academio.documents.absent.#{h[:absence]}_body")
     }
   end
   attribute(:trainers_review) { |_| I18n.t("academio.documents.trainer_folder_notice") }

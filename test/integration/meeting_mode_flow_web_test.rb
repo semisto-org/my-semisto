@@ -112,7 +112,7 @@ class MeetingModeFlowWebTest < ActionDispatch::IntegrationTest
     @entry.end_meeting!(@organizer)
     @entry.write_minutes_by_hand!(@organizer, "<p>Le compte rendu</p>")
     MeetingTranscript.drop_json!(entry: @entry, by: @organizer,
-                                    contenu: [ { "speaker" => "A", "text" => "on commence" } ])
+                                    content: [ { "speaker" => "A", "text" => "on commence" } ])
     @entry.set_meeting_mode!(false, @organizer)
 
     connected(@organizer)

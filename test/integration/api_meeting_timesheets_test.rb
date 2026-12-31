@@ -27,7 +27,7 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
     @auth_invite = { "Authorization" => "Bearer #{ApiToken.create!(user: @guest, hub: @hub, name: 'cli-invite').raw_token}" }
   end
 
-  def lignes = Timesheet.joins(:recording).where(recordings: { bucket_id: @project.id })
+  def rows = Timesheet.joins(:recording).where(recordings: { bucket_id: @project.id })
 
   test "POST compose une ligne par personne et rend les recordings créés" do
     post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_organizer,
@@ -40,7 +40,7 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
     assert_equal 2, body["recordings"].size
     assert_equal [ "Timesheet" ], body["recordings"].map { |r| r["recordable_type"] }.uniq
 
-    row = lignes.find_by(user_id: @guest.id)
+    row = rows.find_by(user_id: @guest.id)
     assert_equal 2.5, row.hours.to_f
     assert_equal 18, row.kilometers
     assert_not row.billable?
@@ -52,17 +52,17 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
   # Michael, 2026-12-17 : un participant pointe SA ligne, rattachée à
   # l'événement, et rien d'autre.
   test "un participant pointe sa propre ligne, rattachée à l'événement" do
-    assert_difference -> { lignes.count }, 1 do
+    assert_difference -> { rows.count }, 1 do
       post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_invite,
            params: { hours: 2.5, people: [ { user_id: @guest.id, kilometers: 12 } ] }
     end
     assert_response :created
-    row = lignes.find_by!(user_id: @guest.id)
+    row = rows.find_by!(user_id: @guest.id)
     assert_equal [ @entry.id, 12, @guest.id ], [ row.schedule_entry_id, row.kilometers, row.recording.creator_id ]
   end
 
   test "403 not_organizer : un participant ne pointe pas les heures des autres" do
-    assert_no_difference -> { lignes.count } do
+    assert_no_difference -> { rows.count } do
       post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_invite,
            params: { hours: 2.5, people: [ { user_id: @guest.id }, { user_id: @organizer.id } ] }
     end
@@ -73,7 +73,7 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
   test "un admin du hub pointe le lot même quand d'autres organisent" do
     @entry.designate_organizers!([ @guest.id ])
     assert_not @entry.reload.organized_by?(@organizer)
-    assert_difference -> { lignes.count }, 2 do
+    assert_difference -> { rows.count }, 2 do
       post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_organizer,
            params: { hours: 2, people: [ { user_id: @organizer.id }, { user_id: @guest.id } ] }
     end
@@ -82,7 +82,7 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
 
   test "403 not_organizer : ni organisateur, ni admin, ni participant" do
     @entry.designate_participants!([ @organizer.id ])
-    assert_no_difference -> { lignes.count } do
+    assert_no_difference -> { rows.count } do
       post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_invite,
            params: { hours: 2.5, people: [ { user_id: @guest.id } ] }
     end
@@ -92,7 +92,7 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
 
   test "422 time_tracking_disabled : le projet ne compte pas les heures" do
     @project.update!(time_tracking_enabled: false)
-    assert_no_difference -> { lignes.count } do
+    assert_no_difference -> { rows.count } do
       post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_organizer,
            params: { hours: 2.5, people: [ { user_id: @guest.id } ] }
     end
@@ -113,7 +113,7 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
     foreign = User.create!(email_address: "ailleurs@example.com", full_name: "Ailleurs Ourse", password: "password")
     Membership.create!(user: foreign, hub: hubs(:catalunya), role: "member")
 
-    assert_no_difference -> { lignes.count } do
+    assert_no_difference -> { rows.count } do
       post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_organizer,
            params: { hours: 2.5, people: [ { user_id: foreign.id } ] }
     end
@@ -131,7 +131,7 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
   end
 
   test "tout ou rien : une seule ligne invalide n'en laisse aucune" do
-    assert_no_difference -> { lignes.count } do
+    assert_no_difference -> { rows.count } do
       post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_organizer,
            params: { hours: 2.5, description: "z" * 141,
                      people: [ { user_id: @organizer.id }, { user_id: @guest.id } ] }
@@ -169,8 +169,8 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
                              { user_id: @guest.id, beyond_package: true } ] }
     assert_response :created
 
-    assert_not lignes.find_by(user_id: @organizer.id).beyond_package?
-    row = lignes.find_by(user_id: @guest.id)
+    assert_not rows.find_by(user_id: @organizer.id).beyond_package?
+    row = rows.find_by(user_id: @guest.id)
     assert row.beyond_package?
     assert row.billable?
   end
@@ -178,7 +178,7 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
   # Tout ou rien : le geste est transactionnel, donc une ligne contradictoire
   # refuse le LOT entier plutôt que d'écrire à moitié.
   test "hors forfait sur du Semos refuse le lot, avec sa phrase" do
-    assert_no_difference -> { lignes.count } do
+    assert_no_difference -> { rows.count } do
       post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_organizer,
            params: { hours: 2, description: "Semisto Day",
                      people: [ { user_id: @organizer.id },
@@ -200,9 +200,9 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal({ "updated" => 1, "created" => 0, "trashed" => 1 }, JSON.parse(response.body))
 
-    row = lignes.joins(:recording).merge(Recording.active).find_by!(user_id: @guest.id)
+    row = rows.joins(:recording).merge(Recording.active).find_by!(user_id: @guest.id)
     assert_equal [ 3.0, 18, false, "Semisto Day, corrigé" ], [ row.hours.to_f, row.kilometers, row.billable?, row.description ]
-    assert_nil lignes.joins(:recording).merge(Recording.active).find_by(user_id: @organizer.id), "the unticked person's line is in the trash"
+    assert_nil rows.joins(:recording).merge(Recording.active).find_by(user_id: @organizer.id), "the unticked person's line is in the trash"
   end
 
   test "PATCH : un participant corrige sa ligne sans toucher celle des autres" do
@@ -212,7 +212,7 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
           params: { hours: 3, people: [ { user_id: @guest.id } ] }
     assert_response :success
     assert_equal({ "updated" => 1, "created" => 0, "trashed" => 0 }, JSON.parse(response.body))
-    active = lignes.merge(Recording.active)
+    active = rows.merge(Recording.active)
     assert_equal 3.0, active.find_by!(user_id: @guest.id).hours.to_f
     assert_equal 2.0, active.find_by!(user_id: @organizer.id).hours.to_f, "the organizer's line is untouched"
   end

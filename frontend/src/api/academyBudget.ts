@@ -49,7 +49,7 @@ export type BudgetScenario = {
 export type SessionBudget = {
   id: number;
   project_id: number;
-  entete: ApiSessionHeader;
+  header: ApiSessionHeader;
   writable: boolean;
   scenarios: BudgetScenario[];
   default_scenario: BudgetScenario["key"];

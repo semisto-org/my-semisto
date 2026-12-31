@@ -13,7 +13,7 @@ module PingsHelper
 
   # ── #869 — QUI (ou QUOI) représente une conversation ─────────────────────────
   #
-  # Le défaut d'origine n'était pas « Nova sort en tête » : c'était `autres.first`,
+  # Le défaut d'origine n'était pas « Nova sort en tête » : c'était `other.first`,
   # c'est-à-dire ÉLIRE UN VISAGE pour représenter une conversation à plusieurs.
   # Filtrer Nova aurait remplacé un visage arbitraire par un autre visage
   # arbitraire (retour Michael du 2026-08-24). Trois cas, et un seul d'entre eux

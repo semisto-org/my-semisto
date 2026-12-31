@@ -10,7 +10,7 @@ class AcademioBasePriceTest < ActiveSupport::TestCase
     Rails.application.load_tasks unless Rake::Task.task_defined?("academio:prix_de_base")
   end
 
-  def formation(name, price_cents:, deposit_cents: 0)
+  def training(name, price_cents:, deposit_cents: 0)
     Project.create!(hub: hubs(:wallonie), name: name, kind: "academy", creator: @user,
                     price_cents: price_cents, deposit_cents: deposit_cents)
   end
@@ -25,7 +25,7 @@ class AcademioBasePriceTest < ActiveSupport::TestCase
   end
 
   test "simulation : liste, n'écrit rien" do
-    without_rate = formation("Taille douce", price_cents: 9_500)
+    without_rate = training("Taille douce", price_cents: 9_500)
 
     output = run_task
 
@@ -34,11 +34,11 @@ class AcademioBasePriceTest < ActiveSupport::TestCase
   end
 
   test "écriture : pose le tarif manquant, complète un tarif à 0 €, n'écrase jamais un tarif chiffré" do
-    without_rate = formation("Taille douce", price_cents: 9_500, deposit_cents: 3_000)
-    a_zero = formation("Greffe", price_cents: 6_000)
+    without_rate = training("Taille douce", price_cents: 9_500, deposit_cents: 3_000)
+    a_zero = training("Greffe", price_cents: 6_000)
     list = a_zero.participant_list_root(creator: @user)
     zero = ParticipantCategory.add_to!(list, creator: @user, attributes: { label: "470", price_euros: "0" }).recordable
-    figure = formation("Focus", price_cents: 1_000)
+    figure = training("Focus", price_cents: 1_000)
     yes = ParticipantCategory.add_to!(figure.participant_list_root(creator: @user), creator: @user,
                                        attributes: { label: "Participation", price_euros: "980" }).recordable
 

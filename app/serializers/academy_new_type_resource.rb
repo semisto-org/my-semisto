@@ -9,30 +9,30 @@
 class AcademyNewTypeResource
   include Alba::Resource
 
-  root_key :academy_type_nouveau
+  root_key :academy_type_new
 
-  attribute(:nom) { |_| "" }
+  attribute(:name) { |_| "" }
   attribute(:description) { |_| "" }
   attribute(:notes) { |_| "" }
   attribute(:site_web) { |_| "" }
-  attribute(:question) { |_| { texte: "", required: false } }
+  attribute(:question) { |_| { text: "", required: false } }
   attribute(:experience) { |f| f.type.experience }
-  attribute(:couleur) { |f| f.type.color }
-  attribute(:couleurs) do |_|
-    TrainingType::COLORS.map { |hex| { hex: hex, nom: AcademyTypesResource.name_color(hex) } }
+  attribute(:color) { |f| f.type.color }
+  attribute(:colors) do |_|
+    TrainingType::COLORS.map { |hex| { hex: hex, name: AcademyTypesResource.name_color(hex) } }
   end
-  attribute(:tarifs) { |_| [] }
+  attribute(:rates) { |_| [] }
   attribute(:packs) { |_| [] }
-  attribute(:formateurs) { |_| [] }
-  attribute(:offerable_trainers) { |f| f.proposable.map { |c| { id: c.id, nom: c.display_name } } }
+  attribute(:trainers) { |_| [] }
+  attribute(:offerable_trainers) { |f| f.proposable.map { |c| { id: c.id, name: c.display_name } } }
   attribute(:emails) do |f|
     TrainingType::EMAIL_KINDS.map do |kind|
-      { cle: kind, libelle: I18n.t("academio.types.emails.#{kind}"), actif: f.type.email_enabled?(kind) }
+      { key: kind, label: I18n.t("academio.types.emails.#{kind}"), active: f.type.email_enabled?(kind) }
     end
   end
-  # `activite` : où mène la création, comme en v1 (`redirect_to
+  # `activity` : où mène la création, comme en v1 (`redirect_to
   # academio_activity_path(type)`), la page de l'activité du type (sa version
   # v2), d'où l'on organise sa première session ; `:id` y est remplacé par
   # celui du type créé.
-  attribute(:liens) { |_| { catalogue: "/app/academy/types", activite: AcademyTypesResource.page(":id") } }
+  attribute(:links) { |_| { catalogue: "/app/academy/types", activity: AcademyTypesResource.page(":id") } }
 end

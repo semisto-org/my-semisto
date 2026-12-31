@@ -52,7 +52,7 @@ const KEYSTROKE_WAITING = 250;
 export function FavoriteButton({ hubId, c, say }: { hubId: number | null; c: Conversation; say: (sentence: string) => void }) {
   const favorite = useFavorite(hubId);
   if (c.archive) return null;
-  const is = Boolean(c.favori);
+  const is = Boolean(c.favorite);
   const label = is ? "Retirer des favoris" : "Ajouter aux favoris";
   return (
     <button
@@ -72,9 +72,9 @@ export function FavoriteButton({ hubId, c, say }: { hubId: number | null; c: Con
 }
 
 function toggleFavorite(favorite: ReturnType<typeof useFavorite>, c: Conversation, say: (sentence: string) => void) {
-  const is = Boolean(c.favori);
+  const is = Boolean(c.favorite);
   favorite.mutate(
-    { lieu: c.lieu, id: c.id, favori: !is },
+    { location: c.location, id: c.id, favorite: !is },
     {
       onSuccess: () => say(is ? "Retiré des favoris." : "Ajouté aux favoris : tu le retrouves tout en haut de la liste."),
       onError: () => say("Le favori n'a pas pu être changé. Réessaie."),
@@ -82,7 +82,7 @@ function toggleFavorite(favorite: ReturnType<typeof useFavorite>, c: Conversatio
   );
 }
 
-export function OnlineBadge({ enLigne: online, visible = false }: { enLigne: boolean; visible?: boolean }) {
+export function OnlineBadge({ online, visible = false }: { online: boolean; visible?: boolean }) {
   if (!online) return null;
   const point = <span aria-hidden="true" title="En ligne" className="inline-block h-2 w-2 flex-none rounded-full bg-ton-succes" />;
   if (visible)
@@ -106,15 +106,15 @@ export function OnlineBadge({ enLigne: online, visible = false }: { enLigne: boo
 // fond la ferment, et le focus revient à ce qui l'a ouverte, sauf si
 // `withoutBack` est levé : celui qui ferme pose alors le focus ailleurs.
 export function Dialog({
-  titre: title,
-  close: close,
-  retour: back,
+  title,
+  close,
+  return_to: back,
   withoutBack,
   children,
 }: {
-  titre: string;
+  title: string;
   close: () => void;
-  retour?: RefObject<HTMLElement | null>;
+  return_to?: RefObject<HTMLElement | null>;
   withoutBack?: RefObject<boolean>;
   children: ReactNode;
 }) {
@@ -350,7 +350,7 @@ export function PeopleChoice({
                   className={`h-5 w-5 flex-none accent-prune ${focus}`}
                 />
                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                <OnlineBadge enLigne={Boolean(p.en_ligne)} />
+                <OnlineBadge online={Boolean(p.online)} />
               </label>
             </li>
           ))}
@@ -362,7 +362,7 @@ export function PeopleChoice({
 
 // A 29 px icon button with its dark tooltip below (like ui/Button IconButton),
 // which keeps a ref so the dialog can give the focus back to it.
-function IconButton({ ref, libelle: label, icon, onClick, full = false }: { ref: RefObject<HTMLButtonElement | null>; libelle: string; icon: IconName; onClick: () => void; full?: boolean }) {
+function IconButton({ ref, label, icon, onClick, full = false }: { ref: RefObject<HTMLButtonElement | null>; label: string; icon: IconName; onClick: () => void; full?: boolean }) {
   return (
     <button
       ref={ref}
@@ -381,13 +381,13 @@ function IconButton({ ref, libelle: label, icon, onClick, full = false }: { ref:
 }
 
 // ── Nouveau message direct ────────────────────────────────────────────────
-export function NewDirect({ hubId, lien: link, compact = false }: { hubId: number | null; lien: (id: number) => string; compact?: boolean }) {
+export function NewDirect({ hubId, link, compact = false }: { hubId: number | null; link: (id: number) => string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <>
       {compact ? (
-        <IconButton ref={trigger} libelle="Nouveau message direct" icon="newMessage" onClick={() => setOpen(true)} full />
+        <IconButton ref={trigger} label="Nouveau message direct" icon="newMessage" onClick={() => setOpen(true)} full />
       ) : (
         <button
           ref={trigger}
@@ -402,12 +402,12 @@ export function NewDirect({ hubId, lien: link, compact = false }: { hubId: numbe
           Nouveau message direct
         </button>
       )}
-      {open && <NewDirectDialog hubId={hubId} lien={link} close={() => setOpen(false)} retour={trigger} />}
+      {open && <NewDirectDialog hubId={hubId} link={link} close={() => setOpen(false)} return_to={trigger} />}
     </>
   );
 }
 
-function NewDirectDialog({ hubId, lien: link, close: close, retour: back }: { hubId: number | null; lien: (id: number) => string; close: () => void; retour: RefObject<HTMLElement | null> }) {
+function NewDirectDialog({ hubId, link, close, return_to: back }: { hubId: number | null; link: (id: number) => string; close: () => void; return_to: RefObject<HTMLElement | null> }) {
   const withoutBack = useRef(false);
   const open = useOpenDirect(hubId);
   const navigate = useNavigate();
@@ -423,7 +423,7 @@ function NewDirectDialog({ hubId, lien: link, close: close, retour: back }: { hu
     if (open.isPending) return;
     if (chosen.length === 0) return setError("Choisis au moins une personne à qui écrire.");
     open.mutate(
-      { personnes: chosen, nom: chosen.length > 1 ? name.trim() : "" },
+      { people: chosen, name: chosen.length > 1 ? name.trim() : "" },
       {
         onSuccess: (c) => {
           // Le focus ne revient pas au bouton : la conversation ouverte le
@@ -438,7 +438,7 @@ function NewDirectDialog({ hubId, lien: link, close: close, retour: back }: { hu
     );
   };
   return (
-    <Dialog titre="Nouveau message direct" close={close} retour={back} withoutBack={withoutBack}>
+    <Dialog title="Nouveau message direct" close={close} return_to={back} withoutBack={withoutBack}>
       <form onSubmit={send} className="flex flex-col gap-3">
         <PeopleChoice hubId={hubId} chosen={chosen} toggle={toggle} />
         {chosen.length > 1 && (
@@ -468,13 +468,13 @@ function NewDirectDialog({ hubId, lien: link, close: close, retour: back }: { hu
 // ── Nouveau canal ──────────────────────────────────────────────────────────
 // Comme `messaging_channels#new` : le projet (seulement ceux dont on est
 // membre), puis le nom ; le canal créé s'ouvre, le focus sur son titre.
-export function NewChannel({ hubId, lien: link, compact = false }: { hubId: number | null; lien: (id: number) => string; compact?: boolean }) {
+export function NewChannel({ hubId, link, compact = false }: { hubId: number | null; link: (id: number) => string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <>
       {compact ? (
-        <IconButton ref={trigger} libelle="Nouveau canal" icon="channel" onClick={() => setOpen(true)} />
+        <IconButton ref={trigger} label="Nouveau canal" icon="channel" onClick={() => setOpen(true)} />
       ) : (
         <button
           ref={trigger}
@@ -489,12 +489,12 @@ export function NewChannel({ hubId, lien: link, compact = false }: { hubId: numb
           Nouveau canal
         </button>
       )}
-      {open && <NewChannelDialog hubId={hubId} lien={link} close={() => setOpen(false)} retour={trigger} />}
+      {open && <NewChannelDialog hubId={hubId} link={link} close={() => setOpen(false)} return_to={trigger} />}
     </>
   );
 }
 
-function NewChannelDialog({ hubId, lien: link, close: close, retour: back }: { hubId: number | null; lien: (id: number) => string; close: () => void; retour: RefObject<HTMLElement | null> }) {
+function NewChannelDialog({ hubId, link, close, return_to: back }: { hubId: number | null; link: (id: number) => string; close: () => void; return_to: RefObject<HTMLElement | null> }) {
   const projects = useProjectsForChannel(hubId, true);
   const create = useCreateChannel(hubId);
   const navigate = useNavigate();
@@ -502,7 +502,7 @@ function NewChannelDialog({ hubId, lien: link, close: close, retour: back }: { h
   const [project, setProject] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const list = projects.data?.projets ?? [];
+  const list = projects.data?.projects ?? [];
   useFieldToLoading(list.length > 0, "nouveau-canal-projet");
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -510,7 +510,7 @@ function NewChannelDialog({ hubId, lien: link, close: close, retour: back }: { h
     if (!project) return setError("Choisis le projet du canal.");
     if (!name.trim()) return setError("Donne un nom au canal.");
     create.mutate(
-      { projet: Number(project), nom: name.trim() },
+      { project: Number(project), name: name.trim() },
       {
         onSuccess: (c) => {
           withoutBack.current = true;
@@ -529,7 +529,7 @@ function NewChannelDialog({ hubId, lien: link, close: close, retour: back }: { h
     );
   };
   return (
-    <Dialog titre="Nouveau canal" close={close} retour={back} withoutBack={withoutBack}>
+    <Dialog title="Nouveau canal" close={close} return_to={back} withoutBack={withoutBack}>
       {projects.isPending ? (
         <p className="m-0 text-sm text-texte-discret">Chargement des projets…</p>
       ) : projects.isError ? (
@@ -546,8 +546,8 @@ function NewChannelDialog({ hubId, lien: link, close: close, retour: back }: { h
               visibleLabel="text-sm font-bold text-encre-douce"
               inputId="nouveau-canal-projet"
               describedBy="nouveau-canal-projet-aide"
-              options={[{ valeur: "", libelle: "Choisir un projet…" }, ...list.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
-              valeur={project}
+              options={[{ value: "", label: "Choisir un projet…" }, ...list.map((p) => ({ value: String(p.id), label: p.name }))]}
+              value={project}
               onChoose={(v) => {
                 setError(null);
                 setProject(v);
@@ -590,9 +590,9 @@ function NewChannelDialog({ hubId, lien: link, close: close, retour: back }: { h
 }
 
 // ── Le menu ··· d'une conversation ────────────────────────────────────────
-type Item = { cle: string; libelle: string; agir: () => void; danger?: boolean };
+type Item = { key: string; label: string; can_act: () => void; danger?: boolean };
 
-function MenuInPortal({ label: label, items }: { label: string; items: Item[] }) {
+function MenuInPortal({ label, items }: { label: string; items: Item[] }) {
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
@@ -697,17 +697,17 @@ function MenuInPortal({ label: label, items }: { label: string; items: Item[] })
             >
               {items.map((it) => (
                 <button
-                  key={it.cle}
+                  key={it.key}
                   type="button"
                   role="menuitem"
                   onClick={() => {
                     setOpen(false);
                     trigger.current?.focus();
-                    it.agir();
+                    it.can_act();
                   }}
                   className={`${classe} ${it.danger ? "text-alerte" : "text-encre"}`}
                 >
-                  {it.libelle}
+                  {it.label}
                 </button>
               ))}
             </div>
@@ -732,7 +732,7 @@ export function OptionsConversation({
 }) {
   const mute = useMute(hubId);
   const favorite = useFavorite(hubId);
-  const direct = c.lieu === "direct";
+  const direct = c.location === "direct";
   const manage = useManageDirect(hubId, c.id);
   const channel = useManageChannel(hubId, c.id);
   const archive = useArchiveDirect(hubId, c.id);
@@ -740,41 +740,41 @@ export function OptionsConversation({
 
   const items: Item[] = [];
   if (!c.archive) {
-    items.push({ cle: "favori", libelle: c.favori ? "Retirer des favoris" : "Ajouter aux favoris", agir: () => toggleFavorite(favorite, c, say) });
+    items.push({ key: "favori", label: c.favorite ? "Retirer des favoris" : "Ajouter aux favoris", can_act: () => toggleFavorite(favorite, c, say) });
   }
   // Comme la v1 : pas de sourdine sur le canal d'un projet archivé (on n'y écrit plus).
   if (!c.archive) {
     items.push({
-      cle: "sourdine",
-      libelle: c.sourdine ? "Réactiver les notifications" : "Mettre en sourdine",
-      agir: () =>
+      key: "sourdine",
+      label: c.mute ? "Réactiver les notifications" : "Mettre en sourdine",
+      can_act: () =>
         mute.mutate(
-          { lieu: c.lieu, id: c.id, muet: !c.sourdine },
+          { location: c.location, id: c.id, muted: !c.mute },
           {
-            onSuccess: () => say(c.sourdine ? "Notifications réactivées." : "Conversation en sourdine : plus de notification ni de pastille, sauf si l'on te mentionne."),
+            onSuccess: () => say(c.mute ? "Notifications réactivées." : "Conversation en sourdine : plus de notification ni de pastille, sauf si l'on te mentionne."),
             onError: () => say("Le réglage n'a pas pu être changé. Réessaie."),
           },
         ),
     });
   }
   if (direct) {
-    items.push({ cle: "fichiers", libelle: "Voir tous les fichiers", agir: () => setDialog("fichiers") });
-    if (c.groupe) items.push({ cle: "renommer", libelle: "Renommer", agir: () => setDialog("renommer") });
+    items.push({ key: "fichiers", label: "Voir tous les fichiers", can_act: () => setDialog("fichiers") });
+    if (c.group) items.push({ key: "renommer", label: "Renommer", can_act: () => setDialog("renommer") });
     // v1 (ISC-71) : seul un groupe a une image ; à deux, c'est la personne.
-    if (c.groupe) items.push({ cle: "couverture", libelle: "Image de couverture", agir: () => setDialog("couverture") });
-    items.push({ cle: "ajouter", libelle: "Ajouter quelqu'un", agir: () => setDialog("ajouter") });
+    if (c.group) items.push({ key: "couverture", label: "Image de couverture", can_act: () => setDialog("couverture") });
+    items.push({ key: "ajouter", label: "Ajouter quelqu'un", can_act: () => setDialog("ajouter") });
   }
   // Comme la v1 (`pings/show`, `if group?`) : on ne quitte qu'un groupe ; une
   // conversation à deux reste à deux.
-  if (direct && c.groupe) {
+  if (direct && c.group) {
     items.push({
-      cle: "quitter",
-      libelle: "Quitter la conversation",
+      key: "quitter",
+      label: "Quitter la conversation",
       danger: true,
-      agir: () => {
+      can_act: () => {
         if (!window.confirm("Quitter cette conversation ?")) return;
         manage.mutate(
-          { quoi: "quitter" },
+          { what: "quitter" },
           {
             // L'annonce, c'est la Messagerie qui la fait (`partir` la lui
             // passe) : dite ici, elle partirait avec la conversation démontée.
@@ -789,10 +789,10 @@ export function OptionsConversation({
   // confirmation est celle de la v1 (`ui.ping_archive_confirm`).
   if (direct) {
     items.push({
-      cle: "archiver",
-      libelle: "Archiver",
+      key: "archiver",
+      label: "Archiver",
       danger: true,
-      agir: () => {
+      can_act: () => {
         if (archive.isPending || !window.confirm("Archiver cette conversation ? Elle sera retirée pour tout le monde et c'est irréversible.")) return;
         archive.mutate(undefined, {
           onSuccess: () => leave("Conversation archivée."),
@@ -803,17 +803,17 @@ export function OptionsConversation({
   }
   // Un canal : renommer (membre du projet ou admin du hub) et supprimer
   // (créateur ou admin du hub) ; le serveur dit ce qui m'est permis.
-  if (!direct && c.renamable) items.push({ cle: "renommer-canal", libelle: "Renommer le canal", agir: () => setDialog("renommer-canal") });
+  if (!direct && c.renamable) items.push({ key: "renommer-canal", label: "Renommer le canal", can_act: () => setDialog("renommer-canal") });
   if (!direct && c.deletable) {
-    const name = c.channel_name || c.nom;
+    const name = c.channel_name || c.name;
     items.push({
-      cle: "supprimer",
-      libelle: "Supprimer le canal",
+      key: "supprimer",
+      label: "Supprimer le canal",
       danger: true,
-      agir: () => {
+      can_act: () => {
         if (!window.confirm(`Supprimer le canal « ${name} » ? Il disparaît de la Messagerie pour tout le monde. Il reste dans la corbeille du projet, d'où il peut être restauré.`)) return;
         channel.mutate(
-          { quoi: "supprimer" },
+          { what: "supprimer" },
           {
             onSuccess: () => leave(`Canal « ${name} » supprimé. Il reste dans la corbeille du projet, d'où il peut être restauré.`),
             onError: () => say("Le canal n'a pas pu être supprimé. Réessaie."),
@@ -836,7 +836,7 @@ export function OptionsConversation({
   );
 }
 
-function RenameDialog({ hubId, c, say, close: close }: { hubId: number | null; c: Conversation; say: (p: string) => void; close: () => void }) {
+function RenameDialog({ hubId, c, say, close }: { hubId: number | null; c: Conversation; say: (p: string) => void; close: () => void }) {
   const manage = useManageDirect(hubId, c.id);
   const [name, setName] = useState(c.group_name ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -844,7 +844,7 @@ function RenameDialog({ hubId, c, say, close: close }: { hubId: number | null; c
     e.preventDefault();
     if (manage.isPending) return;
     manage.mutate(
-      { quoi: "renommer", nom: name.trim() },
+      { what: "renommer", name: name.trim() },
       {
         onSuccess: () => {
           say(name.trim() ? `Conversation renommée « ${name.trim()} ».` : "Le nom du groupe est retiré.");
@@ -855,7 +855,7 @@ function RenameDialog({ hubId, c, say, close: close }: { hubId: number | null; c
     );
   };
   return (
-    <Dialog titre="Renommer la conversation" close={close}>
+    <Dialog title="Renommer la conversation" close={close}>
       <form onSubmit={send} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
           Nom du groupe
@@ -880,7 +880,7 @@ function RenameDialog({ hubId, c, say, close: close }: { hubId: number | null; c
   );
 }
 
-function ChannelRenameDialog({ hubId, c, say, close: close }: { hubId: number | null; c: Conversation; say: (p: string) => void; close: () => void }) {
+function ChannelRenameDialog({ hubId, c, say, close }: { hubId: number | null; c: Conversation; say: (p: string) => void; close: () => void }) {
   const channel = useManageChannel(hubId, c.id);
   const [name, setName] = useState(c.channel_name ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -889,7 +889,7 @@ function ChannelRenameDialog({ hubId, c, say, close: close }: { hubId: number | 
     if (channel.isPending) return;
     if (!name.trim()) return setError("Donne un nom au canal.");
     channel.mutate(
-      { quoi: "renommer", nom: name.trim() },
+      { what: "renommer", name: name.trim() },
       {
         onSuccess: () => {
           say(`Canal renommé « ${name.trim()} ».`);
@@ -900,7 +900,7 @@ function ChannelRenameDialog({ hubId, c, say, close: close }: { hubId: number | 
     );
   };
   return (
-    <Dialog titre="Renommer le canal" close={close}>
+    <Dialog title="Renommer le canal" close={close}>
       <form onSubmit={send} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
           Nom du canal
@@ -924,7 +924,7 @@ function ChannelRenameDialog({ hubId, c, say, close: close }: { hubId: number | 
   );
 }
 
-function AddDialog({ hubId, c, say, close: close }: { hubId: number | null; c: Conversation; say: (p: string) => void; close: () => void }) {
+function AddDialog({ hubId, c, say, close }: { hubId: number | null; c: Conversation; say: (p: string) => void; close: () => void }) {
   const manage = useManageDirect(hubId, c.id);
   const already = useMemo(() => new Set((c.participants ?? []).map((p) => p.id)), [c.participants]);
   const chosenName = useRef("");
@@ -936,7 +936,7 @@ function AddDialog({ hubId, c, say, close: close }: { hubId: number | null; c: C
     if (chosen === null) return setError("Choisis la personne à ajouter.");
     const name = chosenName.current;
     manage.mutate(
-      { quoi: "ajouter", personne: chosen },
+      { what: "ajouter", person: chosen },
       {
         onSuccess: () => {
           say(`${name} rejoint la conversation.`);
@@ -947,7 +947,7 @@ function AddDialog({ hubId, c, say, close: close }: { hubId: number | null; c: C
     );
   };
   return (
-    <Dialog titre="Ajouter quelqu'un" close={close}>
+    <Dialog title="Ajouter quelqu'un" close={close}>
       <form onSubmit={send} className="flex flex-col gap-3">
         <PeopleChoice
           hubId={hubId}

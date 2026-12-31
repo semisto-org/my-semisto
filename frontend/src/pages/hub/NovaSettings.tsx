@@ -55,11 +55,11 @@ export function NovaSettings() {
   };
 
   return (
-    <SettingsFrame titre="Nova" screen="nova" admin={admin} query={query}>
+    <SettingsFrame title="Nova" screen="nova" admin={admin} query={query}>
       {(d) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">
-            Ce que Nova sait du hub « {d.hub.nom} », écrit ici plutôt que dans un dépôt. Chaque savoir actif part avec elle dans chaque conversation.
+            Ce que Nova sait du hub « {d.hub.name} », écrit ici plutôt que dans un dépôt. Chaque savoir actif part avec elle dans chaque conversation.
           </p>
           <AppLink url="/app/hub/settings/nova-usage" className={`${subtleLinkClass} self-start font-bold`} data-testid="nova-usage-link">
             Voir la consommation de Nova
@@ -467,7 +467,7 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
           Actif
         </label>
       )}
-      {refusal.refus && !refusal.refus.champ && <div data-testid="nova-error">{refusal.message}</div>}
+      {refusal.refusal && !refusal.refusal.field && <div data-testid="nova-error">{refusal.message}</div>}
       {confirming && s ? (
         <Confirm
           text={`Retirer « ${s.title} » ? Nova ne le saura plus.`}
@@ -544,7 +544,7 @@ function Rest({ d, announce, focusAfter }: { d: NovaData; announce: Announce; fo
         Dépôts de savoirs
       </h2>
       <p className="m-0 text-sm text-texte-discret">
-        Les dépôts GitHub d'où Nova charge ses savoirs (dossier <code>skills</code>), pour le hub « {d.hub.nom} ».
+        Les dépôts GitHub d'où Nova charge ses savoirs (dossier <code>skills</code>), pour le hub « {d.hub.name} ».
       </p>
       {d.network_repos.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Dépôts du réseau">

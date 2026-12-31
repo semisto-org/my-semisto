@@ -28,7 +28,7 @@ type Call = { url: string; method: string; body?: Record<string, unknown> };
 
 function stub(
   profile: MemberProfile,
-  { refus: refusal = null as null | { status: number; error: Record<string, unknown> }, chargement: loading = 200, annuaireRefuse: refuseDirectory = false, badge = false } = {},
+  { refusal = null as null | { status: number; error: Record<string, unknown> }, loading = 200, directoryRefused = false, badge = false } = {},
 ) {
   const calls: Call[] = [];
   let current = profile;
@@ -56,7 +56,7 @@ function stub(
       }
       if (url === "/api/v1/my/session" && method === "DELETE") return ok({ redirect: "/session/new" });
       if (url === "/api/v1/my/profile/visibility") {
-        if (refuseDirectory) return ok({ error: { code: "invalid", message: "L'annuaire est fermé pour l'instant." } }, 422);
+        if (directoryRefused) return ok({ error: { code: "invalid", message: "L'annuaire est fermé pour l'instant." } }, 422);
         current = { ...current, visible_in_directory: body?.visible_in_directory as boolean };
         return ok({ member_profile: current, notice: "Ton profil apparaît dans l'annuaire Semisto" });
       }
@@ -113,7 +113,7 @@ describe("Mon profil (Espace Membre v2)", () => {
   });
 
   it("un refus au champ : le champ le dit, le décrit et prend le focus", async () => {
-    stub(BASE, { refus: { status: 422, error: { code: "invalid", message: "x", fields: { email: ["Cette adresse e-mail est déjà utilisée par un autre membre."] } } } });
+    stub(BASE, { refusal: { status: 422, error: { code: "invalid", message: "x", fields: { email: ["Cette adresse e-mail est déjà utilisée par un autre membre."] } } } });
     renderPage("/member/profile");
     await screen.findByRole("textbox", { name: "Adresse e-mail" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -164,7 +164,7 @@ describe("Mon profil (Espace Membre v2)", () => {
   });
 
   it("l'annuaire bascule tout de suite, dit « Enregistrement… », et revient sur un refus", async () => {
-    stub(BASE, { annuaireRefuse: true });
+    stub(BASE, { directoryRefused: true });
     renderPage("/member/profile");
     const toggle = await screen.findByRole("switch", { name: "Visible dans l'annuaire" });
     fireEvent.click(toggle);
@@ -182,11 +182,11 @@ describe("Mon profil (Espace Membre v2)", () => {
   });
 
   it("hors du portail, la page le dit ; un échec garde « Réessayer » et le focus sur le titre", async () => {
-    stub(BASE, { chargement: 403 });
+    stub(BASE, { loading: 403 });
     renderPage("/member/profile");
     expect(await screen.findByTestId("profile-reserve")).toHaveTextContent("réservé aux membres de l'association");
     cleanup();
-    stub(BASE, { chargement: 500 });
+    stub(BASE, { loading: 500 });
     renderPage("/member/profile");
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger ton profil.");
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();

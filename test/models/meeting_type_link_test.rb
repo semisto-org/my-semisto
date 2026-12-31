@@ -8,14 +8,14 @@ class MeetingTypeLinkTest < ActiveSupport::TestCase
     @type = @hub.meeting_types.create!(name: "Design Morning")
   end
 
-  def lien(url, label: "Dossier")
+  def link(url, label: "Dossier")
     @type.links.build(label: label, url: url)
   end
 
   test "accepte une adresse http(s) avec hôte et un chemin interne" do
     [ "https://drive.google.com/drive/folders/abc", "http://exemple.org", "HTTPS://Exemple.org/x?y=1#z",
       "/projects/12", "/meeting_types/3?x=1", "/" ].each do |url|
-      assert lien(url).valid?, "#{url} devrait être accepté"
+      assert link(url).valid?, "#{url} devrait être accepté"
     end
   end
 
@@ -23,23 +23,23 @@ class MeetingTypeLinkTest < ActiveSupport::TestCase
     [ "javascript:alert(1)", "JavaScript:alert(1)", " javascript:alert(1)", "data:text/html,<script>x</script>",
       "vbscript:msgbox", "mailto:hello@semisto.org", "ftp://exemple.org", "//evil.example/x", "/\\evil.example",
       "projects/12", "https://", "http:///x", "https://exemple.org/a b", "/a\tb", "java\nscript:alert(1)" ].each do |url|
-      record = lien(url)
+      record = link(url)
       assert_not record.valid?, "#{url.inspect} devrait être refusé"
       assert_includes record.errors.attribute_names, :url
     end
   end
 
   test "le message de refus est en français" do
-    record = lien("javascript:alert(1)")
+    record = link("javascript:alert(1)")
     record.validate
     assert_match(/Adresse doit commencer par http/, record.errors.full_messages.to_sentence)
   end
 
   test "exige un libellé, borne libellé et adresse, nettoie les espaces" do
-    assert_not lien("https://a.org", label: "  ").valid?
-    assert_not lien("https://a.org", label: "x" * 121).valid?
-    assert_not lien("https://a.org/#{"x" * 2000}").valid?
-    record = lien("  https://a.org  ", label: "  Dossier   partagé ")
+    assert_not link("https://a.org", label: "  ").valid?
+    assert_not link("https://a.org", label: "x" * 121).valid?
+    assert_not link("https://a.org/#{"x" * 2000}").valid?
+    record = link("  https://a.org  ", label: "  Dossier   partagé ")
     assert record.valid?
     assert_equal "https://a.org", record.url
     assert_equal "Dossier partagé", record.label
@@ -86,10 +86,10 @@ class MeetingTypeLinkTest < ActiveSupport::TestCase
   end
 
   test "interne : un chemin, ou une adresse sur notre hôte ; externe sinon" do
-    assert lien("/projects/1").internal?
-    assert lien("https://app.semisto.org/projects/1").internal?("app.semisto.org")
-    assert lien("https://www.app.semisto.org/x").internal?("app.semisto.org")
-    assert_not lien("https://drive.google.com/x").internal?("app.semisto.org")
+    assert link("/projects/1").internal?
+    assert link("https://app.semisto.org/projects/1").internal?("app.semisto.org")
+    assert link("https://www.app.semisto.org/x").internal?("app.semisto.org")
+    assert_not link("https://drive.google.com/x").internal?("app.semisto.org")
   end
 
   test "supprimer le type emporte ses liens" do

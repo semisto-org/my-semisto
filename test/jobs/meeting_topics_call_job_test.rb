@@ -23,11 +23,11 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @creator).root_recording
   end
 
-  def reunion(starts_at:, titre: "Semisto Day — hiver", type: @type, role: "standalone")
+  def meeting(starts_at:, title: "Semisto Day — hiver", type: @type, role: "standalone")
     recording = Recording.compose!(bucket: @project, creator: @creator, parent: @schedule,
                                    recordable: ScheduleEntry.new(starts_at: starts_at, meeting_type: type,
                                                                  recurrence_role: role),
-                                   title: titre)
+                                   title: title)
     recording.recordable.designate_participants!([ @participant.id ])
     recording
   end
@@ -45,7 +45,7 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
     INSTANTS.each do |label, literal|
       instant = Time.zone.parse(literal)
       travel_to instant do
-        recording = reunion(starts_at: (instant + 7.days).change(hour: 10), titre: "Semisto Day #{label}")
+        recording = meeting(starts_at: (instant + 7.days).change(hour: 10), title: "Semisto Day #{label}")
 
         MeetingTopicsCallJob.perform_now(now: instant - 1.day)
         assert_equal 0, appels(@participant, recording), "#{label} : à huit jours, il est trop tôt"
@@ -65,7 +65,7 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
   test "les organisateurs sont invités aussi — proposer un sujet n'est pas réservé aux autres" do
     instant = Time.zone.parse("2026-03-02 08:00")
     travel_to instant do
-      recording = reunion(starts_at: (instant + 7.days).change(hour: 10))
+      recording = meeting(starts_at: (instant + 7.days).change(hour: 10))
       recording.recordable.designate_organizers!([ @participant.id, @creator.id ])
 
       MeetingTopicsCallJob.perform_now(now: instant)
@@ -80,7 +80,7 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
   test "une réunion annulée n'appelle personne, et l'appel repart au rétablissement" do
     instant = Time.zone.parse("2026-03-02 08:00")
     travel_to instant do
-      recording = reunion(starts_at: (instant + 7.days).change(hour: 10))
+      recording = meeting(starts_at: (instant + 7.days).change(hour: 10))
       recording.recordable.cancel!(@creator)
 
       MeetingTopicsCallJob.perform_now(now: instant)
@@ -96,7 +96,7 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
   test "un événement SANS type de réunion n'appelle personne" do
     instant = Time.zone.parse("2026-03-02 08:00")
     travel_to instant do
-      recording = reunion(starts_at: (instant + 7.days).change(hour: 10), titre: "Chantier", type: nil)
+      recording = meeting(starts_at: (instant + 7.days).change(hour: 10), title: "Chantier", type: nil)
 
       MeetingTopicsCallJob.perform_now(now: instant)
       assert_equal 0, appels(@participant, recording),
@@ -110,7 +110,7 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
     travel_to instant do
       off = @hub.meeting_types.create!(name: "Coordination Academy")
       assert_not off.topics_call_enabled, "éteint par défaut"
-      recording = reunion(starts_at: (instant + 7.days).change(hour: 10), titre: "Coordination Academy", type: off)
+      recording = meeting(starts_at: (instant + 7.days).change(hour: 10), title: "Coordination Academy", type: off)
 
       MeetingTopicsCallJob.perform_now(now: instant)
       assert_equal 0, appels(@participant, recording), "« trop de notifications » : rien sans le choix du type"
@@ -126,7 +126,7 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
   test "ISC-1262 (#1255) — un événement HORS MODE RÉUNION n'appelle personne, même typé" do
     instant = Time.zone.parse("2026-03-02 08:00")
     travel_to instant do
-      recording = reunion(starts_at: (instant + 7.days).change(hour: 10), titre: "Journée pépinière")
+      recording = meeting(starts_at: (instant + 7.days).change(hour: 10), title: "Journée pépinière")
       entry = recording.recordable
       entry.designate_organizers!([ @creator.id ])
       entry.set_meeting_mode!(false, @creator)
@@ -146,7 +146,7 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
   test "le PARENT d'une série n'appelle pas — il ne commence jamais" do
     instant = Time.zone.parse("2026-03-02 08:00")
     travel_to instant do
-      recording = reunion(starts_at: (instant + 7.days).change(hour: 10), role: "series")
+      recording = meeting(starts_at: (instant + 7.days).change(hour: 10), role: "series")
 
       MeetingTopicsCallJob.perform_now(now: instant)
       assert_equal 0, appels(@participant, recording)
@@ -156,7 +156,7 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
   test "une réunion à la corbeille n'appelle personne, et son marqueur reste vierge" do
     instant = Time.zone.parse("2026-03-02 08:00")
     travel_to instant do
-      recording = reunion(starts_at: (instant + 7.days).change(hour: 10))
+      recording = meeting(starts_at: (instant + 7.days).change(hour: 10))
       recording.trash!
 
       MeetingTopicsCallJob.perform_now(now: instant)

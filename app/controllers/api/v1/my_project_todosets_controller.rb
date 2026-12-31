@@ -9,7 +9,7 @@ module Api
     #               POST /todosets/:id/todos (tâche libre) ;
     #   · « Filtrer… » : `?q=` (le titre ET le corps, accents ignorés ; une liste au titre trouvé reste entière) ;
     #   · gestes groupés (v1 #791) : POST /todosets/:id/todos/bulk ; « Me notifier… » : POST/DELETE /recordings/:id/subscription ;
-    #   · « Afficher les listes terminées » : PATCH …/todoset { listes_terminees_affichees },
+    #   · « Afficher les listes terminées » : PATCH …/todoset { shown_finished_lists },
     #     le choix retenu par personne et par outil (#792, clé fixée côté serveur).
     class MyProjectTodosetsController < BaseController
       def show
@@ -35,12 +35,12 @@ module Api
         return render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused")) if impersonating?
 
         todoset = ProjectTasks.new(Current.user, project).todoset or return render_not_found
-        value = params[:listes_terminees_affichees]
+        value = params[:shown_finished_lists]
         return render_error("invalid_value", :unprocessable_content, field: "listes_terminees_affichees") unless [ true, false, "true", "false", "1", "0" ].include?(value)
 
         shown = [ true, "true", "1" ].include?(value)
         Current.user.remember_view_preference!("todoset:#{todoset.id}:completed_lists", shown ? "1" : "0")
-        render json: { project_todoset: { id: todoset.id, listes_terminees_affichees: shown } }
+        render json: { project_todoset: { id: todoset.id, shown_finished_lists: shown } }
       end
 
       private

@@ -57,11 +57,11 @@ const TARGET = "max-md:h-11";
 // « 14 h 00 », its own format, left as it is). Weekdays stay lowercase in French.
 // Two lines, as on the event page header: the day (bold), then the hours (« 09:30 à 16:30 »). No length: the hours say it
 // (Michael, 2026-12-16).
-function when(e: Event): { jour: string; schedule: string | null } {
+function when(e: Event): { day: string; schedule: string | null } {
   const day = longDate(e.starts_at);
-  if (e.all_day) return e.ends_at && dayOf(e.ends_at) > dayOf(e.starts_at) ? { jour: `${day} au ${longDate(e.ends_at)}`, schedule: "Toute la journée" } : { jour: day, schedule: "Toute la journée" };
-  if (!e.ends_at) return { jour: day, schedule: hour(e.starts_at) };
-  return { jour: day, schedule: `${hour(e.starts_at)} à ${hour(e.ends_at)}` };
+  if (e.all_day) return e.ends_at && dayOf(e.ends_at) > dayOf(e.starts_at) ? { day: `${day} au ${longDate(e.ends_at)}`, schedule: "Toute la journée" } : { day: day, schedule: "Toute la journée" };
+  if (!e.ends_at) return { day: day, schedule: hour(e.starts_at) };
+  return { day: day, schedule: `${hour(e.starts_at)} à ${hour(e.ends_at)}` };
 }
 
 // A fact of the panel (when, where, visio): an icon in a soft square, then its lines.
@@ -77,7 +77,7 @@ function Done({ icon, children }: { icon: IconName; children: ReactNode }) {
 }
 
 // A person: their face and first-name-or-full name, in a soft pill.
-function Person({ nom: name }: { nom: string }) {
+function Person({ name }: { name: string }) {
   return (
     <li className="inline-flex items-center gap-1.5 rounded-full bg-canevas py-0.5 pl-0.5 pr-3 text-secondaire text-encre">
       <Avatar name={name} size={24} />
@@ -88,7 +88,7 @@ function Person({ nom: name }: { nom: string }) {
 
 export function EventPanel({
   e,
-  origin: origin,
+  origin,
   hubName,
   poleLabel,
   onClose,
@@ -114,7 +114,7 @@ export function EventPanel({
   const [refusal, setRefusal] = useState<string | null>(null);
 
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={() => (origin?.isConnected ? origin : null)}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={() => (origin?.isConnected ? origin : null)}>
       <article className="flex min-h-full flex-col gap-6 px-6" data-testid="panneau-evenement">
         {/* The header and the footer stay in view: a long ordre du jour scrolls between them. */}
         <header className="sticky top-0 z-10 -mx-6 flex items-start gap-3 border-b border-encre/10 bg-surface px-6 pb-4 pt-6">
@@ -127,7 +127,7 @@ export function EventPanel({
               {e.cancelled && <span className="sr-only">Annulé : </span>}
               <span className={e.cancelled ? "line-through" : undefined}>{e.title}</span>
             </h2>
-            {(e.en_cours || e.in_progress_meeting) && !e.cancelled && (
+            {(e.in_progress || e.in_progress_meeting) && !e.cancelled && (
               <p className="m-0 flex items-center gap-2 text-sm font-semibold text-ton-succes" data-testid="panneau-en-cours">
                 <span className="agenda-en-cours-point" aria-hidden="true" />
                 En cours
@@ -144,7 +144,7 @@ export function EventPanel({
 
         <div className="flex flex-col gap-4 text-courant text-encre" data-testid="panneau-faits">
           <Done icon="agenda">
-            <span className="block font-bold first-letter:uppercase">{when(e).jour}</span>
+            <span className="block font-bold first-letter:uppercase">{when(e).day}</span>
             {when(e).schedule && <span className="text-encre-douce">{when(e).schedule}</span>}
           </Done>
           {m && <VenueDone m={m} />}
@@ -231,7 +231,7 @@ function Content({ m }: { m: MeetingPage }) {
 
       {/* La carte, seulement depuis le lieu de formation du projet (jamais géocodée) : sans lui, le lieu reste du texte.
           S'il diffère du lieu saisi, la carte montre quand même le lieu de formation, écrit en toutes lettres. */}
-      {m.training_location && <VenueCard lieu={m.training_location} />}
+      {m.training_location && <VenueCard location={m.training_location} />}
 
       {(m.organizers.length > 0 || m.participants.length > 0) && (
         <dl className="m-0 flex flex-col gap-4 text-courant text-encre">
@@ -241,7 +241,7 @@ function Content({ m }: { m: MeetingPage }) {
               <dd className="m-0">
                 <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
                   {m.organizers.map((n) => (
-                    <Person key={n} nom={n} />
+                    <Person key={n} name={n} />
                   ))}
                 </ul>
               </dd>
@@ -253,7 +253,7 @@ function Content({ m }: { m: MeetingPage }) {
               <dd className="m-0">
                 <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={m.participants.join(", ")} data-testid="panneau-participants">
                   {m.participants.map((n) => (
-                    <Person key={n} nom={n} />
+                    <Person key={n} name={n} />
                   ))}
                 </ul>
               </dd>
@@ -272,7 +272,7 @@ function Content({ m }: { m: MeetingPage }) {
       )}
 
       {/* The minutes' summary (~150 words) when there are minutes, above the agenda (Michael 2026-12-16). */}
-      {m.recap_summary && <PanelSummary resume={m.recap_summary} />}
+      {m.recap_summary && <PanelSummary digest={m.recap_summary} />}
 
       {/* Réunion only: compact read-only ordre du jour from the same meeting page payload. */}
       {m.meeting_mode && <Agenda points={m.agenda ?? []} />}
@@ -382,7 +382,7 @@ function ActionMenu({
 
   if (!canEdit && !canDelete) return null;
 
-  const renderFocus = () => requestAnimationFrame(() => trigger.current?.focus());
+  const returnFocus = () => requestAnimationFrame(() => trigger.current?.focus());
   const closeMenu = () => {
     setOpen(false);
     trigger.current?.focus();
@@ -406,7 +406,7 @@ function ActionMenu({
   };
   const cancel = () => {
     setConfirm(false);
-    renderFocus();
+    returnFocus();
   };
   const deleteReally = () => {
     if (remove.isPending) return;
@@ -419,7 +419,7 @@ function ActionMenu({
         onError: () => {
           setConfirm(false);
           onRefusal("La suppression n'a pas abouti. Rien n'a été supprimé.");
-          renderFocus();
+          returnFocus();
         },
       },
     );
@@ -478,10 +478,10 @@ function ActionMenu({
 
       {confirm && (
         <ConfirmationModal
-          titre={m.event.in_series ? "Supprimer quoi ?" : "Supprimer cet événement ?"}
-          libelle="Supprimer"
+          title={m.event.in_series ? "Supprimer quoi ?" : "Supprimer cet événement ?"}
+          label="Supprimer"
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           onConfirm={deleteReally}
           onCancel={cancel}
           testId="panneau-supprimer-modale"

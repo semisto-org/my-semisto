@@ -32,7 +32,7 @@ export type TodoRepeat = { rule: string; until: string | null; options: { value:
 
 export type ProjectTodo = {
   // `collectif` : la tâche vit dans la section « Tâches » du hub, hors projet (`id` est alors celui du seau).
-  project: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean; collectif?: boolean };
+  project: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean; collective?: boolean };
   todoset: { id: number; title: string };
   list: { id: number; title: string } | null;
   group: { id: number; title: string } | null;
@@ -70,7 +70,7 @@ export type ProjectTodo = {
   people: { id: number; name: string }[];
 };
 
-export type Destination = { project: { id: number; name: string; collectif?: boolean }; entries: { id: number; label: string }[] };
+export type Destination = { project: { id: number; name: string; collective?: boolean }; entries: { id: number; label: string }[] };
 export type Destinations = { move: Destination[]; copy: Destination[] };
 
 export const projectTodoKey = (projectId: Bucket, todoId: number) => ["project-todo", String(projectId), todoId] as const;

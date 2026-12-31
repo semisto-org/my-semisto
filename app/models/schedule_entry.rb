@@ -180,7 +180,7 @@ class ScheduleEntry < ApplicationRecord
   # « on pouvait assigner une action uniquement à lui ou à moi, parce qu'on est
   # les deux seuls dans le projet » (Michael, 2026-09-09).
   def designatable_people
-    recording&.bucket&.hub&.users&.where(kind: "human")&.par_nom&.to_a || []
+    recording&.bucket&.hub&.users&.where(kind: "human")&.by_name&.to_a || []
   end
 
   # Même garde pour les PARTICIPANTS — même raison, même porte.
@@ -973,7 +973,7 @@ class ScheduleEntry < ApplicationRecord
   # Les « présents réels » : vus pendant que la réunion tournait (ISC-820). La
   # section Participants les nomme après coup, l'API les sert (ISC-822).
   def attended_users
-    User.where(id: meeting_presences.attended.select(:user_id)).par_nom
+    User.where(id: meeting_presences.attended.select(:user_id)).by_name
   end
 
   # Rejoue la section Participants (rendu user-agnostique) chez tous les
@@ -1037,7 +1037,7 @@ class ScheduleEntry < ApplicationRecord
   # voie (une personne absente de la saisie est une personne décochée).
   def group_timesheet_people
     ids = participant_ids + meeting_presences.attended.pluck(:user_id) + group_timesheets_logged.pluck(:user_id)
-    User.where(id: ids.uniq).par_nom
+    User.where(id: ids.uniq).by_name
   end
 
   # Cochés par défaut : les PRÉSENTS relevés si la réunion en a (ISC-820 sait

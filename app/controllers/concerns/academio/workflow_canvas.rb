@@ -15,7 +15,7 @@ module Academio
       @steps_by_phase = @steps.group_by(&:phase)
       @copy_sources = current_hub.training_types.where.not(id: @type.id)
                                  .where(id: WorkflowStep.select(:training_type_id)).order(:name)
-      @people = current_hub.users.where(kind: "human").par_nom.to_a
+      @people = current_hub.users.where(kind: "human").by_name.to_a
       @selected = selected || @steps.first
       @replaces_reminder = LifecycleEmails.type_replaces_reminder?(@type)
     end

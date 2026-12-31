@@ -143,7 +143,7 @@ class ApiParityAdministratioTest < ActionDispatch::IntegrationTest
     tx = @cash_register.transactions.create!(date: Date.current, amount_euros: "450", direction: "out", counterpart: "Fiduciaire Namur")
     get "/api/v1/administratio/transactions/#{tx.id}/proposals", headers: @auth
     assert_response :success
-    proposal = response.parsed_body["propositions"].sole
+    proposal = response.parsed_body["proposals"].sole
     assert_equal "sur", proposal["level"]
     assert proposal["obvious"]
     assert_equal 2, proposal["days_apart"]
@@ -587,7 +587,7 @@ class ApiParityAdministratioTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/administration/assemblies", headers: @auth
     assert_response :success
-    row = JSON.parse(response.body).dig("administration_assemblies", "lignes").find { |l| l["id"] == assembly.id }
+    row = JSON.parse(response.body).dig("administration_assemblies", "rows").find { |l| l["id"] == assembly.id }
     assert_equal second.id, row.dig("structure", "id")
   end
 

@@ -24,7 +24,7 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
     @entry = @recording.recordable
     @entry.designate_participants!([ @michael.id, @eric.id ])
     @entry.update!(meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
-    @transcript = MeetingTranscript.drop_json!(entry: @entry, by: @michael, contenu: [
+    @transcript = MeetingTranscript.drop_json!(entry: @entry, by: @michael, content: [
       { "speaker" => "speaker_0", "text" => "On attaque la parcelle sud." },
       { "speaker" => "speaker_1", "text" => "Le devis est arrivé." },
       { "speaker" => "speaker_2", "text" => "De mon côté, la pépinière suit." }

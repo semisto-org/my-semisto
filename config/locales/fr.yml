@@ -1729,9 +1729,9 @@ fr:
       # 2026-11-04 — supprimer une session (doublon) : corbeille du hub.
       trash:
         title: "Supprimer la session"
-        hint: "Pour une session créée en double ou par erreur. Elle part à la corbeille du hub, d'où un admin peut la restaurer pendant %{jours} jours."
+        hint: "Pour une session créée en double ou par erreur. Elle part à la corbeille du hub, d'où un admin peut la restaurer pendant %{days} jours."
         button: "Supprimer la session"
-        confirm: "Supprimer « %{name} » ? La session, ses séances, ses tâches et ses documents quittent My Semisto pour toute l'équipe. Un admin pourra la restaurer depuis l'Adminland pendant %{jours} jours, puis elle sera supprimée pour de bon."
+        confirm: "Supprimer « %{name} » ? La session, ses séances, ses tâches et ses documents quittent My Semisto pour toute l'équipe. Un admin pourra la restaurer depuis l'Adminland pendant %{days} jours, puis elle sera supprimée pour de bon."
         blocked:
           one: "Cette session a 1 inscrit·e : elle ne peut pas être supprimée. Passe son statut à « Annulée » à la place."
           other: "Cette session a %{count} inscrit·es : elle ne peut pas être supprimée. Passe son statut à « Annulée » à la place."
@@ -1883,7 +1883,7 @@ fr:
       name_placeholder: "Pack famille"
       price: "Prix groupé"
       included_tarifs: "Tarifs inclus"
-      quantity_for: "Quantité pour %{tarif}"
+      quantity_for: "Quantité pour %{rate}"
       quantity_hint: "Quantité de chaque tarif comprise dans le pack (0 = non inclus)."
       savings: "Économie de %{amount}"
       sales:
@@ -2999,7 +2999,7 @@ fr:
     notes: Mes notes
     timesheets: Mes heures
     # Redesign 2026-10-24 — la ligne sous le prénom, et le pointage du jour.
-    prochain: "Prochain : %{titre}, %{heure}"
+    prochain: "Prochain : %{title}, %{hour}"
     absent_jusquau: "Absent·e jusqu'au %{date}"
     # 2026-10-27 (Michael) — « Pointer » devient « Timesheet + ».
     pointer: Timesheet +
@@ -3653,7 +3653,7 @@ fr:
         one: "Fichier ajouté au coffre."
         other: "%{count} fichiers ajoutés au coffre."
       none: "Aucun fichier reçu."
-      partial: "%{ok} fichier(s) ajouté(s). Ceux-ci n'ont pas pu l'être : %{echecs}"
+      partial: "%{ok} fichier(s) ajouté(s). Ceux-ci n'ont pas pu l'être : %{failures}"
       failed_one: "« %{name} » : %{reason}"
       added: "Fichier ajouté."
       replaced: "Nouvelle version enregistrée."
@@ -3915,8 +3915,8 @@ fr:
       participants: "Participants"
       print: "Imprimer ou enregistrer en PDF"
       nova: "Rédigé avec Nova %{at_time}"
-      nova_retouche: "Rédigé avec Nova %{at_time}, retouché par %{qui}"
-      by_hand: "Écrit par %{qui} %{at_time}"
+      nova_retouche: "Rédigé avec Nova %{at_time}, retouché par %{who}"
+      by_hand: "Écrit par %{who} %{at_time}"
       cancelled: "Cette réunion a été annulée."
   # #840 — ce que Nova POSTE quand elle n'a pas pu répondre. Jamais une exception
   # Ruby (« Net::ReadTimeout with #<TCPSocket:(closed)> » ne renseigne personne et
@@ -4786,13 +4786,13 @@ fr:
     invitation:
       subject: "%{hub} t'ouvre ses portes sur My Semisto"
       greeting: "Bonjour %{name},"
-      intro: "%{invite} t'a invité·e à rejoindre « %{hub} » sur My Semisto."
+      intro: "%{invitee} t'a invité·e à rejoindre « %{hub} » sur My Semisto."
       what_it_is: "My Semisto, c'est là où l'équipe range son travail : ses projets, ses tâches, ses documents et ses échanges. Pour entrer, choisis ton mot de passe."
       link_label: "Activer mon compte"
       expiry: "Ce lien reste valable %{duration}. Passé ce délai, ouvre-le quand même : un bouton t'en envoie un nouveau."
     project_invitation:
       subject: "Tu rejoins « %{project} » sur My Semisto"
-      intro: "%{invite} t'a invité·e à rejoindre le projet « %{project} » sur My Semisto."
+      intro: "%{invitee} t'a invité·e à rejoindre le projet « %{project} » sur My Semisto."
       link_label: "Ouvrir le projet"
     # #803 — le résumé quotidien parle de CE QUI S'EST PASSÉ hier, plus des
     # notifications en attente : le sujet compte donc les objets qui ont bougé.
@@ -4898,7 +4898,7 @@ fr:
       mode_replace: "Remplacer mes notes"
       valider: "Importer"
       annuler: "Annuler"
-      accuse: "Importé depuis %{fichier}, enregistré"
+      accuse: "Importé depuis %{file}, enregistré"
       images_ignored:
         one: "%{count} image ignorée"
         other: "%{count} images ignorées"
@@ -4956,9 +4956,9 @@ fr:
       dont_pause: "(dont %{pause} de pause)"
       sur: "sur %{event}"
       label: "Durée totale :"
-    ajoute: "« %{titre} » ajouté en fin d'ordre du jour."
-    monter: "Monter « %{titre} »"
-    descendre: "Descendre « %{titre} »"
+    ajoute: "« %{title} » ajouté en fin d'ordre du jour."
+    monter: "Monter « %{title} »"
+    descendre: "Descendre « %{title} »"
     monter_court: "Monter"
     descendre_court: "Descendre"
     glisser: "Glisser pour déplacer"
@@ -5067,7 +5067,7 @@ fr:
     pas_encore_todos: "Pas encore de tâches : le tri se fait après la réunion."
     # ISC-1053 (#1167) — une action NAÎT to-do : la phrase de pied dit où la
     # tâche atterrit, et ce qu'il reste à faire (la ranger).
-    todos_nes: "Chaque tâche est créée dans « %{liste} ». Range-la dans le bon projet quand c'est décidé."
+    todos_nes: "Chaque tâche est créée dans « %{list} ». Range-la dans le bon projet quand c'est décidé."
     supprimer_confirmation: "Supprimer cette tâche ?"
     regle_en_seance: "Réglé en séance"
     regle_bouton: "Réglé"
@@ -5155,7 +5155,7 @@ fr:
     reprise_hint: "Reprends-les ici : elles rejoignent les tâches de cette réunion, avec leur porteur."
     tout_solde: "Tout a été soldé depuis la dernière fois."
     detail_titre: "Les tâches de %{name}"
-    detail_sous_titre: "Ce qu'elle ou il portait à l'édition « %{titre} »."
+    detail_sous_titre: "Ce qu'elle ou il portait à l'édition « %{title} »."
     etats:
       done_inline: "Réglée en séance"
       todo_done: "Tâche terminée"
@@ -5171,8 +5171,8 @@ fr:
     titre: "Compte rendu"
     vide: "Pas encore de compte rendu."
     badge_nova: "Rédigé par Nova"
-    stamp: "le %{date} à %{heure}"
-    stamp_gabarit: "gabarit « %{gabarit} »"
+    stamp: "le %{date} à %{hour}"
+    stamp_gabarit: "gabarit « %{template} »"
     compteur: "rédigé"
     # ISC-1033 (#1113) — DEUX gestes de même rang. « Écrire » d'abord parce que
     # c'est celui qui manquait à l'écran ; ni l'un ni l'autre n'est le défaut par
@@ -5185,8 +5185,8 @@ fr:
     modifier: "Modifier le compte rendu"
     modifier_hint: "L'éditeur s'ouvre ici, prérempli avec le texte actuel."
     modifier_hint_nova: "Tu peux corriger ou compléter le texte de Nova : l'éditeur s'ouvre ici, prérempli ; ta retouche sera signée."
-    retouche: "Retouché par %{qui} le %{date} à %{heure}"
-    ecrit_par: "Écrit par %{qui} le %{date} à %{heure}"
+    retouche: "Retouché par %{who} le %{date} à %{hour}"
+    ecrit_par: "Écrit par %{who} le %{date} à %{hour}"
     quelquun: "quelqu'un"
     # Michael, 2026-10-26 — SUR QUOI Nova a rédigé. Chaque source se dit présente
     # ou absente : l'absence est l'information.
@@ -5206,7 +5206,7 @@ fr:
       points:
         oui: "Notes par point · %{n} sur %{total}"
         non: "Aucune note prise par point"
-      notes_de: "Notes personnelles de %{noms}"
+      notes_de: "Notes personnelles de %{names}"
       actions:
         one: "Tâches · %{count} tâche"
         other: "Tâches · %{count} tâches"
@@ -5288,7 +5288,7 @@ fr:
   # nomme qui a terminé et dit ce qui a changé, deux gestes, et une pastille de
   # repli qui garde l'information vivante après « Plus tard ».
   meeting_ended_notice:
-    annonce: "%{qui} a terminé la réunion. Recharge la page quand tu veux pour voir le compte rendu et le tri des tâches."
+    annonce: "%{who} a terminé la réunion. Recharge la page quand tu veux pour voir le compte rendu et le tri des tâches."
     garantie: "Rien ne se recharge tant que tu n'as pas cliqué : finis ce que tu écris."
     quelqu_un: "Un organisateur"
     recharger: "Recharger la page"
@@ -5329,7 +5329,7 @@ fr:
     personne: "Ni invité ni présent relevé sur cette réunion : il n'y a personne à pointer."
     pointer: "Remplir les timesheets"
     enregistrer: "Enregistrer les corrections"
-    suivi_desactive: "Le suivi du temps est désactivé sur « %{projet} » : rien ne peut être pointé ici."
+    suivi_desactive: "Le suivi du temps est désactivé sur « %{project} » : rien ne peut être pointé ici."
     suivi_reglages: "Ouvrir les réglages du projet"
     erreur_duree: "Indique une durée supérieure à zéro."
     erreur_personne: "Coche au moins une personne."
@@ -5539,7 +5539,7 @@ fr:
     savoirs_vides: "Aucun savoir écrit pour ce hub."
     propositions: "Proposés par Nova"
     propositions_intro: "Ce que Nova a jugé bon de retenir pendant vos conversations. Rien n'entre dans sa mémoire avant d'être validé."
-    propose_par: "Proposé le %{date}, en parlant avec %{personne}"
+    propose_par: "Proposé le %{date}, en parlant avec %{person}"
     propose_le: "Proposé le %{date}"
     valider: "Valider"
     refuser: "Refuser"
@@ -5621,7 +5621,7 @@ fr:
     echec_detail_hint: "La sortie d'erreur du serveur, telle quelle. Visible par les admins du hub."
     echec_hint: "Relance quand tu veux : l'enregistrement est toujours là."
     relancer: "Relancer la transcription"
-    voix_attribuees: "Voix attribuées · %{faites}/%{total}"
+    voix_attribuees: "Voix attribuées · %{done}/%{total}"
     attribuer: "Attribuer les voix"
     ouvrir: "Ouvrir le transcript"
     telecharger: "Télécharger le fichier"
@@ -5682,7 +5682,7 @@ fr:
     enregistrer: "Enregistrer"
     aucun_candidat: "Personne n'est encore participant ni présent à cette réunion : ajoute des participants pour attribuer les voix."
     # La MODALE transcript (ISC-824).
-    modal_transcript_titre: "Transcript : %{titre}"
+    modal_transcript_titre: "Transcript : %{title}"
     modal_transcript_meta: "%{repliques} · %{voix}"
     # Flashes et refus NOMMÉS.
     flash_audio_depose: "Enregistrement déposé : le serveur s'en occupe."
@@ -5726,11 +5726,11 @@ fr:
     unavailable_manquants: "Ce qui manque : %{manquants}."
     # Le DOCUMENT produit (ISC-1296). La première ligne dit d'où il vient, et
     # ramène au fichier d'un clic.
-    document_titre: "Transcription : %{titre}"
-    document_entete: "Transcrit automatiquement depuis %{lien}"
+    document_titre: "Transcription : %{title}"
+    document_entete: "Transcrit automatiquement depuis %{link}"
     # D1 — le préfixe d'un tour de parole, posé SEULEMENT s'il y a plus d'une
     # voix. Aucune attribution nominale : ça reste le domaine des réunions.
-    voix: "Voix %{numero} :"
+    voix: "Voix %{number} :"
     # #1075 — la phrase que l'écran rend à la place d'un code nu. Le repli
     # « inconnu » existe parce qu'un pipeline plus récent que l'écran peut
     # inventer un code, et qu'une clé i18n nue serait pire que rien.

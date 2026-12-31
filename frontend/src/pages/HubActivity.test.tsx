@@ -17,11 +17,11 @@ const ME = {
 
 const POLE = { key: "heroes", label: "Food Forest Heroes", color: "#2f7d4f" };
 const CHOICE = {
-  projets: [
+  projects: [
     { id: 7, name: "Forêt comestible d'Erpent", pole: POLE },
     { id: 8, name: "Haie vive", pole: null },
   ],
-  personnes: [
+  people: [
     { id: 2, name: "Julie Dupont" },
     { id: 3, name: "Tom Lambert" },
   ],
@@ -30,44 +30,44 @@ const WITHOUT_FILTER = { project_id: null, person_id: null, q: "" };
 
 const PAGE_1: Data = {
   ...CHOICE,
-  filtres: WITHOUT_FILTER,
-  jours: [
+  filters: WITHOUT_FILTER,
+  days: [
     {
-      date: "2026-12-02", suite: false, silence: 0, actifs: 2,
-      personnes: [{ id: 2, name: "Julie Dupont" }, { id: 3, name: "Tom Lambert" }],
-      clocking: { total: 5.5, total_label: "5,5 h", lignes: [{ id: 2, name: "Julie Dupont", first_name: "Julie", heures: 5.5, heures_label: "5,5 h" }] },
-      projets: [
+      date: "2026-12-02", more_available: false, silence: 0, active: 2,
+      people: [{ id: 2, name: "Julie Dupont" }, { id: 3, name: "Tom Lambert" }],
+      clocking: { total: 5.5, total_label: "5,5 h", rows: [{ id: 2, name: "Julie Dupont", first_name: "Julie", hours: 5.5, hours_label: "5,5 h" }] },
+      projects: [
         {
           id: 7, name: "Forêt comestible d'Erpent", pole: POLE, starred: true,
-          lignes: [{ genre: "objet", id: "o10", recording_id: 10, titre: "Plantation samedi", type: "Message", resume: "1 ajout", actors: "Julie Dupont", lien: { app: "/projects/7/messages/10" } }],
+          rows: [{ kind: "objet", id: "o10", recording_id: 10, title: "Plantation samedi", type: "Message", digest: "1 ajout", actors: "Julie Dupont", link: { app: "/projects/7/messages/10" } }],
         },
         {
           id: 8, name: "Haie vive", pole: null, starred: false,
-          lignes: [{ genre: "objet", id: "o11", recording_id: 11, titre: "Choix des essences", type: "Tâche", resume: "1 tâche terminée", actors: "Tom Lambert", lien: { v1: "/open/recording/11" } }],
+          rows: [{ kind: "objet", id: "o11", recording_id: 11, title: "Choix des essences", type: "Tâche", digest: "1 tâche terminée", actors: "Tom Lambert", link: { v1: "/open/recording/11" } }],
         },
       ],
     },
   ],
-  suite: { cursor_at: "2026-12-02T09:00:00.000000+01:00", cursor_id: 99, after_day: "2026-12-02" },
+  more_available: { cursor_at: "2026-12-02T09:00:00.000000+01:00", cursor_id: 99, after_day: "2026-12-02" },
 };
 
 const PAGE_2: Data = {
   ...CHOICE,
-  filtres: WITHOUT_FILTER,
-  jours: [
+  filters: WITHOUT_FILTER,
+  days: [
     {
-      date: "2026-12-02", suite: true, silence: 0, actifs: 1, personnes: [], clocking: null,
-      projets: [{ id: 8, name: "Haie vive", pole: null, starred: false, lignes: [{ genre: "objet", id: "o12", recording_id: 12, titre: "Achat des plants", type: "Tâche", resume: "1 ajout", actors: "Tom Lambert", lien: { v1: "/open/recording/12" } }] }],
+      date: "2026-12-02", more_available: true, silence: 0, active: 1, people: [], clocking: null,
+      projects: [{ id: 8, name: "Haie vive", pole: null, starred: false, rows: [{ kind: "objet", id: "o12", recording_id: 12, title: "Achat des plants", type: "Tâche", digest: "1 ajout", actors: "Tom Lambert", link: { v1: "/open/recording/12" } }] }],
     },
     {
-      date: "2026-11-20", suite: false, silence: 11, actifs: 1, personnes: [{ id: 3, name: "Tom Lambert" }], clocking: null,
-      projets: [{ id: 8, name: "Haie vive", pole: null, starred: false, lignes: [{ genre: "geste", id: "e5", actor: "Tom Lambert", texte: "a renommé le projet" }] }],
+      date: "2026-11-20", more_available: false, silence: 11, active: 1, people: [{ id: 3, name: "Tom Lambert" }], clocking: null,
+      projects: [{ id: 8, name: "Haie vive", pole: null, starred: false, rows: [{ kind: "geste", id: "e5", actor: "Tom Lambert", text: "a renommé le projet" }] }],
     },
   ],
-  suite: null,
+  more_available: null,
 };
 
-const EMPTY: Data = { ...CHOICE, filtres: WITHOUT_FILTER, jours: [], suite: null };
+const EMPTY: Data = { ...CHOICE, filters: WITHOUT_FILTER, days: [], more_available: null };
 
 function stub(answer: (url: string) => Data | number) {
   const calls: string[] = [];

@@ -7,18 +7,18 @@ import { hour, shortWeekDay, shortMonth, dayNumber } from "../../lib/dates";
 // Dessous, « Dans ton agenda » : le flux iCal de chaque hub, filtres compris.
 
 const GROUPS = [
-  ["cette_semaine", "Cette semaine"],
-  ["semaine_prochaine", "Semaine prochaine"],
-  ["plus_tard", "Plus tard"],
+  ["this_week", "Cette semaine"],
+  ["next_week", "Semaine prochaine"],
+  ["later", "Plus tard"],
 ] as const;
 
-function Entry({ e, couleur: color, hub }: { e: UpcomingEvent; couleur: string; hub: string | null }) {
+function Entry({ e, color: color, hub }: { e: UpcomingEvent; color: string; hub: string | null }) {
   const content = (
     <>
       <span className="w-10 flex-none text-center leading-tight" aria-hidden="true">
-        <span className="block text-xs font-bold uppercase text-texte-discret">{shortWeekDay(e.jour)}</span>
-        <span className="block text-base font-black text-encre-douce">{dayNumber(e.jour)}</span>
-        <span className="block text-xs text-texte-discret">{shortMonth(e.jour)}</span>
+        <span className="block text-xs font-bold uppercase text-texte-discret">{shortWeekDay(e.day)}</span>
+        <span className="block text-base font-black text-encre-douce">{dayNumber(e.day)}</span>
+        <span className="block text-xs text-texte-discret">{shortMonth(e.day)}</span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="block line-clamp-2 text-sm font-bold leading-snug text-encre">{e.title}</span>
@@ -32,7 +32,7 @@ function Entry({ e, couleur: color, hub }: { e: UpcomingEvent; couleur: string; 
     </>
   );
   const classe = "flex min-h-11 gap-3 rounded-lg px-1.5 py-1.5 text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune";
-  const date = `${shortWeekDay(e.jour)} ${dayNumber(e.jour)} ${shortMonth(e.jour)}`;
+  const date = `${shortWeekDay(e.day)} ${dayNumber(e.day)} ${shortMonth(e.day)}`;
   if (e.openable)
     return (
       <a href={openRecording(e.id)} className={classe} aria-label={`${date}, ${e.title}`}>
@@ -69,8 +69,8 @@ export function Upcoming({
 }) {
   // Un flux plus large que l'écran n'est pas proposé : jamais pour un hub éteint, ni pour un hub où aucune des
   // pastilles de pôle allumées n'existe (le lien n'aurait alors aucun filtre de pôle et rendrait tous les pôles).
-  const subscriptions = data.abonnements.filter((a) => !hubsOff.has(a.hub_id) && (polesBeds === null || polesBeds.some((k) => a.poles[k])));
-  const link = (a: AgendaData["abonnements"][number]) => {
+  const subscriptions = data.subscriptions.filter((a) => !hubsOff.has(a.hub_id) && (polesBeds === null || polesBeds.some((k) => a.poles[k])));
+  const link = (a: AgendaData["subscriptions"][number]) => {
     const url = new URL(a.url, window.location.origin);
     if (polesBeds) for (const k of polesBeds) if (a.poles[k]) url.searchParams.append("poles[]", a.poles[k]);
     return url.toString();
@@ -83,13 +83,13 @@ export function Upcoming({
             <h3 id={`a-venir-${key}`} className="m-0 mb-1.5 text-xs font-bold uppercase text-texte-discret">
               {title}
             </h3>
-            {data.a_venir[key].length === 0 ? (
+            {data.upcoming[key].length === 0 ? (
               <p className="m-0 text-sm text-texte-discret">Rien de prévu.</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-                {data.a_venir[key].map((e) => (
+                {data.upcoming[key].map((e) => (
                   <li key={e.id}>
-                    <Entry e={e} couleur={colorOf(e.pole)} hub={hubName(e.hub_id)} />
+                    <Entry e={e} color={colorOf(e.pole)} hub={hubName(e.hub_id)} />
                   </li>
                 ))}
               </ul>

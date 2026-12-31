@@ -21,8 +21,8 @@ module Api
       include ::Administratio::ScreenV2
 
       TABLE = "sales_invoices".freeze
-      ACTIONS = %i[create update destroy issue deliver mark_sent unmark_sent refresh_delivery credit_note duplicate champ].freeze
-      RECORD = %i[show update destroy issue deliver mark_sent unmark_sent refresh_delivery credit_note duplicate champ].freeze
+      ACTIONS = %i[create update destroy issue deliver mark_sent unmark_sent refresh_delivery credit_note duplicate field].freeze
+      RECORD = %i[show update destroy issue deliver mark_sent unmark_sent refresh_delivery credit_note duplicate field].freeze
 
       # Garde AVANT toute recherche : un jeton n'apprend rien d'une facture.
       skip_before_action :set_invoice
@@ -34,7 +34,7 @@ module Api
 
       # Un brouillon neuf. Depuis une recette (`from_revenue_id`), la recette est
       # rattachée MAIS les lignes viennent du formulaire (déjà pré-remplies par
-      # `formulaire?recette=`) : pas de `prefill_from`, sinon chaque ligne
+      # `form?recette=`) : pas de `prefill_from`, sinon chaque ligne
       # serait posée deux fois.
       def create
         invoice = current_hub.sales_invoices.new(created_by: Current.user)
@@ -69,20 +69,20 @@ module Api
         scope = tab ? base.where(status: tab) : base
         total = scope.count
         closings = closed_fiscal_years
-        rows = scope.recent.includes(:contact, :structure, :revenue, :pole).limit(plafond)
-        render json: { administration_invoices: cadre(requested_structure, requested_fiscal_year).merge(
-          colonnes: ::Administratio::ExpensesView.columns_json(::Administratio::TableColumns.for(Current.user, TABLE), TABLE),
-          lignes: rows.map { |invoice| row_json(invoice, closings) },
-          filtres: { status: tab, q: params[:q].presence },
-          onglets: [ { cle: nil, libelle: I18n.t("administratio.sales_invoices.tabs.all"), nombre: accounts.values.sum } ] +
-                   SalesInvoice::STATUSES.map { |s| { cle: s, libelle: I18n.t("administratio.sales_invoices.tabs.#{s}"), nombre: accounts[s].to_i } },
-          total: total, plafond: plafond, truncated: total > plafond,
-          totaux: {
+        rows = scope.recent.includes(:contact, :structure, :revenue, :pole).limit(cap)
+        render json: { administration_invoices: framed(requested_structure, requested_fiscal_year).merge(
+          columns: ::Administratio::ExpensesView.columns_json(::Administratio::TableColumns.for(Current.user, TABLE), TABLE),
+          rows: rows.map { |invoice| row_json(invoice, closings) },
+          filters: { status: tab, q: params[:q].presence },
+          tabs: [ { key: nil, label: I18n.t("administratio.sales_invoices.tabs.all"), number: accounts.values.sum } ] +
+                   SalesInvoice::STATUSES.map { |s| { key: s, label: I18n.t("administratio.sales_invoices.tabs.#{s}"), number: accounts[s].to_i } },
+          total: total, cap: cap, truncated: total > cap,
+          totals: {
             ht_cents: scope.sum(Arel.sql("#{SIGN} * sales_invoices.amount_excl_vat_cents")).to_i,
             ttc_cents: scope.sum(Arel.sql("#{SIGN} * sales_invoices.total_incl_vat_cents")).to_i,
             issued_ttc_cents: scope.issued.sum(Arel.sql("#{SIGN} * sales_invoices.total_incl_vat_cents")).to_i
           },
-          aucune: !current_hub.sales_invoices.exists?
+          none: !current_hub.sales_invoices.exists?
         ) }
       end
 
@@ -90,13 +90,13 @@ module Api
       # envoi), ses gestes, et les valeurs que le formulaire du brouillon rouvre.
       def show
         body = SalesInvoiceResource.new(@invoice).to_h.stringify_keys.merge(record_json(@invoice, closed_fiscal_years).stringify_keys)
-        render json: { facture: body.merge("valeurs" => valeurs(@invoice), "purchaser" => buyer_json(@invoice.contact)) }
+        render json: { invoice: body.merge("field_values" => field_values(@invoice), "purchaser" => buyer_json(@invoice.contact)) }
       end
 
       # Ce que le formulaire propose : structures, pôles, taux, mode de prix,
-      # et pour un brouillon neuf les valeurs par défaut (`recette` pré-remplit
+      # et pour un brouillon neuf les valeurs par défaut (`revenue` pré-remplit
       # depuis une recette en compta, `duplicate` depuis une facture).
-      def formulaire
+      def form
         structure = ::Structure.default_for(current_hub)
         draft = current_hub.sales_invoices.new(structure: structure)
         if params[:revenue].present?
@@ -106,12 +106,12 @@ module Api
         else
           draft.lines.build(quantity: 1, vat_rate: current_hub.default_vat_rate)
         end
-        render json: { formulaire: {
-          structures: current_hub.structures.ordered.map { |s| { cle: s.id.to_s, libelle: s.name } },
-          poles: current_hub.poles.where(enabled: true).order(:position).map { |p| { cle: p.id.to_s, libelle: p.label } },
-          rate: current_hub.vat_rate_options.map { |r| { cle: r.to_s, libelle: ApplicationController.helpers.vat_rate_label(r) } },
+        render json: { form: {
+          structures: current_hub.structures.ordered.map { |s| { key: s.id.to_s, label: s.name } },
+          poles: current_hub.poles.where(enabled: true).order(:position).map { |p| { key: p.id.to_s, label: p.label } },
+          rate: current_hub.vat_rate_options.map { |r| { key: r.to_s, label: ApplicationController.helpers.vat_rate_label(r) } },
           default_rate: current_hub.default_vat_rate.to_s,
-          valeurs: valeurs(draft),
+          field_values: field_values(draft),
           purchaser: buyer_json(draft.contact)
         } }
       end
@@ -123,9 +123,9 @@ module Api
         render json: { purchaser: buyer_json(current_hub.contacts.find(params[:id])) }
       end
 
-      # L'objet ou l'échéance d'un BROUILLON, depuis sa cellule (v1 `champ`).
+      # L'objet ou l'échéance d'un BROUILLON, depuis sa cellule (v1 `field`).
       # Émise, la facture est figée : le serveur refuse.
-      def champ
+      def field
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless INLINE_FIELDS.include?(field)
         unless @invoice.draft?
@@ -138,7 +138,7 @@ module Api
           return render_error("invalid", :unprocessable_content, field: field, messages: [ I18n.t("errors.messages.invalid") ]) if value == :invalide
         end
         if @invoice.update(field => value)
-          render json: { ligne: row_json(@invoice.reload, closed_fiscal_years) }
+          render json: { row: row_json(@invoice.reload, closed_fiscal_years) }
         else
           own = @invoice.errors.messages_for(field.to_sym)
           render_error("invalid", :unprocessable_content, field: field, messages: own.presence || @invoice.errors.full_messages)
@@ -164,16 +164,16 @@ module Api
 
       # Les valeurs que le formulaire du brouillon rouvre (prix saisis en euros
       # à la française, quantités sans zéros inutiles).
-      def valeurs(invoice)
+      def field_values(invoice)
         {
           title: invoice.title.to_s, structure_id: invoice.structure_id&.to_s, contact_id: invoice.contact_id&.to_s,
           contact: invoice.contact&.display_name, pole_id: invoice.pole_id&.to_s,
           issue_date: invoice.issue_date&.iso8601, due_date: invoice.due_date&.iso8601, buyer_reference: invoice.buyer_reference.to_s,
           note: invoice.note.to_s, prices_include_vat: invoice.prices_include_vat? ? true : false,
           revenue_id: invoice.revenue_id&.to_s, revenue: invoice.revenue&.name,
-          lignes: invoice.ordered_lines.map do |l|
+          rows: invoice.ordered_lines.map do |l|
             { id: l.id, kind: l.kind, description: l.description.to_s, quantity: format_quantity(l.quantity),
-              unit_price_euros: l.unit_price_cents.to_i.zero? ? "" : ::Administratio::ExpensesView.saisie(l.unit_price_cents.to_i),
+              unit_price_euros: l.unit_price_cents.to_i.zero? ? "" : ::Administratio::ExpensesView.input(l.unit_price_cents.to_i),
               vat_rate: l.vat_rate.to_s, advance_revenue_id: l.advance_revenue_id&.to_s }
           end
         }
@@ -189,7 +189,7 @@ module Api
         return nil unless contact
         complete_address = contact.street.present? && contact.postal_code.present? && contact.city.present?
         {
-          id: contact.id, nom: contact.display_name.to_s, vat_number: contact.vat_number.to_s, email: contact.email.to_s,
+          id: contact.id, name: contact.display_name.to_s, vat_number: contact.vat_number.to_s, email: contact.email.to_s,
           street: contact.street.to_s, postal_code: contact.postal_code.to_s, city: contact.city.to_s, country: contact.country.to_s,
           organisation_name: contact.organisation_name.to_s, first_name: contact.first_name.to_s, last_name: contact.last_name.to_s,
           complete_address: complete_address,

@@ -15,7 +15,7 @@ class HubReassignmentPage
     @actor = actor
   end
 
-  def people = hub.users.par_nom
+  def people = hub.users.by_name
 
   def projects = hub.projects.active.where(is_template: false).includes(:pole).order(:name)
 

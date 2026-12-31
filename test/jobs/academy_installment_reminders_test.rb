@@ -88,7 +88,7 @@ class AcademyInstallmentRemindersTest < ActiveJob::TestCase
     @plan.reload
     summary = Academio::InstallmentFollowUp.summary(@plan, today: Date.new(2026, 12, 10))
     assert_equal 40_000, summary[:overdue_cents]
-    assert_equal 5, summary[:jours]
+    assert_equal 5, summary[:days]
     assert_equal 1, summary[:follow_ups]
     assert_equal "2026-12-08", summary[:last_follow_up]
     assert_equal "2026-12-15", summary[:next_follow_up]

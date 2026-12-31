@@ -36,11 +36,11 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # Le cas nominal de leur annonce : « 3 comments » en UN bloc, pas trois lignes.
   # Et le repli ne mange pas les sujets voisins.
   test "trois commentaires consécutifs sur le même sujet se replient en un bloc" do
-    weather = sujet("Point météo", il_y_a: 40.minutes)
-    sujet("Sujet B", il_y_a: 30.minutes)
-    3.times { |i| commentaire(weather, @user, il_y_a: (10 - i).minutes) }
+    weather = topic("Point météo", il_y_a: 40.minutes)
+    topic("Sujet B", il_y_a: 30.minutes)
+    3.times { |i| comment(weather, @user, il_y_a: (10 - i).minutes) }
 
-    blocks = @engine.group_by_subject(fil)
+    blocks = @engine.group_by_subject(thread)
 
     # Trois commentaires + la création de « Point météo » ne se rejoignent pas :
     # « Sujet B » s'intercale entre eux, et le fil reste chronologique.
@@ -52,12 +52,12 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # CONSÉCUTIFS seulement : si un autre sujet s'intercale, on ne téléporte pas un
   # événement à travers la journée pour le coller à son jumeau.
   test "un sujet coupé par un autre ne se replie pas" do
-    weather = sujet("Point météo", il_y_a: 40.minutes)
-    commentaire(weather, @user, il_y_a: 30.minutes)
-    sujet("Sujet B", il_y_a: 20.minutes)
-    commentaire(weather, @user, il_y_a: 10.minutes)
+    weather = topic("Point météo", il_y_a: 40.minutes)
+    comment(weather, @user, il_y_a: 30.minutes)
+    topic("Sujet B", il_y_a: 20.minutes)
+    comment(weather, @user, il_y_a: 10.minutes)
 
-    blocks = @engine.group_by_subject(fil)
+    blocks = @engine.group_by_subject(thread)
 
     # Du plus récent au plus ancien : le commentaire d'après la coupure reste
     # seul, « Sujet B » aussi, et le premier commentaire se replie avec la
@@ -68,11 +68,11 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # Deux personnes sur le même sujet font UN bloc : le repli porte sur le sujet,
   # pas sur l'auteur — c'est la phrase du bloc qui nomme les acteurs.
   test "des acteurs différents sur le même sujet ne cassent pas le bloc" do
-    weather = sujet("Point météo", il_y_a: 40.minutes)
-    commentaire(weather, @other_one, il_y_a: 20.minutes)
-    commentaire(weather, @user, il_y_a: 10.minutes)
+    weather = topic("Point météo", il_y_a: 40.minutes)
+    comment(weather, @other_one, il_y_a: 20.minutes)
+    comment(weather, @user, il_y_a: 10.minutes)
 
-    blocks = @engine.group_by_subject(fil)
+    blocks = @engine.group_by_subject(thread)
 
     assert_equal [ 3 ], blocks.map(&:size)
     assert_equal [ @user.id, @other_one.id, @user.id ], blocks.first.map(&:actor_id)
@@ -83,11 +83,11 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # se confondent donc pas en un seul bloc — ce que grouper par `target` (nil de
   # part et d'autre) aurait fait.
   test "deux sujets effacés restent deux sujets" do
-    one = sujet("Point météo", il_y_a: 40.minutes)
-    two = sujet("Sujet B", il_y_a: 30.minutes)
+    one = topic("Point météo", il_y_a: 40.minutes)
+    two = topic("Sujet B", il_y_a: 30.minutes)
     Recording.where(id: [ one.id, two.id ]).delete_all
 
-    blocks = @engine.group_by_subject(fil)
+    blocks = @engine.group_by_subject(thread)
 
     assert_equal [ 1, 1 ], blocks.map(&:size)
     assert_nil blocks.first.first.target, "la cible a bien disparu — c'est le cas qu'on éprouve"
@@ -96,10 +96,10 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # Les journées, elles, restent découpées par date — le repli vit DANS une
   # journée, il ne traverse pas minuit.
   test "le repli ne traverse pas une frontière de journée" do
-    weather = sujet("Point météo", il_y_a: 40.minutes)
-    eve = commentaire(weather, @user, at_time: 1.day.ago.middle_of_day)
+    weather = topic("Point météo", il_y_a: 40.minutes)
+    eve = comment(weather, @user, at_time: 1.day.ago.middle_of_day)
 
-    days = @engine.build_days(fil)
+    days = @engine.build_days(thread)
 
     assert_equal 2, days.size
     assert_equal [ 1, 1 ], days.map { |j| j[:subjects].count },
@@ -117,7 +117,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     plan = project_plan
     15.times { |i| plan_object(plan, i) }
 
-    block = resume(fold_ancestors: true)
+    block = digest(fold_ancestors: true)
 
     assert_equal 1, block[:folds].size, "quinze marqueurs, une ligne"
     assert_equal plan.id, block[:folds].first[:recording].id, "la ligne porte le plan — c'est vers lui qu'elle mène"
@@ -132,7 +132,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     plan = project_plan
     plan_object(plan, 0)
 
-    block = resume(fold_ancestors: true)
+    block = digest(fold_ancestors: true)
 
     assert_equal 1, block[:folds].size
     assert_equal :plan, block[:folds].first[:kind]
@@ -151,7 +151,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     horodate(patch.record_event!(actor: @user, action: "created"), Time.current.middle_of_day - 30.minutes)
     plan_object(patch, 0)
 
-    block = resume(fold_ancestors: true)
+    block = digest(fold_ancestors: true)
 
     assert_equal 1, block[:folds].size
     assert_equal plan.id, block[:folds].first[:recording].id
@@ -165,7 +165,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     plan_object(plan, 0, actor: @user)
     plan_object(plan, 1, actor: @other_one)
 
-    fallback = resume(fold_ancestors: true)[:folds].first
+    fallback = digest(fold_ancestors: true)[:folds].first
 
     assert_equal [ @user.id, @other_one.id ].sort, fallback[:events].map(&:actor_id).uniq.sort
   end
@@ -173,12 +173,12 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # Deux plans du même projet le même jour ne se confondent pas : le repli est
   # PAR PLAN, pas par projet.
   test "deux plans distincts font deux lignes" do
-    one = project_plan(titre: "Plan sud")
-    two = project_plan(titre: "Plan nord")
+    one = project_plan(title: "Plan sud")
+    two = project_plan(title: "Plan nord")
     plan_object(one, 0)
     plan_object(two, 1)
 
-    folds = resume(fold_ancestors: true)[:folds]
+    folds = digest(fold_ancestors: true)[:folds]
 
     assert_equal 2, folds.size
     assert_equal [ "Plan nord", "Plan sud" ], folds.map { |f| f[:recording].title }
@@ -190,7 +190,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     todoset = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
     3.times { |i| hill_snapshot(todoset, i) }
 
-    block = resume(fold_ancestors: true)
+    block = digest(fold_ancestors: true)
 
     fallbacks = block[:folds].select { |f| f[:kind] == :hill_chart }
     assert_equal 1, fallbacks.size, "trois instantanés, une ligne"
@@ -209,7 +209,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     plan = project_plan
     3.times { |i| plan_object(plan, i) }
 
-    block = resume
+    block = digest
 
     assert_empty Array(block[:folds])
     assert_equal 3, block[:targets].size, "trois marqueurs, trois lignes — comme avant"
@@ -221,7 +221,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
 
     # L'appel EXACT de « Mon activité » (`MyActivityController`) : `fold_creations`
     # seul, jamais `fold_ancestors`.
-    days = @engine.build_days(fil, fold_creations: true)
+    days = @engine.build_days(thread, fold_creations: true)
 
     assert_empty Array(days.first[:wrap_up].first[:folds]),
       "le second écran ne gagne pas un repli sans qu'on l'ait décidé (ISC-885)"
@@ -253,18 +253,18 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   private
 
   # Le fil tel que le contrôleur le sert : du plus récent au plus ancien.
-  def fil
+  def thread
     Event.where(bucket: @project).order(created_at: :desc, id: :desc).to_a
   end
 
   # Le résumé du projet de ce banc, tel que l'écran Activité le construit.
-  def resume(fold_ancestors: false)
-    @engine.wrap_up(fil, starred_ids: [], fold_ancestors: fold_ancestors)
+  def digest(fold_ancestors: false)
+    @engine.wrap_up(thread, starred_ids: [], fold_ancestors: fold_ancestors)
            .detect { |block| block[:project] == @project }
   end
 
-  def project_plan(titre: "Plan")
-    Recording.compose!(bucket: @project, creator: @user, recordable: Concept.new, title: titre)
+  def project_plan(title: "Plan")
+    Recording.compose!(bucket: @project, creator: @user, recordable: Concept.new, title: title)
   end
 
   # Un objet POSÉ sur le plan (ou sur l'un de ses patches) : c'est le geste que
@@ -300,7 +300,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # `compose!` ne consigne rien au fil : c'est `record_event!` qui le fait, comme
   # dans les contrôleurs. L'heure est ancrée autour de midi pour qu'un test lancé
   # près de minuit ne voie pas sa journée se couper en deux.
-  def sujet(title, il_y_a:)
+  def topic(title, il_y_a:)
     recording = Recording.compose!(bucket: @project, creator: @user, parent: @board,
                                    recordable: Message.new, title: title)
     event = recording.record_event!(actor: @user, action: "created")
@@ -308,7 +308,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     recording
   end
 
-  def commentaire(recording, actor, il_y_a: nil, at_time: nil)
+  def comment(recording, actor, il_y_a: nil, at_time: nil)
     event = recording.record_event!(actor: actor, action: "commented")
     horodate(event, at_time || Time.current.middle_of_day - il_y_a)
     event

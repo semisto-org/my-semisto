@@ -32,7 +32,7 @@ class TodosController < ApplicationController
     # ne change — la tâche est `standalone`, exactement comme avant. La naissance
     # complète vit dans `TodoComposer.add!` (parité interface ↔ API).
     recording = TodoComposer.add!(list, creator: Current.user, attrs: todo_params,
-                                        apres: params[:apres], en_tete: params[:en_tete])
+                                        after: params[:apres], at_top: params[:en_tete])
     warn_if_absent(recording.recordable)
     if params[:retour] == "session"
       # Refonte, étape 6 — ajoutée depuis l'onglet « Tâches » d'une session : on

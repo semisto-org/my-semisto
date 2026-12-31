@@ -20,7 +20,7 @@ class ReadingQueueTest < ActiveSupport::TestCase
 
   teardown { Current.reset }
 
-  def projet(name = "Chantier", entre_le: 3.days.ago)
+  def project(name = "Chantier", entre_le: 3.days.ago)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one)
     p.project_memberships.create!(user: @other_one)
     p.project_memberships.create!(user: @me).update_column(:created_at, entre_le)
@@ -30,38 +30,38 @@ class ReadingQueueTest < ActiveSupport::TestCase
   # Membre du projet, PAS abonné au salon — le décor de #1262 : c'est
   # précisément la personne qui n'avait aucun signal avant cette famille
   # d'issues.
-  def salon(p, nom: "Chat")
-    tool = p.install_tool!(kind: "campfire", name: nom, creator: @other_one)
+  def room(p, name: "Chat")
+    tool = p.install_tool!(kind: "campfire", name: name, creator: @other_one)
     tool.update!(settings: { "auto_subscribe" => false })
     tool.root_recording.subscriptions.destroy_all
     tool.root_recording
   end
 
-  def ligne(recording, corps: "Coucou", author: @other_one, le: nil)
-    l = recording.recordable.lines.create!(creator: author, body: corps)
+  def row(recording, body: "Coucou", author: @other_one, le: nil)
+    l = recording.recordable.lines.create!(creator: author, body: body)
     l.update_column(:created_at, le) if le
     l
   end
 
-  def conversation(nom: nil, avec: nil)
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @me, avec || @other_one ])
-    conv.update!(name: nom) if nom
+  def conversation(name: nil, with_params: nil)
+    conv = PingConversation.one_on_one(hub: @hub, users: [ @me, with_params || @other_one ])
+    conv.update!(name: name) if name
     conv
   end
 
-  def poster(conv, corps: "Tu as vu ?", author: @other_one, le: nil)
-    m = conv.ping_messages.create!(creator: author, body: corps)
+  def poster(conv, body: "Tu as vu ?", author: @other_one, le: nil)
+    m = conv.ping_messages.create!(creator: author, body: body)
     m.update_column(:created_at, le) if le
     m
   end
 
   # Le compteur de requêtes — même écriture que `campfire_unread_test`.
-  def query_count(motif: nil)
+  def query_count(reason: nil)
     n = 0
     subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       next if charge[:name] == "SCHEMA"
       next if charge[:sql].to_s.match?(/\A\s*(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)/i)
-      next if motif && !charge[:sql].to_s.match?(motif)
+      next if reason && !charge[:sql].to_s.match?(reason)
 
       n += 1
     end
@@ -90,8 +90,8 @@ class ReadingQueueTest < ActiveSupport::TestCase
 
   test "la file tient exactement les nombres de UnreadTally" do
     2.times { poster(conversation) }
-    chat = salon(projet)
-    3.times { |i| ligne(chat, corps: "l#{i}") }
+    chat = room(project)
+    3.times { |i| row(chat, body: "l#{i}") }
 
     file = ReadingQueue.for(@me, @hub)
     reference = UnreadTally.for(@me, @hub)
@@ -106,15 +106,15 @@ class ReadingQueueTest < ActiveSupport::TestCase
   # ── ISC-1329 — les pings ───────────────────────────────────────────────────
 
   test "une ligne par conversation à lire, la plus récente en tête, extrait du dernier message" do
-    old = conversation(nom: "Devis serre")
-    poster(old, corps: "Le premier", le: 3.hours.ago)
-    poster(old, corps: "Le dernier de la vieille", le: 2.hours.ago)
+    old = conversation(name: "Devis serre")
+    poster(old, body: "Le premier", le: 3.hours.ago)
+    poster(old, body: "Le dernier de la vieille", le: 2.hours.ago)
     # Une seconde conversation DISTINCTE : un groupe nommé, pour ne pas retomber
     # sur la même paire de participants — `one_on_one` est idempotent par
     # ensemble de personnes, et rendrait la première.
     fresh = PingConversation.create!(hub: @hub, name: "Livraison plants")
     [ @me, @other_one ].each { |u| fresh.ping_participants.create!(user: u) }
-    poster(fresh, corps: "Elle arrive demain", le: 10.minutes.ago)
+    poster(fresh, body: "Elle arrive demain", le: 10.minutes.ago)
 
     file = ReadingQueue.for(@me, @hub)
 
@@ -128,7 +128,7 @@ class ReadingQueueTest < ActiveSupport::TestCase
 
   test "nos propres messages ne nous attendent pas" do
     conv = conversation
-    poster(conv, corps: "C'est moi qui parle", author: @me)
+    poster(conv, body: "C'est moi qui parle", author: @me)
 
     assert_not ReadingQueue.for(@me, @hub).any?
   end
@@ -137,7 +137,7 @@ class ReadingQueueTest < ActiveSupport::TestCase
     10.times do |i|
       conv = PingConversation.create!(hub: @hub, name: "Groupe #{i}")
       [ @me, @other_one ].each { |u| conv.ping_participants.create!(user: u) }
-      poster(conv, corps: "Message #{i}", le: i.minutes.ago)
+      poster(conv, body: "Message #{i}", le: i.minutes.ago)
     end
 
     file = ReadingQueue.for(@me, @hub)
@@ -159,11 +159,11 @@ class ReadingQueueTest < ActiveSupport::TestCase
   # ── ISC-1330 — les salons ──────────────────────────────────────────────────
 
   test "les extraits de DIX salons à lire viennent d'UNE requête sur campfire_lines" do
-    channels = 10.times.map { |i| salon(projet("Chantier #{i}"), nom: "Chat") }
-    channels.each_with_index { |s, i| ligne(s, corps: "Ligne du salon #{i}", le: i.minutes.ago) }
+    channels = 10.times.map { |i| room(project("Chantier #{i}"), name: "Chat") }
+    channels.each_with_index { |s, i| row(s, body: "Ligne du salon #{i}", le: i.minutes.ago) }
 
     file = ReadingQueue.for(@me, @hub)
-    queries = query_count(motif: /FROM "campfire_lines"/) { file.chats }
+    queries = query_count(reason: /FROM "campfire_lines"/) { file.chats }
 
     assert_equal 8, file.chats.size
     assert_equal 2, file.chats_extra
@@ -172,10 +172,10 @@ class ReadingQueueTest < ActiveSupport::TestCase
   end
 
   test "une ligne de salon porte son projet, son recording et son compte" do
-    p = projet("Verger nord")
-    chat = salon(p)
-    ligne(chat, corps: "On plante lundi")
-    ligne(chat, corps: "Apporte la bêche")
+    p = project("Verger nord")
+    chat = room(p)
+    row(chat, body: "On plante lundi")
+    row(chat, body: "Apporte la bêche")
 
     row = ReadingQueue.for(@me, @hub).chats.sole
     assert_equal p, row.project
@@ -191,9 +191,9 @@ class ReadingQueueTest < ActiveSupport::TestCase
     8.times do |i|
       conv = PingConversation.create!(hub: @hub, name: "Groupe #{i}")
       [ @me, @other_one ].each { |u| conv.ping_participants.create!(user: u) }
-      poster(conv, corps: "Message #{i}", le: i.minutes.ago)
+      poster(conv, body: "Message #{i}", le: i.minutes.ago)
     end
-    8.times { |i| ligne(salon(projet("Chantier #{i}")), corps: "Ligne #{i}") }
+    8.times { |i| row(room(project("Chantier #{i}")), body: "Ligne #{i}") }
 
     file = ReadingQueue.for(@me, @hub)
     queries = query_count { file.pings && file.chats }
@@ -214,7 +214,7 @@ class ReadingQueueTest < ActiveSupport::TestCase
     Membership.find_or_create_by!(user: @other_one, hub: other_hub) { |m| m.role = "member" }
     elsewhere = PingConversation.create!(hub: other_hub, name: "Là-bas")
     [ @me, @other_one ].each { |u| elsewhere.ping_participants.create!(user: u) }
-    poster(elsewhere, corps: "Hola")
+    poster(elsewhere, body: "Hola")
 
     assert_not ReadingQueue.for(@me, @hub).any?
     assert ReadingQueue.for(@me, other_hub).any?

@@ -7,7 +7,7 @@
   <section class="mt-8" data-testid="project-activity">
     <h2 class="sr-only"><%= t("ui.project_activity_heading") %></h2>
     <%= render "activity/digest", digest: @digest, frame: "projet-activite", show_projects: false,
-          period_path: ->(jours) { project_activity_path(@project, period: jours) },
+          period_path: ->(days) { project_activity_path(@project, period: days) },
           feed_path: feed_project_activity_path(@project) %>
   </section>
 <% end %>

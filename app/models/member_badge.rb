@@ -3,7 +3,7 @@
 # L'étape 6 en ajoute d'autres (niveaux, Semeur d'idées, Cœur de la tribu…).
 class MemberBadge < ApplicationRecord
   # semeur      — la quête du Welcome Day (étape 3) ;
-  # premier_pas — un premier engagement accepté ;
+  # first_step — un premier engagement accepté ;
   # accomplie   — une mission accomplie ;
   # relais      — passer le relais avec un mot pour la suite ;
   # conteur     — trois nouvelles de mission données ;

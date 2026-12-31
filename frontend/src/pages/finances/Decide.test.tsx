@@ -61,19 +61,19 @@ const COSTS: FinancesUnitCosts = {
     rows: [
       {
         id: 4, name: "Initiation forêt comestible", url: "/projects/4/reporting", totals: "1 200 € de recettes · 900 € de dépenses", participants: "6",
-        revenue_pp: { value: "200 €", calcul: calculation("Recette par pers.", "200 €") }, cost_pp: { value: "150 €", calcul: calculation("Coût par pers.", "150 €") },
-        margin_pp: { value: "+50 €", negative: false, calcul: calculation("Marge par pers.", "+50 €") },
+        revenue_pp: { value: "200 €", calculation: calculation("Recette par pers.", "200 €") }, cost_pp: { value: "150 €", calculation: calculation("Coût par pers.", "150 €") },
+        margin_pp: { value: "+50 €", negative: false, calculation: calculation("Marge par pers.", "+50 €") },
       },
       {
         id: 5, name: "Taille douce", url: "/projects/5/reporting", totals: "0 € de recettes · 80 € de dépenses", participants: "–",
-        revenue_pp: { value: "–", calcul: null }, cost_pp: { value: "–", calcul: null }, margin_pp: { value: "–", negative: false, calcul: null },
+        revenue_pp: { value: "–", calculation: null }, cost_pp: { value: "–", calculation: null }, margin_pp: { value: "–", negative: false, calculation: null },
       },
     ],
   },
   designs: {
     title: "Un m² de jardin-forêt conçu", hint: "Dépenses et heures.", none: "Aucun projet.", missing: "1 projet de design n'a pas de surface renseignée : il n'est pas compté.",
     columns: { project: "Projet", area: "Surface", expenses: "Dépenses", hours: "Heures", per_m2: "Par m²" },
-    rows: [{ id: 7, name: "Jardin de l'école", url: "/projects/7/reporting", area: "1 200 m²", expenses: "1 850 €", hours: "13 h", per_m2: { value: "1,54 €/m²", calcul: calculation("Par m²", "1,54 €/m²") } }],
+    rows: [{ id: 7, name: "Jardin de l'école", url: "/projects/7/reporting", area: "1 200 m²", expenses: "1 850 €", hours: "13 h", per_m2: { value: "1,54 €/m²", calculation: calculation("Par m²", "1,54 €/m²") } }],
   },
   budget: {
     title: "Projet de budget 2027", export: "Exporter (CSV)", export_url: "/financio/budget?structure_id=1", hint: "Un point de départ pour l'AG.",

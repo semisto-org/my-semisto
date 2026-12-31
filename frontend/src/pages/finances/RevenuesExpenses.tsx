@@ -18,7 +18,7 @@ export function RevenuesExpenses() {
   const [params] = useSearchParams();
   const query = useFinancesLedger(params, lens === true);
   return (
-    <FinanceFrame titre="Recettes et dépenses" lentille={lens} query={query}>
+    <FinanceFrame title="Recettes et dépenses" lens={lens} query={query}>
       {(page) => <Content page={page} />}
     </FinanceFrame>
   );
@@ -51,7 +51,7 @@ function Content({ page }: { page: FinancesLedger }) {
                 t.key === "result" ? (t.negative ? "text-ton-erreur" : "text-encre") : TONE_TOTAL[t.key]
               }`}
             >
-              <PopoverCalculation calcul={t.calcul} value={t.value} align="left" />
+              <PopoverCalculation calculation={t.calculation} value={t.value} align="left" />
             </div>
             <span className="text-sm leading-snug text-texte-discret">{t.sub}</span>
           </div>
@@ -100,7 +100,7 @@ function Content({ page }: { page: FinancesLedger }) {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {lines.map((l) => (
-          <Categories key={l.key} lignes={l} />
+          <Categories key={l.key} rows={l} />
         ))}
       </div>
 
@@ -109,7 +109,7 @@ function Content({ page }: { page: FinancesLedger }) {
   );
 }
 
-function Categories({ lignes: rows }: { lignes: NonNullable<FinancesLedger["lines"]>[number] }) {
+function Categories({ rows: rows }: { rows: NonNullable<FinancesLedger["lines"]>[number] }) {
   const id = `finances-lines-${rows.key}-title`;
   const bar = rows.key === "revenues" ? "bg-data-recettes" : "bg-data-depenses ring-1 ring-encre";
   return (
@@ -139,7 +139,7 @@ function Categories({ lignes: rows }: { lignes: NonNullable<FinancesLedger["line
                 </span>
               )}
               <span className="w-24 flex-none text-right font-semibold tabular-nums text-encre">
-                <PopoverCalculation calcul={item.calcul} value={item.value} />
+                <PopoverCalculation calculation={item.calculation} value={item.value} />
               </span>
             </div>
             <div aria-hidden="true" className="relative h-3">
@@ -191,7 +191,7 @@ function Team({ team }: { team: NonNullable<FinancesLedger["team"]> }) {
                     {!r.member && <span className="ml-2 text-xs font-normal text-texte-discret">{team.not_member}</span>}
                   </th>
                   <td className={`px-3 py-1 text-right tabular-nums ${r.paid_calculation ? "font-semibold text-encre" : "text-texte-discret"}`}>
-                    <PopoverCalculation calcul={r.paid_calculation} value={r.paid} />
+                    <PopoverCalculation calculation={r.paid_calculation} value={r.paid} />
                   </td>
                   <td className="px-3 py-1 text-right tabular-nums text-encre-douce">{r.billable}</td>
                   <td className="py-1 pl-3 text-right tabular-nums text-ton-attention">{r.semos}</td>

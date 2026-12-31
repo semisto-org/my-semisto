@@ -39,25 +39,25 @@ export function Groups() {
   const visible = useMemo(() => {
     if (!d) return [];
     const q = withoutAccents(search.trim());
-    return q ? d.groupes.filter((g) => withoutAccents(`${g.nom} ${g.handle}`).includes(q)) : d.groupes;
+    return q ? d.groups.filter((g) => withoutAccents(`${g.name} ${g.handle}`).includes(q)) : d.groups;
   }, [d, search]);
 
   useEffect(() => {
     if (!deleted || !d || focusSet.current === deleted.n) return;
-    if (d.groupes.some((g) => g.id === deleted.id)) return;
+    if (d.groups.some((g) => g.id === deleted.id)) return;
     focusSet.current = deleted.n;
     const next = visible[Math.min(deleted.index, visible.length - 1)];
     ((next && document.getElementById(`groupe-${next.id}-titre`)) ?? document.getElementById("groupes-liste"))?.focus();
   }, [d, deleted, visible]);
 
   useEffect(() => {
-    if (created === null || !d?.groupes.some((g) => g.id === created)) return;
+    if (created === null || !d?.groups.some((g) => g.id === created)) return;
     document.getElementById(`groupe-${created}-titre`)?.focus();
     setCreated(null);
   }, [d, created]);
 
   return (
-    <SettingsFrame titre="Groupes" screen="groupes" admin={admin} query={query}>
+    <SettingsFrame title="Groupes" screen="groupes" admin={admin} query={query}>
       {(data) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -74,9 +74,9 @@ export function Groups() {
           <section aria-labelledby="groupes-liste" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <h2 id="groupes-liste" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
-                Groupes du hub <span className="font-normal text-texte-discret">({data.groupes.length})</span>
+                Groupes du hub <span className="font-normal text-texte-discret">({data.groups.length})</span>
               </h2>
-              {data.groupes.length > 0 && (
+              {data.groups.length > 0 && (
                 <div className="flex w-full min-w-0 flex-col gap-1 sm:w-72">
                   <label htmlFor="groupes-recherche" className={labelClass}>
                     Chercher un groupe
@@ -85,7 +85,7 @@ export function Groups() {
                 </div>
               )}
             </div>
-            {data.groupes.length === 0 ? (
+            {data.groups.length === 0 ? (
               <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">
                 Aucun groupe pour l'instant. Un groupe rassemble des personnes du hub pour les mentionner et les inviter ensemble.
               </p>
@@ -97,7 +97,7 @@ export function Groups() {
                   <GroupCard
                     key={g.id}
                     g={g}
-                    personnes={data.personnes}
+                    people={data.people}
                     announce={setAnnouncement}
                     deleted={(text) => {
                       setAnnouncement(text);
@@ -116,7 +116,7 @@ export function Groups() {
 
 // Un refus porte son numéro : le même message répété se rejoue (clé n) et
 // reprend le focus, dans un effet qui suit le rendu de l'alerte.
-type Refusal = { texte: string; n: number } | null;
+type Refusal = { text: string; n: number } | null;
 function useRefusal(): [Refusal, (text: string | null) => void, RefObject<HTMLParagraphElement | null>] {
   const [refusal, set] = useState<Refusal>(null);
   const alert = useRef<HTMLParagraphElement>(null);
@@ -124,7 +124,7 @@ function useRefusal(): [Refusal, (text: string | null) => void, RefObject<HTMLPa
   useEffect(() => {
     if (tour !== undefined) alert.current?.focus();
   }, [tour]);
-  const setRefusal = useCallback((text: string | null) => set((av) => (text ? { texte: text, n: (av?.n ?? 0) + 1 } : null)), []);
+  const setRefusal = useCallback((text: string | null) => set((av) => (text ? { text: text, n: (av?.n ?? 0) + 1 } : null)), []);
   return [refusal, setRefusal, alert];
 }
 
@@ -133,14 +133,14 @@ function Create({ created, announce }: { created: (id: number, name: string) => 
   const [name, setName] = useState("");
   // Chaque refus porte son numéro : le même refus répété se rejoue, et le
   // focus ne part qu'après le rendu qui pose aria-invalid et aria-describedby.
-  const [error, showError] = useState<{ champ: boolean; message: string; n: number } | null>(null);
-  const setError = (e: { champ: boolean; message: string } | null) => showError((av) => (e ? { ...e, n: (av?.n ?? 0) + 1 } : null));
+  const [error, showError] = useState<{ field: boolean; message: string; n: number } | null>(null);
+  const setError = (e: { field: boolean; message: string } | null) => showError((av) => (e ? { ...e, n: (av?.n ?? 0) + 1 } : null));
   const input = useRef<HTMLInputElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const tour = error?.n;
   useEffect(() => {
     if (tour === undefined) return;
-    (error?.champ ? input.current : alert.current)?.focus();
+    (error?.field ? input.current : alert.current)?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tour]);
 
@@ -149,7 +149,7 @@ function Create({ created, announce }: { created: (id: number, name: string) => 
     if (create.isPending) return;
     const n = name.trim();
     if (!n) {
-      setError({ champ: true, message: "Nom du groupe : à remplir." });
+      setError({ field: true, message: "Nom du groupe : à remplir." });
       return;
     }
     setError(null);
@@ -159,7 +159,7 @@ function Create({ created, announce }: { created: (id: number, name: string) => 
         setName("");
         created(r.group.id, n);
       },
-      onError: (x) => setError({ champ: false, message: `Pas créé : ${reason(x, "le groupe n'a pas pu être créé. Réessaie.")}` }),
+      onError: (x) => setError({ field: false, message: `Pas créé : ${reason(x, "le groupe n'a pas pu être créé. Réessaie.")}` }),
     });
   };
 
@@ -178,16 +178,16 @@ function Create({ created, announce }: { created: (id: number, name: string) => 
             id="groupe-creer-nom"
             value={name}
             aria-required="true"
-            aria-invalid={error?.champ || undefined}
-            aria-describedby={error?.champ ? "groupe-creer-erreur" : undefined}
+            aria-invalid={error?.field || undefined}
+            aria-describedby={error?.field ? "groupe-creer-erreur" : undefined}
             onChange={(e) => {
               setName(e.target.value);
-              if (error?.champ) setError(null);
+              if (error?.field) setError(null);
             }}
             placeholder="Équipe design"
             className={fieldClass}
           />
-          {error?.champ && (
+          {error?.field && (
             <p key={error.n} id="groupe-creer-erreur" role="alert" className="m-0 text-sm font-bold text-alerte">
               {error.message}
             </p>
@@ -196,7 +196,7 @@ function Create({ created, announce }: { created: (id: number, name: string) => 
         <button type="submit" aria-disabled={create.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
           {create.isPending ? "Création…" : "Créer le groupe"}
         </button>
-        {error && !error.champ && (
+        {error && !error.field && (
           <p key={error.n} ref={alert} role="alert" tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
             {error.message}
           </p>
@@ -208,18 +208,18 @@ function Create({ created, announce }: { created: (id: number, name: string) => 
 
 function GroupCard({
   g,
-  personnes: people,
+  people: people,
   announce,
   deleted,
 }: {
   g: Group;
-  personnes: ShortPerson[];
+  people: ShortPerson[];
   announce: (t: string) => void;
   deleted: (t: string) => void;
 }) {
   const rename = useRenameGroup();
   const remove = useDeleteGroup();
-  const [name, setName] = useState(g.nom);
+  const [name, setName] = useState(g.name);
   const [modeRename, setModeRename] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError, alert] = useRefusal();
@@ -266,7 +266,7 @@ function GroupCard({
     // Une promesse et non les rappels de `mutate` : la carte disparaît avec la
     // liste relue, et les rappels d'un composant démonté ne sont jamais appelés.
     remove.mutateAsync(g.id).then(
-      () => deleted(`Groupe « ${g.nom} » supprimé.`),
+      () => deleted(`Groupe « ${g.name} » supprimé.`),
       (x: unknown) => {
         setConfirm(false);
         setError(`Pas supprimé. ${reason(x, "Le groupe n'a pas pu être supprimé. Réessaie.")}`);
@@ -279,12 +279,12 @@ function GroupCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <h3 ref={title} id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold text-encre focus:outline-none">
-            {g.nom}
+            {g.name}
           </h3>
           <span className="break-all text-sm text-texte-discret">
             Mention : <code>@{g.handle}</code>
           </span>
-          {g.projets.length > 0 && <span className="text-sm text-texte-discret">Projets liés : {g.projets.map((p) => p.nom).join(", ")}</span>}
+          {g.projects.length > 0 && <span className="text-sm text-texte-discret">Projets liés : {g.projects.map((p) => p.name).join(", ")}</span>}
         </div>
         {!modeRename && !confirm && (
           <div className="flex flex-wrap gap-1">
@@ -292,11 +292,11 @@ function GroupCard({
               ref={renameButton}
               type="button"
               onClick={() => {
-                setName(g.nom);
+                setName(g.name);
                 setError(null);
                 setModeRename(true);
               }}
-              aria-label={`Renommer ${g.nom}`}
+              aria-label={`Renommer ${g.name}`}
               className={`${buttonClass} px-3 text-encre-douce hover:bg-survol-liste`}
             >
               Renommer
@@ -308,7 +308,7 @@ function GroupCard({
                 setError(null);
                 setConfirm(true);
               }}
-              aria-label={`Supprimer ${g.nom}`}
+              aria-label={`Supprimer ${g.name}`}
               className={`${buttonClass} px-3 text-encre-douce hover:bg-survol-liste`}
             >
               Supprimer
@@ -358,7 +358,7 @@ function GroupCard({
       {confirm && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
           <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
-            Supprimer le groupe « {g.nom} » ? Ses membres restent dans le hub ; la mention @{g.handle} ne les touchera plus.
+            Supprimer le groupe « {g.name} » ? Ses membres restent dans le hub ; la mention @{g.handle} ne les touchera plus.
           </p>
           <button type="button" onClick={launchDeletion} aria-disabled={remove.isPending || undefined} className={`${buttonClass} border-2 border-alerte bg-white text-alerte`}>
             {remove.isPending ? "Suppression…" : "Supprimer le groupe"}
@@ -378,12 +378,12 @@ function GroupCard({
 
       {error && (
         <p key={error.n} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
-          {error.texte}
+          {error.text}
         </p>
       )}
 
       <Members g={g} announce={announce} focusBack={() => title.current} />
-      <AddMembers g={g} personnes={people} announce={announce} />
+      <AddMembers g={g} people={people} announce={announce} />
     </li>
   );
 }
@@ -401,8 +401,8 @@ function Members({ g, announce, focusBack }: { g: Group; announce: (t: string) =
   }, [toConfirm]);
   // Une fois la personne partie de la liste relue : le bouton de la voisine, sinon le titre du groupe.
   useEffect(() => {
-    if (!removed || g.membres.some((m) => m.user_id === removed.userId)) return;
-    const neighbourRecord = g.membres[Math.min(removed.index, g.membres.length - 1)];
+    if (!removed || g.members.some((m) => m.user_id === removed.userId)) return;
+    const neighbourRecord = g.members[Math.min(removed.index, g.members.length - 1)];
     ((neighbourRecord && document.getElementById(`retirer-${g.id}-${neighbourRecord.user_id}`)) ?? focusBack())?.focus();
     setRemoved(null);
   }, [g, removed, focusBack]);
@@ -410,7 +410,7 @@ function Members({ g, announce, focusBack }: { g: Group; announce: (t: string) =
   const launch = () => {
     if (!toConfirm || remove.isPending) return;
     const m = toConfirm;
-    const index = g.membres.findIndex((x) => x.user_id === m.user_id);
+    const index = g.members.findIndex((x) => x.user_id === m.user_id);
     setError(null);
     announce("");
     remove.mutate(
@@ -418,7 +418,7 @@ function Members({ g, announce, focusBack }: { g: Group; announce: (t: string) =
       {
         onSuccess: () => {
           setToConfirm(null);
-          announce(`${m.nom} a été retiré·e du groupe « ${g.nom} ».`);
+          announce(`${m.name} a été retiré·e du groupe « ${g.name} ».`);
           setRemoved({ userId: m.user_id, index });
         },
         onError: (x) => {
@@ -432,15 +432,15 @@ function Members({ g, announce, focusBack }: { g: Group; announce: (t: string) =
   return (
     <div className="flex flex-col gap-2">
       <h4 id={listId} className="m-0 text-sm font-bold text-encre-douce">
-        Membres ({g.membres.length})
+        Membres ({g.members.length})
       </h4>
-      {g.membres.length === 0 ? (
+      {g.members.length === 0 ? (
         <p className="m-0 text-sm text-texte-discret">Personne dans ce groupe pour l'instant.</p>
       ) : (
         <ul aria-labelledby={listId} className="m-0 flex list-none flex-wrap gap-2 p-0">
-          {g.membres.map((m) => (
+          {g.members.map((m) => (
             <li key={m.user_id} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-tuile-lavande pl-3">
-              <span className="min-w-0 truncate text-sm text-encre">{m.nom}</span>
+              <span className="min-w-0 truncate text-sm text-encre">{m.name}</span>
               <button
                 id={`retirer-${g.id}-${m.user_id}`}
                 type="button"
@@ -451,7 +451,7 @@ function Members({ g, announce, focusBack }: { g: Group; announce: (t: string) =
                 className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-encre-douce hover:bg-encre/10 ${focus}`}
               >
                 <span aria-hidden="true">✕</span>
-                <span className="sr-only">Retirer {m.nom} du groupe</span>
+                <span className="sr-only">Retirer {m.name} du groupe</span>
               </button>
             </li>
           ))}
@@ -460,7 +460,7 @@ function Members({ g, announce, focusBack }: { g: Group; announce: (t: string) =
       {toConfirm && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
           <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
-            Retirer {toConfirm.nom} du groupe « {g.nom} » ? Cette personne perdra ce que le groupe lui donne.
+            Retirer {toConfirm.name} du groupe « {g.name} » ? Cette personne perdra ce que le groupe lui donne.
           </p>
           <button type="button" onClick={launch} aria-disabled={remove.isPending || undefined} className={`${buttonClass} bg-encre text-white`}>
             {remove.isPending ? "Retrait…" : "Retirer du groupe"}
@@ -480,14 +480,14 @@ function Members({ g, announce, focusBack }: { g: Group; announce: (t: string) =
       )}
       {error && (
         <p key={error.n} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
-          {error.texte}
+          {error.text}
         </p>
       )}
     </div>
   );
 }
 
-function AddMembers({ g, personnes: people, announce }: { g: Group; personnes: ShortPerson[]; announce: (t: string) => void }) {
+function AddMembers({ g, people: people, announce }: { g: Group; people: ShortPerson[]; announce: (t: string) => void }) {
   const add = useAddMembers();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -501,9 +501,9 @@ function AddMembers({ g, personnes: people, announce }: { g: Group; personnes: S
     if (open) searchField.current?.focus();
   }, [open]);
 
-  const candidates = people.filter((p) => !g.membres.some((m) => m.user_id === p.user_id));
+  const candidates = people.filter((p) => !g.members.some((m) => m.user_id === p.user_id));
   const q = withoutAccents(search.trim());
-  const visible = q ? candidates.filter((p) => withoutAccents(`${p.nom} ${p.email}`).includes(q)) : candidates;
+  const visible = q ? candidates.filter((p) => withoutAccents(`${p.name} ${p.email}`).includes(q)) : candidates;
 
   const close = () => {
     setOpen(false);
@@ -527,7 +527,7 @@ function AddMembers({ g, personnes: people, announce }: { g: Group; personnes: S
       { id: g.id, user_ids: chosen },
       {
         onSuccess: (r) => {
-          announce(`${r.added.length === 1 ? "1 personne ajoutée" : `${r.added.length} personnes ajoutées`} au groupe « ${g.nom} ».`);
+          announce(`${r.added.length === 1 ? "1 personne ajoutée" : `${r.added.length} personnes ajoutées`} au groupe « ${g.name} ».`);
           close();
         },
         onError: () => setError("Personne n'a été ajouté·e : réessaie."),
@@ -544,7 +544,7 @@ function AddMembers({ g, personnes: people, announce }: { g: Group; personnes: S
           ref={trigger}
           type="button"
           onClick={() => setOpen(true)}
-          aria-label={`Ajouter des personnes au groupe ${g.nom}`}
+          aria-label={`Ajouter des personnes au groupe ${g.name}`}
           className={`${buttonClass} border border-encre/10 text-prune hover:bg-survol-liste`}
         >
           + Ajouter des personnes
@@ -567,7 +567,7 @@ function AddMembers({ g, personnes: people, announce }: { g: Group; personnes: S
       }}
     >
       <h4 id={idT} className="m-0 text-sm font-bold text-encre">
-        Ajouter au groupe « {g.nom} »
+        Ajouter au groupe « {g.name} »
       </h4>
       <div className="flex flex-col gap-1 sm:w-80">
         <label htmlFor={`${idT}-recherche`} className={labelClass}>
@@ -591,7 +591,7 @@ function AddMembers({ g, personnes: people, announce }: { g: Group; personnes: S
                   className="h-4 w-4 flex-none focus:outline-none"
                 />
                 <span className="flex min-w-0 flex-col">
-                  <span className="break-words text-encre">{p.nom}</span>
+                  <span className="break-words text-encre">{p.name}</span>
                   <span className="break-all text-xs text-texte-discret">{p.email}</span>
                 </span>
               </label>
@@ -610,7 +610,7 @@ function AddMembers({ g, personnes: people, announce }: { g: Group; personnes: S
       </div>
       {error && (
         <p key={error.n} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
-          {error.texte}
+          {error.text}
         </p>
       )}
     </form>

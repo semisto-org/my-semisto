@@ -16,24 +16,24 @@ class MyTasks884SystemTest < ApplicationSystemTestCase
     @hub.ensure_default_poles!
     academy = @hub.poles.find { |p| p.canonical_key == "academy" }
     design = @hub.poles.find { |p| p.canonical_key == "design_lab" }
-    @p_academy = projet("Cursus 2026-2027", academy)
-    @p_design = projet("Jardin Dupont", design)
-    @p_without = projet("Cercle IT", nil)
+    @p_academy = project("Cursus 2026-2027", academy)
+    @p_design = project("Jardin Dupont", design)
+    @p_without = project("Cercle IT", nil)
 
-    tache(@p_academy, "Préparer la session de septembre")
-    tache(@p_design, "Relever le terrain")
-    tache(@p_without, "Migrer le DNS")
-    tache(@p_academy, "Relire le programme", assignee: @other_one)
+    task(@p_academy, "Préparer la session de septembre")
+    task(@p_design, "Relever le terrain")
+    task(@p_without, "Migrer le DNS")
+    task(@p_academy, "Relire le programme", assignee: @other_one)
   end
 
-  def projet(name, pole)
+  def project(name, pole)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, pole: pole)
     p.project_memberships.find_or_create_by!(user: @user)
     p.project_memberships.find_or_create_by!(user: @other_one)
     p
   end
 
-  def tache(project, title, assignee: @user)
+  def task(project, title, assignee: @user)
     todoset = project.tools.find_by(kind: "todoset")&.root_recording ||
               project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
     list = todoset.children.find { |c| c.recordable_type == "Todolist" } ||

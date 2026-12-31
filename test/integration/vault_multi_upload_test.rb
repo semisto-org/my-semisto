@@ -10,12 +10,12 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "all_access")
-    @projet.project_memberships.find_or_create_by!(user: @user)
-    @vault = @projet.install_tool!(kind: "vault", creator: @user).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "all_access")
+    @project.project_memberships.find_or_create_by!(user: @user)
+    @vault = @project.install_tool!(kind: "vault", creator: @user).root_recording
   end
 
-  def fichier(name, content = "des octets")
+  def file(name, content = "des octets")
     Rack::Test::UploadedFile.new(StringIO.new(content), "text/plain", original_filename: name)
   end
 
@@ -28,7 +28,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   test "trois fichiers postés d'un coup deviennent trois Uploads distincts" do
     assert_difference -> { @vault.children.where(recordable_type: "Upload").count }, 3 do
       post vault_uploads_path(@vault),
-           params: { upload: { files: [ fichier("a.txt"), fichier("b.txt"), fichier("c.txt") ] } }
+           params: { upload: { files: [ file("a.txt"), file("b.txt"), file("c.txt") ] } }
     end
     assert_redirected_to vault_path(@vault)
 
@@ -43,7 +43,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   # cet écran serait payer deux fois.
   test "l'ancienne forme à un seul fichier fonctionne toujours" do
     assert_difference -> { @vault.children.where(recordable_type: "Upload").count }, 1 do
-      post vault_uploads_path(@vault), params: { upload: { file: fichier("seul.txt") } }
+      post vault_uploads_path(@vault), params: { upload: { file: file("seul.txt") } }
     end
     assert_equal "seul.txt", @vault.children.where(recordable_type: "Upload").sole.title
   end
@@ -80,9 +80,9 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
     with_cap(20) do
       assert_difference -> { @vault.children.where(recordable_type: "Upload").count }, 2 do
         post vault_uploads_path(@vault),
-             params: { upload: { files: [ fichier("a.txt", "court"),
-                                          fichier("enorme.txt", "x" * 500),
-                                          fichier("c.txt", "court") ] } }
+             params: { upload: { files: [ file("a.txt", "court"),
+                                          file("enorme.txt", "x" * 500),
+                                          file("c.txt", "court") ] } }
       end
     end
 
@@ -95,7 +95,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   # ne pourrait jamais ouvrir.
   test "un fichier refusé ne laisse aucun Upload vide derrière lui" do
     with_cap(20) do
-      post vault_uploads_path(@vault), params: { upload: { files: [ fichier("enorme.txt", "x" * 500) ] } }
+      post vault_uploads_path(@vault), params: { upload: { files: [ file("enorme.txt", "x" * 500) ] } }
     end
 
     assert_equal 0, @vault.children.where(recordable_type: "Upload").count,
@@ -127,10 +127,10 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   # Un dossier EST un coffre (`Vault` enfant d'un `Vault`) : le même chemin sert,
   # et les fichiers doivent atterrir DANS le dossier, pas à la racine.
   test "déposer dans un sous-dossier y range les fichiers" do
-    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    folder = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Chantier 2027")
 
-    post vault_uploads_path(folder), params: { upload: { files: [ fichier("a.txt"), fichier("b.txt") ] } }
+    post vault_uploads_path(folder), params: { upload: { files: [ file("a.txt"), file("b.txt") ] } }
 
     assert_equal 2, folder.children.where(recordable_type: "Upload").count
     assert_equal 0, @vault.children.where(recordable_type: "Upload").count, "rien à la racine"
@@ -138,7 +138,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   end
 
   test "le sous-dossier porte lui aussi la zone de dépôt" do
-    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    folder = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Chantier 2027")
 
     get vault_path(folder, ancienne: 1)
@@ -148,7 +148,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
 
   # ── L'accès ─────────────────────────────────────────────────────────────────
   test "un non-membre d'un projet invite_only ne peut rien déposer" do
-    @projet.update!(access: "invite_only")
+    @project.update!(access: "invite_only")
     other = users(:two)
     Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
     sign_in_as other
@@ -156,7 +156,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
 
     # #1170 — le dépôt reste refusé, et le refus vient du MODÈLE : 403, pas 404.
     assert_no_difference -> { Recording.count } do
-      post vault_uploads_path(@vault), params: { upload: { files: [ fichier("a.txt") ] } }
+      post vault_uploads_path(@vault), params: { upload: { files: [ file("a.txt") ] } }
     end
     assert_response :forbidden
   end

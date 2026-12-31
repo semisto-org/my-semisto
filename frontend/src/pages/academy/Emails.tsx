@@ -32,7 +32,7 @@ export function Emails() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} page="E-mails" />
+      <SessionThread id={id} name={page.data?.header.session.name} page="E-mails" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des e-mails…
@@ -50,7 +50,7 @@ export function Emails() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="emails" />
+          <SessionHeader header={page.data.header} active="emails" />
           <Content page={page.data} />
         </>
       )}
@@ -94,14 +94,14 @@ function Content({ page }: { page: PageEmails }) {
 function Written({ page, announce }: { page: PageEmails; announce: (t: string) => void }) {
   const catchUp = useCatchUp(page.id);
   const [inProgress, setInProgress] = useState<{ id: number; dismiss: boolean } | null>(null);
-  const [error, setError] = useState<{ texte: string; n: number } | null>(null);
+  const [error, setError] = useState<{ text: string; n: number } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
-  const [aim, setAim] = useState<{ cible: "titre" | "alerte"; n: number } | null>(null);
+  const [aim, setAim] = useState<{ target: "titre" | "alerte"; n: number } | null>(null);
   useEffect(() => {
-    if (aim) (aim.cible === "titre" ? title.current : alert.current)?.focus();
+    if (aim) (aim.target === "titre" ? title.current : alert.current)?.focus();
   }, [aim]);
-  const focusOn = (target: "titre" | "alerte") => setAim((v) => ({ cible: target, n: (v?.n ?? 0) + 1 }));
+  const focusOn = (target: "titre" | "alerte") => setAim((v) => ({ target: target, n: (v?.n ?? 0) + 1 }));
 
   const action = (registrationId: number, name: string, dismiss: boolean) => {
     if (catchUp.isPending) return;
@@ -126,7 +126,7 @@ function Written({ page, announce }: { page: PageEmails; announce: (t: string) =
         onError: (e) => {
           const code = e instanceof ApiError ? e.code : null;
           setError((x) => ({
-            texte:
+            text:
               code === "send_failed"
                 ? "Le rattrapage n'est pas parti. Réessaie dans un instant."
                 : code === "read_only_project"
@@ -156,7 +156,7 @@ function Written({ page, announce }: { page: PageEmails; announce: (t: string) =
 
       {error && (
         <p key={error.n} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
-          {error.texte}
+          {error.text}
         </p>
       )}
 
@@ -271,8 +271,8 @@ function Journal({ page }: { page: PageEmails }) {
         <div className="flex min-w-0 flex-col gap-1">
           <SearchableList
             label="Participant·e"
-            options={[{ valeur: "", libelle: "Tout le monde" }, ...page.journal.participants.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
-            valeur={person}
+            options={[{ value: "", label: "Tout le monde" }, ...page.journal.participants.map((p) => ({ value: String(p.id), label: p.name }))]}
+            value={person}
             onChoose={(v) => set("participant", v)}
             testId="filtre-participant"
           />
@@ -335,7 +335,7 @@ function Journal({ page }: { page: PageEmails }) {
                     </AppLink>
                   </th>
                   <td className={`${cellClass} text-encre`}>{r.kind_label}</td>
-                  <td className={`${cellClass} text-texte-discret`}>{r.seance ?? "Aucune"}</td>
+                  <td className={`${cellClass} text-texte-discret`}>{r.class_session ?? "Aucune"}</td>
                   <td className={`${cellClass} whitespace-nowrap`}>
                     {r.manual ? (
                       <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-semibold text-ton-attention ring-1 ring-inset ring-ton-attention/20">À la main</span>

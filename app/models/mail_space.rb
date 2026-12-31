@@ -11,7 +11,7 @@ class MailSpace
 
   # Who opens the Mail lens of a hub. Nova is no one to give a conversation to.
   def self.people_of(hub)
-    User.where(id: InterfaceGrant.for_interface("mail").where(hub: hub).select(:user_id)).where.not(kind: "ai").par_nom
+    User.where(id: InterfaceGrant.for_interface("mail").where(hub: hub).select(:user_id)).where.not(kind: "ai").by_name
   end
 
   def self.person(user) = { id: user.id, name: user.full_name, short_name: user.display_name }

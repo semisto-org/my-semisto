@@ -31,7 +31,7 @@
         class: "my-fade-up mt-6 flex items-center gap-3 rounded-xl border border-[#EF9B0D]/30 bg-[#EF9B0D]/8 px-4 py-3 text-sm",
         data: { testid: "nursery-active-banner" } do %>
     <span class="flex-none text-[#EF9B0D]"><%= my_semisto_icon(:sprout, size: 18) %></span>
-    <span class="min-w-0 text-loam-700"><%= t("my_semisto.nursery.votre_commande", statut: nursery_order_status_phrase(@active_order)) %></span>
+    <span class="min-w-0 text-loam-700"><%= t("my_semisto.nursery.votre_commande", status: nursery_order_status_phrase(@active_order)) %></span>
     <span class="ml-auto flex-none font-semibold text-[#7a5200]"><%= t("my_semisto.nursery.orders.banner_cta") %></span>
   <% end %>
 <% end %>

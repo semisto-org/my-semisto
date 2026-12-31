@@ -17,10 +17,10 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "all_access")
-    @projet.project_memberships.find_or_create_by!(user: @user)
-    @vault = @projet.install_tool!(kind: "vault", creator: @user).root_recording
-    @upload = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "all_access")
+    @project.project_memberships.find_or_create_by!(user: @user)
+    @vault = @project.install_tool!(kind: "vault", creator: @user).root_recording
+    @upload = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                  recordable: Upload.new(caption: "Scan brut"), title: "scan0007.pdf")
     @upload.recordable.file.attach(io: StringIO.new("des octets"), filename: "scan0007.pdf", content_type: "application/pdf")
   end
@@ -67,7 +67,7 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
   end
 
   test "un non-membre d'un projet invite_only ne peut pas renommer" do
-    @projet.update!(access: "invite_only")
+    @project.update!(access: "invite_only")
     other = users(:two)
     Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
     sign_in_as other
@@ -88,7 +88,7 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
     other.project_memberships.find_or_create_by!(user: @user)
     # Un DOCUMENT en plus : « Copier » n'est offert qu'aux types duplicables
     # (`Recording::COPYABLE_TYPES` — Message, Document, Card), pas à un fichier.
-    Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                        recordable: Document.new, title: "Compte-rendu")
 
     get vault_path(@vault, ancienne: 1)
@@ -112,7 +112,7 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=item-colors]", 0, "un fichier n'a pas de couleur"
 
-    Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                        recordable: Vault.new, title: "Chantier 2027")
     get vault_path(@vault, ancienne: 1)
     assert_select "[data-testid=item-colors]", 1
@@ -126,7 +126,7 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
   # Le critère « pas de logique dupliquée » : la couleur unitaire emprunte le
   # MÊME endpoint que la barre de sélection, avec un lot d'un seul élément.
   test "la couleur d'un dossier passe par le chemin des gestes groupés" do
-    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    folder = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Chantier 2027")
 
     post bulk_vault_items_path(vault_id: @vault.id),
@@ -140,7 +140,7 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire de couleur d'une ligne vise bien le chemin groupé" do
-    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    folder = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Chantier 2027")
 
     get vault_path(@vault, ancienne: 1)

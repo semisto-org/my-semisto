@@ -13,25 +13,25 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Plantation")
-    @table = @projet.install_tool!(kind: "card_table", name: "Cartes", creator: @user).root_recording
+    @table = @project.install_tool!(kind: "card_table", name: "Cartes", creator: @user).root_recording
     @column = @table.children.find { |c| c.recordable_type == "CardColumn" && !c.recordable.done? }
   end
 
-  def tache(title, due_on: nil, completed: false)
-    rec = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+  def task(title, due_on: nil, completed: false)
+    rec = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                              recordable: Todo.new(due_on: due_on), title: title)
     rec.recordable.assignees << @user
     rec.recordable.complete!(by: @user) if completed
     rec
   end
 
-  def carte(title)
-    rec = Recording.compose!(bucket: @projet, creator: @user, parent: @column,
+  def card(title)
+    rec = Recording.compose!(bucket: @project, creator: @user, parent: @column,
                              recordable: Card.new, title: title)
     rec.recordable.assignees << @user
     rec
@@ -68,9 +68,9 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "l'onglet « Ce que j'ai confié » se rend dans la popup" do
-    entrusted = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+    entrusted = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                  recordable: Todo.new, title: "Déléguée à l'autre")
-    @projet.project_memberships.find_or_create_by!(user: @other_one)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
     TodoAssignment.create!(todo_id: entrusted.recordable_id, user: @other_one, assigner: @user)
 
     get my_tasks_popup_path(tab: "assigned")
@@ -83,7 +83,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   # --- C. « À suivre » --------------------------------------------------------
 
   test "la phrase de « À suivre » reste affichée même quand la section est pleine" do
-    chosen = tache("Commander les greffons")
+    chosen = task("Commander les greffons")
     patch toggle_up_next_path(chosen)
 
     get my_tasks_popup_path
@@ -95,14 +95,14 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
 
   # La flèche ne doit pas fermer la popup : elle revient sur le CONTENU.
   test "la flèche ↑ depuis la popup revient sur le contenu de la popup" do
-    t = tache("À prioriser")
+    t = task("À prioriser")
     patch toggle_up_next_path(t, popup: "1")
     assert_redirected_to my_tasks_popup_path
     assert_equal 1, UpNextItem.where(user: @user).count
   end
 
   test "la flèche ↑ hors popup garde son comportement d'avant" do
-    t = tache("À prioriser")
+    t = task("À prioriser")
     patch toggle_up_next_path(t)
     assert_response :redirect
     refute_match(/popup/, response.location.to_s)
@@ -111,14 +111,14 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   # --- D. Groupement projet → liste ------------------------------------------
 
   test "les tâches sont groupées par projet puis par liste, avec l'échéance sur la ligne" do
-    tache("En retard", due_on: Date.current - 3)
-    carte("Une carte à trier")
+    task("En retard", due_on: Date.current - 3)
+    card("Une carte à trier")
 
     get my_tasks_popup_path
-    assert_select "[data-testid=my-tasks-project-name]", text: @projet.name
+    assert_select "[data-testid=my-tasks-project-name]", text: @project.name
     assert_select "[data-testid=my-tasks-sublist]", text: "Plantation"
     assert_select "[data-testid=my-tasks-sublist]",
-                  text: I18n.t("ui.my_tasks_card_table", colonne: @column.recordable.display_name)
+                  text: I18n.t("ui.my_tasks_card_table", column: @column.recordable.display_name)
     assert_select "[data-testid=my-task][data-kind=todo]", 1
     assert_select "[data-testid=my-task][data-kind=card]", 1
     # L'échéance dépassée se signale sur la ligne (le groupe par date a disparu).
@@ -127,8 +127,8 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "une to-do se coche depuis la popup, une carte n'a pas de case" do
-    tache("Cochable")
-    carte("Pas cochable")
+    task("Cochable")
+    card("Pas cochable")
     get my_tasks_popup_path
     assert_select "[data-testid=my-task][data-kind=todo] [data-testid=my-task-complete]", 1
     assert_select "[data-testid=my-task][data-kind=card] [data-testid=my-task-complete]", 0
@@ -142,8 +142,8 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   # --- E. Les tâches terminées ------------------------------------------------
 
   test "le lien déplie les tâches terminées dans la popup, sans navigation" do
-    tache("Ouverte")
-    tache("Terminée hier", completed: true)
+    task("Ouverte")
+    task("Terminée hier", completed: true)
 
     get my_tasks_popup_path
     assert_select "[data-testid=my-tasks-show-completed]", 1
@@ -157,12 +157,12 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "les terminées sont les miennes, dans ce hub, les plus récentes d'abord" do
-    old = tache("Vieille", completed: true)
+    old = task("Vieille", completed: true)
     old.recordable.update!(completed_at: 10.days.ago)
-    recent = tache("Récente", completed: true)
+    recent = task("Récente", completed: true)
     recent.recordable.update!(completed_at: 1.hour.ago)
     # Celle d'un autre ne m'appartient pas.
-    others = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+    others = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                 recordable: Todo.new, title: "Terminée par autrui")
     others.recordable.assignees << @other_one
     others.recordable.complete!(by: @other_one)
@@ -174,17 +174,17 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "les terminées sont plafonnées à 50" do
-    55.times { |i| tache("Terminée #{i}", completed: true) }
+    55.times { |i| task("Terminée #{i}", completed: true) }
     assert_equal 50, MyTasksQuery.new(@user, @hub).completed_recordings.size
   end
 
   # --- La page pleine montre exactement la même chose --------------------------
 
   test "la page pleine /my/tasks rend le même contenu que la popup" do
-    tache("Partagée")
+    task("Partagée")
     get my_tasks_path(ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=my-tasks-project-name]", text: @projet.name
+    assert_select "[data-testid=my-tasks-project-name]", text: @project.name
     assert_select "[data-testid=my-tasks-sublist]", text: "Plantation"
     assert_select "[data-testid=my-tasks-show-completed]", 1
     # Mais pas la coquille de modale : la page reste une page.
@@ -194,8 +194,8 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   # --- Le filtre porte sur TOUT le contenu affiché ----------------------------
 
   test "le filtre de la popup réduit « À suivre » ET les groupes" do
-    kept = tache("Greffons à commander")
-    tache("Paillage du verger")
+    kept = task("Greffons à commander")
+    task("Paillage du verger")
     patch toggle_up_next_path(kept)
 
     get my_tasks_popup_path(q: "paillage")
@@ -218,7 +218,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   # internes.
 
   test "le titre d'une tâche sort de la popup en _top, sans emporter la liste" do
-    tache("Paillage du verger")
+    task("Paillage du verger")
 
     get my_tasks_popup_path
     assert_response :success
@@ -230,9 +230,9 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "le titre d'un élément confié sort lui aussi en _top" do
-    entrusted = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+    entrusted = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                  recordable: Todo.new, title: "Déléguée à l'autre")
-    @projet.project_memberships.find_or_create_by!(user: @other_one)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
     TodoAssignment.create!(todo_id: entrusted.recordable_id, user: @other_one, assigner: @user)
 
     get my_tasks_popup_path(tab: "assigned")
@@ -241,39 +241,39 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "la page pleine garde ces deux liens vivants" do
-    tache("Paillage du verger")
+    task("Paillage du verger")
 
     get my_tasks_path(ancienne: 1)
     assert_response :success
     rec = @selected_list.children.find_by(recordable_type: "Todo")
-    assert_select "[data-testid=my-task] a[href=?]", "/app/projects/#{@projet.id}/todos/#{rec.id}"
+    assert_select "[data-testid=my-task] a[href=?]", "/app/projects/#{@project.id}/todos/#{rec.id}"
   end
 
   # --- 2026-11-27 (Michael) : cliquer une tâche mène à l'endroit où elle se modifie.
   # Avec l'écran React, c'est la page de la tâche (la liste React n'ouvre plus d'édition rapide).
 
   test "le titre d'une tâche ouvre sa page React" do
-    rec = tache("Pailler les fruitiers")
+    rec = task("Pailler les fruitiers")
 
     get my_tasks_popup_path
-    assert_select "[data-testid=my-task-open][href=?][data-turbo-frame=_top]", "/app/projects/#{@projet.id}/todos/#{rec.id}", text: "Pailler les fruitiers"
+    assert_select "[data-testid=my-task-open][href=?][data-turbo-frame=_top]", "/app/projects/#{@project.id}/todos/#{rec.id}", text: "Pailler les fruitiers"
   end
 
   test "une tâche libre ouvre aussi sa page React" do
     free = @todoset.loose_todolist!(creator: @user)
-    rec = Recording.compose!(bucket: @projet, creator: @user, parent: free,
+    rec = Recording.compose!(bucket: @project, creator: @user, parent: free,
                              recordable: Todo.new, title: "Appeler la pépinière")
     rec.recordable.assignees << @user
 
     get my_tasks_popup_path
-    assert_select "[data-testid=my-task-open][href=?]", "/app/projects/#{@projet.id}/todos/#{rec.id}"
+    assert_select "[data-testid=my-task-open][href=?]", "/app/projects/#{@project.id}/todos/#{rec.id}"
   end
 
   test "sans écran React (second outil Tâches), le titre garde le lien v1 en édition rapide" do
-    second = @projet.install_tool!(kind: "todoset", name: "Tâches bis", creator: @user).root_recording
-    list2 = Recording.compose!(bucket: @projet, creator: @user, parent: second,
+    second = @project.install_tool!(kind: "todoset", name: "Tâches bis", creator: @user).root_recording
+    list2 = Recording.compose!(bucket: @project, creator: @user, parent: second,
                                 recordable: Todolist.new, title: "Bis")
-    rec = Recording.compose!(bucket: @projet, creator: @user, parent: list2,
+    rec = Recording.compose!(bucket: @project, creator: @user, parent: list2,
                              recordable: Todo.new, title: "Tâche bis")
     rec.recordable.assignees << @user
     assert_nil LinkV2.app_path(rec)
@@ -289,19 +289,19 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "une sous-tâche ou une tâche terminée ouvre la page de la tâche" do
-    mother = tache("Préparer la plantation")
-    daughter = Recording.compose!(bucket: @projet, creator: @user, parent: mother,
+    mother = task("Préparer la plantation")
+    daughter = Recording.compose!(bucket: @project, creator: @user, parent: mother,
                                recordable: Todo.new, title: "Commander les tuteurs")
     daughter.recordable.assignees << @user
-    done = tache("Tracer les lignes", completed: true)
+    done = task("Tracer les lignes", completed: true)
 
     get my_tasks_popup_path(completed: "1")
-    assert_select "[data-testid=my-task-open][href=?]", "/app/projects/#{@projet.id}/todos/#{daughter.id}"
-    assert_select "[data-testid=my-task-open][href=?]", "/app/projects/#{@projet.id}/todos/#{done.id}"
+    assert_select "[data-testid=my-task-open][href=?]", "/app/projects/#{@project.id}/todos/#{daughter.id}"
+    assert_select "[data-testid=my-task-open][href=?]", "/app/projects/#{@project.id}/todos/#{done.id}"
   end
 
   test "une carte ouvre sa fiche" do
-    c = carte("Semis de printemps")
+    c = card("Semis de printemps")
 
     get my_tasks_popup_path
     assert_select "[data-testid=my-task-open][href=?]", card_path(c)

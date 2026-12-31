@@ -13,11 +13,11 @@ class ReportingDesignerOfferTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "admin")
     @project = Project.create!(hub: @hub, name: "Flaya", kind: "design", creator: @user, access: "all_access", design_phase: "implementation")
-    @outil = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://terranova.semisto.org/maps/14")
+    @tool = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://terranova.semisto.org/maps/14")
   end
 
   def card_with_offer!(total_htva: 8_264.46, accepted_at: Time.current.iso8601, hours_min: 40, hours_max: 52)
-    @outil.store_designer_card!(
+    @tool.store_designer_card!(
       "id" => 14, "name" => "Flaya", "palette" => {}, "plants" => [], "water" => [], "boundary" => [],
       "offer" => { "url" => "https://terranova.semisto.org/maps/14/offer", "versions" => 2,
                    "accepted" => { "number" => 2, "label" => "V2", "accepted_at" => accepted_at, "total_tvac" => 10_000.0,
@@ -26,7 +26,7 @@ class ReportingDesignerOfferTest < ActionDispatch::IntegrationTest
   end
 
   test "une carte de terranova.semisto.org est reconnue, comme celles de designer.semisto.org" do
-    assert_equal 14, @outil.designer_map_id
+    assert_equal 14, @tool.designer_map_id
     assert_equal 14, SemistoDesigner.map_id_from("https://designer.semisto.org/maps/14")
   end
 
@@ -43,11 +43,11 @@ class ReportingDesignerOfferTest < ActionDispatch::IntegrationTest
   end
 
   test "sans offre acceptée, rien ne remonte ; un outil désactivé ne compte pas" do
-    @outil.store_designer_card!("id" => 14, "name" => "Flaya", "offer" => { "url" => "x", "versions" => 1, "accepted" => nil })
+    @tool.store_designer_card!("id" => 14, "name" => "Flaya", "offer" => { "url" => "x", "versions" => 1, "accepted" => nil })
     assert_nil Financio::ProjectReport.new(@project).budget
 
     card_with_offer!
-    @outil.update!(enabled: false)
+    @tool.update!(enabled: false)
     assert_nil Financio::ProjectReport.new(@project).budget
   end
 

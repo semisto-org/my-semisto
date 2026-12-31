@@ -15,7 +15,7 @@ module Financio
 
     ALL = "all".freeze
     # The tabs live on the screen (frontend/src/pages/finances/tabs.ts): it opens some of its pages without this lens.
-    V2 = { home: "/app/finances", pieces: "/app/finances/records", treasury: "/app/finances/treasury", ledger: "/app/finances/ledger", poles: "/app/finances/poles", semos: "/app/finances/semos",
+    V2 = { home: "/app/finances", records: "/app/finances/records", treasury: "/app/finances/treasury", ledger: "/app/finances/ledger", poles: "/app/finances/poles", semos: "/app/finances/semos",
            decide: "/app/finances/decide", unit_costs: "/app/finances/costs-and-budget",
            mileage: "/app/finances/mileage", method: "/app/finances/method" }.freeze
     # Les liens que `Financio::Calculations` écrit vers la v1 (ils servent aussi

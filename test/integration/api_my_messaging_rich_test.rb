@@ -23,13 +23,13 @@ class ApiMyMessagingRichTest < ActionDispatch::IntegrationTest
     @other_one.update!(first_name: "Julie", last_name: "Exemple")
     @outside = User.create!(email_address: "dehors-riche@exemple.org", password: "motdepasse-123", first_name: "Hors", last_name: "Projet")
     Membership.create!(user: @outside, hub: @hub, role: "member")
-    @projet = Current.set(user: @other_one, hub: @hub) do
+    @project = Current.set(user: @other_one, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @other_one, access: "invite_only")
       p.project_memberships.create!(user: @other_one)
       p.project_memberships.create!(user: @me)
       p
     end
-    @channel = Current.set(user: @other_one, hub: @hub) { @projet.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording }
+    @channel = Current.set(user: @other_one, hub: @hub) { @project.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording }
     sign_in_as @me
     post switch_hub_path(@hub)
   end
@@ -129,21 +129,21 @@ class ApiMyMessagingRichTest < ActionDispatch::IntegrationTest
   test "les mentionnables d'un salon : @canal, puis les membres du projet ; personne d'autre" do
     get "/api/v1/my/messaging/channels/#{@channel.id}/mentionables"
     assert_response :success
-    items = json["mentionnables"]
-    assert_equal "canal", items.first["genre"]
+    items = json["mentionables"]
+    assert_equal "canal", items.first["kind"]
     assert_equal "canal", items.first["insert"]
-    assert_equal 2, items.first["nombre"]
+    assert_equal 2, items.first["number"]
     assert_includes items.map { _1["insert"] }, "Julie"
-    assert_not_includes items.map { _1["nom"] }, @outside.display_name
+    assert_not_includes items.map { _1["name"] }, @outside.display_name
   end
 
   test "les mentionnables d'un ping : ses participants ; celui d'autrui et un autre hub sont des 404" do
     conv = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
     get "/api/v1/my/messaging/pings/#{conv.id}/mentionables"
     assert_response :success
-    assert_includes json["mentionnables"].map { _1["insert"] }, "Julie"
-    assert_not_includes json["mentionnables"].map { _1["insert"] }, "Hors"
-    assert_not(json["mentionnables"].any? { _1["genre"] == "canal" })
+    assert_includes json["mentionables"].map { _1["insert"] }, "Julie"
+    assert_not_includes json["mentionables"].map { _1["insert"] }, "Hors"
+    assert_not(json["mentionables"].any? { _1["kind"] == "canal" })
 
     other_conv = PingConversation.one_on_one(hub: @hub, users: [ @other_one, @outside ])
     get "/api/v1/my/messaging/pings/#{other_conv.id}/mentionables"
@@ -158,13 +158,13 @@ class ApiMyMessagingRichTest < ActionDispatch::IntegrationTest
   test "les membres d'un salon : les humains du projet, par nom, avec leur présence ; personne d'autre" do
     get "/api/v1/my/messaging/channels/#{@channel.id}/members"
     assert_response :success
-    members = json["membres"]
+    members = json["members"]
     assert_equal [ @other_one.id, @me.id ].sort, members.map { _1["id"] }.sort
     assert_equal members.map { I18n.transliterate(_1["name"]).downcase }.sort, members.map { I18n.transliterate(_1["name"]).downcase }
     assert_not_includes members.map { _1["id"] }, @outside.id
     assert_not_includes members.map { _1["id"] }, User.nova.id
-    assert(members.find { _1["id"] == @me.id }["moi"])
-    assert members.all? { _1.key?("en_ligne") }
+    assert(members.find { _1["id"] == @me.id }["me"])
+    assert members.all? { _1.key?("online") }
   end
 
   test "un salon dont je ne suis pas membre ne livre pas sa liste de membres" do

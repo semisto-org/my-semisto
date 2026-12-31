@@ -10,7 +10,7 @@ export type PreviewRow = {
   title: string | null;
   detail?: string | null; // l'auteur d'un message
   type?: string; // le type d'un élément du coffre (Document, Upload, CloudLink, Vault)
-  faites?: number; // une liste de tâches : faites sur total
+  done?: number; // une liste de tâches : faites sur total
   total?: number; // une liste de tâches, ou les cartes d'une colonne
   // A message row.
   author?: { id: number; name: string } | null;
@@ -33,16 +33,16 @@ export type HomeTool = {
   kind: string;
   name: string;
   description: string | null;
-  racine: number | null;
+  root: number | null;
   url: string | null;
   // Où mène la carte d'un outil Participants (page de la session ou écran de l'outil), null sans écran React.
-  chemin?: string | null;
-  apercu: PreviewRow[];
+  path?: string | null;
+  preview: PreviewRow[];
   for_me?: TodoForMe[]; // todoset only
 };
 
 export type ProjectHome = {
-  projet: {
+  project: {
     id: number;
     name: string;
     hub_id: number;
@@ -56,8 +56,8 @@ export type ProjectHome = {
     manage?: boolean; // « Réglages du projet » s'ouvre (admin du projet ou du hub)
     // La barre permanente de la v1 : l'étoile du titre, les gestes du ··· (quitter, enregistrer comme modèle).
     star: boolean;
-    membre: boolean;
-    moi: number;
+    member: boolean;
+    me: number;
     can_leave: boolean;
     can_make_template: boolean;
     hq: boolean;
@@ -65,13 +65,13 @@ export type ProjectHome = {
     nova_sharing?: boolean;
     design?: boolean;
     conception_url?: string | null;
-    former_tools?: { nom: string; url: string }[];
+    former_tools?: { name: string; url: string }[];
   };
   // Le bouton « Chat » : offert par le hub, allumé ou non, ses salons (id du RECORDING, ouvert dans la Messagerie).
-  chat: { offered: boolean; actif: boolean; can_manage: boolean; salons: { id: number; nom: string; non_lus: number }[] };
-  outils: HomeTool[];
+  chat: { offered: boolean; active: boolean; can_manage: boolean; rooms: { id: number; name: string; unread: number }[] };
+  tools: HomeTool[];
   featured: { id: number; title: string | null; type: string }[];
-  membres: { id: number; name: string }[];
+  members: { id: number; name: string }[];
 };
 
 export const projectHomeKey = (id: number) => ["project-home", id] as const;

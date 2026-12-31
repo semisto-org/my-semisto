@@ -23,8 +23,8 @@ class ApiAdministratioMileageClaimsTableTest < ActionDispatch::IntegrationTest
     @hub.mileage_claims.create!(user: user, kilometers: km, period: period, journey: journey, created_at: created_at)
   end
 
-  def corps = response.parsed_body
-  def code = corps.dig("error", "code")
+  def body = response.parsed_body
+  def code = body.dig("error", "code")
 
   test "l'index : exercice, compteurs par statut, totaux sur tout le filtre ; la forme paginée ne change pas" do
     a = note(km: 100)
@@ -34,29 +34,29 @@ class ApiAdministratioMileageClaimsTableTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/administratio/mileage_claims", params: { year: 2026, limit: 1 }, headers: @auth
     assert_response :success
-    assert_equal 1, corps["mileage_claims"].size
-    assert_equal 2026, corps["year"]
-    assert_equal({ "submitted" => 1, "approved" => 1, "paid" => 0, "rejected" => 0 }, corps["counts_by_status"])
+    assert_equal 1, body["mileage_claims"].size
+    assert_equal 2026, body["year"]
+    assert_equal({ "submitted" => 1, "approved" => 1, "paid" => 0, "rejected" => 0 }, body["counts_by_status"])
     # La page n'a qu'une note, le pied compte les deux.
-    assert_equal({ "count" => 2, "amount_cents" => 6_321, "kilometers" => 150.5 }, corps["totals"])
-    assert_nil corps["capped"]
+    assert_equal({ "count" => 2, "amount_cents" => 6_321, "kilometers" => 150.5 }, body["totals"])
+    assert_nil body["capped"]
 
     get "/api/v1/administratio/mileage_claims", params: { year: 2026, status: "submitted" }, headers: @auth
-    assert_equal [ a.id ], corps["mileage_claims"].map { _1["id"] }
-    assert_equal 1, corps.dig("totals", "count")
-    assert_equal 2, corps["counts_by_status"].values.sum, "les compteurs restent ceux de l'exercice, tous statuts"
+    assert_equal [ a.id ], body["mileage_claims"].map { _1["id"] }
+    assert_equal 1, body.dig("totals", "count")
+    assert_equal 2, body["counts_by_status"].values.sum, "les compteurs restent ceux de l'exercice, tous statuts"
 
     get "/api/v1/administratio/mileage_claims", headers: @auth
-    assert_equal 3, corps.dig("totals", "count"), "sans year : toutes les années, comme avant"
+    assert_equal 3, body.dig("totals", "count"), "sans year : toutes les années, comme avant"
   end
 
   test "all=true : tout le filtre sans pagination, plafonné, et le pied compte tout" do
     3.times { note(km: 1) }
-    Api::V1::Administratio::MileageClaimsController.plafond = 2
+    Api::V1::Administratio::MileageClaimsController.cap = 2
     get "/api/v1/administratio/mileage_claims", params: { all: true, limit: 1 }, headers: @auth
-    assert_equal [ 2, 2, true, 3 ], [ corps["mileage_claims"].size, corps["cap"], corps["capped"], corps.dig("totals", "count") ]
+    assert_equal [ 2, 2, true, 3 ], [ body["mileage_claims"].size, body["cap"], body["capped"], body.dig("totals", "count") ]
   ensure
-    Api::V1::Administratio::MileageClaimsController.plafond = Api::V1::Administratio::MileageClaimsController::CAP
+    Api::V1::Administratio::MileageClaimsController.cap = Api::V1::Administratio::MileageClaimsController::CAP
   end
 
   test "un membre ne voit que ses notes, dans les lignes comme dans les totaux" do
@@ -64,14 +64,14 @@ class ApiAdministratioMileageClaimsTableTest < ActionDispatch::IntegrationTest
     note(km: 7, user: @admin)
     grant!(@member, :administratio, hub: @hub)
     get "/api/v1/administratio/mileage_claims", params: { all: true }, headers: bearer(@member)
-    assert_equal [ 1, 4_200 ], [ corps.dig("totals", "count"), corps.dig("totals", "amount_cents") ]
-    assert corps["mileage_claims"].all? { _1["user_id"] == @member.id }
+    assert_equal [ 1, 4_200 ], [ body.dig("totals", "count"), body.dig("totals", "amount_cents") ]
+    assert body["mileage_claims"].all? { _1["user_id"] == @member.id }
   end
 
   test "la fiche : ce que le porteur du jeton peut faire, la dépense liée, qui a décidé" do
     claim = note(km: 100)
     get "/api/v1/administratio/mileage_claims/#{claim.id}", headers: @auth
-    record = corps["mileage_claim"]
+    record = body["mileage_claim"]
     assert_equal "KM-#{claim.sequence_number}", record["reference"]
     assert_equal({ "edit" => true, "decide" => true, "pay" => false, "delete" => true, "edit_fields" => %w[period journey kilometers] }, record["can"])
     assert_nil record["expense"]
@@ -79,7 +79,7 @@ class ApiAdministratioMileageClaimsTableTest < ActionDispatch::IntegrationTest
     claim.approve!(by: @admin)
     claim.mark_paid!(on: Date.new(2026, 4, 2))
     get "/api/v1/administratio/mileage_claims/#{claim.id}", headers: @auth
-    record = corps["mileage_claim"]
+    record = body["mileage_claim"]
     assert_equal [ true, false, false ], record["can"].values_at("edit", "decide", "pay")
     assert_equal %w[period journey], record.dig("can", "edit_fields")
     assert record["amount_locked"]
@@ -91,15 +91,15 @@ class ApiAdministratioMileageClaimsTableTest < ActionDispatch::IntegrationTest
     claim = note(km: 100)
     patch "/api/v1/administratio/mileage_claims/#{claim.id}/field", params: { field: "kilometers", value: "95,5" }, headers: @auth, as: :json
     assert_response :success
-    assert_equal [ 95.5, 4_011 ], corps["mileage_claim"].values_at("kilometers", "amount_cents")
+    assert_equal [ 95.5, 4_011 ], body["mileage_claim"].values_at("kilometers", "amount_cents")
 
     patch "/api/v1/administratio/mileage_claims/#{claim.id}/field", params: { field: "period", value: "  04/2026 " }, headers: @auth, as: :json
     assert_equal "04/2026", claim.reload.period
 
     patch "/api/v1/administratio/mileage_claims/#{claim.id}/field", params: { field: "period", value: "" }, headers: @auth, as: :json
     assert_response :unprocessable_content
-    assert_equal [ "invalid", "period" ], corps["error"].values_at("code", "field")
-    assert corps.dig("error", "messages").any?
+    assert_equal [ "invalid", "period" ], body["error"].values_at("code", "field")
+    assert body.dig("error", "messages").any?
     assert_equal "04/2026", claim.reload.period
 
     # Ce que la cellule n'édite pas, l'API ne l'édite pas par cette porte.
@@ -144,7 +144,7 @@ class ApiAdministratioMileageClaimsTableTest < ActionDispatch::IntegrationTest
     post "/api/v1/administratio/mileage_claims/#{claim.id}/mark_paid", params: { paid_on: "2025-12-15" }, headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_equal "fiscal_year_closed", code
-    assert corps.dig("error", "messages").any?
+    assert body.dig("error", "messages").any?
     assert claim.reload.approved?
     assert_nil claim.expense_id
 
@@ -161,7 +161,7 @@ class ApiAdministratioMileageClaimsTableTest < ActionDispatch::IntegrationTest
     paid.mark_paid!(on: Date.new(2026, 4, 2))
 
     get "/api/v1/administratio/mileage_claims", params: { all: true }, headers: @auth
-    rows = corps["mileage_claims"].index_by { _1["id"] }
+    rows = body["mileage_claims"].index_by { _1["id"] }
     assert_equal @member.display_name, rows[free.id]["requester_display_name"]
     assert_nil rows[free.id]["expense"]
     assert_equal [ false, %w[period journey kilometers] ], rows[free.id].values_at("amount_locked", "edit_fields")
@@ -173,7 +173,7 @@ class ApiAdministratioMileageClaimsTableTest < ActionDispatch::IntegrationTest
     # L'auteur : sa note à valider se modifie, sa note décidée plus du tout.
     grant!(@member, :administratio, hub: @hub)
     get "/api/v1/administratio/mileage_claims", params: { all: true }, headers: bearer(@member)
-    rows = corps["mileage_claims"].index_by { _1["id"] }
+    rows = body["mileage_claims"].index_by { _1["id"] }
     assert_equal %w[period journey kilometers], rows[free.id]["edit_fields"]
     assert_equal [], rows[paid.id]["edit_fields"]
   end
@@ -181,7 +181,7 @@ class ApiAdministratioMileageClaimsTableTest < ActionDispatch::IntegrationTest
   test "une note sans compte affiche le nom repris de Notion" do
     external = @hub.mileage_claims.create!(external_requester_name: "Camille Exemple", kilometers: 5, period: "2026")
     get "/api/v1/administratio/mileage_claims", params: { all: true }, headers: @auth
-    row = corps["mileage_claims"].find { _1["id"] == external.id }
+    row = body["mileage_claims"].find { _1["id"] == external.id }
     assert_equal "Camille Exemple", row["requester_display_name"]
   end
 
@@ -203,7 +203,7 @@ class ApiAdministratioMileageClaimsTableTest < ActionDispatch::IntegrationTest
 
   test "le schéma OpenAPI publie la cellule et les nouveaux paramètres" do
     get "/api/v1/openapi.json", headers: @auth
-    paths = corps["paths"]
+    paths = body["paths"]
     assert paths.dig("/administratio/mileage_claims/{id}/field", "patch")
     names = paths.dig("/administratio/mileage_claims", "get", "parameters").map { _1["name"] }
     assert_includes names, "year"

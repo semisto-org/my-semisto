@@ -12,14 +12,14 @@
 <% activation = @activation %>
 <%# Le prénom seul ; sans prénom, « Bonjour ! » plutôt qu'un nom complet qui
     peut n'être qu'une adresse e-mail. %>
-<% prenom = @user.first_name.to_s.strip.presence %>
-<% bonjour = prenom ? t("ui.compte.bonjour", prenom: prenom) : t("ui.compte.bonjour_sans_prenom") %>
+<% first_name = @user.first_name.to_s.strip.presence %>
+<% bonjour = first_name ? t("ui.compte.bonjour", first_name: first_name) : t("ui.compte.bonjour_sans_prenom") %>
 <% duration = distance_of_time_in_words(0, activation ? User::INVITATION_TOKEN_EXPIRES_IN : @user.password_reset_token_expires_in) %>
 <%= render layout: "screen",
            locals: { title: activation ? bonjour : t("ui.update_your_password"),
                      subtitle: activation ? t("ui.compte.activation_sous_titre") : t("ui.update_your_password_subtitle"),
-                     aside: { titre: t("ui.compte.lien_expire_titre"),
-                              corps: activation ? t("ui.compte.lien_activation_corps", duration: duration) : t("ui.compte.lien_reset_corps", duration: duration) } } do %>
+                     aside: { title: t("ui.compte.lien_expire_titre"),
+                              body: activation ? t("ui.compte.lien_activation_corps", duration: duration) : t("ui.compte.lien_reset_corps", duration: duration) } } do %>
   <%= form_with url: password_path(params[:token]), method: :put, class: "space-y-5" do |form| %>
     <div>
       <%= label_tag "compte_adresse", t("ui.enter_your_email_address"), class: "form-label" %>
@@ -40,6 +40,6 @@
             maxlength: 72, class: "input rounded-2xl" %>
     </div>
 
-    <%= render "passwords/gros_bouton", libelle: activation ? t("ui.compte.activer") : t("ui.compte.enregistrer") %>
+    <%= render "passwords/gros_bouton", label: activation ? t("ui.compte.activer") : t("ui.compte.enregistrer") %>
   <% end %>
 <% end %>

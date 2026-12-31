@@ -26,7 +26,7 @@ export function DayOf() {
 
   return (
     <div className="flex max-w-page flex-col gap-4">
-      <SessionThread id={id} nom={page.data?.session.nom} page="Jour J" />
+      <SessionThread id={id} name={page.data?.session.name} page="Jour J" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du Jour J…
@@ -44,7 +44,7 @@ export function DayOf() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="attendance" jourJ={false} />
+          <SessionHeader header={page.data.header} active="attendance" dayOf={false} />
           <Panel page={page.data} id={id} />
         </>
       )}
@@ -53,19 +53,19 @@ export function DayOf() {
 }
 
 function Panel({ page, id }: { page: DayOfPage; id: string | undefined }) {
-  const s = page.seance;
-  const venueAndHour = s ? [longDay(s.jour), s.heure, s.lieu].filter(Boolean).join(" · ") : null;
-  const total = page.personnes.length;
+  const s = page.class_session;
+  const venueAndHour = s ? [longDay(s.day), s.hour, s.location].filter(Boolean).join(" · ") : null;
+  const total = page.people.length;
   const [search, setSearch] = useState("");
   const searchId = useId();
   const filter = search.trim().toLocaleLowerCase("fr");
-  const visible = filter ? page.personnes.filter((p) => p.nom.toLocaleLowerCase("fr").includes(filter)) : page.personnes;
+  const visible = filter ? page.people.filter((p) => p.name.toLocaleLowerCase("fr").includes(filter)) : page.people;
   // Changer de séance se dit : la liste a changé sous le doigt.
   const [announcedClassSession, setAnnouncedClassSession] = useState(s?.id ?? null);
   const [classSessionAnnouncement, setClassSessionAnnouncement] = useState("");
   if ((s?.id ?? null) !== announcedClassSession) {
     setAnnouncedClassSession(s?.id ?? null);
-    setClassSessionAnnouncement(s ? `Séance du ${longDay(s.jour)} : ${page.arrived} sur ${total} arrivé·es.` : "");
+    setClassSessionAnnouncement(s ? `Séance du ${longDay(s.day)} : ${page.arrived} sur ${total} arrivé·es.` : "");
   }
 
   return (
@@ -99,7 +99,7 @@ function Panel({ page, id }: { page: DayOfPage; id: string | undefined }) {
                   current ? "bg-white text-encre" : "bg-white/10 text-white hover:bg-white/20"
                 }`}
               >
-                {classSessionDay(x.jour)}
+                {classSessionDay(x.day)}
               </Link>
             );
           })}
@@ -114,7 +114,7 @@ function Panel({ page, id }: { page: DayOfPage; id: string | undefined }) {
             <p className="m-0 text-2xl font-extrabold tabular-nums" data-testid="compteur">
               {page.arrived} / {total} <span className="text-base font-semibold text-white/75">arrivé·es</span>
             </p>
-            {page.session.lecture && <span className="text-sm text-white/75">Lecture seule</span>}
+            {page.session.reading && <span className="text-sm text-white/75">Lecture seule</span>}
           </div>
 
           {total === 0 ? (
@@ -147,28 +147,28 @@ function Panel({ page, id }: { page: DayOfPage; id: string | undefined }) {
 
       {page.write_to_group.length > 0 && (
         <a
-          href={`mailto:?bcc=${encodeURIComponent(page.write_to_group.join(","))}&subject=${encodeURIComponent(page.session.nom)}`}
+          href={`mailto:?bcc=${encodeURIComponent(page.write_to_group.join(","))}&subject=${encodeURIComponent(page.session.name)}`}
           className={`${buttonClass} w-full bg-encre text-white hover:bg-encre-douce ${focusLight}`}
         >
           {page.write_to_group.length === 1 ? "Écrire au groupe (1 personne)" : `Écrire au groupe (${page.write_to_group.length} personnes)`}
         </a>
       )}
 
-      {page.formateurs.length > 0 && (
+      {page.trainers.length > 0 && (
         <div className="flex flex-col gap-2">
           <h2 className="m-0 text-sm font-bold uppercase tracking-wide text-white/75">Formateur·rices</h2>
           <ul className="m-0 flex list-none flex-col divide-y divide-white/10 p-0" data-testid="formateurs">
-            {page.formateurs.map((f) => (
+            {page.trainers.map((f) => (
               <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span className="min-w-0 break-words font-semibold">{f.nom}</span>
+                <span className="min-w-0 break-words font-semibold">{f.name}</span>
                 <span className="flex flex-wrap gap-2">
-                  {f.telephone && (
-                    <a href={`tel:${f.telephone.replace(/[^\d+]/g, "")}`} aria-label={`Appeler ${f.nom}, ${f.telephone}`} className={`${buttonClass} bg-white/10 text-sm text-white hover:bg-white/20 ${focusLight}`}>
-                      {f.telephone}
+                  {f.phone && (
+                    <a href={`tel:${f.phone.replace(/[^\d+]/g, "")}`} aria-label={`Appeler ${f.name}, ${f.phone}`} className={`${buttonClass} bg-white/10 text-sm text-white hover:bg-white/20 ${focusLight}`}>
+                      {f.phone}
                     </a>
                   )}
                   {f.email && (
-                    <a href={`mailto:${f.email}`} aria-label={`Écrire à ${f.nom}`} className={`${buttonClass} bg-white/10 text-sm text-white hover:bg-white/20 ${focusLight}`}>
+                    <a href={`mailto:${f.email}`} aria-label={`Écrire à ${f.name}`} className={`${buttonClass} bg-white/10 text-sm text-white hover:bg-white/20 ${focusLight}`}>
                       E-mail
                     </a>
                   )}
@@ -191,7 +191,7 @@ function People({ page, visible, id }: { page: DayOfPage; visible: DayOfPerson[]
   const [announcement, setAnnouncement] = useState("");
   const [error, setError] = useState<string | null>(null);
   const inProgress = useRef(new Set<number>());
-  const classSession = page.seance!;
+  const classSession = page.class_session!;
 
   const check = (p: DayOfPerson) => {
     if (inProgress.current.has(p.id)) return;
@@ -201,9 +201,9 @@ function People({ page, visible, id }: { page: DayOfPage; visible: DayOfPerson[]
     const hasArrived = !p.arrived;
     const arrived = page.arrived + (hasArrived ? 1 : -1);
     toggle.mutate(
-      { seance: classSession.id, participant: p.id },
+      { class_session: classSession.id, participant: p.id },
       {
-        onSuccess: () => setAnnouncement(`${p.nom} : ${hasArrived ? "arrivé·e" : "attendu·e"}. ${arrived} sur ${page.personnes.length} arrivé·es.`),
+        onSuccess: () => setAnnouncement(`${p.name} : ${hasArrived ? "arrivé·e" : "attendu·e"}. ${arrived} sur ${page.people.length} arrivé·es.`),
         onError: (e) => setError(refusalMessage(e)),
         onSettled: () => inProgress.current.delete(p.id),
       },
@@ -236,7 +236,7 @@ function People({ page, visible, id }: { page: DayOfPage; visible: DayOfPerson[]
                   ✓
                 </span>
                 <span className="min-w-0 flex-1 text-left">
-                  <span className="block break-words font-bold">{p.nom}</span>
+                  <span className="block break-words font-bold">{p.name}</span>
                   {p.remarks && (
                     <span className="mt-0.5 block text-sm text-white/70">
                       <span className="sr-only">, </span>
@@ -250,7 +250,7 @@ function People({ page, visible, id }: { page: DayOfPage; visible: DayOfPerson[]
             const row = `flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-3 ${p.arrived ? "bg-ton-succes/40" : "bg-white/10"}`;
             return (
               <li key={p.id} data-testid="personne" data-arrived={p.arrived}>
-                {page.session.lecture ? (
+                {page.session.reading ? (
                   <div className={row}>{content}</div>
                 ) : (
                   <button type="button" aria-pressed={p.arrived} onClick={() => check(p)} className={`${row} text-white transition hover:bg-white/15 ${focusLight}`}>

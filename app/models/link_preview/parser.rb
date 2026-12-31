@@ -28,16 +28,16 @@ class LinkPreview::Parser
 
   def meta
     {
-      title: own(premier("og:title", "twitter:title") || @doc.at_css("title")&.text, MAX_TITLE),
-      description: own(premier("og:description", "twitter:description", "description"), DESCRIPTION_MAX),
-      site_name: own(premier("og:site_name", "application-name"), 80),
+      title: own(leading("og:title", "twitter:title") || @doc.at_css("title")&.text, MAX_TITLE),
+      description: own(leading("og:description", "twitter:description", "description"), DESCRIPTION_MAX),
+      site_name: own(leading("og:site_name", "application-name"), 80),
       image: image
     }
   end
 
   private
 
-  def premier(*names)
+  def leading(*names)
     names.each do |name|
       node = @doc.at_css(%(meta[property="#{name}"], meta[name="#{name}"]))
       value = node&.[]("content").to_s.strip
@@ -47,7 +47,7 @@ class LinkPreview::Parser
   end
 
   def image
-    raw = premier("og:image:secure_url", "og:image", "twitter:image", "twitter:image:src")
+    raw = leading("og:image:secure_url", "og:image", "twitter:image", "twitter:image:src")
     return nil if raw.blank?
 
     absolute = URI.join(@base, raw).to_s

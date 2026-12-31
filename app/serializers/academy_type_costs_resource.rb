@@ -2,20 +2,20 @@
 # pour l'écran React `/app/academy/types/:id/costs`. C'est le calculateur de l'écran
 # v1 `/academio/types/:id/edit` (`price_estimates/_calculator`) : les coûts habituels
 # d'une session du type, qui pré-remplissent le calcul du prix de chaque session.
-# Même forme que le bloc `calcul` du prix d'une session (`AcademySessionPriceResource`),
+# Même forme que le bloc `calculation` du prix d'une session (`AcademySessionPriceResource`),
 # pour que l'écran réutilise le même calculateur ; ici rien à « repartir » ni à
 # « appliquer », et pas de pot commun (il dépend d'une session).
 # L'écriture passe par `PATCH /api/v1/academio/types/:type_id/cost_model`.
 class AcademyTypeCostsResource
   include Alba::Resource
 
-  root_key :academy_type_couts
+  root_key :academy_type_costs
 
   attribute(:type) do |t|
-    { id: t.id, nom: t.name, couleur: t.color, url: "/app/academy/types/#{t.id}" }
+    { id: t.id, name: t.name, color: t.color, url: "/app/academy/types/#{t.id}" }
   end
 
-  attribute :calcul do |t|
+  attribute :calculation do |t|
     estimate = PriceEstimate.for_type(t)
     {
       estimation: estimate.as_json,
@@ -25,12 +25,12 @@ class AcademyTypeCostsResource
       distribute: false,
       shared_pot_rate: nil,
       kinds: PriceEstimate::KINDS.to_h do |k|
-        [ k, { libelle: I18n.t("price_estimate.kinds.#{k}"), unit: I18n.t("price_estimate.units.#{k}", default: I18n.t("price_estimate.units.other")) } ]
+        [ k, { label: I18n.t("price_estimate.kinds.#{k}"), unit: I18n.t("price_estimate.units.#{k}", default: I18n.t("price_estimate.units.other")) } ]
       end
     }
   end
 
-  attribute(:liens) do |t|
-    { catalogue: "/app/academy/types", fiche: "/app/academy/types/#{t.id}", activite: AcademyTypesResource.page(t.id) }
+  attribute(:links) do |t|
+    { catalogue: "/app/academy/types", record_sheet: "/app/academy/types/#{t.id}", activity: AcademyTypesResource.page(t.id) }
   end
 end

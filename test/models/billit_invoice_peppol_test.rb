@@ -103,9 +103,9 @@ class BillitInvoicePeppolTest < ActiveSupport::TestCase
                                    payment_type: "bank_card")
     stage
 
-    proposal = invoice.propositions.first
+    proposal = invoice.proposals.first
     assert_equal bank, proposal.record
-    assert proposal.sur?, "montant exact, lendemain de la facture, même fournisseur : #{proposal.score}"
+    assert proposal.on_dark?, "montant exact, lendemain de la facture, même fournisseur : #{proposal.score}"
     assert_includes proposal.reasons, I18n.t("administratio.peppol_invoices.raison.sans_justificatif")
 
     assert_no_difference -> { @hub.expenses.count } do
@@ -131,10 +131,10 @@ class BillitInvoicePeppolTest < ActiveSupport::TestCase
                                    expense_type: "services_and_goods")
     stage
 
-    proposal = invoice.propositions.first
+    proposal = invoice.proposals.first
     assert_equal near, proposal.record
     assert proposal.approchante?
-    assert_not proposal.sur?, "un autre montant n'est jamais sûr"
+    assert_not proposal.on_dark?, "un autre montant n'est jamais sûr"
 
     invoice.attach_to!(near, nil)
     near.reload
@@ -150,7 +150,7 @@ class BillitInvoicePeppolTest < ActiveSupport::TestCase
                           invoice_date: Date.new(2026, 9, 10), expense_type: "services_and_goods", billit_order_id: "999")
     stage
 
-    assert_empty invoice.propositions
+    assert_empty invoice.proposals
   end
 
   test "une facture de vente ne se rattache pas à une dépense, ni un achat à une recette" do

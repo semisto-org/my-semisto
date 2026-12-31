@@ -105,7 +105,7 @@ module ActivityHelper
   # vue ne lie pas, plutôt que de lier à vide.
   def campfire_line_path_for(row)
     channel = row.campfire&.recording
-    channel ? MessagingHub::Links.salon(channel, message: row.id) : nil
+    channel ? MessagingHub::Links.room(channel, message: row.id) : nil
   end
 
   def ping_message_path_for(message)

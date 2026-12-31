@@ -3,7 +3,7 @@
     consomme `Project#writable_by?` (#1170) : une seule vérité, jamais un calcul
     parallèle. Les branches gardées par un `params[…]` le sont aussi — forger le
     paramètre ne doit pas déplier un formulaire dont l'envoi répondra 403. %>
-<% lecture = read_only?(@todoset) %>
+<% reading = read_only?(@todoset) %>
 <%# `?ancienne=1` (la page v1 que lisent les sondes et les bancs) se propage à ses propres liens et au filtre : sans lui,
     un clic quitterait la v1 pour l'écran React. %>
 <% ancienne = params[:ancienne].presence %>
@@ -31,7 +31,7 @@
       `assert_selector` l'aurait déclaré « visible »). Aligner les contrôles à
       droite remet le déclencheur au bord droit, où l'ancrage a un sens. %>
   <div class="flex flex-wrap items-center justify-end gap-2">
-  <% unless lecture %>
+  <% unless reading %>
     <%= button_tag t("ui.nouvelle_liste"), type: "button", data: { action: "disclosure#toggle", testid: "todoset-new-list", shortcut: "new" },
           class: "inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700" %>
   <% end %>
@@ -53,7 +53,7 @@
       C'est le ••• partagé (`shared/_overflow_menu`), au registre de tous les
       autres menus de l'application — pas une copie locale. %>
   <%= render "shared/overflow_menu", label: t("ui.todoset_menu"), panel_class: "min-w-[17rem] py-1" do %>
-    <% unless lecture %>
+    <% unless reading %>
     <div data-testid="todoset-menu-group">
       <%# ISC-890 — l'abonnement AUX AJOUTS de l'outil. Même route, même
           `Subscription`, même bascule que la cloche d'une liste (#790) : ce qui
@@ -73,7 +73,7 @@
     <% end %>
     <div class="mt-1 border-t border-loam-100 pt-1" data-testid="todoset-menu-group">
       <%= render "shared/copy_link_item", url: todoset_url(@todoset), testid: "todoset-copy-link" %>
-      <% unless lecture %>
+      <% unless reading %>
       <%# ISC-889 — « Déplacer… » DE LA PAGE. À ne pas confondre avec celui du
           menu de chaque liste (`todolist-menu-move`) : ils ne s'ouvrent pas au
           même endroit et ne disent pas la même chose. Celui-ci s'ouvre SOUS LE
@@ -107,7 +107,7 @@
     Ce qui part : les listes de cet outil, leurs tâches, leurs groupes et les
     tâches libres. Ce qui reste : la racine de l'outil, qui est l'ancre du
     projet et n'a pas de parent où aller (cf. `Recording#move_tool_contents_to!`). %>
-<% if !lecture && params[:deplacement_outil].present? %>
+<% if !reading && params[:deplacement_outil].present? %>
   <div id="deplacement-outil" data-testid="todoset-move" class="mt-4 max-w-xl scroll-mt-24">
     <%= form_with url: move_todoset_path(@todoset), method: :patch, data: { testid: "todoset-move-form" } do %>
       <div class="text-sm font-bold text-loam-700"><%= t("ui.deplacer_cet_outil") %></div>
@@ -154,7 +154,7 @@
     moment précis où l'on veut agir. %>
 <turbo-frame id="todoset-resultats" target="_top" class="block">
 <div data-controller="bulk-select">
-  <% unless lecture %>
+  <% unless reading %>
   <div data-bulk-select-target="bar" hidden
        class="sticky top-2 z-20 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50/95 px-3 py-2 text-sm shadow-sm backdrop-blur print:hidden"
        data-testid="todos-bulk-bar">
@@ -222,7 +222,7 @@
   <% end %>
 
 <div class="mt-6 space-y-6" data-print-content>
-  <%= render "todosets/lists", lecture: lecture %>
+  <%= render "todosets/lists", reading: reading %>
 </div>
 </div>
 </turbo-frame>
@@ -230,7 +230,7 @@
 <%# Le formulaire reste en bas, comme chez eux (`div.todoset__new-list-form` est un
     frère qui suit les listes) — mais replié, et ouvert depuis le bouton d'en-tête.
     Sans JavaScript il reste visible : la création ne dépend jamais du repli. %>
-<% unless lecture %>
+<% unless reading %>
   <%= render "todosets/new_list_form", url: todoset_todolists_path(@todoset),
         template_url: new_todoset_template_copy_path(@todoset) %>
 <% end %>

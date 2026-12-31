@@ -17,38 +17,38 @@ const me = (grants: string[]) => ({
 });
 
 const TYPES: NewActivity["types"] = [
-  { id: 1, nom: "Concevoir sa forêt comestible", couleur: "#b01a19", description: "Formation longue, trente jours", etapes: 9 },
-  { id: 2, nom: "Taille d'été", couleur: "#EF4444", description: null, etapes: 0 },
+  { id: 1, name: "Concevoir sa forêt comestible", color: "#b01a19", description: "Formation longue, trente jours", steps: 9 },
+  { id: 2, name: "Taille d'été", color: "#EF4444", description: null, steps: 0 },
 ];
-const MODES = [{ cle: "open", libelle: "Ouverte" }, { cle: "invite", libelle: "Sur invitation" }, { cle: "closed", libelle: "Fermée" }];
-const WITHOUT_TYPE: NewActivity = { types: TYPES, formulaire: null, lieux: [], animateurs: [], registration_modes: MODES, liens: { new_type: "/academio/types/new" } };
+const MODES = [{ key: "open", label: "Ouverte" }, { key: "invite", label: "Sur invitation" }, { key: "closed", label: "Fermée" }];
+const WITHOUT_TYPE: NewActivity = { types: TYPES, form: null, locations: [], facilitators: [], registration_modes: MODES, links: { new_type: "/academio/types/new" } };
 const withType = (id: number): NewActivity => ({
   ...WITHOUT_TYPE,
-  formulaire: {
-    type_id: id, nom: TYPES.find((t) => t.id === id)!.nom, journees: [{ date: null, debut: "09:00", fin: "17:00" }],
-    venue_id: null, facilitator_ids: [5], prix: id === 1 ? "1450" : null, acompte: id === 1 ? "725" : null, tva: "21",
-    places: id === 1 ? 20 : null, inscription: "open", accommodation: false, launch_workflow: true, workflow_steps: TYPES.find((t) => t.id === id)!.etapes,
+  form: {
+    type_id: id, name: TYPES.find((t) => t.id === id)!.name, days: [{ date: null, start: "09:00", finish: "17:00" }],
+    venue_id: null, facilitator_ids: [5], price: id === 1 ? "1450" : null, deposit: id === 1 ? "725" : null, vat: "21",
+    places: id === 1 ? 20 : null, registration: "open", accommodation: false, launch_workflow: true, workflow_steps: TYPES.find((t) => t.id === id)!.steps,
   },
-  lieux: [{ id: 30, nom: "Les 4 Sources, Yvoir", compatible: true }, { id: 31, nom: "Verger d'Erpent", compatible: false }],
-  animateurs: [{ id: 5, nom: "Iris Exemple" }, { id: 6, nom: "Théo Exemple" }, { id: 7, nom: "Zoé Démo" }],
+  locations: [{ id: 30, name: "Les 4 Sources, Yvoir", compatible: true }, { id: 31, name: "Verger d'Erpent", compatible: false }],
+  facilitators: [{ id: 5, name: "Iris Exemple" }, { id: 6, name: "Théo Exemple" }, { id: 7, name: "Zoé Démo" }],
 });
 
-type Call = { url: string; methode: string; corps: unknown };
+type Call = { url: string; methode: string; body: unknown };
 
-function stub({ grants = ["academio"], creation = { status: 201, corps: { session: { id: 40, session_id: 77, url: "/app/academy/sessions/77" } } as unknown } } = {}) {
+function stub({ grants = ["academio"], creation = { status: 201, body: { session: { id: 40, session_id: 77, url: "/app/academy/sessions/77" } } as unknown } } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
-      calls.push({ url, methode: init?.method ?? "GET", corps: init?.body ? JSON.parse(String(init.body)) : undefined });
+      calls.push({ url, methode: init?.method ?? "GET", body: init?.body ? JSON.parse(String(init.body)) : undefined });
       const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(me(grants));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url.includes("/my/academy/sessions/new") && init?.method === "POST") return ok(creation.corps, creation.status);
+      if (url.includes("/my/academy/sessions/new") && init?.method === "POST") return ok(creation.body, creation.status);
       if (url.includes("/my/academy/sessions/new")) {
         const type = new URL(url, "http://x").searchParams.get("type");
-        return ok({ academy_nouvelle: type ? withType(Number(type)) : WITHOUT_TYPE });
+        return ok({ academy_news_item: type ? withType(Number(type)) : WITHOUT_TYPE });
       }
       return ok({ error: { code: "not_found" } }, 404);
     }),
@@ -184,7 +184,7 @@ describe("Academy, Nouvelle activité", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/sessions/77"));
     const post = calls.find((a) => a.methode === "POST")!;
     expect(post.url).toBe("/api/v1/my/academy/sessions/new");
-    expect(post.corps).toEqual({
+    expect(post.body).toEqual({
       session: {
         training_type_id: 1, name: "Forêt comestible 2027", training_location_id: null, price_euros: "1450", deposit_euros: "725", vat_rate: "21",
         max_participants: "20", registration_mode: "invite", requires_accommodation: true, start_workflow: false, facilitator_ids: [5],
@@ -194,7 +194,7 @@ describe("Academy, Nouvelle activité", () => {
   });
 
   it("un refus (422) affiche les messages de la v1 et y met le focus ; rien n'est quitté", async () => {
-    const calls = stub({ creation: { status: 422, corps: { error: { code: "invalid", messages: ["Nom doit être rempli(e)", "La journée du 9 janvier 2027 finit avant de commencer"] } } } });
+    const calls = stub({ creation: { status: 422, body: { error: { code: "invalid", messages: ["Nom doit être rempli(e)", "La journée du 9 janvier 2027 finit avant de commencer"] } } } });
     const router = renderPage("/academy/sessions/new?type=1");
     await screen.findByTestId("formulaire");
     const create = screen.getByRole("button", { name: "Créer l'activité" });
@@ -239,7 +239,7 @@ describe("Academy, Nouvelle activité", () => {
     const fetchInitial = globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>;
     vi.stubGlobal("fetch", vi.fn().mockImplementation((u: string, i?: RequestInit) => {
       if (i?.method === "POST") {
-        calls.push({ url: u, methode: "POST", corps: undefined });
+        calls.push({ url: u, methode: "POST", body: undefined });
         return new Promise<Response>((r) => (finish = r));
       }
       return fetchInitial(u, i);

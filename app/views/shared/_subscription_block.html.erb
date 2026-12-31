@@ -20,7 +20,7 @@
 
     locals : recording %>
 <% subscribers = recording.comment_audience.sort_by(&:display_name) %>
-<% moi = subscribers.include?(Current.user) %>
+<% me = subscribers.include?(Current.user) %>
 <% peut_se_retirer = !recording.always_notified?(Current.user) %>
 <%# Réunion / événement : les prévenus SONT les participants, on ne gère pas
     le cercle ici (changement via la liste des participants). %>
@@ -29,7 +29,7 @@
     sur un projet `all_access`, ses membres sur un `invite_only`). C'est la même
     que celle des @mentions, lue à la source — un panneau qui proposerait
     quelqu'un du dehors promettrait un geste que le serveur refuse. %>
-<% candidates = recording.bucket.mentionable_users.par_nom.to_a.reject(&:ai?) %>
+<% candidates = recording.bucket.mentionable_users.by_name.to_a.reject(&:ai?) %>
 <section class="mt-8 max-w-2xl border-t border-loam-200/70 pt-5 print:hidden print-hide" data-testid="subscription-block" data-preserve-scroll>
   <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-500">
     <%# Les avatars d'abord, comme chez eux : on voit QUI avant de lire combien. %>
@@ -60,16 +60,16 @@
                data-origin="top-left"
                class="tn-menu absolute left-0 top-full z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-loam-200 bg-white py-1 shadow-lg ring-1 ring-black/5">
             <% candidates.each do |u| %>
-              <% inscrit = subscribers.include?(u) %>
+              <% registrant = subscribers.include?(u) %>
               <%# Abonner et désabonner sont deux VERBES distincts côté serveur
                   (`create` bascule, `destroy` retire) : on envoie celui qui décrit
                   l'état visé, plutôt qu'un unique toggle dont le résultat dépendrait
                   de ce que le serveur croit savoir de l'écran. %>
-              <%= button_to (inscrit ? subscription_path(recording, user_id: u.id) : subscriptions_path(recording_id: recording.id, user_id: u.id)),
-                    method: (inscrit ? :delete : :post), role: "menuitem",
+              <%= button_to (registrant ? subscription_path(recording, user_id: u.id) : subscriptions_path(recording_id: recording.id, user_id: u.id)),
+                    method: (registrant ? :delete : :post), role: "menuitem",
                     class: overflow_menu_item_class, form: { class: "block" },
-                    data: { testid: "subscription-person", state: inscrit ? "on" : "off" } do %>
-                <span class="w-4 flex-none text-center text-brand-600"><%= "✓" if inscrit %></span>
+                    data: { testid: "subscription-person", state: registrant ? "on" : "off" } do %>
+                <span class="w-4 flex-none text-center text-brand-600"><%= "✓" if registrant %></span>
                 <%= render "shared/avatar", user: u, size: "h-6 w-6 text-glyph" %>
                 <span class="truncate"><%= u.display_name %></span>
               <% end %>
@@ -85,10 +85,10 @@
           souscription. Absent sur une réunion quand on fait partie du cercle
           forcé (participants ∪ organisateurs). %>
       <% if peut_se_retirer %>
-        <%= button_to (moi ? t("ui.abonnement_ne_pas_me_notifier") : t("ui.abonnement_me_notifier")),
+        <%= button_to (me ? t("ui.abonnement_ne_pas_me_notifier") : t("ui.abonnement_me_notifier")),
               subscriptions_path(recording_id: recording.id), method: :post,
               class: "btn btn-secondary btn-sm", form: { class: "inline" },
-              data: { testid: "subscription-self-toggle", state: moi ? "on" : "off" } %>
+              data: { testid: "subscription-self-toggle", state: me ? "on" : "off" } %>
       <% end %>
     </div>
   <% end %>

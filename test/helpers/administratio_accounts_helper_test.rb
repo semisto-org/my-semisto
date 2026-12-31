@@ -5,39 +5,39 @@ require "test_helper"
 class AdministratioAccountsHelperTest < ActionView::TestCase
   include AdministratioHelper
 
-  def compte(name, kind: "bank", iban: "")
+  def account(name, kind: "bank", iban: "")
     CashAccount.new(name: name, kind: kind, iban: iban)
   end
 
   test "la marque se reconnaît au nom, sans casse" do
-    assert_equal "stripe", account_logo_key(compte("Stripe"))
-    assert_equal "triodos", account_logo_key(compte("Compte TRIODOS courant"))
-    assert_equal "belfius", account_logo_key(compte("belfius épargne"))
+    assert_equal "stripe", account_logo_key(account("Stripe"))
+    assert_equal "triodos", account_logo_key(account("Compte TRIODOS courant"))
+    assert_equal "belfius", account_logo_key(account("belfius épargne"))
   end
 
   test "la caisse a son icône, quel que soit son nom" do
-    assert_equal "caisse", account_logo_key(compte("Caisse — Yggdrasil", kind: "cash"))
+    assert_equal "caisse", account_logo_key(account("Caisse — Yggdrasil", kind: "cash"))
   end
 
   test "ING ne se confond pas avec un mot qui le contient" do
-    assert_equal "ing", account_logo_key(compte("ING Business"))
-    assert_nil account_logo_key(compte("Compte Shopping"))
+    assert_equal "ing", account_logo_key(account("ING Business"))
+    assert_nil account_logo_key(account("Compte Shopping"))
   end
 
   test "un compte inconnu se replie sur ses initiales" do
-    html = account_logo(compte("Crédit agricole"))
+    html = account_logo(account("Crédit agricole"))
     assert_includes html, 'data-logo="initiales"'
     assert_includes html, ">CA</text>"
     assert_includes html, 'aria-label="Crédit agricole"'
   end
 
   test "les initiales sont échappées" do
-    assert_includes account_logo(compte("<b> x")), ">BX</text>"
-    assert_not_includes account_logo(compte("<script>")), "<script>"
+    assert_includes account_logo(account("<b> x")), ">BX</text>"
+    assert_not_includes account_logo(account("<script>")), "<script>"
   end
 
   test "un logo de marque porte sa couleur" do
-    html = account_logo(compte("Stripe"))
+    html = account_logo(account("Stripe"))
     assert_includes html, 'data-logo="stripe"'
     assert_includes html, "#635bff"
   end

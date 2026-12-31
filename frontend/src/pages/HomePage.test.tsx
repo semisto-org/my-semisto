@@ -12,30 +12,30 @@ const ME = {
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
     grants: [],
-    espace_membre: true,
+    member_space: true,
   },
 };
 
 // Minimal /my/projects payload so Accueil can read `accueil.actifs` without a 404.
-function myStubProjects(home: Home, active: ProjectHome["actifs"] = []): MyProjects {
+function myStubProjects(home: Home, active: ProjectHome["active"] = []): MyProjects {
   return {
-    vue: "mine",
+    view: "mine",
     hubs: home.hubs,
     types: [],
     folders: [],
-    projets: [],
-    accueil: { qg: [], featured: [], actifs: active, modeles: [], recents: [] },
+    projects: [],
+    home: { qg: [], featured: [], active: active, templates: [], recent: [] },
   };
 }
 
-const EMPTY: Home = { date: "2026-11-30", hubs: [{ id: 1, name: "Semisto Wallonie" }], invitation_annuaire: null, vers_designs: null, agir: null, semaine: null, projets: null, hub: null, toi: null, feedback: null };
+const EMPTY: Home = { date: "2026-11-30", hubs: [{ id: 1, name: "Semisto Wallonie" }], directory_invitation: null, to_designs: null, can_act: null, week: null, projects: null, hub: null, you: null, feedback: null };
 
 const FULL: Home = {
   date: "2026-11-30",
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
-  invitation_annuaire: null,
-  vers_designs: null,
-  agir: {
+  directory_invitation: null,
+  to_designs: null,
+  can_act: {
     unread_messages: 3,
     messages_directs: 1,
     day_tasks: [
@@ -55,19 +55,19 @@ const FULL: Home = {
     ],
     waiting_others: 2,
   },
-  semaine: [
+  week: [
     { id: 21, title: "Réunion des bénévoles", starts_at: "2026-12-02T17:00:00Z", ends_at: null, all_day: false, cancelled: false, location: "Les 4 Sources", project: null, project_id: null, hub_id: 1, video_url: null, duration_minutes: null, registered: false },
   ],
-  projets: { has_moved: [{ id: 5, name: "Chantier participatif", hub_id: 1, evenements: 4, latest: "2026-11-30T08:00:00Z", detail: [] }], total: 3 },
+  projects: { has_moved: [{ id: 5, name: "Chantier participatif", hub_id: 1, events: 4, latest: "2026-11-30T08:00:00Z", detail: [] }], total: 3 },
   hub: {
-    news: { recording_id: 50, titre: "Nouvelles de novembre", author: "Hector Fictif", published_on: "2026-11-27T10:00:00Z", hub_id: 1 },
+    news: { recording_id: 50, title: "Nouvelles de novembre", author: "Hector Fictif", published_on: "2026-11-27T10:00:00Z", hub_id: 1 },
     welcome: null,
     thanks: null,
     playbook: null,
     upcoming: null,
     admins: null,
   },
-  toi: {
+  you: {
     semos: { state: "wallet", balance_cents: 2750, month_gain_cents: 300, month_gain_reason: "Mission · Chantier de Rhisnes" },
     notebooks: [{ id: 3, title: "Une haie nourricière", authors: "Par Noé Fictif", cover: null, url: "/app/member/notebooks/3" }],
     next_activity: null,
@@ -78,13 +78,13 @@ const FULL: Home = {
 };
 
 const NOW = new Date("2026-11-30T11:15:00Z");
-const VISIO: Home["semaine"] = [
+const VISIO: Home["week"] = [
   { id: 31, title: "Les midis de Semisto", starts_at: "2026-11-30T11:30:00Z", ends_at: "2026-11-30T12:15:00Z", all_day: false, cancelled: false, location: null, project: null, project_id: null, hub_id: 1, video_url: "https://meet.google.com/abc-defg-hij", duration_minutes: 45, registered: false },
   { id: 32, title: "Chantier participatif", starts_at: "2026-12-05T08:00:00Z", ends_at: "2026-12-05T12:00:00Z", all_day: false, cancelled: false, location: "Beauvechain", project: null, project_id: null, hub_id: 1, video_url: null, duration_minutes: 240, registered: true },
   { id: 33, title: "Visio de jeudi", starts_at: "2026-12-03T11:30:00Z", ends_at: null, all_day: false, cancelled: false, location: null, project: null, project_id: null, hub_id: 1, video_url: "https://meet.google.com/xyz-abcd-efg", duration_minutes: null, registered: false },
 ];
 
-function stub(home: Home, active: ProjectHome["actifs"] = []) {
+function stub(home: Home, active: ProjectHome["active"] = []) {
   const projects = myStubProjects(home, active);
   vi.stubGlobal(
     "fetch",
@@ -117,7 +117,7 @@ const freezeHour = (at: Date) => vi.useFakeTimers({ now: at, toFake: ["Date"] })
 describe("Accueil", () => {
   it("la fête d'arrivée piège Tab, puis « Commencer » rend le focus au titre « Bonjour Léa »", async () => {
     stub(EMPTY);
-    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/", state: { fete: true } }] });
+    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/", state: { celebration: true } }] });
     render(
       <QueryClientProvider client={makeQueryClient()}>
         <RouterProvider router={router} />
@@ -166,7 +166,7 @@ describe("Accueil", () => {
   });
 
   it("montre les personnes actives des dernières 24 h en haut à droite, à côté du titre", async () => {
-    stub(FULL, [{ hub_id: 1, total: 14, personnes: [{ id: 2, name: "Julie Dupont" }, { id: 3, name: "Tom Lambert" }] }]);
+    stub(FULL, [{ hub_id: 1, total: 14, people: [{ id: 2, name: "Julie Dupont" }, { id: 3, name: "Tom Lambert" }] }]);
     renderHome();
     const active = await screen.findByTestId("home-active-people");
     expect(active).toHaveTextContent("14 personnes actives ces dernières 24 h (Semisto Wallonie)");
@@ -208,7 +208,7 @@ describe("Accueil", () => {
           const body = JSON.parse(String(init.body));
           calls.push([url, body]);
           // Once done, the server no longer lists it.
-          open = body.completed ? { ...FULL, agir: { ...FULL.agir!, day_tasks: FULL.agir!.day_tasks.slice(1) } } : FULL;
+          open = body.completed ? { ...FULL, can_act: { ...FULL.can_act!, day_tasks: FULL.can_act!.day_tasks.slice(1) } } : FULL;
           return Promise.resolve(new Response("{}", { status: 200 }));
         }
         if (url.endsWith("/home")) return Promise.resolve(new Response(JSON.stringify({ home: open }), { status: 200 }));
@@ -244,7 +244,7 @@ describe("Accueil", () => {
   });
 
   it("une carte n'a pas de case à cocher", async () => {
-    stub({ ...FULL, agir: { ...FULL.agir!, day_tasks: [{ ...FULL.agir!.day_tasks[0]!, type: "Card", completable: false }] } });
+    stub({ ...FULL, can_act: { ...FULL.can_act!, day_tasks: [{ ...FULL.can_act!.day_tasks[0]!, type: "Card", completable: false }] } });
     renderHome();
     await screen.findByRole("link", { name: "Confirmer les outils" });
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
@@ -298,7 +298,7 @@ describe("Accueil", () => {
   });
 
   it("montre l'invitation à l'annuaire quand l'accueil la demande", async () => {
-    stub({ ...FULL, invitation_annuaire: true });
+    stub({ ...FULL, directory_invitation: true });
     renderHome();
     expect(await screen.findByTestId("directory-invite")).toBeInTheDocument();
   });
@@ -317,7 +317,7 @@ describe("Accueil", () => {
 
   it("prochaine réunion : dans combien de temps, avec qui, « Rejoindre » dans l'heure", async () => {
     freezeHour(NOW);
-    stub({ ...FULL, semaine: [{ ...VISIO![0]!, people: ["Inès", "Bastien", "Lou"], people_others: 2, has_agenda: true }, ...VISIO!.slice(1)] });
+    stub({ ...FULL, week: [{ ...VISIO![0]!, people: ["Inès", "Bastien", "Lou"], people_others: 2, has_agenda: true }, ...VISIO!.slice(1)] });
     renderHome();
     const meeting = await screen.findByRole("region", { name: "Prochaine réunion" });
     expect(meeting).toHaveTextContent("Dans 15 min");
@@ -330,7 +330,7 @@ describe("Accueil", () => {
 
   it("prochaine réunion : pas de « Rejoindre » plus d'une heure avant", async () => {
     freezeHour(new Date("2026-11-30T08:00:00Z"));
-    stub({ ...FULL, semaine: VISIO });
+    stub({ ...FULL, week: VISIO });
     renderHome();
     const meeting = await screen.findByRole("region", { name: "Prochaine réunion" });
     expect(within(meeting).queryByRole("link", { name: /Rejoindre/ })).not.toBeInTheDocument();
@@ -339,7 +339,7 @@ describe("Accueil", () => {
 
   it("maintenant : the event under way opens the page, with « Rejoindre »", async () => {
     freezeHour(new Date("2026-11-30T11:45:00Z"));
-    stub({ ...FULL, semaine: VISIO });
+    stub({ ...FULL, week: VISIO });
     renderHome();
     const currentNow = await screen.findByRole("region", { name: "Maintenant" });
     expect(currentNow).toHaveTextContent("En ce moment, jusqu'à 13h15");
@@ -348,7 +348,7 @@ describe("Accueil", () => {
 
   it("prochaine réunion : rien quand celles du jour sont finies, annulées ou un autre jour", async () => {
     freezeHour(new Date("2026-11-30T14:00:00Z"));
-    stub({ ...FULL, semaine: [...VISIO!, { ...VISIO![0]!, id: 40, starts_at: "2026-11-30T15:00:00Z", ends_at: null, cancelled: true }] });
+    stub({ ...FULL, week: [...VISIO!, { ...VISIO![0]!, id: 40, starts_at: "2026-11-30T15:00:00Z", ends_at: null, cancelled: true }] });
     renderHome();
     await screen.findByRole("heading", { name: "À faire aujourd'hui" });
     expect(screen.queryByTestId("home-next-meeting")).not.toBeInTheDocument();
@@ -360,8 +360,8 @@ describe("Accueil", () => {
       hub: {
         news: null,
         welcome: [
-          { id: 1, name: "Ondine Fictive", role: "Membre", commune: "Yvoir", hub_id: 1 },
-          { id: 2, name: "Basile Fictif", role: "Membre", commune: null, hub_id: 1 },
+          { id: 1, name: "Ondine Fictive", role: "Membre", municipality: "Yvoir", hub_id: 1 },
+          { id: 2, name: "Basile Fictif", role: "Membre", municipality: null, hub_id: 1 },
         ],
         thanks: { note: "Merci pour l'accueil de samedi.", from: "Gaspard", mission_id: 8, at: "2026-11-29T10:00:00Z", hub_id: 1 },
         playbook: { recording_id: 70, title: "Accueillir un nouveau bénévole", hub_id: 1 },
@@ -384,7 +384,7 @@ describe("Accueil", () => {
   it("la vie du hub : un seul nouveau membre, sans cartes vides", async () => {
     stub({
       ...FULL,
-      hub: { ...FULL.hub!, welcome: [{ id: 1, name: "Ondine Fictive", role: "Membre", commune: null, hub_id: 1 }], thanks: null },
+      hub: { ...FULL.hub!, welcome: [{ id: 1, name: "Ondine Fictive", role: "Membre", municipality: null, hub_id: 1 }], thanks: null },
     });
     renderHome();
     expect(await screen.findByRole("link", { name: /Ondine Fictive/ })).toBeInTheDocument();
@@ -439,7 +439,7 @@ describe("Accueil", () => {
   it("prochaine activité et marketplace sans carte Ton espace, Semos/Carnets absents", async () => {
     stub({
       ...FULL,
-      toi: {
+      you: {
         semos: null,
         notebooks: null,
         next_activity: { id: 9, name: "Greffe en fente", day: "2027-01-09" },
@@ -461,7 +461,7 @@ describe("Accueil", () => {
       "fetch",
       vi.fn().mockImplementation((url: string, init?: RequestInit) => {
         calls.push(`${init?.method ?? "GET"} ${url}`);
-        if (url.endsWith("/my/messaging/pings")) return Promise.resolve(new Response(JSON.stringify({ conversation: { lieu: "direct", id: 44 } }), { status: 201 }));
+        if (url.endsWith("/my/messaging/pings")) return Promise.resolve(new Response(JSON.stringify({ conversation: { location: "direct", id: 44 } }), { status: 201 }));
         if (url.endsWith("/home")) return Promise.resolve(new Response(JSON.stringify({ home: { ...FULL, feedback: { user_id: 3, hub_id: 1 } } }), { status: 200 }));
         if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
         return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
@@ -488,18 +488,18 @@ describe("Accueil", () => {
 
 describe("Accueil : « La semaine chez Semisto » en une bande", () => {
   const AGENDA = {
-    debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-11-30", person_id: null, q: null, favoris: false,
+    start: "2026-11-30", finish: "2026-12-06", scope: "all", show: "events", date: "2026-11-30", person_id: null, q: null, favorites: false,
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
     poles: [{ key: "transversal", label: "Transversal", color: "#5b5781" }],
-    evenements: [
+    events: [
       {
         id: 41, title: "Conseil d'administration", starts_at: "2026-12-01T09:00:00Z", ends_at: "2026-12-01T11:00:00Z", all_day: false, location: "Les 4 Sources",
         cancelled: false, project: null, project_id: null, archived: false, hub_id: 1, pole: "transversal",
-        organizers: ["Julie Collin"], people: ["Julie Collin", "Inès Moreau"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, en_cours: false,
+        organizers: ["Julie Collin"], people: ["Julie Collin", "Inès Moreau"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, in_progress: false,
       },
     ],
-    taches: [], conges: [], birthdays: [], total: 1,
-    a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] }, abonnements: [],
+    tasks: [], holidays: [], birthdays: [], total: 1,
+    upcoming: { this_week: [], next_week: [], later: [] }, subscriptions: [],
   };
 
   function stubWide(wide: boolean) {
@@ -547,8 +547,8 @@ describe("Accueil : « La semaine chez Semisto » en une bande", () => {
 describe("Accueil : blocs de coordination (maquette « 4 · Coordination »)", () => {
   it("sessions Academy et Administratif à traiter, seulement avec la lentille", async () => {
     const meLenses = { me: { ...ME.me, grants: ["academio", "administratio"] } };
-    const session = { id: 4, nom: "Taille des fruitiers", url: "/app/academy/sessions/4", type: null, couleur: "#b01a19", du: "2099-01-05", au: "2099-01-05", statut: null, annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacity: 16, workflow: null };
-    const row = { cle: "depenses", libelle: "Dépenses sans justificatif", hint: null, ton: "a_faire", nombre: 7, amount_cents: 125000, url: "/app/administration/expenses" };
+    const session = { id: 4, name: "Taille des fruitiers", url: "/app/academy/sessions/4", type: null, color: "#b01a19", from: "2099-01-05", until: "2099-01-05", status: null, canceled: false, location: "Les 4 Sources", registrants: 14, capacity: 16, workflow: null };
+    const row = { key: "depenses", label: "Dépenses sans justificatif", hint: null, tone: "a_faire", number: 7, amount_cents: 125000, url: "/app/administration/expenses" };
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation((url: string) =>
@@ -558,9 +558,9 @@ describe("Accueil : blocs de coordination (maquette « 4 · Coordination »)", (
               url.endsWith("/home") && !url.includes("/administration/")
                 ? { home: FULL }
                 : url.includes("/my/academy/activities")
-                  ? { academy_activities: { a_venir: [{ ...session, id: 6, nom: "Octobre jamais clôturée", du: "2026-10-01", au: "2026-10-01" }, session, { ...session, id: 5, annulee: true, nom: "Annulée" }], passees: [] } }
+                  ? { academy_activities: { upcoming: [{ ...session, id: 6, name: "Octobre jamais clôturée", from: "2026-10-01", until: "2026-10-01" }, session, { ...session, id: 5, canceled: true, name: "Annulée" }], past: [] } }
                   : url.includes("/my/administration/home")
-                    ? { administration_home: { a_traiter: { total: 13, lignes: [row, { ...row, cle: "a" }, { ...row, cle: "b" }, { ...row, cle: "c" }, { ...row, cle: "d" }, { ...row, cle: "cotisations", ton: "urgent", libelle: "Cotisations en retard", nombre: 2, amount_cents: null }] } } }
+                    ? { administration_home: { to_process: { total: 13, rows: [row, { ...row, key: "a" }, { ...row, key: "b" }, { ...row, key: "c" }, { ...row, key: "d" }, { ...row, key: "cotisations", tone: "urgent", label: "Cotisations en retard", number: 2, amount_cents: null }] } } }
                     : meLenses,
             ),
             { status: 200 },

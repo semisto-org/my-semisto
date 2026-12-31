@@ -21,7 +21,7 @@ class Administratio::ReconciliationController < Administratio::BaseController
     return if !turbo_frame_request? && redirects_to_react(**reconciliation_bound(params), fiscal_year: fiscal_year_year || Administratio::FiscalYearScope::ALL)
 
     @accounts = current_hub.cash_accounts.ordered
-    @vue = params[:vue].presence_in(VIEWS) || "a_traiter"
+    @view = params[:vue].presence_in(VIEWS) || "a_traiter"
     # 2026-10-22 — la file, les onglets et leurs compteurs suivent l'exercice de la barre.
     transactions = by_fiscal_year(current_hub.transactions)
     base = transactions.to_reconcile
@@ -38,7 +38,7 @@ class Administratio::ReconciliationController < Administratio::BaseController
     @query = params[:q].to_s.strip.presence
     @filtered = @query.present? || @account || @direction || @month
 
-    case @vue
+    case @view
     when "a_traiter" then file_to_process(filter(base))
     when "ecartes"
       @rows = paginate(filter(transactions.ignored_manual).recent).includes(:cash_account)
@@ -83,9 +83,9 @@ class Administratio::ReconciliationController < Administratio::BaseController
     index = @file.index(@selected)
     @following = @file[index + 1]
     @previous = index.positive? ? @file[index - 1] : nil
-    @proposals = @engine.pour(@selected)
+    @proposals = @engine.for_record(@selected)
     @obvious = @engine.evidente(@selected)
     @search_query = params[:chercher].to_s.strip.presence
-    @results = Transaction::RecordSearch.new(current_hub, @selected, @search_query).resultats if @search_query
+    @results = Transaction::RecordSearch.new(current_hub, @selected, @search_query).results if @search_query
   end
 end

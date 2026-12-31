@@ -39,7 +39,7 @@ const strongLinkClass = "mt-2.5 inline-flex min-h-11 items-center text-corps";
 // La fête d'arrivée passe avant le chargement : elle ne dépend d'aucune donnée.
 export function HomePage() {
   const me = useMe();
-  if (me.isPending) return <Skeleton lignes={5} label="Chargement de ton accueil…" />;
+  if (me.isPending) return <Skeleton rows={5} label="Chargement de ton accueil…" />;
   return (
     <>
       <ArrivalCelebration />
@@ -60,12 +60,12 @@ function BodyHome() {
   const toProcess = useToProcessAdministration();
 
   useEffect(() => {
-    if (home.data?.vers_designs) window.location.replace("/my/designs");
-  }, [home.data?.vers_designs]);
+    if (home.data?.to_designs) window.location.replace("/my/designs");
+  }, [home.data?.to_designs]);
 
-  if (home.data?.vers_designs) return null;
+  if (home.data?.to_designs) return null;
 
-  if (home.isPending) return <Skeleton lignes={5} label="Chargement de ton accueil…" />;
+  if (home.isPending) return <Skeleton rows={5} label="Chargement de ton accueil…" />;
   if (home.isError)
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3">
@@ -79,10 +79,10 @@ function BodyHome() {
   const h = home.data!;
   const firstName = me.data ? me.data.first_name || me.data.name : null;
   const hubName = hubNamer(h);
-  const activePeople = portal ? [] : (myProjects.data?.accueil.actifs ?? []);
-  const meeting = nextMeeting(h.semaine, h.date, now);
-  const waiting = h.agir?.waiting ?? [];
-  const hasSide = waiting.length > 0 || toProcess.lignes.length > 0;
+  const activePeople = portal ? [] : (myProjects.data?.home.active ?? []);
+  const meeting = nextMeeting(h.week, h.date, now);
+  const waiting = h.can_act?.waiting ?? [];
+  const hasSide = waiting.length > 0 || toProcess.rows.length > 0;
   const admins = h.hub?.admins ?? null;
 
   return (
@@ -96,11 +96,11 @@ function BodyHome() {
             <p className="m-0 mt-1 text-corps text-texte-discret first-letter:uppercase md:text-base">{longDate(h.date)}</p>
           </div>
           {/* Quiet hub pulse: top-right of Accueil, beside the greeting. */}
-          <ActivePeople actifs={activePeople} hubName={hubName} />
+          <ActivePeople active={activePeople} hubName={hubName} />
         </div>
       </header>
 
-      <InvitationDirectory open={h.invitation_annuaire === true} />
+      <InvitationDirectory open={h.directory_invitation === true} />
 
       {/* The day (tasks, requests, the collective's week) is team work: the portal has none. */}
       {!portal && (
@@ -112,8 +112,8 @@ function BodyHome() {
             </div>
             {hasSide && (
               <div className="flex min-w-0 flex-col gap-4 md:gap-5">
-                <WaitingOnYou waiting={waiting} others={h.agir?.waiting_others ?? 0} hubName={hubName} />
-                {toProcess.lignes.length > 0 && <AdministrationToProcess {...toProcess} />}
+                <WaitingOnYou waiting={waiting} others={h.can_act?.waiting_others ?? 0} hubName={hubName} />
+                {toProcess.rows.length > 0 && <AdministrationToProcess {...toProcess} />}
               </div>
             )}
           </div>
@@ -126,10 +126,10 @@ function BodyHome() {
       <UpcomingSessions />
 
       {h.hub && <HubLife home={h} hubName={hubName} />}
-      {(h.toi || me.data?.espace_membre === true) && (
+      {(h.you || me.data?.member_space === true) && (
         <div className="flex flex-col gap-5">
-          {h.toi && <You home={h} />}
-          {me.data?.espace_membre === true && <MissionsFooter />}
+          {h.you && <You home={h} />}
+          {me.data?.member_space === true && <MissionsFooter />}
         </div>
       )}
       {h.feedback && <FeedbackFooter feedback={h.feedback} />}
@@ -171,14 +171,14 @@ function HubLife({ home, hubName }: { home: Home; hubName: HubName }) {
         {news && (
           <Card as="article" aria-labelledby="t-hub-nouvelle">
             <h3 id="t-hub-nouvelle" className="m-0 text-2xl font-black leading-tight tracking-tight text-encre-douce">
-              {news.titre}
+              {news.title}
               <HubPill name={hubName(news.hub_id)} />
             </h3>
             <p className={`${subtleClass} mt-2`}>
               {news.author ? `Par ${news.author} · ` : ""}
               {itYa(news.published_on)}
             </p>
-            <TextLink to={`/news/${news.recording_id}`} aria-label={`Lire la suite : ${news.titre}`} className={strongLinkClass}>
+            <TextLink to={`/news/${news.recording_id}`} aria-label={`Lire la suite : ${news.title}`} className={strongLinkClass}>
               Lire la suite
             </TextLink>
           </Card>
@@ -187,7 +187,7 @@ function HubLife({ home, hubName }: { home: Home; hubName: HubName }) {
           <div className={news ? "flex flex-col gap-5" : "grid items-start gap-5 lg:grid-cols-2"}>
             {welcome && <WelcomeCard members={welcome} />}
             {thanks && (
-              <Card titre="Un merci pour toi" niveau={3}>
+              <Card title="Un merci pour toi" level={3}>
                 <blockquote className="m-0 text-corps text-encre">« {thanks.note} »</blockquote>
                 {thanks.from && <p className={`${subtleClass} mt-1.5`}>De {thanks.from}</p>}
                 <TextLink to={`/member/missions/${thanks.mission_id}`} className={strongLinkClass}>
@@ -221,7 +221,7 @@ function WelcomeCard({ members }: { members: HomeNewcomer[] }) {
               <Avatar name={m.name} size={36} />
               <span className="min-w-0 flex-1">
                 <span className="block text-courant font-black text-encre [overflow-wrap:anywhere]">{m.name}</span>
-                <span className="block text-secondaire text-texte-discret">{[m.role, m.commune].filter(Boolean).join(", ")}</span>
+                <span className="block text-secondaire text-texte-discret">{[m.role, m.municipality].filter(Boolean).join(", ")}</span>
               </span>
             </Link>
           </li>
@@ -243,7 +243,7 @@ function useConversationDirect(hubId: number) {
     if (openDirect.isPending) return;
     setError(null);
     openDirect.mutate(
-      { personnes: people },
+      { people: people },
       {
         onSuccess: (c) => navigate(messagingLink("direct", c.id, hubId), { state: { focusTitre: true } }),
         onError: (e) => setError(e instanceof ApiError && e.status === 403 ? forbidden : CONVERSATION_FAILURE),
@@ -251,7 +251,7 @@ function useConversationDirect(hubId: number) {
     );
   }
 
-  return { inProgress: openDirect.isPending, error, ouvrir: open };
+  return { inProgress: openDirect.isPending, error, open_action: open };
 }
 
 function DirectWriteButton({ inProgress, onClick, children }: { inProgress: boolean; onClick: () => void; children: ReactNode }) {
@@ -262,8 +262,8 @@ function DirectWriteButton({ inProgress, onClick, children }: { inProgress: bool
   );
 }
 
-function HubAdminsRow({ hub, hubName, write: write }: { hub: HomeHubAdmins; hubName: HubName; write: boolean }) {
-  const { inProgress, error, ouvrir: open } = useConversationDirect(hub.hub_id);
+function HubAdminsRow({ hub, hubName, write }: { hub: HomeHubAdmins; hubName: HubName; write: boolean }) {
+  const { inProgress, error, open_action: open } = useConversationDirect(hub.hub_id);
   const others = hub.people.filter((a) => !a.me);
   return (
     <section aria-labelledby={`t-hub-admins-${hub.hub_id}`} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2" data-testid={`accueil-hub-admins-${hub.hub_id}`}>
@@ -299,7 +299,7 @@ function HubAdminsRow({ hub, hubName, write: write }: { hub: HomeHubAdmins; hubN
 }
 
 // ── 5. Mes Semos / Carnets (sibling cards, no outer « Ton espace » wrapper) ─
-function SpaceItem({ to, libelle: label, valeur: value }: { to: string; libelle: string; valeur: string }) {
+function SpaceItem({ to, label, value }: { to: string; label: string; value: string }) {
   return (
     <Link to={to} className={`flex min-h-11 flex-col justify-center rounded-lg text-encre no-underline hover:bg-canevas ${FOCUS}`}>
       <span className={subtleClass}>{label}</span>
@@ -309,7 +309,7 @@ function SpaceItem({ to, libelle: label, valeur: value }: { to: string; libelle:
 }
 
 function You({ home }: { home: Home }) {
-  const t = home.toi;
+  const t = home.you;
   if (!t) return null;
   // `toi` is omitted when every field is nil, so there is always something to show.
   const notebooks = t.notebooks ?? [];
@@ -322,18 +322,18 @@ function You({ home }: { home: Home }) {
           {t.next_activity && (
             <SpaceItem
               to={`/member/activities/${t.next_activity.id}`}
-              libelle="Prochaine activité"
-              valeur={[t.next_activity.name, t.next_activity.day ? dueDateDay(t.next_activity.day) : null].filter(Boolean).join(" · ")}
+              label="Prochaine activité"
+              value={[t.next_activity.name, t.next_activity.day ? dueDateDay(t.next_activity.day) : null].filter(Boolean).join(" · ")}
             />
           )}
           {t.marketplace_new !== null && (
-            <SpaceItem to="/marketplace" libelle="Marketplace" valeur={`${t.marketplace_new} ${plural(t.marketplace_new, "nouvelle annonce", "nouvelles annonces")}`} />
+            <SpaceItem to="/marketplace" label="Marketplace" value={`${t.marketplace_new} ${plural(t.marketplace_new, "nouvelle annonce", "nouvelles annonces")}`} />
           )}
           {t.herbarium && (
             <SpaceItem
               to="/member/herbarium"
-              libelle="Mon herbier"
-              valeur={`${t.herbarium.lived} ${plural(t.herbarium.lived, "activité vécue", "activités vécues")}`}
+              label="Mon herbier"
+              value={`${t.herbarium.lived} ${plural(t.herbarium.lived, "activité vécue", "activités vécues")}`}
             />
           )}
         </div>
@@ -352,7 +352,7 @@ function You({ home }: { home: Home }) {
 // « Écris-nous » opens the direct conversation with the feedback recipient,
 // the v1 « Feedback » launcher's channel.
 function FeedbackFooter({ feedback }: { feedback: NonNullable<Home["feedback"]> }) {
-  const { inProgress, error, ouvrir: open } = useConversationDirect(feedback.hub_id);
+  const { inProgress, error, open_action: open } = useConversationDirect(feedback.hub_id);
   return (
     <footer className="text-secondaire text-encre-douce">
       <p className="m-0">

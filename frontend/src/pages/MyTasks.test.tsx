@@ -16,14 +16,14 @@ const ME = {
 
 const TWO_HUBS = [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }];
 
-const task = (id: number, title: string, extra: Partial<Open["taches"][number]> = {}) => ({
+const task = (id: number, title: string, extra: Partial<Open["tasks"][number]> = {}) => ({
   id, title, type: "Todo", due_on: null, project: "Chantier participatif", project_id: 5, hub_id: 1, list: "Préparatifs", priority: false, completable: true, ...extra,
 });
 
 const OPEN: Open = {
   date: "2026-12-01",
   hubs: TWO_HUBS,
-  taches: [
+  tasks: [
     task(11, "Confirmer les outils", { due_on: "2026-11-28" }),
     task(12, "Relire l'article", { due_on: "2026-12-01", project: "Newsletter", project_id: 6, hub_id: 2, list: null }),
     task(13, "Appeler la pépinière", { priority: true }),
@@ -43,15 +43,15 @@ const REMINDER = {
 
 const FINISHED: Finished = {
   hubs: TWO_HUBS,
-  taches: [task(20, "Envoyer le devis", { completed_at: "2026-11-30T10:00:00Z" })],
+  tasks: [task(20, "Envoyer le devis", { completed_at: "2026-11-30T10:00:00Z" })],
   reminders: [],
 };
 
 const ENTRUSTED: Entrusted = {
   date: "2026-12-01",
   hubs: TWO_HUBS,
-  groupes: [{ person: { id: 8, name: "Julie Collin" }, taches: [task(30, "Tondre la prairie", { due_on: "2026-12-03" })] }],
-  terminees: [{ person: { id: 8, name: "Julie Collin" }, taches: [task(31, "Pailler le verger", { completed_at: "2026-11-30T09:00:00Z" })] }],
+  groups: [{ person: { id: 8, name: "Julie Collin" }, tasks: [task(30, "Tondre la prairie", { due_on: "2026-12-03" })] }],
+  completed: [{ person: { id: 8, name: "Julie Collin" }, tasks: [task(31, "Pailler le verger", { completed_at: "2026-11-30T09:00:00Z" })] }],
 };
 
 type Call = { url: string; method: string; headers: Record<string, string>; body: unknown };
@@ -62,7 +62,7 @@ let monday = false;
 let refuseAccount = false;
 const account = () => ({ account: { notifications: { weekly_tasks_email_enabled: monday } }, choices: {}, timesheet_ratio: null });
 
-function stub({ ouvertes: open = OPEN, echec: failure = false, accountInFailure = false }: { ouvertes?: Open; echec?: boolean; accountInFailure?: boolean } = {}) {
+function stub({ opened: open = OPEN, failure = false, accountInFailure = false }: { opened?: Open; failure?: boolean; accountInFailure?: boolean } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -179,7 +179,7 @@ describe("Mes tâches", () => {
   });
 
   it("un seul hub : ni étiquette ni filtre de hub", async () => {
-    stub({ ouvertes: { ...OPEN, hubs: [{ id: 1, name: "Semisto Wallonie" }], taches: OPEN.taches.map((t) => ({ ...t, hub_id: 1 })) } });
+    stub({ opened: { ...OPEN, hubs: [{ id: 1, name: "Semisto Wallonie" }], tasks: OPEN.tasks.map((t) => ({ ...t, hub_id: 1 })) } });
     renderPage("/my/tasks?view=all");
     await screen.findByRole("region", { name: "Sans échéance" });
     expect(screen.queryByText("Semisto Wallonie")).not.toBeInTheDocument();
@@ -276,13 +276,13 @@ describe("Mes tâches", () => {
   });
 
   it("Ma journée vide invite à étoiler", async () => {
-    stub({ ouvertes: { ...OPEN, taches: [task(16, "Trier les graines")], reminders: [] } });
+    stub({ opened: { ...OPEN, tasks: [task(16, "Trier les graines")], reminders: [] } });
     renderPage();
     expect(await screen.findByText(/Rien pour aujourd'hui\. Étoile une tâche/)).toBeInTheDocument();
   });
 
   it("dit quand la liste ne charge pas, et permet de réessayer", async () => {
-    stub({ echec: true });
+    stub({ failure: true });
     renderPage();
     expect(await screen.findByText("Impossible de charger tes tâches.", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();

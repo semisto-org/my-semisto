@@ -45,10 +45,10 @@ export function Budget() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Budget" />
+      <SessionThread id={id} name={page.data?.header.session.name} page="Budget" />
       {page.data ? (
         <>
-          <SessionHeader entete={page.data.entete} actif="budget" />
+          <SessionHeader header={page.data.header} active="budget" />
           <Content budget={page.data} />
         </>
       ) : missing ? (
@@ -88,9 +88,9 @@ function Content({ budget }: { budget: SessionBudget }) {
           <div className="max-sm:w-full max-sm:[&>div]:w-full max-sm:[&_button]:flex-1 max-sm:[&_button]:justify-center">
             <SegmentedControl
               label="Nombre de participant·es compté"
-              valeur={s.key}
+              value={s.key}
               onChange={setKey}
-              choix={budget.scenarios.map((x) => ({ valeur: x.key, libelle: x.key === "current" ? people(x.count, "inscrit·e", "inscrit·es") : people(x.count, "visé·e", "visé·es") }))}
+              choice={budget.scenarios.map((x) => ({ value: x.key, label: x.key === "current" ? people(x.count, "inscrit·e", "inscrit·es") : people(x.count, "visé·e", "visé·es") }))}
             />
           </div>
         )}

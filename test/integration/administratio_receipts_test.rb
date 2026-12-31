@@ -13,24 +13,24 @@ class AdministratioReceiptsTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
   end
 
-  def recette(name, status: "confirmed", **attrs)
+  def revenue(name, status: "confirmed", **attrs)
     @hub.revenues.create!(name: name, amount_excl_vat_euros: "10", vat_rate: "0", status: status,
                           payment_method: "bank_transfer", date: Date.current, **attrs)
   end
 
-  def depense(name, status: "processing")
+  def expense(name, status: "processing")
     @hub.expenses.create!(name: name, amount_excl_vat_euros: "10", vat_rate: "0", status: status,
                           payment_type: "bank_transfer", invoice_date: Date.current)
   end
 
   test "l'accueil compte les pièces sans justificatif et mène à la liste filtrée" do
-    depense("Facture A")
-    recette("Facture client")
-    recette("Cotisation 2026", origine_interne: "cotisation")
-    rows = AdministratioHome.new(hub: @hub, user: @user).a_traiter.index_by(&:key)
+    expense("Facture A")
+    revenue("Facture client")
+    revenue("Cotisation 2026", origine_interne: "cotisation")
+    rows = AdministratioHome.new(hub: @hub, user: @user).to_process.index_by(&:key)
     assert_equal 1, rows[:depenses_sans_justificatif].count
     assert_equal 1, rows[:recettes_sans_justificatif].count
-    assert_equal [ :revenues, { justificatif: "manquant" } ], rows[:recettes_sans_justificatif].path_params
+    assert_equal [ :revenues, { receipt: "missing" } ], rows[:recettes_sans_justificatif].path_params
   end
 
   test "les encaissements d'inscription et les ventes du comptoir posent leur origine" do

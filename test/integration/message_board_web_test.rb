@@ -208,10 +208,10 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   # Leur barre porte « Sort by… » (Newest post / Latest comment / Alphabetically)
   # et « Filter… ». Le nôtre était figé sur « le plus récent », sans filtre.
 
-  def position(title, corps: "<div>texte</div>", il_y_a: 0)
+  def position(title, body: "<div>texte</div>", il_y_a: 0)
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @board,
                              recordable: Message.new, title: title)
-    rec.recordable.update!(body: corps)
+    rec.recordable.update!(body: body)
     rec.update_column(:created_at, il_y_a.days.ago) if il_y_a.positive?
     rec
   end
@@ -247,8 +247,8 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   end
 
   test "« Filtrer… » cherche dans le titre ET dans le corps" do
-    position("Point météo", corps: "<div>Trois semaines sans pluie</div>")
-    position("Commande de paillage", corps: "<div>Vingt mètres cubes</div>")
+    position("Point météo", body: "<div>Trois semaines sans pluie</div>")
+    position("Commande de paillage", body: "<div>Vingt mètres cubes</div>")
 
     get message_board_path(@board, ancienne: 1, q: "meteo")
     assert_equal [ "Point météo" ], css_select("[data-testid=mb-message-title]").map(&:text),

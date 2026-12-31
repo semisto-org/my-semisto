@@ -22,7 +22,7 @@ export function Poll() {
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <Ariane outils={d?.liens.outils ?? "/app/tools"}>
+      <Ariane tools={d?.links.tools ?? "/app/tools"}>
         <li>
           <Link to="/tools/polls" className={arianeLinkClass}>
             Sondages
@@ -32,7 +32,7 @@ export function Poll() {
           <>
             <li aria-hidden="true">›</li>
             <li className="min-w-0 [overflow-wrap:anywhere]">
-              <span aria-current="page">{d.titre}</span>
+              <span aria-current="page">{d.title}</span>
             </li>
           </>
         )}
@@ -61,13 +61,13 @@ export function Poll() {
           </button>
         </div>
       ) : d ? (
-        <RecordView d={d} titre={title} />
+        <RecordView d={d} title={title} />
       ) : null}
     </div>
   );
 }
 
-function RecordView({ d, titre: title }: { d: PollData; titre: RefObject<HTMLHeadingElement | null> }) {
+function RecordView({ d, title: title }: { d: PollData; title: RefObject<HTMLHeadingElement | null> }) {
   const [announcement, setAnnouncement] = useState("");
   // Arrivée depuis le formulaire (« Sondage créé. ») : le bouton qui avait le
   // focus a disparu ; le titre le reprend, le cadre annonce le message.
@@ -76,7 +76,7 @@ function RecordView({ d, titre: title }: { d: PollData; titre: RefObject<HTMLHea
   useEffect(() => {
     if (fromForm.current) title.current?.focus();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const meta = [d.kind_label, d.answers_label, d.echeance].filter(Boolean).join(" · ");
+  const meta = [d.kind_label, d.answers_label, d.due_date].filter(Boolean).join(" · ");
   return (
     <>
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -88,9 +88,9 @@ function RecordView({ d, titre: title }: { d: PollData; titre: RefObject<HTMLHea
               className="m-0 min-w-0 [overflow-wrap:anywhere] text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none"
               data-testid="sondage-titre"
             >
-              {d.titre}
+              {d.title}
             </h1>
-            <State ouvert={d.ouvert} libelle={d.state_label} />
+            <State opened={d.opened} label={d.state_label} />
           </div>
           <p className="m-0 mt-1 text-sm text-texte-discret" data-testid="sondage-meta">
             {meta}
@@ -104,7 +104,7 @@ function RecordView({ d, titre: title }: { d: PollData; titre: RefObject<HTMLHea
         {announcement}
       </p>
 
-      {d.ouvert && <Answer url={d.public_link} alreadyAnswered={d.i_answered} />}
+      {d.opened && <Answer url={d.public_link} alreadyAnswered={d.i_answered} />}
 
       <Sharing url={d.public_link} />
 
@@ -112,7 +112,7 @@ function RecordView({ d, titre: title }: { d: PollData; titre: RefObject<HTMLHea
         <h2 id="sondage-reponses" className="m-0 text-lg font-black text-encre">
           Les réponses
         </h2>
-        {d.dates && <Table dates={d.dates} titre={d.titre} />}
+        {d.dates && <Table dates={d.dates} title={d.title} />}
         {d.questions && <Questions questions={d.questions} />}
       </section>
 
@@ -120,14 +120,14 @@ function RecordView({ d, titre: title }: { d: PollData; titre: RefObject<HTMLHea
         <h2 id="sondage-invites" className="m-0 text-lg font-black text-encre">
           Les membres invités
         </h2>
-        {d.invites.length > 0 && (
+        {d.invitees.length > 0 && (
           <p className="m-0 text-sm text-texte-discret">
             Tant qu'ils n'ont pas répondu, ils voient un rappel sur leur accueil My Semisto. Tout le monde peut répondre par le lien, invité ou non.
           </p>
         )}
-        {d.invites.length > 0 ? (
+        {d.invitees.length > 0 ? (
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-            {d.invites.map((m) => (
+            {d.invitees.map((m) => (
               <li
                 key={m.id}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ring-1 ring-inset ${
@@ -137,7 +137,7 @@ function RecordView({ d, titre: title }: { d: PollData; titre: RefObject<HTMLHea
                 data-answered={m.has_answered}
               >
                 <span aria-hidden="true">{m.has_answered ? "✓" : "…"}</span>
-                <span className="[overflow-wrap:anywhere]">{m.nom}</span>
+                <span className="[overflow-wrap:anywhere]">{m.name}</span>
                 <span className="text-xs">{m.has_answered ? "a répondu" : "en attente"}</span>
               </li>
             ))}
@@ -160,7 +160,7 @@ function Actions({ d, onAnnouncement }: { d: PollData; onAnnouncement: (text: st
   return (
     <div className="flex flex-col items-start gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Link to={toApp(d.liens.modifier)} className={secondary} data-testid="sondage-modifier">
+        <Link to={toApp(d.links.edit)} className={secondary} data-testid="sondage-modifier">
           Modifier
         </Link>
         {/* Un seul bouton dont le libellé change : le focus y reste après le geste. */}
@@ -170,12 +170,12 @@ function Actions({ d, onAnnouncement }: { d: PollData; onAnnouncement: (text: st
           onClick={() => {
             if (toggle.isPending) return;
             onAnnouncement("");
-            toggle.mutate(d.ouvert ? "close" : "reopen", { onSuccess: (r) => onAnnouncement(r.message) });
+            toggle.mutate(d.opened ? "close" : "reopen", { onSuccess: (r) => onAnnouncement(r.message) });
           }}
           className={`${secondary} aria-disabled:opacity-60`}
           data-testid="sondage-basculer"
         >
-          {d.ouvert ? "Clôturer" : "Rouvrir"}
+          {d.opened ? "Clôturer" : "Rouvrir"}
         </button>
         <MoreDActions trigger={deleteBtn} onDelete={() => setDelete(true)} />
       </div>
@@ -270,8 +270,8 @@ function Delete({ d, onClose }: { d: PollData; onClose: () => void }) {
   const remove = useDeletePoll(d.id);
   const navigate = useNavigate();
   return (
-    <Dialog titre={d.suppression.titre} onClose={onClose}>
-      <p className="m-0 [overflow-wrap:anywhere] text-sm text-encre-douce">{d.suppression.impact}</p>
+    <Dialog title={d.deletion.title} onClose={onClose}>
+      <p className="m-0 [overflow-wrap:anywhere] text-sm text-encre-douce">{d.deletion.impact}</p>
       {remove.isError && (
         <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {error(remove.error)}
@@ -283,7 +283,7 @@ function Delete({ d, onClose }: { d: PollData; onClose: () => void }) {
           aria-disabled={remove.isPending}
           onClick={() => {
             if (remove.isPending) return;
-            remove.mutate(undefined, { onSuccess: (r) => navigate("/tools/polls", { state: { annonce: r.message } }) });
+            remove.mutate(undefined, { onSuccess: (r) => navigate("/tools/polls", { state: { announcement: r.message } }) });
           }}
           className={`${buttonClass} bg-white text-alerte ring-2 ring-inset ring-alerte aria-disabled:opacity-60`}
           data-testid="sondage-supprimer-confirmer"
@@ -363,17 +363,17 @@ function Sharing({ url }: { url: string }) {
   );
 }
 
-const CHOICE: Record<Choice, { sign: string; libelle: string; classe: string }> = {
-  yes: { sign: "✓", libelle: "Oui", classe: "bg-tuile-pousse text-ton-succes" },
-  maybe: { sign: "(✓)", libelle: "Peut-être", classe: "bg-tuile-ble text-ton-attention" },
-  no: { sign: "✕", libelle: "Non", classe: "text-texte-discret" },
+const CHOICE: Record<Choice, { sign: string; label: string; classe: string }> = {
+  yes: { sign: "✓", label: "Oui", classe: "bg-tuile-pousse text-ton-succes" },
+  maybe: { sign: "(✓)", label: "Peut-être", classe: "bg-tuile-ble text-ton-attention" },
+  no: { sign: "✕", label: "Non", classe: "text-texte-discret" },
 };
 
 // Le tableau Doodle (v1 `polls/_dates_table`) : une ligne par personne, une
 // colonne par créneau, le décompte en pied (oui + peut-être) ; les créneaux
 // en tête sont surlignés et nommés « En tête ».
-function Table({ dates, titre: title }: { dates: NonNullable<PollData["dates"]>; titre: string }) {
-  const { colonnes: columns, lignes: rows } = dates;
+function Table({ dates, title: title }: { dates: NonNullable<PollData["dates"]>; title: string }) {
+  const { columns: columns, rows: rows } = dates;
   const background = (header: boolean) => (header ? "bg-tuile-pousse" : "");
   return (
     <div className="flex flex-col gap-2">
@@ -392,11 +392,11 @@ function Table({ dates, titre: title }: { dates: NonNullable<PollData["dates"]>;
                 {rows.length === 0 ? "Participant·es" : rows.length === 1 ? "1 participant·e" : `${rows.length} participant·es`}
               </th>
               {columns.map((c) => (
-                <th key={c.id} scope="col" className={`min-w-20 px-2 py-3 text-center align-bottom font-normal ${background(c.en_tete)}`} data-testid="sondage-colonne">
-                  <span className="block text-xs font-semibold text-texte-discret">{c.jour}</span>
+                <th key={c.id} scope="col" className={`min-w-20 px-2 py-3 text-center align-bottom font-normal ${background(c.at_top)}`} data-testid="sondage-colonne">
+                  <span className="block text-xs font-semibold text-texte-discret">{c.day}</span>
                   <span className="block whitespace-nowrap text-base font-semibold text-encre">{c.date}</span>
-                  {c.heures && <span className="block whitespace-nowrap text-xs tabular-nums text-texte-discret">{c.heures}</span>}
-                  {c.en_tete && (
+                  {c.hours && <span className="block whitespace-nowrap text-xs tabular-nums text-texte-discret">{c.hours}</span>}
+                  {c.at_top && (
                     <span className="mt-1 inline-block rounded-full bg-tuile-pousse px-1.5 py-0.5 text-xs font-semibold text-ton-succes" data-testid="sondage-en-tete">
                       En tête
                     </span>
@@ -409,15 +409,15 @@ function Table({ dates, titre: title }: { dates: NonNullable<PollData["dates"]>;
             {rows.map((l) => (
               <tr key={l.id} className="border-b border-encre/5 last:border-0" data-testid="sondage-ligne">
                 <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-2 text-left font-medium text-encre">
-                  <span className="[overflow-wrap:anywhere]">{l.nom}</span>
+                  <span className="[overflow-wrap:anywhere]">{l.name}</span>
                 </th>
-                {l.choix.map((choice, i) => {
+                {l.choice.map((choice, i) => {
                   const c = CHOICE[choice];
                   return (
-                    <td key={columns[i]?.id ?? i} className={`px-2 py-2 text-center ${background(columns[i]?.en_tete ?? false)}`} data-testid="sondage-case" data-picked={choice}>
+                    <td key={columns[i]?.id ?? i} className={`px-2 py-2 text-center ${background(columns[i]?.at_top ?? false)}`} data-testid="sondage-case" data-picked={choice}>
                       <span className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-xs font-bold ${c.classe}`}>
                         <span aria-hidden="true">{c.sign}</span>
-                        <span className="sr-only">{c.libelle}</span>
+                        <span className="sr-only">{c.label}</span>
                       </span>
                     </td>
                   );
@@ -438,9 +438,9 @@ function Table({ dates, titre: title }: { dates: NonNullable<PollData["dates"]>;
                 Total
               </th>
               {columns.map((c) => (
-                <td key={c.id} className={`px-2 py-2 text-center tabular-nums ${background(c.en_tete)}`} data-testid="sondage-total">
+                <td key={c.id} className={`px-2 py-2 text-center tabular-nums ${background(c.at_top)}`} data-testid="sondage-total">
                   <span className="font-semibold text-ton-succes">
-                    {c.oui}
+                    {c.yes}
                     <span className="sr-only"> oui</span>
                   </span>
                   {c.maybe > 0 && (
@@ -462,7 +462,7 @@ function Table({ dates, titre: title }: { dates: NonNullable<PollData["dates"]>;
             <span aria-hidden="true" className="font-semibold">
               {CHOICE[k].sign}
             </span>{" "}
-            {CHOICE[k].libelle}
+            {CHOICE[k].label}
           </span>
         ))}
         <span>Total : oui + peut-être</span>
@@ -478,14 +478,14 @@ function Questions({ questions }: { questions: NonNullable<PollData["questions"]
       {questions.map((q) => (
         <section key={q.id} aria-labelledby={`question-${q.id}`} className={`${cardClass} p-4`} data-testid="sondage-question">
           <h3 id={`question-${q.id}`} className="m-0 [overflow-wrap:anywhere] font-bold text-encre">
-            {q.libelle}
+            {q.label}
           </h3>
-          {q.reponses.length > 0 ? (
+          {q.replies.length > 0 ? (
             <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-              {q.reponses.map((r) => (
+              {q.replies.map((r) => (
                 <li key={r.id} className="rounded-xl bg-fond-vide px-3 py-2" data-testid="sondage-reponse-ecrite">
-                  <p className="m-0 [overflow-wrap:anywhere] text-xs font-semibold text-texte-discret">{r.nom}</p>
-                  <p className="m-0 mt-0.5 whitespace-pre-line [overflow-wrap:anywhere] text-sm text-encre">{r.texte}</p>
+                  <p className="m-0 [overflow-wrap:anywhere] text-xs font-semibold text-texte-discret">{r.name}</p>
+                  <p className="m-0 mt-0.5 whitespace-pre-line [overflow-wrap:anywhere] text-sm text-encre">{r.text}</p>
                 </li>
               ))}
             </ul>

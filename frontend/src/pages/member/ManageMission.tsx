@@ -33,10 +33,10 @@ export function ManageMission() {
     <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-5 pb-10" data-testid="mission-gerer-page">
       <Breadcrumb
         items={[
-          { libelle: "Accueil", to: "/" },
-          { libelle: "Missions", to: "/member/missions" },
-          { libelle: e?.mission.title ?? "Mission", to: `/member/missions/${id}` },
-          { libelle: "Gérer la mission" },
+          { label: "Accueil", to: "/" },
+          { label: "Missions", to: "/member/missions" },
+          { label: e?.mission.title ?? "Mission", to: `/member/missions/${id}` },
+          { label: "Gérer la mission" },
         ]}
       />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none">
@@ -45,7 +45,7 @@ export function ManageMission() {
       {e ? (
         <Content id={id} e={e} />
       ) : initialFailure(query) ? (
-        (memberRefusal(code) ?? <Failure quoi="la gestion de la mission" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />)
+        (memberRefusal(code) ?? <Failure what="la gestion de la mission" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />)
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…
@@ -124,7 +124,7 @@ function Content({ id, e }: { id: string; e: MissionTeam }) {
 
 type Do = (g: TeamAction, block: string, onRefusal?: (message: string) => void) => Promise<string | null>;
 
-function Block({ id, titre: title, children }: { id: string; titre: string; children: ReactNode }) {
+function Block({ id, title: title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section className={cardClass} aria-labelledby={`${id}-titre`} id={id} data-testid={`gerer-${id}`}>
       <h2 id={`${id}-titre`} tabIndex={-1} className="m-0 mb-3 text-xl font-bold text-encre focus:outline-none">
@@ -140,10 +140,10 @@ function Team({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inProgr
   const [removal, setRemoval] = useState<number | null>(null);
   const [missing, setMissing] = useState(false);
   const removed = useRef<Record<number, HTMLButtonElement | null>>({});
-  const candidates = [{ valeur: "", libelle: "Chercher un membre…" }, ...(e.candidates ?? []).map((c) => ({ valeur: String(c.id), libelle: c.name }))];
+  const candidates = [{ value: "", label: "Chercher un membre…" }, ...(e.candidates ?? []).map((c) => ({ value: String(c.id), label: c.name }))];
 
   return (
-    <Block id="equipe" titre="L'équipe">
+    <Block id="equipe" title="L'équipe">
       <p className="m-0 text-sm text-encre-douce">
         Places prises{" "}: {e.team.length} sur {e.places}
       </p>
@@ -160,11 +160,11 @@ function Team({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inProgr
               {a.status === "pending" &&
                 (removal === a.id ? (
                   <ConfirmationOnline
-                    texte={`Retirer l'appel de ${a.member.name} ?`}
-                    libelle="Retirer"
+                    text={`Retirer l'appel de ${a.member.name} ?`}
+                    label="Retirer"
                     danger
-                    envoi={inProgress}
-                    onConfirm={() => void perform({ geste: "unassign", assignment_id: a.id }, "equipe").then(() => setRemoval(null))}
+                    sending={inProgress}
+                    onConfirm={() => void perform({ gesture: "unassign", assignment_id: a.id }, "equipe").then(() => setRemoval(null))}
                     onCancel={() => {
                       setRemoval(null);
                       window.setTimeout(() => removed.current[a.id]?.focus(), 0);
@@ -202,14 +202,14 @@ function Team({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inProgr
               return;
             }
             setMissing(false);
-            void perform({ geste: "assign", member_id: Number(chosen) }, "equipe").then((ok) => ok && setChosen(""));
+            void perform({ gesture: "assign", member_id: Number(chosen) }, "equipe").then((ok) => ok && setChosen(""));
           }}
         >
           <SearchableList
             label="Confier la mission à"
             visibleLabel="text-sm font-semibold text-encre"
             options={candidates}
-            valeur={chosen}
+            value={chosen}
             onChoose={(v) => {
               setChosen(v);
               setMissing(false);
@@ -241,11 +241,11 @@ function Team({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inProgr
 function Project({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inProgress: boolean }) {
   const [chosen, setChosen] = useState("");
   const [missing, setMissing] = useState(false);
-  const projects = [{ valeur: "", libelle: "Chercher un projet…" }, ...(e.projects ?? []).map((p) => ({ valeur: String(p.id), libelle: p.name }))];
+  const projects = [{ value: "", label: "Chercher un projet…" }, ...(e.projects ?? []).map((p) => ({ value: String(p.id), label: p.name }))];
   const project = e.mission.project;
 
   return (
-    <Block id="projet" titre="Projet de la mission">
+    <Block id="projet" title="Projet de la mission">
       {project ? (
         <p className="m-0 text-sm text-encre-douce" data-testid="gerer-projet-lie">
           <Link to={`/projects/${project.id}`} className="inline-flex min-h-11 items-center font-semibold text-prune underline focus-visible:outline-2 focus-visible:outline-prune" data-testid="mission-project-link">
@@ -259,7 +259,7 @@ function Project({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inPr
         <>
           <p className="m-0 text-sm text-texte-discret">Relie un projet pour que les Heroes y pointent leurs heures, ou crée-le en un clic.</p>
           <div className="mt-3">
-            <button type="button" className={lightPillClass} aria-disabled={inProgress || undefined} onClick={() => void perform({ geste: "create_project" }, "projet")} data-testid="mission-create-project">
+            <button type="button" className={lightPillClass} aria-disabled={inProgress || undefined} onClick={() => void perform({ gesture: "create_project" }, "projet")} data-testid="mission-create-project">
               Créer le projet de la mission
             </button>
           </div>
@@ -274,14 +274,14 @@ function Project({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inPr
                 return;
               }
               setMissing(false);
-              void perform({ geste: "project", project_id: Number(chosen) }, "projet");
+              void perform({ gesture: "project", project_id: Number(chosen) }, "projet");
             }}
           >
             <SearchableList
               label="Ou relier un projet existant"
               visibleLabel="text-sm font-semibold text-encre"
               options={projects}
-              valeur={chosen}
+              value={chosen}
               onChoose={(v) => {
                 setChosen(v);
                 setMissing(false);
@@ -317,7 +317,7 @@ function Hours({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inProg
   const number = h.flags.length;
 
   return (
-    <Block id="heures" titre="Les heures">
+    <Block id="heures" title="Les heures">
       {number > 0 ? (
         <div className="rounded-xl bg-tuile-ble p-3" data-testid="mission-flags">
           <p className="m-0 text-sm font-semibold text-ton-attention">
@@ -339,7 +339,7 @@ function Hours({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inProg
                     className={fullPillClass}
                     aria-disabled={inProgress || undefined}
                     aria-label={`Dire ok à ces heures : ${f.who ?? ""} ${f.line ?? ""}`.trim()}
-                    onClick={() => void perform({ geste: "clear_flag", flag_id: f.id }, "heures")}
+                    onClick={() => void perform({ gesture: "clear_flag", flag_id: f.id }, "heures")}
                     data-testid="mission-flag-ok"
                   >
                     Ok
@@ -368,7 +368,7 @@ function Hours({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inProg
           }
           setEmpty(false);
           setRefusal(null);
-          void perform({ geste: "envelope", hours_envelope: value.trim().replace(",", ".") }, "heures", (message) => {
+          void perform({ gesture: "envelope", hours_envelope: value.trim().replace(",", ".") }, "heures", (message) => {
             setRefusal(message);
             fieldRef.current?.focus();
           });

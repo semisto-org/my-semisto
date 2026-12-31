@@ -4,7 +4,7 @@
 # 2026-11-01 (Michael) — tableau « façon Airtable » : colonnes choisies par
 # personne, sans pagination, totaux en pied (stock et sa valeur). Un produit
 # s'ouvre et se modifie dans le panneau latéral (Administratio::DrawerEditing) ;
-# chaque cellule se corrige aussi en ligne (`champ`).
+# chaque cellule se corrige aussi en ligne (`field`).
 class Administratio::ProductsController < Administratio::BaseController
   include Administratio::DrawerEditing
 
@@ -12,7 +12,7 @@ class Administratio::ProductsController < Administratio::BaseController
   AMOUNT = /\A\d+([.,]\d{1,2})?\z/
   INTEGER = /\A-?\d+\z/
 
-  before_action :set_product, only: %i[edit update destroy champ]
+  before_action :set_product, only: %i[edit update destroy field]
 
   def index
     # La liste est en React (`/app/administration/products`) ; le produit ouvert est un produit du hub.
@@ -51,7 +51,7 @@ class Administratio::ProductsController < Administratio::BaseController
 
   # Une cellule du tableau : le nom, la référence, le prix TTC, le taux, le stock,
   # son type ou l'état actif. Mêmes validations que le formulaire.
-  def champ
+  def field
     field = params[:field].to_s
     return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     raw = params[:value].to_s.strip
@@ -72,9 +72,9 @@ class Administratio::ProductsController < Administratio::BaseController
         @product.reload
       end
     end
-    error = ({ field: field, message: "#{t("administratio.products.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] } if message)
+    error = ({ field: field, message: "#{t("administratio.products.tableau.colonnes.#{field}")} : #{message}", value: params[:value] } if message)
     stream = [ turbo_stream.replace(helpers.dom_id(@product, :rangee), partial: "rangee",
-                                  locals: { product: @product, courante: params[:courante].present?, enregistre: (field unless error), erreur: error }) ]
+                                  locals: { product: @product, current: params[:courante].present?, saved: (field unless error), error: error }) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
     render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end

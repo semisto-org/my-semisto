@@ -50,7 +50,7 @@ module Api
       # la met à la corbeille. Les deux se défont (DELETE).
       def settle    = sorted { |action| action.complete_task!(by: Current.user) }
       def unsettle  = sorted(&:reopen_task!)
-      def abandon   = sorted { |action| action.abandon!(by: Current.user) }
+      def stopped   = sorted { |action| action.stopped!(by: Current.user) }
       def take_back = sorted(&:take_back!)
 
       private

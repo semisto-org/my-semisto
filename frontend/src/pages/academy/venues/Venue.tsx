@@ -55,7 +55,7 @@ function Sheet({ d }: { d: VenueSheet }) {
     <>
       <header className="flex flex-col md:gap-1">
         {wide ? (
-          <Breadcrumb items={[{ libelle: "Lieux", to: c.to() }, { libelle: v.name }]} />
+          <Breadcrumb items={[{ label: "Lieux", to: c.to() }, { label: v.name }]} />
         ) : (
           <Link to={c.to()} className={`-mt-2 inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-prune no-underline ${focus}`}>
             <Icon name="chevronLeft" size={18} />

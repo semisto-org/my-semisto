@@ -37,12 +37,12 @@ module Financio
         delta = before.positive? ? ((now - before) * 100.0 / before).round : nil
         { key: key.to_s, label: t("#{L}.#{key}"), value: eur(now), negative: false,
           sub: delta ? t("#{L}.delta", delta: signed_percent(delta), previous: eur(before), label: previous_label) : t("#{L}.no_previous"),
-          calcul: calculation_json(calculations.calcul_total_ledger(@ledger, key)) }
+          calculation: calculation_json(calculations.ledger_total_calculation(@ledger, key)) }
       end
       result = @ledger.result_cents
       totals << { key: "result", label: t("#{L}.result"), value: eur(result, signed: true), negative: result.negative?,
                   sub: t("#{L}.result_previous", previous: eur(@ledger.previous_result_cents, signed: true), label: previous_label),
-                  calcul: calculation_json(calculations.calcul_resultat_ledger(@ledger)) }
+                  calculation: calculation_json(calculations.ledger_result_calculation(@ledger)) }
     end
 
     def hundred_json(kind)
@@ -66,7 +66,7 @@ module Financio
       { label: financio_category_label(line.category), unclassified: line.unclassified?,
         url: records_url(kind, category: line.unclassified? ? "none" : line.category),
         delta: delta && signed_percent(delta), delta_tone: delta && (delta.zero? ? "neutral" : ((delta.positive? == up_good) ? "good" : "bad")),
-        value: eur(line.cents), calcul: (calculation_json(calculations.calcul_categorie(@ledger, kind, line)) if line.cents.positive?),
+        value: eur(line.cents), calculation: (calculation_json(calculations.category_calculation(@ledger, kind, line)) if line.cents.positive?),
         bar: (line.cents * 100.0 / max).round(1), previous_bar: (line.previous_cents * 100.0 / max).round(1) }
     end
 
@@ -76,7 +76,7 @@ module Financio
         rows: @ledger.team.map do |person|
           { name: person.name, member: person.user.present?,
             paid: person.paid_cents.positive? ? eur(person.paid_cents) : "–",
-            paid_calculation: (calculation_json(calculations.calcul_personne(person)) if person.paid_cents.positive?),
+            paid_calculation: (calculation_json(calculations.person_calculation(person)) if person.paid_cents.positive?),
             billable: person.billable_hours ? financio_hours(person.billable_hours) : "–",
             semos: person.semos_hours ? financio_hours(person.semos_hours) : "–" }
         end }

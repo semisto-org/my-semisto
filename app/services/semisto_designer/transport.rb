@@ -29,7 +29,7 @@ module SemistoDesigner
       answer = http.request(query)
       raise Error, "Designer : HTTP #{answer.code}" unless answer.is_a?(Net::HTTPSuccess)
 
-      resultat(JSON.parse(answer.body.to_s))
+      result(JSON.parse(answer.body.to_s))
     rescue JSON::ParserError
       raise Error, "Designer : réponse illisible"
     rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError => e
@@ -40,7 +40,7 @@ module SemistoDesigner
 
     # Le résultat structuré quand le serveur le donne, sinon le JSON du premier
     # bloc texte (c'est la même donnée, sérialisée).
-    def resultat(body)
+    def result(body)
       raise Error, "Designer : #{body.dig('error', 'message')}" if body["error"]
 
       res = body["result"] || {}

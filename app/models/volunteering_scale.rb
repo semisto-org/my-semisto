@@ -27,8 +27,8 @@ module VolunteeringScale
 
   # année => { jour, an, an majoré (catégories spéciales), vélo € par km }
   FLAT_RATES = {
-    2025 => { jour: BigDecimal("42.31"), an: BigDecimal("1692.51"), an_majore: BigDecimal("3108.44"), bike: nil },
-    2026 => { jour: BigDecimal("44.02"), an: BigDecimal("1760.83"), an_majore: BigDecimal("3233.91"), bike: BigDecimal("0.37") }
+    2025 => { day: BigDecimal("42.31"), an: BigDecimal("1692.51"), an_majore: BigDecimal("3108.44"), bike: nil },
+    2026 => { day: BigDecimal("44.02"), an: BigDecimal("1760.83"), an_majore: BigDecimal("3233.91"), bike: BigDecimal("0.37") }
   }.freeze
 
   module_function
@@ -44,7 +44,7 @@ module VolunteeringScale
   end
 
   # Les plafonds forfaitaires de l'année, ou nil si l'année n'est pas au barème.
-  def forfait(year) = FLAT_RATES[year.to_i]
+  def flat_rate(year) = FLAT_RATES[year.to_i]
 
   # Un tarif (en cents par km) dépasse-t-il le plafond à cette date ? nil quand
   # la date est hors barème (on ne sait pas).

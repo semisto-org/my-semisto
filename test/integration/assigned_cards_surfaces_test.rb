@@ -39,7 +39,7 @@ class AssignedCardsSurfacesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=my-tasks-project-name]", text: @project.name
     assert_select "[data-testid=my-tasks-sublist]",
-                  text: I18n.t("ui.my_tasks_card_table", colonne: @triage.recordable.display_name)
+                  text: I18n.t("ui.my_tasks_card_table", column: @triage.recordable.display_name)
     # Les quatre cartes sont bien là — vérifiées par leur LIEN, pas par leur
     # titre : « Aujourd'hui » sort échappé du rendu et un `assert_match` naïf
     # mesurerait l'échappement, pas la présence.
@@ -58,7 +58,7 @@ class AssignedCardsSurfacesTest < ActionDispatch::IntegrationTest
     end
     # La colonne dit où en est la carte — elle est devenue le titre du sous-groupe.
     assert_select "[data-testid=my-tasks-sublist]",
-                  text: I18n.t("ui.my_tasks_card_table", colonne: @triage.recordable.display_name)
+                  text: I18n.t("ui.my_tasks_card_table", column: @triage.recordable.display_name)
     assert_not card.recordable.done?
   end
 

@@ -21,7 +21,7 @@ module ScheduleEntries
       item = @entry.agenda_items.new(item_params)
       item.position = (@entry.agenda_items.maximum(:position) || -1) + 1
       if item.save
-        replay_section(formulaire: AgendaItem.new(kind: item.kind), ajoute: item)
+        replay_section(form: AgendaItem.new(kind: item.kind), added: item)
       else
         replay_form(item, status: :unprocessable_content)
       end
@@ -105,18 +105,18 @@ module ScheduleEntries
     # La réponse de l'acteur : la section rejouée (liste + total), et le
     # formulaire d'ajout remis à neuf après une création réussie. Les AUTRES
     # viewers reçoivent la même liste par la diffusion du modèle.
-    def replay_section(formulaire: nil, ajoute: nil)
+    def replay_section(form: nil, added: nil)
       # `update` comme la diffusion du modèle : le partial ne porte pas le div
       # cible, un `replace` ferait disparaître l'id du DOM.
       streams = [ turbo_stream.update(
         ActionView::RecordIdentifier.dom_id(@entry, :agenda_stream),
         partial: "schedule_entries/agenda_items/stream", locals: { entry: @entry }
       ) ]
-      if formulaire
+      if form
         streams << turbo_stream.replace(
           ActionView::RecordIdentifier.dom_id(@entry, :agenda_form),
           partial: "schedule_entries/agenda_items/form",
-          locals: { entry: @entry, recording: @recording, item: formulaire, added: ajoute }
+          locals: { entry: @entry, recording: @recording, item: form, added: added }
         )
       end
       render turbo_stream: streams

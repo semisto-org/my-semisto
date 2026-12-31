@@ -18,32 +18,32 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member")
     sign_in_as @me
-    @projet = projet("Cercle IT")
+    @project = project("Cercle IT")
   end
 
-  def projet(name, membres: [ @me ], hub: @hub)
+  def project(name, members: [ @me ], hub: @hub)
     Current.set(user: @other_one, hub: hub) do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, access: "invite_only")
-      ([ @other_one ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      ([ @other_one ] + members).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       @inbox = p.install_tool!(kind: "inbox", name: "Transferts", creator: @other_one).root_recording
       p
     end
   end
 
-  def transfer(title, from_name: "Client Fictif", from_email: "client@exemple.org", corps: "Bonjour, voici le devis.", inbox: @inbox)
+  def transfer(title, from_name: "Client Fictif", from_email: "client@exemple.org", body: "Bonjour, voici le devis.", inbox: @inbox)
     Current.set(user: @other_one, hub: inbox.bucket.hub) do
       Recording.compose!(bucket: inbox.bucket, creator: @other_one, parent: inbox,
-                         recordable: InboxForward.new(from_name: from_name, from_email: from_email, subject: title, body: corps),
+                         recordable: InboxForward.new(from_name: from_name, from_email: from_email, subject: title, body: body),
                          title: title)
     end
   end
 
-  def liste(p = @projet, inbox = @inbox)
+  def list(p = @project, inbox = @inbox)
     get "/api/v1/my/projects/#{p.id}/inboxes/#{inbox.id}"
     JSON.parse(response.body)["project_inbox"]
   end
 
-  def reader(f, p = @projet)
+  def reader(f, p = @project)
     get "/api/v1/my/projects/#{p.id}/inbox_forwards/#{f.id}"
     JSON.parse(response.body)["project_inbox_forward"]
   end
@@ -51,10 +51,10 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
   test "la liste : l'adresse de transfert, puis chaque e-mail, le plus récent d'abord" do
     former = transfer("Devis haie fruitière")
     former.update_column(:created_at, 2.days.ago)
-    recent = transfer("Plan de la forêt comestible", from_name: nil, corps: "Le plan " + ("long " * 60))
+    recent = transfer("Plan de la forêt comestible", from_name: nil, body: "Le plan " + ("long " * 60))
     Current.set(user: @me, hub: @hub) { recent.comment!(creator: @me, body: "Vu.") }
 
-    data = liste
+    data = list
     assert_response :success
     assert_equal @inbox.recordable.inbound_address, data.dig("inbox", "address")
     assert_equal [ recent.id, former.id ], data["forwards"].map { _1["id"] }
@@ -84,7 +84,7 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
       assert_match %r{/rails/active_storage/}, fw["attachments"].first["url"]
       assert_equal @inbox.id, data.dig("inbox", "id")
       assert_equal true, data["can_reply"]
-      assert_equal [ "internal" ], data["commentaires"].map { _1["nature"] }
+      assert_equal [ "internal" ], data["comments"].map { _1["nature"] }
     end
   end
 
@@ -92,7 +92,7 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
     without = transfer("Sans adresse", from_email: nil)
     assert_equal false, reader(without)["can_reply"]
 
-    read = projet("Standard fermé", membres: [])
+    read = project("Standard fermé", members: [])
     f = transfer("Devis")
     data = reader(f, read)
     assert_response :success
@@ -107,19 +107,19 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
                                                   headers: { "X-Hub-Id" => @hub.id.to_s, "Origin" => "http://www.example.com" }, as: :json
     end
     assert_response :created
-    assert_equal [ "reply" ], reader(f)["commentaires"].map { _1["nature"] }
+    assert_equal [ "reply" ], reader(f)["comments"].map { _1["nature"] }
   end
 
   test "hors du projet, à la corbeille, ou hub étranger : 404" do
     f = transfer("Devis")
     inbox = @inbox
-    elsewhere = projet("Autre cercle")
+    elsewhere = project("Autre cercle")
     get "/api/v1/my/projects/#{elsewhere.id}/inboxes/#{inbox.id}"
     assert_response :not_found
     get "/api/v1/my/projects/#{elsewhere.id}/inbox_forwards/#{f.id}"
     assert_response :not_found
 
-    secret = projet("Secret", hub: hubs(:catalunya), membres: [])
+    secret = project("Secret", hub: hubs(:catalunya), members: [])
     g = transfer("Secret")
     memberships(:one_catalunya).delete
     get "/api/v1/my/projects/#{secret.id}/inbox_forwards/#{g.id}"
@@ -128,17 +128,17 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     f.update_column(:status, "trashed")
-    get "/api/v1/my/projects/#{@projet.id}/inbox_forwards/#{f.id}"
+    get "/api/v1/my/projects/#{@project.id}/inbox_forwards/#{f.id}"
     assert_response :not_found
-    assert_not_includes liste(@projet, inbox)["forwards"].map { _1["id"] }, f.id
+    assert_not_includes list(@project, inbox)["forwards"].map { _1["id"] }, f.id
   end
 
   test "un outil Transferts éteint dans le hub répond 404" do
     f = transfer("Devis")
     @hub.update!(disabled_tools: [ "inbox" ])
-    get "/api/v1/my/projects/#{@projet.id}/inbox_forwards/#{f.id}"
+    get "/api/v1/my/projects/#{@project.id}/inbox_forwards/#{f.id}"
     assert_response :not_found
-    get "/api/v1/my/projects/#{@projet.id}/inboxes/#{@inbox.id}"
+    get "/api/v1/my/projects/#{@project.id}/inboxes/#{@inbox.id}"
     assert_response :not_found
   end
 end

@@ -25,8 +25,8 @@ module GoogleCalendar
     end
 
     # Créer l'événement. Retourne son identifiant Google.
-    def creer!(payload)
-      event = appel { @transport.post_json(events_url, payload, bearer: access_token) }
+    def create!(payload)
+      event = call { @transport.post_json(events_url, payload, bearer: access_token) }
       identifier = event["id"].presence
       raise ApiError, "Google n'a pas renvoyé d'identifiant d'événement" if identifier.nil?
 
@@ -37,7 +37,7 @@ module GoogleCalendar
     # sait, et on n'efface pas ce que Google tient de son côté (pièces jointes
     # d'un invité, rappels personnels). Retourne l'identifiant, qui ne bouge pas.
     def update!(identifier, payload)
-      event = appel { @transport.patch_json(event_url(identifier), payload, bearer: access_token) }
+      event = call { @transport.patch_json(event_url(identifier), payload, bearer: access_token) }
       event["id"].presence || identifier
     end
 
@@ -47,8 +47,8 @@ module GoogleCalendar
     #
     # `notify: false` (le ménage des orphelins) supprime sans écrire aux invités :
     # retirer un doublon ne mérite pas un e-mail « événement annulé » à chacun.
-    def supprimer!(identifier, notify: true)
-      appel { @transport.delete(event_url(identifier, notify: notify), bearer: access_token) }
+    def delete_item!(identifier, notify: true)
+      call { @transport.delete(event_url(identifier, notify: notify), bearer: access_token) }
       true
     rescue ApiError => e
       return true if %w[notFound deleted NOT_FOUND].include?(e.code.to_s)
@@ -65,7 +65,7 @@ module GoogleCalendar
       loop do
         params = { "timeMin" => since.iso8601, "singleEvents" => "true", "maxResults" => "2500" }
         params["pageToken"] = page if page
-        body = appel { @transport.get_json("#{Config.events_url}?#{URI.encode_www_form(params)}", bearer: access_token) }
+        body = call { @transport.get_json("#{Config.events_url}?#{URI.encode_www_form(params)}", bearer: access_token) }
         events.concat(Array(body["items"]))
         page = body["nextPageToken"].presence
         break if page.nil?
@@ -85,7 +85,7 @@ module GoogleCalendar
     # venir d'un jeton d'accès révoqué entre-temps, on jette donc le cache pour
     # que le prochain essai reparte d'un échange neuf plutôt que de rejouer un
     # jeton mort pendant une heure. Même geste que `GoogleMeet::Client`.
-    def appel
+    def call
       yield
     rescue ApiError => e
       GoogleMeet::TokenCache.reset!

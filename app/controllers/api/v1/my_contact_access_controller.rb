@@ -27,20 +27,20 @@ module Api
       before_action :set_contact
 
       def show
-        render json: { contact_access: acces.as_json }
+        render json: { contact_access: access.as_json }
       end
 
       # Une personne active du hub = une `Membership` du hub. Par le geste
       # d'invitation des Réglages : un compte existant est ajouté au hub sans
       # e-mail ; sans compte, il est créé et reçoit l'invitation (hors période calme).
-      def activer
-        address = acces.invitation_address
+      def enable
+        address = access.invitation_address
         return render_error("email_required", :unprocessable_content) if address.blank?
 
         result = HubInvitation.new(hub: current_hub, by: Current.user)
-                                .invite!([ { first_name: @contact.first_name, last_name: @contact.last_name, email_address: address } ])
+                                .invitee!([ { first_name: @contact.first_name, last_name: @contact.last_name, email_address: address } ])
         render json: { contact_access: ContactAccess.new(contact: @contact, hub: current_hub, reader: Current.user).as_json,
-                       invite: result.invites.any? }, status: :created
+                       invitee: result.invitees.any? }, status: :created
       end
 
       # Un admin du hub ajoute à n'importe quel projet ACTIF du hub, même sans en
@@ -51,7 +51,7 @@ module Api
 
         project = current_hub.projects.active.where(is_template: false).find(params.require(:project_id))
         HubInvitation.allocate!(hub: current_hub, users: [ user ], project_ids: [ project.id ])
-        render json: { contact_access: acces.as_json }, status: :created
+        render json: { contact_access: access.as_json }, status: :created
       end
 
       # Les gardes de `Api::V1::PeopleController#destroy`, dans le même ordre :
@@ -70,7 +70,7 @@ module Api
         return render_error("carried_by_groups", :unprocessable_content, groups: holders) if holders.any?
 
         membership.destroy!
-        render json: { contact_access: acces.as_json }
+        render json: { contact_access: access.as_json }
       end
 
       # `ContactsManageable#impersonate` : un jeton d'impersonation de 5 minutes
@@ -85,8 +85,8 @@ module Api
       # navigateur : l'écran recharge l'app sur `redirect`, au lieu d'un onglet.
       def impersonation
         return render_error("screen_only", :forbidden) unless @current_api_token.is_a?(SessionApiToken)
-        return team_impersonation if acces.possible_team_impersonation?
-        return render_error("impersonation_unavailable", :unprocessable_content) unless acces.possible_portal_impersonation?
+        return team_impersonation if access.possible_team_impersonation?
+        return render_error("impersonation_unavailable", :unprocessable_content) unless access.possible_portal_impersonation?
 
         member = @contact.member
         record_impersonation(member_id: member.id, contact_id: @contact.id)
@@ -97,8 +97,8 @@ module Api
       private
 
       def team_impersonation
-        imp = start_impersonation!(acces.compte, current_hub)
-        record_impersonation(user_id: acces.compte.id, contact_id: @contact.id, via: "team")
+        imp = start_impersonation!(access.account, current_hub)
+        record_impersonation(user_id: access.account.id, contact_id: @contact.id, via: "team")
         message = I18n.t("network.impersonation.started", name: imp.target_user.display_name)
         request.flash[:notice] = message
         render json: { mode: "team", redirect: "/app", message: message }, status: :created
@@ -118,11 +118,11 @@ module Api
         render_error("person_only", :unprocessable_content) unless @contact.person?
       end
 
-      def acces = @acces ||= ContactAccess.new(contact: @contact, hub: current_hub, reader: Current.user)
+      def access = @access ||= ContactAccess.new(contact: @contact, hub: current_hub, reader: Current.user)
 
       # Les projets ne s'ouvrent qu'à une personne active du hub.
       def active_person!
-        return acces.compte if acces.adhesion
+        return access.account if access.membership
 
         render_error("not_in_hub", :unprocessable_content)
         nil

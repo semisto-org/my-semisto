@@ -26,7 +26,7 @@ describe("format des Semos, comme la v1", () => {
   it("dates", () => {
     expect(rowDate("2026-11-01")).toBe("1 novembre 2026");
     expect(dateSemos("2026-11-01")).toBe("1er novembre 2026");
-    expect(dateSemos("2026-08-14", { annee: false })).toBe("14 août");
+    expect(dateSemos("2026-08-14", { year: false })).toBe("14 août");
     expect(nextDay("2026-12-31")).toBe("2027-01-01");
   });
 });

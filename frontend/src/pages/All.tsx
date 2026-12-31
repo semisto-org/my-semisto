@@ -43,12 +43,12 @@ export function All() {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
-      <Breadcrumb items={[{ libelle: "Tout" }]} />
+      <Breadcrumb items={[{ label: "Tout" }]} />
       <h1 ref={h1} tabIndex={-1} className={titleClass}>
         Tout
       </h1>
       {query.errorUpdateCount > 0 && !query.data ? (
-        <Failure quoi="le contenu du hub" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />
+        <Failure what="le contenu du hub" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />
       ) : query.isPending || !query.data ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…
@@ -85,10 +85,10 @@ const isScreen = (key: string | undefined): key is EverythingKey => !!key && (EV
 export function AllScreen() {
   const { screen } = useParams();
   if (!isScreen(screen)) return <NotFound />;
-  return <Screen cle={screen} />;
+  return <Screen itemKey={screen} />;
 }
 
-function Screen({ cle: key }: { cle: EverythingKey }) {
+function Screen({ itemKey: key }: { itemKey: EverythingKey }) {
   const [params, setParams] = useSearchParams();
   const person = params.get("person") ?? "";
   const query = useEverythingScreen(key, person);
@@ -119,7 +119,7 @@ function Screen({ cle: key }: { cle: EverythingKey }) {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
-      <Breadcrumb items={[{ libelle: "Tout", to: "/everything" }, { libelle: screen?.title ?? "Liste" }]} />
+      <Breadcrumb items={[{ label: "Tout", to: "/everything" }, { label: screen?.title ?? "Liste" }]} />
       <div className="flex min-w-0 flex-col gap-1">
         <h1 ref={h1} tabIndex={-1} className={titleClass}>
           {screen?.title ?? "Tout"}
@@ -128,7 +128,7 @@ function Screen({ cle: key }: { cle: EverythingKey }) {
       </div>
 
       {query.errorUpdateCount > 0 && !screen ? (
-        <Failure quoi="cette liste" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />
+        <Failure what="cette liste" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />
       ) : query.isPending || !screen ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…
@@ -139,8 +139,8 @@ function Screen({ cle: key }: { cle: EverythingKey }) {
             <SearchableList
               label="Filtrer par personne"
               visibleLabel="text-sm font-bold text-encre"
-              options={[{ valeur: "", libelle: "Tout le monde" }, ...screen.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
-              valeur={screen.person_id ? String(screen.person_id) : ""}
+              options={[{ value: "", label: "Tout le monde" }, ...screen.people.map((p) => ({ value: String(p.id), label: p.name }))]}
+              value={screen.person_id ? String(screen.person_id) : ""}
               onChoose={choose}
               testId="tout-personne"
             />
@@ -153,10 +153,10 @@ function Screen({ cle: key }: { cle: EverythingKey }) {
               Rien à afficher pour l'instant.
             </p>
           ) : (
-            <ViewerSupplier fichiers={key === "files" ? previewFiles(screen.items) : []}>
+            <ViewerSupplier files={key === "files" ? previewFiles(screen.items) : []}>
               <ul className={`${cardClass} m-0 flex list-none flex-col p-1`} aria-label={screen.title} data-testid="tout-liste">
                 {screen.items.map((item) =>
-                  key === "comments" && item.commentaire ? (
+                  key === "comments" && item.comment ? (
                     <CommentRow
                       key={item.id}
                       item={item}
@@ -167,7 +167,7 @@ function Screen({ cle: key }: { cle: EverythingKey }) {
                         h1.current?.focus();
                       }}
                     />
-                  ) : key === "files" && item.fichier ? (
+                  ) : key === "files" && item.file ? (
                     <FileRow key={item.id} item={item} />
                   ) : (
                     <Row key={item.id} item={item} />
@@ -188,8 +188,8 @@ function Screen({ cle: key }: { cle: EverythingKey }) {
 // Les fichiers que la visionneuse sait ouvrir (images et PDF), dans l'ordre de la liste.
 const previewFiles = (items: EverythingItem[]): FileItem[] =>
   items.flatMap((i) =>
-    i.fichier?.apercu && i.fichier.preview_url
-      ? [{ id: i.id, nom: i.fichier.nom ?? i.title ?? "Fichier", type: i.fichier.type ?? "", taille: i.fichier.taille ?? 0, genre: i.fichier.apercu, url: i.fichier.preview_url, download: i.fichier.download_url ?? i.fichier.preview_url }]
+    i.file?.preview && i.file.preview_url
+      ? [{ id: i.id, name: i.file.name ?? i.title ?? "Fichier", type: i.file.type ?? "", size: i.file.size ?? 0, kind: i.file.preview, url: i.file.preview_url, download: i.file.download_url ?? i.file.preview_url }]
       : [],
   );
 
@@ -205,7 +205,7 @@ function Row({ item }: { item: EverythingItem }) {
   const finished = item.completed === true;
   return (
     <li className="min-w-0 border-b border-encre/5 last:border-0" data-testid="tout-ligne" data-type={item.type}>
-      <AppLink lien={item.lien} className={`flex min-h-11 min-w-0 gap-3 rounded-xl px-3 py-2 no-underline hover:bg-survol-liste ${focus}`}>
+      <AppLink link={item.link} className={`flex min-h-11 min-w-0 gap-3 rounded-xl px-3 py-2 no-underline hover:bg-survol-liste ${focus}`}>
         {item.completed !== null && (
           <span
             className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded border-2 ${finished ? "border-vert-action bg-vert-action text-white" : "border-filet-champ"}`}
@@ -278,7 +278,7 @@ function Details({ item }: { item: EverythingItem }) {
 // (aria-disabled plutôt que disabled) et dit qu'il travaille. Un nouvel échec
 // redit l'alerte (son texte est remonté) et rend le focus au bouton. Seul le
 // texte est l'alerte : le bouton n'y est pas lu deux fois.
-function Failure({ quoi: what, reread, inProgress, attempt }: { quoi: string; reread: () => Promise<unknown>; inProgress: boolean; attempt: number }) {
+function Failure({ what: what, reread, inProgress, attempt }: { what: string; reread: () => Promise<unknown>; inProgress: boolean; attempt: number }) {
   const button = useRef<HTMLButtonElement>(null);
   const remind = () => {
     if (inProgress) return;

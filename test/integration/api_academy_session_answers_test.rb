@@ -19,10 +19,10 @@ class ApiAcademySessionAnswersTest < ActionDispatch::IntegrationTest
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
   end
 
-  def register(first_name, status: "registered", question: QUESTION, reponse: "")
+  def register(first_name, status: "registered", question: QUESTION, reply: "")
     contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
     Recording.compose!(bucket: @activity, creator: @user, parent: @list, title: first_name,
-                       recordable: Participant.new(contact: contact, status: status, registration_question: question, registration_answer: reponse))
+                       recordable: Participant.new(contact: contact, status: status, registration_question: question, registration_answer: reply))
   end
 
   def read
@@ -32,22 +32,22 @@ class ApiAcademySessionAnswersTest < ActionDispatch::IntegrationTest
   end
 
   test "the question, then one row per registration not cancelled, oldest first; the tab leads here" do
-    nina = register("Nina", reponse: "Maraîchère.\nJe plante une forêt comestible.")
-    register("Zoé", status: "cancelled", reponse: "Annulée")
+    nina = register("Nina", reply: "Maraîchère.\nJe plante une forêt comestible.")
+    register("Zoé", status: "cancelled", reply: "Annulée")
     tom = register("Tom")
-    lea = register("Lea", question: "Ton terrain ?", reponse: "Un verger")
+    lea = register("Lea", question: "Ton terrain ?", reply: "Un verger")
 
     a = read
     assert_equal QUESTION, a["question"]
     assert_nil a["edit_question"], "without the academio grant, no link to the type"
     assert_equal "/participant_lists/#{@list.id}/answers.csv", a["export_url"]
-    assert_equal [ nina.id, tom.id, lea.id ], a["reponses"].map { |r| r["id"] }
-    assert_equal "Maraîchère.\nJe plante une forêt comestible.", a["reponses"][0]["reponse"]
-    assert_equal "/app/academy/sessions/#{@list.id}/registrations/#{nina.id}", a["reponses"][0]["fiche"]
-    assert_nil a["reponses"][0]["question_asked"]
-    assert_nil a["reponses"][1]["reponse"]
-    assert_equal "Ton terrain ?", a["reponses"][2]["question_asked"], "the question changed since: say what was asked"
-    assert_equal "/app/academy/sessions/#{@list.id}/answers", a.dig("entete", "onglets").find { |o| o["cle"] == "answers" }["url"]
+    assert_equal [ nina.id, tom.id, lea.id ], a["replies"].map { |r| r["id"] }
+    assert_equal "Maraîchère.\nJe plante une forêt comestible.", a["replies"][0]["reply"]
+    assert_equal "/app/academy/sessions/#{@list.id}/registrations/#{nina.id}", a["replies"][0]["record_sheet"]
+    assert_nil a["replies"][0]["question_asked"]
+    assert_nil a["replies"][1]["reply"]
+    assert_equal "Ton terrain ?", a["replies"][2]["question_asked"], "the question changed since: say what was asked"
+    assert_equal "/app/academy/sessions/#{@list.id}/answers", a.dig("header", "tabs").find { |o| o["key"] == "answers" }["url"]
 
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
     assert_equal "/app/academy/types/#{@type.id}", read["edit_question"]
@@ -57,7 +57,7 @@ class ApiAcademySessionAnswersTest < ActionDispatch::IntegrationTest
     @type.update!(registration_question: "")
     a = read
     assert_nil a["question"]
-    assert_empty a["reponses"]
+    assert_empty a["replies"]
   end
 
   test "outside the project, a non-academy project, or another hub: 404" do

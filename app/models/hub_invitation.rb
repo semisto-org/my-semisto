@@ -12,8 +12,8 @@ class HubInvitation
   # premier espace, cf. `assign_name`.
   FIELDS = %i[first_name last_name name email_address].freeze
 
-  Outcome = Struct.new(:invites, :added, keyword_init: true) do
-    def touches = invites + added
+  Outcome = Struct.new(:invitees, :added, keyword_init: true) do
+    def touches = invitees + added
   end
 
   attr_reader :hub, :by, :role, :note
@@ -25,10 +25,10 @@ class HubInvitation
     @note = note.to_s.strip
   end
 
-  # `lignes` : une liste de { first_name, last_name, name, email_address }. Une
+  # `rows` : une liste de { first_name, last_name, name, email_address }. Une
   # ligne sans e-mail est ignorée. Un compte qui existe déjà (autre hub) est
   # simplement AJOUTÉ au hub, sans e-mail d'invitation : il a déjà un mot de passe.
-  def invite!(rows)
+  def invitee!(rows)
     guests, added = [], []
 
     Array(rows).each do |row|
@@ -59,18 +59,18 @@ class HubInvitation
       hub.memberships.find_or_create_by!(user: user) { |m| m.role = role }
     end
 
-    Outcome.new(invites: guests, added: added)
+    Outcome.new(invitees: guests, added: added)
   end
 
   # Les personnes désignées par `ids`, BORNÉES AU HUB : un `user_ids` forgé ne
   # peut désigner que des gens qui sont déjà membres d'ici. Sans ça, l'étape
   # d'affectation deviendrait une porte pour glisser n'importe quel compte du
   # réseau dans les projets de ce hub.
-  def self.membres(hub, ids)
+  def self.members(hub, ids)
     ids = Array(ids).map(&:to_i)
     return User.none if ids.empty?
 
-    User.where(id: hub.memberships.where(user_id: ids).select(:user_id)).par_nom
+    User.where(id: hub.memberships.where(user_id: ids).select(:user_id)).by_name
   end
 
   # « Et maintenant, dans quels projets ? » — les projets où l'on peut mettre

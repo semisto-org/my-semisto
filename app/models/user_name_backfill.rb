@@ -23,7 +23,7 @@
 # C'est aussi ce qu'on veut d'une migration — elle ne doit pas dépendre de la
 # forme que le modèle aura dans six mois.
 class UserNameBackfill
-  Row = Struct.new(:id, :email, :ancien, :prenom, :nom, :etat, keyword_init: true)
+  Row = Struct.new(:id, :email, :former, :first_name, :name, :state, keyword_init: true)
 
   # Découpe « Prénom Nom » au premier espace. Rendu : [prénom, nom] — chacun
   # `nil` plutôt que `""` quand il manque, pour qu'une moitié absente soit
@@ -47,18 +47,18 @@ class UserNameBackfill
     return "(aucun compte)" if rows.empty?
 
     rows.map { |l|
-      former = l.ancien.presence || "∅"
-      "#{former.ljust(28)} → #{(l.prenom || '∅').ljust(16)} / #{(l.nom || '∅').ljust(20)} [#{l.etat}]"
+      former = l.former.presence || "∅"
+      "#{former.ljust(28)} → #{(l.first_name || '∅').ljust(16)} / #{(l.name || '∅').ljust(20)} [#{l.state}]"
     }.join("\n")
   end
 
   def perform!
     rows = report
     rows.each do |row|
-      next unless row.etat == "repris"
+      next unless row.state == "repris"
       connection.update(
         ActiveRecord::Base.sanitize_sql_array(
-          [ "UPDATE users SET first_name = ?, last_name = ? WHERE id = ?", row.prenom, row.nom, row.id ]
+          [ "UPDATE users SET first_name = ?, last_name = ? WHERE id = ?", row.first_name, row.name, row.id ]
         ),
         "reprise-noms"
       )
@@ -71,13 +71,13 @@ class UserNameBackfill
       first_name, name = self.class.split(row["name"])
       already = row["first_name"].present? || row["last_name"].present?
       Row.new(
-        id: row["id"], email: row["email_address"], ancien: row["name"],
-        prenom: already ? row["first_name"] : first_name,
-        nom: already ? row["last_name"] : name,
-        etat: if already then "déjà posé (intact)"
-              elsif first_name.nil? then "sans nom (rien à reprendre)"
-              else "repris"
-              end
+        id: row["id"], email: row["email_address"], former: row["name"],
+        first_name: already ? row["first_name"] : first_name,
+        name: already ? row["last_name"] : name,
+        state: if already then "déjà posé (intact)"
+               elsif first_name.nil? then "sans nom (rien à reprendre)"
+               else "repris"
+               end
       )
     end
   end

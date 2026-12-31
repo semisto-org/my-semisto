@@ -228,7 +228,7 @@ class WordImportTest < ActiveSupport::TestCase
     assert_raises(WordImport::MissingFile) { WordImport.read!("") }
     assert_raises(WordImport::UnsupportedFile) { WordImport.read!(televerse("test/fixtures/files/notes-reunion.html", type: "text/html")) }
 
-    stub_singleton(WordImport, :taille, ->(_file) { WordImport::MAX_BYTES + 1 }) do
+    stub_singleton(WordImport, :size, ->(_file) { WordImport::MAX_BYTES + 1 }) do
       assert_raises(WordImport::TooLarge) { WordImport.read!(televerse("test/fixtures/files/notes-reunion.docx")) }
     end
   end

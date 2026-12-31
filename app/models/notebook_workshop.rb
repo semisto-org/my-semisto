@@ -14,7 +14,7 @@ class NotebookWorkshop
     @member = member_notebooks.member
   end
 
-  def equipe? = team_hubs.any?
+  def team? = team_hubs.any?
 
   def carnet(id) = proposed.find_by(id: id)
 
@@ -30,33 +30,33 @@ class NotebookWorkshop
     issues = proposed.in_stage(%w[published declined]).order(stage_changed_at: :desc).limit(10).to_a
     roles = CarnetTeamMember.where(member: @member, hub_id: in_progress.map(&:hub_id).uniq).pluck(:hub_id, :role)
     {
-      groupes: {
-        review: in_progress.select(&:awaiting_review?).map { carte(_1, roles) },
-        design: in_progress.select(&:awaiting_design?).map { carte(_1, roles) },
-        author: in_progress.select(&:awaiting_author?).map { carte(_1, roles) }
+      groups: {
+        review: in_progress.select(&:awaiting_review?).map { card(_1, roles) },
+        design: in_progress.select(&:awaiting_design?).map { card(_1, roles) },
+        author: in_progress.select(&:awaiting_author?).map { card(_1, roles) }
       },
       issues: issues.map do |c|
-        { id: c.id, titre: c.title, etape: c.stage, etat: I18n.t("carnets.workshop.stage.#{c.stage}"), en_ligne: c.published? }
+        { id: c.id, title: c.title, step: c.stage, state: I18n.t("carnets.workshop.stage.#{c.stage}"), online: c.published? }
       end
     }
   end
 
   # Une proposition, telle que la montre l'atelier (vue `_item`).
-  def carte(notebook, roles = nil)
+  def card(notebook, roles = nil)
     author = notebook.proposed_by
     {
       id: notebook.id,
-      titre: notebook.title,
-      etape: notebook.stage,
-      etat: I18n.t("carnets.workshop.stage.#{notebook.stage}"),
+      title: notebook.title,
+      step: notebook.stage,
+      state: I18n.t("carnets.workshop.stage.#{notebook.stage}"),
       propose: I18n.t("carnets.workshop.proposed_by", name: author&.display_name || "–", date: I18n.l(notebook.created_at.to_date, format: :long)),
       # Les coordonnées de l'auteur, pour le joindre : ce que montre l'atelier v1 à l'équipe.
-      author: author && { email: author.email.presence, telephone: author.phone.presence },
+      author: author && { email: author.email.presence, phone: author.phone.presence },
       description_html: ActionController::Base.helpers.sanitize(notebook.description&.body&.to_html.to_s),
       manuscrit: notebook.manuscript.attached? ? manuscrit(notebook) : nil,
       last_word: notebook.review_note.presence,
-      gestes: gestes(notebook, roles),
-      attente: notebook.awaiting_author? ? I18n.t("carnets.workshop.waiting_author.#{notebook.stage}") : nil
+      gestures: gestures(notebook, roles),
+      waiting: notebook.awaiting_author? ? I18n.t("carnets.workshop.waiting_author.#{notebook.stage}") : nil
     }
   end
 
@@ -73,7 +73,7 @@ class NotebookWorkshop
   end
 
   # Les gestes de l'étape, si le membre en a le rôle.
-  def gestes(notebook, roles)
+  def gestures(notebook, roles)
     if notebook.awaiting_review? && has_role?(notebook, :reviewer, roles)
       notebook.stage == "topic_proposed" ? %w[approve_topic decline] : %w[approve_manuscript request_changes decline]
     elsif notebook.awaiting_design? && has_role?(notebook, :designer, roles)

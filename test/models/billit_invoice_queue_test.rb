@@ -12,7 +12,7 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
     @hub = hubs(:wallonie)
   end
 
-  def facture(id, direction: "income", number:, date:, excl:, vat:, incl:, paid: false, paid_date: nil,
+  def invoice(id, direction: "income", number:, date:, excl:, vat:, incl:, paid: false, paid_date: nil,
               kind: "invoice", title: nil, counterparty: nil, counterparty_vat: nil, vat_rate: "21")
     @hub.billit_invoices.create!(
       billit_order_id: id.to_s, direction: direction, order_number: number, kind: kind, title: title,
@@ -23,21 +23,21 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
   end
 
   # Les factures de l'ancien jeu d'essai Billit : deux ventes, un avoir, deux achats.
-  def formation = facture(880011, number: "F2026-014", date: "2026-06-12", excl: 4623, vat: 277, incl: 4900,
+  def training = invoice(880011, number: "F2026-014", date: "2026-06-12", excl: 4623, vat: 277, incl: 4900,
                                    paid: true, paid_date: "2026-06-20", title: "Formation jardin-forêt — module 3",
                                    counterparty: "Commune de Yvoir", vat_rate: "6")
-  def design = facture(880012, number: "F2026-015", date: "2026-07-01", excl: 120_000, vat: 25_200, incl: 145_200,
+  def design = invoice(880012, number: "F2026-015", date: "2026-07-01", excl: 120_000, vat: 25_200, incl: 145_200,
                                 title: "Design de jardin-forêt", counterparty: "Ferme du Hayon")
-  def avoir = facture(880013, number: "N2026-002", date: "2026-07-05", excl: -8264, vat: -1736, incl: -10_000,
+  def credit_note = invoice(880013, number: "N2026-002", date: "2026-07-05", excl: -8264, vat: -1736, incl: -10_000,
                                kind: "credit_note", counterparty: "Commune de Yvoir")
-  def proximus = facture(990021, direction: "cost", number: "PROX-2026-8891", date: "2026-06-28", excl: 8264, vat: 1736,
+  def proximus = invoice(990021, direction: "cost", number: "PROX-2026-8891", date: "2026-06-28", excl: 8264, vat: 1736,
                                   incl: 10_000, paid: true, paid_date: "2026-07-02", counterparty: "Proximus SA")
-  def fiduciaire = facture(990022, direction: "cost", number: "FID-2026-0042", date: "2026-07-08", excl: 45_000, vat: 9450,
+  def fiduciaire = invoice(990022, direction: "cost", number: "FID-2026-0042", date: "2026-07-08", excl: 45_000, vat: 9450,
                                     incl: 54_450, counterparty: "Fiduciaire Namur SRL")
 
   test "les montants de la facture sont posés TELS QUELS, jamais recalculés depuis un taux unique" do
     # 49,00 € TTC = 46,23 HT + 2,77 de TVA : aucun taux unique ne le reproduit.
-    revenue = formation.convert!(nil)
+    revenue = training.convert!(nil)
     assert_equal [ 4623, 277, 4900 ], [ revenue.amount_excl_vat_cents, revenue.vat_cents, revenue.total_incl_vat_cents ]
 
     expense = proximus.convert!(nil)
@@ -52,7 +52,7 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
   end
 
   test "le statut de la pièce suit le paiement de la facture, avec ses dates" do
-    paid = formation.convert!(nil)
+    paid = training.convert!(nil)
     assert_equal "received", paid.status
     assert_equal Date.new(2026, 6, 20), paid.received_at
 
@@ -65,13 +65,13 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
   end
 
   test "une note de crédit devient une recette NÉGATIVE" do
-    credit = avoir.convert!(nil)
+    credit = credit_note.convert!(nil)
     assert_equal [ -8264, -1736, -10_000 ], [ credit.amount_excl_vat_cents, credit.vat_cents, credit.total_incl_vat_cents ]
     assert_match "Note de crédit", credit.name
   end
 
   test "le PDF de la facture devient le justificatif de la pièce" do
-    invoice = formation
+    invoice = training
     invoice.document.attach(io: StringIO.new("%PDF-1.4 facture"), filename: "F2026-014.pdf", content_type: "application/pdf")
     revenue = invoice.convert!(nil)
     assert revenue.document.attached?
@@ -84,7 +84,7 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
                                    expense_type: "services_and_goods")
     manual.update_columns(vat_cents: 1736, total_incl_vat_cents: 10_000)
 
-    assert_equal manual, proximus.propositions.first.record
+    assert_equal manual, proximus.proposals.first.record
   end
 
   # Les saisies manuelles de prod ne nomment souvent ni le client ni le numéro
@@ -177,11 +177,11 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
   test "la recette créée d'une facture de vente reçoit son client, retrouvé ou créé avec son n° de TVA" do
     municipality = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune d'Essai")
     revenues = [
-      facture(1, number: "V-1", date: "2026-05-12", excl: 10_000, vat: 2100, incl: 12_100,
+      invoice(1, number: "V-1", date: "2026-05-12", excl: 10_000, vat: 2100, incl: 12_100,
                  counterparty: "Commune d'Essai", counterparty_vat: "BE 0412.345.614"),
-      facture(2, number: "V-2", date: "2026-05-12", excl: 10_000, vat: 2100, incl: 12_100,
+      invoice(2, number: "V-2", date: "2026-05-12", excl: 10_000, vat: 2100, incl: 12_100,
                  counterparty: "Ferme Essai", counterparty_vat: "BE0800000075"),
-      facture(3, number: "V-3", date: "2026-05-12", excl: 10_000, vat: 2100, incl: 12_100, counterparty: "Paule Essai")
+      invoice(3, number: "V-3", date: "2026-05-12", excl: 10_000, vat: 2100, incl: 12_100, counterparty: "Paule Essai")
     ].map { _1.convert!(nil) }
 
     assert_equal municipality, revenues[0].contact

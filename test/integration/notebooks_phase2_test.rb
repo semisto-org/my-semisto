@@ -426,7 +426,7 @@ class NotebooksPhase2Test < ActionDispatch::IntegrationTest
   test "l'API mène le circuit et l'équipe, et sert les demandes avec leurs votants" do
     notebook = proposal!
     get "/api/v1/hub_settings/notebooks", headers: bearer(@admin)
-    row = json["carnets"].find { _1["id"] == notebook.id }
+    row = json["notebooks"].find { _1["id"] == notebook.id }
     assert_equal({ "id" => @two.id, "name" => "Two" }, row["proposed_by"])
     assert_equal "topic_proposed", row["stage"]
 

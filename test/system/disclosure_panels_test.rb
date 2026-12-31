@@ -174,17 +174,17 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     Academio::SessionTasks.todoset!(@activity, creator: @user)
 
     # ── Un projet ordinaire : les to-dos et l'événement (ODJ, notes, actions).
-    @projet = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
     # Un outil Participants sur ce projet ordinaire : sa page reste en v1 (celle d'une
     # formation est en React), avec une inscrite et son échéancier.
-    @circle_list = @projet.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    the_registered = Recording.compose!(bucket: @projet, creator: @user, parent: @circle_list, title: "Léa Martin",
+    @circle_list = @project.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    the_registered = Recording.compose!(bucket: @project, creator: @user, parent: @circle_list, title: "Léa Martin",
                                   recordable: Participant.new(contact: contact, status: "registered", source: "manual"))
     PaymentPlan.create!(participant: the_registered.recordable)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    agenda = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    @event = Recording.compose!(bucket: @projet, creator: @user, parent: agenda,
+    @todoset = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
+    agenda = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    @event = Recording.compose!(bucket: @project, creator: @user, parent: agenda,
                                     recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9),
                                                                   ends_at: 7.days.from_now.change(hour: 17)),
                                     title: "Semisto Day — automne")
@@ -206,15 +206,15 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     # « Heures pointées » : sur une réunion TERMINÉE, la section ne garde que les
     # lignes PRÉSUMÉES (retour Michael 2026-10-26) et ne se rend pas sans elles.
     # Une ligne du même projet, le même jour, sans rattachement.
-    Recording.compose!(bucket: @projet, creator: @user, parent: nil, title: "temps",
+    Recording.compose!(bucket: @project, creator: @user, parent: nil, title: "temps",
                        recordable: Timesheet.new(user: @user, hours: 2, billable: false,
                                                  worked_on: @finished.group_timesheet_day))
   end
 
   def meeting_event!(title, at_time, type)
-    agenda = @projet.tools.find_by(kind: "schedule")&.root_recording ||
-             @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    entry = Recording.compose!(bucket: @projet, creator: @user, parent: agenda,
+    agenda = @project.tools.find_by(kind: "schedule")&.root_recording ||
+             @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    entry = Recording.compose!(bucket: @project, creator: @user, parent: agenda,
                                recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 3.hours,
                                                              meeting_type: type),
                                title: title).recordable
@@ -267,14 +267,14 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       statement = page.evaluate_script(READOUT)
       panels = statement["panneaux"]
       assert_equal expected, panels.size,
-                   "#{name} — nombre de disclosures inattendu : #{panels.map { |d| d['nom'] }.inspect}"
+                   "#{name} — nombre de disclosures inattendu : #{panels.map { |d| d['name'] }.inspect}"
       panels.each do |d|
-        assert d["panneau"], "#{name} — un disclosure sans panneau : #{d.inspect}"
+        assert d["panel"], "#{name} — un disclosure sans panneau : #{d.inspect}"
         assert d["direct"],
-               "#{name} — le panneau de #{d['nom'].inspect} n'est PAS enfant direct de son disclosure " \
+               "#{name} — le panneau de #{d['name'].inspect} n'est PAS enfant direct de son disclosure " \
                "(parent : #{d['parent']}). Le `>` de motion/panneaux.css ne le fermerait plus."
         assert d["interneDirect"] != false,
-               "#{name} — un `.tn-acc-panel-inner` de #{d['nom'].inspect} n'est pas enfant direct de son panneau"
+               "#{name} — un `.tn-acc-panel-inner` de #{d['name'].inspect} n'est pas enfant direct de son panneau"
       end
       seen.concat(statement["declencheurs"])
     end

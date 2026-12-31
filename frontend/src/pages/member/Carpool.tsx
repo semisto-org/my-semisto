@@ -22,7 +22,7 @@ function messageOf(err: unknown, fallback: string) {
   return typeof message === "string" ? message : fallback;
 }
 
-function Badge({ couleur: color }: { couleur: string }) {
+function Badge({ color: color }: { color: string }) {
   return <span aria-hidden="true" className="inline-block h-2 w-2 flex-none rounded-full" style={{ background: color }} />;
 }
 
@@ -46,16 +46,16 @@ export function Carpool({ activityId, c }: { activityId: number; c: Data }) {
       ) : (
         <div className="mt-4 grid gap-5 md:grid-cols-2">
           <Group
-            titre={c.drivers.title}
-            couleur="#2D6A4F"
+            title={c.drivers.title}
+            color="#2D6A4F"
             passengers={c.drivers.riders}
             activityId={activityId}
             announce={announce}
             testId="covoiturage-conducteurs"
           />
           <Group
-            titre={c.seekers.title}
-            couleur="#EF9B0D"
+            title={c.seekers.title}
+            color="#EF9B0D"
             passengers={c.seekers.riders}
             activityId={activityId}
             announce={announce}
@@ -95,7 +95,7 @@ function MyTrip({ activityId, c, announce }: { activityId: number; c: Data; anno
           className="inline-flex flex-none items-center gap-1.5 rounded-full bg-tuile-lavande px-2.5 py-1 text-xs font-medium text-encre-douce"
           data-testid="covoiturage-statut"
         >
-          <Badge couleur={m.status.color} />
+          <Badge color={m.status.color} />
           {m.status.label}
         </span>
         {c.can_act && (
@@ -228,7 +228,7 @@ function TripForm({
                 onChange={() => setStatus(o.key)}
                 className={`h-4 w-4 accent-[#2D6A4F] ${focus}`}
               />
-              <Badge couleur={o.color} />
+              <Badge color={o.color} />
               {o.label}
             </label>
           ))}
@@ -252,15 +252,15 @@ function TripForm({
 }
 
 function Group({
-  titre: title,
-  couleur: color,
+  title: title,
+  color: color,
   passengers,
   activityId,
   announce,
   testId,
 }: {
-  titre: string;
-  couleur: string;
+  title: string;
+  color: string;
   passengers: Passenger[];
   activityId: number;
   announce: (m: string) => void;
@@ -269,7 +269,7 @@ function Group({
   return (
     <div data-testid={testId}>
       <h3 className="m-0 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-encre-douce">
-        <Badge couleur={color} />
+        <Badge color={color} />
         {title}
       </h3>
       {passengers.length > 0 && (

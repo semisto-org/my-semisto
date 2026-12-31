@@ -9,7 +9,7 @@ import { waitFocus } from "../../test/waitFor";
 
 vi.mock("../../api/directUpload", async (original) => ({
   ...(await original<typeof import("../../api/directUpload")>()),
-  sendFile: vi.fn((file: File, { progres: progress }: { progres?: (f: number) => void }) => {
+  sendFile: vi.fn((file: File, { progress }: { progress?: (f: number) => void }) => {
     progress?.(0.5);
     // A file named « lost… » never arrives: the upload fails.
     return new Promise((ok, ko) => setTimeout(() => (file.name.startsWith("lost") ? ko(new Error("network")) : ok(`signed-${file.name}`)), 5));

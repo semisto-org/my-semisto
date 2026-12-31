@@ -87,7 +87,7 @@ module MySemisto
     # ISC-210.7 — garde anti open-redirect : un chemin interne seulement
     # (`InternalPath` refuse aussi « //hote » et « /\hote »). Tout le reste → "/".
     def safe_redirect_path(raw)
-      InternalPath.sur(raw) || "/"
+      InternalPath.on_dark(raw) || "/"
     end
 
     def log_retained_link(email, reason)

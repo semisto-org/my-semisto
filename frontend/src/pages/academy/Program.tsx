@@ -24,10 +24,10 @@ export function Program() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Déroulement" />
+      <SessionThread id={id} name={page.data?.header.session.name} page="Déroulement" />
       {page.data ? (
         <>
-          <SessionHeader entete={page.data.entete} actif="program" />
+          <SessionHeader header={page.data.header} active="program" />
           <Content program={page.data} />
         </>
       ) : missing ? (
@@ -156,7 +156,7 @@ function Day({ day, program, onAdd, onOpen, onMove }: { day: ProgramDay; program
   const inSession = program.days.filter((d) => d.in_session);
   const rank = inSession.indexOf(day);
   const titleId = `program-day-${day.date}`;
-  const classSessions = day.class_sessions.filter((s) => s.title && s.title !== program.entete.session.nom);
+  const classSessions = day.class_sessions.filter((s) => s.title && s.title !== program.header.session.name);
   const written = day.class_sessions.filter((s) => s.day_program_html);
 
   return (
@@ -190,8 +190,8 @@ function Day({ day, program, onAdd, onOpen, onMove }: { day: ProgramDay; program
               <SearchableList
                 label={`Déplacer tout le ${dayName(day.date).toLowerCase()} vers`}
                 compact
-                options={[{ valeur: "", libelle: "Tout déplacer vers…" }, ...inSession.map((d) => ({ valeur: d.date, libelle: dayName(d.date) }))]}
-                valeur=""
+                options={[{ value: "", label: "Tout déplacer vers…" }, ...inSession.map((d) => ({ value: d.date, label: dayName(d.date) }))]}
+                value=""
                 onChoose={(to) => to && onMove(to)}
                 className="max-w-xs"
               />

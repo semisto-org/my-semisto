@@ -9,19 +9,19 @@ module Api
     # OUVRABLE par la personne (`openable_recordings`, comme `visible_recording!`),
     # outil éteint dans le hub = 404 (ISC-838 : un coordinateur n'a pas à porter
     # `academio` pour gérer SA formation). Une session simplement lisible sort en
-    # `lecture: true`, sans geste, comme l'écran v1 (ISC-1072).
+    # `reading: true`, sans geste, comme l'écran v1 (ISC-1072).
     class MyAcademySessionsController < TrainingToolController
       def show
         list = session_list!
         reading = !list.bucket.writable_by?(Current.user)
         page = ::Academio::PageSession.new(list)
-        render json: AcademySessionResource.new(page, params: { lecture: reading, base_url: request.base_url }).serialize
+        render json: AcademySessionResource.new(page, params: { reading: reading, base_url: request.base_url }).serialize
       end
 
       # L'onglet « Aperçu » (v1 `ParticipantLists::OverviewsController#show`) :
       # même garde que l'onglet « Inscrit·es ». Les séances sont celles que la
       # personne VOIT (`visible_recordings`), annulées comprises, comme en v1.
-      def apercu
+      def preview
         list = session_list!
         activity = list.bucket
         class_sessions = visible_recordings.active
@@ -42,7 +42,7 @@ module Api
       # pour une heure. Sans Calendrier, rien à ajouter : 404.
       def new_class_session
         list = session_list!
-        calendar = calendrier!(list.bucket)
+        calendar = calendar!(list.bucket)
         start = Time.current.change(min: 0) + 1.hour # v1 `ScheduleEntryComposition#default_start`
         render_class_session(list, calendar, nil, ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour))
       end
@@ -50,11 +50,11 @@ module Api
       # Modifier une séance (v1 `schedule_entries#edit`) : une séance de CETTE
       # session, que la personne voit (`visible_recordings`, comme la v1), et
       # pas à la corbeille.
-      def seance
+      def class_session
         list = session_list!
         recording = visible_recordings.active
                                       .where(recordable_type: "ScheduleEntry", bucket_id: list.bucket_id)
-                                      .find(params[:seance_id])
+                                      .find(params[:class_session_id])
         render_class_session(list, recording.parent, recording, recording.recordable)
       end
 
@@ -108,8 +108,8 @@ module Api
 
       private
 
-      Preview = Data.define(:list, :activity, :header, :class_sessions, :calendrier, :lecture)
-      ClassSession = Data.define(:list, :activity, :header, :calendrier, :recording, :entry, :lecture)
+      Preview = Data.define(:list, :activity, :header, :class_sessions, :calendar, :reading)
+      ClassSession = Data.define(:list, :activity, :header, :calendar, :recording, :entry, :reading)
 
       def render_class_session(list, calendar, recording, entry)
         activity = list.bucket
@@ -118,7 +118,7 @@ module Api
         render json: AcademyClassSessionResource.new(page).serialize
       end
 
-      def calendrier!(activity)
+      def calendar!(activity)
         activity.tools.find_by(kind: "schedule")&.root_recording || raise(ActiveRecord::RecordNotFound)
       end
 

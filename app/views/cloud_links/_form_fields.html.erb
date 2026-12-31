@@ -19,7 +19,7 @@
       raccourci). Vide = « on regarde l'URL ». %>
   <label class="block text-sm font-medium text-loam-700" for="cloud_link_service"><%= t("ui.service") %></label>
   <%= select_tag "cloud_link[service]",
-        options_for_select(CloudLink::SERVICES.map { |cle, config| [ config[:label] || t("ui.cloud_service_other"), cle ] }, link.service),
+        options_for_select(CloudLink::SERVICES.map { |key, config| [ config[:label] || t("ui.cloud_service_other"), key ] }, link.service),
         include_blank: t("ui.cloud_service_auto"), id: "cloud_link_service",
         class: "select w-full mt-1", data: { testid: "cloud-link-service" } %>
   <p class="mt-1 text-xs text-loam-400"><%= t("ui.cloud_service_hint") %></p>

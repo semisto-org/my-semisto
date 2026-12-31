@@ -41,7 +41,7 @@ export function MarketplaceOrders() {
   const notMember = query.error instanceof ApiError && query.error.code === "not_a_member";
   return (
     <div className="flex max-w-4xl flex-col gap-5 pb-10">
-      <Breadcrumb items={[{ libelle: "Marketplace", to: "/marketplace" }, { libelle: "Mes échanges" }]} />
+      <Breadcrumb items={[{ label: "Marketplace", to: "/marketplace" }, { label: "Mes échanges" }]} />
       <div>
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.8rem,5vw,2.4rem)] font-black leading-tight text-prune focus:outline-none">
           Mes échanges

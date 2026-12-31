@@ -17,7 +17,7 @@ class MyBoosts
   # Dans une journée, les cartes et leurs boosts restent du plus récent au plus
   # ancien : la requête trie en `created_at: :desc` et `group_by` garde l'ordre
   # de première apparition.
-  def self.jours(user, hub)
+  def self.days(user, hub)
     boosts = received(user, hub).to_a
     preload_targets(boosts)
     boosts.group_by { |b| b.created_at.to_date }

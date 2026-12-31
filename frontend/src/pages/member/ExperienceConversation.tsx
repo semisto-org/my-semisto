@@ -34,10 +34,10 @@ export function ExperienceConversation() {
   const back = (
     <Breadcrumb
       items={[
-        { libelle: "Accueil", to: "/" },
-        { libelle: "Semisto Experience", to: "/member/experience" },
-        { libelle: f?.back.label ?? "Session", to: sessionTo },
-        { libelle: f?.title ?? "Messages" },
+        { label: "Accueil", to: "/" },
+        { label: "Semisto Experience", to: "/member/experience" },
+        { label: f?.back.label ?? "Session", to: sessionTo },
+        { label: f?.title ?? "Messages" },
       ]}
     />
   );
@@ -56,7 +56,7 @@ export function ExperienceConversation() {
             Semisto Experience est réservé aux membres de l'association.
           </p>
         ) : initialFailure(query) ? (
-          <Failure quoi="ce fil de messages" query={query} testId="experience-fil-echec" />
+          <Failure what="ce fil de messages" query={query} testId="experience-fil-echec" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Chargement des messages…
@@ -109,7 +109,7 @@ export function ExperienceConversation() {
 function refusalOf(err: unknown) {
   const e = err instanceof ApiError ? (err.details.error as { message?: unknown; fields?: unknown } | undefined) : undefined;
   return {
-    texte: typeof e?.message === "string" ? e.message : "Le message n'est pas parti : réessaie dans un instant.",
+    text: typeof e?.message === "string" ? e.message : "Le message n'est pas parti : réessaie dans un instant.",
     fields: Array.isArray(e?.fields) ? (e.fields as string[]) : [],
   };
 }
@@ -147,7 +147,7 @@ function Write({ f }: { f: ExperienceThread }) {
       announce(r.notice);
       message.current?.focus();
     } catch (err) {
-      const { texte: text, fields: fields } = refusalOf(err);
+      const { text: text, fields: fields } = refusalOf(err);
       refuse(text, fields);
     }
   };

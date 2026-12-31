@@ -16,12 +16,12 @@
 
     locals : url · exclude (valeur à retirer du menu, ou nil) · popup (bool) ·
     reminder (bool) %>
-<% retour = { tab: params[:tab].presence, q: params[:q].presence, completed: params[:completed].presence }.compact %>
+<% return_to = { tab: params[:tab].presence, q: params[:q].presence, completed: params[:completed].presence }.compact %>
 <div class="mt-1 basis-full rounded-xl border border-loam-200 bg-loam-50 p-3" data-frame-scroll-reveal data-testid="task-move">
   <%= form_with url: url, method: :patch,
         data: { turbo_frame: (popup ? "my-tasks-popup-content" : "_top"), testid: "task-move-form" } do %>
     <% if popup %><%= hidden_field_tag :popup, "1", id: nil %><% end %>
-    <% retour.each { |k, v| concat hidden_field_tag(k, v, id: nil) } %>
+    <% return_to.each { |k, v| concat hidden_field_tag(k, v, id: nil) } %>
     <label class="block text-sm font-bold text-loam-700" for="task-move-destination">
       <%= t(reminder ? "my_tasks.move.title_reminder" : "my_tasks.move.title") %>
     </label>
@@ -58,7 +58,7 @@
         </div>
       </div>
       <%= submit_tag t("my_tasks.move.submit"), class: "btn btn-primary btn-sm", data: { testid: "task-move-submit" } %>
-      <%= link_to t("ui.annuler"), (popup ? my_tasks_popup_path(retour) : my_tasks_path(retour.except(:tab).merge(former_page))),
+      <%= link_to t("ui.annuler"), (popup ? my_tasks_popup_path(return_to) : my_tasks_path(return_to.except(:tab).merge(former_page))),
             class: "btn btn-secondary btn-sm", data: { testid: "task-move-cancel" } %>
     </div>
   <% end %>

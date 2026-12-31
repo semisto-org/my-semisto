@@ -17,10 +17,10 @@ import { LoadState, refusal } from "./meetings/Common";
 // pole, and the decision that replaced it. Meeting by meeting, newest first.
 
 type Status = "current" | "replaced" | "all";
-const STATUSES: { valeur: Status; libelle: string }[] = [
-  { valeur: "current", libelle: "En vigueur" },
-  { valeur: "replaced", libelle: "Remplacées" },
-  { valeur: "all", libelle: "Toutes" },
+const STATUSES: { value: Status; label: string }[] = [
+  { value: "current", label: "En vigueur" },
+  { value: "replaced", label: "Remplacées" },
+  { value: "all", label: "Toutes" },
 ];
 // Meetings shown at first; the rest on demand.
 const BATCH = 25;
@@ -65,7 +65,7 @@ function Register() {
   const pole = get("pole");
   const person = get("person");
   const type = get("type");
-  const status = (STATUSES.find((s) => s.valeur === get("status"))?.valeur ?? "current") as Status;
+  const status = (STATUSES.find((s) => s.value === get("status"))?.value ?? "current") as Status;
 
   const all = register.data?.decisions;
   const found = useMemo(() => {
@@ -95,7 +95,7 @@ function Register() {
       <PageHeader
         titleRef={title}
         title="Décisions"
-        breadcrumb={[{ libelle: "Agenda", to: "/agenda" }, { libelle: "Décisions" }]}
+        breadcrumb={[{ label: "Agenda", to: "/agenda" }, { label: "Décisions" }]}
         lead="Ce que nous avons décidé ensemble, réunion après réunion : ce qui est consigné en séance et ce que disent les comptes rendus."
         actions={
           <Link to="/meetings" className={classesButton("secondary", true)}>
@@ -114,7 +114,7 @@ function Register() {
                 <Filter label="Type de réunion" every="Toutes les réunions" items={register.data.meeting_types} value={type} onChange={(v) => set("type", v)} />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <SegmentedControl label="État des décisions" choix={STATUSES} valeur={status} onChange={(v) => set("status", v === "current" ? "" : v)} />
+                <SegmentedControl label="État des décisions" choice={STATUSES} value={status} onChange={(v) => set("status", v === "current" ? "" : v)} />
                 <p role="status" className="m-0 text-secondaire text-texte-discret" data-testid="decision-count">
                   {found.length === 0 ? "Aucune décision" : `${found.length} ${found.length > 1 ? "décisions" : "décision"}`}
                 </p>
@@ -124,13 +124,13 @@ function Register() {
             {meetings.length === 0 ? (
               filtered ? (
                 <EmptyState
-                  titre="Rien ne correspond"
+                  title="Rien ne correspond"
                   sentence="Essaie un autre mot, ou relâche un filtre."
-                  action={{ libelle: "Effacer les filtres", onClick: () => setParams({}, { replace: true }) }}
+                  action={{ label: "Effacer les filtres", onClick: () => setParams({}, { replace: true }) }}
                 />
               ) : (
                 <EmptyState
-                  titre={status === "replaced" ? "Aucune décision remplacée" : "Aucune décision pour l'instant"}
+                  title={status === "replaced" ? "Aucune décision remplacée" : "Aucune décision pour l'instant"}
                   sentence={status === "replaced" ? "Quand une décision change, indique celle qui la remplace : l'ancienne se range ici." : "Consigne-les pendant une réunion : elles arrivent ici d'elles-mêmes."}
                 />
               )
@@ -158,8 +158,8 @@ function Filter({ label, every, none, items, value, onChange }: { label: string;
   return (
     <SearchSelect
       label={label}
-      options={[{ valeur: "", libelle: every }, ...items.map((i) => ({ valeur: String(i.id), libelle: i.name })), ...(none ? [{ valeur: "none", libelle: none }] : [])]}
-      valeur={value}
+      options={[{ value: "", label: every }, ...items.map((i) => ({ value: String(i.id), label: i.name })), ...(none ? [{ value: "none", label: none }] : [])]}
+      value={value}
       onChoose={onChange}
     />
   );
@@ -282,7 +282,7 @@ function EditDecision({ d, register, onClose, back }: { d: Decision; register: D
   };
 
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={gone ? back : undefined}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={gone ? back : undefined}>
       <form onSubmit={submit} noValidate className="flex min-h-full flex-col">
         <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
           <h2 id={titleId} className="m-0 text-h2 font-black text-encre">
@@ -302,7 +302,7 @@ function EditDecision({ d, register, onClose, back }: { d: Decision; register: D
             maxLength={200}
             aria-required="true"
             onChange={(e) => setSubject(e.target.value)}
-            erreur={error?.field === "subject" ? error.text : undefined}
+            error={error?.field === "subject" ? error.text : undefined}
           />
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`${titleId}-outcome`} className={label}>
@@ -320,18 +320,18 @@ function EditDecision({ d, register, onClose, back }: { d: Decision; register: D
           <SearchSelect
             label="Portée par"
             visibleLabel={label}
-            options={[{ valeur: "", libelle: "Personne en particulier" }, ...register.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
-            valeur={owner}
+            options={[{ value: "", label: "Personne en particulier" }, ...register.people.map((p) => ({ value: String(p.id), label: p.name }))]}
+            value={owner}
             onChoose={setOwner}
           />
           <SearchSelect
             label="Pôle"
             visibleLabel={label}
             options={[
-              { valeur: "", libelle: d.meeting_pole ? `Celui de la réunion (${d.meeting_pole})` : "Aucun" },
-              ...register.poles.map((p) => ({ valeur: String(p.id), libelle: p.name })),
+              { value: "", label: d.meeting_pole ? `Celui de la réunion (${d.meeting_pole})` : "Aucun" },
+              ...register.poles.map((p) => ({ value: String(p.id), label: p.name })),
             ]}
-            valeur={pole}
+            value={pole}
             onChoose={setPole}
           />
           {hidden ? (
@@ -341,10 +341,10 @@ function EditDecision({ d, register, onClose, back }: { d: Decision; register: D
               label="Remplacée par"
               visibleLabel={label}
               options={[
-                { valeur: "", libelle: "Toujours en vigueur" },
-                ...others.map((x) => ({ valeur: x.key, libelle: `${x.subject} · ${day(x.date)}` })),
+                { value: "", label: "Toujours en vigueur" },
+                ...others.map((x) => ({ value: x.key, label: `${x.subject} · ${day(x.date)}` })),
               ]}
-              valeur={replacement}
+              value={replacement}
               onChoose={setReplacement}
             />
           )}

@@ -24,7 +24,7 @@ class Administratio::GovernanceController < Administratio::BaseController
     redirect_to governance_v2_path(structure_id: @structure.id), alert: t("administratio.governance.ubo_bad_date")
   end
 
-  def registre
+  def register
     pdf = MembersRegisterPdf.new(@structure)
     send_data pdf.render, filename: pdf.filename, type: "application/pdf", disposition: "inline"
   end

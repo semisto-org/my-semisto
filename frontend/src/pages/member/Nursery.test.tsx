@@ -11,7 +11,7 @@ import type { Nursery } from "../../api/nursery";
 const ME = {
   me: {
     id: 7, session_kind: "member_only", name: "Camille Portail", first_name: "Camille", last_name: "Portail", email: "camille@exemple.org", kind: "member",
-    current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [], grants: [], espace_membre: true, asbl_member: true, membership_in_order: true,
+    current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [], grants: [], member_space: true, asbl_member: true, membership_in_order: true,
   },
 };
 

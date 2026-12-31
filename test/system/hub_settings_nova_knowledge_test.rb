@@ -23,7 +23,7 @@ class HubSettingsNovaKnowledgeTest < ApplicationSystemTestCase
   def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   test "une admin écrit un savoir en Lexxy et son corps arrive en base" do
@@ -41,7 +41,7 @@ class HubSettingsNovaKnowledgeTest < ApplicationSystemTestCase
 
     wait_for_database!("le savoir n'a pas été créé") { NovaSkill.exists?(hub: @hub, title: "Tarifs de la pépinière") }
     skill = NovaSkill.find_by!(hub: @hub, title: "Tarifs de la pépinière")
-    assert_includes skill.corps, "Un scion greffé : 12 €.", "le corps Lexxy est bien arrivé en base"
+    assert_includes skill.plain_body, "Un scion greffé : 12 €.", "le corps Lexxy est bien arrivé en base"
     assert_equal "quand on demande un prix", skill.usage
   end
 end

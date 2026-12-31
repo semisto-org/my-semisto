@@ -14,20 +14,20 @@ class MemberHerbarium
   def self.buffer(stamp, today:)
     date = I18n.l(stamp.on, format: stamp.to_collect && stamp.year != today.year ? "%-d %B %Y" : "%-d %B")
     {
-      cle: stamp.key,
+      key: stamp.key,
       pole: stamp.pole.to_s,
-      titre: stamp.title,
+      title: stamp.title,
       date: stamp.to_collect ? I18n.t("my_semisto.herbarium.collect_on", date: date) : date,
-      annee: stamp.year,
+      year: stamp.year,
       plant: stamp.plant,
       inclinaison: stamp.tilt,
       to_pick: stamp.to_collect,
-      lien: lien(stamp.href)
+      link: link(stamp.href)
     }
   end
 
   # La fiche d'une activité est portée en v2 ; le reste mène encore au portail v1.
-  def self.lien(href)
+  def self.link(href)
     return nil unless href
     href.start_with?("/academy/") ? href.sub(%r{\A/academy/}, "/app/member/activities/") : "/my#{href}"
   end
@@ -49,12 +49,12 @@ class MemberHerbarium
     herbarium = MySemisto::Herbarium.new(member, today: @today)
     buffer = ->(s) { self.class.buffer(s, today: @today) }
     {
-      vide: herbarium.empty?,
-      compteurs: { cueillis: herbarium.collected.size, depuis: herbarium.since_year, to_pick: herbarium.to_collect.size },
+      empty: herbarium.empty?,
+      counts: { cueillis: herbarium.collected.size, since: herbarium.since_year, to_pick: herbarium.to_collect.size },
       to_pick: herbarium.to_collect.map(&buffer),
-      annees: herbarium.by_year.map { |year, stamps| { annee: year, stamps: stamps.map(&buffer) } },
+      years: herbarium.by_year.map { |year, stamps| { year: year, stamps: stamps.map(&buffer) } },
       # « Voir mes activités » de l'herbier vide : pas pour qui n'est que formateur (`my_semisto_trainings_entry?`).
-      activites: !MySemisto::TrainerActivities.for(member).any? || MySemisto::AccessibleActivities.for(member).beyond_training_any?
+      activities: !MySemisto::TrainerActivities.for(member).any? || MySemisto::AccessibleActivities.for(member).beyond_training_any?
     }
   end
 end

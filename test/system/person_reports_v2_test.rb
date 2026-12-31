@@ -11,18 +11,18 @@ class PersonReportsV2Test < ApplicationSystemTestCase
     @other_one = users(:two)
     @hub = hubs(:wallonie)
     Current.set(user: @other_one, hub: @hub) do
-      @projet = Project.create!(hub: @hub, name: "Verger des Sources, forêt comestible du plateau", kind: "circle", creator: @other_one)
-      [ @me, @other_one ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-      table = @projet.install_tool!(kind: "message_board", creator: @other_one).root_recording
-      Event.where(bucket: @projet).delete_all
+      @project = Project.create!(hub: @hub, name: "Verger des Sources, forêt comestible du plateau", kind: "circle", creator: @other_one)
+      [ @me, @other_one ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+      table = @project.install_tool!(kind: "message_board", creator: @other_one).root_recording
+      Event.where(bucket: @project).delete_all
       [ [ "Plan de taille des pommiers hautes tiges", 2.hours ], [ "Haie fruitière", 20.days ] ].each do |title, it_y_a|
-        r = Recording.compose!(bucket: @projet, creator: @other_one, parent: table, recordable: Message.new(body: "Texte."), title: title)
+        r = Recording.compose!(bucket: @project, creator: @other_one, parent: table, recordable: Message.new(body: "Texte."), title: title)
         Event.where(target: r).delete_all
-        Event.create!(bucket: @projet, target: r, actor: @other_one, action: "created", details: {}).update_columns(created_at: it_y_a.ago)
+        Event.create!(bucket: @project, target: r, actor: @other_one, action: "created", details: {}).update_columns(created_at: it_y_a.ago)
       end
-      todoset = @projet.install_tool!(kind: "todoset", creator: @other_one).root_recording
-      list = Recording.compose!(bucket: @projet, creator: @other_one, parent: todoset, recordable: Todolist.new, title: "Plantation")
-      @todo = Recording.compose!(bucket: @projet, creator: @other_one, parent: list,
+      todoset = @project.install_tool!(kind: "todoset", creator: @other_one).root_recording
+      list = Recording.compose!(bucket: @project, creator: @other_one, parent: todoset, recordable: Todolist.new, title: "Plantation")
+      @todo = Recording.compose!(bucket: @project, creator: @other_one, parent: list,
                                  recordable: Todo.new(due_on: Date.current - 2), title: "Tailler les groseilliers avant la montée de sève")
       @todo.recordable.assignees << @other_one
     end
@@ -31,7 +31,7 @@ class PersonReportsV2Test < ApplicationSystemTestCase
   def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   # Le setter natif puis « input » : React ne voit pas une valeur posée par Capybara.
@@ -69,7 +69,7 @@ class PersonReportsV2Test < ApplicationSystemTestCase
     js_click("[data-testid=activite-personne-taches]")
     assert_selector "h1", text: "Les tâches de #{name}", wait: SERVER_WAIT
     within("[data-testid=taches-personne-item]") do
-      assert_selector "a[href='/app/projects/#{@projet.id}/todos/#{@todo.id}']", text: "Tailler les groseilliers"
+      assert_selector "a[href='/app/projects/#{@project.id}/todos/#{@todo.id}']", text: "Tailler les groseilliers"
       assert_selector "[data-testid=taches-personne-echeance]", text: "En retard"
     end
 

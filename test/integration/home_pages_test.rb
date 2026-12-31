@@ -15,8 +15,8 @@ class HomePagesTest < ActionDispatch::IntegrationTest
     @other_one = users(:two)
     Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
 
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @me)
-    @projet.project_memberships.create!(user: @me)
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @me)
+    @project.project_memberships.create!(user: @me)
   end
 
   def enter
@@ -138,10 +138,10 @@ class HomePagesTest < ActionDispatch::IntegrationTest
 
   # ── Les nouvelles du mois (étape 4b) ─────────────────────────────────────
 
-  def nouvelle(title, body, categorie: "Nouvelles du mois", hub: @hub, il_y_a: 0)
+  def news_item(title, body, category: "Nouvelles du mois", hub: @hub, il_y_a: 0)
     qg = hub.ensure_hq!(@me)
     board = (qg.tools.find_by(kind: "message_board") || qg.install_tool!(kind: "message_board", name: "Fil", creator: @me)).root_recording
-    cat = MessageCategory.find_by(bucket: qg, name: categorie) || MessageCategory.append(qg, { name: categorie }, by: MessageCategory::SYSTEME)
+    cat = MessageCategory.find_by(bucket: qg, name: category) || MessageCategory.append(qg, { name: category }, by: MessageCategory::SYSTEME)
     rec = Recording.compose!(bucket: qg, creator: @me, parent: board, recordable: Message.new(body: body), title: title)
     rec.recordable.categorize!(cat)
     rec.update_columns(created_at: il_y_a.days.ago)
@@ -167,34 +167,34 @@ class HomePagesTest < ActionDispatch::IntegrationTest
   end
 
   test "l'accueil membre montre la dernière nouvelle du mois du fil du QG" do
-    nouvelle("Septembre au verger", "<p>La récolte des noix.</p>", il_y_a: 30)
-    nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>", il_y_a: 1)
-    nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
+    news_item("Septembre au verger", "<p>La récolte des noix.</p>", il_y_a: 30)
+    news_item("Octobre en forêt", "<p>Les plantations commencent.</p>", il_y_a: 1)
+    news_item("Ordre du jour du CA", "<p>Interne.</p>", category: "Annonce")
     last = home_news
     assert_equal "Octobre en forêt", last["title"]
     assert_match(/Les plantations commencent/, last["lead"])
   end
 
   test "une nouvelle mise à la corbeille quitte l'accueil, la précédente revient" do
-    nouvelle("Septembre au verger", "<p>La récolte des noix.</p>", il_y_a: 30)
-    october = nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>", il_y_a: 1)
+    news_item("Septembre au verger", "<p>La récolte des noix.</p>", il_y_a: 30)
+    october = news_item("Octobre en forêt", "<p>Les plantations commencent.</p>", il_y_a: 1)
     october.update!(status: "trashed")
     assert_equal "Septembre au verger", home_news["title"]
   end
 
   test "pas de nouvelle sans la catégorie" do
-    nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
+    news_item("Ordre du jour du CA", "<p>Interne.</p>", category: "Annonce")
     assert_nil home_news
   end
 
   test "seuls les QG des hubs où l'on est membre comptent" do
     elsewhere = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-4b", currency: "EUR")
-    nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
-    assert_nil MySemisto::MonthlyNews.pour(@me.member)
+    news_item("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
+    assert_nil MySemisto::MonthlyNews.for_record(@me.member)
   end
 
   test "une nouvelle longue est coupée sur l'accueil, avec « Lire la suite » vers la page entière" do
-    long = nouvelle("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
+    long = news_item("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
     last = home_news
     assert last["lead"].end_with?("…"), "une nouvelle longue est coupée sur l'accueil"
     assert_no_match(/Fin du message/, last["lead"])
@@ -209,14 +209,14 @@ class HomePagesTest < ActionDispatch::IntegrationTest
   end
 
   test "une nouvelle courte se lit entière dans le chapeau" do
-    nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>")
+    news_item("Octobre en forêt", "<p>Les plantations commencent.</p>")
     assert_equal "Les plantations commencent.", home_news["lead"], "une nouvelle courte se lit entière"
   end
 
   test "la page d'une nouvelle est fermée à qui n'est pas membre de son hub" do
     elsewhere = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-4b-page", currency: "EUR")
-    outside = nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
-    other_cat = nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
+    outside = news_item("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
+    other_cat = news_item("Ordre du jour du CA", "<p>Interne.</p>", category: "Annonce")
     member_home
     get "/my/news/#{outside.id}"
     assert_response :not_found

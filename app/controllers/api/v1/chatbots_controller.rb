@@ -71,7 +71,7 @@ module Api
 
       def campfire_json
         project = @recording.bucket
-        { id: @recording.id, title: @recording.title, href: MessagingHub::Links.salon(@recording),
+        { id: @recording.id, title: @recording.title, href: MessagingHub::Links.room(@recording),
           project: { id: project.id, name: project.name, href: "/app/projects/#{project.id}" } }
       end
 

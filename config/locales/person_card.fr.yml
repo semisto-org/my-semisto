@@ -3,21 +3,21 @@ fr:
   # un nom. Libellés à la deuxième personne pour soi, au nom pour les autres :
   # aucun pronom deviné.
   person_card:
-    titre: "Fiche de %{nom}"
+    titre: "Fiche de %{name}"
     fermer: Fermer
     roles:
       admin: Admin
       member: Membre
-    heure_locale: "%{heure} le %{jour}, heure locale"
+    heure_locale: "%{hour} le %{day}, heure locale"
     absence:
       titre: Absent·e
       dates: "Du %{from} au %{until}"
       prevue: "Absence prévue du %{from} au %{until}"
     autres:
       ping: Envoyer un message
-      activite: "Ce que %{nom} a fait récemment"
-      taches: "Les tâches de %{nom}"
-      fichiers: "Les fichiers partagés par %{nom}"
+      activite: "Ce que %{name} a fait récemment"
+      taches: "Les tâches de %{name}"
+      fichiers: "Les fichiers partagés par %{name}"
     moi:
       activite: Ce que j'ai fait récemment
       taches: Mes tâches

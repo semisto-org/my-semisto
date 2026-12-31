@@ -9,9 +9,9 @@
 #
 # 2026-11-01 (Michael) — le répertoire devient un tableau « façon Airtable »
 # (colonnes choisies par personne, sans pagination, totaux en pied) ; une ligne
-# s'ouvre dans le panneau latéral (`show` / `par_nom` dans la frame), et la fiche
+# s'ouvre dans le panneau latéral (`show` / `by_name` dans la frame), et la fiche
 # de facturation d'un contact (n° de TVA, e-mail, adresse) s'y modifie
-# (`edit` / `update`, Administratio::DrawerEditing) ou depuis sa cellule (`champ`).
+# (`edit` / `update`, Administratio::DrawerEditing) ou depuis sa cellule (`field`).
 class Administratio::SuppliersController < Administratio::BaseController
   include Administratio::DrawerEditing
 
@@ -20,23 +20,23 @@ class Administratio::SuppliersController < Administratio::BaseController
   INLINE_FIELDS = %w[vat_number email].freeze
   DRAWER_RECORDS = 8
 
-  before_action :set_contact, only: %i[edit update champ]
+  before_action :set_contact, only: %i[edit update field]
 
   # Le répertoire est l'écran React (`/app/administration/suppliers`, API `my/administration/suppliers`) :
   # mêmes filtres (recherche, rôles, tri), mêmes totaux en pied, mêmes colonnes. La structure, l'exercice
-  # (« toutes les années » devient `exercice=tous`), le tri et le contact ouvert (`piece`) sont ceux que la
+  # (« toutes les années » devient `fiscal_year=tous`), le tri et le contact ouvert (`record`) sont ceux que la
   # garde retient : une structure ou un contact d'un autre hub ne s'emporte pas. Les rôles, eux, s'emportent
   # depuis la requête (la table les croise avec `AdministratioSupplier::ROLES`).
   def index
     set_structure_filter
     @query = params[:q].presence
-    @annee = chosen_year
+    @year = chosen_year
     @years = hub_years
-    # 2026-11-01 — filtre multi-rôles (`roles[]`) et tri par colonne (`tri`, `direction`).
+    # 2026-11-01 — filtre multi-rôles (`roles[]`) et tri par colonne (`sort_order`, `direction`).
     @roles = Array(params[:roles]).map { |role| LegacyPathRedirect.current_value("roles", role.to_s) } & AdministratioSupplier::ROLES
-    @tri = LegacyPathRedirect.current_value("sort", params[:tri]).presence_in(AdministratioSupplier::SORTS.keys)
-    @direction = @tri && params[:direction] == "asc" ? "asc" : "desc"
-    redirects_to_react(structure_id: @filter_structure&.id, fiscal_year: (@annee || Administratio::FiscalYearScope::ALL), sort: @tri, direction: (@direction if @tri),
+    @sort_order = LegacyPathRedirect.current_value("sort", params[:tri]).presence_in(AdministratioSupplier::SORTS.keys)
+    @direction = @sort_order && params[:direction] == "asc" ? "asc" : "desc"
+    redirects_to_react(structure_id: @filter_structure&.id, fiscal_year: (@year || Administratio::FiscalYearScope::ALL), sort: @sort_order, direction: (@direction if @sort_order),
                         record: current_hub.contacts.find_by(id: params[:piece])&.id)
   end
 
@@ -45,26 +45,26 @@ class Administratio::SuppliersController < Administratio::BaseController
   # v1 reste servi. Le contact est celui que le HUB connaît (404 sinon), avant toute redirection.
   def show
     contact = current_hub.contacts.find(params[:id])
-    return tiroir(contact: contact) if drawer_request?
+    return drawer(contact: contact) if drawer_request?
     return if redirects_to_react_supplier(id: contact.id)
     load_data(contact: contact)
   end
 
-  def par_nom
+  def by_name
     name = params[:nom].to_s.squish
-    return redirect_to(administratio_fournisseurs_path) if name.blank?
+    return redirect_to(administratio_suppliers_path) if name.blank?
     if (contact = AdministratioSupplier.contact_named(current_hub, name))
-      return redirect_to administratio_fournisseur_path(contact, request.query_parameters.except("nom"))
+      return redirect_to administratio_supplier_path(contact, request.query_parameters.except("nom"))
     end
-    return tiroir(nom: name) if drawer_request?
-    return if redirects_to_react_supplier(nom: name)
-    load_data(nom: name)
+    return drawer(name: name) if drawer_request?
+    return if redirects_to_react_supplier(name: name)
+    load_data(name: name)
     render :show
   end
 
   # La fiche de facturation du contact, DANS le panneau.
   def edit
-    return redirect_to administratio_fournisseur_path(@contact) unless drawer_request?
+    return redirect_to administratio_supplier_path(@contact) unless drawer_request?
     set_structure_filter
     render :edit, layout: false
   end
@@ -72,8 +72,8 @@ class Administratio::SuppliersController < Administratio::BaseController
   def update
     set_structure_filter
     if @contact.update(params.require(:contact).permit(*CONTACT_FIELDS))
-      @annee = chosen_year
-      @supplier = AdministratioSupplier.new(current_hub, contact: @contact, structure: @filter_structure, annee: @annee)
+      @year = chosen_year
+      @supplier = AdministratioSupplier.new(current_hub, contact: @contact, structure: @filter_structure, year: @year)
       load_drawer
       render_drawer_saved(@contact, "administratio/suppliers/tiroir")
     else
@@ -82,14 +82,14 @@ class Administratio::SuppliersController < Administratio::BaseController
   end
 
   # L'édition en ligne d'un champ de la fiche (n° de TVA, e-mail) depuis sa cellule.
-  def champ
+  def field
     field = params[:field].to_s
     return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     set_structure_filter
     ok = @contact.update(field => params[:value].to_s.strip.presence)
-    error = ok ? nil : { field: field, message: "#{t("administratio.fournisseurs.colonnes.#{field}")} : #{@contact.errors.messages_for(field.to_sym).to_sentence}", valeur: params[:value] }
+    error = ok ? nil : { field: field, message: "#{t("administratio.fournisseurs.colonnes.#{field}")} : #{@contact.errors.messages_for(field.to_sym).to_sentence}", value: params[:value] }
     @contact.reload unless ok
-    stream = [ row_stream(@contact, enregistre: (field if ok), erreur: error) ]
+    stream = [ row_stream(@contact, saved: (field if ok), error: error) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) if ok
     render turbo_stream: stream.compact, status: (ok ? :ok : :unprocessable_entity)
   end
@@ -97,11 +97,11 @@ class Administratio::SuppliersController < Administratio::BaseController
   private
 
   # La structure et l'exercice sont ceux que la garde retient (jamais ceux d'un autre hub) ;
-  # « toutes les années » (`annee` vide) devient `exercice=tous`.
-  def redirects_to_react_supplier(id: nil, nom: nil)
+  # « toutes les années » (`year` vide) devient `fiscal_year=tous`.
+  def redirects_to_react_supplier(id: nil, name: nil)
     set_structure_filter
     year = chosen_year
-    redirects_to_react(id: id, structure_id: @filter_structure&.id, fiscal_year: (year || Administratio::FiscalYearScope::ALL), name: nom)
+    redirects_to_react(id: id, structure_id: @filter_structure&.id, fiscal_year: (year || Administratio::FiscalYearScope::ALL), name: name)
   end
 
   def set_contact
@@ -109,16 +109,16 @@ class Administratio::SuppliersController < Administratio::BaseController
   end
 
   # Le panneau d'un fournisseur : ses chiffres, sa fiche, ses dernières pièces.
-  def tiroir(contact: nil, nom: nil)
+  def drawer(contact: nil, name: nil)
     set_structure_filter
-    @annee = chosen_year
-    @supplier = AdministratioSupplier.new(current_hub, contact: contact, nom: nom, structure: @filter_structure, annee: @annee)
+    @year = chosen_year
+    @supplier = AdministratioSupplier.new(current_hub, contact: contact, name: name, structure: @filter_structure, year: @year)
     load_drawer
     render :tiroir, layout: false
   end
 
   def load_drawer
-    @last = (@supplier.depenses.recent.limit(DRAWER_RECORDS).to_a + @supplier.recettes.recent.limit(DRAWER_RECORDS).to_a)
+    @last = (@supplier.expenses.recent.limit(DRAWER_RECORDS).to_a + @supplier.revenues.recent.limit(DRAWER_RECORDS).to_a)
                    .sort_by { |p| [ p.is_a?(Expense) ? (p.invoice_date || p.created_at.to_date) : (p.date || p.created_at.to_date) ] }
                    .reverse.first(DRAWER_RECORDS)
   end
@@ -127,23 +127,23 @@ class Administratio::SuppliersController < Administratio::BaseController
   # année voyagent dans l'adresse de la cellule et du panneau).
   def row_stream(contact, **state)
     year = year_param
-    row = AdministratioSupplier.directory(current_hub, structure: @filter_structure, periode: year && Date.new(year).all_year)
+    row = AdministratioSupplier.directory(current_hub, structure: @filter_structure, period: year && Date.new(year).all_year)
                                     .find { |l| l.contact&.id == contact.id }
     return nil unless row
     turbo_stream.replace(helpers.dom_id(contact, :rangee), partial: "administratio/suppliers/rangee",
-                         locals: { l: row, periode: { structure_id: @filter_structure&.id, annee: year || "" }.compact, courante: state.delete(:courante), **state })
+                         locals: { l: row, period: { structure_id: @filter_structure&.id, annee: year || "" }.compact, current: state.delete(:current), **state })
   end
 
-  def drawer_row_stream(contact) = row_stream(contact, courante: true)
+  def drawer_row_stream(contact) = row_stream(contact, current: true)
 
-  def load_data(contact: nil, nom: nil)
+  def load_data(contact: nil, name: nil)
     set_structure_filter
-    @annee = chosen_year
-    @supplier = AdministratioSupplier.new(current_hub, contact: contact, nom: nom,
-                                                structure: @filter_structure, annee: @annee)
-    @expenses = @supplier.depenses.recent.includes(:poles, :lines, :supplier_contact, allocations: :project)
+    @year = chosen_year
+    @supplier = AdministratioSupplier.new(current_hub, contact: contact, name: name,
+                                                structure: @filter_structure, year: @year)
+    @expenses = @supplier.expenses.recent.includes(:poles, :lines, :supplier_contact, allocations: :project)
                             .with_attached_documents.limit(PER_PAGE_RECORDS).to_a
-    @revenues = @supplier.recettes.recent.includes(:pole, :contact, :lines, allocations: :project).with_attached_documents
+    @revenues = @supplier.revenues.recent.includes(:pole, :contact, :lines, allocations: :project).with_attached_documents
                             .limit(PER_PAGE_RECORDS).to_a
     @expense_counts = reconciled_counts_for(@expenses)
     @expense_accounts = reconciled_accounts_for(@expenses)

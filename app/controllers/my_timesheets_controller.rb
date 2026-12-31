@@ -66,7 +66,7 @@ class MyTimesheetsController < ApplicationController
   # réponse rend le résumé (par projet + ratio) ET la liste : une date déplace la
   # ligne d'un mois à l'autre, des heures changent les sous-totaux — remplacer la
   # seule rangée laisserait des chiffres faux juste au-dessus.
-  def champ
+  def field
     recording = mine!
     sheet = recording.recordable
     field = params[:field].to_s
@@ -75,10 +75,10 @@ class MyTimesheetsController < ApplicationController
 
     resolve_range
     if sheet.correct(inline_attributes(sheet, field, params[:value]))
-      render_inline(enregistre: { id: recording.id, field: field })
+      render_inline(saved: { id: recording.id, field: field })
     else
       message = online_message(sheet, field)
-      render_inline(erreur: { id: recording.id, field: field, message: message, valeur: params[:value] },
+      render_inline(error: { id: recording.id, field: field, message: message, value: params[:value] },
                       status: :unprocessable_entity)
     end
   end
@@ -145,7 +145,7 @@ class MyTimesheetsController < ApplicationController
       turbo_stream.replace("mes-heures-resume", partial: "my_timesheets/resume"),
       turbo_stream.replace("mes-heures-detail", partial: "my_timesheets/detail", locals: state)
     ]
-    stream << turbo_stream.update("liste-annonce", t("ui.mes_heures_enregistre")) if state[:enregistre]
+    stream << turbo_stream.update("liste-annonce", t("ui.mes_heures_enregistre")) if state[:saved]
     render turbo_stream: stream, status: status
   end
 

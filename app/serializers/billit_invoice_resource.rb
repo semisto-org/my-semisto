@@ -21,11 +21,11 @@ class BillitInvoiceResource
   attribute :candidates, if: proc { params[:candidates] } do |invoice|
     next [] unless invoice.pending?
     if invoice.cost?
-      next invoice.propositions.map do |p|
+      next invoice.proposals.map do |p|
         e = p.record
         { id: e.id, name: e.name, date: e.invoice_date, total_incl_vat_cents: e.total_incl_vat_cents,
-          status: e.status, piece_reference: e.piece_reference, supplier: p.tiers,
-          score: p.score, niveau: p.niveau, reasons: p.reasons, alerts: p.alerts }
+          status: e.status, piece_reference: e.piece_reference, supplier: p.party,
+          score: p.score, level: p.level, reasons: p.reasons, alerts: p.alerts }
       end
     end
     invoice.candidates.map do |r|

@@ -71,7 +71,7 @@ describe("Corbeille du projet", () => {
 
   const TRASH = {
     project_trash: {
-      projet: PROJECT,
+      project: PROJECT,
       retention_days: 30,
       truncated: false,
       elements: [
@@ -132,7 +132,7 @@ describe("Éléments archivés du projet", () => {
   it("décale un élément parti avec son parent, sans bouton propre", async () => {
     stub({
       project_archived: {
-        projet: PROJECT,
+        project: PROJECT,
         truncated: false,
         elements: [
           { id: 21, title: "À faire", kind: "Colonne", archived_at: "2026-12-02T10:00:00Z", with_parent: null },
@@ -159,14 +159,14 @@ describe("Projets archivés du hub", () => {
   const ARCHIVES = (extra = {}) => ({
     project_archives: {
       hub: { id: 1, name: "Semisto Wallonie" },
-      dossier: null,
+      folder: null,
       hub_admin: true,
       trash_days: 30,
       archives: [
-        { id: 31, name: "Chantier rangé", dossier: "Vergers", pole_color: "#2f6b4f", can_unarchive: true },
-        { id: 32, name: "Autre chantier", dossier: null, pole_color: "#5b5781", can_unarchive: false },
+        { id: 31, name: "Chantier rangé", folder: "Vergers", pole_color: "#2f6b4f", can_unarchive: true },
+        { id: 32, name: "Autre chantier", folder: null, pole_color: "#5b5781", can_unarchive: false },
       ],
-      corbeille: [{ id: 33, name: "Projet jeté", dossier: null, pole_color: "#5b5781", can_unarchive: true, trashed_at: "2026-12-01T10:00:00Z" }],
+      trash: [{ id: 33, name: "Projet jeté", folder: null, pole_color: "#5b5781", can_unarchive: true, trashed_at: "2026-12-01T10:00:00Z" }],
       ...extra,
     },
   });
@@ -181,7 +181,7 @@ describe("Projets archivés du hub", () => {
   });
 
   it("cache la corbeille aux non admins", async () => {
-    stub(ARCHIVES({ hub_admin: false, corbeille: [] }));
+    stub(ARCHIVES({ hub_admin: false, trash: [] }));
     renderPage("/projects/archives");
     await screen.findByText("Chantier rangé");
     expect(screen.queryByTestId("archives-trash-section")).toBeNull();
@@ -199,7 +199,7 @@ describe("Projets archivés du hub", () => {
   });
 
   it("dit quand un projet a été jeté, et nomme le dossier au fil d'Ariane sans renvoyer vers la v1", async () => {
-    stub(ARCHIVES({ dossier: { id: 5, name: "Vergers" } }));
+    stub(ARCHIVES({ folder: { id: 5, name: "Vergers" } }));
     renderPage("/projects/archives?folder=5");
     await screen.findByText("Projet jeté");
     expect(screen.getByText(/jeté le/).textContent).toContain("1 décembre 2026");

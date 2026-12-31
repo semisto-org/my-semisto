@@ -768,7 +768,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # garde et clic forment un tout, et c'est `sur_le_noeud_vivant!` qui le tient.
   # Le garde, lui, n'est pas concerné — il échoue toujours, et tout de suite.
   #
-  # #1344 — `evenement:` POUR CE QUI EST CÂBLÉ À L'ENFONCEMENT. `el.click()` ne
+  # #1344 — `event:` POUR CE QUI EST CÂBLÉ À L'ENFONCEMENT. `el.click()` ne
   # dispatche QUE `click` : un écouteur posé sur `mousedown` — le
   # `people-picker`, dont les options se choisissent avant qu'un clic existe —
   # ne le voit jamais, et le banc rougit sur la CONSÉQUENCE absente, loin de la
@@ -777,7 +777,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # écoute par `addEventListener` et répond à l'événement fabriqué comme au
   # vrai. LE GARDE NE BOUGE PAS : on ne dispatche rien sur ce qu'une personne ne
   # pourrait pas atteindre.
-  def js_click(*args, evenement: nil, **options)
+  def js_click(*args, event: nil, **options)
     selector = args.map(&:to_s).join(" ")
     sur_le_noeud_vivant!("js_click #{selector}") do
       el = find(*args, **options)
@@ -798,10 +798,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       when "hors-ecran" then flunk("#{selector} reste hors de l'écran même après défilement")
       else                   flunk("#{selector} est recouvert par <#{state}> : un vrai clic n'y arriverait pas")
       end
-      if evenement
+      if event
         page.execute_script(
           "arguments[0].dispatchEvent(new MouseEvent(arguments[1], { bubbles: true, cancelable: true }))",
-          el, evenement.to_s
+          el, event.to_s
         )
       else
         page.execute_script("arguments[0].click()", el)
@@ -834,7 +834,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Un tiroir qui ne s'ouvre pas rougit désormais en le disant.
   # Pas de projet présélectionné dans le tiroir de pointage (Michael, 2026-09-06,
   # après la démo du Semisto Day) : un banc qui soumet le tiroir CHOISIT d'abord
-  # son projet, par le sélecteur enrichi — le geste même de la personne. `nom`
+  # son projet, par le sélecteur enrichi — le geste même de la personne. `name`
   # est le libellé exact de l'option ; la recherche le cadre, le premier visible
   # est donc lui.
   def choose_drawer_project!(name)

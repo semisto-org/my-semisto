@@ -16,7 +16,7 @@ const me = (grants: string[]) => ({
   },
 });
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url });
 const TABS = [
   tab("activities", "Activités", "/app/academy"),
   tab("tasks", "Tâches", "/academio/tasks"),
@@ -28,38 +28,38 @@ const NOTHING = { activities: 0, revenue_cents: 0, expenses_cents: 0, shared_cen
 const LONG_COURSE = { activities: 1, revenue_cents: 1_455_000, expenses_cents: 412_000, shared_cents: 521_500, available_cents: 521_500 };
 
 const FINANCES: FinancesAcademy = {
-  onglets: TABS,
-  sous_onglets: UNDER,
-  statut: { collected_cents: 1_425_000, expected_cents: 680_000, overdue_cents: 72_500, overdue_people: 1 },
-  totaux: {
+  tabs: TABS,
+  subtabs: UNDER,
+  status: { collected_cents: 1_425_000, expected_cents: 680_000, overdue_cents: 72_500, overdue_people: 1 },
+  totals: {
     revenues_cents: 1_455_000, registrations_cents: 1_425_000, expenses_cents: 412_000, balance_cents: 1_043_000,
     expected_cents: 2_105_000, discounts_cents: 5_000, remainder_to_collect_cents: 680_000,
   },
   shared_pot: { paid_cents: 0, closed_balances: 0, estime_cents: 521_500, open_balances: 1 },
   remainder_to_collect: [
-    { id: 10, nom: "Concevoir sa forêt comestible", url: "/participant_lists/3", expected_cents: 2_105_000, collected_cents: 1_425_000, remainder_cents: 680_000, overdue_cents: 72_500, overdue_people: 1 },
+    { id: 10, name: "Concevoir sa forêt comestible", url: "/participant_lists/3", expected_cents: 2_105_000, collected_cents: 1_425_000, remainder_cents: 680_000, overdue_cents: 72_500, overdue_people: 1 },
   ],
   money_moved: true,
-  vide: false,
+  empty: false,
   by_type: [
-    { type: { id: 1, nom: "Formation longue", couleur: "#EF4444" }, activites: 1, revenues_cents: 1_455_000, expenses_cents: 412_000, balance_cents: 1_043_000 },
-    { type: null, activites: 1, revenues_cents: 0, expenses_cents: 0, balance_cents: 0 },
+    { type: { id: 1, name: "Formation longue", color: "#EF4444" }, activities: 1, revenues_cents: 1_455_000, expenses_cents: 412_000, balance_cents: 1_043_000 },
+    { type: null, activities: 1, revenues_cents: 0, expenses_cents: 0, balance_cents: 0 },
   ],
   by_activity: [
     {
-      id: 10, nom: "Concevoir sa forêt comestible", url: "/participant_lists/3", type: "Formation longue",
+      id: 10, name: "Concevoir sa forêt comestible", url: "/participant_lists/3", type: "Formation longue",
       registrations_cents: 1_425_000, pending_cents: 65_300, other_revenues_cents: 30_000, expenses_cents: 412_000, balance_cents: 1_043_000,
-      shared_pot: { cents: 521_500, cloture: false },
+      shared_pot: { cents: 521_500, closing: false },
       season: 2025, finished: true, shared_cents: 521_500, available_cents: 521_500,
     },
     {
-      id: 11, nom: "Visite d'Erpent", url: "/projects/11", type: null,
+      id: 11, name: "Visite d'Erpent", url: "/projects/11", type: null,
       registrations_cents: 0, pending_cents: 0, other_revenues_cents: 0, expenses_cents: 0, balance_cents: 0, shared_pot: null,
       season: 2025, finished: true, shared_cents: 0, available_cents: 0,
     },
     {
-      id: 12, nom: "Focus mars", url: "/app/academy/sessions/12", type: "Focus",
-      registrations_cents: 600_000, pending_cents: 0, other_revenues_cents: 0, expenses_cents: 0, balance_cents: 600_000, shared_pot: { cents: 300_000, cloture: false },
+      id: 12, name: "Focus mars", url: "/app/academy/sessions/12", type: "Focus",
+      registrations_cents: 600_000, pending_cents: 0, other_revenues_cents: 0, expenses_cents: 0, balance_cents: 600_000, shared_pot: { cents: 300_000, closing: false },
       season: 2026, finished: false, shared_cents: 300_000, available_cents: 300_000,
     },
   ],
@@ -68,59 +68,59 @@ const FINANCES: FinancesAcademy = {
     {
       year: 2025, label: "2025-2026", over: true, default: true, finished: LONG_COURSE, upcoming: NOTHING,
       by_type: [
-        { type: { id: 1, nom: "Formation longue", couleur: "#EF4444" }, ...LONG_COURSE },
+        { type: { id: 1, name: "Formation longue", color: "#EF4444" }, ...LONG_COURSE },
         { type: null, ...NOTHING, activities: 1 },
       ],
     },
   ],
-  liens: { administratif_depenses: "/administratio/expenses" },
+  links: { administration_expenses: "/administratio/expenses" },
 };
 
 const EMPTY: FinancesAcademy = {
   ...FINANCES,
-  statut: { collected_cents: 0, expected_cents: 0, overdue_cents: 0, overdue_people: 0 },
-  totaux: { revenues_cents: 0, registrations_cents: 0, expenses_cents: 0, balance_cents: 0, expected_cents: 0, discounts_cents: 0, remainder_to_collect_cents: 0 },
+  status: { collected_cents: 0, expected_cents: 0, overdue_cents: 0, overdue_people: 0 },
+  totals: { revenues_cents: 0, registrations_cents: 0, expenses_cents: 0, balance_cents: 0, expected_cents: 0, discounts_cents: 0, remainder_to_collect_cents: 0 },
   shared_pot: { paid_cents: 0, closed_balances: 0, estime_cents: 0, open_balances: 0 },
   remainder_to_collect: [],
   money_moved: false,
-  vide: true,
+  empty: true,
   by_type: [],
   by_activity: [],
   seasons: [],
 };
 
 const FILL: AcademyFill = {
-  onglets: TABS,
-  sous_onglets: UNDER,
-  totaux: { activites: 3, inscrits: 16, remplissage: 16 / 30, presence: 0.75 },
-  groupes: [
+  tabs: TABS,
+  subtabs: UNDER,
+  totals: { activities: 3, registrants: 16, filling: 16 / 30, presence: 0.75 },
+  groups: [
     {
-      type: { id: 1, nom: "Taille", couleur: "#EF4444" }, activites: 2, inscrits: 16, places: 26, remplissage: 16 / 26,
-      lignes: [
+      type: { id: 1, name: "Taille", color: "#EF4444" }, activities: 2, registrants: 16, places: 26, filling: 16 / 26,
+      rows: [
         {
-          id: 20, nom: "Taille douce", url: "/participant_lists/5", du: "2027-01-09", au: "2027-01-10", dates: "9 – 10 jan. 2027",
-          lieu: "Les 4 Sources", annulee: false, inscrits: 14, awaiting_deposit: 2, places: 16, remplissage: 14 / 16, class_sessions: 2, presence: 0.75,
+          id: 20, name: "Taille douce", url: "/participant_lists/5", from: "2027-01-09", until: "2027-01-10", dates: "9 – 10 jan. 2027",
+          location: "Les 4 Sources", canceled: false, registrants: 14, awaiting_deposit: 2, places: 16, filling: 14 / 16, class_sessions: 2, presence: 0.75,
         },
         {
-          id: 21, nom: "Taille d'été", url: "/participant_lists/6", du: null, au: null, dates: null,
-          lieu: "https://visio.exemple.org/salle", annulee: true, inscrits: 2, awaiting_deposit: 0, places: 10, remplissage: 0.2, class_sessions: 0, presence: null,
+          id: 21, name: "Taille d'été", url: "/participant_lists/6", from: null, until: null, dates: null,
+          location: "https://visio.exemple.org/salle", canceled: true, registrants: 2, awaiting_deposit: 0, places: 10, filling: 0.2, class_sessions: 0, presence: null,
         },
       ],
     },
     {
-      type: null, activites: 1, inscrits: 0, places: 0, remplissage: null,
-      lignes: [
+      type: null, activities: 1, registrants: 0, places: 0, filling: null,
+      rows: [
         {
-          id: 22, nom: "Atelier libre", url: "/projects/22", du: null, au: null, dates: null,
-          lieu: null, annulee: false, inscrits: 0, awaiting_deposit: 0, places: 0, remplissage: null, class_sessions: 0, presence: null,
+          id: 22, name: "Atelier libre", url: "/projects/22", from: null, until: null, dates: null,
+          location: null, canceled: false, registrants: 0, awaiting_deposit: 0, places: 0, filling: null, class_sessions: 0, presence: null,
         },
       ],
     },
   ],
-  liens: { finances: "/app/academy/reporting/finances" },
+  links: { finances: "/app/academy/reporting/finances" },
 };
 
-function stub({ grants = ["academio"], finances = FINANCES, remplissage: fill = FILL, statut: status = 200 }: { grants?: string[]; finances?: FinancesAcademy; remplissage?: AcademyFill; statut?: number } = {}) {
+function stub({ grants = ["academio"], finances = FINANCES, filling: fill = FILL, status: status = 200 }: { grants?: string[]; finances?: FinancesAcademy; filling?: AcademyFill; status?: number } = {}) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -132,7 +132,7 @@ function stub({ grants = ["academio"], finances = FINANCES, remplissage: fill = 
       if (tableOfContents) return tableOfContents;
       if (status !== 200 && url.includes("/my/academy/reporting/")) return ok({ error: { code: status === 403 ? "insufficient_scope" : "oops" } }, status);
       if (url.includes("/my/academy/reporting/finances")) return ok({ academy_finances: finances });
-      if (url.includes("/my/academy/reporting/occupancy")) return ok({ academy_remplissage: fill });
+      if (url.includes("/my/academy/reporting/occupancy")) return ok({ academy_filling: fill });
       return ok({});
     }),
   );
@@ -261,13 +261,13 @@ describe("Academy, Reporting › Finances", () => {
   });
 
   it("un 403 du serveur dit l'accès réservé", async () => {
-    stub({ statut: 403 });
+    stub({ status: 403 });
     renderPage("/academy/reporting/finances");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
   });
 
   it("une erreur se réessaie, et le focus revient au titre", async () => {
-    stub({ statut: 500 });
+    stub({ status: 500 });
     renderPage("/academy/reporting/finances");
     const retry = await screen.findByRole("button", { name: "Réessayer" }, { timeout: 5000 });
     stub();
@@ -339,7 +339,7 @@ describe("Academy, Reporting › Remplissage", () => {
   });
 
   it("aucune activité : l'état vide", async () => {
-    stub({ remplissage: { ...FILL, totaux: { activites: 0, inscrits: 0, remplissage: null, presence: null }, groupes: [] } });
+    stub({ filling: { ...FILL, totals: { activities: 0, registrants: 0, filling: null, presence: null }, groups: [] } });
     renderPage("/academy/reporting/occupancy");
     expect(await screen.findByTestId("vide")).toHaveTextContent("Rien à agréger pour l'instant");
     expect(screen.queryByTestId("totaux")).toBeNull();

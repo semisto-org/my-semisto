@@ -32,16 +32,16 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def creer!(attrs = {})
+  def create!(attrs = {})
     Current.user = @organizer
     action = @entry.meeting_actions.create!({ body: "Demander un second devis", created_by: @organizer }.merge(attrs))
     Current.user = nil
     action
   end
 
-  def target_project(name: "Pépinière-école", access: "all_access", membres: [])
+  def target_project(name: "Pépinière-école", access: "all_access", members: [])
     project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @organizer, access: access)
-    membres.each { |u| project.project_memberships.create!(user: u) }
+    members.each { |u| project.project_memberships.create!(user: u) }
     todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer).root_recording
     list = Recording.compose!(bucket: project, creator: @organizer, parent: todoset,
                                recordable: Todolist.new, title: "Aménagements")
@@ -53,7 +53,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1057 — deux icônes, et une confirmation qui nomme ──────────────────
 
   test "la modale de confirmation nomme l'action ET la tâche emportée" do
-    action = creer!
+    action = create!
 
     sign_in @reader
     get deletion_schedule_entry_meeting_action_path(@recording, action)
@@ -69,7 +69,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   end
 
   test "confirmer supprime la ligne ET met sa tâche à la corbeille" do
-    action = creer!
+    action = create!
     todo_recording = action.todo_recording
 
     sign_in @reader
@@ -83,7 +83,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1055/1056 — la modale de détail ────────────────────────────────────
 
   test "la modale de détail porte la description, les sous-tâches et le rangement" do
-    action = creer!
+    action = create!
 
     sign_in @reader
     get detail_schedule_entry_meeting_action_path(@recording, action)
@@ -101,7 +101,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une sous-tâche s'ajoute et se coche depuis la modale, par la spine" do
-    action = creer!
+    action = create!
 
     sign_in @reader
     assert_difference -> { Todo.count }, 1 do
@@ -123,7 +123,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la description s'écrit dans les notes de la tâche, sous le paragraphe d'origine" do
-    action = creer!
+    action = create!
 
     sign_in @reader
     patch description_schedule_entry_meeting_action_path(@recording, action),
@@ -137,7 +137,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
 
   test "ranger depuis la modale déplace la tâche, sans en créer une seconde" do
     target, list = target_project
-    action = creer!
+    action = create!
 
     sign_in @reader
     assert_no_difference -> { Todo.count } do
@@ -152,10 +152,10 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1058 — assigner à quiconque du hub, et le dire ─────────────────────
 
   test "le lien « Inviter au projet » n'est offert qu'à qui peut inviter" do
-    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer, @reader ])
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer, @reader ])
     outside = User.create!(email_address: "dehors3@example.com", password: "password", full_name: "Zoé Dehors")
     Membership.create!(user: outside, hub: @hub, role: "member")
-    action = creer!(owner: outside)
+    action = create!(owner: outside)
     Current.user = @organizer
     action.reparent_todo!(by: @organizer, todolist_recording_id: closed_list.id)
     Current.user = nil

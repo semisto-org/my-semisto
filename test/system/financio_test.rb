@@ -78,7 +78,7 @@ class FinancioTest < ApplicationSystemTestCase
         assert_selector "main#contenu h2, [data-testid=finances-semos-not-open]", wait: SERVER_WAIT
         widths = page.evaluate_script("[document.documentElement.scrollWidth, window.innerWidth]")
         assert widths[0] <= widths[1], "#{screen} déborde : scrollWidth #{widths[0]} > innerWidth #{widths[1]}"
-        assert_empty page.evaluate_script(outside_panel("main#contenu")), "#{screen} : un bloc sort de sa carte"
+        assert_empty page.evaluate_script(outside_panel("main#content")), "#{screen} : un bloc sort de sa carte"
       end
     end
   end

@@ -65,7 +65,7 @@ export function EventRegistrationsPage() {
         notFound ? (
           <p className="m-0 text-encre-douce">Cet événement est introuvable, ou tu n'y as pas accès.</p>
         ) : (
-          <Failure quoi="les inscriptions" query={query} testId="event-registrations-echec" />
+          <Failure what="les inscriptions" query={query} testId="event-registrations-echec" />
         )
       ) : !d ? (
         <p role="status" className="m-0 text-texte-discret">
@@ -80,7 +80,7 @@ export function EventRegistrationsPage() {
 
 function Page({ d, eventId, hubId }: { d: EventRegistrations; eventId: string; hubId: number | null }) {
   const [announcement, announce] = useAnnouncer();
-  const { lier: link, focus: focusOn } = useFocusAfterRender<Key>();
+  const { link, focus: focusOn } = useFocusAfterRender<Key>();
   const actions = !d.impersonation;
   return (
     <>
@@ -92,10 +92,10 @@ function Page({ d, eventId, hubId }: { d: EventRegistrations; eventId: string; h
           En prise d'identité, les inscriptions se lisent mais aucun geste ne se fait au nom de la personne.
         </p>
       )}
-      <Status d={d} eventId={eventId} hubId={hubId} gestes={actions} announce={announce} lier={link} focus={focusOn} />
+      <Status d={d} eventId={eventId} hubId={hubId} gestures={actions} announce={announce} link={link} focus={focusOn} />
       {d.form && (
         <>
-          <List d={d} eventId={eventId} hubId={hubId} gestes={actions} announce={announce} lier={link} focus={focusOn} />
+          <List d={d} eventId={eventId} hubId={hubId} gestures={actions} announce={announce} link={link} focus={focusOn} />
           {d.cancelled.length > 0 && (
             <details className="text-sm text-texte-discret" data-testid="event-registrations-cancelled">
               <summary className={`inline-flex min-h-11 cursor-pointer items-center ${focus}`}>
@@ -110,7 +110,7 @@ function Page({ d, eventId, hubId }: { d: EventRegistrations; eventId: string; h
               </ul>
             </details>
           )}
-          {actions && <Thank d={d} eventId={eventId} hubId={hubId} announce={announce} lier={link} focus={focusOn} />}
+          {actions && <Thank d={d} eventId={eventId} hubId={hubId} announce={announce} link={link} focus={focusOn} />}
         </>
       )}
     </>
@@ -122,21 +122,21 @@ type Shared = {
   eventId: string;
   hubId: number | null;
   announce: (t: string) => void;
-  lier: (c: Key) => (el: HTMLElement | null) => void;
+  link: (c: Key) => (el: HTMLElement | null) => void;
   focus: (c: Key) => void;
 };
 
 // Le refus d'un geste, redit à chaque fois (clé sur le tour), focalisé.
 function useRefusal() {
-  const [refusal, setRefusal] = useState<{ texte: string; n: number } | null>(null);
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (refusal) ref.current?.focus();
   }, [refusal]);
-  const say = (text: string | null) => setRefusal((r) => (text === null ? null : { texte: text, n: (r?.n ?? 0) + 1 }));
+  const say = (text: string | null) => setRefusal((r) => (text === null ? null : { text: text, n: (r?.n ?? 0) + 1 }));
   const alert = refusal && (
     <p key={refusal.n} ref={ref} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-alerte [overflow-wrap:anywhere] focus:outline-none" data-testid="event-registrations-error">
-      {refusal.texte}
+      {refusal.text}
     </p>
   );
   return [alert, say] as const;
@@ -144,7 +144,7 @@ function useRefusal() {
 
 const ACTION_FAILURE = "Ça n'a pas abouti. Réessaie dans un instant.";
 
-function Status({ d, eventId, hubId, gestes: actions, announce, lier: link, focus: focusOn }: Shared & { gestes: boolean }) {
+function Status({ d, eventId, hubId, gestures: actions, announce, link, focus: focusOn }: Shared & { gestures: boolean }) {
   const title = useId();
   const open = useOpenForm(eventId, hubId);
   const toggle = useToggleForm(eventId, hubId);
@@ -253,11 +253,11 @@ function Status({ d, eventId, hubId, gestes: actions, announce, lier: link, focu
   );
 }
 
-function List({ d, eventId, hubId, gestes: actions, announce, lier: link, focus: focusOn }: Shared & { gestes: boolean }) {
+function List({ d, eventId, hubId, gestures: actions, announce, link, focus: focusOn }: Shared & { gestures: boolean }) {
   const title = useId();
   // useAnnouncer vide la région puis la remplit : un même texte, redit à chaque clic.
   const [copy, setCopy] = useAnnouncer();
-  const [csv, setCsv] = useState<{ etat: "idle" | "pending" | "echec"; n: number }>({ etat: "idle", n: 0 });
+  const [csv, setCsv] = useState<{ state: "idle" | "pending" | "echec"; n: number }>({ state: "idle", n: 0 });
   const { total, present, excused } = d.counts;
 
   const copyEmails = async () => {
@@ -269,11 +269,11 @@ function List({ d, eventId, hubId, gestes: actions, announce, lier: link, focus:
     }
   };
   const exporting = () => {
-    if (csv.etat === "pending") return;
-    setCsv((c) => ({ etat: "pending", n: c.n }));
+    if (csv.state === "pending") return;
+    setCsv((c) => ({ state: "pending", n: c.n }));
     downloadCsv(eventId, hubId).then(
-      () => setCsv((c) => ({ etat: "idle", n: c.n })),
-      () => setCsv((c) => ({ etat: "echec", n: c.n + 1 })),
+      () => setCsv((c) => ({ state: "idle", n: c.n })),
+      () => setCsv((c) => ({ state: "echec", n: c.n + 1 })),
     );
   };
 
@@ -297,8 +297,8 @@ function List({ d, eventId, hubId, gestes: actions, announce, lier: link, focus:
             <button type="button" className={lightClass} onClick={() => void copyEmails()} data-testid="event-registrations-copy-emails">
               {total === 1 ? "Copier l'e-mail" : `Copier les ${total} e-mails`}
             </button>
-            <button type="button" className={lightClass} aria-disabled={csv.etat === "pending" || undefined} onClick={exporting} data-testid="event-registrations-csv">
-              {csv.etat === "pending" ? "Export…" : "Exporter (CSV)"}
+            <button type="button" className={lightClass} aria-disabled={csv.state === "pending" || undefined} onClick={exporting} data-testid="event-registrations-csv">
+              {csv.state === "pending" ? "Export…" : "Exporter (CSV)"}
             </button>
           </div>
         )}
@@ -306,7 +306,7 @@ function List({ d, eventId, hubId, gestes: actions, announce, lier: link, focus:
       <p role="status" className="m-0 text-sm font-semibold text-ton-succes empty:sr-only" data-testid="event-registrations-copied">
         {copy}
       </p>
-      {csv.etat === "echec" && (
+      {csv.state === "echec" && (
         <p key={csv.n} role="alert" className="m-0 text-sm font-semibold text-alerte">
           L'export n'a pas abouti. Réessaie.
         </p>
@@ -318,7 +318,7 @@ function List({ d, eventId, hubId, gestes: actions, announce, lier: link, focus:
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="check-in-list">
           {d.registrations.map((r) => (
-            <Row key={r.id} r={r} eventId={eventId} hubId={hubId} gestes={actions} announce={announce} toList={() => focusOn("liste")} />
+            <Row key={r.id} r={r} eventId={eventId} hubId={hubId} gestures={actions} announce={announce} toList={() => focusOn("liste")} />
           ))}
         </ul>
       )}
@@ -330,14 +330,14 @@ function Row({
   r,
   eventId,
   hubId,
-  gestes: actions,
+  gestures: actions,
   announce,
   toList,
 }: {
   r: RegistrationDetails;
   eventId: string;
   hubId: number | null;
-  gestes: boolean;
+  gestures: boolean;
   announce: (t: string) => void;
   toList: () => void;
 }) {
@@ -430,10 +430,10 @@ function Row({
       {confirm && (
         <div className="mt-2">
           <ConfirmationOnline
-            texte={`Désinscrire ${r.full_name} ? La personne ne recevra plus les e-mails de cet événement.`}
-            libelle="Désinscrire"
+            text={`Désinscrire ${r.full_name} ? La personne ne recevra plus les e-mails de cet événement.`}
+            label="Désinscrire"
             danger
-            envoi={unregister.isPending}
+            sending={unregister.isPending}
             testId="event-registration-remove-confirm"
             onCancel={close}
             onConfirm={() =>
@@ -456,7 +456,7 @@ function Row({
   );
 }
 
-function Thank({ d, eventId, hubId, announce, lier: link, focus: focusOn }: Shared) {
+function Thank({ d, eventId, hubId, announce, link, focus: focusOn }: Shared) {
   const id = useId();
   const send = useThank(eventId, hubId);
   const [topic, setTopic] = useState(d.thanks.default_subject);
@@ -561,9 +561,9 @@ function Thank({ d, eventId, hubId, announce, lier: link, focus: focusOn }: Shar
       {confirm && (
         <div className="mt-3">
           <ConfirmationOnline
-            texte={n === 1 ? "Envoyer le message à 1 personne ?" : `Envoyer le message aux ${n} personnes ?`}
-            libelle="Envoyer"
-            envoi={send.isPending}
+            text={n === 1 ? "Envoyer le message à 1 personne ?" : `Envoyer le message aux ${n} personnes ?`}
+            label="Envoyer"
+            sending={send.isPending}
             testId="thank-confirm"
             onCancel={close}
             onConfirm={() =>

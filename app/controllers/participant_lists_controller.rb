@@ -16,7 +16,7 @@ class ParticipantListsController < ApplicationController
     # v2 (2026-12) : la page d'une FORMATION vit dans l'app React
     # (`/app/academy/sessions/:id`). Le seul rendu v1 qui reste est celui d'un
     # outil Participants posé sur un projet qui n'est pas une formation.
-    return to_react_screen(@list, nil, garder: %i[collect]) if @activity.academy?
+    return to_react_screen(@list, nil, keep: %i[collect]) if @activity.academy?
 
     # Un outil Participants posé sur un projet qui n'est pas une formation : la v2 ne sait plus le poser
     # (`Tool::UNINSTALLABLE_KINDS`, `Project#participant_list_root` ne sert que les sessions Academy). Une liste VIDE

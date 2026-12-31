@@ -26,9 +26,9 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
 
   def action_stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :actions ])
 
-  def target_project(name: "Pépinière-école", access: "all_access", membres: [])
+  def target_project(name: "Pépinière-école", access: "all_access", members: [])
     project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @organizer, access: access)
-    membres.each { |u| project.project_memberships.create!(user: u) }
+    members.each { |u| project.project_memberships.create!(user: u) }
     todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer).root_recording
     list = Recording.compose!(bucket: project, creator: @organizer, parent: todoset,
                                recordable: Todolist.new, title: "Aménagements")
@@ -77,7 +77,7 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "2026-11-11 — le formulaire propose les projets de l'auteur, la tâche naît dans le projet choisi sans liste" do
-    project, _list = target_project(membres: [ @reader ])
+    project, _list = target_project(members: [ @reader ])
     sign_in @reader
 
     post schedule_entry_meeting_actions_path(@recording),
@@ -178,7 +178,7 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
 
   test "la modale ne liste que les projets du promoteur, l'échéance est VIDE, l'assigné suit le porteur" do
     _target, list = target_project
-    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer ])
     action = @entry.meeting_actions.create!(body: "Lancer l'appel aux membres", created_by: @organizer, owner: @reader)
     @entry.start_meeting!(@organizer)
     @entry.end_meeting!(@organizer)
@@ -238,7 +238,7 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un POST forgé vers un projet hors accès est un 403 — la borne est serveur, pas écran" do
-    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer ])
     action = @entry.meeting_actions.create!(body: "Lancer l'appel", created_by: @organizer)
 
     sign_in @reader
@@ -339,7 +339,7 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1455 — la garde est au modèle : projet fermé → 403, projet sans To-dos → 422, et aucune liste ne naît" do
-    closed, _closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
+    closed, _closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer ])
     without_todos = Project.create!(hub: @hub, name: "Sans outil", kind: "circle", creator: @organizer, access: "all_access")
     action = action_nee!
     origin_list = action.todo_recording.parent_id

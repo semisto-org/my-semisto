@@ -16,7 +16,7 @@ module ScheduleEntries
     before_action :require_hub
     before_action :set_entry
     before_action :set_transcript,
-                  only: [ :show, :voices, :update_voices, :audio_file, :create_contact, :relance, :download ]
+                  only: [ :show, :voices, :update_voices, :audio_file, :create_contact, :follow_up, :download ]
 
     rescue_from MeetingTranscript::InvalidPayload, with: :invalid_payload
     rescue_from MeetingTranscript::Processing, with: :pipeline_occupied
@@ -33,7 +33,7 @@ module ScheduleEntries
       file = params[:audio]
       return resend(alert: t("meeting_transcript.erreur_audio_manquant")) if file.blank?
 
-      transcript = MeetingTranscript.drop_audio!(entry: @entry, by: Current.user, fichier: file)
+      transcript = MeetingTranscript.drop_audio!(entry: @entry, by: Current.user, file: file)
       TranscriptionJob.perform_later(transcript.id)
       resend(notice: t("meeting_transcript.flash_audio_depose"))
     end
@@ -45,7 +45,7 @@ module ScheduleEntries
       content = params[:transcript_file].presence || params[:transcript_json].presence
       return resend(alert: t("meeting_transcript.erreur_json_manquant")) if content.blank?
 
-      MeetingTranscript.drop_json!(entry: @entry, by: Current.user, contenu: content)
+      MeetingTranscript.drop_json!(entry: @entry, by: Current.user, content: content)
       resend(notice: t("meeting_transcript.flash_transcript_depose"))
     end
 
@@ -128,7 +128,7 @@ module ScheduleEntries
 
       # Le geste vit au MODÈLE (`assign_contact!`, hub du TRANSCRIPT) : l'API
       # emprunte la même porte.
-      contact = @transcript.assign_contact!(voice, nom: name, email: params[:email])
+      contact = @transcript.assign_contact!(voice, name: name, email: params[:email])
       render json: paid_contact(voice, contact)
     rescue ActiveRecord::RecordInvalid => e
       contact_refusal(e.record.errors.full_messages.to_sentence)
@@ -136,7 +136,7 @@ module ScheduleEntries
 
     # Relancer après un échec — ou le jour où la chaîne serveur arrive enfin.
     # (`retry` est un mot-clé Ruby : la route s'appelle `retry`, l'action non.)
-    def relance
+    def follow_up
       return resend(alert: t("meeting_transcript.erreur_relance")) unless @transcript.audio.attached?
 
       @transcript.remind!

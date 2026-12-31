@@ -36,9 +36,9 @@ export function TrainerActivity() {
   const back = (
     <Breadcrumb
       items={[
-        { libelle: "Accueil", to: "/" },
-        { libelle: "Espace formateur", to: "/member/trainer" },
-        { libelle: a?.name ?? "Activité" },
+        { label: "Accueil", to: "/" },
+        { label: "Espace formateur", to: "/member/trainer" },
+        { label: a?.name ?? "Activité" },
       ]}
     />
   );
@@ -57,7 +57,7 @@ export function TrainerActivity() {
             L'Espace formateur est réservé aux membres de l'association.
           </p>
         ) : initialFailure(query) ? (
-          <Failure quoi="cette activité" query={query} testId="formateur-activite-echec" />
+          <Failure what="cette activité" query={query} testId="formateur-activite-echec" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Chargement de l'activité…
@@ -67,10 +67,10 @@ export function TrainerActivity() {
     );
 
   return (
-    <TrainerActions activityId={a.id} outils={a.trainer_tools} cle={trainerActivityKey(id)}>
+    <TrainerActions activityId={a.id} tools={a.trainer_tools} itemKey={trainerActivityKey(id)}>
       <div className="hb-page mx-auto flex max-w-5xl flex-col gap-5 pb-10" data-testid="formateur-activite">
         {back}
-        <Header a={a} titre={title} />
+        <Header a={a} title={title} />
         <Infos a={a} />
         <ActivityProgram program={a.program} />
         <Documents a={a} />
@@ -79,7 +79,7 @@ export function TrainerActivity() {
   );
 }
 
-function Header({ a, titre: title }: { a: Data; titre: React.RefObject<HTMLHeadingElement | null> }) {
+function Header({ a, title: title }: { a: Data; title: React.RefObject<HTMLHeadingElement | null> }) {
   return (
     <section className={`${cardClass} overflow-hidden`} data-testid="formateur-activite-entete">
       <div aria-hidden="true" className="h-1.5 w-full bg-[linear-gradient(90deg,#2D6A4F,#EF9B0D,#B01A19)]" />
@@ -151,7 +151,7 @@ function Infos({ a }: { a: Data }) {
                       Album photo<span className="sr-only"> de la séance du {s.line} (nouvel onglet)</span>
                     </a>
                   )}
-                  <TrainerAlbum sessionId={s.id} valeur={s.album_input} />
+                  <TrainerAlbum sessionId={s.id} value={s.album_input} />
                 </li>
               ))}
             </ul>

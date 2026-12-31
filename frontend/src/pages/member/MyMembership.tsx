@@ -24,11 +24,11 @@ export function MyMembership() {
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-6 pb-10" data-testid="mon-adhesion">
       <div>
-        <ProfileHeader h1={h1} courant="membership" carte />
+        <ProfileHeader h1={h1} current="membership" card />
       </div>
       {failure ? (
         (memberRefusal(code, "Ton adhésion vit dans l'Espace Membre, réservé aux membres de l'association.") ?? (
-          <Failure quoi="ton adhésion" query={query} testId="membership-echec" />
+          <Failure what="ton adhésion" query={query} testId="membership-echec" />
         ))
       ) : !m ? (
         <p role="status" className="m-0 text-texte-discret">
@@ -40,7 +40,7 @@ export function MyMembership() {
           {m.enrollments.map((e) => (
             <MembershipCard key={e.id} e={e} canRequest={m.can_request} several={m.enrollments.length > 1} />
           ))}
-          {m.assemblies.length > 0 && <Assemblies liste={m.assemblies} />}
+          {m.assemblies.length > 0 && <Assemblies list={m.assemblies} />}
         </>
       )}
     </div>
@@ -49,7 +49,7 @@ export function MyMembership() {
 
 const cardClass = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
 
-function Badge({ children, ton: your }: { children: string; ton: "vert" | "prune" }) {
+function Badge({ children, tone: your }: { children: string; tone: "vert" | "prune" }) {
   return (
     <span
       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${your === "vert" ? "bg-[#2D6A4F]/10 text-[#2D6A4F]" : "bg-tuile-lavande text-prune"}`}
@@ -87,7 +87,7 @@ function MembershipCard({ e, canRequest, several }: { e: Membership; canRequest:
             Mon adhésion{several && e.hub ? ` · ${e.hub}` : ""}
           </h2>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <Badge ton={e.type === "effectif" ? "vert" : "prune"}>{e.type_label}</Badge>
+            <Badge tone={e.type === "effectif" ? "vert" : "prune"}>{e.type_label}</Badge>
             {e.hub && <span className="text-xs text-texte-discret">{e.hub}</span>}
           </div>
           {(e.joined_on || e.effectif_since) && (
@@ -132,7 +132,7 @@ function MembershipCard({ e, canRequest, several }: { e: Membership; canRequest:
           toTitle={() => setRenderTitle((n) => n + 1)}
         />
       )}
-      <Review texte={announcement} testId="effectif-annonce" />
+      <Review text={announcement} testId="effectif-annonce" />
     </section>
   );
 }
@@ -152,9 +152,9 @@ function BecomeHeadcount({
 }) {
   const send = useFullMemberRequest();
   const [motivation, setMotivation] = useState("");
-  const [refusal, setRefusal] = useState<{ texte: string; n: number } | null>(null);
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
   // Le refus de la motivation est porté par son champ, qui prend le focus.
-  const [motivationError, setMotivationError] = useState<{ texte: string; n: number } | null>(null);
+  const [motivationError, setMotivationError] = useState<{ text: string; n: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const motivationField = useRef<HTMLTextAreaElement>(null);
   const pending = useRef<HTMLParagraphElement>(null);
@@ -193,7 +193,7 @@ function BecomeHeadcount({
           const reasonField = errorsOf(x).motivation;
           const code = x instanceof ApiError ? x.code : null;
           if (reasonField) {
-            setMotivationError((v) => ({ texte: reasonField, n: (v?.n ?? 0) + 1 }));
+            setMotivationError((v) => ({ text: reasonField, n: (v?.n ?? 0) + 1 }));
             announce(`Ta demande n'est pas envoyée : ${reasonField.charAt(0).toLowerCase()}${reasonField.slice(1)}`);
           } else if (code === "request_pending") {
             // L'adhésion se relit (le crochet s'en charge) : l'avis le dit, hors du formulaire qui s'en va.
@@ -206,7 +206,7 @@ function BecomeHeadcount({
             announce(text);
           } else {
             setMotivationError(null);
-            setRefusal((v) => ({ texte: text, n: (v?.n ?? 0) + 1 }));
+            setRefusal((v) => ({ text: text, n: (v?.n ?? 0) + 1 }));
           }
         },
       },
@@ -252,13 +252,13 @@ function BecomeHeadcount({
             </p>
             {motivationError && (
               <p id={`${id}-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-alerte" data-testid="effectif-motivation-erreur">
-                {motivationError.texte}
+                {motivationError.text}
               </p>
             )}
           </div>
           {refusal && (
             <p key={refusal.n} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="effectif-request-error">
-              {refusal.texte}
+              {refusal.text}
             </p>
           )}
           <div>
@@ -276,7 +276,7 @@ function BecomeHeadcount({
   );
 }
 
-function Assemblies({ liste: list }: { liste: Assembly[] }) {
+function Assemblies({ list }: { list: Assembly[] }) {
   const title = useId();
   return (
     <section className={cardClass} aria-labelledby={title} data-testid="assemblies-card">

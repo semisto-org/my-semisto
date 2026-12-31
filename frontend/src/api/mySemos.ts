@@ -31,9 +31,9 @@ export type Wallet = {
 };
 
 export type MySemos = {
-  etat: "portefeuille" | "activation" | "pas_ouvert";
+  state: "portefeuille" | "activation" | "pas_ouvert";
   today: string;
-  portefeuille: Wallet | null;
+  wallet_card: Wallet | null;
   activation: { charter_version: number; initial_credit_cents: number | null } | null;
 };
 
@@ -47,7 +47,7 @@ export type SemoRow = {
   balance_after_cents: number;
 };
 
-export type StatementPage = { lignes: SemoRow[]; total: number; limit: number; offset: number };
+export type StatementPage = { rows: SemoRow[]; total: number; limit: number; offset: number };
 
 // La v1 affiche tout le relevé d'un coup ; on charge par pages du maximum
 // permis (200), « Voir plus » au-delà.
@@ -72,6 +72,6 @@ export function useStatement(active: boolean) {
       api<{ my_semos_entries: StatementPage }>(`/my/semos/wallet/entries?limit=${STATEMENT_PAGE}&offset=${pageParam as number}`, { signal }).then(
         (r) => r.my_semos_entries,
       ),
-    getNextPageParam: (last) => (last.lignes.length > 0 && last.offset + last.lignes.length < last.total ? last.offset + last.lignes.length : undefined),
+    getNextPageParam: (last) => (last.rows.length > 0 && last.offset + last.rows.length < last.total ? last.offset + last.rows.length : undefined),
   });
 }

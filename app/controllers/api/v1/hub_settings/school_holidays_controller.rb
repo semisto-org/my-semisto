@@ -12,17 +12,17 @@ module Api
           id_by_date = holidays.index_by(&:date).transform_values(&:id)
           periods = TrainingHoliday.ranges(holidays).map do |first, last, label|
             days = (last - first).to_i + 1
-            { id: id_by_date[first], du: first.iso8601, au: last.iso8601, libelle: label, jours: days,
+            { id: id_by_date[first], from: first.iso8601, until: last.iso8601, label: label, days: days,
               days_label: I18n.t("school_holidays.day_count", count: days) }
           end
           # À venir : la plus proche d'abord ; passées : la plus récente d'abord (comme l'écran v1).
-          upcoming, past = periods.partition { |p| p[:au] >= Date.current.iso8601 }
+          upcoming, past = periods.partition { |p| p[:until] >= Date.current.iso8601 }
           render json: {
             school_holidays: {
-              a_venir: upcoming, passees: past.reverse,
-              resume: periods.any? ? I18n.t("school_holidays.summary", periods: I18n.t("school_holidays.period_count", count: periods.size),
+              upcoming: upcoming, past: past.reverse,
+              digest: periods.any? ? I18n.t("school_holidays.summary", periods: I18n.t("school_holidays.period_count", count: periods.size),
                                                                         days: I18n.t("school_holidays.day_count", count: holidays.size)) : nil,
-              liens: { parameters: "/app/hub/settings" }
+              links: { parameters: "/app/hub/settings" }
             }
           }
         end

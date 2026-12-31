@@ -256,7 +256,7 @@ export function MeetingAgenda({
   const dragged = useRef<number | null>(null);
   const ghost = useRef<HTMLElement | null>(null);
   const [draggedId, setDraggedId] = useState<number | null>(null);
-  const [insertion, setInsertion] = useState<{ id: number; avant: boolean } | null>(null);
+  const [insertion, setInsertion] = useState<{ id: number; before: boolean } | null>(null);
 
   useEffect(
     () => () => {
@@ -361,7 +361,7 @@ export function MeetingAgenda({
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     // Empty rect (jsdom) → insert before, matching the classic drop-on-row test.
     const before = rect.height <= 0 || e.clientY < rect.top + rect.height / 2;
-    setInsertion((prev) => (prev?.id === targetId && prev.avant === before ? prev : { id: targetId, avant: before }));
+    setInsertion((prev) => (prev?.id === targetId && prev.before === before ? prev : { id: targetId, before: before }));
   };
 
   const dropOn = (targetId: number, before = true) => {
@@ -540,7 +540,7 @@ export function MeetingAgenda({
         data-testid={pause ? "agenda-pause" : "agenda-point"}
         data-agenda-id={p.id}
         data-state={p.state}
-        data-insertion={aimed ? (insertion.avant ? "avant" : "apres") : undefined}
+        data-insertion={aimed ? (insertion.before ? "avant" : "apres") : undefined}
         onDragOver={organized ? (e) => aimRow(e, p.id) : undefined}
         onDragLeave={
           organized
@@ -555,7 +555,7 @@ export function MeetingAgenda({
           organized
             ? (e) => {
                 e.preventDefault();
-                const before = insertion?.id === p.id ? insertion.avant : true;
+                const before = insertion?.id === p.id ? insertion.before : true;
                 dropOn(p.id, before);
               }
             : undefined
@@ -563,7 +563,7 @@ export function MeetingAgenda({
       >
         {aimed && (
           <span
-            className={`agenda-insertion pointer-events-none absolute right-2 left-2 z-10 ${insertion.avant ? "top-0 -translate-y-1/2" : "bottom-0 translate-y-1/2"}`}
+            className={`agenda-insertion pointer-events-none absolute right-2 left-2 z-10 ${insertion.before ? "top-0 -translate-y-1/2" : "bottom-0 translate-y-1/2"}`}
             data-testid="agenda-drop-placeholder"
             aria-hidden="true"
           />
@@ -639,7 +639,7 @@ export function MeetingAgenda({
                   data-testid="agenda-item-details"
                 >
                   Détails
-                  <Chevron ouvert={open} />
+                  <Chevron opened={open} />
                 </button>
               )}
               {p.note_html && (
@@ -717,7 +717,7 @@ export function MeetingAgenda({
 
   // Where the meeting stands against the plan: the « now » mark on the bar,
   // and ahead / behind from when the current point started vs its planned start.
-  let landmark: { position: number; libelle: string; debut: string; fin: string } | null = null;
+  let landmark: { position: number; label: string; start: string; finish: string } | null = null;
   if (inDirect && m.starts_at) {
     const start = new Date(m.starts_at).getTime();
     const total = points.reduce((s, p) => s + (p.duration_minutes ?? 0), 0);
@@ -732,9 +732,9 @@ export function MeetingAgenda({
       }
       landmark = {
         position,
-        libelle: pace ? `${fmtHour.format(new Date(now))} · ${pace}` : fmtHour.format(new Date(now)),
-        debut: fmtHour.format(new Date(start)),
-        fin: fmtHour.format(new Date(start + extent)),
+        label: pace ? `${fmtHour.format(new Date(now))} · ${pace}` : fmtHour.format(new Date(now)),
+        start: fmtHour.format(new Date(start)),
+        finish: fmtHour.format(new Date(start + extent)),
       };
     }
   }
@@ -789,14 +789,14 @@ export function MeetingAgenda({
       {landmark && (
         <div className="relative mt-1.5 h-4 text-xs text-texte-discret tabular-nums" aria-hidden="true">
           <span className="absolute -top-[18px] h-4 w-0.5 -translate-x-1/2 rounded-full bg-encre" style={{ left: `${landmark.position}%` }} />
-          {landmark.position > 16 && <span className="absolute left-0">{landmark.debut}</span>}
-          {landmark.position < 84 && <span className="absolute right-0">{landmark.fin}</span>}
+          {landmark.position > 16 && <span className="absolute left-0">{landmark.start}</span>}
+          {landmark.position < 84 && <span className="absolute right-0">{landmark.finish}</span>}
           <span
             className="absolute font-bold whitespace-nowrap text-encre"
             style={{ left: `${landmark.position}%`, transform: `translateX(${landmark.position > 84 ? "-100%" : landmark.position < 16 ? "0" : "-50%"})` }}
             data-testid="agenda-now"
           >
-            {landmark.libelle}
+            {landmark.label}
           </span>
         </div>
       )}
@@ -826,7 +826,7 @@ export function MeetingAgenda({
                   {" "}
                   <span className="text-texte-discret">{`· ${processedItems.map((p) => p.title).join(", ")}`}</span>
                 </span>
-                <Chevron ouvert={openProcessed} />
+                <Chevron opened={openProcessed} />
               </button>
               {openProcessed && <ol className="m-0 mt-1 flex list-none flex-col p-0">{processedItems.map(row)}</ol>}
             </>
@@ -955,7 +955,7 @@ function Checkmark({ full = false }: { full?: boolean }) {
   );
 }
 
-function Chevron({ ouvert: open }: { ouvert: boolean }) {
+function Chevron({ opened: open }: { opened: boolean }) {
   return (
     <svg
       className={`h-3 w-3 shrink-0 motion-safe:transition-transform ${open ? "rotate-180" : ""}`}
@@ -1181,8 +1181,8 @@ export function QuickAddition({ m, feedback, onClose }: { m: MeetingPage; feedba
         {kind === "point" && (
           <SearchableList
             label="Porteur (optionnel)"
-            options={[{ valeur: "", libelle: "Sans porteur" }, ...m.owner_options.map((o) => ({ valeur: String(o.id), libelle: o.name }))]}
-            valeur={owner}
+            options={[{ value: "", label: "Sans porteur" }, ...m.owner_options.map((o) => ({ value: String(o.id), label: o.name }))]}
+            value={owner}
             onChoose={setOwner}
             testId="point-owner"
             compact
@@ -1202,7 +1202,7 @@ export function QuickAddition({ m, feedback, onClose }: { m: MeetingPage; feedba
             labelledBy={`${idDescription}-libelle`}
             placeholder="De quoi on va parler, ce qu'on attend du point…"
             initial=""
-            hauteur="min-h-16"
+            height="min-h-16"
             onChange={(html) => (description.current = html)}
           />
         </div>
@@ -1358,8 +1358,8 @@ function PointForm({
           <span aria-hidden="true">Porteur (optionnel)</span>
           <SearchableList
             label="Porteur (optionnel)"
-            options={[{ valeur: "", libelle: "Personne" }, ...m.owner_options.map((o) => ({ valeur: String(o.id), libelle: o.name }))]}
-            valeur={owner}
+            options={[{ value: "", label: "Personne" }, ...m.owner_options.map((o) => ({ value: String(o.id), label: o.name }))]}
+            value={owner}
             onChoose={setOwner}
             testId="point-owner"
           />
@@ -1380,7 +1380,7 @@ function PointForm({
             labelledBy={`${ident}-description-libelle`}
             placeholder="De quoi on va parler, ce qu'on attend du point…"
             initial={description.current}
-            hauteur="min-h-20"
+            height="min-h-20"
             onChange={(html) => (description.current = html)}
           />
         </div>

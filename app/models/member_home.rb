@@ -49,10 +49,10 @@ class MemberHome
       member_since: home.root.since&.iso8601,
       # As v1 (`DashboardController#show`), an impersonation never sees the
       # directory invitation: it is the member's own gesture.
-      invitation_annuaire: !impersonation? && member.directory_invite?,
+      directory_invitation: !impersonation? && member.directory_invite?,
       # `DashboardController#redirect_holder_home`: a garden holder who is not an
       # association member goes to their designs (except while impersonating).
-      vers_designs: !impersonation? && !member.asbl_member? && member.design_holder?,
+      to_designs: !impersonation? && !member.asbl_member? && member.design_holder?,
       news: news,
       activity: activity,
       semos: semos,
@@ -71,7 +71,7 @@ class MemberHome
 
   # ── The hub card: the latest news of the month ───────────────────────────
   def news
-    recording = MySemisto::MonthlyNews.pour(member)
+    recording = MySemisto::MonthlyNews.for_record(member)
     return nil unless recording
 
     {
@@ -159,9 +159,9 @@ class MemberHome
         de: visage(thanks.from),
         # As v1, only the recipient's first name: they may not be in the
         # directory, so neither their full name nor their photo goes out.
-        a: thanks.to.id == member.id ? nil : { prenom: my_semisto_first_name(thanks.to) },
+        a: thanks.to.id == member.id ? nil : { first_name: my_semisto_first_name(thanks.to) },
         note: thanks.note,
-        mission: { id: thanks.href_mission.id, titre: thanks.href_mission.title, lien: "/app/member/missions/#{thanks.href_mission.id}" }
+        mission: { id: thanks.href_mission.id, title: thanks.href_mission.title, link: "/app/member/missions/#{thanks.href_mission.id}" }
       }
     end
   end
@@ -170,11 +170,11 @@ class MemberHome
   def visage(m)
     {
       id: m.id,
-      nom: m.name,
-      prenom: my_semisto_first_name(m),
+      name: m.name,
+      first_name: my_semisto_first_name(m),
       avatar_url: m.avatar_image.attached? ? Rails.application.routes.url_helpers.rails_blob_path(m.avatar_image, only_path: true) : nil,
       # The profile exists only for a directory member (v1 answers 404).
-      lien: m.visible_in_directory? ? "/app/member/directory/#{m.id}" : nil
+      link: m.visible_in_directory? ? "/app/member/directory/#{m.id}" : nil
     }
   end
 end

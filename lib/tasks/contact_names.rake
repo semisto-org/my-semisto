@@ -18,7 +18,7 @@ namespace :contacts do
 
       write = ENV["CONFIRM"] == "oui-corriger"
       past  = ContactNamesUniformisation.new(hubs: hubs)
-      rows = write ? past.perform! : past.lignes
+      rows = write ? past.perform! : past.rows
 
       puts "[contacts:noms] #{write ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'} — hubs : #{hubs.map(&:slug).join(', ')}"
       puts

@@ -47,10 +47,10 @@ module Demo
       @hub = hub
     end
 
-    def projets = @hub.projects.demos
+    def projects = @hub.projects.demos
 
     def call(dry_run: false)
-      targets = projets.to_a
+      targets = projects.to_a
       contacts = @hub.contacts.demos
       recordings = Recording.where(bucket_id: targets.map(&:id)).count
 

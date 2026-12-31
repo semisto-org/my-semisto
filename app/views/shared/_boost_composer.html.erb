@@ -33,12 +33,12 @@
     DÉCLARÉE de ce même partial pour les endroits où la place manque) · label,
     placeholder, icon, summary_class (surcharges, à n'utiliser qu'à dessein). %>
 <% compact = local_assigns.fetch(:compact, false) %>
-<% porteur = recording.try(:creator) %>
-<% prenom = porteur && dash_first_name(porteur) %>
+<% holder = recording.try(:creator) %>
+<% first_name = holder && dash_first_name(holder) %>
 <% label = local_assigns.fetch(:label, nil) ||
-     (compact ? "" : (prenom.present? ? t("ui.booster_x", name: prenom) : t("ui.booster_nu"))) %>
+     (compact ? "" : (first_name.present? ? t("ui.booster_x", name: first_name) : t("ui.booster_nu"))) %>
 <% placeholder = local_assigns.fetch(:placeholder, nil) ||
-     (prenom.present? ? t("ui.boost_placeholder", name: prenom) : t("ui.boost_placeholder_generic")) %>
+     (first_name.present? ? t("ui.boost_placeholder", name: first_name) : t("ui.boost_placeholder_generic")) %>
 <%# L'icône fusée fait partie de la forme : en compact elle EST le bouton. %>
 <% icon = local_assigns.fetch(:icon, true) %>
 <% summary_class = local_assigns.fetch(:summary_class, nil) ||
@@ -46,8 +46,8 @@
               : "rounded-full bg-humus-50 px-3 py-1.5 text-sm font-semibold text-humus-700 hover:bg-humus-100") %>
 <details class="relative inline-block" data-testid="boost-composer" data-preserve-scroll>
   <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 transition [&::-webkit-details-marker]:hidden <%= summary_class %>"
-           title="<%= prenom.present? ? t("ui.booster_x", name: prenom) : t("ui.booster_nu") %>"
-           aria-label="<%= prenom.present? ? t("ui.booster_x", name: prenom) : t("ui.booster_nu") %>"
+           title="<%= first_name.present? ? t("ui.booster_x", name: first_name) : t("ui.booster_nu") %>"
+           aria-label="<%= first_name.present? ? t("ui.booster_x", name: first_name) : t("ui.booster_nu") %>"
            data-testid="boost-button">
     <% if icon %>
       <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>

@@ -21,7 +21,7 @@ import { field as fieldClass, subtle as subtleClass, longDueDate, label as label
 
 export type CtxSubtasks = {
   page: CardPage;
-  projetId: string;
+  projectId: string;
   writable: boolean;
   hubId: number;
   announce: (t: string) => void;
@@ -30,22 +30,22 @@ export type CtxSubtasks = {
 // Les personnes du projet ; une personne déjà assignée mais sortie du projet
 // reste proposée : enregistrer ne la retire pas en silence.
 function proposable(page: CardPage) {
-  const offertes = page.personnes.flatMap((p) => (p.id ? [{ id: p.id, nom: p.name }] : []));
+  const offertes = page.people.flatMap((p) => (p.id ? [{ id: p.id, name: p.name }] : []));
   const outputs = page.subtasks
     .flatMap((s) => s.assignees)
     .filter((p) => p.id && !offertes.some((q) => q.id === p.id))
-    .map((p) => ({ id: p.id!, nom: p.name }));
+    .map((p) => ({ id: p.id!, name: p.name }));
   return [...offertes, ...outputs.filter((p, i) => outputs.findIndex((q) => q.id === p.id) === i)];
 }
 
 const idsOf = (s: Subtask) => s.assignees.flatMap((p) => (p.id ? [p.id] : []));
 
 export function Subtasks({ ctx }: { ctx: CtxSubtasks }) {
-  const { subtasks: under, carte: card } = ctx.page;
-  const add = useAddSubtask(ctx.projetId);
-  const check = useCheckSubtask(ctx.projetId);
-  const remove = useRemoveSubtask(ctx.projetId);
-  const order = useOrderSubtasks(ctx.projetId);
+  const { subtasks: under, card } = ctx.page;
+  const add = useAddSubtask(ctx.projectId);
+  const check = useCheckSubtask(ctx.projectId);
+  const remove = useRemoveSubtask(ctx.projectId);
+  const order = useOrderSubtasks(ctx.projectId);
   const [title, setTitle] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [chosen, setChosen] = useState<number[]>([]);
@@ -209,7 +209,7 @@ export function Subtasks({ ctx }: { ctx: CtxSubtasks }) {
           </div>
           {openChoice && (
             <PeopleChoice
-              titre="Personnes de la nouvelle sous-tâche"
+              title="Personnes de la nouvelle sous-tâche"
               textHelp="Facultatif. Les personnes du projet : chacune retrouve la sous-tâche dans « Mes tâches »."
               proposable={offertes}
               chosen={chosen}
@@ -316,10 +316,10 @@ function SubtaskEditing({
 }: {
   s: Subtask;
   ctx: CtxSubtasks;
-  offertes: { id: number; nom: string }[];
+  offertes: { id: number; name: string }[];
   onClose: () => void;
 }) {
-  const correct = useCorrectSubtask(ctx.projetId);
+  const correct = useCorrectSubtask(ctx.projectId);
   const [title, setTitle] = useState(s.title);
   const [dueDate, setDueDate] = useState(s.due_on ?? "");
   const [chosen, setChosen] = useState<number[]>(idsOf(s));
@@ -379,7 +379,7 @@ function SubtaskEditing({
         </label>
       </div>
       <PeopleChoice
-        titre="Personnes de la sous-tâche"
+        title="Personnes de la sous-tâche"
         textHelp="Les personnes du projet. Chacune retrouve la sous-tâche dans « Mes tâches »."
         proposable={offertes}
         chosen={chosen}

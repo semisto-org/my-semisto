@@ -27,7 +27,7 @@ module Api
         ids = items.map(&:id)
         @comment_rows = Recording.comment_counts_for(ids)
         @subtasks = key == "tasks" ? Recording.subtask_counts_for(ids) : {}
-        @comment_records = key == "comments" ? AllComments.new(Current.user).pour(items) : {}
+        @comment_records = key == "comments" ? AllComments.new(Current.user).for_record(items) : {}
         render json: {
           everything_screen: screen(key).merge(
             limit: EverythingView::PER_GROUP_LIMIT,
@@ -58,8 +58,8 @@ module Api
           created_at: recording.created_at,
           completed: recording.recordable_type.in?(%w[Todo Card]) ? !!(recordable.try(:completed?) || recordable.try(:done?)) : nil,
           excerpt: excerpt(recording),
-          lien: lien(recording)
-        }.merge(details(recording)).merge(@comment_records.key?(recording.id) ? { commentaire: @comment_records[recording.id] } : {}).merge(fichier(recording))
+          link: link(recording)
+        }.merge(details(recording)).merge(@comment_records.key?(recording.id) ? { comment: @comment_records[recording.id] } : {}).merge(file(recording))
       end
 
       # Ce que la ligne d'un fichier, d'un document ou d'un lien montre et fait,
@@ -69,25 +69,25 @@ module Api
       # est le droit d'écriture du projet de la ligne (la v1 ne rend pas le menu
       # sur un projet qu'on ne fait que lire). La couleur n'est pas offerte : seul
       # un dossier en a une (la v1 ne la propose que si `recordable.respond_to?(:color)`).
-      def fichier(recording)
+      def file(recording)
         recordable = recording.recordable
         case recording.recordable_type
         when "Upload"
           file = recordable.file
-          return { fichier: { genre: "upload", can_write: can_write?(recording), legende: recordable.caption.presence } } unless file.attached?
+          return { file: { kind: "upload", can_write: can_write?(recording), caption: recordable.caption.presence } } unless file.attached?
 
           type = file.content_type.to_s
           preview = type.start_with?("image/") ? "image" : (type == "application/pdf" ? "pdf" : nil)
           helpers = Rails.application.routes.url_helpers
-          { fichier: { genre: "upload", can_write: can_write?(recording), legende: recordable.caption.presence,
-                       nom: file.filename.to_s, type: type, taille: file.byte_size, apercu: preview,
+          { file: { kind: "upload", can_write: can_write?(recording), caption: recordable.caption.presence,
+                       name: file.filename.to_s, type: type, size: file.byte_size, preview: preview,
                        thumb: ApplicationController.helpers.vault_thumbnail_path(file),
                        preview_url: (helpers.rails_blob_path(file, disposition: "inline", only_path: true) if preview),
                        download_url: helpers.rails_blob_path(file, disposition: "attachment", only_path: true) } }
         when "Document"
-          { fichier: { genre: "document", can_write: can_write?(recording) } }
+          { file: { kind: "document", can_write: can_write?(recording) } }
         when "CloudLink"
-          { fichier: { genre: "lien", can_write: can_write?(recording), adresse: recordable.url, service: recordable.try(:service_label) } }
+          { file: { kind: "lien", can_write: can_write?(recording), address: recordable.url, service: recordable.try(:service_label) } }
         else
           {}
         end
@@ -135,7 +135,7 @@ module Api
       end
 
       # Un commentaire mène à ce qu'il commente.
-      def lien(recording)
+      def link(recording)
         target = recording.recordable_type.in?(%w[Comment Answer]) && recording.parent ? recording.parent : recording
         app = LinkV2.app_path(target)
         app ? { app: app } : { v1: "/open/recording/#{target.id}" }

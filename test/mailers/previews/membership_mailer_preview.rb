@@ -8,7 +8,7 @@ class MembershipMailerPreview < ActionMailer::Preview
   # Preview at http://localhost:3000/rails/mailers/membership_mailer/nouvelle_du_mois
   def nouvelle_du_mois
     recording = Recording.where(recordable_type: "Message").order(id: :desc)
-                         .find { |r| MySemisto::MonthlyNews.nouvelle?(r) } ||
+                         .find { |r| MySemisto::MonthlyNews.news_item?(r) } ||
                 Recording.where(recordable_type: "Message").last
     MembershipMailer.nouvelle_du_mois(recording, Member.take)
   end

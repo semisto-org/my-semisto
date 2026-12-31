@@ -4,7 +4,7 @@ import type { Account } from "../../api/administration";
 // caisse ont leur dessin ; les autres banques, leurs lettres sur leur couleur ;
 // un compte inconnu, ses initiales. Décoratif : le nom du compte est dit par
 // le texte qui l'accompagne.
-export function AccountLogo({ compte: account, className = "h-4 w-4" }: { compte: Account; className?: string }) {
+export function AccountLogo({ account: account, className = "h-4 w-4" }: { account: Account; className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className={`flex-none ${className}`} data-logo={account.logo}>
       {account.logo === "caisse" ? (
@@ -54,6 +54,6 @@ export function AccountLogo({ compte: account, className = "h-4 w-4" }: { compte
 
 // « Stripe », « Stripe et Caisse », « Stripe, Triodos et Caisse ».
 export function accountNames(accounts: Account[]): string {
-  const names = accounts.map((c) => c.nom);
+  const names = accounts.map((c) => c.name);
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`;
 }

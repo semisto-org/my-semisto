@@ -32,7 +32,7 @@ function stub(record: PersonRecord | null, { ping = 200 } = {}) {
       calls.push({ url, method, body: init.body ? JSON.parse(init.body as string) : undefined, hub: headers["X-Hub-Id"] });
       const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.includes("/people/")) return record ? json({ person_card: record }) : json({ error: { code: "not_found" } }, 404);
-      if (method === "POST" && url.endsWith("/my/messaging/pings")) return ping === 200 ? json({ conversation: { lieu: "direct", id: 42 } }) : json({ error: { code: "forbidden" } }, ping);
+      if (method === "POST" && url.endsWith("/my/messaging/pings")) return ping === 200 ? json({ conversation: { location: "direct", id: 42 } }) : json({ error: { code: "forbidden" } }, ping);
       return json({});
     }),
   );

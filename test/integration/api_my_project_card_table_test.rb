@@ -57,21 +57,21 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     card(triage, "Idée en vrac")
 
     page = read
-    assert page.dig("projet", "writable")
-    assert_equal @table.id, page.dig("tableau", "id")
-    assert_equal %w[triage normal not_now done], page["colonnes"].map { _1["kind"] }
-    assert_equal [ true, true, false, false ], page["colonnes"].map { _1["renamable"] }
-    assert_equal [ false, true, false, false ], page["colonnes"].map { _1["removable"] }
-    assert_equal CardColumn::COLORS, page["couleurs"]
+    assert page.dig("project", "writable")
+    assert_equal @table.id, page.dig("table", "id")
+    assert_equal %w[triage normal not_now done], page["columns"].map { _1["kind"] }
+    assert_equal [ true, true, false, false ], page["columns"].map { _1["renamable"] }
+    assert_equal [ false, true, false, false ], page["columns"].map { _1["removable"] }
+    assert_equal CardColumn::COLORS, page["colors"]
 
-    col = page["colonnes"].find { _1["id"] == in_progress.id }
-    row = col["cartes"].first
+    col = page["columns"].find { _1["id"] == in_progress.id }
+    row = col["cards"].first
     assert_equal "Tailler les pommiers", row["title"]
     assert_equal "2026-12-20", row["due_on"]
     assert_equal({ "total" => 2, "done" => 1 }, row["subtasks"])
     assert_equal [ @me.id ], row["assignees"].map { _1["id"] }
-    assert_equal [ "Idée en vrac" ], page["colonnes"].first["cartes"].map { _1["title"] }
-    assert_includes page["personnes"].map { _1["id"] }, @me.id
+    assert_equal [ "Idée en vrac" ], page["columns"].first["cards"].map { _1["title"] }
+    assert_includes page["people"].map { _1["id"] }, @me.id
   end
 
   test "an archived column leaves the board and is counted; a trashed card is not listed" do
@@ -81,8 +81,8 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     backstage { extra.archive_with_children! }
 
     page = read
-    assert_not_includes page["colonnes"].map { _1["title"] }, "Hiver"
-    assert_equal 1, page["archivees"]
+    assert_not_includes page["columns"].map { _1["title"] }, "Hiver"
+    assert_equal 1, page["archived"]
   end
 
   test "archived columns are listed with their cards, and reopening one brings the cards back with it" do
@@ -92,19 +92,19 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     backstage { extra.archive_with_children! }
 
     page = read
-    assert_equal 1, page["archivees"]
+    assert_equal 1, page["archived"]
     archived = page["archived_columns"].sole
-    assert_equal [ extra.id, "Hiver", 2 ], archived.values_at("id", "name", "cartes")
+    assert_equal [ extra.id, "Hiver", 2 ], archived.values_at("id", "name", "cards")
     assert archived["archived_at"].present?
-    assert_not_includes page["colonnes"].map { _1["id"] }, extra.id
+    assert_not_includes page["columns"].map { _1["id"] }, extra.id
 
     write(:post, "/api/v1/recordings/#{extra.id}/restore")
     assert_response :success
     page = read
-    assert_equal 0, page["archivees"]
+    assert_equal 0, page["archived"]
     assert_empty page["archived_columns"]
-    reopened = page["colonnes"].find { _1["id"] == extra.id }
-    assert_equal %w[Tailler Pailler].sort, reopened["cartes"].map { _1["title"] }.sort
+    reopened = page["columns"].find { _1["id"] == extra.id }
+    assert_equal %w[Tailler Pailler].sort, reopened["cards"].map { _1["title"] }.sort
   end
 
   test "an archived column counts only the cards that reopening brings back" do
@@ -117,7 +117,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     card(other, "Arroser")
     backstage { other.archive_with_children! }
 
-    rows = read["archived_columns"].to_h { [ _1["name"], _1["cartes"] ] }
+    rows = read["archived_columns"].to_h { [ _1["name"], _1["cards"] ] }
     assert_equal({ "Hiver" => 1, "Été" => 1 }, rows)
   end
 
@@ -136,15 +136,15 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     c = card(in_progress, "Attendre la pluie")
     backstage { c.recordable.move_to!(in_progress, actor: @other, on_hold: true) }
 
-    col = read["colonnes"].find { _1["id"] == in_progress.id }
+    col = read["columns"].find { _1["id"] == in_progress.id }
     assert col["on_hold_enabled"]
-    assert col["cartes"].first["on_hold"]
+    assert col["cards"].first["on_hold"]
     assert_not col["collapsed"]
 
     write :post, "/api/v1/my/projects/#{@project.id}/card_columns/#{in_progress.id}/collapse"
     assert_response :success
     assert JSON.parse(response.body)["collapsed"]
-    assert read["colonnes"].find { _1["id"] == in_progress.id }["collapsed"]
+    assert read["columns"].find { _1["id"] == in_progress.id }["collapsed"]
     write :post, "/api/v1/my/projects/#{@project.id}/card_columns/#{in_progress.id}/collapse"
     assert_not JSON.parse(response.body)["collapsed"]
 
@@ -163,13 +163,13 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects/#{@project.id}/card_columns/#{d.id}"
     assert_response :success
     page = JSON.parse(response.body)["project_card_column"]
-    assert_equal "done", page.dig("colonne", "kind")
-    assert_equal [ "Une idée" ], page.dig("colonne", "cartes").map { _1["title"] }
-    assert_equal @other.display_name, page.dig("colonne", "cartes").first.dig("author", "name")
-    assert page.dig("colonne", "cartes").first["completed_at"]
-    assert page.dig("colonne", "cartes").first["finished_on"]
-    assert_includes page["commentaires"].first["body_html"], "Bravo"
-    assert_equal @table.id, page.dig("tableau", "id")
+    assert_equal "done", page.dig("column", "kind")
+    assert_equal [ "Une idée" ], page.dig("column", "cards").map { _1["title"] }
+    assert_equal @other.display_name, page.dig("column", "cards").first.dig("author", "name")
+    assert page.dig("column", "cards").first["completed_at"]
+    assert page.dig("column", "cards").first["finished_on"]
+    assert_includes page["comments"].first["body_html"], "Bravo"
+    assert_equal @table.id, page.dig("table", "id")
   end
 
   test "the column page gives termine_le even when completed_at is null" do
@@ -179,7 +179,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/projects/#{@project.id}/card_columns/#{done.id}"
     assert_response :success
-    the_card = JSON.parse(response.body).dig("project_card_column", "colonne", "cartes").first
+    the_card = JSON.parse(response.body).dig("project_card_column", "column", "cards").first
     assert_nil the_card["completed_at"]
     assert the_card["finished_on"].present?
   end
@@ -195,22 +195,22 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
     assert_response :success
     page = JSON.parse(response.body)["project_card"]
-    the_card = page["carte"]
+    the_card = page["card"]
     assert_equal "Greffer", the_card["title"]
     assert_equal "2026-11-02", the_card["due_on"]
     assert_equal [ @me.id ], the_card["assignees"].map { _1["id"] }
     assert_includes the_card["content_html"], "<strong>le guide</strong>"
     assert_not_includes the_card["content_html"], "<script"
     assert the_card["content_editable"]
-    assert_equal work.id, page.dig("colonne", "id")
+    assert_equal work.id, page.dig("column", "id")
     assert_equal work.id.to_s, page["position"]
     values = page["destinations"].map { _1["value"] }
     assert_includes values, done.id.to_s
     assert_includes values, "#{work.id}:hold"
     assert_not_includes values, "#{triage.id}:hold"
     assert_equal [ "Choisir le porte-greffe" ], page["subtasks"].map { _1["title"] }
-    assert page["evenements"].any? { _1["action"] == "moved" && _1["colonne"].present? }
-    assert_equal 1, page["commentaires"].size
+    assert page["events"].any? { _1["action"] == "moved" && _1["column"].present? }
+    assert_equal 1, page["comments"].size
   end
 
   test "404: another project's table, column or card, a trashed card, a subtask, the tool switched off" do
@@ -257,8 +257,8 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     closed, table = project("Fermé")
     c = card(work(table), "Lire seulement", project: closed)
     page = read(table, project: closed)
-    assert_not page.dig("projet", "writable")
-    assert_equal [], page["personnes"]
+    assert_not page.dig("project", "writable")
+    assert_equal [], page["people"]
 
     [
       [ :post, "/api/v1/card_tables/#{table.id}/columns", { title: "Intrus" } ],
@@ -316,7 +316,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     # La page donne les personnes qu'on peut assigner et chaque étape avec ses champs.
     get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
     page = JSON.parse(response.body)["project_card"]
-    assert_includes page["personnes"].map { _1["id"] }, @me.id
+    assert_includes page["people"].map { _1["id"] }, @me.id
     assert_equal [ "Creuser", "Arroser" ], page["subtasks"].map { _1["title"] }
     assert_equal "2026-12-05", page["subtasks"].first["due_on"]
 
@@ -359,25 +359,25 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_equal "Étape", step.reload.title
   end
 
-  def envoi(user: @me, hub: @hub, octets: "carte du verger")
-    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: "carte.txt", byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
-    blob.upload(StringIO.new(octets))
+  def sending(user: @me, hub: @hub, bytes: "carte du verger")
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: "carte.txt", byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: "text/plain")
+    blob.upload(StringIO.new(bytes))
     blob.signed_id
   end
 
-  def erreur = JSON.parse(response.body).dig("error", "code")
+  def error = JSON.parse(response.body).dig("error", "code")
 
   test "les notes d'une carte gardent leurs fichiers joints, en prennent de neufs et les retirent" do
     blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
     c = card(work, "Greffer", content: %(<p>Voici :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
 
     get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
-    the_card = JSON.parse(response.body).dig("project_card", "carte")
+    the_card = JSON.parse(response.body).dig("project_card", "card")
     assert the_card["content_editable"]
     assert_equal 1, Nokogiri::HTML5.fragment(the_card["content_source_html"]).css("action-text-attachment[sgid][filename='plan.png']").size
 
-    write :patch, "/api/v1/cards/#{c.id}", { content: the_card["content_source_html"] + %(<action-text-attachment signed-id="#{envoi}"></action-text-attachment>) }
+    write :patch, "/api/v1/cards/#{c.id}", { content: the_card["content_source_html"] + %(<action-text-attachment signed-id="#{sending}"></action-text-attachment>) }
     assert_response :success
     assert_equal %w[plan.png carte.txt], c.recordable.reload.content.body.attachments.map { _1.attachable.filename.to_s }
 
@@ -385,9 +385,9 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal 0, c.recordable.reload.content.body.attachments.size
 
-    write :patch, "/api/v1/cards/#{c.id}", { content: %(<action-text-attachment signed-id="#{envoi(user: @other)}"></action-text-attachment>) }
+    write :patch, "/api/v1/cards/#{c.id}", { content: %(<action-text-attachment signed-id="#{sending(user: @other)}"></action-text-attachment>) }
     assert_response :unprocessable_content
-    assert_equal "invalid_signed_id", erreur
+    assert_equal "invalid_signed_id", error
   end
 
   test "le filtre des pièces d'une carte ne se contourne pas : sgid d'ailleurs, figure Trix, url javascript" do
@@ -413,9 +413,9 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     c = Recording.where(recordable_type: "Card", title: "Neuve").last
     assert_equal 0, c.recordable.content.body.attachments.size
     assert_not_includes c.recordable.content.to_s, "secret.png"
-    write :post, "/api/v1/card_columns/#{work.id}/cards", { title: "Refusée", content: %(<action-text-attachment signed-id="#{envoi(user: @other)}"></action-text-attachment>) }
+    write :post, "/api/v1/card_columns/#{work.id}/cards", { title: "Refusée", content: %(<action-text-attachment signed-id="#{sending(user: @other)}"></action-text-attachment>) }
     assert_response :unprocessable_content
-    assert_equal "invalid_signed_id", erreur
+    assert_equal "invalid_signed_id", error
   end
 
   test "des notes à pièce non-fichier (filet) s'offrent à l'éditeur de l'app, avec leur pièce" do
@@ -424,7 +424,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
       body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>)
     )
     get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
-    the_card = JSON.parse(response.body).dig("project_card", "carte")
+    the_card = JSON.parse(response.body).dig("project_card", "card")
     assert the_card["content_editable"]
     assert_includes the_card["content_source_html"], "horizontal-divider"
   end
@@ -433,7 +433,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     c = card(work, "Greffer", content: "<p>Avant</p>")
     ActionText::RichText.where(record: c.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
     get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
-    the_card = JSON.parse(response.body).dig("project_card", "carte")
+    the_card = JSON.parse(response.body).dig("project_card", "card")
     assert the_card["content_editable"]
     assert_includes the_card["content_source_html"], "<bloc-garde"
     assert_not_includes the_card["content_source_html"], "<video"
@@ -450,7 +450,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
   # 2e relecture #292 : assigner quelqu'un qui ne voit pas le projet lui poserait
   # une Notification (et un push) avec le titre. Refusé AVANT toute écriture,
   # comme PATCH /recordings/:id/assignees.
-  def personne!(first_name, hub:)
+  def person!(first_name, hub:)
     user = User.create!(email_address: "#{first_name.downcase}@exemple.org", first_name: first_name, last_name: "Exemple",
                         password: "secret-secret-1")
     hub.memberships.create!(user: user, role: "member")
@@ -466,31 +466,31 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
   end
 
   test "PATCH /todos/:id refuse un utilisateur d'un autre hub : 422, aucune assignation, aucune notification" do
-    foreign = personne!("Etrangere", hub: hubs(:catalunya))
+    foreign = person!("Etrangere", hub: hubs(:catalunya))
     t = project_task("Tailler")
     assert_no_difference -> { Notification.where(recipient: foreign).count } do
       write :patch, "/api/v1/todos/#{t.id}", { assignee_ids: [ foreign.id ] }
     end
     assert_response :unprocessable_content
-    assert_equal "not_project_members", erreur
+    assert_equal "not_project_members", error
     assert_equal [ foreign.id ], JSON.parse(response.body).dig("error", "user_ids")
     assert_empty t.reload.recordable.assignee_ids
   end
 
   test "PATCH /todos/:id refuse aussi un étranger glissé dans les sous-tâches à ajouter, sans rien écrire" do
-    foreign = personne!("Etrangere", hub: hubs(:catalunya))
+    foreign = person!("Etrangere", hub: hubs(:catalunya))
     t = project_task("Tailler")
     assert_no_difference -> { t.children.count } do
       write :patch, "/api/v1/todos/#{t.id}", { title: "Renommée", subtask_titles: [ "Affûter" ], subtask_assignee_ids: [ foreign.id ] }
     end
     assert_response :unprocessable_content
-    assert_equal "not_project_members", erreur
+    assert_equal "not_project_members", error
     assert_equal "Tailler", t.reload.title
     assert_equal 0, Notification.where(recipient: foreign).count
   end
 
   test "POST /recordings/:id/subtasks refuse un utilisateur d'un autre hub : 422, aucune sous-tâche, aucune notification" do
-    foreign = personne!("Etrangere", hub: hubs(:catalunya))
+    foreign = person!("Etrangere", hub: hubs(:catalunya))
     c = card(work, "Planter")
     assert_no_difference -> { c.children.where(recordable_type: "Todo").count } do
       assert_no_difference -> { Notification.where(recipient: foreign).count } do
@@ -498,13 +498,13 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
       end
     end
     assert_response :unprocessable_content
-    assert_equal "not_project_members", erreur
+    assert_equal "not_project_members", error
     assert_equal [ foreign.id ], JSON.parse(response.body).dig("error", "user_ids")
   end
 
   test "un assigné déjà présent qui a quitté le projet reste accepté au renvoi, un nouvel intrus non" do
-    gone = personne!("Partie", hub: @hub) # membre du hub, pas du projet fermé
-    foreign = personne!("Etrangere", hub: hubs(:catalunya))
+    gone = person!("Partie", hub: @hub) # membre du hub, pas du projet fermé
+    foreign = person!("Etrangere", hub: hubs(:catalunya))
     t = project_task("Tailler")
     t.recordable.update!(assignee_ids: [ gone.id ])
 
@@ -521,21 +521,21 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
   # 3e relecture #292 : les portes de l'écran carte (carte, sous-tâche de carte,
   # assignation en masse) passent par la même borne que les tâches.
   test "POST /card_columns/:id/cards refuse un utilisateur d'un autre hub : 422, aucune carte, aucune notification" do
-    foreign = personne!("Etrangere", hub: hubs(:catalunya))
+    foreign = person!("Etrangere", hub: hubs(:catalunya))
     assert_no_difference -> { Recording.where(bucket: @project, recordable_type: "Card").count } do
       assert_no_difference -> { Notification.where(recipient: foreign).count } do
         write :post, "/api/v1/card_columns/#{work.id}/cards", { title: "Planter", assignee_ids: [ foreign.id ] }
       end
     end
     assert_response :unprocessable_content
-    assert_equal "not_project_members", erreur
+    assert_equal "not_project_members", error
     assert_equal [ foreign.id ], JSON.parse(response.body).dig("error", "user_ids")
     assert_empty TodoAssignment.where(user: foreign)
     assert_empty CardAssignment.where(user: foreign)
   end
 
   test "POST /card_columns/:id/cards refuse aussi un étranger glissé dans une sous-tâche, sans rien écrire" do
-    foreign = personne!("Etrangere", hub: hubs(:catalunya))
+    foreign = person!("Etrangere", hub: hubs(:catalunya))
     assert_no_difference -> { Recording.where(bucket: @project, recordable_type: %w[Card Todo]).count } do
       assert_no_difference -> { Notification.where(recipient: foreign).count } do
         write :post, "/api/v1/card_columns/#{work.id}/cards",
@@ -543,25 +543,25 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
       end
     end
     assert_response :unprocessable_content
-    assert_equal "not_project_members", erreur
+    assert_equal "not_project_members", error
     assert_empty TodoAssignment.where(user: foreign)
   end
 
   test "PATCH /cards/:id refuse un utilisateur d'un autre hub : 422, aucune assignation, aucune notification" do
-    foreign = personne!("Etrangere", hub: hubs(:catalunya))
+    foreign = person!("Etrangere", hub: hubs(:catalunya))
     c = card(work, "Planter")
     assert_no_difference -> { Notification.where(recipient: foreign).count } do
       write :patch, "/api/v1/cards/#{c.id}", { title: "Renommée", assignee_ids: [ foreign.id ] }
     end
     assert_response :unprocessable_content
-    assert_equal "not_project_members", erreur
+    assert_equal "not_project_members", error
     assert_equal "Planter", c.reload.title
     assert_empty c.recordable.assignee_ids
   end
 
   test "PATCH /cards/:id garde un assigné déjà présent qui a quitté le projet, refuse un nouvel intrus" do
-    gone = personne!("Partie", hub: @hub)
-    foreign = personne!("Etrangere", hub: hubs(:catalunya))
+    gone = person!("Partie", hub: @hub)
+    foreign = person!("Etrangere", hub: hubs(:catalunya))
     c = card(work, "Planter")
     c.recordable.update!(assignee_ids: [ gone.id ])
 
@@ -576,7 +576,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
   end
 
   test "POST /todosets/:id/todos/bulk assign refuse un utilisateur d'un autre hub : 422, aucune assignation, aucune notification" do
-    foreign = personne!("Etrangere", hub: hubs(:catalunya))
+    foreign = person!("Etrangere", hub: hubs(:catalunya))
     a = project_task("Tailler")
     b = project_task("Greffer")
     todoset = a.parent.parent
@@ -585,7 +585,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
             { bulk_action: "assign", ids: [ a.id, b.id ], assignee_ids: [ @me.id, foreign.id ] }
     end
     assert_response :unprocessable_content
-    assert_equal "not_project_members", erreur
+    assert_equal "not_project_members", error
     assert_equal [ foreign.id ], JSON.parse(response.body).dig("error", "user_ids")
     assert_empty a.reload.recordable.assignee_ids
     assert_empty b.reload.recordable.assignee_ids

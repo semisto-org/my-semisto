@@ -26,13 +26,13 @@ fr:
         echue: "Échue"
         echue_titre: "Cotisation échue depuis le %{date}"
         jamais_titre: "Membre de l'ASBL, sans cotisation en ordre"
-      semos: "%{montant} Semos"
+      semos: "%{amount} Semos"
       role:
         supplier: "Fournisseur"
         client: "Client"
         both: "Fournisseur et client"
       sans_contact: "Nom tapé, sans fiche contact"
-      resume: "%{depenses} dépensés · %{recettes} encaissés (HTVA)"
+      resume: "%{expenses} dépensés · %{revenues} encaissés (HTVA)"
       vide:
         titre: "Aucun fournisseur"
         corps: "Les fournisseurs apparaissent ici dès qu'une dépense ou une recette porte une contrepartie."
@@ -48,23 +48,23 @@ fr:
         tout: "Tout"
         kpis:
           depenses: "Dépenses TTC"
-          depenses_detail: "%{pieces} · dont TVA %{tva}"
+          depenses_detail: "%{records} · dont TVA %{vat}"
           recettes: "Recettes TTC"
-          recettes_detail: "%{pieces} · HTVA %{ht}"
+          recettes_detail: "%{records} · HTVA %{ht}"
           aucune_recette: "Aucune recette"
           a_payer: "À payer"
           a_payer_detail:
             zero: "Tout est payé"
             one: "1 dépense, toutes périodes"
             other: "%{count} dépenses, toutes périodes"
-          a_encaisser: "À encaisser : %{montant}"
+          a_encaisser: "À encaisser : %{amount}"
           justificatifs: "Sans justificatif"
           justificatifs_detail:
             zero: "Toutes les pièces sont justifiées"
             one: "1 pièce à compléter"
             other: "%{count} pièces à compléter"
         par_annee: "Par année"
-        par_trimestre: "Par trimestre (%{annee})"
+        par_trimestre: "Par trimestre (%{year})"
         colonnes:
           periode: "Période"
           depenses_ht: "Dépenses HTVA"

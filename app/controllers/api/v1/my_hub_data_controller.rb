@@ -61,13 +61,13 @@ module Api
       def download_link
         return render_error("not_ready", :unprocessable_content) unless @export.downloadable?
 
-        token = self.class.verifier.generate({ "e" => @export.id, "u" => Current.user.id }, expires_in: LINK_TTL, purpose: :archive)
+        token = self.class.check.generate({ "e" => @export.id, "u" => Current.user.id }, expires_in: LINK_TTL, purpose: :archive)
         url = "#{request.base_url}/api/v1/my/hub/settings/exports/#{@export.id}/archive?#{{ token: token }.to_query}"
         render json: { url: url, expires_in: LINK_TTL.to_i }, status: :created
       end
 
       def archive
-        payload = self.class.verifier.verified(params[:token].to_s, purpose: :archive)
+        payload = self.class.check.verified(params[:token].to_s, purpose: :archive)
         unless payload.is_a?(Hash) && payload["e"] == @export.id && payload["u"] == Current.user.id
           return render_error("link_invalid", :forbidden)
         end
@@ -93,7 +93,7 @@ module Api
                                                                            sign_in: params[:kind] == "sign_in", page: page)) }
       end
 
-      def self.verifier = Rails.application.message_verifier("hub_export_archive")
+      def self.check = Rails.application.message_verifier("hub_export_archive")
 
       private
 

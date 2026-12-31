@@ -92,7 +92,7 @@ function Form({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimesheet; 
   const [rows, setRows] = useState<Record<number, Row>>(() =>
     Object.fromEntries(t.people.map((p) => [p.id, { checked: p.checked, km: p.kilometers ? String(p.kilometers) : "", billable: p.billable, beyond: p.billable && p.beyond_package }])),
   );
-  const [error, setError] = useState<{ champ: "hours" | "people" | "server"; texte: string } | null>(null);
+  const [error, setError] = useState<{ field: "hours" | "people" | "server"; text: string } | null>(null);
   const hourField = useRef<HTMLInputElement>(null);
   const first = useRef<HTMLInputElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
@@ -122,12 +122,12 @@ function Form({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimesheet; 
     const duration = Number(hours.replace(",", "."));
     const chosen = t.people.filter((p) => rows[p.id]!.checked);
     if (!(duration > 0)) {
-      setError({ champ: "hours", texte: "Indique une durée supérieure à zéro." });
+      setError({ field: "hours", text: "Indique une durée supérieure à zéro." });
       hourField.current?.focus();
       return;
     }
     if (chosen.length === 0) {
-      setError({ champ: "people", texte: "Coche au moins une personne." });
+      setError({ field: "people", text: "Coche au moins une personne." });
       first.current?.focus();
       return;
     }
@@ -159,15 +159,15 @@ function Form({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimesheet; 
           onClose();
         },
         onError: (err) => {
-          setError({ champ: "server", texte: clockingRefusal(err) });
+          setError({ field: "server", text: clockingRefusal(err) });
           window.setTimeout(() => alert.current?.focus(), 0);
         },
       },
     );
   };
 
-  const hourError = error?.champ === "hours" ? error.texte : null;
-  const peopleError = error?.champ === "people" ? error.texte : null;
+  const hourError = error?.field === "hours" ? error.text : null;
+  const peopleError = error?.field === "people" ? error.text : null;
   return (
     <form onSubmit={submit} noValidate className={`${cardClass} flex flex-col gap-4 p-4`} aria-labelledby={`${id}-titre`} data-testid="group-timesheets-form">
       <div>
@@ -183,9 +183,9 @@ function Form({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimesheet; 
           </p>
         )}
       </div>
-      {error?.champ === "server" && (
+      {error?.field === "server" && (
         <p ref={alert} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-tuile-rose px-3 py-2 text-sm font-bold text-ton-erreur outline-none" data-testid="group-timesheets-error">
-          {error.texte}
+          {error.text}
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-[14rem_1fr]">

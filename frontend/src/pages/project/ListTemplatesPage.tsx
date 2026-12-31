@@ -39,11 +39,11 @@ export function ListTemplatesView() {
     setError("");
     setChosen(m.id);
     use.mutate(
-      { hubId: data.projet.hub_id, templateId: m.id, anchor: anchoring },
+      { hubId: data.project.hub_id, templateId: m.id, anchor: anchoring },
       {
         onSuccess: (r) =>
           navigate(`/projects/${id}/tasks`, {
-            state: { annonce: `Le modèle « ${m.name} » est déposé : une liste de ${r.liste.tasks} tâche${r.liste.tasks > 1 ? "s" : ""}.` },
+            state: { announcement: `Le modèle « ${m.name} » est déposé : une liste de ${r.list.tasks} tâche${r.list.tasks > 1 ? "s" : ""}.` },
           }),
         onError: (e) => setError(e instanceof ApiError && e.code === "read_only_project" ? READ_ONLY : "Le modèle n'a pas pu être déposé. Réessaie."),
       },
@@ -57,7 +57,7 @@ export function ListTemplatesView() {
           <span aria-hidden="true">←</span>
           {data ? data.todoset.title : "Tâches"}
         </Link>
-        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.projet.name}</span>}
+        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.project.name}</span>}
       </nav>
       <h1 ref={title} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
         {notFound ? "Modèles introuvables" : "Modèles de listes de tâches"}
@@ -90,7 +90,7 @@ export function ListTemplatesView() {
             Tu refais souvent les mêmes tâches ? Un modèle de liste les range une fois pour toutes, et tu le déposes dans n'importe quel projet.
           </p>
           {data.can_manage &&
-            (me.data?.current_hub?.id === data.projet.hub_id ? (
+            (me.data?.current_hub?.id === data.project.hub_id ? (
               <Link to="/hub/settings/list-templates" className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline ${focus}`}>
                 Créer un modèle dans les réglages du hub
               </Link>

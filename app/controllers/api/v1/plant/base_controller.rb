@@ -25,7 +25,7 @@ module Api
         private
 
         def refuse_if_frozen
-          return if performed? || !::Plant::FreezeSwitch.actif?
+          return if performed? || !::Plant::FreezeSwitch.active?
           render_error("catalogue_gele", :forbidden, designer_url: ::Plant::FreezeSwitch::DESIGNER_URL)
         end
 

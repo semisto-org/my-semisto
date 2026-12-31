@@ -56,7 +56,7 @@ class EventPagesWebTest < ActionDispatch::IntegrationTest
 
   test "non-régression : un document sous Vault garde son back-link vers le Vault" do
     # Dans un projet ordinaire, la page du document est celle de l'app React (#294) : son fil d'Ariane (retour
-    # au dossier, nom du projet) se prouve dans `Document.test.tsx` et la page de l'API (`dossier`, `projet`).
+    # au dossier, nom du projet) se prouve dans `Document.test.tsx` et la page de l'API (`folder`, `project`).
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     doc = Recording.compose!(bucket: @project, creator: @user, parent: vault, recordable: Document.new, title: "Charte")
     get document_path(doc)

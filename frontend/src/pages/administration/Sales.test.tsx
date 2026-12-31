@@ -18,39 +18,39 @@ const me = (grants: string[]) => ({
 const LABELS = { date: "Date", articles: "Articles", buyer: "Acheteur", payment_method: "Paiement", note: "Note", total: "Total TTC" };
 
 const sale = (id: number, articles: string, extra: Partial<SaleRow> = {}): SaleRow => ({
-  id, date: "2026-11-20", articles, buyer: { contact: false, nom: "Vente comptoir", url: null }, payment_method: "Espèces", note: null, total: 2500,
-  frozen: null, note_multiligne: false, valeurs: { sold_at: "2026-11-20", payment_method: "cash", note: "" },
+  id, date: "2026-11-20", articles, buyer: { contact: false, name: "Vente comptoir", url: null }, payment_method: "Espèces", note: null, total: 2500,
+  frozen: null, note_multiligne: false, field_values: { sold_at: "2026-11-20", payment_method: "cash", note: "" },
   ...extra,
 });
 
 const CLOSING = "L'exercice 2025 de Semisto ASBL est clôturé.";
 
 const LIST = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
-  colonnes: { table: "sales", order: Object.keys(LABELS), hidden: ["note"], required: ["articles"], defaut: true, labels: LABELS },
-  lignes: [sale(1, "2 × Pommier Reinette"), sale(2, "1 × Terreau 40 L", { frozen: CLOSING, date: "2025-12-20" })],
-  total: 2, plafond: 5000, truncated: false, totaux: { total: 5000 }, aucune: false,
-  options: { paiements: [{ cle: "cash", libelle: "Espèces" }, { cle: "bank_card", libelle: "Carte bancaire" }] },
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: false },
+  bar: { home: { key: "overview", label: "Accueil", url: "/app/administration" }, groups: [], settings: [] },
+  columns: { table: "sales", order: Object.keys(LABELS), hidden: ["note"], required: ["articles"], default: true, labels: LABELS },
+  rows: [sale(1, "2 × Pommier Reinette"), sale(2, "1 × Terreau 40 L", { frozen: CLOSING, date: "2025-12-20" })],
+  total: 2, cap: 5000, truncated: false, totals: { total: 5000 }, none: false,
+  options: { payments: [{ key: "cash", label: "Espèces" }, { key: "bank_card", label: "Carte bancaire" }] },
 } as unknown as SaleList;
 
 const RECORD: SaleRecord = {
-  id: 1, date: "2026-11-20", articles: "2 × Pommier Reinette", paiement: { cle: "cash", libelle: "Espèces" }, purchaser: { contact: false, nom: "Vente comptoir", url: null },
+  id: 1, date: "2026-11-20", articles: "2 × Pommier Reinette", payment: { key: "cash", label: "Espèces" }, purchaser: { contact: false, name: "Vente comptoir", url: null },
   note: null, total_cents: 3750,
-  lignes: [
-    { id: 11, produit: "Pommier Reinette", price_cents: 1250, quantite: 2, rate: "6 %", total_cents: 2500 },
-    { id: 12, produit: "Livraison", price_cents: 1250, quantite: 1, rate: "21 %", total_cents: 1250 },
+  rows: [
+    { id: 11, product: "Pommier Reinette", price_cents: 1250, quantity: 2, rate: "6 %", total_cents: 2500 },
+    { id: 12, product: "Livraison", price_cents: 1250, quantity: 1, rate: "21 %", total_cents: 1250 },
   ],
-  ventilation: [
+  allocation: [
     { rate: "6 %", ht_cents: 2358, vat_cents: 142, ttc_cents: 2500 },
     { rate: "21 %", ht_cents: 1033, vat_cents: 217, ttc_cents: 1250 },
   ],
-  recettes: [{ id: 71, numero: "R-2026-0042", rate: "6 %", total_cents: 2500, rapprochee: false }],
-  exercice_cloture: null, rapprochee: false,
-  suppression: { possible: true, reason_required: false, refus: null },
-  formulaire: {
+  revenues: [{ id: 71, number: "R-2026-0042", rate: "6 %", total_cents: 2500, reconciled: false }],
+  closed_fiscal_year: null, reconciled: false,
+  deletion: { possible: true, reason_required: false, refusal: null },
+  form: {
     sold_at: "2026-11-20", payment_method: "cash", contact_id: null, contact: null, customer_label: "", note: "",
-    lignes: [
+    rows: [
       { id: 11, shop_product_id: "5", product_name: "Pommier Reinette", unit_price_euros: "12,50", quantity: "2", vat_rate: "6" },
       { id: 12, shop_product_id: null, product_name: "Livraison", unit_price_euros: "12,50", quantity: "1", vat_rate: "21" },
     ],
@@ -58,20 +58,20 @@ const RECORD: SaleRecord = {
 };
 
 const FORM: SaleForm = {
-  produits: [
-    { id: 5, nom: "Pommier Reinette", price_cents: 1250, prix: "12,50", rate: "6", rate_label: "6 %", stock: 8 },
-    { id: 6, nom: "Terreau 40 L", price_cents: 899, prix: "8,99", rate: "21", rate_label: "21 %", stock: 3 },
+  products: [
+    { id: 5, name: "Pommier Reinette", price_cents: 1250, price: "12,50", rate: "6", rate_label: "6 %", stock: 8 },
+    { id: 6, name: "Terreau 40 L", price_cents: 899, price: "8,99", rate: "21", rate_label: "21 %", stock: 3 },
   ],
-  rate: [{ cle: "6", libelle: "6 %" }, { cle: "21", libelle: "21 %" }],
+  rate: [{ key: "6", label: "6 %" }, { key: "21", label: "21 %" }],
   default_rate: "21",
-  paiements: [{ cle: "cash", libelle: "Espèces" }, { cle: "bank_card", libelle: "Carte bancaire" }],
+  payments: [{ key: "cash", label: "Espèces" }, { key: "bank_card", label: "Carte bancaire" }],
   date: "2026-12-03",
 };
 
 type Call = { url: string; method: string; body?: string };
 type Writing = (url: string, init: RequestInit) => Promise<Response> | undefined;
 
-function stub({ grants = ["administratio"], fiche: record = RECORD, write: write }: { grants?: string[]; fiche?: SaleRecord; write?: Writing } = {}) {
+function stub({ grants = ["administratio"], record_sheet: record = RECORD, write }: { grants?: string[]; record_sheet?: SaleRecord; write?: Writing } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -85,10 +85,10 @@ function stub({ grants = ["administratio"], fiche: record = RECORD, write: write
         const r = write(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administration/sales/form")) return ok({ formulaire: FORM });
-      if (/\/my\/administration\/sales\/\d+$/.test(url)) return ok({ vente: record });
+      if (url.includes("/my/administration/sales/form")) return ok({ form: FORM });
+      if (/\/my\/administration\/sales\/\d+$/.test(url)) return ok({ sale: record });
       if (url.includes("/my/administration/sales")) return ok({ administration_sales: LIST });
-      if (url.includes("/my/administration/contacts")) return ok({ contacts: [{ cle: "9", libelle: "Camille Exemple" }] });
+      if (url.includes("/my/administration/contacts")) return ok({ contacts: [{ key: "9", label: "Camille Exemple" }] });
       return ok({});
     }),
   );
@@ -138,7 +138,7 @@ describe("Administratif, Ventes", () => {
   });
 
   it("une vente d'un exercice clôturé : pas de Modifier, la suppression refusée en clair", async () => {
-    stub({ fiche: { ...RECORD, exercice_cloture: CLOSING, suppression: { possible: false, reason_required: false, refus: "exercice_cloture" } } });
+    stub({ record_sheet: { ...RECORD, closed_fiscal_year: CLOSING, deletion: { possible: false, reason_required: false, refusal: "exercice_cloture" } } });
     renderPage("/administration/sales?record=1&mode=edit");
     const record = await screen.findByTestId("fiche-vente");
     expect(within(record).getByTestId("exercice-cloture")).toHaveTextContent(CLOSING);
@@ -153,7 +153,7 @@ describe("Administratif, Ventes", () => {
       write: (url, init) => {
         if (!/\/my\/administration\/sales$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
-        return Promise.resolve(new Response(JSON.stringify({ vente: RECORD }), { status: 201 }));
+        return Promise.resolve(new Response(JSON.stringify({ sale: RECORD }), { status: 201 }));
       },
     });
     const router = renderPage("/administration/sales");
@@ -195,7 +195,7 @@ describe("Administratif, Ventes", () => {
       write: (url, init) => {
         if (init.method !== "PATCH" || !/\/my\/administration\/sales\/1$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
-        return Promise.resolve(new Response(JSON.stringify({ vente: RECORD })));
+        return Promise.resolve(new Response(JSON.stringify({ sale: RECORD })));
       },
     });
     renderPage("/administration/sales?record=1");

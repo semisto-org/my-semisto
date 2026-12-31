@@ -32,7 +32,7 @@ class ApiAcademyGiftVouchersTest < ActionDispatch::IntegrationTest
     page = JSON.parse(response.body)["academy_gift_vouchers"]
     assert_equal [ [ 98_000, 180_000 ] ], page["types"].map { [ _1["price_cents"], _1["duo_price_cents"] ] }
     assert_includes page["public_link"], "/gift-vouchers/#{@hub.slug}"
-    assert_includes page["sous_onglets"].map { _1["cle"] }, "gift_vouchers"
+    assert_includes page["subtabs"].map { _1["key"] }, "gift_vouchers"
 
     kind = GiftVoucherKind.find(kind_id)
     voucher = GiftVoucher.order!(kind: kind, places: 1, buyer_name: "Léa Fictive", buyer_email: "lea@exemple.org",
@@ -55,7 +55,7 @@ class ApiAcademyGiftVouchersTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/academio/gift_voucher_settings", params: { discount_threshold: 5, discount_percent: 10 }, headers: academio_headers
     assert_response :success
-    assert_equal({ "seuil" => 5, "pourcentage" => 10 }, JSON.parse(response.body)["discount"])
+    assert_equal({ "threshold" => 5, "percentage" => 10 }, JSON.parse(response.body)["discount"])
     patch "/api/v1/academio/gift_voucher_settings", params: { discount_percent: 80 }, headers: academio_headers
     assert_response :unprocessable_entity
 
@@ -66,17 +66,17 @@ class ApiAcademyGiftVouchersTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/gift-vouchers", headers: academio_headers
     page = JSON.parse(response.body)["academy_gift_vouchers"]
     assert_includes page["companies_link"], "/gift-vouchers/#{@hub.slug}/business"
-    command = page["commandes"].first
-    assert_equal [ "Fictive SRL", 5, 10, "ordered" ], command.values_at("company", "bons", "discount_percent", "etat")
+    command = page["orders"].first
+    assert_equal [ "Fictive SRL", 5, 10, "ordered" ], command.values_at("company", "vouchers", "discount_percent", "state")
     assert command["invoice_error"].present?
-    assert_equal [ { "type" => "Semaine Focus", "places" => 1, "quantite" => 5, "price_cents" => 88_200 } ], command["lignes"]
-    assert page["bons"].all? { _1["order_id"] == order.id }
+    assert_equal [ { "type" => "Semaine Focus", "places" => 1, "quantity" => 5, "price_cents" => 88_200 } ], command["rows"]
+    assert page["vouchers"].all? { _1["order_id"] == order.id }
 
     structures(:semisto_asbl).update!(iban: "BE68 5390 0754 7034", address: "Rue de la Forêt 1\n5530 Yvoir")
     post "/api/v1/academio/gift_voucher_orders/#{order.id}/invoice", headers: academio_headers
     assert_response :success
-    assert_equal "invoiced", JSON.parse(response.body).dig("commande", "etat")
-    assert JSON.parse(response.body).dig("commande", "facture", "numero").present?
+    assert_equal "invoiced", JSON.parse(response.body).dig("order", "state")
+    assert JSON.parse(response.body).dig("order", "invoice", "number").present?
 
     post "/api/v1/academio/gift_voucher_orders/#{order.id}/cancel", headers: academio_headers
     assert_response :success

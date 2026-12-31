@@ -13,7 +13,7 @@ module Api
           poles: current_hub.poles.order(:id).map { |p| { id: p.id, name: p.label } },
           # Only the types that have an edition with a decision.
           meeting_types: register.items.filter_map { |i| i.entry.meeting_type }.uniq.sort_by(&:name).map { |t| { id: t.id, name: t.name } },
-          people: current_hub.users.where(kind: "human").par_nom.map { |u| { id: u.id, name: u.display_name } }
+          people: current_hub.users.where(kind: "human").by_name.map { |u| { id: u.id, name: u.display_name } }
         }
       end
 

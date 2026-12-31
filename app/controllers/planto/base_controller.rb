@@ -20,12 +20,12 @@ class Planto::BaseController < InterfaceController
     return if can_edit_planto?
     respond_to do |format|
       format.turbo_stream { head :forbidden }
-      format.html { redirect_to planto_root_path, alert: t(Plant::FreezeSwitch.actif? ? "planto.gel.refus" : "flash.tenancy.interface_denied") }
+      format.html { redirect_to planto_root_path, alert: t(Plant::FreezeSwitch.active? ? "planto.gel.refus" : "flash.tenancy.interface_denied") }
     end
   end
 
   def can_edit_planto?
-    !Plant::FreezeSwitch.actif? && !!Current.user&.granted?("planto")
+    !Plant::FreezeSwitch.active? && !!Current.user&.granted?("planto")
   end
   helper_method :can_edit_planto?
 end

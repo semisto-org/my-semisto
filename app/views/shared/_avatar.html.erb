@@ -16,32 +16,32 @@
 <% away = user.respond_to?(:away?) && user.away? %>
 <%# `away_badge: false` — la fiche d'une personne dit l'absence en toutes lettres
     sur l'avatar ; la pastille y ferait doublon. %>
-<% pastille = away && local_assigns.fetch(:away_badge, true) %>
-<% titre = away ? "#{user.display_name} : #{t("account.away.badge", on: l(user.away_return_on, format: :short))}" : user.display_name %>
+<% badge = away && local_assigns.fetch(:away_badge, true) %>
+<% title = away ? "#{user.display_name} : #{t("account.away.badge", on: l(user.away_return_on, format: :short))}" : user.display_name %>
 <%# #1379 (ISC-1463) — `title:` optionnel : l'appelant peut dire plus que le
     nom (« Nom · organise » sur la grappe du calendrier du hub). Absent, rien
     ne change. %>
-<% titre = local_assigns[:title] if local_assigns[:title].present? %>
+<% title = local_assigns[:title] if local_assigns[:title].present? %>
 <% preload_avatar(user) %>
 <% has_avatar = user.respond_to?(:avatar) && user.avatar.attached? && user.avatar.variable? %>
 <% variant_path = (cached_representation_path(user.avatar_variant) if has_avatar) rescue nil %>
 <% if variant_path %>
-  <span class="relative inline-flex flex-none items-center justify-center <%= size %>" data-controller="avatar" title="<%= titre %>">
+  <span class="relative inline-flex flex-none items-center justify-center <%= size %>" data-controller="avatar" title="<%= title %>">
     <img src="<%= variant_path %>"
          class="inline-block h-full w-full tn-avatar rounded-full object-cover"
-         loading="lazy" alt="<%= user.display_name %>" title="<%= titre %>"
+         loading="lazy" alt="<%= user.display_name %>" title="<%= title %>"
          data-avatar-target="image" data-action="error->avatar#failed">
     <%# Fallback initiales, caché tant que l'image charge ; révélé sur erreur. %>
     <span data-avatar-target="fallback" hidden
           class="absolute inset-0 inline-flex items-center justify-center tn-avatar rounded-full font-semibold leading-none text-white"
           style="background-color: <%= avatar_bg(user) %>"
-          title="<%= titre %>"><%= avatar_initial(user) %></span>
-    <%= render "shared/away_badge", user: user if pastille %>
+          title="<%= title %>"><%= avatar_initial(user) %></span>
+    <%= render "shared/away_badge", user: user if badge %>
   </span>
 <% else %>
-  <span class="relative inline-flex flex-none items-center justify-center <%= size %>" title="<%= titre %>">
+  <span class="relative inline-flex flex-none items-center justify-center <%= size %>" title="<%= title %>">
     <span class="inline-flex h-full w-full items-center justify-center tn-avatar rounded-full font-semibold leading-none text-white"
           style="background-color: <%= avatar_bg(user) %>"><%= avatar_initial(user) %></span>
-    <%= render "shared/away_badge", user: user if pastille %>
+    <%= render "shared/away_badge", user: user if badge %>
   </span>
 <% end %>

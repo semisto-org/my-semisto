@@ -2,7 +2,7 @@
     une grande case par inscrit·e, le compteur des présent·es, l'export CSV,
     puis le message de remerciement aux présent·es et aux excusé·es. %>
 <% content_for :title, t("event_registrations.check_in.page_title", event: @recording.title) %>
-<% presents = @registrations.count(&:checked_in?) %>
+<% attendees = @registrations.count(&:checked_in?) %>
 <% excuses = @registrations.count(&:excused?) %>
 <% a_remercier = @registrations.count(&:thankable?) %>
 <%= link_to "← #{@recording.title}", schedule_entry_path(@recording, anchor: "inscriptions"), class: "text-sm text-loam-400 hover:underline" %>
@@ -12,7 +12,7 @@
     <div>
       <h1 class="text-2xl font-bold tracking-tight"><%= t("event_registrations.check_in.heading") %></h1>
       <p class="mt-1 text-sm text-loam-500">
-        <%= t("event_registrations.check_in.counter_html", present: tag.span(presents, id: "check-in-count", class: "font-semibold text-feuille-700", data: { testid: "check-in-count" }), total: @registrations.size) %>
+        <%= t("event_registrations.check_in.counter_html", present: tag.span(attendees, id: "check-in-count", class: "font-semibold text-feuille-700", data: { testid: "check-in-count" }), total: @registrations.size) %>
         <span id="check-in-excused" data-testid="check-in-excused"><%= t("event_registrations.check_in.excused_count", count: excuses) %></span>
       </p>
     </div>

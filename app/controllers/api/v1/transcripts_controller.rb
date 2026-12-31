@@ -56,7 +56,7 @@ module Api
         return render_error("audio_too_large", :unprocessable_content, max_bytes: AUDIO_MAX_BYTES) if file.size > AUDIO_MAX_BYTES
         return render_error("audio_type_invalid", :unprocessable_content) unless AUDIO_TYPES.match?(file.content_type.to_s)
 
-        transcript = MeetingTranscript.drop_audio!(entry: entry, by: Current.user, fichier: file)
+        transcript = MeetingTranscript.drop_audio!(entry: entry, by: Current.user, file: file)
         TranscriptionJob.perform_later(transcript.id)
         render json: { transcript: serialize(transcript.reload) }, status: :created
       end
@@ -113,7 +113,7 @@ module Api
         raise MeetingTranscript::InvalidPayload if content.blank?
 
         content = content.map { |l| l.respond_to?(:to_unsafe_h) ? l.to_unsafe_h : l } if content.is_a?(Array)
-        transcript = MeetingTranscript.drop_json!(entry: entry, by: Current.user, contenu: content)
+        transcript = MeetingTranscript.drop_json!(entry: entry, by: Current.user, content: content)
         render json: { transcript: serialize(transcript) }, status: :created
       end
 
@@ -157,7 +157,7 @@ module Api
         name = params[:full_name].to_s.squish
         return render_error("name_missing", :unprocessable_content) if name.blank?
 
-        contact = transcript.assign_contact!(voice, nom: name, email: params[:email])
+        contact = transcript.assign_contact!(voice, name: name, email: params[:email])
         render json: { contact: { id: contact.id, display_name: contact.display_name },
                        transcript: serialize(transcript.reload) }
       end
@@ -166,7 +166,7 @@ module Api
       # échec, ou quand la chaîne arrive enfin). Même méthode que l'écran
       # (`MeetingTranscript#relancer!`) : état remis « en attente », job en
       # file. 422 `no_audio` pour un transcript déposé sans enregistrement.
-      def relance
+      def follow_up
         transcript = entry.meeting_transcript
         return render_error("transcript_not_found", :not_found) if transcript.nil?
 

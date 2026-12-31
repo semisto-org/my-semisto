@@ -10,7 +10,7 @@ import { waitFocus } from "../../test/waitFor";
 // L'envoi direct (MD5, PUT XHR) a ses propres tests : ici, chaque fichier rend un signed_id.
 vi.mock("../../api/directUpload", async (original) => ({
   ...(await original<typeof import("../../api/directUpload")>()),
-  sendFile: vi.fn(async (file: File, { progres: progress }: { progres?: (f: number) => void }) => {
+  sendFile: vi.fn(async (file: File, { progress }: { progress?: (f: number) => void }) => {
     for (const f of [0.1, 0.3, 0.6, 1]) {
       await new Promise((ok) => setTimeout(ok, 5));
       progress?.(f);
@@ -30,7 +30,7 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url, account: null, balance_cents: null });
 
 const doc = (recording_id: number, name: string, origin: "team" | "trainer" = "team") => ({
   recording_id, name, origin, origin_label: origin === "team" ? "Équipe" : "Formateur",
@@ -39,13 +39,13 @@ const doc = (recording_id: number, name: string, origin: "team" | "trainer" = "t
 
 const PAGE: SessionDocumentsPage = {
   id: 4,
-  entete: {
+  header: {
     session: {
-      projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: null,
+      project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "open", label: "Inscriptions ouvertes" }, type: null,
+      from: "2027-01-09", until: "2027-01-10", location: "Les 4 Sources", facilitators: [], canceled: false, day_of: null,
     },
-    onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("documents", "Documents", "/app/academy/sessions/4/documents")],
-    reglages: "/app/academy/sessions/4/settings",
+    tabs: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("documents", "Documents", "/app/academy/sessions/4/documents")],
+    settings: "/app/academy/sessions/4/settings",
   },
   can_write: true,
   total: 3,

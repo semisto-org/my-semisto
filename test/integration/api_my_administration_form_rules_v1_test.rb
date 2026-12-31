@@ -22,17 +22,17 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
   def options(url, **params)
     get "#{url}/form", params: params
     assert_response :success
-    response.parsed_body.dig("formulaire", "options")
+    response.parsed_body.dig("form", "options")
   end
 
-  def valeurs(url, **params)
+  def field_values(url, **params)
     get "#{url}/form", params: params
-    response.parsed_body.dig("formulaire", "valeurs")
+    response.parsed_body.dig("form", "field_values")
   end
 
   test "le formulaire de dépense propose les taux du hub, pas la liste belge" do
     @hub.update!(vat_rates_text: "0, 4, 21")
-    keys = options(EXPENSES)["rate"].map { _1["cle"] }
+    keys = options(EXPENSES)["rate"].map { _1["key"] }
     assert_includes keys, "4"
     assert_not_includes keys, "6"
     assert_includes keys, "exempt", "la clé universelle est toujours là"
@@ -67,7 +67,7 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
   end
 
   test "la recette choisit sa rubrique des comptes annuels, subsides compris, et elle s'enregistre" do
-    assert_includes options(REVENUES)["sections"].map { _1["cle"] }, "subsides"
+    assert_includes options(REVENUES)["sections"].map { _1["key"] }, "subsides"
     post REVENUES, params: { name: "Don Fondation", category: "Formations", legal_rubric: "dons_legs", amount_euros: "100", vat_rate: "0",
                              status: "received", date: Date.current.iso8601, structure_id: @asbl.id, payment_method: "bank_transfer" },
          as: :json, headers: SAME_ORIGIN
@@ -81,14 +81,14 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
     patch "#{EXPENSES}/#{record.id}", params: { notes_html: "<div><strong>Important</strong><ul><li>un</li></ul></div>" }, as: :json, headers: SAME_ORIGIN
     assert_response :success
     assert_includes record.reload.notes.body.to_html, "<strong>Important</strong>"
-    v = valeurs(EXPENSES, id: record.id)
+    v = field_values(EXPENSES, id: record.id)
     assert_includes v["notes_html"], "<strong>Important</strong>"
 
     revenue = @hub.revenues.create!(name: "Atelier", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed", structure: @asbl,
                                     payment_method: "bank_transfer", date: Date.current)
     patch "#{REVENUES}/#{revenue.id}", params: { notes_html: "<div><em>Ancienne</em></div>" }, as: :json, headers: SAME_ORIGIN
     assert_response :success
-    assert_includes valeurs(REVENUES, id: revenue.id)["notes_html"], "<em>Ancienne</em>"
+    assert_includes field_values(REVENUES, id: revenue.id)["notes_html"], "<em>Ancienne</em>"
 
     patch "#{REVENUES}/#{revenue.id}", params: { notes: "Ligne 1\nLigne 2" }, as: :json, headers: SAME_ORIGIN
     assert_match "Ligne 1<br>Ligne 2", revenue.reload.notes.body.to_html
@@ -102,7 +102,7 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
     rev = @hub.revenues.order(:id).last
     assert rev.vat_included?
     assert_equal [ 8_264, 1_736, 10_000 ], [ rev.amount_excl_vat_cents, rev.vat_cents, rev.total_incl_vat_cents ]
-    v = valeurs(REVENUES, id: rev.id)
+    v = field_values(REVENUES, id: rev.id)
     assert_equal [ true, "100,00" ], v.values_at("vat_included", "amount_euros")
   end
 
@@ -110,13 +110,13 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
     record = @hub.expenses.create!(name: "Facture fournisseur", amount_excl_vat_euros: "100", vat_rate: "21", status: "paid", structure: @asbl,
                                   payment_type: "bank_transfer", invoice_date: Date.current)
     %w[facture.pdf preuve.pdf].each { |name| record.documents.attach(io: StringIO.new("x"), filename: name, content_type: "application/pdf") }
-    assert_equal %w[facture.pdf preuve.pdf], valeurs(EXPENSES, id: record.id)["justificatifs"].pluck("nom")
+    assert_equal %w[facture.pdf preuve.pdf], field_values(EXPENSES, id: record.id)["receipts"].pluck("name")
 
     revenue = @hub.revenues.create!(name: "Formation", amount_excl_vat_euros: "100", vat_rate: "0", status: "confirmed", structure: @asbl,
                                     payment_method: "bank_transfer", date: Date.current)
-    assert_equal [], valeurs(REVENUES, id: revenue.id)["justificatifs"]
+    assert_equal [], field_values(REVENUES, id: revenue.id)["receipts"]
     revenue.documents.attach(io: StringIO.new("x"), filename: "bon.pdf", content_type: "application/pdf")
-    assert_equal %w[bon.pdf], valeurs(REVENUES, id: revenue.id)["justificatifs"].pluck("nom")
+    assert_equal %w[bon.pdf], field_values(REVENUES, id: revenue.id)["receipts"].pluck("name")
   end
 
   test "Dupliquer : la copie reprend catégorie, pôles, rubrique et lignes, mais jamais les montants" do
@@ -124,7 +124,7 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
               @hub.poles.create!(label: "Design", canonical_key: "design", position: 1, enabled: true) ]
     source = @hub.expenses.create!(name: "Abonnement Notion", supplier: "Notion Labs", structure: @asbl, category: "Logiciels", pole_ids: poles.map(&:id),
                                    amount_excl_vat_euros: "100", vat_rate: "21", payment_type: "bank_transfer", status: "paid", invoice_date: Date.new(2026, 9, 1))
-    v = valeurs(EXPENSES, duplicate: source.id)
+    v = field_values(EXPENSES, duplicate: source.id)
     assert_equal [ nil, "Abonnement Notion", "Logiciels", "" ], v.values_at("id", "name", "category", "amount_euros")
     assert_equal poles.map { _1.id.to_s }.sort, v["pole_ids"].sort
 
@@ -132,7 +132,7 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
                                     payment_method: "bank_transfer", status: "received", date: Date.new(2026, 9, 10), received_at: Date.new(2026, 9, 12),
                                     vat_rate: Revenue::MULTI_RATE,
                                     lines_attributes: [ { label: "Inscription", amount_euros: "200", vat_rate: "21" } ])
-    v = valeurs(REVENUES, duplicate: revenue.id)
+    v = field_values(REVENUES, duplicate: revenue.id)
     assert_equal [ nil, "subsides", "", "draft" ], v.values_at("id", "legal_rubric", "contribution_euros", "status")
     assert_equal [ [ "Inscription", "" ] ], v["lines"].map { [ _1["label"], _1["amount_euros"] ] }
   end
@@ -164,7 +164,7 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
     assert_response :success
     record.reload
     assert_empty record.notes.body.attachments, "le fichier d'un autre hub ne s'attache pas"
-    [ record.notes.to_s, valeurs(url, id: record.id)["notes_html"] ].each do |html|
+    [ record.notes.to_s, field_values(url, id: record.id)["notes_html"] ].each do |html|
       %w[<script onclick onerror secret.txt].each { |reason| assert_not_includes html, reason }
       assert_includes html, "<strong>gras</strong>"
     end
@@ -194,9 +194,9 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
   test "dépense : des notes que l'éditeur ne sait pas garder sont signalées et ne s'écrasent pas depuis l'écran (422 notes_not_editable)" do
     record = @hub.expenses.create!(name: "Godets", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", structure: @asbl,
                                   payment_type: "bank_transfer", invoice_date: Date.current, notes: "<p>Avant</p>")
-    assert valeurs(EXPENSES, id: record.id)["notes_editable"]
+    assert field_values(EXPENSES, id: record.id)["notes_editable"]
     ActionText::RichText.where(record: record, name: "notes").update_all(body: IMAGE_RELATIVE)
-    v = valeurs(EXPENSES, id: record.id)
+    v = field_values(EXPENSES, id: record.id)
     assert_equal false, v["notes_editable"]
     assert_not_includes v["notes_html"], "<script"
 
@@ -214,7 +214,7 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
     revenue = @hub.revenues.create!(name: "Atelier", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed", structure: @asbl,
                                     payment_method: "bank_transfer", date: Date.current, notes: "<p>Avant</p>")
     ActionText::RichText.where(record: revenue, name: "notes").update_all(body: IMAGE_RELATIVE)
-    assert_equal false, valeurs(REVENUES, id: revenue.id)["notes_editable"]
+    assert_equal false, field_values(REVENUES, id: revenue.id)["notes_editable"]
 
     patch "#{REVENUES}/#{revenue.id}", params: { notes_html: "<p>Écrasé</p>" }, as: :json, headers: SAME_ORIGIN
     assert_response :unprocessable_content

@@ -37,7 +37,7 @@ class ContactNameNormalizer
   # Le verdict rendu pour une fiche. `rule` nomme ce qui a conclu (c'est ce que
   # le rapport imprime, sinon on relit un changement sans savoir pourquoi il a eu
   # lieu) ; `ambiguous` est vrai quand AUCUNE règle n'a conclu sur l'ordre.
-  Verdict = Struct.new(:prenom, :nom, :rule, :inversion, :ambiguous, keyword_init: true) do
+  Verdict = Struct.new(:first_name, :name, :rule, :inversion, :ambiguous, keyword_init: true) do
     def ambiguous? = !!ambiguous
     def inversion? = !!inversion
   end
@@ -176,7 +176,7 @@ class ContactNameNormalizer
 
   # La clé de comparaison d'un mot : sans accent, en minuscules. « Étienne » et
   # « etienne » sont le même prénom, et le CRM contient les deux.
-  def self.cle(word)
+  def self.key(word)
     I18n.transliterate(word.to_s).downcase.strip.presence
   end
 
@@ -203,9 +203,9 @@ class ContactNameNormalizer
   #                   c'est précisément là que naissent les faux positifs.
   def initialize(known_first_names: [], ambiguous_words: [])
     @known_first_names = Set.new(CURRENT_FIRST_NAMES)
-    known_first_names.each { |m| (c = self.class.cle(m)) && @known_first_names << c }
+    known_first_names.each { |m| (c = self.class.key(m)) && @known_first_names << c }
     @ambiguous_words = Set.new(SURNAMES_ALSO_FIRST_NAMES)
-    ambiguous_words.each { |m| (c = self.class.cle(m)) && @ambiguous_words << c }
+    ambiguous_words.each { |m| (c = self.class.key(m)) && @ambiguous_words << c }
   end
 
   # Le verdict pour une fiche. Rend TOUJOURS des valeurs nettoyées — même quand
@@ -222,7 +222,7 @@ class ContactNameNormalizer
       name    = self.class.civil_case(name)
     end
 
-    Verdict.new(prenom: the_first_name, nom: name, rule: rule, inversion: inversion, ambiguous: rule == :aucune)
+    Verdict.new(first_name: the_first_name, name: name, rule: rule, inversion: inversion, ambiguous: rule == :aucune)
   end
 
   private
@@ -235,8 +235,8 @@ class ContactNameNormalizer
     # pas ambiguë, elle est incomplète — et ça ne se répare pas par heuristique.
     return [ :champ_manquant, false ] if first_name.nil? || name.nil?
 
-    first_is_first = prenom_connu?(first_name)
-    last_is_first    = prenom_connu?(name)
+    first_is_first = known_first_name?(first_name)
+    last_is_first    = known_first_name?(name)
 
     # Règle 1 — un seul des deux champs est en CAPITALES → c'est le nom de famille.
     #
@@ -258,8 +258,8 @@ class ContactNameNormalizer
     [ :aucune, false ]
   end
 
-  def prenom_connu?(word)
-    key = self.class.cle(word)
+  def known_first_name?(word)
+    key = self.class.key(word)
     return false if key.nil? || @ambiguous_words.include?(key)
 
     @known_first_names.include?(key)

@@ -7,7 +7,7 @@ require "test_helper"
 # autre total que l'écran serait pire que pas de détail.
 #
 # F8 : les écrans de la lentille sont en v2 ; le détail voyage dans l'API de
-# l'écran (`calcul`), et c'est là qu'on le lit. Le Reporting du Design Labs
+# l'écran (`calculation`), et c'est là qu'on le lit. Le Reporting du Design Labs
 # Dashboard reste en Rails, avec sa bulle et son panneau.
 class FinancioCalculationsTest < ActionDispatch::IntegrationTest
   include FinancioTestHelper
@@ -55,8 +55,8 @@ class FinancioCalculationsTest < ActionDispatch::IntegrationTest
 
   test "En bref : le disponible se détaille compte par compte et retombe sur le chiffre" do
     kpi = finances("overview").dig("kpis", "available")
-    assert_includes kpi["calcul"]["lines"].map { _1["label"] }.join(" "), "Triodos"
-    assert kpi.dig("calcul", "result", "value").end_with?(kpi["value"]), "le détail doit retomber sur #{kpi["value"]}"
+    assert_includes kpi["calculation"]["lines"].map { _1["label"] }.join(" "), "Triodos"
+    assert kpi.dig("calculation", "result", "value").end_with?(kpi["value"]), "le détail doit retomber sur #{kpi["value"]}"
   end
 
   test "En bref : ce qu'on nous doit nomme la facture en retard" do
@@ -65,17 +65,17 @@ class FinancioCalculationsTest < ActionDispatch::IntegrationTest
 
   test "Trésorerie : les charges courantes montrent les six mois qui font la moyenne, et disent ce qu'elles contiennent" do
     cell = finances("treasury").dig("projection", "rows").find { _1["key"] == "running" }["cells"].first
-    assert cell["calcul"], "la case des charges courantes doit se détailler"
-    text = cell["calcul"].to_json
+    assert cell["calculation"], "la case des charges courantes doit se détailler"
+    text = cell["calculation"].to_json
     assert_match(/÷ 6 mois/, text)
     assert_match(/freelances/, text)
     shown = cell["value"].delete("−").strip
-    assert cell.dig("calcul", "result", "value").end_with?(shown), "le détail doit retomber sur #{shown}"
+    assert cell.dig("calculation", "result", "value").end_with?(shown), "le détail doit retomber sur #{shown}"
   end
 
   test "Trésorerie : la dépense prévue est nommée dans le mois où elle tombe" do
     planned = finances("treasury").dig("projection", "rows").find { _1["key"] == "planned" }
-    assert_match(/Stand au salon/, planned["cells"].first["calcul"].to_json)
+    assert_match(/Stand au salon/, planned["cells"].first["calculation"].to_json)
   end
 
   test "Recettes et dépenses : une catégorie se détaille en pièces, avec le lien vers ces pièces" do
@@ -90,7 +90,7 @@ class FinancioCalculationsTest < ActionDispatch::IntegrationTest
 
     page = finances("pieces", kind: "expenses", period: "rolling", pole: @world[:academy].id.to_s)
     assert_equal @world[:academy].id.to_s, page.dig("filters", "pole", "current")
-    assert_equal [ "Salle du week-end" ], page["pieces"].map { _1["name"] }
+    assert_equal [ "Salle du week-end" ], page["records"].map { _1["name"] }
   end
 
   test "Pôles : une dépense partagée entre deux pôles compte pour sa moitié, et le dit" do
@@ -108,6 +108,6 @@ class FinancioCalculationsTest < ActionDispatch::IntegrationTest
   test "Coûts : sans taux de référence, le coût au m² dit que les heures ne comptent pas, et le projet est cliquable" do
     row = finances("unit_costs").dig("designs", "rows").find { _1["id"] == @world[:project].id }
     assert_equal project_reporting_path(@world[:project]), row["url"]
-    assert_match(/non valorisées/, row.dig("per_m2", "calcul").to_json)
+    assert_match(/non valorisées/, row.dig("per_m2", "calculation").to_json)
   end
 end

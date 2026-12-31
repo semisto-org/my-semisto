@@ -11,7 +11,7 @@ class NovaSkillMinutesTemplateTest < ActiveSupport::TestCase
     @ca = @hub.meeting_types.create!(name: "Conseil d'administration")
   end
 
-  def gabarit(title, type: nil, hub: @hub, enabled: true)
+  def template(title, type: nil, hub: @hub, enabled: true)
     NovaSkill.create!(hub: hub, title: title, kind: NovaSkill::MINUTES_TEMPLATE,
                       meeting_type: type, enabled: enabled, body: "## Sections\nPlan attendu.")
   end
@@ -22,15 +22,15 @@ class NovaSkillMinutesTemplateTest < ActiveSupport::TestCase
   end
 
   test "le gabarit du hub sert de défaut à tous les types" do
-    default = gabarit("Compte rendu Semisto")
+    default = template("Compte rendu Semisto")
     assert_equal default, NovaSkill.minutes_template_for(@hub, nil)
     assert_equal default, NovaSkill.minutes_template_for(@hub, @semisto_day)
     assert_equal default, NovaSkill.minutes_template_for(@hub, @ca)
   end
 
   test "le gabarit d'un TYPE prime sur celui du hub — et seulement pour ce type" do
-    default = gabarit("Compte rendu Semisto")
-    type = gabarit("Compte rendu Semisto Day", type: @semisto_day)
+    default = template("Compte rendu Semisto")
+    type = template("Compte rendu Semisto Day", type: @semisto_day)
 
     assert_equal type, NovaSkill.minutes_template_for(@hub, @semisto_day)
     assert_equal default, NovaSkill.minutes_template_for(@hub, @ca), "l'autre type garde le défaut"
@@ -38,25 +38,25 @@ class NovaSkillMinutesTemplateTest < ActiveSupport::TestCase
   end
 
   test "un gabarit désactivé ne s'applique pas — le défaut du hub reprend la main" do
-    default = gabarit("Compte rendu Semisto")
-    gabarit("Brouillon", type: @semisto_day, enabled: false)
+    default = template("Compte rendu Semisto")
+    template("Brouillon", type: @semisto_day, enabled: false)
 
     assert_equal default, NovaSkill.minutes_template_for(@hub, @semisto_day)
   end
 
   test "aucune fuite inter-hubs : le gabarit d'un hub ne sert jamais l'autre" do
-    gabarit("Compte rendu Semisto")
+    template("Compte rendu Semisto")
     assert_nil NovaSkill.minutes_template_for(@other_hub, nil)
   end
 
   test "sans hub, pas de gabarit — on ne devine pas à qui appartient un compte rendu" do
-    gabarit("Compte rendu Semisto")
+    template("Compte rendu Semisto")
     assert_nil NovaSkill.minutes_template_for(nil, @semisto_day)
   end
 
   test "un gabarit N'ENTRE PAS dans le catalogue collé au prompt système" do
     know = NovaSkill.create!(hub: @hub, title: "Tarifs pépinière", body: "Un tarif.")
-    gabarit("Compte rendu Semisto")
+    template("Compte rendu Semisto")
 
     assert_equal [ know ], NovaSkill.for_hub(@hub).to_a
     refute_includes NovaSkills.load(@hub), "Compte rendu Semisto",

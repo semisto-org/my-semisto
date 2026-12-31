@@ -14,11 +14,11 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Verger du haut", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
-    @projet.project_memberships.create!(user: @other_one)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @project = Project.create!(hub: @hub, name: "Verger du haut", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @project.project_memberships.create!(user: @other_one)
+    @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Chantier")
   end
 
@@ -31,8 +31,8 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
   end
 
   test "filtrer réduit « Mes tâches » au terme" do
-    tache("Poser la clôture", @user)
-    tache("Commander les greffons", @user)
+    task("Poser la clôture", @user)
+    task("Commander les greffons", @user)
 
     get my_tasks_path, params: { ancienne: 1, q: "greffons" }
     assert_select "[data-testid=my-task]", 1
@@ -42,7 +42,7 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
 
   # Personne ne tape « clôture » dans un champ de filtre.
   test "les accents ne sont pas une condition d'entrée" do
-    tache("Poser la clôture", @user)
+    task("Poser la clôture", @user)
 
     get my_tasks_path, params: { ancienne: 1, q: "cloture" }
     assert_select "[data-testid=my-task]", 1
@@ -50,7 +50,7 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
 
   # Le filtre porte sur ce qui est ÉCRIT SUR LA LIGNE — le projet y est.
   test "filtrer sur le nom du projet" do
-    tache("Poser la clôture", @user)
+    task("Poser la clôture", @user)
 
     get my_tasks_path, params: { ancienne: 1, q: "verger du haut" }
     assert_select "[data-testid=my-task]", 1
@@ -59,7 +59,7 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
   # « À suivre » est sur le même écran : la laisser hors du filtre laisserait
   # des lignes sans rapport au milieu d'un écran qu'on vient de réduire.
   test "« À suivre » se filtre avec le reste" do
-    chosen = tache("Poser la clôture", @user)
+    chosen = task("Poser la clôture", @user)
     patch toggle_up_next_path(chosen)
 
     get my_tasks_path, params: { ancienne: 1, q: "greffons" }
@@ -84,8 +84,8 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
   end
 
   test "effacer le filtre est offert, et ramène tout" do
-    tache("Poser la clôture", @user)
-    tache("Commander les greffons", @user)
+    task("Poser la clôture", @user)
+    task("Commander les greffons", @user)
 
     get my_tasks_path, params: { ancienne: 1, q: "greffons" }
     assert_select "[data-testid=my-tasks-filter-clear]", 1
@@ -97,12 +97,12 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
 
   private
 
-  def tache(title, person)
-    recording = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+  def task(title, person)
+    recording = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                    recordable: Todo.new, title: title)
     Current.set(user: @user) { recording.recordable.assignees << person }
     recording
   end
 
-  def entrust(title, person) = tache(title, person)
+  def entrust(title, person) = task(title, person)
 end

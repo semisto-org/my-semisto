@@ -64,8 +64,8 @@ class CampfirePingsRemovalTest < ActionDispatch::IntegrationTest
     project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
     project.project_memberships.find_or_create_by!(user: @me)
     channel = project.install_tool!(kind: "campfire", name: "Salon", creator: @me).root_recording
-    assert_equal "/app/messaging/channel/#{channel.id}", MessagingHub::Links.salon(channel)
-    assert_equal "/app/messaging/channel/#{channel.id}?message=3", MessagingHub::Links.salon(channel, message: 3)
+    assert_equal "/app/messaging/channel/#{channel.id}", MessagingHub::Links.room(channel)
+    assert_equal "/app/messaging/channel/#{channel.id}?message=3", MessagingHub::Links.room(channel, message: 3)
     assert_equal "/messaging/channel/#{channel.id}", LinkV2.app_path(channel)
   end
 

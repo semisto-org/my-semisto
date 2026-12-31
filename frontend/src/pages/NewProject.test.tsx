@@ -24,13 +24,13 @@ const FORM: NewProjectForm = {
   ],
   default_type: "circle",
   types_with_timesheets: ["design"],
-  outils: [
+  tools: [
     { kind: "message_board", label: "Tableau de messages" },
     { kind: "todoset", label: "To-dos" },
     { kind: "vault", label: "Docs et fichiers" },
   ],
   always_tools: ["schedule"],
-  modeles: [
+  templates: [
     { id: 20, name: "Verger type" },
     { id: 21, name: "Haie fruitière" },
   ],
@@ -38,14 +38,14 @@ const FORM: NewProjectForm = {
 
 const HOME = {
   project_home: {
-    projet: { id: 99, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "circle", pole: null, description: null, archived: false, read_only: false, access: "invite_only", access_request: null },
-    outils: [], featured: [], membres: [],
+    project: { id: 99, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "circle", pole: null, description: null, archived: false, read_only: false, access: "invite_only", access_request: null },
+    tools: [], featured: [], members: [],
   },
 };
 
 type Call = { url: string; method: string; body: unknown; hub: string | null };
 
-function stub(options: { formulaire?: Partial<NewProjectForm>; creation?: [unknown, number] } = {}) {
+function stub(options: { form?: Partial<NewProjectForm>; creation?: [unknown, number] } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -55,7 +55,7 @@ function stub(options: { formulaire?: Partial<NewProjectForm>; creation?: [unkno
       calls.push({ url, method, body: init.body ? JSON.parse(String(init.body)) : undefined, hub: headers["X-Hub-Id"] ?? null });
       const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return json(ME);
-      if (url.endsWith("/my/projects/new")) return json({ new_project: { ...FORM, ...options.formulaire } });
+      if (url.endsWith("/my/projects/new")) return json({ new_project: { ...FORM, ...options.form } });
       if (method === "POST") {
         const [body, status] = options.creation ?? [{ project: { id: 99, name: "x" } }, 201];
         return json(body, status);
@@ -191,7 +191,7 @@ describe("NouveauProjet", () => {
   });
 
   it("sans modèle dans le hub, pas de choix à faire ; avec plusieurs hubs, le hub est dit", async () => {
-    stub({ formulaire: { modeles: [], several_hubs: true } });
+    stub({ form: { templates: [], several_hubs: true } });
     renderPage();
     await screen.findByRole("textbox", { name: "Nom" });
     expect(screen.queryByRole("radio", { name: "Un modèle du hub" })).not.toBeInTheDocument();

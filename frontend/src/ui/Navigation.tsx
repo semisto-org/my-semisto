@@ -18,7 +18,7 @@ export function Breadcrumb({
   items,
   className = "",
 }: {
-  items: { libelle: string; to?: string }[];
+  items: { label: string; to?: string }[];
   className?: string;
 }) {
   const parents = items.slice(0, -1);
@@ -28,7 +28,7 @@ export function Breadcrumb({
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
         {items.flatMap((it, i) => {
           const last = i === items.length - 1;
-          const key = `${it.libelle}-${i}`;
+          const key = `${it.label}-${i}`;
           const sep =
             i > 0
               ? [
@@ -42,10 +42,10 @@ export function Breadcrumb({
             <li key={key} className="min-w-0 [overflow-wrap:anywhere]">
               {it.to && !last ? (
                 <Link to={it.to} className={`inline-flex min-h-11 min-w-11 items-center font-bold text-prune underline hover:text-encre ${FOCUS}`}>
-                  {it.libelle}
+                  {it.label}
                 </Link>
               ) : (
-                <span aria-current={last ? "page" : undefined}>{it.libelle}</span>
+                <span aria-current={last ? "page" : undefined}>{it.label}</span>
               )}
             </li>,
           ];
@@ -58,7 +58,7 @@ export function Breadcrumb({
 // Des onglets qui sont des pages : des liens, l'actif souligné d'encre. Quand ils
 // dépassent la largeur, la rangée défile ; un fondu à droite et un bouton « › »
 // le disent (WCAG 1.4.10 : la page elle-même ne défile jamais de côté).
-export function Tabs({ label, items }: { label: string; items: { libelle: string; to: string; end?: boolean }[] }) {
+export function Tabs({ label, items }: { label: string; items: { label: string; to: string; end?: boolean }[] }) {
   const row = useRef<HTMLDivElement>(null);
   const [continuation, setContinuation] = useState(false);
   useEffect(() => {
@@ -88,7 +88,7 @@ export function Tabs({ label, items }: { label: string; items: { libelle: string
               }`
             }
           >
-            {it.libelle}
+            {it.label}
           </NavLink>
         ))}
       </div>
@@ -209,12 +209,12 @@ export function StackedSectionTabs({
   );
 }
 
-export type Column<T> = { titre: string; cellule: (row: T) => ReactNode; nombre?: boolean };
+export type Column<T> = { title: string; cellule: (row: T) => ReactNode; number?: boolean };
 
 // Un tableau de données : en-têtes discrets, filets fins, nombres à droite en
 // chiffres tabulaires, total en gras. Le cadre défile de côté et se prend au
 // clavier (WCAG 2.1.1) quand le tableau est plus large que l'écran.
-export function DataTable<T>({ legende: caption, colonnes: columns, lignes: rows, cle: key, total }: { legende: string; colonnes: Column<T>[]; lignes: T[]; cle: (l: T) => string; total?: ReactNode[] }) {
+export function DataTable<T>({ caption: caption, columns: columns, rows: rows, itemKey: key, total }: { caption: string; columns: Column<T>[]; rows: T[]; itemKey: (l: T) => string; total?: ReactNode[] }) {
   const num = "text-right tabular-nums";
   return (
     <div role="region" aria-label={caption} tabIndex={0} className={`overflow-x-auto rounded-champ border border-encre/12 bg-white ${FOCUS}`}>
@@ -223,8 +223,8 @@ export function DataTable<T>({ legende: caption, colonnes: columns, lignes: rows
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.titre} scope="col" className={`border-b border-encre/10 bg-fond-vide px-2.5 py-2 text-left text-xs font-bold uppercase tracking-[.06em] text-texte-discret ${c.nombre ? num : ""}`}>
-                {c.titre}
+              <th key={c.title} scope="col" className={`border-b border-encre/10 bg-fond-vide px-2.5 py-2 text-left text-xs font-bold uppercase tracking-[.06em] text-texte-discret ${c.number ? num : ""}`}>
+                {c.title}
               </th>
             ))}
           </tr>
@@ -233,7 +233,7 @@ export function DataTable<T>({ legende: caption, colonnes: columns, lignes: rows
           {rows.map((l) => (
             <tr key={key(l)}>
               {columns.map((c) => (
-                <td key={c.titre} className={`border-b border-encre/[.06] px-2.5 py-[9px] ${c.nombre ? num : ""}`}>
+                <td key={c.title} className={`border-b border-encre/[.06] px-2.5 py-[9px] ${c.number ? num : ""}`}>
                   {c.cellule(l)}
                 </td>
               ))}
@@ -244,7 +244,7 @@ export function DataTable<T>({ legende: caption, colonnes: columns, lignes: rows
           <tfoot>
             <tr>
               {total.map((t, i) => (
-                <td key={i} className={`bg-fond-vide px-2.5 py-[9px] font-black ${columns[i]?.nombre ? num : ""}`}>
+                <td key={i} className={`bg-fond-vide px-2.5 py-[9px] font-black ${columns[i]?.number ? num : ""}`}>
                   {t}
                 </td>
               ))}

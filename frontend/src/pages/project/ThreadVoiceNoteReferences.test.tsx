@@ -19,17 +19,17 @@ const ME = {
 const JULIE = { id: 2, name: "Julie Exemple" };
 
 const DATA: ProjectMessage = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
-  tableau: { id: 72, title: "Tableau de messages", premier: true },
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
+  table: { id: 72, title: "Tableau de messages", leading: true },
   message: {
     id: 101, title: "Plantation samedi", status: "active", category: null, author: JULIE,
     created_at: "2026-11-20T10:00:00Z", body_html: "<p>On commence à 9 h.</p>", pinned: false, voice_note: null,
   },
-  commentaires: [],
+  comments: [],
   boosts: [],
   subscribers: [],
-  abonne: false,
-  lecteurs: { seen: [], not_seen: [] },
+  subscriber: false,
+  readers: { seen: [], not_seen: [] },
   edit: null,
 };
 
@@ -92,7 +92,7 @@ describe("Fil d'un élément : références et note vocale", () => {
   });
 
   it("« Références » : chaque endroit qui lie l'élément, avec la phrase sur la portée", async () => {
-    stub({ ...DATA, references: [{ id: 555, titre: "Liste de courses", genre: "Tâche", projet: "Verger partagé" }] });
+    stub({ ...DATA, references: [{ id: 555, title: "Liste de courses", kind: "Tâche", project: "Verger partagé" }] });
     renderPage();
     const section = await screen.findByRole("region", { name: "Références" });
     const link = within(section).getByRole("link", { name: "« Liste de courses »" });

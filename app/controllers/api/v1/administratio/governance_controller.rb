@@ -5,7 +5,7 @@ module Api
       # comme le bouton de l'écran Gouvernance.
       class GovernanceController < BaseController
         # GET /administratio/governance/registry[?structure_id=]
-        def registre
+        def register
           structure = current_hub.structures.find_by(id: params[:structure_id]) || Structure.default_for(current_hub)
           pdf = MembersRegisterPdf.new(structure)
           send_data pdf.render, filename: pdf.filename, type: "application/pdf", disposition: "attachment"

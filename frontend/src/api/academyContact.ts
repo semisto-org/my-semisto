@@ -11,56 +11,56 @@ import type { Tab } from "./academy";
 export type DueDate = {
   id: number;
   amount_cents: number;
-  echeance: string | null;
-  libelle: string | null;
-  etat: "paid" | "overdue" | "partial" | "upcoming";
+  due_date: string | null;
+  label: string | null;
+  state: "paid" | "overdue" | "partial" | "upcoming";
   state_label: string;
 };
 
 export type FollowedSession = {
-  session: { id: number; nom: string; url: string };
-  du: string | null;
-  au: string | null;
-  statut: string;
+  session: { id: number; name: string; url: string };
+  from: string | null;
+  until: string | null;
+  status: string;
   status_label: string;
-  retours: number;
+  feedbacks: number;
   paid_cents: number;
   remainder_cents: number;
-  echeancier: DueDate[] | null;
-  encaisser_url: string | null;
+  schedule: DueDate[] | null;
+  collect_url: string | null;
 };
 
-export type ContactComment = { id: number; author: { id: number; nom: string } | null; created_on: string; body_html: string | null };
+export type ContactComment = { id: number; author: { id: number; name: string } | null; created_on: string; body_html: string | null };
 
 export type ContactRecord = {
-  onglets: Tab[];
+  tabs: Tab[];
   contact: {
     id: number;
-    nom: string;
-    initiales: string;
+    name: string;
+    initials: string;
     organisation: boolean;
     email: string | null;
-    telephone: string | null;
-    tva: string | null;
+    phone: string | null;
+    vat: string | null;
     linkedin: string | null;
     region: string | null;
-    derniere_visite: { le: string | null; libelle: string } | null;
+    last_visit: { le: string | null; label: string } | null;
     stage: string | null;
     membership_declined: string | null;
     labels: string[];
-    liees: { titre: string; contacts: { id: number; nom: string; url: string | null }[] };
+    linked: { title: string; contacts: { id: number; name: string; url: string | null }[] };
     notes_html: string | null;
     edit_url: string;
   };
-  historique: {
+  history: {
     followed: FollowedSession[];
-    led: { id: number; nom: string; url: string; du: string | null; au: string | null }[];
+    led: { id: number; name: string; url: string; from: string | null; until: string | null }[];
   };
   /** By me. */
   bookmarked: boolean;
   commentable: boolean;
-  commentaires: ContactComment[];
-  activite: { id: number; actor: string | null; action: string; le: string }[];
+  comments: ContactComment[];
+  activity: { id: number; actor: string | null; action: string; le: string }[];
 };
 
 export const contactRecordKey = (id: number) => ["academy", "contact", id] as const;
@@ -79,7 +79,7 @@ export function useCommentContact(id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (html: string) =>
-      api<{ commentaire: ContactComment; message: string }>(`/my/academy/contacts/${id}/comments`, { method: "POST", body: { body: html } }),
+      api<{ comment: ContactComment; message: string }>(`/my/academy/contacts/${id}/comments`, { method: "POST", body: { body: html } }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["academy", "annuaire"] });
       return client.invalidateQueries({ queryKey: contactRecordKey(id) });
@@ -98,12 +98,12 @@ export type ContactValues = {
 };
 
 export type ContactForm = {
-  onglets: Tab[];
-  titre: string;
+  tabs: Tab[];
+  title: string;
   role: "facilitator" | null;
   help: string;
-  retour: { libelle: string; url: string };
-  valeurs: ContactValues & Partial<Omit<NewContact, keyof ContactValues>>;
+  return_to: { label: string; url: string };
+  field_values: ContactValues & Partial<Omit<NewContact, keyof ContactValues>>;
   hub_labels: string[];
   // Le formulaire de modification (GET /my/academy/contacts/:id/edit) seulement.
   contact_id?: number;
@@ -111,7 +111,7 @@ export type ContactForm = {
   // Les notes avec leurs fichiers joints (`<action-text-attachment sgid>`), que l'éditeur reprend ; faux : les notes se modifient en v1.
   notes_editable?: boolean;
   notes_source_html?: string | null;
-  organisations?: { id: number; nom: string }[];
+  organisations?: { id: number; name: string }[];
   linked_organisations?: number[];
 };
 
@@ -152,7 +152,7 @@ export function useCreateContact() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (contact: NewContact) =>
-      api<{ contact: { id: number; nom: string; url: string }; message: string }>("/my/academy/contacts", { method: "POST", body: { contact } }),
+      api<{ contact: { id: number; name: string; url: string }; message: string }>("/my/academy/contacts", { method: "POST", body: { contact } }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy", "annuaire"] }),
   });
 }
@@ -175,7 +175,7 @@ export function useEditContact(id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (contact: NewContact) =>
-      api<{ contact: { id: number; nom: string; url: string }; message: string }>(`/my/academy/contacts/${id}`, { method: "PATCH", body: { contact } }),
+      api<{ contact: { id: number; name: string; url: string }; message: string }>(`/my/academy/contacts/${id}`, { method: "PATCH", body: { contact } }),
     onSuccess: () => {
       client.removeQueries({ queryKey: editingFormKey(id) });
       void client.invalidateQueries({ queryKey: ["academy", "annuaire"] });

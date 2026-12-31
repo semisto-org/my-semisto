@@ -84,8 +84,8 @@
   <section data-testid="projection-agenda">
     <h2 class="text-xl font-semibold uppercase tracking-wide text-loam-400"><%= t("meeting_projection.ensuite") %></h2>
     <ol class="mt-3 flex list-none flex-col gap-2 text-2xl md:text-3xl">
-      <% suite = courant ? items.drop(items.index(courant).to_i + 1) : items %>
-      <% suite.first(5).each do |item| %>
+      <% more_available = courant ? items.drop(items.index(courant).to_i + 1) : items %>
+      <% more_available.first(5).each do |item| %>
         <%# ISC-1063 (#1168) — le mur suit : un point déjà traité y est BARRÉ.
             Il reste affiché (il est toujours à l'ordre du jour, et la salle doit
             voir qu'il est réglé plutôt que de le croire oublié). %>
@@ -97,7 +97,7 @@
           <% end %>
         </li>
       <% end %>
-      <% if suite.empty? %>
+      <% if more_available.empty? %>
         <li class="text-loam-300" data-testid="projection-agenda-empty"><%= t("meeting_projection.plus_rien") %></li>
       <% end %>
     </ol>

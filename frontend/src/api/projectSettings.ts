@@ -24,13 +24,13 @@ export type Tool = {
   // La phrase d'un lien externe (null pour les autres outils).
   description: string | null;
   // Les cases que le modèle déclare pour ce type (`Tool::SETTING_DEFAULTS`).
-  reglages: ToolSetting[];
+  settings: ToolSetting[];
 };
 
-export type ToolSetting = { cle: string; actif: boolean; libelle: string; help: string };
+export type ToolSetting = { key: string; active: boolean; label: string; help: string };
 
 export type ProjectSettings = {
-  projet: {
+  project: {
     id: number;
     name: string;
     hub_id: number;
@@ -53,7 +53,7 @@ export type ProjectSettings = {
   // Les dossiers de projets du hub, dans l'ordre posé à la main (le select « Dossier » de la v1).
   folders: { id: number; name: string }[];
   poles: { id: number; label: string }[];
-  outils: Tool[];
+  tools: Tool[];
   // Le Chat (ses salons) et le Calendrier : hors des onglets, mais leurs réglages d'instance (nom, case propre au type,
   // retrait d'une instance vide) sont ceux de n'importe quel outil (`tools#edit` en v1).
   tools_outside_tabs: Tool[];
@@ -111,7 +111,7 @@ export function useEditProject(id: number, hubId: number) {
 export function useShowTool(id: number, hubId: number) {
   const reread = useReread(id);
   return useMutation({
-    mutationFn: ({ outilId: toolId, enabled }: { outilId: number; enabled: boolean }) =>
+    mutationFn: ({ toolId, enabled }: { toolId: number; enabled: boolean }) =>
       api(`/projects/${id}/tools/${toolId}`, { method: "PATCH", body: { enabled }, hubId }),
     onSuccess: reread,
   });
@@ -121,7 +121,7 @@ export function useShowTool(id: number, hubId: number) {
 export function useRenameTool(id: number, hubId: number) {
   const reread = useReread(id);
   return useMutation({
-    mutationFn: ({ outilId: toolId, name, url }: { outilId: number; name: string; url?: string }) =>
+    mutationFn: ({ toolId, name, url }: { toolId: number; name: string; url?: string }) =>
       api(`/projects/${id}/tools/${toolId}`, { method: "PATCH", body: url === undefined ? { name } : { name, url }, hubId }),
     onSuccess: reread,
   });
@@ -134,10 +134,10 @@ export function useSettleTool(id: number, hubId: number) {
   const reread = useReread(id);
   return useMutation({
     mutationFn: ({
-      outilId: toolId,
+      toolId,
       ...body
     }: {
-      outilId: number;
+      toolId: number;
       name: string;
       url?: string;
       description?: string;
@@ -152,7 +152,7 @@ export function useSettleTool(id: number, hubId: number) {
 export function useProjectImage(id: number, hubId: number) {
   const reread = useReread(id);
   return useMutation({
-    mutationFn: (action: { signedId: string } | { retirer: true }) =>
+    mutationFn: (action: { signedId: string } | { remove: true }) =>
       api(`/projects/${id}`, { method: "PATCH", body: "signedId" in action ? { icon: action.signedId } : { remove_icon: true }, hubId }),
     onSuccess: reread,
   });

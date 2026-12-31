@@ -26,25 +26,25 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
     @hub.ensure_default_poles!
     @pole_academy = @hub.poles.find_by!(canonical_key: "academy")
     @pole_design  = @hub.poles.find_by!(canonical_key: "design_lab")
-    @training = projet("Cursus 2026-2027", "circle", pole: @pole_academy)
-    @design    = projet("Design Labs", "academy", pole: @pole_design)
+    @training = project("Cursus 2026-2027", "circle", pole: @pole_academy)
+    @design    = project("Design Labs", "academy", pole: @pole_design)
 
     # Une semaine pleine AU MILIEU du mois courant : son lundi et son dimanche
     # sont les deux bords de la grille, là où une bulle mal placée déborde.
     @monday    = (Date.current.beginning_of_month + 7).beginning_of_week(:monday)
     @sunday = @monday + 6
-    @monday_event    = evenement(@training, "Weekly Academy du lundi", @monday.in_time_zone.change(hour: 9),
+    @monday_event    = event(@training, "Weekly Academy du lundi", @monday.in_time_zone.change(hour: 9),
                               participants: [ @reader ], organisateurs: [ @patron ])
-    @sunday_event = evenement(@design, "Chantier du dimanche", @sunday.in_time_zone.change(hour: 14))
+    @sunday_event = event(@design, "Chantier du dimanche", @sunday.in_time_zone.change(hour: 14))
   end
 
-  def projet(name, kind, pole: nil)
+  def project(name, kind, pole: nil)
     p = Project.create!(hub: @hub, name: name, kind: kind, access: "all_access", creator: @patron, pole: pole)
     p.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
     p
   end
 
-  def evenement(project, title, start, participants: [], organisateurs: [])
+  def event(project, title, start, participants: [], organisateurs: [])
     rec = Recording.compose!(bucket: project, creator: @patron,
                              parent: project.tools.find_by(kind: "schedule").root_recording,
                              recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour),

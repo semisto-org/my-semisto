@@ -16,13 +16,13 @@ import { buttonClass, SettingsFrame, cardClass, field as fieldClass, label as la
 // Administratif : qui l'a ouvre l'écran complet de l'Administratif (ordonner,
 // supprimer, rattacher), qui offre plus que cette page.
 
-const SIDES: { cote: CategorySide; libelle: string }[] = [
-  { cote: "expense", libelle: "Dépenses" },
-  { cote: "revenue", libelle: "Recettes" },
-  { cote: "both", libelle: "Les deux" },
+const SIDES: { side: CategorySide; label: string }[] = [
+  { side: "expense", label: "Dépenses" },
+  { side: "revenue", label: "Recettes" },
+  { side: "both", label: "Les deux" },
 ];
 
-const sideLabel = (c: CategorySide) => SIDES.find((x) => x.cote === c)?.libelle ?? c;
+const sideLabel = (c: CategorySide) => SIDES.find((x) => x.side === c)?.label ?? c;
 
 export function FinancialCategories() {
   const admin = useHubAdmin();
@@ -30,7 +30,7 @@ export function FinancialCategories() {
   const [announcement, setAnnouncement] = useState("");
 
   return (
-    <SettingsFrame titre="Catégories comptables" screen="finance_categories" admin={admin} query={query}>
+    <SettingsFrame title="Catégories comptables" screen="finance_categories" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -51,7 +51,7 @@ export function FinancialCategories() {
             ) : (
               <ul className="m-0 flex list-none flex-col gap-3 p-0" data-testid="finance-categories-list">
                 {d.categories.map((c) => (
-                  <Row key={c.id} categorie={c} announce={setAnnouncement} />
+                  <Row key={c.id} category={c} announce={setAnnouncement} />
                 ))}
               </ul>
             )}
@@ -63,13 +63,13 @@ export function FinancialCategories() {
   );
 }
 
-function Row({ categorie: category, announce }: { categorie: FinancialCategory; announce: (t: string) => void }) {
+function Row({ category: category, announce }: { category: FinancialCategory; announce: (t: string) => void }) {
   const edit = useEditFinancialCategory();
-  const [name, setName] = useState(category.libelle);
+  const [name, setName] = useState(category.label);
   const nameId = `categorie-${category.id}-nom`;
   const sideId = `categorie-${category.id}-cote`;
   const { set: setError, mark, message } = useRefusal(`${nameId}-erreur`);
-  useEffect(() => setName(category.libelle), [category.libelle]);
+  useEffect(() => setName(category.label), [category.label]);
 
   const rename = (e: FormEvent) => {
     e.preventDefault();
@@ -79,7 +79,7 @@ function Row({ categorie: category, announce }: { categorie: FinancialCategory; 
       setError("Nom de la catégorie : à remplir.", nameId);
       return;
     }
-    if (n === category.libelle) return;
+    if (n === category.label) return;
     setError(null);
     announce("");
     edit.mutate(
@@ -92,13 +92,13 @@ function Row({ categorie: category, announce }: { categorie: FinancialCategory; 
   };
 
   const changeAside = (side: CategorySide) => {
-    if (edit.isPending || side === category.cote) return;
+    if (edit.isPending || side === category.side) return;
     setError(null);
     announce("");
     edit.mutate(
       { id: category.id, kind: side },
       {
-        onSuccess: () => announce(`« ${category.libelle} » : ${sideLabel(side).toLowerCase()}.`),
+        onSuccess: () => announce(`« ${category.label} » : ${sideLabel(side).toLowerCase()}.`),
         onError: (x) => setError(`Côté pas changé : ${reason(x, "réessaie.")}`, sideId),
       },
     );
@@ -109,9 +109,9 @@ function Row({ categorie: category, announce }: { categorie: FinancialCategory; 
     setError(null);
     announce("");
     edit.mutate(
-      { id: category.id, enabled: !category.actif },
+      { id: category.id, enabled: !category.active },
       {
-        onSuccess: () => announce(category.actif ? `Catégorie « ${category.libelle} » désactivée.` : `Catégorie « ${category.libelle} » activée.`),
+        onSuccess: () => announce(category.active ? `Catégorie « ${category.label} » désactivée.` : `Catégorie « ${category.label} » activée.`),
         onError: () => setError("L'état de la catégorie n'a pas changé : réessaie."),
       },
     );
@@ -121,17 +121,17 @@ function Row({ categorie: category, announce }: { categorie: FinancialCategory; 
     <li className={`${cardClass} flex flex-col gap-3 p-4`} data-testid="finance-category-row">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <span className="break-words text-lg font-bold text-encre">{category.libelle}</span>
-          <span className={`text-sm font-bold ${category.actif ? "text-ton-succes" : "text-texte-discret"}`}>{category.actif ? "Activée" : "Désactivée"}</span>
+          <span className="break-words text-lg font-bold text-encre">{category.label}</span>
+          <span className={`text-sm font-bold ${category.active ? "text-ton-succes" : "text-texte-discret"}`}>{category.active ? "Activée" : "Désactivée"}</span>
         </div>
         <button
           type="button"
           onClick={toggle}
           aria-disabled={edit.isPending || undefined}
-          aria-label={`${category.actif ? "Désactiver" : "Activer"} la catégorie ${category.libelle}`}
+          aria-label={`${category.active ? "Désactiver" : "Activer"} la catégorie ${category.label}`}
           className={`${buttonClass} border border-encre/10 text-encre hover:bg-survol-liste`}
         >
-          {category.actif ? "Désactiver" : "Activer"}
+          {category.active ? "Désactiver" : "Activer"}
         </button>
       </div>
       <form onSubmit={rename} noValidate className="flex flex-wrap items-end gap-3">
@@ -144,7 +144,7 @@ function Row({ categorie: category, announce }: { categorie: FinancialCategory; 
         <button
           type="submit"
           aria-disabled={edit.isPending || undefined}
-          aria-label={`Renommer la catégorie ${category.libelle}`}
+          aria-label={`Renommer la catégorie ${category.label}`}
           className={`${buttonClass} border border-encre/10 text-prune hover:bg-survol-liste`}
         >
           Renommer
@@ -153,10 +153,10 @@ function Row({ categorie: category, announce }: { categorie: FinancialCategory; 
           <label htmlFor={sideId} className={labelClass}>
             Côté
           </label>
-          <select id={sideId} value={category.cote} onChange={(e) => changeAside(e.target.value as CategorySide)} {...mark(sideId)} className={fieldClass}>
+          <select id={sideId} value={category.side} onChange={(e) => changeAside(e.target.value as CategorySide)} {...mark(sideId)} className={fieldClass}>
             {SIDES.map((x) => (
-              <option key={x.cote} value={x.cote}>
-                {x.libelle}
+              <option key={x.side} value={x.side}>
+                {x.label}
               </option>
             ))}
           </select>
@@ -224,8 +224,8 @@ function Add({ announce }: { announce: (t: string) => void }) {
         </label>
         <select id="categorie-nouvelle-cote" value={side} onChange={(e) => setSide(e.target.value as CategorySide)} className={fieldClass}>
           {SIDES.map((x) => (
-            <option key={x.cote} value={x.cote}>
-              {x.libelle}
+            <option key={x.side} value={x.side}>
+              {x.label}
             </option>
           ))}
         </select>

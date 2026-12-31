@@ -86,7 +86,7 @@ class MeetingNote < ApplicationRecord
   def log_emptying
     rich = body
     return if rich.nil? || rich.new_record? || !rich.body_changed?
-    return if vide?(rich.body_was) || !vide?(rich.body)
+    return if empty?(rich.body_was) || !empty?(rich.body)
 
     Rails.logger.info(
       "[MeetingNote] corps vidé — note #{id} · événement #{schedule_entry_id} · auteur #{user_id} · " \
@@ -94,7 +94,7 @@ class MeetingNote < ApplicationRecord
     )
   end
 
-  def vide?(content) = content.blank? || content.to_plain_text.strip.empty?
+  def empty?(content) = content.blank? || content.to_plain_text.strip.empty?
 
   def broadcast_creation
     self.class.broadcast_list(schedule_entry)

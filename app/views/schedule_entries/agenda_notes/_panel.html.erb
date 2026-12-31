@@ -19,15 +19,15 @@
   <% if points.any? %>
     <div class="mt-2.5 flex flex-wrap gap-1.5" data-testid="agenda-note-panel-chips">
       <% points.each_with_index do |point, i| %>
-        <% lu = item&.id == point.id %>
-        <% en_cours = courant&.id == point.id %>
+        <% read = item&.id == point.id %>
+        <% in_progress = courant&.id == point.id %>
         <%= link_to schedule_entry_agenda_item_note_path(recording, point, panel: 1),
-              class: "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition #{lu ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 text-loam-600 hover:bg-loam-50"}",
+              class: "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition #{read ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 text-loam-600 hover:bg-loam-50"}",
               title: point.display_title,
               data: { turbo_frame: dom_id(entry, :agenda_note_panel), action: "notes-panel#pin",
-                      notes_panel_item_param: point.id, testid: "agenda-note-chip", current: en_cours, active: lu },
-              aria: { current: (lu ? "true" : nil) } do %>
-          <% if en_cours %><span class="inline-flex h-1.5 w-1.5 flex-none rounded-full <%= lu ? "bg-white" : "bg-feuille-500" %>" aria-hidden="true"></span><% end %>
+                      notes_panel_item_param: point.id, testid: "agenda-note-chip", current: in_progress, active: read },
+              aria: { current: (read ? "true" : nil) } do %>
+          <% if in_progress %><span class="inline-flex h-1.5 w-1.5 flex-none rounded-full <%= read ? "bg-white" : "bg-feuille-500" %>" aria-hidden="true"></span><% end %>
           <span class="truncate"><%= i + 1 %>. <%= point.display_title.truncate(28) %></span>
         <% end %>
       <% end %>

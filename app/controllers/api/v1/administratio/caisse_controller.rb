@@ -16,7 +16,7 @@ module Api
         # Les mouvements de l'exercice se chargent en entier (le tableau v2 est
         # sans pagination) ; au-delà, `capped` le dit. Les totaux portent sur tout.
         CAP = 5_000
-        class_attribute :plafond, default: CAP # abaissé par un test, jamais ailleurs
+        class_attribute :cap, default: CAP # abaissé par un test, jamais ailleurs
 
         # GET /administratio/cash[?structure_id=&year=]
         def show
@@ -32,17 +32,17 @@ module Api
             id: cash_register.id, name: cash_register.name, structure_id: cash_register.structure_id,
             balance_cents: all.sum(:amount_cents),
             total_in_cents: all.credits.sum(:amount_cents), total_out_cents: all.debits.sum(:amount_cents).abs,
-            year: annee, period: period && { from: period.first, to: period.last },
+            year: year, period: period && { from: period.first, to: period.last },
             period_totals: { count: total, in_cents: transactions.credits.sum(:amount_cents),
                              out_cents: transactions.debits.sum(:amount_cents).abs, net_cents: transactions.sum(:amount_cents) },
-            cap: plafond, capped: total > plafond,
-            movements: transactions.recent.includes(:cash_account, :reconciled_document).limit(plafond).map { |tx| transaction_json(tx, closings) }
+            cap: cap, capped: total > cap,
+            movements: transactions.recent.includes(:cash_account, :reconciled_document).limit(cap).map { |tx| transaction_json(tx, closings) }
           } }
         end
 
         private
 
-        def annee
+        def year
           a = params[:year].to_i
           a if a.between?(2000, 2100)
         end
@@ -51,10 +51,10 @@ module Api
         # celui de la structure qui commence cette année-là, sinon l'année
         # civile. Sans `year` : toutes les dates.
         def period_of(structure)
-          return nil unless annee
+          return nil unless year
 
-          own = current_hub.fiscal_years.where(structure_id: structure&.id).where("EXTRACT(YEAR FROM starts_on) = ?", annee).first
-          own ? own.range : Date.new(annee).all_year
+          own = current_hub.fiscal_years.where(structure_id: structure&.id).where("EXTRACT(YEAR FROM starts_on) = ?", year).first
+          own ? own.range : Date.new(year).all_year
         end
 
         def transaction_json(tx, closings)

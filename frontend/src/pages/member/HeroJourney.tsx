@@ -38,7 +38,7 @@ export function HeroJourney() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4 pb-10" data-testid="journey">
-      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Missions", to: "/member/missions" }, { libelle: "Mon parcours de Hero" }]} />
+      <Breadcrumb items={[{ label: "Accueil", to: "/" }, { label: "Missions", to: "/member/missions" }, { label: "Mon parcours de Hero" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Mon parcours de Hero
@@ -56,7 +56,7 @@ export function HeroJourney() {
           Les Food Forest Heroes sont réservés aux membres de l'association.
         </p>
       ) : failure ? (
-        <Failure quoi="ton parcours" query={query} testId="journey-echec" />
+        <Failure what="ton parcours" query={query} testId="journey-echec" />
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement de ton parcours…
@@ -75,15 +75,15 @@ function Content({ d }: { d: Journey }) {
             Mon niveau
           </h2>
           <p className="m-0 mt-1 text-3xl text-[var(--mh-prune-ink)] [font-family:var(--font-display)]" data-testid="journey-level-name">
-            {d.niveau.nom}
+            {d.level.name}
           </p>
-          <p className="m-0 mt-1 text-sm text-encre-douce">{d.niveau.texte}</p>
+          <p className="m-0 mt-1 text-sm text-encre-douce">{d.level.text}</p>
           <ol className="m-0 mt-5 flex list-none items-start gap-1.5 p-0" aria-label="Les niveaux" data-testid="journey-levels">
             {d.levels.map((n) => (
-              <li key={n.cle} className="min-w-0 flex-1" aria-current={n.cle === d.niveau.cle ? "step" : undefined}>
+              <li key={n.key} className="min-w-0 flex-1" aria-current={n.key === d.level.key ? "step" : undefined}>
                 <div aria-hidden="true" className={`h-2 rounded-full ${n.reached ? "bg-encre" : "bg-tuile-lavande"}`} />
                 <p className={`m-0 mt-1 text-xs leading-tight [overflow-wrap:anywhere] ${n.reached ? "font-semibold text-prune" : "text-texte-discret"}`}>
-                  {n.nom}
+                  {n.name}
                   {n.reached && <span className="sr-only"> (atteint)</span>}
                 </p>
               </li>
@@ -98,27 +98,27 @@ function Content({ d }: { d: Journey }) {
 
         <section className={`${cardClass} flex flex-col justify-center text-center`} data-testid="journey-counter">
           <p className="m-0 text-5xl text-[var(--mh-prune-ink)] [font-family:var(--font-display)]">
-            {d.compteur.nombre}
-            <span className="sr-only"> {d.compteur.libelle}</span>
+            {d.counter.number}
+            <span className="sr-only"> {d.counter.label}</span>
           </p>
           <p className="m-0 mt-1 text-sm text-encre-douce" aria-hidden="true">
-            {d.compteur.libelle}
+            {d.counter.label}
           </p>
-          <p className="m-0 mt-2 text-xs text-texte-discret">{d.compteur.help}</p>
+          <p className="m-0 mt-2 text-xs text-texte-discret">{d.counter.help}</p>
         </section>
       </div>
 
-      <MyWeek semaine={d.semaine} />
+      <MyWeek week={d.week} />
 
-      {d.mercis.lignes.length > 0 && (
+      {d.mercis.rows.length > 0 && (
         <section className="mt-4" aria-labelledby="parcours-mercis" data-testid="journey-thanks">
           <h2 id="parcours-mercis" className={sectionTitleClass}>
             Les mercis reçus <span className="text-texte-discret">· {d.mercis.total}</span>
           </h2>
           <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-            {d.mercis.lignes.map((m, i) => (
+            {d.mercis.rows.map((m, i) => (
               <li key={i} className={`${cardClass} px-4 py-3 text-sm text-encre-douce`}>
-                {m.texte}
+                {m.text}
                 {m.note && <span className="block italic text-texte-discret">« {m.note} »</span>}
               </li>
             ))}
@@ -134,17 +134,17 @@ function Content({ d }: { d: Journey }) {
           </span>
         </h2>
         <ul className="m-0 mt-3 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
-          {d.badges.liste.map((b) => (
-            <li key={b.cle} className={`${cardClass} flex items-start gap-3 p-4`} data-testid="journey-badge" data-earned={b.won}>
+          {d.badges.list.map((b) => (
+            <li key={b.key} className={`${cardClass} flex items-start gap-3 p-4`} data-testid="journey-badge" data-earned={b.won}>
               <span
                 aria-hidden="true"
                 className={`flex h-11 w-11 flex-none items-center justify-center rounded-full ${b.won ? "bg-encre text-white" : "border border-dashed border-encre/20 text-texte-discret"}`}
               >
-                <MemberIcon name={ICONS[b.cle] ?? "sprout"} size={20} />
+                <MemberIcon name={ICONS[b.key] ?? "sprout"} size={20} />
               </span>
               <div className="min-w-0">
                 <p className={`m-0 text-sm font-semibold ${b.won ? "text-encre" : "text-texte-discret"}`}>
-                  {b.nom}
+                  {b.name}
                   {!b.won && <span className="sr-only"> (pas encore gagné)</span>}
                 </p>
                 <p className="m-0 text-xs text-texte-discret">{b.comment}</p>
@@ -167,7 +167,7 @@ function Content({ d }: { d: Journey }) {
               <li key={e.mission_id} className="w-28 text-center" data-testid="journey-crest">
                 <Link to={`/member/missions/${e.mission_id}`} className="block focus-visible:outline-2 focus-visible:outline-prune">
                   <img src={e.image} alt={e.alt} loading="lazy" width={96} height={96} className="mx-auto h-24 w-24 rounded-full object-cover shadow" />
-                  <span className="mt-1 block text-xs text-encre-douce [overflow-wrap:anywhere]">{e.titre}</span>
+                  <span className="mt-1 block text-xs text-encre-douce [overflow-wrap:anywhere]">{e.title}</span>
                 </Link>
               </li>
             ))}
@@ -194,22 +194,22 @@ function Content({ d }: { d: Journey }) {
                   to={`/member/missions/${m.id}`}
                   className="inline-flex min-h-11 min-w-[12rem] flex-1 items-center font-semibold text-encre [overflow-wrap:anywhere] hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
                 >
-                  {m.titre}
+                  {m.title}
                 </Link>
-                <span className="text-xs text-texte-discret">{m.periode}</span>
+                <span className="text-xs text-texte-discret">{m.period}</span>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <p className="m-0 mt-4 text-xs text-texte-discret">{d.prive}</p>
+      <p className="m-0 mt-4 text-xs text-texte-discret">{d.is_private}</p>
     </>
   );
 }
 
 // « Ma semaine » : une intention privée et l'e-mail du lundi (v1 `missions/week`).
-function MyWeek({ semaine: week }: { semaine: Journey["semaine"] }) {
+function MyWeek({ week: week }: { week: Journey["week"] }) {
   const id = useId();
   const save = useMyWeek();
   const [intent, setIntent] = useState(week.intent ?? "");

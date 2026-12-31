@@ -22,7 +22,7 @@ const ZOOM = 15;
 // plutôt que le texte du lieu. Un simple lien : rien n'est envoyé à Google tant qu'on ne clique pas.
 export { directionsLink } from "./directionsLink";
 
-export function VenueCard({ lieu: venue }: { lieu: Venue }) {
+export function VenueCard({ location: venue }: { location: Venue }) {
   const canvas = useRef<HTMLDivElement>(null);
   const [L, setL] = useState<Leaflet | null>(null);
 

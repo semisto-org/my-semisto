@@ -25,38 +25,38 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def projet(name, membres: [ @me ], hub: @hub)
+  def project(name, members: [ @me ], hub: @hub)
     Current.set(user: @other_one, hub: hub) do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, access: "invite_only")
-      ([ @other_one ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      ([ @other_one ] + members).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       @vault = p.install_tool!(kind: "vault", creator: @other_one).root_recording
       p
     end
   end
 
-  def dossier(project, title, parent: @vault)
+  def folder(project, title, parent: @vault)
     Current.set(user: @other_one, hub: project.hub) do
       Recording.compose!(bucket: project, creator: @other_one, parent: parent, recordable: Vault.new, title: title)
     end
   end
 
-  def fichier(project, name, parent: @vault, contenu: "plan")
+  def file(project, name, parent: @vault, content: "plan")
     Current.set(user: @other_one, hub: project.hub) do
       r = Recording.compose!(bucket: project, creator: @other_one, parent: parent, recordable: Upload.new, title: name)
-      r.recordable.file.attach(io: StringIO.new(contenu), filename: name, content_type: "application/pdf")
+      r.recordable.file.attach(io: StringIO.new(content), filename: name, content_type: "application/pdf")
       r.recordable.save!
       r
     end
   end
 
-  def reserve(name = "photo.png", par: @me, hub: @hub)
+  def reserve(name = "photo.png", by: @me, hub: @hub)
     ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: name, content_type: "image/png",
-                                           metadata: { "api_upload" => { "user_id" => par.id, "hub_id" => hub.id } }).signed_id
+                                           metadata: { "api_upload" => { "user_id" => by.id, "hub_id" => hub.id } }).signed_id
   end
 
   def base(p) = "/api/v1/my/projects/#{p.id}/uploads"
 
-  def erreur = JSON.parse(response.body).dig("error", "code")
+  def error = JSON.parse(response.body).dig("error", "code")
 
   def read(p, f)
     get "#{base(p)}/#{f.id}"
@@ -65,21 +65,21 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
   end
 
   test "la page : liens signés, voisins du dossier, fil et edit pour qui écrit" do
-    p = projet("Verger")
-    plans = dossier(p, "Plans")
-    a = fichier(p, "a.pdf", parent: plans)
-    b = fichier(p, "b.pdf", parent: plans)
-    c = fichier(p, "c.pdf", parent: plans)
+    p = project("Verger")
+    plans = folder(p, "Plans")
+    a = file(p, "a.pdf", parent: plans)
+    b = file(p, "b.pdf", parent: plans)
+    c = file(p, "c.pdf", parent: plans)
     Current.set(user: @other_one, hub: @hub) do
       b.recordable.update!(caption: "Version signée", notes: "<p>Vient du <strong>géomètre</strong>.</p>")
     end
 
     page = read(p, b)
-    assert page.dig("projet", "writable")
-    assert_equal({ "id" => plans.id, "title" => "Plans" }, page["dossier"])
-    assert_equal "Version signée", page.dig("fichier", "caption")
-    assert_includes page.dig("fichier", "notes_html"), "<strong>géomètre</strong>"
-    file = page.dig("fichier", "file")
+    assert page.dig("project", "writable")
+    assert_equal({ "id" => plans.id, "title" => "Plans" }, page["folder"])
+    assert_equal "Version signée", page.dig("file", "caption")
+    assert_includes page.dig("file", "notes_html"), "<strong>géomètre</strong>"
+    file = page.dig("file", "file")
     assert_equal [ "b.pdf", "application/pdf" ], [ file["filename"], file["content_type"] ]
     assert_match %r{/rails/active_storage/blobs/}, file["download_url"]
     assert_match %r{/rails/active_storage/blobs/}, file["preview_url"]
@@ -94,18 +94,18 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
   # Les règles que portait la page v1 d'un fichier (`uploads#show`, dont le gabarit reste servi par
   # `?ancienne=1`) et que l'écran React lit ici.
   test "les voisins : l'ordre de la liste du coffre, jamais au-delà du dossier, rien pour un fichier seul" do
-    p = projet("Verger")
-    root = fichier(p, "racine.pdf")
-    plans = dossier(p, "Plans")
-    single = fichier(p, "seul.pdf", parent: plans)
+    p = project("Verger")
+    root = file(p, "racine.pdf")
+    plans = folder(p, "Plans")
+    single = file(p, "seul.pdf", parent: plans)
     page = read(p, single)
     assert_nil page.dig("neighbours", "previous")
     assert_nil page.dig("neighbours", "following")
     # Le fichier de la racine ne devient pas le voisin d'un fichier du sous-dossier, ni l'inverse.
     assert_nil read(p, root).dig("neighbours", "following")
 
-    first = fichier(p, "z-premier.pdf", parent: plans)
-    last = fichier(p, "a-dernier.pdf", parent: plans)
+    first = file(p, "z-premier.pdf", parent: plans)
+    last = file(p, "a-dernier.pdf", parent: plans)
     order = VaultOrdering.apply(plans.children.active.where(recordable_type: "Upload")).to_a.map(&:id)
     assert_equal [ single.id, first.id, last.id ], order, "l'ordre de la liste : par création, pas par nom"
     middle = read(p, first)
@@ -115,7 +115,7 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'aperçu et la transcription suivent le type : lien d'aperçu pour tout fichier, « transcribable » pour l'audio et la vidéo seulement" do
-    p = projet("Verger")
+    p = project("Verger")
     types = { "note.mp3" => "audio/mpeg", "iphone.m4a" => "audio/mp4", "ancien.caf" => "audio/x-caf",
               "visite.mp4" => "video/mp4", "visite.mov" => "video/quicktime",
               "plan.pdf" => "application/pdf", "photo.png" => "image/png", "archive.zip" => "application/zip" }
@@ -126,7 +126,7 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
         rec.recordable.save!
         rec
       end
-      [ name, read(p, r).fetch("fichier") ]
+      [ name, read(p, r).fetch("file") ]
     end
     received.each do |name, record|
       assert_equal types.fetch(name), record.dig("file", "content_type"), "#{name} : le type reste brut"
@@ -137,31 +137,31 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
   end
 
   test "un fichier glissé dans un document n'a pas de page ici (sa page reste v1)" do
-    p = projet("Verger")
+    p = project("Verger")
     document = Current.set(user: @other_one, hub: @hub) { Recording.compose!(bucket: p, creator: @other_one, parent: @vault, recordable: Document.new, title: "Charte") }
-    record = fichier(p, "annexe.pdf", parent: document)
+    record = file(p, "annexe.pdf", parent: document)
     get "#{base(p)}/#{record.id}"
     assert_response :not_found
   end
 
   test "hors d'un coffre visible ou à la corbeille : 404" do
-    p = projet("Verger")
-    discarded = fichier(p, "jete.pdf")
+    p = project("Verger")
+    discarded = file(p, "jete.pdf")
     Current.set(user: @other_one, hub: @hub) { discarded.trash! }
     get "#{base(p)}/#{discarded.id}"
     assert_response :not_found
 
-    other = projet("Ailleurs")
-    f = fichier(other, "ailleurs.pdf")
+    other = project("Ailleurs")
+    f = file(other, "ailleurs.pdf")
     get "#{base(p)}/#{f.id}"
     assert_response :not_found
   end
 
   test "déposer : chaque fichier dans le dossier ; un signed_id étranger échoue seul" do
-    p = projet("Verger")
-    plans = dossier(p, "Plans")
+    p = project("Verger")
+    plans = folder(p, "Plans")
     at_me = reserve("plan-1.png")
-    not_mine = reserve("intrus.png", par: @other_one)
+    not_mine = reserve("intrus.png", by: @other_one)
     assert_difference -> { Recording.where(bucket: p, recordable_type: "Upload").count }, 1 do
       post base(p), params: { vault_id: plans.id, signed_ids: [ at_me, not_mine ], caption: "Chantier" }, headers: ORIGIN, as: :json
     end
@@ -174,29 +174,29 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
 
     post base(p), params: { signed_ids: [ reserve("autre-hub.png", hub: hubs(:catalunya)) ] }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
-    assert_equal "no_file_added", erreur
+    assert_equal "no_file_added", error
     assert_equal "invalid_signed_id", JSON.parse(response.body)["failures"].first["code"]
 
     post base(p), params: { signed_ids: [] }, headers: ORIGIN, as: :json
-    assert_equal "files_required", erreur
+    assert_equal "files_required", error
 
-    elsewhere = projet("Ailleurs")
+    elsewhere = project("Ailleurs")
     post base(p), params: { vault_id: elsewhere.tools.find_by(kind: "vault").root_recording.id, signed_ids: [ reserve ] }, headers: ORIGIN, as: :json
     assert_response :not_found
   end
 
   test "renommer, légender, annoter ; des notes à pièce jointe ne se réécrivent pas d'ici" do
-    p = projet("Verger")
-    f = fichier(p, "scan0007.pdf")
+    p = project("Verger")
+    f = file(p, "scan0007.pdf")
     patch "#{base(p)}/#{f.id}", params: { title: "Plan cadastral", caption: "2026", notes: "<p>Du notaire.</p>" }, headers: ORIGIN, as: :json
     assert_response :success
     page = JSON.parse(response.body)["project_upload"]
-    assert_equal [ "Plan cadastral", "2026" ], [ page.dig("fichier", "title"), page.dig("fichier", "caption") ]
-    assert_includes page.dig("fichier", "notes_html"), "Du notaire."
+    assert_equal [ "Plan cadastral", "2026" ], [ page.dig("file", "title"), page.dig("file", "caption") ]
+    assert_includes page.dig("file", "notes_html"), "Du notaire."
     assert_equal "updated", Event.where(target: f).last.action
 
     patch "#{base(p)}/#{f.id}", params: { title: " " }, headers: ORIGIN, as: :json
-    assert_equal "title_required", erreur
+    assert_equal "title_required", error
 
     blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "croquis.png", content_type: "image/png")
     Current.set(user: @other_one, hub: @hub) do
@@ -219,38 +219,38 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
   end
 
   test "remplacer : la version d'avant est gardée, téléchargeable" do
-    p = projet("Verger")
-    f = fichier(p, "plan.pdf")
+    p = project("Verger")
+    f = file(p, "plan.pdf")
     post "#{base(p)}/#{f.id}/replace", params: { signed_id: reserve("plan-v2.png") }, headers: ORIGIN, as: :json
     assert_response :success
     page = JSON.parse(response.body)["project_upload"]
-    assert_equal "plan-v2.png", page.dig("fichier", "file", "filename")
+    assert_equal "plan-v2.png", page.dig("file", "file", "filename")
     assert_equal 1, page["versions"].size
     assert_equal "plan.pdf", page["versions"].first["filename"]
     assert_match %r{/rails/active_storage/blobs/}, page["versions"].first.dig("file", "download_url")
 
-    post "#{base(p)}/#{f.id}/replace", params: { signed_id: reserve("x.png", par: @other_one) }, headers: ORIGIN, as: :json
-    assert_equal "invalid_signed_id", erreur
+    post "#{base(p)}/#{f.id}/replace", params: { signed_id: reserve("x.png", by: @other_one) }, headers: ORIGIN, as: :json
+    assert_equal "invalid_signed_id", error
   end
 
   test "un lecteur lit, mais ne dépose, ne renomme ni ne remplace : 403 read_only_project" do
-    p = projet("Standard fermé", membres: [])
-    f = fichier(p, "plan.pdf")
+    p = project("Standard fermé", members: [])
+    f = file(p, "plan.pdf")
     page = read(p, f)
-    assert_not page.dig("projet", "writable")
+    assert_not page.dig("project", "writable")
     assert_nil page["edit"]
     post base(p), params: { signed_ids: [ reserve ] }, headers: ORIGIN, as: :json
-    assert_equal "read_only_project", erreur
+    assert_equal "read_only_project", error
     patch "#{base(p)}/#{f.id}", params: { title: "Piraté" }, headers: ORIGIN, as: :json
-    assert_equal "read_only_project", erreur
+    assert_equal "read_only_project", error
     post "#{base(p)}/#{f.id}/replace", params: { signed_id: reserve }, headers: ORIGIN, as: :json
-    assert_equal "read_only_project", erreur
+    assert_equal "read_only_project", error
     assert_equal "plan.pdf", f.reload.title
   end
 
   test "un hub dont je ne suis pas membre : 404 ; sans session : 401" do
-    p = projet("Secret", hub: hubs(:catalunya), membres: [])
-    f = fichier(p, "confidentiel.pdf")
+    p = project("Secret", hub: hubs(:catalunya), members: [])
+    f = file(p, "confidentiel.pdf")
     memberships(:one_catalunya).delete
     get "#{base(p)}/#{f.id}"
     assert_response :not_found

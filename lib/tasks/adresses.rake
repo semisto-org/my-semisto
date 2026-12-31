@@ -1,7 +1,7 @@
 # 2026-10-21 — les adresses SECONDAIRES (voir `MemberEmail`) : relire les
 # personnes en double, puis les fusionner UNE À UNE.
 #
-#   bin/rails adresses:doublons
+#   bin/rails adresses:duplicates
 #       Lecture seule : les fiches au même nom sous des adresses différentes.
 #
 #   bin/rails adresses:fusionner GARDER=a.fontainas@exemple.org ABSORBER=ant.fontainas@exemple.org [OUBLIER=oui]
@@ -16,8 +16,8 @@
 #       tourne, et il faut nommer qui la fait : ACTEUR=m.brasseur@exemple.org.
 namespace :adresses do
   desc "Liste les personnes probablement en double (même nom, adresses différentes) — lecture seule"
-  task doublons: :environment do
-    puts DuplicateAddresses.to_text(DuplicateAddresses.groupes)
+  task duplicates: :environment do
+    puts DuplicateAddresses.to_text(DuplicateAddresses.groups)
   end
 
   desc "Fusionne deux fiches d'une même personne (GARDER=… ABSORBER=… [OUBLIER=oui] [CONFIRM=oui-fusionner] [ACTEUR=…])"

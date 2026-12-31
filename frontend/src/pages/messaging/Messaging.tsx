@@ -31,9 +31,9 @@ const flat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").to
 
 type View = "fils" | "gardes";
 // A conversation of ours, or one side of a map of Semisto Terranova: its team's, or its client's.
-export type Conversation = { lieu: Venue | "map" | "client"; id: number };
+export type Conversation = { location: Venue | "map" | "client"; id: number };
 
-export function Messaging({ vue: view = null, mapSide = "team" }: { vue?: View | null; mapSide?: MapSide }) {
+export function Messaging({ view = null, mapSide = "team" }: { view?: View | null; mapSide?: MapSide }) {
   const { place: placeParam, id: rawId, mapId: mapParam, root: rootParam } = useParams();
   const [params, setParams] = useSearchParams();
   const me = useMe();
@@ -51,7 +51,7 @@ export function Messaging({ vue: view = null, mapSide = "team" }: { vue?: View |
   // arrière ne la rejoue pas (`?hub=` est conservé).
   const location = useLocation();
   const navigate = useNavigate();
-  const receivedAnnouncement = (location.state as { annonce?: string } | null)?.annonce ?? "";
+  const receivedAnnouncement = (location.state as { announcement?: string } | null)?.announcement ?? "";
   const [announcement, setAnnouncement] = useState("");
   useEffect(() => {
     if (!receivedAnnouncement) return;
@@ -64,8 +64,8 @@ export function Messaging({ vue: view = null, mapSide = "team" }: { vue?: View |
 
   const venue: Venue | null = placeFromSegment(placeParam);
   const id = Number(rawId);
-  const open = venue && Number.isInteger(id) && id > 0 ? { lieu: venue, id } : null;
-  const openKey = open ? `${open.lieu}-${open.id}` : null;
+  const open = venue && Number.isInteger(id) && id > 0 ? { location: venue, id } : null;
+  const openKey = open ? `${open.location}-${open.id}` : null;
   const readRoot = Number(rootParam);
   const root = open && Number.isInteger(readRoot) && readRoot > 0 ? readRoot : null;
   // « Voir le message » : `?message=` désigne le message à montrer en arrivant.
@@ -73,8 +73,8 @@ export function Messaging({ vue: view = null, mapSide = "team" }: { vue?: View |
   const target = Number.isInteger(readTarget) && readTarget > 0 ? readTarget : null;
   const mapId = Number(mapParam) > 0 ? Number(mapParam) : null;
   const mapRoot = mapId && Number(rootParam) > 0 ? Number(rootParam) : null;
-  const shown: Conversation | null = mapId ? { lieu: placeOf(mapSide), id: mapId } : open;
-  const shownKey = shown ? `${shown.lieu}-${shown.id}` : null;
+  const shown: Conversation | null = mapId ? { location: placeOf(mapSide), id: mapId } : open;
+  const shownKey = shown ? `${shown.location}-${shown.id}` : null;
   const hasRight = Boolean(shown || view);
   // Le temps réel : la colonne du hub montré, et la conversation ouverte.
   useActualTime(hubId ?? tableOfContents.data?.hub.id, hubId, open);
@@ -170,7 +170,7 @@ export function Messaging({ vue: view = null, mapSide = "team" }: { vue?: View |
             </div>
           </>
         ) : (
-          <Column s={tableOfContents.data} open={shown} vue={view} hubId={hubId} entete={header} />
+          <Column s={tableOfContents.data} open={shown} view={view} hubId={hubId} header={header} />
         )}
       </div>
 
@@ -179,7 +179,7 @@ export function Messaging({ vue: view = null, mapSide = "team" }: { vue?: View |
           // Fils and Gardés de côté scroll inside the pane: the screen has a
           // fixed height, so a long list was cut off (on a phone above all).
           <div className="relative min-h-0 flex-1 overflow-y-auto pb-4 md:px-6 md:py-5" data-scrolling-view="">
-            {view === "fils" ? <ThreadView hubId={hubId} /> : <GuardView hubId={hubId} statut={params.get("status") === "completed" ? "completed" : "open"} />}
+            {view === "fils" ? <ThreadView hubId={hubId} /> : <GuardView hubId={hubId} status={params.get("status") === "completed" ? "completed" : "open"} />}
           </div>
         ) : mapId ? (
           <MapDiscussion key={`${hubId}-${mapId}-${mapSide}`} hubId={hubId} mapId={mapId} side={mapSide} root={mapRoot} target={target} />
@@ -187,13 +187,13 @@ export function Messaging({ vue: view = null, mapSide = "team" }: { vue?: View |
           me.data ? (
             <>
               <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${root ? "hidden lg:flex" : ""}`}>
-                <Thread key={`${hubId}-${openKey}`} hubId={hubId} userId={me.data.id} lieu={open.lieu} id={open.id} cible={root ? null : target} />
+                <Thread key={`${hubId}-${openKey}`} hubId={hubId} userId={me.data.id} location={open.location} id={open.id} target={root ? null : target} />
               </div>
               {root && (
                 // The open thread: a 420 px drawer laid over the conversation
                 // on a large screen, the whole card on a smaller one.
                 <div className="flex h-full min-h-0 w-full min-w-0 flex-col bg-white lg:absolute lg:inset-y-0 lg:right-0 lg:z-20 lg:w-[420px] lg:border-l lg:border-encre/10 lg:shadow-menu">
-                  <ThreadPanel key={`${hubId}-${openKey}-${root}`} hubId={hubId} userId={me.data.id} lieu={open.lieu} id={open.id} racine={root} cible={target} />
+                  <ThreadPanel key={`${hubId}-${openKey}-${root}`} hubId={hubId} userId={me.data.id} location={open.location} id={open.id} root={root} target={target} />
                 </div>
               )}
             </>
@@ -228,53 +228,53 @@ const unreadCount = (n: number) => `${n} message${n > 1 ? "s" : ""} non lu${n > 
 export function Column({
   s,
   open,
-  vue: view,
+  view,
   hubId,
   choose,
-  entete: header,
+  header,
 }: {
   s: TableOfContents;
   open: Conversation | null;
-  vue: View | null;
+  view: View | null;
   hubId: number | null;
   choose?: (l: Conversation) => void;
-  entete?: ReactNode;
+  header?: ReactNode;
 }) {
   const [search, setSearch] = useState("");
   const reason = flat(search.trim());
-  const guard = <T extends Row>(rows: T[]) => (reason ? rows.filter((l) => flat(l.nom).includes(reason)) : rows);
+  const guard = <T extends Row>(rows: T[]) => (reason ? rows.filter((l) => flat(l.name).includes(reason)) : rows);
   // Folded sections (kept per browser) still show what is unread or open, like
   // Slack; a search unfolds everything.
   const { folded: isFolded, toggle } = useFoldedSections();
   const folded = (key: string) => !reason && isFolded(key);
   const visibleRemainder = <T extends Row>(key: string, rows: T[]) =>
-    folded(key) ? rows.filter((l) => l.non_lus > 0 || (open?.lieu === l.lieu && open.id === l.id)) : rows;
+    folded(key) ? rows.filter((l) => l.unread > 0 || (open?.location === l.location && open.id === l.id)) : rows;
 
   const groupList = useMemo(() => {
-    const g: { cle: string; titre: string; couleur?: string | null; star?: boolean; lignes: Row[] }[] = [];
-    g.push({ cle: "non-lus", titre: "Non lus", lignes: s.non_lus });
-    g.push({ cle: "favoris", titre: "Favoris", star: true, lignes: s.favoris });
-    if (s.qg) g.push({ cle: "qg", titre: s.qg.titre, couleur: "var(--color-prune)", lignes: s.qg.canaux });
-    for (const section of s.sections) g.push({ cle: section.cle, titre: section.titre ?? "Autres canaux", couleur: section.couleur, lignes: section.canaux });
+    const g: { key: string; title: string; color?: string | null; star?: boolean; rows: Row[] }[] = [];
+    g.push({ key: "non-lus", title: "Non lus", rows: s.unread });
+    g.push({ key: "favoris", title: "Favoris", star: true, rows: s.favorites });
+    if (s.qg) g.push({ key: "qg", title: s.qg.title, color: "var(--color-prune)", rows: s.qg.channels });
+    for (const section of s.sections) g.push({ key: section.key, title: section.title ?? "Autres canaux", color: section.color, rows: section.channels });
     return g;
   }, [s]);
 
-  const visible = groupList.map((g) => ({ ...g, lignes: guard(g.lignes) })).filter((g) => g.lignes.length > 0);
+  const visible = groupList.map((g) => ({ ...g, rows: guard(g.rows) })).filter((g) => g.rows.length > 0);
   const direct = guard(s.directs);
   // Les canaux des projets archivés : tous pendant une recherche ; sinon,
   // seulement celui qui est ouvert (v1, `_sommaire`, « Projets archivés »).
   const archives = s.archives ?? [];
-  const archivesVisible = reason ? guard(archives) : archives.filter((a) => open?.lieu === "canal" && a.id === open.id);
+  const archivesVisible = reason ? guard(archives) : archives.filter((a) => open?.location === "canal" && a.id === open.id);
   // La pastille « En ligne », pour un message direct à deux seulement (v1 :
   // un groupe n'a pas « une » personne en ligne) ; le battement la tient à jour.
-  const single = (l: Row) => (l.lieu === "direct" && !l.groupe && l.participants.length === 1 ? l.participants[0]! : null);
+  const single = (l: Row) => (l.location === "direct" && !l.group && l.participants.length === 1 ? l.participants[0]! : null);
   const presence = usePresence(
     hubId,
-    [...s.non_lus, ...s.directs].map(single).filter((p) => p !== null).map((p) => p.id),
+    [...s.unread, ...s.directs].map(single).filter((p) => p !== null).map((p) => p.id),
   );
   const online = (l: Row) => {
     const p = single(l);
-    return p ? (presence.data ? presence.data.has(p.id) : Boolean(p.en_ligne)) : false;
+    return p ? (presence.data ? presence.data.has(p.id) : Boolean(p.online)) : false;
   };
   // « Projets de design »: the discussions of the team's maps in Terranova. The
   // unread ones are on top with the others.
@@ -282,7 +282,7 @@ export function Column({
   const rooms = useMemo(() => sortRooms(maps?.rooms ?? []), [maps]);
   const foundRooms = reason ? rooms.filter((r) => flat(r.name).includes(reason)) : rooms;
   const unreadLines = unreadSides(foundRooms);
-  const openSide = open?.lieu === "map" || open?.lieu === "client" ? sideOf(open.lieu) : null;
+  const openSide = open?.location === "map" || open?.location === "client" ? sideOf(open.location) : null;
   const openMap = openSide ? open!.id : null;
   // A project has one row in its section, whichever side is open, and one for
   // each side where something waits among the unread.
@@ -295,33 +295,33 @@ export function Column({
         hubId={hubId}
         current={current}
         className={`${classeRowClass} ${current ? activeClass : unread > 0 ? "font-bold text-encre" : "text-encre-douce"}`}
-        onChoose={choose && ((map) => choose({ lieu: placeOf(map.side), id: map.id }))}
+        onChoose={choose && ((map) => choose({ location: placeOf(map.side), id: map.id }))}
       />
     );
   };
-  const titled = visible.some((g) => g.cle === "non-lus");
-  const groups = unreadLines.length > 0 && !titled ? [{ cle: "non-lus", titre: "Non lus", lignes: [] as Row[] } as (typeof visible)[number], ...visible] : visible;
+  const titled = visible.some((g) => g.key === "non-lus");
+  const groups = unreadLines.length > 0 && !titled ? [{ key: "non-lus", title: "Non lus", rows: [] as Row[] } as (typeof visible)[number], ...visible] : visible;
   // Between « Favoris » and the channels.
-  const lead = groups.filter((g) => g.cle === "non-lus" || g.cle === "favoris");
+  const lead = groups.filter((g) => g.key === "non-lus" || g.key === "favoris");
   const channels = groups.filter((g) => !lead.includes(g));
   const nothing = reason && foundRooms.length === 0 && visible.length === 0 && direct.length === 0 && archivesVisible.length === 0;
 
   const section = (g: (typeof visible)[number]) => (
-    <section key={g.cle} aria-labelledby={`messagerie-${g.cle}`}>
-      <FoldableTitle id={`messagerie-${g.cle}`} folded={folded(g.cle)} toggle={() => toggle(g.cle)}>
+    <section key={g.key} aria-labelledby={`messagerie-${g.key}`}>
+      <FoldableTitle id={`messagerie-${g.key}`} folded={folded(g.key)} toggle={() => toggle(g.key)}>
         {g.star && (
           <span aria-hidden="true" className="inline-flex text-point-miel [&_path]:fill-current">
             <Icon name="star" size={11} />
           </span>
         )}
-        {g.couleur && <span aria-hidden="true" className="inline-block h-2 w-2 flex-none rounded-full" style={{ background: g.couleur }} />}
-        <span className="truncate">{g.titre}</span>
+        {g.color && <span aria-hidden="true" className="inline-block h-2 w-2 flex-none rounded-full" style={{ background: g.color }} />}
+        <span className="truncate">{g.title}</span>
       </FoldableTitle>
       <ul className="m-0 list-none p-0">
-        {visibleRemainder(g.cle, g.lignes).map((l) => (
-          <ConversationLink key={`${l.lieu}-${l.id}`} l={l} open={open} hubId={hubId} enLigne={online(l)} choose={choose} />
+        {visibleRemainder(g.key, g.rows).map((l) => (
+          <ConversationLink key={`${l.location}-${l.id}`} l={l} open={open} hubId={hubId} online={online(l)} choose={choose} />
         ))}
-        {g.cle === "non-lus" && unreadLines.map((l) => mapRow(l.room, l.side, l.unread, l.room.id === openMap && l.side === openSide))}
+        {g.key === "non-lus" && unreadLines.map((l) => mapRow(l.room, l.side, l.unread, l.room.id === openMap && l.side === openSide))}
       </ul>
     </section>
   );
@@ -329,8 +329,8 @@ export function Column({
   const fresh = (
     <span className="flex flex-none items-center gap-0.5">
       <SonButton />
-      <NewChannel compact hubId={hubId} lien={(id) => messagingLink("canal", id, hubId)} />
-      <NewDirect compact hubId={hubId} lien={(id) => messagingLink("direct", id, hubId)} />
+      <NewChannel compact hubId={hubId} link={(id) => messagingLink("canal", id, hubId)} />
+      <NewDirect compact hubId={hubId} link={(id) => messagingLink("direct", id, hubId)} />
     </span>
   );
   const field = (
@@ -433,7 +433,7 @@ export function Column({
             </h2>
             <ul className="m-0 list-none p-0">
               {archivesVisible.map((l) => (
-                <ConversationLink key={`archive-${l.id}`} l={l} open={open} hubId={hubId} enLigne={false} archive choose={choose} />
+                <ConversationLink key={`archive-${l.id}`} l={l} open={open} hubId={hubId} online={false} archive choose={choose} />
               ))}
             </ul>
           </section>
@@ -449,7 +449,7 @@ export function Column({
           </FoldableTitle>
           <ul className="m-0 list-none p-0">
             {visibleRemainder("directs", direct).map((l) => (
-              <ConversationLink key={`direct-${l.id}`} l={l} open={open} hubId={hubId} enLigne={online(l)} choose={choose} />
+              <ConversationLink key={`direct-${l.id}`} l={l} open={open} hubId={hubId} online={online(l)} choose={choose} />
             ))}
           </ul>
           {!reason && s.no_direct_message && !folded("directs") && <p className="m-0 px-2 text-courant text-texte-discret">Aucun message direct pour l'instant.</p>}
@@ -545,7 +545,7 @@ function Badge({ n, mention = false }: { n: number; mention?: boolean }) {
 // « Projet · salon » (a project with several rooms): the room leads, the
 // project follows in a muted tone, so the list reads by room name.
 // A long name wraps on a second line instead of being cut.
-function ChannelName({ nom: name }: { nom: string }) {
+function ChannelName({ name }: { name: string }) {
   const cut = name.indexOf(" · ");
   if (cut < 0) return <span className={twoRowsClass}>{name}</span>;
   return (
@@ -563,41 +563,41 @@ function ConversationLink({
   l,
   open,
   hubId,
-  enLigne: online,
+  online,
   archive = false,
   choose,
 }: {
   l: Row;
   open: Conversation | null;
   hubId: number | null;
-  enLigne: boolean;
+  online: boolean;
   archive?: boolean;
   choose?: (l: Conversation) => void;
 }) {
-  const current = open?.lieu === l.lieu && open.id === l.id;
+  const current = open?.location === l.location && open.id === l.id;
   // « … écrit » sur la ligne, comme le signal de la My Bar en v1.
-  const typing = useTyping(l.lieu, l.id);
-  const bold = l.non_lus > 0 && !l.sourdine && !current;
-  const tint = current ? activeClass : l.sourdine ? "text-texte-discret" : bold ? "font-bold text-encre" : "text-encre-douce";
-  const person = l.lieu === "direct" && !l.groupe && l.participants.length === 1 ? l.participants[0]! : null;
+  const typing = useTyping(l.location, l.id);
+  const bold = l.unread > 0 && !l.mute && !current;
+  const tint = current ? activeClass : l.mute ? "text-texte-discret" : bold ? "font-bold text-encre" : "text-encre-douce";
+  const person = l.location === "direct" && !l.group && l.participants.length === 1 ? l.participants[0]! : null;
   return (
     <li>
       <Link
-        to={messagingLink(l.lieu, l.id, hubId)}
+        to={messagingLink(l.location, l.id, hubId)}
         onClick={(e) => {
           if (!choose || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
           e.preventDefault();
-          choose({ lieu: l.lieu, id: l.id });
+          choose({ location: l.location, id: l.id });
         }}
-        title={l.nom}
-        data-conversation={`${l.lieu}-${l.id}`}
+        title={l.name}
+        data-conversation={`${l.location}-${l.id}`}
         aria-current={current ? "page" : undefined}
         className={`${classeRowClass} ${tint}`}
       >
-        {l.lieu === "direct" ? (
+        {l.location === "direct" ? (
           <span aria-hidden="true" className="relative flex w-5 flex-none items-center justify-center">
-            {l.couverture ? (
-              <img src={l.couverture} alt="" className="h-5 w-5 rounded-full object-cover" />
+            {l.cover ? (
+              <img src={l.cover} alt="" className="h-5 w-5 rounded-full object-cover" />
             ) : person ? (
               <Avatar name={person.name} size={20} outline={false} />
             ) : (
@@ -611,7 +611,7 @@ function ConversationLink({
           </span>
         )}
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          {l.lieu === "canal" ? <ChannelName nom={l.nom} /> : <span className="truncate">{l.nom}</span>}
+          {l.location === "canal" ? <ChannelName name={l.name} /> : <span className="truncate">{l.name}</span>}
           {online && <span className="sr-only"> (en ligne)</span>}
         </span>
         {typing.length > 0 && (
@@ -621,13 +621,13 @@ function ConversationLink({
           </span>
         )}
         {archive && <span className="flex-none rounded-full bg-encre/7 px-1.5 text-[11px] font-bold leading-[18px] text-encre-douce">archivé</span>}
-        {l.sourdine && (
+        {l.mute && (
           <span title="En sourdine" className="flex flex-none items-center text-texte-discret">
             <Icon name="mute" size={13} />
             <span className="sr-only"> (en sourdine)</span>
           </span>
         )}
-        {bold && <Badge n={l.non_lus} />}
+        {bold && <Badge n={l.unread} />}
       </Link>
     </li>
   );

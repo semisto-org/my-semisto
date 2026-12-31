@@ -18,7 +18,7 @@ class Administratio::GovernanceView
 
   # Un hub sans structure : rien à tenir encore, l'écran le dit.
   def self.without_structure(admin:)
-    { structure: nil, admin: admin, conseil: { in_office: [], finished: [] }, comptes: [], ubo: nil, registre: nil, options: nil }
+    { structure: nil, admin: admin, board: { in_office: [], finished: [] }, accounts: [], ubo: nil, register: nil, options: nil }
   end
 
   def as_json(*)
@@ -28,20 +28,20 @@ class Administratio::GovernanceView
     fiscal_years = structure.fiscal_years.includes(:approved_by_assembly).recent_first.reject { |y| y.approval_stage(today) == :running }
     register = MembersRegister.new(structure)
     {
-      structure: { id: structure.id, nom: structure.name },
+      structure: { id: structure.id, name: structure.name },
       admin: admin,
-      conseil: {
+      board: {
         in_office: in_office.map { |m| mandate(m) },
         finished: (mandates - in_office).map { |m| mandate(m) }
       },
-      comptes: fiscal_years.map { |y| exercice(y) },
+      accounts: fiscal_years.map { |y| fiscal_year(y) },
       ubo: ubo,
-      registre: {
+      register: {
         full_members: register.current_rows.size,
         pdf: PATHS.registre_administratio_governance_path(structure_id: structure.id),
         without_home: register.missing_address.map do |row|
-          { id: row.enrollment.id, nom: row.name,
-            url: Administratio::ReactLinks.membre(row.enrollment.id, structure_id: structure.id) }
+          { id: row.enrollment.id, name: row.name,
+            url: Administratio::ReactLinks.member(row.enrollment.id, structure_id: structure.id) }
         end
       },
       options: options
@@ -55,7 +55,7 @@ class Administratio::GovernanceView
     {
       id: m.id,
       full_name: m.full_name,
-      role: { cle: m.role, libelle: t("roles.#{m.role}") },
+      role: { key: m.role, label: t("roles.#{m.role}") },
       member_id: (m.member_id if admin),
       starts_on: m.starts_on.iso8601,
       ends_on: m.ends_on&.iso8601,
@@ -64,29 +64,29 @@ class Administratio::GovernanceView
       appointed_by_assembly_id: m.appointed_by_assembly_id,
       named_by: m.appointed_by_assembly && t(:appointed_by, date: I18n.l(m.appointed_by_assembly.held_on)),
       notes: (m.notes if admin),
-      alerts: m.alerts(today).map { |a| { cle: a.to_s, libelle: t("alerts.#{a}") } }
+      alerts: m.alerts(today).map { |a| { key: a.to_s, label: t("alerts.#{a}") } }
     }
   end
 
-  def exercice(y)
+  def fiscal_year(y)
     stage = y.approval_stage(today)
     text = I18n.t("administratio.fiscal_years.approval_stage.#{stage}",
                    due: I18n.l(y.approval_due_on, format: :long),
                    filing_due: (I18n.l(y.filing_due_on, format: :long) if y.filing_due_on),
                    assembly: (I18n.l(y.approved_by_assembly.held_on, format: :long) if y.approved_by_assembly),
                    filed: (I18n.l(y.filed_on, format: :long) if y.filed_on))
-    { id: y.id, titre: I18n.t("administratio.fiscal_years.year_title", label: y.label), etape: stage.to_s, texte: text,
-      en_retard: y.approval_late?(today), url: Administratio::ReactLinks.exercice(y.id, structure_id: y.structure_id) }
+    { id: y.id, title: I18n.t("administratio.fiscal_years.year_title", label: y.label), step: stage.to_s, text: text,
+      overdue: y.approval_late?(today), url: Administratio::ReactLinks.fiscal_year(y.id, structure_id: y.structure_id) }
   end
 
   def ubo
     status = structure.ubo_status(today)
     {
-      statut: status.to_s,
-      texte: t("ubo.#{status}", date: (I18n.l(structure.ubo_confirmed_on, format: :long) if structure.ubo_confirmed_on),
+      status: status.to_s,
+      text: t("ubo.#{status}", date: (I18n.l(structure.ubo_confirmed_on, format: :long) if structure.ubo_confirmed_on),
                                 due: (I18n.l(structure.ubo_due_on, format: :long) if structure.ubo_due_on)),
       confirmed_on: structure.ubo_confirmed_on&.iso8601,
-      echeance: structure.ubo_due_on&.iso8601
+      due_date: structure.ubo_due_on&.iso8601
     }
   end
 
@@ -95,12 +95,12 @@ class Administratio::GovernanceView
   def options
     return nil unless admin
     {
-      roles: BoardMandate::ROLES.map { |r| { cle: r, libelle: t("roles.#{r}") } },
-      structures: hub.structures.ordered.map { |s| { cle: s.id.to_s, libelle: s.name } },
-      membres: Member.joins(:member_enrollments).where(member_enrollments: { hub_id: hub.id }).distinct.order(:name)
-                     .map { |m| { cle: m.id.to_s, libelle: m.name.presence || m.email } },
-      assemblees: hub.general_assemblies.where(structure_id: structure.id).reverse_chronological
-                     .map { |a| { cle: a.id.to_s, libelle: a.display_title || t(:assembly_of, date: I18n.l(a.held_on)) } }
+      roles: BoardMandate::ROLES.map { |r| { key: r, label: t("roles.#{r}") } },
+      structures: hub.structures.ordered.map { |s| { key: s.id.to_s, label: s.name } },
+      members: Member.joins(:member_enrollments).where(member_enrollments: { hub_id: hub.id }).distinct.order(:name)
+                     .map { |m| { key: m.id.to_s, label: m.name.presence || m.email } },
+      assemblies: hub.general_assemblies.where(structure_id: structure.id).reverse_chronological
+                     .map { |a| { key: a.id.to_s, label: a.display_title || t(:assembly_of, date: I18n.l(a.held_on)) } }
     }
   end
 end

@@ -43,7 +43,7 @@ module Api
         # transcription) reste `POST …/transcript`. Mêmes refus : 409 si elle
         # tourne encore, 403 `read_only_project` pour qui n'est pas membre, et
         # 404 `transcript_not_found` s'il n'y a rien à relancer.
-        def relance
+        def follow_up
           transcription = upload.transcriptions.first
           return render_error("transcript_not_found", :not_found) if transcription.nil?
 

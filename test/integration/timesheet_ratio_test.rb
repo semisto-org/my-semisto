@@ -15,7 +15,7 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
     @project.project_memberships.find_or_create_by!(user: @user)
   end
 
-  def heure(hours:, billable:, worked_on: Date.current, rate_cents: nil, project: @project, user: @user,
+  def hour(hours:, billable:, worked_on: Date.current, rate_cents: nil, project: @project, user: @user,
             beyond_package: false)
     Recording.compose!(bucket: project, creator: user, parent: nil,
                        recordable: Timesheet.new(user: user, hours: hours, billable: billable,
@@ -26,8 +26,8 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
 
   # ── « Mes heures » : la plage ──────────────────────────────────────────
   test "la plage borne la liste, le total ET le ratio" do
-    heure(hours: 6, billable: true, worked_on: Date.current)
-    heure(hours: 10, billable: false, worked_on: 2.years.ago.to_date)
+    hour(hours: 6, billable: true, worked_on: Date.current)
+    hour(hours: 10, billable: false, worked_on: 2.years.ago.to_date)
 
     get my_timesheets_path(ancienne: 1, from: 1.month.ago.to_date, to: Date.current)
     assert_response :success
@@ -37,7 +37,7 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
   end
 
   test "l'URL porte la plage — l'écran est partageable et rechargeable" do
-    heure(hours: 3, billable: true)
+    hour(hours: 3, billable: true)
     get my_timesheets_path(ancienne: 1, preset: "month")
     assert_response :success
     assert_select "[data-testid=range-preset-month][aria-current=page]"
@@ -61,9 +61,9 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
 
   # ── « Mes heures » : le bloc ──────────────────────────────────────────
   test "le bloc dit la part, les deux volumes et la valorisation" do
-    heure(hours: 6, billable: true, rate_cents: 5_000)
-    heure(hours: 2, billable: true)
-    heure(hours: 2, billable: false)
+    hour(hours: 6, billable: true, rate_cents: 5_000)
+    hour(hours: 2, billable: true)
+    hour(hours: 2, billable: false)
 
     get my_timesheets_path(ancienne: 1, preset: "year")
     assert_response :success
@@ -80,9 +80,9 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
   #
   # Le jeu de l'issue : 2 h dans le forfait, 1 h hors forfait, 1 h Semos.
   test "le bloc sort trois volumes, et le pourcentage ne change pas de sens" do
-    heure(hours: 2, billable: true)
-    heure(hours: 1, billable: true, beyond_package: true)
-    heure(hours: 1, billable: false)
+    hour(hours: 2, billable: true)
+    hour(hours: 1, billable: true, beyond_package: true)
+    hour(hours: 1, billable: false)
 
     get my_timesheets_path(ancienne: 1, preset: "year")
     assert_response :success
@@ -96,7 +96,7 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
   end
 
   test "déclarer des heures hors forfait ne déplace pas la part facturée" do
-    row = heure(hours: 4, billable: true).recordable
+    row = hour(hours: 4, billable: true).recordable
     get my_timesheets_path(ancienne: 1, preset: "year")
     assert_select "[data-testid=ratio-share]", text: I18n.t("ui.ratio_part_facturee", percent: 100)
 
@@ -108,7 +108,7 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
   end
 
   test "sans aucun taux, la ligne € ne se rend pas" do
-    heure(hours: 4, billable: true)
+    hour(hours: 4, billable: true)
     get my_timesheets_path(ancienne: 1)
     assert_select "[data-testid=ratio-value]", 0
   end
@@ -121,22 +121,22 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
   end
 
   test "100 % facturé et 100 % bénévole s'affichent sans casser" do
-    heure(hours: 4, billable: true)
+    hour(hours: 4, billable: true)
     get my_timesheets_path(ancienne: 1)
     assert_select "[data-testid=ratio-share]", text: I18n.t("ui.ratio_part_facturee", percent: 100)
 
     Recording.where(recordable_type: "Timesheet").find_each(&:destroy)
-    heure(hours: 4, billable: false)
+    hour(hours: 4, billable: false)
     get my_timesheets_path(ancienne: 1)
     assert_select "[data-testid=ratio-share]", text: I18n.t("ui.ratio_part_facturee", percent: 0)
   end
 
   # ── #112 ───────────────────────────────────────────────────────────────
   test "un projet au suivi du temps désactivé n'entre ni dans la liste ni dans le ratio" do
-    heure(hours: 5, billable: true)
+    hour(hours: 5, billable: true)
     cut = Project.create!(hub: @hub, name: "Sans suivi", kind: "circle", creator: @user, time_tracking_enabled: false)
     cut.project_memberships.find_or_create_by!(user: @user)
-    heure(hours: 99, billable: false, project: cut)
+    hour(hours: 99, billable: false, project: cut)
 
     get my_timesheets_path(ancienne: 1)
     assert_select "[data-testid=timesheet-row]", 1
@@ -150,8 +150,8 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
 
   # ── Le CSV ─────────────────────────────────────────────────────────────
   test "l'export CSV respecte la plage choisie" do
-    heure(hours: 6, billable: true, worked_on: Date.current)
-    heure(hours: 10, billable: false, worked_on: 2.years.ago.to_date)
+    hour(hours: 6, billable: true, worked_on: Date.current)
+    hour(hours: 10, billable: false, worked_on: 2.years.ago.to_date)
 
     get my_timesheets_path(format: :csv, from: 1.month.ago.to_date, to: Date.current)
     assert_response :success
@@ -163,7 +163,7 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
   end
 
   test "le lien d'export porte la plage courante" do
-    heure(hours: 3, billable: true)
+    hour(hours: 3, billable: true)
     get my_timesheets_path(ancienne: 1, preset: "month")
     href = css_select("[data-testid=timesheets-csv]").sole["href"]
     assert_match "from=#{Date.current.beginning_of_month}", href
@@ -172,8 +172,8 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
 
   # ── Reporting ──────────────────────────────────────────────────────────
   test "Reporting → Timesheets rend le MÊME bloc, sur ses filtres" do
-    heure(hours: 6, billable: true, rate_cents: 4_000)
-    heure(hours: 6, billable: false)
+    hour(hours: 6, billable: true, rate_cents: 4_000)
+    hour(hours: 6, billable: false)
 
     get timesheets_report_path(ancienne: 1, from: 1.month.ago.to_date, to: Date.current, person_id: @user.id)
     assert_response :success
@@ -183,7 +183,7 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
   end
 
   test "Reporting : la plage du rapport change le bloc" do
-    heure(hours: 6, billable: true, worked_on: 2.years.ago.to_date)
+    hour(hours: 6, billable: true, worked_on: 2.years.ago.to_date)
     get timesheets_report_path(ancienne: 1, from: 1.month.ago.to_date, to: Date.current)
     assert_select "[data-testid=ratio-empty]"
   end

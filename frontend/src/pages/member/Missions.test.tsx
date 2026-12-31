@@ -31,12 +31,12 @@ const LIST: MissionsMember = {
   ],
   links: { journey: "/app/member/missions/journey", propose: "/app/member/missions/propose", positioning: "/app/member/missions/positioning", welcome: null, new: null },
   quest: {
-    etat: "en_cours",
-    faits: 1,
+    state: "en_cours",
+    done: 1,
     total: 3,
-    pas: [
-      { cle: "profile", titre: "Te présenter", help: "Quelques mots.", fait: true, action: null },
-      { cle: "interest", titre: "Lever la main", help: "Sur une mission.", fait: false, action: { libelle: "Voir les missions", lien: "#missions-open" } },
+    step: [
+      { key: "profile", title: "Te présenter", help: "Quelques mots.", done: true, action: null },
+      { key: "interest", title: "Lever la main", help: "Sur une mission.", done: false, action: { label: "Voir les missions", link: "#missions-open" } },
     ],
   },
   for_you: { complete: false, missions: [] },
@@ -54,7 +54,7 @@ const LIST: MissionsMember = {
 
 const MISSION_VOTED = { id: 5, proposal: { by: "x", vote: { count: 3, label: "3 soutiens", voted: true, can_vote: true }, decision_note: null, can_decide: false } } as unknown as Mission;
 
-function stub(data: (q: string, cat: string) => MissionsMember, { refus: refusal = null as string | null } = {}) {
+function stub(data: (q: string, cat: string) => MissionsMember, { refusal: refusal = null as string | null } = {}) {
   const calls: { url: string; method: string }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -157,13 +157,13 @@ describe("Missions de l'Espace Membre", () => {
   });
 
   it("hors de l'association : la page le dit et mène aux designs", async () => {
-    stub(() => LIST, { refus: "not_a_member" });
+    stub(() => LIST, { refusal: "not_a_member" });
     renderPage("/member/missions");
     expect(await screen.findByTestId("missions-hors-asbl")).toHaveTextContent("réservées aux membres de l'association");
   });
 
   it("un échec se dit, et « Réessayer » reste là", async () => {
-    stub(() => LIST, { refus: "invalid" });
+    stub(() => LIST, { refusal: "invalid" });
     renderPage("/member/missions");
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger les missions.");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Food Forest Heroes" })));

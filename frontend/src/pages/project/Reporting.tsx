@@ -47,15 +47,15 @@ export function Reporting() {
   const notFound = !valid || (!data && query.error instanceof ApiError && [403, 404].includes(query.error.status));
   // Le titre prend le focus à l'arrivée du reporting, et aussi quand il ne
   // vient pas (introuvable, ou erreur à réessayer) : jamais BODY.
-  useFocusToArrival(data ? data.projet.id : notFound ? "introuvable" : query.isError ? "erreur" : null, title);
+  useFocusToArrival(data ? data.project.id : notFound ? "introuvable" : query.isError ? "erreur" : null, title);
 
   return (
     <div className="flex max-w-page flex-col gap-6 pb-10">
       <header className="flex flex-col gap-2">
-        <Breadcrumb items={[{ libelle: "Projets", to: "/projects" }, ...(data ? [{ libelle: data.projet.name, to: `/projects/${data.projet.id}` }] : [])]} />
+        <Breadcrumb items={[{ label: "Projets", to: "/projects" }, ...(data ? [{ label: data.project.name, to: `/projects/${data.project.id}` }] : [])]} />
         {data && (
           <p className="m-0 flex flex-wrap items-center gap-2">
-            <PoleChip pole={poleFromKey(data.projet.pole?.key)} label={data.projet.pole?.label ?? data.projet.kind} />
+            <PoleChip pole={poleFromKey(data.project.pole?.key)} label={data.project.pole?.label ?? data.project.kind} />
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
@@ -64,11 +64,11 @@ export function Reporting() {
             tabIndex={-1}
             className="m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] focus:outline-none"
           >
-            {data?.projet.name ?? "Reporting"}
+            {data?.project.name ?? "Reporting"}
           </h1>
-          {data?.projet.archived && <span className={`${badgeClass} bg-encre/7 text-encre-douce`}>Archivé</span>}
+          {data?.project.archived && <span className={`${badgeClass} bg-encre/7 text-encre-douce`}>Archivé</span>}
         </div>
-        {data && <ProjectTabs projetId={data.projet.id} courant="reporting" known={data.onglets} />}
+        {data && <ProjectTabs projectId={data.project.id} current="reporting" known={data.tabs} />}
       </header>
 
       {notFound ? (
@@ -105,10 +105,10 @@ function Report({ d }: { d: ProjectReporting }) {
           Heures
         </h2>
         <dl className="m-0 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Tile libelle="Heures totales" valeur={hours(d.heures.total)} />
-          <Tile libelle="Facturables · dans le forfait" valeur={hours(d.heures.in_package)} />
-          <Tile libelle="Hors forfait" valeur={hours(d.heures.hors_forfait)} />
-          <Tile libelle="Heures bénévoles" valeur={hours(d.heures.volunteers)} />
+          <Tile label="Heures totales" value={hours(d.hours.total)} />
+          <Tile label="Facturables · dans le forfait" value={hours(d.hours.in_package)} />
+          <Tile label="Hors forfait" value={hours(d.hours.beyond_package)} />
+          <Tile label="Heures bénévoles" value={hours(d.hours.volunteers)} />
         </dl>
       </section>
 
@@ -118,8 +118,8 @@ function Report({ d }: { d: ProjectReporting }) {
             Compta
           </h2>
           <dl className="m-0 grid gap-4 sm:grid-cols-2">
-            <Tile libelle="Recettes (compta)" valeur={euros(d.finances.revenues_cents)} small />
-            <Tile libelle="Dépenses (compta)" valeur={euros(d.finances.expenses_cents)} small />
+            <Tile label="Recettes (compta)" value={euros(d.finances.revenues_cents)} small />
+            <Tile label="Dépenses (compta)" value={euros(d.finances.expenses_cents)} small />
           </dl>
           <p className="m-0 text-xs text-texte-discret">Montants HT : ventilations par projet (Administratif).</p>
         </section>
@@ -127,7 +127,7 @@ function Report({ d }: { d: ProjectReporting }) {
         // Un projet de design a son propre rapport (l'argent, puis le temps),
         // comme en v1 (reporting/_design_finances) : les tuiles de compta y
         // afficheraient un 0,00 € qui se lirait comme un fait.
-        d.projet.design && <DesignReport projetId={d.projet.id} />
+        d.project.design && <DesignReport projectId={d.project.id} />
       )}
 
       {d.academy && <Academy a={d.academy} />}
@@ -140,7 +140,7 @@ function Report({ d }: { d: ProjectReporting }) {
         {/* #112 : la saisie n'est proposée que si le suivi est activé ; elle ouvre « Mes heures » réglé sur ce projet. */}
         {d.time_tracking ? (
           <p className="m-0">
-            <Link to={`/my/timesheets?${new URLSearchParams({ project: String(d.projet.id) })}`} className={`${buttonClass} border border-encre/14 bg-white text-prune no-underline`}>
+            <Link to={`/my/timesheets?${new URLSearchParams({ project: String(d.project.id) })}`} className={`${buttonClass} border border-encre/14 bg-white text-prune no-underline`}>
               Saisir du temps
             </Link>
           </p>
@@ -154,7 +154,7 @@ function Report({ d }: { d: ProjectReporting }) {
   );
 }
 
-function Tile({ libelle: label, valeur: value, small = false }: { libelle: string; valeur: string; small?: boolean }) {
+function Tile({ label, value, small = false }: { label: string; value: string; small?: boolean }) {
   return (
     <div className={tileClass}>
       <dt className="text-libelle text-encre-douce">{label}</dt>
@@ -194,7 +194,7 @@ function Academy({ a }: { a: NonNullable<ProjectReporting["academy"]> }) {
   );
 }
 
-function PastTime({ clockings: clockings }: { clockings: ProjectClocking[] }) {
+function PastTime({ clockings }: { clockings: ProjectClocking[] }) {
   if (clockings.length === 0) return <p className="m-0 rounded-xl border border-encre/10 bg-white px-4 py-3 text-texte-discret">Aucun temps enregistré.</p>;
   return (
     <ul className="m-0 flex list-none flex-col overflow-hidden rounded-xl border border-encre/10 bg-white p-0">
@@ -206,16 +206,16 @@ function PastTime({ clockings: clockings }: { clockings: ProjectClocking[] }) {
         >
           <span className="flex min-w-0 items-center gap-2.5">
             <span aria-hidden="true" className="flex-none">
-              <Avatar name={p.personne ?? "?"} size={28} />
+              <Avatar name={p.person ?? "?"} size={28} />
             </span>
             <span className="min-w-0 [overflow-wrap:anywhere]">
-              <span className="font-medium text-encre">{p.personne ?? "Personne inconnue"}</span>
+              <span className="font-medium text-encre">{p.person ?? "Personne inconnue"}</span>
               {p.date && ` · ${date(p.date)}`}
               {p.description && ` · ${p.description}`}
             </span>
           </span>
           <span className="ml-auto flex-none text-texte-discret">
-            {hours(p.heures)} h · {KINDS[p.nature]}
+            {hours(p.hours)} h · {KINDS[p.nature]}
           </span>
         </li>
       ))}

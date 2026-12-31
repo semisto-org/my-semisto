@@ -10,17 +10,17 @@ class ProjectSettingsTest < ActiveSupport::TestCase
     @me = users(:one)
     @hub = hubs(:wallonie)
     Current.set(user: @me, hub: @hub) do
-      @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
+      @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
     end
   end
 
   def editable?(html)
-    @projet.update!(description: html)
-    ProjectSettings.new(@me, @projet.reload).as_json.dig(:projet, :description_editable)
+    @project.update!(description: html)
+    ProjectSettings.new(@me, @project.reload).as_json.dig(:project, :description_editable)
   end
 
   test "sans description, ou avec les balises de l'éditeur : modifiable à l'écran" do
-    assert ProjectSettings.new(@me, @projet).as_json.dig(:projet, :description_editable)
+    assert ProjectSettings.new(@me, @project).as_json.dig(:project, :description_editable)
     assert editable?("<p>Un <strong>verger</strong> <em>haute tige</em>, <a href=\"https://exemple.org\">le plan</a>.</p>")
     assert editable?("<h2>Étapes</h2><ul><li>Planter</li><li>Pailler</li></ul><blockquote>Note</blockquote>")
   end
@@ -39,7 +39,7 @@ class ProjectSettingsTest < ActiveSupport::TestCase
   test "une vidéo ou un cadre intégré traversent l'éditeur comme des blocs gardés : la description s'édite, en jeton" do
     html = "<p>Avant</p><video src=\"https://exemple.org/v.mp4\"></video><p>Après</p>"
     assert editable?(html), html
-    source = ProjectSettings.new(@me, @projet).as_json.dig(:projet, :description_source_html)
+    source = ProjectSettings.new(@me, @project).as_json.dig(:project, :description_source_html)
     assert_includes source, "<bloc-garde"
     assert_not_includes source, "<video"
   end
@@ -47,7 +47,7 @@ class ProjectSettingsTest < ActiveSupport::TestCase
   test "une image que l'éditeur perdrait (adresse relative) : en lecture, la description reste lisible assainie" do
     html = "<p>Avant</p><img src=\"pomme.png\"><p>Après</p>"
     assert_not editable?(html), html
-    assert_nil ProjectSettings.new(@me, @projet).as_json.dig(:projet, :description_source_html), html
-    assert_not_nil ProjectSettings.new(@me, @projet).as_json.dig(:projet, :description_html), html
+    assert_nil ProjectSettings.new(@me, @project).as_json.dig(:project, :description_source_html), html
+    assert_not_nil ProjectSettings.new(@me, @project).as_json.dig(:project, :description_html), html
   end
 end

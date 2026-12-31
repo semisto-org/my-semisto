@@ -67,7 +67,7 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
   const messages = opened.data?.messages ?? [];
   const latest = messages.at(-1)?.id;
   const deliveries = opened.data?.deliveries ?? [];
-  const attendances = opened.data?.presences ?? [];
+  const presences = opened.data?.presences ?? [];
   const comments = opened.data?.comments ?? [];
   const transfers = opened.data?.transfers ?? [];
   const forwards = opened.data?.forwards ?? [];
@@ -195,17 +195,17 @@ function Thread({ id, overview, back, onChange, onTransfer, onLeave, onFiled, on
       <div ref={root} className="flex min-h-0 flex-1 flex-col rounded-carte bg-white shadow-carte-douce @min-[44rem]/mail:rounded-none @min-[44rem]/mail:shadow-none">
         {initialFailure(opened) ? (
           <div className="p-6">
-            {opened.error instanceof ApiError && opened.error.status === 404 ? <p className="m-0 text-texte-discret">Cette conversation n'est plus ici.</p> : <Failure quoi="la conversation" query={opened} />}
+            {opened.error instanceof ApiError && opened.error.status === 404 ? <p className="m-0 text-texte-discret">Cette conversation n'est plus ici.</p> : <Failure what="la conversation" query={opened} />}
           </div>
         ) : !conversation ? (
-          <div className="p-6"><Skeleton lignes={5} label="Chargement de la conversation" /></div>
+          <div className="p-6"><Skeleton rows={5} label="Chargement de la conversation" /></div>
         ) : (
           <>
             <header className="flex-none border-b border-encre/10 px-4 pb-3.5 pt-[18px] @min-[44rem]/mail:px-6">
               <div className="flex flex-col gap-1 @min-[44rem]/mail:flex-row @min-[44rem]/mail:items-start @min-[44rem]/mail:gap-4">
                 <h2 ref={heading} tabIndex={-1} className="m-0 min-w-0 text-h2 font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">{subjectOf(conversation.subject)}</h2>
                 <span className="hidden flex-1 @min-[44rem]/mail:block" />
-                <Attendances people={attendances} />
+                <Attendances people={presences} />
               </div>
               <div className="mt-2.5 flex flex-wrap items-center gap-2 @min-[44rem]/mail:mt-3">
                 <MailboxPill mailbox={conversation.mailbox} />

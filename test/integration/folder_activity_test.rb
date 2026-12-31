@@ -22,7 +22,7 @@ class FolderActivityTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     # Un événement DANS le dossier, un DEHORS : le fil du dossier n'en montre qu'un.
-    assert_equal 1, JSON.parse(response.body).dig("my_folder", "activite").size
+    assert_equal 1, JSON.parse(response.body).dig("my_folder", "activity").size
   end
 
   # La règle qui ne se négocie pas : un projet `invite_only` du dossier dont on
@@ -37,7 +37,7 @@ class FolderActivityTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/folders/#{@folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
 
-    assert_equal 1, JSON.parse(response.body).dig("my_folder", "activite").size
+    assert_equal 1, JSON.parse(response.body).dig("my_folder", "activity").size
     assert_no_match "Secret dedans", response.body
   end
 

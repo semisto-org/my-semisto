@@ -25,8 +25,8 @@ const shortDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numer
 const longDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric" }).format(day(iso));
 
 // « 21 déc. – 3 janv. 2027 », ou « 15 févr. 2027 » pour un seul jour, comme la v1.
-export const range = (p: Period) => (p.du === p.au ? longDay(p.du) : `${shortDay(p.du)} – ${longDay(p.au)}`);
-const periodName = (p: Period) => p.libelle ?? (p.du === p.au ? longDay(p.du) : shortDay(p.du));
+export const range = (p: Period) => (p.from === p.until ? longDay(p.from) : `${shortDay(p.from)} – ${longDay(p.until)}`);
+const periodName = (p: Period) => p.label ?? (p.from === p.until ? longDay(p.from) : shortDay(p.from));
 
 const plural = (n: number, a: string, several: string) => (n === 1 ? a : several.replace("%n", String(n)));
 
@@ -54,7 +54,7 @@ export function SchoolHolidays() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <Breadcrumb items={[{ libelle: "Réglages du hub", to: "/hub/settings" }, { libelle: "Congés scolaires" }]} />
+      <Breadcrumb items={[{ label: "Réglages du hub", to: "/hub/settings" }, { label: "Congés scolaires" }]} />
       <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
         Congés scolaires
       </h1>
@@ -81,7 +81,7 @@ export function SchoolHolidays() {
       ) : c ? (
         <>
           <Add announce={setAnnouncement} />
-          {c.a_venir.length === 0 && c.passees.length === 0 ? (
+          {c.upcoming.length === 0 && c.past.length === 0 ? (
             <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">
               Aucun congé scolaire pour l'instant. Ajoute les vacances de l'année pour les voir sur le calendrier.
             </p>
@@ -91,17 +91,17 @@ export function SchoolHolidays() {
                 <h2 id="conges-a-venir" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
                   À venir
                 </h2>
-                {c.resume && <p className="m-0 text-sm text-texte-discret">{c.resume}</p>}
+                {c.digest && <p className="m-0 text-sm text-texte-discret">{c.digest}</p>}
               </div>
-              {c.a_venir.length > 0 ? (
-                <List periodes={c.a_venir} passees={false} removed={(text) => {
+              {c.upcoming.length > 0 ? (
+                <List periods={c.upcoming} past={false} removed={(text) => {
                     setAnnouncement(text);
                     setTarget("conges-a-venir");
                   }} />
               ) : (
                 <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Aucune période à venir.</p>
               )}
-              {c.passees.length > 0 && (
+              {c.past.length > 0 && (
                 <details className="group mt-4">
                   <summary
                     id="conges-passees"
@@ -110,10 +110,10 @@ export function SchoolHolidays() {
                     <span aria-hidden="true" className="transition group-open:rotate-90">
                       ›
                     </span>
-                    {c.passees.length === 1 ? "Voir la période passée" : `Voir les ${c.passees.length} périodes passées`}
+                    {c.past.length === 1 ? "Voir la période passée" : `Voir les ${c.past.length} périodes passées`}
                   </summary>
                   <div className="mt-3">
-                    <List periodes={c.passees} passees removed={(text) => {
+                    <List periods={c.past} past removed={(text) => {
                         setAnnouncement(text);
                         setTarget("conges-passees");
                       }} />
@@ -130,43 +130,43 @@ export function SchoolHolidays() {
 
 function Add({ announce }: { announce: (s: string) => void }) {
   const set = useSetPeriod();
-  const [v, setV] = useState({ du: "", au: "", libelle: "" });
-  const [error, setError] = useState<{ champ: "du" | "au" | null; message: string } | null>(null);
-  const du = useRef<HTMLInputElement>(null);
+  const [v, setV] = useState({ from: "", until: "", label: "" });
+  const [error, setError] = useState<{ field: "from" | "until" | null; message: string } | null>(null);
+  const from = useRef<HTMLInputElement>(null);
   const to = useRef<HTMLInputElement>(null);
 
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (set.isPending) return;
-    if (!v.du) {
-      setError({ champ: "du", message: "Du : à remplir." });
-      du.current?.focus();
+    if (!v.from) {
+      setError({ field: "from", message: "Du : à remplir." });
+      from.current?.focus();
       return;
     }
-    if (v.au && v.au < v.du) {
-      setError({ champ: "au", message: "La date de fin doit suivre la date de début." });
+    if (v.until && v.until < v.from) {
+      setError({ field: "until", message: "La date de fin doit suivre la date de début." });
       to.current?.focus();
       return;
     }
     // Arrondi : à travers un changement d'heure, l'écart entre deux minuits
     // locaux n'est pas un nombre entier de jours.
-    if (v.au && Math.round((day(v.au).getTime() - day(v.du).getTime()) / 86_400_000) + 1 > 366) {
-      setError({ champ: "au", message: "Une période ne dépasse pas 366 jours." });
+    if (v.until && Math.round((day(v.until).getTime() - day(v.from).getTime()) / 86_400_000) + 1 > 366) {
+      setError({ field: "until", message: "Une période ne dépasse pas 366 jours." });
       to.current?.focus();
       return;
     }
     setError(null);
     set.mutate(
-      { starts_on: v.du, ends_on: v.au, label: v.libelle.trim() },
+      { starts_on: v.from, ends_on: v.until, label: v.label.trim() },
       {
         onSuccess: (r) => {
           const n = r.created_count;
           announce(n === 0 ? "Ces jours étaient déjà posés." : `Période posée : ${plural(n, "1 jour ajouté", "%n jours ajoutés")}.`);
-          setV({ du: "", au: "", libelle: "" });
+          setV({ from: "", until: "", label: "" });
         },
         onError: (x) =>
           setError({
-            champ: null,
+            field: null,
             message:
               x instanceof ApiError && x.code === "invalid_range"
                 ? "Pas ajoutée : la date de fin doit suivre la date de début, et une période ne dépasse pas 366 jours."
@@ -176,11 +176,11 @@ function Add({ announce }: { announce: (s: string) => void }) {
     );
   };
 
-  const invalid = (k: "du" | "au") => error?.champ === k;
+  const invalid = (k: "from" | "until") => error?.field === k;
   // Corriger le champ en erreur efface son erreur.
-  const change = (k: "du" | "au", value: string) => {
+  const change = (k: "from" | "until", value: string) => {
     setV({ ...v, [k]: value });
-    if (error?.champ === k) setError(null);
+    if (error?.field === k) setError(null);
   };
   return (
     <section aria-labelledby="conges-ajouter" className={`${cardClass} p-4 sm:p-5`}>
@@ -194,18 +194,18 @@ function Add({ announce }: { announce: (s: string) => void }) {
               Du
             </label>
             <input
-              ref={du}
+              ref={from}
               id="conges-du"
               type="date"
               required
               aria-required="true"
-              aria-invalid={invalid("du") || undefined}
-              aria-describedby={invalid("du") ? "conges-du-erreur" : undefined}
-              value={v.du}
-              onChange={(e) => change("du", e.target.value)}
+              aria-invalid={invalid("from") || undefined}
+              aria-describedby={invalid("from") ? "conges-du-erreur" : undefined}
+              value={v.from}
+              onChange={(e) => change("from", e.target.value)}
               className={fieldClass}
             />
-            {invalid("du") && (
+            {invalid("from") && (
               <p id="conges-du-erreur" className="m-0 text-sm font-bold text-alerte">
                 {error?.message}
               </p>
@@ -219,16 +219,16 @@ function Add({ announce }: { announce: (s: string) => void }) {
               ref={to}
               id="conges-au"
               type="date"
-              aria-invalid={invalid("au") || undefined}
-              aria-describedby={invalid("au") ? "conges-au-erreur conges-au-aide" : "conges-au-aide"}
-              value={v.au}
-              onChange={(e) => change("au", e.target.value)}
+              aria-invalid={invalid("until") || undefined}
+              aria-describedby={invalid("until") ? "conges-au-erreur conges-au-aide" : "conges-au-aide"}
+              value={v.until}
+              onChange={(e) => change("until", e.target.value)}
               className={fieldClass}
             />
             <p id="conges-au-aide" className="m-0 text-sm text-texte-discret">
               Vide = un seul jour
             </p>
-            {invalid("au") && (
+            {invalid("until") && (
               <p id="conges-au-erreur" className="m-0 text-sm font-bold text-alerte">
                 {error?.message}
               </p>
@@ -241,8 +241,8 @@ function Add({ announce }: { announce: (s: string) => void }) {
             <input
               id="conges-libelle"
               placeholder="Vacances de Toussaint"
-              value={v.libelle}
-              onChange={(e) => setV({ ...v, libelle: e.target.value })}
+              value={v.label}
+              onChange={(e) => setV({ ...v, label: e.target.value })}
               className={fieldClass}
             />
           </div>
@@ -251,7 +251,7 @@ function Add({ announce }: { announce: (s: string) => void }) {
           <button type="submit" aria-disabled={set.isPending || undefined} className={`${buttonClass} bg-encre text-white`}>
             {set.isPending ? "Ajout…" : "Ajouter la période"}
           </button>
-          {error && error.champ === null && (
+          {error && error.field === null && (
             <p role="alert" className="m-0 basis-full font-bold text-encre">
               {error.message}
             </p>
@@ -262,7 +262,7 @@ function Add({ announce }: { announce: (s: string) => void }) {
   );
 }
 
-function List({ periodes: periods, passees: past, removed }: { periodes: Period[]; passees: boolean; removed: (announcement: string) => void }) {
+function List({ periods: periods, past: past, removed }: { periods: Period[]; past: boolean; removed: (announcement: string) => void }) {
   return (
     <ul className={`${cardClass} m-0 list-none divide-y divide-encre/10 p-0`}>
       {periods.map((p) => (
@@ -294,7 +294,7 @@ function Row({ p, past, removed }: { p: Period; past: boolean; removed: (announc
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="flex min-w-0 flex-1 basis-48 flex-col">
           <span className={`break-words font-bold ${past ? "text-texte-discret" : "text-encre"}`}>{range(p)}</span>
-          {p.libelle && <span className="break-words text-sm text-texte-discret">{p.libelle}</span>}
+          {p.label && <span className="break-words text-sm text-texte-discret">{p.label}</span>}
         </span>
         <span className="flex-none text-sm tabular-nums text-texte-discret">{p.days_label}</span>
         {!confirm && (
@@ -316,7 +316,7 @@ function Row({ p, past, removed }: { p: Period; past: boolean; removed: (announc
       {confirm && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
           <p ref={question} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
-            Supprimer « {name} » ? {plural(p.jours, "1 jour sera retiré", "%n jours seront retirés")} du calendrier.
+            Supprimer « {name} » ? {plural(p.days, "1 jour sera retiré", "%n jours seront retirés")} du calendrier.
           </p>
           <button type="button" onClick={launch} aria-disabled={remove.isPending || undefined} className={`${buttonClass} bg-encre text-white`}>
             {remove.isPending ? "Suppression…" : "Supprimer"}

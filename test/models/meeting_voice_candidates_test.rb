@@ -22,7 +22,7 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Visio avec Coralie Haddadi")
     @entry = @recording.recordable
     @entry.designate_participants!([ @michael.id, @eric.id ])
-    @transcript = MeetingTranscript.drop_json!(entry: @entry, by: @michael, contenu: [
+    @transcript = MeetingTranscript.drop_json!(entry: @entry, by: @michael, content: [
       { "speaker" => "speaker_0", "text" => "On attaque la parcelle sud." },
       { "speaker" => "speaker_1", "text" => "Le devis est arrivé." }
     ])
@@ -32,7 +32,7 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
     @entry.meeting_presences.create!(user: user, last_seen_at: at_time, attended_at: at_time)
   end
 
-  def noms = @transcript.reload.candidates.map(&:id).sort
+  def names = @transcript.reload.candidates.map(&:id).sort
 
   # ── (a) LE CAS ERIC, à nu ───────────────────────────────────────────────────
 
@@ -56,7 +56,7 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
   # ── (b) aucun présent relevé ────────────────────────────────────────────────
 
   test "aucun présent réel : les invités, comme avant" do
-    assert_equal [ @michael.id, @eric.id ].sort, noms
+    assert_equal [ @michael.id, @eric.id ].sort, names
   end
 
   # ── Les organisateurs ───────────────────────────────────────────────────────
@@ -67,7 +67,7 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
     @hub.memberships.create!(user: facilitator, role: "member")
     @entry.designate_organizers!([ facilitator.id ])
 
-    assert_includes noms, facilitator.id,
+    assert_includes names, facilitator.id,
       "#746 sépare organiser et participer ; un organisateur parle quand même"
   end
 
@@ -82,8 +82,8 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
     @entry.schedule_entry_participants.create!(user: foreign)
     present_person!(foreign)
 
-    assert_not_includes noms, foreign.id
-    assert_equal [ @michael.id, @eric.id ].sort, noms
+    assert_not_includes names, foreign.id
+    assert_equal [ @michael.id, @eric.id ].sort, names
   end
 
   # ── (d) Nova et les comptes techniques ──────────────────────────────────────
@@ -94,7 +94,7 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
     @entry.schedule_entry_participants.create!(user: nova)
     @entry.meeting_presences.create!(user: nova, last_seen_at: Time.current, attended_at: Time.current)
 
-    assert_not_includes noms, nova.id
+    assert_not_includes names, nova.id
   end
 
   # ── La liste, propre ────────────────────────────────────────────────────────

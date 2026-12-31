@@ -173,7 +173,7 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/academy/experience/#{@slot.id}"
     assert_response :success
-    assert_equal 2, JSON.parse(response.body).dig("academy_experience_date", "propositions").size
+    assert_equal 2, JSON.parse(response.body).dig("academy_experience_date", "proposals").size
     assert_equal 2, response.body.scan("Pas encore membre").size
 
     assert_enqueued_emails 2 do

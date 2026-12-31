@@ -39,12 +39,12 @@ module Calendar
     end
 
     # Par projet : [projet, nombre d'événements], pour la lecture seule.
-    def apercu
+    def preview
       account = to_move.group(:bucket_id).count
       source_projects.where(id: account.keys).order(:name).map { |p| [ p, account[p.id] ] }
     end
 
-    def deplacer!
+    def move!
       raise ArgumentError, "aucun acteur pour porter le déplacement" if @actor.nil?
 
       before_qg = hq_account

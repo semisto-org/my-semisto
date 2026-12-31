@@ -21,14 +21,14 @@ class ApiMyAdministrationFromTransactionTest < ActionDispatch::IntegrationTest
     @elsewhere = CashAccount.cash_register_for(hubs(:catalunya)).transactions.create!(date: Date.new(2026, 3, 11), amount_euros: "99", direction: "out", counterpart: "Ailleurs SARL")
   end
 
-  def formulaire(url, **params)
+  def form(url, **params)
     get url, params: params
     assert_response :success
-    response.parsed_body["formulaire"]["valeurs"]
+    response.parsed_body["form"]["field_values"]
   end
 
   test "une dépense depuis un mouvement : libellé, fournisseur, date, payée par virement, montant TTC du mouvement" do
-    v = formulaire(EXPENSES, from_transaction: @output.id)
+    v = form(EXPENSES, from_transaction: @output.id)
     assert_nil v["id"]
     assert_equal "Plants de haie", v["name"]
     assert_equal "Pépinière Exemple", v["supplier"]
@@ -41,7 +41,7 @@ class ApiMyAdministrationFromTransactionTest < ActionDispatch::IntegrationTest
   end
 
   test "une recette depuis un mouvement : encaissée, TTC, à la date du mouvement" do
-    v = formulaire(REVENUES, from_transaction: @entry.id)
+    v = form(REVENUES, from_transaction: @entry.id)
     assert_nil v["id"]
     assert_equal "Atelier greffe", v["name"]
     assert_equal "received", v["status"]
@@ -51,12 +51,12 @@ class ApiMyAdministrationFromTransactionTest < ActionDispatch::IntegrationTest
 
   test "le mouvement d'un autre hub est ignoré : le formulaire reste celui d'une pièce neuve, rien n'en fuit" do
     [ [ EXPENSES, "Ailleurs SARL" ], [ REVENUES, "Ailleurs SARL" ] ].each do |url, name|
-      v = formulaire(url, from_transaction: @elsewhere.id)
+      v = form(url, from_transaction: @elsewhere.id)
       assert_equal "", v["name"]
       assert_not_includes response.body, name
       assert_not_equal "paid", v["status"] if url == EXPENSES
     end
-    v = formulaire(EXPENSES, from_transaction: 0)
+    v = form(EXPENSES, from_transaction: 0)
     assert_equal "", v["name"]
   end
 
@@ -70,7 +70,7 @@ class ApiMyAdministrationFromTransactionTest < ActionDispatch::IntegrationTest
 
   test "le préremplissage ne vaut que pour une pièce neuve : une copie garde sa source" do
     source = @hub.expenses.create!(name: "Terreau", amount_excl_vat_euros: "10", vat_rate: "21", status: "processing", payment_type: "bank_transfer", invoice_date: Date.new(2026, 1, 5))
-    v = formulaire(EXPENSES, duplicate: source.id, from_transaction: @output.id)
+    v = form(EXPENSES, duplicate: source.id, from_transaction: @output.id)
     assert_not_equal "Plants de haie", v["name"]
   end
 

@@ -90,11 +90,11 @@ class MeetingTranscript < ApplicationRecord
   # Le dépôt d'AUDIO (ISC-816) : la fiche naît en `pending`, le job prend la
   # suite. Remplacer un audio est permis (on s'est trompé de fichier) tant que
   # le pipeline n'a pas la main.
-  def self.drop_audio!(entry:, by:, fichier:)
+  def self.drop_audio!(entry:, by:, file:)
     # ISC-1260 (#1255) — un transcript n'a de sens que sur une RÉUNION. La règle
     # est levée par l'événement, jamais recopiée ici.
     entry.ensure_meeting!
-    transcript = pour(entry) || new(schedule_entry: entry, created_by: by)
+    transcript = for_record(entry) || new(schedule_entry: entry, created_by: by)
     raise Processing if transcript.persisted? && transcript.busy?
 
     # Un NOUVEL audio remet le travail par tranches à zéro (#1111) : le plan
@@ -104,7 +104,7 @@ class MeetingTranscript < ApplicationRecord
                                  duration_seconds: nil, processing_started_at: nil)
     transcript.save!
     transcript.speakers.destroy_all
-    transcript.audio.attach(fichier)
+    transcript.audio.attach(file)
     transcript
   end
 
@@ -113,10 +113,10 @@ class MeetingTranscript < ApplicationRecord
   # enveloppée dans un objet (`lines`, `segments`, `transcript`), parce que les
   # exports en font parfois autant et qu'un déballage n'est pas une tolérance
   # coupable. Tout le reste est refusé, nommément.
-  def self.drop_json!(entry:, by:, contenu:)
+  def self.drop_json!(entry:, by:, content:)
     entry.ensure_meeting! # ISC-1260 (#1255)
-    rows = parse(contenu)
-    transcript = pour(entry) || new(schedule_entry: entry, created_by: by)
+    rows = parse(content)
+    transcript = for_record(entry) || new(schedule_entry: entry, created_by: by)
     raise Processing if transcript.persisted? && transcript.busy?
 
     transcript.assign_attributes(status: "ready", source: "uploaded", lines: rows,
@@ -126,7 +126,7 @@ class MeetingTranscript < ApplicationRecord
     transcript
   end
 
-  def self.pour(entry) = find_by(schedule_entry_id: entry.id)
+  def self.for_record(entry) = find_by(schedule_entry_id: entry.id)
 
   # Lit une charge utile — chaîne JSON, fichier téléversé, tableau déjà décodé —
   # et rend des lignes propres. Refus NOMMÉ dès que la forme n'y est pas : le
@@ -212,7 +212,7 @@ class MeetingTranscript < ApplicationRecord
   # quelqu'un d'un autre hub — l'isolation ne se délègue pas à la liste que
   # l'écran a bien voulu proposer.
   def candidates
-    User.where(id: schedule_entry.designatable_ids(candidate_user_ids)).par_nom
+    User.where(id: schedule_entry.designatable_ids(candidate_user_ids)).by_name
   end
 
   # Ceux que la présence a vraiment vus — l'écran les distingue (ce sont les plus
@@ -336,11 +336,11 @@ class MeetingTranscript < ApplicationRecord
   # `Contact.find_or_create_person!` retrouve avant de créer, `attribuer!`
   # garde la porte. Le hub est celui du TRANSCRIPT, pas `Current.hub` : c'est
   # celui que la garde vérifiera ensuite. Rend le contact.
-  def assign_contact!(voice, nom:, email: nil)
+  def assign_contact!(voice, name:, email: nil)
     # Une seule transaction : si l'attribution est refusée, le contact qu'on
     # vient de créer ne reste pas orphelin dans le carnet du hub.
     contact = transaction do
-      created = Contact.find_or_create_person!(hub: hub, nom: nom, email: email)
+      created = Contact.find_or_create_person!(hub: hub, name: name, email: email)
       voice.assign!("contact:#{created.id}")
       created
     end

@@ -17,9 +17,9 @@ class ApiMyAdministrationExpensesTest < ActionDispatch::IntegrationTest
     @yggdrasil = structures(:yggdrasil)
   end
 
-  teardown { Administratio::ExpensesView.plafond = Administratio::ExpensesView::CAP }
+  teardown { Administratio::ExpensesView.cap = Administratio::ExpensesView::CAP }
 
-  def depense(name, euros, status: "paid", date: Date.current, structure: @asbl, **attrs)
+  def expense(name, euros, status: "paid", date: Date.current, structure: @asbl, **attrs)
     @hub.expenses.create!(name: name, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: status,
                           payment_type: "bank_transfer", invoice_date: date, structure: structure, **attrs)
   end
@@ -29,11 +29,11 @@ class ApiMyAdministrationExpensesTest < ActionDispatch::IntegrationTest
   def read(params = {})
     get URL, params: params
     assert_response :success
-    JSON.parse(response.body)["administratif_depenses"]
+    JSON.parse(response.body)["administration_expenses"]
   end
 
   test "sans le grant administratio : 403 sur la liste, la fiche et les colonnes" do
-    record = depense("Facture", 10)
+    record = expense("Facture", 10)
     InterfaceGrant.where(user: @user, interface: "administratio").delete_all
     get URL
     assert_response :forbidden
@@ -44,87 +44,87 @@ class ApiMyAdministrationExpensesTest < ActionDispatch::IntegrationTest
   end
 
   test "la liste : rangées, onglets comptés dans le filtre, totaux sur tout le filtre, coquille" do
-    depense("Plants de haie", 120, status: "ready_for_payment", supplier: "Pépinière Exemple")
-    depense("Papeterie", 30, status: "paid")
-    depense("L'an passé", 999, date: Date.new(Date.current.year - 1, 6, 1))
+    expense("Plants de haie", 120, status: "ready_for_payment", supplier: "Pépinière Exemple")
+    expense("Papeterie", 30, status: "paid")
+    expense("L'an passé", 999, date: Date.new(Date.current.year - 1, 6, 1))
     l = read
-    assert_equal [ "Plants de haie", "Papeterie" ].sort, l["lignes"].map { |r| r["name"] }.sort
-    assert_equal [ 2, 1, 0, 0, 1 ], l["onglets"].map { |o| o["nombre"] }
-    assert_equal 15_000, l.dig("totaux", "total_incl_vat")
+    assert_equal [ "Plants de haie", "Papeterie" ].sort, l["rows"].map { |r| r["name"] }.sort
+    assert_equal [ 2, 1, 0, 0, 1 ], l["tabs"].map { |o| o["number"] }
+    assert_equal 15_000, l.dig("totals", "total_incl_vat")
     assert_equal 2, l["total"]
     assert_not l["truncated"]
-    plants = l["lignes"].find { |r| r["name"] == "Plants de haie" }
-    assert_equal({ "cle" => "ready_for_payment", "libelle" => "À payer" }, plants["status"])
-    assert_equal "Pépinière Exemple", plants.dig("supplier", "nom")
+    plants = l["rows"].find { |r| r["name"] == "Plants de haie" }
+    assert_equal({ "key" => "ready_for_payment", "label" => "À payer" }, plants["status"])
+    assert_equal "Pépinière Exemple", plants.dig("supplier", "name")
     assert_equal "Virement", plants["payment_type"]
-    assert_equal "manquant", plants.dig("piece", "etat"), "à payer, donc numérotée : il faut un justificatif"
-    assert_equal "/app/administration", l.dig("barre", "accueil", "url")
-    assert_includes l.dig("colonnes", "order"), "supplier"
-    assert_includes l.dig("colonnes", "hidden"), "amount_excl_vat"
-    assert_equal "Fournisseur", l.dig("colonnes", "labels", "supplier")
+    assert_equal "manquant", plants.dig("record", "state"), "à payer, donc numérotée : il faut un justificatif"
+    assert_equal "/app/administration", l.dig("bar", "home", "url")
+    assert_includes l.dig("columns", "order"), "supplier"
+    assert_includes l.dig("columns", "hidden"), "amount_excl_vat"
+    assert_equal "Fournisseur", l.dig("columns", "labels", "supplier")
 
     to_pay = read(status: "ready_for_payment")
-    assert_equal [ "Plants de haie" ], to_pay["lignes"].map { |r| r["name"] }
-    assert_equal 12_000, to_pay.dig("totaux", "total_incl_vat")
-    assert_equal 2, to_pay["onglets"].first["nombre"], "les onglets ne bougent pas avec le statut"
+    assert_equal [ "Plants de haie" ], to_pay["rows"].map { |r| r["name"] }
+    assert_equal 12_000, to_pay.dig("totals", "total_incl_vat")
+    assert_equal 2, to_pay["tabs"].first["number"], "les onglets ne bougent pas avec le statut"
   end
 
   test "les filtres de la v1 : recherche, montant (virgule et milliers), sans justificatif, structure" do
-    depense("Grosse facture", 12_345.67)
-    numbered = depense("Sans pièce", 40)
-    depense("Autre structure", 5, structure: @yggdrasil)
+    expense("Grosse facture", 12_345.67)
+    numbered = expense("Sans pièce", 40)
+    expense("Autre structure", 5, structure: @yggdrasil)
     assert numbered.reload.numbered?, "une dépense payée est numérotée"
 
-    assert_equal [ "Grosse facture" ], read(q: "Grosse")["lignes"].map { |r| r["name"] }
-    l = read(montant_min: "12.345,67", montant_max: "20 000")
-    assert_equal [ "Grosse facture" ], l["lignes"].map { |r| r["name"] }
-    assert_equal 1_234_567, l.dig("filtres", "montant_min")
-    assert l.dig("filtres", "actifs")
+    assert_equal [ "Grosse facture" ], read(q: "Grosse")["rows"].map { |r| r["name"] }
+    l = read(amount_min: "12.345,67", amount_max: "20 000")
+    assert_equal [ "Grosse facture" ], l["rows"].map { |r| r["name"] }
+    assert_equal 1_234_567, l.dig("filters", "min_amount")
+    assert l.dig("filters", "active")
 
-    without = read(justificatif: "manquant")
-    assert_includes without["lignes"].map { |r| r["name"] }, "Sans pièce"
-    assert_equal "manquant", without["lignes"].find { |r| r["name"] == "Sans pièce" }.dig("piece", "etat")
-    assert_equal without["total"], without.dig("filtres", "sans_justificatif")
+    without = read(receipt: "missing")
+    assert_includes without["rows"].map { |r| r["name"] }, "Sans pièce"
+    assert_equal "manquant", without["rows"].find { |r| r["name"] == "Sans pièce" }.dig("record", "state")
+    assert_equal without["total"], without.dig("filters", "without_receipt")
 
-    assert_equal [ "Autre structure" ], read(structure_id: @yggdrasil.id)["lignes"].map { |r| r["name"] }
+    assert_equal [ "Autre structure" ], read(structure_id: @yggdrasil.id)["rows"].map { |r| r["name"] }
     elsewhere = hubs(:catalunya).structures.create!(name: "Ailleurs ASBL")
     assert_equal 3, read(structure_id: elsewhere.id)["total"], "une structure d'un autre hub ne filtre rien"
   end
 
   test "le pôle, « sans pôle », et le trimestre de l'exercice" do
     pole = @hub.poles.create!(label: "Pépinière-école", canonical_key: "nursery")
-    depense("Avec pôle", 10).tap { |e| e.update!(pole_ids: [ pole.id ]) }
-    depense("Sans pôle", 20)
+    expense("Avec pôle", 10).tap { |e| e.update!(pole_ids: [ pole.id ]) }
+    expense("Sans pôle", 20)
     l = read(pole_id: pole.id)
-    assert_equal [ "Avec pôle" ], l["lignes"].map { |r| r["name"] }
-    assert_equal [ "Pépinière-école" ], l["lignes"].first["poles"].map { |p| p["nom"] }
-    assert_equal [ "Sans pôle" ], read(pole_id: "aucun")["lignes"].map { |r| r["name"] }
-    assert_includes l.dig("filtres", "options", "poles").map { |p| p["cle"] }, "none"
+    assert_equal [ "Avec pôle" ], l["rows"].map { |r| r["name"] }
+    assert_equal [ "Pépinière-école" ], l["rows"].first["poles"].map { |p| p["name"] }
+    assert_equal [ "Sans pôle" ], read(pole_id: "aucun")["rows"].map { |r| r["name"] }
+    assert_includes l.dig("filters", "options", "poles").map { |p| p["key"] }, "none"
 
     key = VatReturn::Quarter.of(Date.current).key
-    assert_equal key, read(quarter: key).dig("filtres", "quarter")
+    assert_equal key, read(quarter: key).dig("filters", "quarter")
   end
 
   test "au-delà du plafond, la liste s'arrête et le dit ; les totaux portent sur tout le filtre" do
-    3.times { |i| depense("Pièce #{i}", 10) }
-    Administratio::ExpensesView.plafond = 2
+    3.times { |i| expense("Pièce #{i}", 10) }
+    Administratio::ExpensesView.cap = 2
     l = read
-    assert_equal 2, l["lignes"].size
+    assert_equal 2, l["rows"].size
     assert_equal 3, l["total"]
     assert l["truncated"]
-    assert_equal 3_000, l.dig("totaux", "total_incl_vat")
+    assert_equal 3_000, l.dig("totals", "total_incl_vat")
   end
 
   test "la fiche : montants, dates, justificatifs ; une dépense d'un autre hub est introuvable" do
-    record = depense("Plants de haie", 100, supplier: "Pépinière Exemple")
+    record = expense("Plants de haie", 100, supplier: "Pépinière Exemple")
     record.documents.attach(io: StringIO.new("%PDF"), filename: "facture.pdf", content_type: "application/pdf")
     get "#{URL}/#{record.id}"
     assert_response :success
-    f = JSON.parse(response.body)["depense"]
-    assert_equal [ "Plants de haie", 10_000, "Payée" ], [ f["libelle"], f["ttc_cents"], f.dig("statut", "libelle") ]
-    assert_equal [ "facture.pdf" ], f["justificatifs"].map { |j| j["nom"] }
-    assert_equal "/app/administration/expenses?mode=edit&record=#{record.id}", f.dig("liens", "modifier")
-    assert_equal "/app/administration/expenses?record=#{record.id}", f.dig("liens", "page")
+    f = JSON.parse(response.body)["expense"]
+    assert_equal [ "Plants de haie", 10_000, "Payée" ], [ f["label"], f["ttc_cents"], f.dig("status", "label") ]
+    assert_equal [ "facture.pdf" ], f["receipts"].map { |j| j["name"] }
+    assert_equal "/app/administration/expenses?mode=edit&record=#{record.id}", f.dig("links", "edit")
+    assert_equal "/app/administration/expenses?record=#{record.id}", f.dig("links", "page")
     assert_equal @asbl.name, f["structure"]
 
     elsewhere = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "5", vat_rate: "0", status: "planned",
@@ -138,15 +138,15 @@ class ApiMyAdministrationExpensesTest < ActionDispatch::IntegrationTest
     order = %w[name] + (Administratio::TableColumns::TABLES.dig("expenses", :columns) - %w[name]) + %w[bidon]
     patch "/api/v1/my/administration/columns/expenses", params: { order: order, hidden: %w[date name] }, as: :json, headers: SAME_ORIGIN
     assert_response :success
-    c = JSON.parse(response.body)["colonnes"]
+    c = JSON.parse(response.body)["columns"]
     assert_equal %w[name date], c["order"].first(2)
     assert_equal [ "date" ], c["hidden"], "le libellé ne se masque pas"
-    assert_not c["defaut"]
-    assert_equal %w[name date], read.dig("colonnes", "order").first(2)
+    assert_not c["default"]
+    assert_equal %w[name date], read.dig("columns", "order").first(2)
 
     delete "/api/v1/my/administration/columns/expenses", as: :json, headers: SAME_ORIGIN
     assert_response :success
-    assert JSON.parse(response.body).dig("colonnes", "defaut")
+    assert JSON.parse(response.body).dig("columns", "default")
     patch "/api/v1/my/administration/columns/inconnue", params: { order: [] }, as: :json, headers: SAME_ORIGIN
     assert_response :not_found
   end

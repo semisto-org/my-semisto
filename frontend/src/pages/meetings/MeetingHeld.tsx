@@ -15,16 +15,16 @@ const fieldClass = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ
 const primaryClass = `${buttonClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const neutralClass = `${buttonClass} border border-encre/14 bg-white text-encre-douce`;
 
-type Error = { champ: "debut" | "fin" | "general"; texte: string };
+type Error = { field: "debut" | "fin" | "general"; text: string };
 
 // Les refus de l'horloge, dits au champ qui les cause ; le reste est une panne de la page.
 function read(err: unknown): Error {
   if (err instanceof ApiError && err.code === "meeting_state") {
     const reason = String((err.details as { error?: { reason?: unknown } }).error?.reason ?? "");
-    if (/fin précède|dans le futur/.test(reason)) return { champ: "fin", texte: "La fin doit venir après le début et ne peut pas être dans le futur." };
-    if (/horaires/.test(reason)) return { champ: "debut", texte: "Indique l'heure de début de la réunion." };
+    if (/fin précède|dans le futur/.test(reason)) return { field: "fin", text: "La fin doit venir après le début et ne peut pas être dans le futur." };
+    if (/horaires/.test(reason)) return { field: "debut", text: "Indique l'heure de début de la réunion." };
   }
-  return { champ: "general", texte: refusal(err) };
+  return { field: "general", text: refusal(err) };
 }
 
 export function MeetingHeld({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
@@ -80,15 +80,15 @@ function Form({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; on
 
   const show = (e: Error) => {
     setError(e);
-    if (e.champ === "debut") startRef.current?.focus();
-    else if (e.champ === "fin") endRef.current?.focus();
+    if (e.field === "debut") startRef.current?.focus();
+    else if (e.field === "fin") endRef.current?.focus();
     else window.setTimeout(() => alert.current?.focus(), 0);
   };
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
     if (send.isPending) return;
     feedback.clear();
-    if (!start) return show({ champ: "debut", texte: "Indique l'heure de début de la réunion." });
+    if (!start) return show({ field: "debut", text: "Indique l'heure de début de la réunion." });
     setError(null);
     send.mutate(
       { meeting_started_at: start, meeting_ended_at: end },
@@ -101,7 +101,7 @@ function Form({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; on
       },
     );
   };
-  const on = (field: "debut" | "fin") => (error?.champ === field ? { "aria-invalid": true as const, "aria-describedby": `${id}-erreur` } : {});
+  const on = (field: "debut" | "fin") => (error?.field === field ? { "aria-invalid": true as const, "aria-describedby": `${id}-erreur` } : {});
   return (
     <form onSubmit={submit} noValidate aria-labelledby={`${id}-titre`} className="flex flex-col gap-3" data-testid="meeting-held-form">
       <h3 id={`${id}-titre`} data-focus="meeting-held-title" tabIndex={-1} className="m-0 text-lg font-extrabold text-encre outline-none">
@@ -140,14 +140,14 @@ function Form({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; on
           />
         </label>
       </div>
-      {error && error.champ !== "general" && (
+      {error && error.field !== "general" && (
         <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte" data-testid="meeting-held-error">
-          {error.texte}
+          {error.text}
         </p>
       )}
-      {error?.champ === "general" && (
+      {error?.field === "general" && (
         <p ref={alert} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-tuile-rose px-3 py-2 text-sm font-bold text-ton-erreur outline-none" data-testid="meeting-held-error">
-          {error.texte}
+          {error.text}
         </p>
       )}
       <p className="m-0 text-xs text-texte-discret" data-testid="meeting-held-no-attendees">

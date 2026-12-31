@@ -51,8 +51,8 @@ export function ProjectFolder() {
           <>
             <span aria-hidden="true" className="text-texte-discret">›</span>
             <span aria-current="page" className="inline-flex min-h-11 items-center gap-1.5 font-bold text-encre" data-testid="dossier-courant">
-              <Glyph dossier={d.dossier} small />
-              {d.dossier.name}
+              <Glyph folder={d.folder} small />
+              {d.folder.name}
             </span>
           </>
         )}
@@ -97,7 +97,7 @@ export function ProjectFolder() {
 
 type Data = NonNullable<ReturnType<typeof useFolder>["data"]>;
 
-function Glyph({ dossier: folder, small = false }: { dossier: RowFolder; small?: boolean }) {
+function Glyph({ folder: folder, small = false }: { folder: RowFolder; small?: boolean }) {
   return (
     <span
       aria-hidden="true"
@@ -113,7 +113,7 @@ function Page({ d, h1, announce }: { d: Data; h1: React.RefObject<HTMLHeadingEle
   const [mode, setMode] = useState<"lecture" | "renommer" | "supprimer">("lecture");
   const renameTrigger = useRef<HTMLButtonElement>(null);
   const deleteTrigger = useRef<HTMLButtonElement>(null);
-  const remove = useDeleteFolder(d.dossier.id, d.hub.id);
+  const remove = useDeleteFolder(d.folder.id, d.hub.id);
   const navigate = useNavigate();
   const pin = usePin();
   const [alert, setAlert] = useState<string | null>(null);
@@ -147,7 +147,7 @@ function Page({ d, h1, announce }: { d: Data; h1: React.RefObject<HTMLHeadingEle
     if (remove.isPending) return;
     setAlert(null);
     remove.mutate(undefined, {
-      onSuccess: () => navigate("/projects", { state: { annonce: `Dossier « ${d.dossier.name} » supprimé. Ses projets ont été déclassés.` } }),
+      onSuccess: () => navigate("/projects", { state: { announcement: `Dossier « ${d.folder.name} » supprimé. Ses projets ont été déclassés.` } }),
       onError: () => {
         setAlert("Le dossier n'a pas pu être supprimé. Réessaie.");
         setNAlert((n) => n + 1);
@@ -160,13 +160,13 @@ function Page({ d, h1, announce }: { d: Data; h1: React.RefObject<HTMLHeadingEle
     <>
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-encre/10 pb-6">
         <div className="flex items-center gap-3.5">
-          <Glyph dossier={d.dossier} />
+          <Glyph folder={d.folder} />
           <div className="min-w-0">
             <h1 ref={h1} tabIndex={-1} className="m-0 break-words text-[clamp(1.6rem,5vw,2.1rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">
-              {d.dossier.name}
+              {d.folder.name}
             </h1>
             <p className="m-0 mt-1 text-sm text-texte-discret">
-              {projectNumber(d.projets.length)} · {d.hub.name}
+              {projectNumber(d.projects.length)} · {d.hub.name}
             </p>
           </div>
         </div>
@@ -202,10 +202,10 @@ function Page({ d, h1, announce }: { d: Data; h1: React.RefObject<HTMLHeadingEle
       {mode === "renommer" && <Rename d={d} onFinished={(text) => (announce(text), close("renommer"))} onCancel={() => close("renommer")} />}
       {mode === "supprimer" && (
         <ConfirmationOnline
-          texte="Supprimer ce dossier ? Ses projets ne seront pas supprimés, juste déclassés."
-          libelle="Supprimer le dossier"
+          text="Supprimer ce dossier ? Ses projets ne seront pas supprimés, juste déclassés."
+          label="Supprimer le dossier"
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           onConfirm={confirmDeletion}
           onCancel={() => close("supprimer")}
           testId="dossier-confirmer-suppression"
@@ -214,11 +214,11 @@ function Page({ d, h1, announce }: { d: Data; h1: React.RefObject<HTMLHeadingEle
 
       <div className="flex flex-col items-start gap-10 lg:flex-row">
         <div className="min-w-0 flex-1">
-          {d.projets.length > 0 ? (
+          {d.projects.length > 0 ? (
             <Grid
-              projets={d.projets}
+              projects={d.projects}
               hubName={() => null}
-              vue="all"
+              view="all"
               togglePinned={togglePinned}
               busy={pin.isPending}
             />
@@ -228,7 +228,7 @@ function Page({ d, h1, announce }: { d: Data; h1: React.RefObject<HTMLHeadingEle
           {d.archives_total > 0 && (
             <p className="mt-8">
               <Link
-                to={`/projects/archives?folder=${d.dossier.id}&hub=${d.hub.id}`}
+                to={`/projects/archives?folder=${d.folder.id}&hub=${d.hub.id}`}
                 data-testid="folder-archived-link"
                 className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}
               >
@@ -241,7 +241,7 @@ function Page({ d, h1, announce }: { d: Data; h1: React.RefObject<HTMLHeadingEle
           <h2 id="dossier-activite" className="m-0 mb-3.5 text-xs font-bold uppercase tracking-[0.12em] text-texte-discret">
             Activité du dossier
           </h2>
-          <Activity lignes={d.activite} />
+          <Activity rows={d.activity} />
         </aside>
       </div>
     </>
@@ -250,10 +250,10 @@ function Page({ d, h1, announce }: { d: Data; h1: React.RefObject<HTMLHeadingEle
 
 function Rename({ d, onFinished, onCancel }: { d: Data; onFinished: (announcement: string) => void; onCancel: () => void }) {
   const ids = useId();
-  const edit = useEditFolder(d.dossier.id, d.hub.id);
-  const [name, setName] = useState(d.dossier.name);
-  const [color, setColor] = useState(d.dossier.color);
-  const [icon, setIcon] = useState(d.dossier.icon ?? "");
+  const edit = useEditFolder(d.folder.id, d.hub.id);
+  const [name, setName] = useState(d.folder.name);
+  const [color, setColor] = useState(d.folder.color);
+  const [icon, setIcon] = useState(d.folder.icon ?? "");
   const [error, setError] = useState<string | null>(null);
   const [nError, setNError] = useState(0);
   const nameField = useRef<HTMLInputElement>(null);
@@ -350,24 +350,24 @@ function Rename({ d, onFinished, onCancel }: { d: Data; onFinished: (announcemen
   );
 }
 
-function Activity({ lignes: rows }: { lignes: FolderActivity[] }) {
+function Activity({ rows: rows }: { rows: FolderActivity[] }) {
   if (rows.length === 0) {
     return <p className="m-0 rounded-2xl border border-encre/7 bg-fond-vide/60 px-4 py-8 text-center text-texte-discret">Rien de récent pour l'instant.</p>;
   }
-  const days: { jour: string; lignes: FolderActivity[] }[] = [];
+  const days: { day: string; rows: FolderActivity[] }[] = [];
   for (const l of rows) {
     const day = dayOf(l.le);
     const last = days[days.length - 1];
-    if (last && last.jour === day) last.lignes.push(l);
-    else days.push({ jour: day, lignes: [l] });
+    if (last && last.day === day) last.rows.push(l);
+    else days.push({ day: day, rows: [l] });
   }
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-encre/7 bg-fond-vide/60 px-3.5 pb-3.5 pt-1.5" data-testid="folder-activity">
       {days.map((j) => (
-        <section key={j.jour} aria-label={longDay(j.lignes[0]!.le)}>
-          <h3 className="m-0 px-1 pb-1 pt-3.5 text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">{longDay(j.lignes[0]!.le)}</h3>
+        <section key={j.day} aria-label={longDay(j.rows[0]!.le)}>
+          <h3 className="m-0 px-1 pb-1 pt-3.5 text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">{longDay(j.rows[0]!.le)}</h3>
           <ul className="m-0 flex list-none flex-col p-0">
-            {j.lignes.map((l) => (
+            {j.rows.map((l) => (
               <li key={l.id}>
                 <Row l={l} />
               </li>
@@ -385,23 +385,23 @@ function Row({ l }: { l: FolderActivity }) {
       <Avatar name={l.actor ?? "?"} size={28} />
       <span className="min-w-0 flex-1">
         <span className="block text-xs leading-snug text-encre-douce">
-          <span className="font-bold">{l.actor ?? "Quelqu'un"}</span> {l.texte}
+          <span className="font-bold">{l.actor ?? "Quelqu'un"}</span> {l.text}
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 text-xs text-texte-discret">
-          <span className="min-w-0 truncate">{l.contexte}</span>
+          <span className="min-w-0 truncate">{l.context}</span>
           <span className="ml-auto flex-none">{itYa(l.le)}</span>
         </span>
       </span>
     </>
   );
   const classe = `flex min-h-11 gap-3 rounded-lg px-1.5 py-2 no-underline hover:bg-white ${focus}`;
-  if (!l.lien) return <div className={classe}>{content}</div>;
-  return "app" in l.lien ? (
-    <Link to={l.lien.app} className={classe}>
+  if (!l.link) return <div className={classe}>{content}</div>;
+  return "app" in l.link ? (
+    <Link to={l.link.app} className={classe}>
       {content}
     </Link>
   ) : (
-    <a href={l.lien.v1} className={classe}>
+    <a href={l.link.v1} className={classe}>
       {content}
     </a>
   );

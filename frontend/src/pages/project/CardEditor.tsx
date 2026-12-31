@@ -13,7 +13,7 @@ import { button as buttonClass, field as fieldClass, label as labelClass, focus,
 // échéance, notes, sous-tâches), dans une page. « Enregistrer et nouvelle »
 // reste sur la page, vide, dans la même colonne.
 
-type SubtaskRow = { cle: number; title: string; due_on: string; assignees: number[] };
+type SubtaskRow = { key: number; title: string; due_on: string; assignees: number[] };
 
 export function WriteCard() {
   const { id = "", tableId = "" } = useParams();
@@ -27,13 +27,13 @@ export function WriteCard() {
   const notFound = !valid || (!data && query.error instanceof ApiError && [403, 404].includes(query.error.status));
   useEffect(() => {
     if (data || notFound) h1Title.current?.focus();
-  }, [data?.tableau.id, notFound]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data?.table.id, notFound]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="flex max-w-[760px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane">
         <Link to={`/projects/${id}/card-tables/${tableId}`} className={`inline-flex min-h-11 items-center gap-1 text-sm font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
-          {data ? data.tableau.title : "Tableau de cartes"}
+          {data ? data.table.title : "Tableau de cartes"}
         </Link>
       </nav>
       <p role="status" className="sr-only">
@@ -45,13 +45,13 @@ export function WriteCard() {
       {notFound ? (
         <p className="m-0 text-encre-douce">Ce tableau est introuvable, ou tu n'y as pas accès.</p>
       ) : data ? (
-        data.projet.writable ? (
-          <Form key={tableId} projetId={id} tableId={tableId} data={data} initialColumn={Number(params.get("column"))} announce={announce} />
+        data.project.writable ? (
+          <Form key={tableId} projectId={id} tableId={tableId} data={data} initialColumn={Number(params.get("column"))} announce={announce} />
         ) : (
           <p className="m-0 text-encre-douce">Tu lis ce projet sans pouvoir y écrire.</p>
         )
       ) : initialFailure(query) ? (
-        <Failure quoi="le tableau" query={query} />
+        <Failure what="le tableau" query={query} />
       ) : (
         <p role="status" className="text-texte-discret">
           Chargement…
@@ -62,13 +62,13 @@ export function WriteCard() {
 }
 
 function Form({
-  projetId: projectId,
+  projectId,
   tableId,
   data,
   initialColumn,
   announce,
 }: {
-  projetId: string;
+  projectId: string;
   tableId: string;
   data: NonNullable<ReturnType<typeof useCardTable>["data"]>;
   initialColumn: number;
@@ -77,7 +77,7 @@ function Form({
   const navigate = useNavigate();
   const add = useAddCard(projectId);
   // Terminé est terminal : on y arrive en déplaçant une carte, jamais en y posant.
-  const columns = data.colonnes.filter((c) => c.kind !== "done");
+  const columns = data.columns.filter((c) => c.kind !== "done");
   const [column, setColumn] = useState(String(columns.find((c) => c.id === initialColumn)?.id ?? columns[0]?.id ?? ""));
   const [title, setTitle] = useState("");
   const [assigned, setAssigned] = useState<number[]>([]);
@@ -90,7 +90,7 @@ function Form({
   const titleField = useRef<HTMLInputElement>(null);
   const next = useRef(0);
   const id = useId();
-  const people = data.personnes.flatMap((p) => (p.id ? [{ id: p.id, nom: p.name }] : []));
+  const people = data.people.flatMap((p) => (p.id ? [{ id: p.id, name: p.name }] : []));
 
   const send = (e: FormEvent, still: boolean) => {
     e.preventDefault();
@@ -113,7 +113,7 @@ function Form({
         .map((s) => ({ title: s.title.trim(), due_on: s.due_on || undefined, assignee_ids: s.assignees })),
     };
     add.mutate(
-      { hubId: data.projet.hub_id, colonneId: Number(column), carte: card },
+      { hubId: data.project.hub_id, colonneId: Number(column), card: card },
       {
         onSuccess: () => {
           if (still) {
@@ -126,7 +126,7 @@ function Form({
             setN((x) => x + 1);
             titleField.current?.focus();
           } else {
-            navigate(`/projects/${projectId}/card-tables/${tableId}`, { state: { annonce: "Carte ajoutée." } });
+            navigate(`/projects/${projectId}/card-tables/${tableId}`, { state: { announcement: "Carte ajoutée." } });
           }
         },
         onError: (er) => setError(refusal(er, er instanceof ApiError && er.status === 422 ? "La carte n'a pas pu être enregistrée : vérifie les champs." : "La carte n'a pas pu être enregistrée. Réessaie.")),
@@ -169,7 +169,7 @@ function Form({
         )}
       </div>
 
-      <PeopleChoice titre="Assigner" textHelp="Les personnes du projet. Chacune retrouve la carte dans « Mes tâches »." proposable={people} chosen={assigned} onChange={setAssigned} />
+      <PeopleChoice title="Assigner" textHelp="Les personnes du projet. Chacune retrouve la carte dans « Mes tâches »." proposable={people} chosen={assigned} onChange={setAssigned} />
 
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-echeance`} className={labelClass}>
@@ -188,24 +188,24 @@ function Form({
       <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
         <legend className={labelClass}>Sous-tâches</legend>
         {under.map((s, i) => (
-          <div key={s.cle} className="flex flex-col gap-2 rounded-lg border border-encre/10 p-3">
+          <div key={s.key} className="flex flex-col gap-2 rounded-lg border border-encre/10 p-3">
             <div className="flex flex-wrap items-end gap-2">
               <div className="flex min-w-48 flex-1 flex-col gap-1">
-                <label htmlFor={`${id}-s${s.cle}-titre`} className={labelClass}>
+                <label htmlFor={`${id}-s${s.key}-titre`} className={labelClass}>
                   Titre de la sous-tâche {i + 1}
                 </label>
-                <input id={`${id}-s${s.cle}-titre`} value={s.title} onChange={(e) => setUnder(under.map((x) => (x.cle === s.cle ? { ...x, title: e.target.value } : x)))} className={fieldClass} />
+                <input id={`${id}-s${s.key}-titre`} value={s.title} onChange={(e) => setUnder(under.map((x) => (x.key === s.key ? { ...x, title: e.target.value } : x)))} className={fieldClass} />
               </div>
               <div className="flex flex-col gap-1">
-                <label htmlFor={`${id}-s${s.cle}-date`} className={labelClass}>
+                <label htmlFor={`${id}-s${s.key}-date`} className={labelClass}>
                   Échéance de la sous-tâche {i + 1}
                 </label>
-                <input id={`${id}-s${s.cle}-date`} type="date" value={s.due_on} onChange={(e) => setUnder(under.map((x) => (x.cle === s.cle ? { ...x, due_on: e.target.value } : x)))} className={`${fieldClass} w-auto`} />
+                <input id={`${id}-s${s.key}-date`} type="date" value={s.due_on} onChange={(e) => setUnder(under.map((x) => (x.key === s.key ? { ...x, due_on: e.target.value } : x)))} className={`${fieldClass} w-auto`} />
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  const remainder = under.filter((x) => x.cle !== s.cle);
+                  const remainder = under.filter((x) => x.key !== s.key);
                   setUnder(remainder);
                   announce(`Sous-tâche ${i + 1} retirée.`);
                   window.setTimeout(() => document.getElementById(`${id}-ajouter-sous`)?.focus());
@@ -216,11 +216,11 @@ function Form({
               </button>
             </div>
             <PeopleChoice
-              titre={`Assigner la sous-tâche ${i + 1}`}
+              title={`Assigner la sous-tâche ${i + 1}`}
               textHelp="Les personnes du projet."
               proposable={people}
               chosen={s.assignees}
-              onChange={(ids) => setUnder(under.map((x) => (x.cle === s.cle ? { ...x, assignees: ids } : x)))}
+              onChange={(ids) => setUnder(under.map((x) => (x.key === s.key ? { ...x, assignees: ids } : x)))}
             />
           </div>
         ))}
@@ -230,7 +230,7 @@ function Form({
             type="button"
             onClick={() => {
               const key = next.current++;
-              setUnder([...under, { cle: key, title: "", due_on: "", assignees: [] }]);
+              setUnder([...under, { key: key, title: "", due_on: "", assignees: [] }]);
               window.setTimeout(() => document.getElementById(`${id}-s${key}-titre`)?.focus());
             }}
             className={secondaryClass}

@@ -70,7 +70,7 @@ export function ToolActions({ recordingId, hubId, announce }: { recordingId: num
     setOpen(false);
     trigger.current?.focus();
     action.mutate(
-      { hubId, chemin: "bookmark", method: wanted ? "POST" : "DELETE" },
+      { hubId, path: "bookmark", method: wanted ? "POST" : "DELETE" },
       {
         onSuccess: () => announce(wanted ? "Signet posé." : "Signet retiré."),
         onError: (e) => setError(e instanceof ApiError && e.code === "impersonation_refused" ? "Ce geste se fait en son nom propre, pas pendant une prise d'identité." : "Le signet n'a pas pu être enregistré."),

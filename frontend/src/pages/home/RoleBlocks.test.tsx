@@ -6,7 +6,7 @@ import { makeQueryClient } from "../../app/App";
 import { RoleBlocks } from "./RoleBlocks";
 
 const BASE = { id: 7, name: "Camille Portail", first_name: "Camille", email: "camille@exemple.org", kind: "member", current_hub: { id: 1, name: "Semisto Wallonie" } };
-const PORTAL = { ...BASE, session_kind: "member_only", hubs: [], grants: [], espace_membre: true, active_member: false };
+const PORTAL = { ...BASE, session_kind: "member_only", hubs: [], grants: [], member_space: true, active_member: false };
 const SPACE = {
   resources: [],
   several_hubs: false,

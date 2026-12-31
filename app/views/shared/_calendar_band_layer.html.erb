@@ -25,16 +25,16 @@
 <%# doux (optionnel) — 2026-11-27, calendrier du hub : le bandeau passe en
     ruban pâle teinté du pôle, encre du pôle assombrie, bouts arrondis
     (maquette « Carnet de saison »). Sans lui, l'habit plein d'origine. %>
-<% doux = local_assigns.fetch(:doux, false) %>
+<% soft = local_assigns.fetch(:soft, false) %>
 <div class="pointer-events-none absolute inset-x-0 grid grid-cols-7 gap-y-0.5 <%= gap %>"
      style="top: <%= top %>px" data-testid="calendar-band-layer">
   <% bands.each do |b| %>
-    <% ends = doux ? "#{'rounded-l-full' if b[:starts_here]} #{'rounded-r-full' if b[:ends_here]}" : "#{'rounded-l-md' if b[:starts_here]} #{'rounded-r-md' if b[:ends_here]}" %>
-    <% tache = b[:kind] == :todo %>
+    <% ends = soft ? "#{'rounded-l-full' if b[:starts_here]} #{'rounded-r-full' if b[:ends_here]}" : "#{'rounded-l-md' if b[:starts_here]} #{'rounded-r-md' if b[:ends_here]}" %>
+    <% task = b[:kind] == :todo %>
     <%# ISC-1040 (#1161) — même règle que la puce : un multi-jours annulé reste
         au calendrier, barré et à l'encre atténuée. La couleur de fond passe en
         gris de bandeau annulé — la teinte du projet dirait « ça a lieu ». %>
-    <% annule = b[:cancelled] %>
+    <% canceled = b[:cancelled] %>
     <%# ISC-1078 (#1171) — mêmes trois états que la puce (voir
         `shared/_calendar_cell_item`). Sur un bandeau, l'encre est déjà blanche
         sur la couleur du projet : l'atténuation passe donc par l'opacité, et le
@@ -62,16 +62,16 @@
         propre boîte (`min-w-0 truncate`), les chevrons ne tronquent jamais. La
         hauteur ne bouge pas — `leading-[18px]` tient toujours la ligne, et
         `CalendarBands::BAND_LANE_HEIGHT` reste à 20. %>
-    <%= link_to (tache ? todo_path(b[:recording]) : (b.key?(:href) ? (b[:href] || "#") : schedule_entry_path(b[:recording]))),
-          class: "pointer-events-auto flex items-center overflow-hidden px-2 text-xs leading-[18px] #{doux ? "" : "text-white"} transition hover:brightness-110 #{"opacity-60" if archive} #{ends} #{mine ? "font-bold ring-1 ring-inset ring-white/70" : "font-medium"} #{"opacity-60" if mine == false} #{"line-through opacity-60" if annule}",
+    <%= link_to (task ? todo_path(b[:recording]) : (b.key?(:href) ? (b[:href] || "#") : schedule_entry_path(b[:recording]))),
+          class: "pointer-events-auto flex items-center overflow-hidden px-2 text-xs leading-[18px] #{soft ? "" : "text-white"} transition hover:brightness-110 #{"opacity-60" if archive} #{ends} #{mine ? "font-bold ring-1 ring-inset ring-white/70" : "font-medium"} #{"opacity-60" if mine == false} #{"line-through opacity-60" if canceled}",
           style: "grid-column: #{b[:col]} / span #{b[:span]}; grid-row: #{b[:lane]}; " +
-                 (doux ? (lambda { |c| "background-color: color-mix(in srgb, #{c} 14%, white); color: color-mix(in srgb, #{c} 80%, black);" }).call(annule ? "var(--color-loam-400)" : (b[:color] || "var(--color-brand-600)"))
-                       : "background-color: #{annule ? 'var(--color-loam-400)' : (b[:color] || 'var(--color-brand-600)')}"),
+                 (soft ? (lambda { |c| "background-color: color-mix(in srgb, #{c} 14%, white); color: color-mix(in srgb, #{c} 80%, black);" }).call(canceled ? "var(--color-loam-400)" : (b[:color] || "var(--color-brand-600)"))
+                       : "background-color: #{canceled ? 'var(--color-loam-400)' : (b[:color] || 'var(--color-brand-600)')}"),
           title: b[:recording]&.title,
-          data: { calendar_item: "", testid: tache ? "cal-band-todo" : "cal-event-span",
-                  mine: (bulle && !tache ? mine.to_s : nil),
-                  action: (bulle && !tache ? "calendar-bubble#open" : nil),
-                  calendar_bubble_id_param: (bulle && !tache ? b[:recording]&.id : nil) } do %>
+          data: { calendar_item: "", testid: task ? "cal-band-todo" : "cal-event-span",
+                  mine: (bulle && !task ? mine.to_s : nil),
+                  action: (bulle && !task ? "calendar-bubble#open" : nil),
+                  calendar_bubble_id_param: (bulle && !task ? b[:recording]&.id : nil) } do %>
       <% unless b[:starts_here] %>
         <span class="mr-0.5 flex-none" aria-hidden="true" data-testid="cal-band-reprend">‹</span>
       <% end %>
@@ -80,12 +80,12 @@
           barre de couleur. %>
       <span class="min-w-0 flex-1 truncate">
         <% if mine %>
-          <span class="mr-1 inline-block h-1.5 w-1.5 flex-none rounded-full <%= doux ? "bg-current" : "bg-white" %> align-middle"
+          <span class="mr-1 inline-block h-1.5 w-1.5 flex-none rounded-full <%= soft ? "bg-current" : "bg-white" %> align-middle"
                 data-testid="cal-event-mine" title="<%= t("ui.cal_event_mine") %>"
                 aria-label="<%= t("ui.cal_event_mine") %>"></span>
         <% end %>
-        <% if tache %><span aria-hidden="true">☑ </span><% end %><%= b[:recording]&.title %>
-        <% if annule %>
+        <% if task %><span aria-hidden="true">☑ </span><% end %><%= b[:recording]&.title %>
+        <% if canceled %>
           <span class="ml-1 align-middle text-xs font-semibold uppercase tracking-wide"
                 data-testid="cal-event-cancelled"><%= t("ui.event_cancelled_pill") %></span>
         <% end %>

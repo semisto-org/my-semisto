@@ -14,7 +14,7 @@ module Api
       end
 
       def history
-        render json: { notifications_history: mine.historique(Current.hub) }
+        render json: { notifications_history: mine.history(Current.hub) }
       end
 
       def read

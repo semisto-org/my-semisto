@@ -36,7 +36,7 @@ export function rowDate(iso: string): string {
 }
 
 // `Semos.date` : « 1er novembre 2026 », « 14 octobre » sans l'année.
-export function dateSemos(iso: string, { annee: year = true }: { annee?: boolean } = {}): string {
+export function dateSemos(iso: string, { year: year = true }: { year?: boolean } = {}): string {
   const [j, month, a] = chunks(iso);
   return `${j === 1 ? "1er" : j} ${month}${year ? ` ${a}` : ""}`;
 }

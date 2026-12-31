@@ -17,10 +17,10 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def projet(name, membres:, access: "invite_only")
+  def project(name, members:, access: "invite_only")
     Current.set(user: @other_one, hub: @hub) do
       p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one, access: access)
-      ([ @other_one ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      ([ @other_one ] + members).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       p.install_tool!(kind: "message_board", creator: @other_one)
       Event.where(bucket: p).delete_all
       p
@@ -43,11 +43,11 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["person_activity"]
   end
 
-  def sentences(thread) = thread["jours"].flat_map { |j| j["entrees"].map { |e| "#{e["sentence"]} #{e["contexte"]}" } }
+  def sentences(thread) = thread["days"].flat_map { |j| j["entries"].map { |e| "#{e["sentence"]} #{e["context"]}" } }
 
   test "ce que la personne a fait, dans les projets que je vois ; rien de ce que fait quelqu'un d'autre" do
-    shared = projet("Verger des Sources", membres: [ @me ])
-    closed = projet("Cercle fermé", membres: [])
+    shared = project("Verger des Sources", members: [ @me ])
+    closed = project("Cercle fermé", members: [])
     publish(shared, "Plan de taille", actor: @other_one, il_y_a: 2.hours)
     publish(closed, "Secret du cercle", actor: @other_one, il_y_a: 1.hour)
     publish(shared, "Mon message", actor: @me, il_y_a: 3.hours)
@@ -57,31 +57,31 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
     text = sentences(thread).join(" | ")
     assert_includes text, "Verger des Sources"
     assert_not_includes text, "Cercle fermé"
-    assert_equal 1, thread["jours"].sum { |j| j["entrees"].size }
+    assert_equal 1, thread["days"].sum { |j| j["entries"].size }
     assert_not_includes response.body, "Secret du cercle"
   end
 
   test "le filtre q et ma propre fiche" do
-    shared = projet("Verger des Sources", membres: [ @me ])
+    shared = project("Verger des Sources", members: [ @me ])
     publish(shared, "Plan de taille", actor: @other_one, il_y_a: 2.hours)
     publish(shared, "Haie fruitière", actor: @other_one, il_y_a: 3.hours)
-    assert_equal 1, read(@other_one, q: "Haie")["jours"].sum { |j| j["entrees"].size }
+    assert_equal 1, read(@other_one, q: "Haie")["days"].sum { |j| j["entries"].size }
     assert_equal true, read(@me)["person"]["me"]
   end
 
   test "la période de la v1 : 30 jours par défaut, `days` au choix (borné à 1..365)" do
-    shared = projet("Verger des Sources", membres: [ @me ])
+    shared = project("Verger des Sources", members: [ @me ])
     publish(shared, "Plan de taille", actor: @other_one, il_y_a: 3.days)
     publish(shared, "Haie fruitière", actor: @other_one, il_y_a: 20.days)
     publish(shared, "Mare tampon", actor: @other_one, il_y_a: 60.days)
-    account = ->(the_thread) { the_thread["jours"].sum { |j| j["entrees"].size } }
+    account = ->(the_thread) { the_thread["days"].sum { |j| j["entries"].size } }
 
     thread = read(@other_one)
-    assert_equal 30, thread["days"]
+    assert_equal 30, thread["period_days"]
     assert_equal 2, account.(thread)
     assert_equal 1, account.(read(@other_one, days: 7))
     assert_equal 3, account.(read(@other_one, days: 90))
-    assert_equal 365, read(@other_one, days: 9999)["days"]
+    assert_equal 365, read(@other_one, days: 9999)["period_days"]
   end
 
   test "une personne d'un autre hub : 404" do

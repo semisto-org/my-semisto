@@ -13,18 +13,18 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
     @project.project_memberships.find_or_create_by!(user: @user)
     @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
 
-    @in_progress = liste("Printemps")
-    tache(@in_progress, "Tailler")
-    @finished = liste("Hiver")
-    tache(@finished, "Protéger les jeunes plants", completed: true)
+    @in_progress = list("Printemps")
+    task(@in_progress, "Tailler")
+    @finished = list("Hiver")
+    task(@finished, "Protéger les jeunes plants", completed: true)
   end
 
-  def liste(title)
+  def list(title)
     Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                        recordable: Todolist.new, title: title)
   end
 
-  def tache(list, title, completed: false)
+  def task(list, title, completed: false)
     rec = Recording.compose!(bucket: @project, creator: @user, parent: list,
                              recordable: Todo.new, title: title)
     rec.recordable.complete!(by: @user) if completed
@@ -48,8 +48,8 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
   end
 
   test "le compte est juste quand plusieurs listes sont terminées" do
-    second = liste("Automne")
-    tache(second, "Ramasser les feuilles", completed: true)
+    second = list("Automne")
+    task(second, "Ramasser les feuilles", completed: true)
 
     get todoset_path(@todoset, ancienne: 1)
     assert_select "[data-testid=completed-lists-toggle]", text: /Afficher les 2 listes terminées/
@@ -76,7 +76,7 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
   # Une liste VIDE n'est pas « terminée » : rien n'y a été fait, et la masquer
   # ferait disparaître celle qu'on vient de créer avant de la remplir.
   test "une liste vide reste visible" do
-    empty = liste("Toute neuve")
+    empty = list("Toute neuve")
     get todoset_path(@todoset, ancienne: 1)
     assert_select "h2 a", text: "Toute neuve"
     assert_not_nil empty

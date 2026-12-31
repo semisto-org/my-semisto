@@ -67,15 +67,15 @@
       data-action="dragover->todo-drag#containerDragOver drop->todo-drag#containerDrop">
     <%= render partial: "todosets/todo_line", collection: hors_groupe, as: :todo %>
   </ul>
-  <% @groups.each_value do |groupe| %>
-    <% group_todos = @remaining.select { |t| t.parent_id == groupe.id } %>
-    <div class="mt-4 text-xs font-semibold uppercase tracking-wide text-feuille-600" data-testid="todo-group-title"><%= groupe.title %></div>
-    <ul id="todo_container_<%= groupe.id %>" class="mt-1 <%= "min-h-7" if group_todos.empty? %>" data-todo-drag-container-id="<%= groupe.id %>"
+  <% @groups.each_value do |group| %>
+    <% group_todos = @remaining.select { |t| t.parent_id == group.id } %>
+    <div class="mt-4 text-xs font-semibold uppercase tracking-wide text-feuille-600" data-testid="todo-group-title"><%= group.title %></div>
+    <ul id="todo_container_<%= group.id %>" class="mt-1 <%= "min-h-7" if group_todos.empty? %>" data-todo-drag-container-id="<%= group.id %>"
         data-action="dragover->todo-drag#containerDragOver drop->todo-drag#containerDrop">
       <%= render partial: "todosets/todo_line", collection: group_todos, as: :todo %>
     </ul>
   <% end %>
-  <%= render "todosets/todo_add", list: @list, retour: "todolist",
+  <%= render "todosets/todo_add", list: @list, return_to: "todolist",
         cancel_url: todolist_path(@list) %>
   <%# Les accomplies : VISIBLES d'office ici (mesuré — pas de pli sur cette
       page), sous les restantes, à la même densité. %>

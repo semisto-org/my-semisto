@@ -17,7 +17,7 @@ class ApiAdministratioDepositsTest < ActionDispatch::IntegrationTest
                                     street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE")
   end
 
-  def acompte(**attrs)
+  def deposit(**attrs)
     @hub.revenues.create!({ name: "Acompte conception (exemple)", category: "Prestations de services", structure: @structure,
                             contact: @client, date: Date.new(2026, 3, 14), status: "received", vat_rate: "21",
                             amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500,
@@ -32,8 +32,8 @@ class ApiAdministratioDepositsTest < ActionDispatch::IntegrationTest
   end
 
   test "les acomptes d'un client : ses recettes, avec leurs lignes prêtes à poser" do
-    revenue = acompte
-    acompte(status: "draft", name: "Brouillon")
+    revenue = deposit
+    deposit(status: "draft", name: "Brouillon")
 
     get "/api/v1/administratio/sales_invoices/advances", params: { contact_id: @client.id }, headers: @auth
     assert_response :success
@@ -63,7 +63,7 @@ class ApiAdministratioDepositsTest < ActionDispatch::IntegrationTest
   end
 
   test "une ligne d'acompte posée dans un brouillon se relit, se retranche, et bloque l'émission tant que la base est négative" do
-    revenue = acompte
+    revenue = deposit
     post "/api/v1/administratio/sales_invoices", headers: @auth, as: :json, params: {
       title: "Solde de la conception", structure_id: @structure.id, contact_id: @client.id,
       lines: [ { description: "Conception", quantity: 1, unit_price_cents: 40_000, vat_rate: "21", position: 1 },
@@ -106,7 +106,7 @@ class ApiAdministratioDepositsTest < ActionDispatch::IntegrationTest
   end
 
   test "un acompte entièrement déduit par une facture émise ne se propose plus" do
-    revenue = acompte
+    revenue = deposit
     invoice = @hub.sales_invoices.create!(title: "Solde", structure: @structure, contact: @client,
                                           lines_attributes: [ { description: "Conception", quantity: 1, unit_price_cents: 80_000, vat_rate: "21" },
                                                               SalesInvoice.advance_lines_for(revenue).first ])
@@ -118,7 +118,7 @@ class ApiAdministratioDepositsTest < ActionDispatch::IntegrationTest
 
   test "les bloquants d'acompte ont leurs codes nommés : advance_exceeds, advance_already_deducted" do
     @structure.update!(iban: "BE68 5390 0754 7034", address: "Rue 1\n5000 Namur")
-    revenue = acompte
+    revenue = deposit
     first = @hub.sales_invoices.create!(title: "Solde", structure: @structure, contact: @client,
                                            lines_attributes: [ { description: "Conception", quantity: 1, unit_price_cents: 80_000, vat_rate: "21" },
                                                                SalesInvoice.advance_lines_for(revenue).first ])

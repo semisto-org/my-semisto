@@ -45,9 +45,9 @@ export function NewFolder() {
       {!valid || (!c && refusal && [403, 404].includes(refusal.status)) ? (
         <NotFound
           h1={h1}
-          lien={valid ? `/projects/${projectId}/documents` : "/projects"}
+          link={valid ? `/projects/${projectId}/documents` : "/projects"}
           labelLink={valid ? "Voir les documents du projet" : "Voir les projets"}
-          texte={
+          text={
             refusal?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas y créer de dossier."
               : "Ce dossier est introuvable, ou tu n'y as pas accès."
@@ -55,20 +55,20 @@ export function NewFolder() {
         />
       ) : c ? (
         <>
-          <Header retour={back} labelBack={c.vault.title} projet={c.project.name} titre="Nouveau dossier" h1={h1} />
-          <NewForm projetId={projectId} dossierId={c.vault.id} retour={back} />
+          <Header return_to={back} labelBack={c.vault.title} project={c.project.name} title="Nouveau dossier" h1={h1} />
+          <NewForm projectId={projectId} folderId={c.vault.id} return_to={back} />
         </>
       ) : (
         <>
-          <Header retour={back} labelBack="Documents" titre="Nouveau dossier" h1={h1} />
-          <Loading texte="Chargement du dossier…" erreur={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
+          <Header return_to={back} labelBack="Documents" title="Nouveau dossier" h1={h1} />
+          <Loading text="Chargement du dossier…" error={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
         </>
       )}
     </div>
   );
 }
 
-function NewForm({ projetId: projectId, dossierId: currentFolderId, retour: back }: { projetId: number; dossierId: number; retour: string }) {
+function NewForm({ projectId, folderId: currentFolderId, return_to: back }: { projectId: number; folderId: number; return_to: string }) {
   const ids = useId();
   const navigate = useNavigate();
   const create = useCreateFolder(projectId);
@@ -77,13 +77,13 @@ function NewForm({ projetId: projectId, dossierId: currentFolderId, retour: back
   const [error, setError] = useState<string | undefined>();
   const [nError, setNError] = useState(0);
   const [alert, setAlert, nAlert] = useAlert();
-  const renderFocus = useFocusAfter();
+  const returnFocus = useFocusAfter();
   const busy = create.isPending;
 
   const refuseName = (t: string) => {
     setError(t);
     setNError((n) => n + 1);
-    renderFocus(() => field.current);
+    returnFocus(() => field.current);
   };
 
   const send = (e: React.FormEvent) => {
@@ -95,7 +95,7 @@ function NewForm({ projetId: projectId, dossierId: currentFolderId, retour: back
     create.mutate(
       { vaultId: currentFolderId, title: name.trim() },
       {
-        onSuccess: () => navigate(back, { state: { annonce: "Dossier créé." } }),
+        onSuccess: () => navigate(back, { state: { announcement: "Dossier créé." } }),
         onError: (err) => {
           const t = folderRefusal(err, "Le dossier n'a pas pu être créé. Ta saisie est gardée.");
           if (t === MISSING_NAME) refuseName(t);
@@ -107,25 +107,25 @@ function NewForm({ projetId: projectId, dossierId: currentFolderId, retour: back
 
   return (
     <form noValidate onSubmit={send} className={`${cardClass} flex flex-col gap-5`}>
-      <TitleField ids={ids} libelle="Nom du dossier" titre={name} setTitle={setName} erreur={error} cle={nError} busy={busy} titleField={field} />
-      <Buttons busy={busy} libelle="Créer le dossier" inProgress="Création…" retour={back} alerte={alert} nAlert={nAlert} />
+      <TitleField ids={ids} label="Nom du dossier" title={name} setTitle={setName} error={error} itemKey={nError} busy={busy} titleField={field} />
+      <Buttons busy={busy} label="Créer le dossier" inProgress="Création…" return_to={back} alert={alert} nAlert={nAlert} />
     </form>
   );
 }
 
 function Buttons({
   busy,
-  libelle: label,
+  label,
   inProgress,
-  retour: back,
-  alerte: alert,
+  return_to: back,
+  alert,
   nAlert,
 }: {
   busy: boolean;
-  libelle: string;
+  label: string;
   inProgress: string;
-  retour?: string;
-  alerte: string | null;
+  return_to?: string;
+  alert: string | null;
   nAlert: number;
 }) {
   return (
@@ -166,9 +166,9 @@ export function EditFolder() {
       {!valid || (!d && refusal && [403, 404, 422].includes(refusal.status)) ? (
         <NotFound
           h1={h1}
-          lien={valid ? back : "/projects"}
+          link={valid ? back : "/projects"}
           labelLink={valid ? "Revenir au dossier" : "Voir les projets"}
-          texte={
+          text={
             refusal?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas modifier ce dossier."
               : refusal?.code === "root_folder"
@@ -178,21 +178,21 @@ export function EditFolder() {
         />
       ) : d ? (
         <>
-          <Header retour={back} labelBack={d.folder.title} titre="Modifier le dossier" h1={h1} />
-          <Rename projetId={projectId} data={d} retour={back} />
-          <Move projetId={projectId} data={d} retour={back} />
+          <Header return_to={back} labelBack={d.folder.title} title="Modifier le dossier" h1={h1} />
+          <Rename projectId={projectId} data={d} return_to={back} />
+          <Move projectId={projectId} data={d} return_to={back} />
         </>
       ) : (
         <>
-          <Header retour={back} labelBack="Documents" titre="Modifier le dossier" h1={h1} />
-          <Loading texte="Chargement du dossier…" erreur={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
+          <Header return_to={back} labelBack="Documents" title="Modifier le dossier" h1={h1} />
+          <Loading text="Chargement du dossier…" error={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
         </>
       )}
     </div>
   );
 }
 
-function Rename({ projetId: projectId, data, retour: back }: { projetId: number; data: Destinations; retour: string }) {
+function Rename({ projectId, data, return_to: back }: { projectId: number; data: Destinations; return_to: string }) {
   const ids = useId();
   const navigate = useNavigate();
   const rename = useRenameFolder(projectId, data.folder.id);
@@ -201,13 +201,13 @@ function Rename({ projetId: projectId, data, retour: back }: { projetId: number;
   const [error, setError] = useState<string | undefined>();
   const [nError, setNError] = useState(0);
   const [alert, setAlert, nAlert] = useAlert();
-  const renderFocus = useFocusAfter();
+  const returnFocus = useFocusAfter();
   const busy = rename.isPending;
 
   const refuseName = (t: string) => {
     setError(t);
     setNError((n) => n + 1);
-    renderFocus(() => field.current);
+    returnFocus(() => field.current);
   };
 
   const send = (e: React.FormEvent) => {
@@ -217,7 +217,7 @@ function Rename({ projetId: projectId, data, retour: back }: { projetId: number;
     if (!name.trim()) return refuseName(MISSING_NAME);
     setError(undefined);
     rename.mutate(name.trim(), {
-      onSuccess: () => navigate(back, { state: { annonce: "Dossier renommé." } }),
+      onSuccess: () => navigate(back, { state: { announcement: "Dossier renommé." } }),
       onError: (err) => {
         const t = folderRefusal(err, "Le dossier n'a pas pu être renommé. Ta saisie est gardée.");
         if (t === MISSING_NAME) refuseName(t);
@@ -232,14 +232,14 @@ function Rename({ projetId: projectId, data, retour: back }: { projetId: number;
         Renommer
       </h2>
       <form noValidate onSubmit={send} className="flex flex-col gap-4">
-        <TitleField ids={ids} libelle="Nom du dossier" titre={name} setTitle={setName} erreur={error} cle={nError} busy={busy} titleField={field} />
-        <Buttons busy={busy} libelle="Renommer" inProgress="Enregistrement…" alerte={alert} nAlert={nAlert} />
+        <TitleField ids={ids} label="Nom du dossier" title={name} setTitle={setName} error={error} itemKey={nError} busy={busy} titleField={field} />
+        <Buttons busy={busy} label="Renommer" inProgress="Enregistrement…" alert={alert} nAlert={nAlert} />
       </form>
     </section>
   );
 }
 
-function Move({ projetId: projectId, data, retour: back }: { projetId: number; data: Destinations; retour: string }) {
+function Move({ projectId, data, return_to: back }: { projectId: number; data: Destinations; return_to: string }) {
   const ids = useId();
   const navigate = useNavigate();
   const move = useMoveFolder(projectId, data.folder.id);
@@ -248,7 +248,7 @@ function Move({ projetId: projectId, data, retour: back }: { projetId: number; d
   const [error, setError] = useState<string | undefined>();
   const [nError, setNError] = useState(0);
   const [alert, setAlert, nAlert] = useAlert();
-  const renderFocus = useFocusAfter();
+  const returnFocus = useFocusAfter();
   const busy = move.isPending;
   const { destinations, folder } = data;
 
@@ -260,12 +260,12 @@ function Move({ projetId: projectId, data, retour: back }: { projetId: number; d
     if (!target) {
       setError("Choisis où ranger ce dossier.");
       setNError((n) => n + 1);
-      renderFocus(() => group.current?.querySelector<HTMLInputElement>("input") ?? null);
+      returnFocus(() => group.current?.querySelector<HTMLInputElement>("input") ?? null);
       return;
     }
     setError(undefined);
     move.mutate(target.id, {
-      onSuccess: () => navigate(folderLink(projectId, folder.id), { state: { annonce: `Dossier déplacé dans « ${target.title} ».` } }),
+      onSuccess: () => navigate(folderLink(projectId, folder.id), { state: { announcement: `Dossier déplacé dans « ${target.title} ».` } }),
       onError: (err) => setAlert(folderRefusal(err, "Le dossier n'a pas pu être déplacé.")),
     });
   };
@@ -319,7 +319,7 @@ function Move({ projetId: projectId, data, retour: back }: { projetId: number; d
               </p>
             )}
           </fieldset>
-          <Buttons busy={busy} libelle="Déplacer" inProgress="Déplacement…" alerte={alert} nAlert={nAlert} />
+          <Buttons busy={busy} label="Déplacer" inProgress="Déplacement…" alert={alert} nAlert={nAlert} />
         </form>
       )}
     </section>

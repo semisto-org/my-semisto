@@ -11,10 +11,10 @@ class FolderArchivesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     @folder = @hub.folders.create!(name: "Designs clients")
-    @active = projet("Actif dedans", folder: @folder)
-    @range = projet("Range dedans", folder: @folder)
+    @active = project("Actif dedans", folder: @folder)
+    @range = project("Range dedans", folder: @folder)
     @range.update!(status: "archived")
-    @filed_elsewhere = projet("Range ailleurs", folder: nil)
+    @filed_elsewhere = project("Range ailleurs", folder: nil)
     @filed_elsewhere.update!(status: "archived")
   end
 
@@ -35,7 +35,7 @@ class FolderArchivesTest < ActionDispatch::IntegrationTest
     assert_response :success
     body = JSON.parse(response.body)["project_archives"]
     assert_equal 1, body["archives"].size
-    assert_equal @folder.id, body["dossier"]["id"]
+    assert_equal @folder.id, body["folder"]["id"]
   end
 
   test "un folder_id d'un autre hub est un 404" do
@@ -49,7 +49,7 @@ class FolderArchivesTest < ActionDispatch::IntegrationTest
 
   private
 
-  def projet(name, folder:)
+  def project(name, folder:)
     Project.create!(hub: @hub, name: name, kind: "circle", access: "all_access",
                     creator: @user, folder: folder)
   end

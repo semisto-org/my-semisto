@@ -15,46 +15,46 @@ const me = (grants: string[]) => ({
   },
 });
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url });
 
 const PAGE: PageType = {
-  onglets: [tab("activities", "Activités", "/app/academy"), tab("tasks", "Tâches", "/app/academy/tasks")],
-  sous_onglets: [tab("activities", "Prochainement", "/app/academy"), tab("types", "Types d'activité", "/app/academy/types")],
+  tabs: [tab("activities", "Activités", "/app/academy"), tab("tasks", "Tâches", "/app/academy/tasks")],
+  subtabs: [tab("activities", "Prochainement", "/app/academy"), tab("types", "Types d'activité", "/app/academy/types")],
   type: {
-    id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", description: "Trois jours pour dessiner sa forêt comestible.",
-    site_web: "https://exemple.org/foret-comestible", notes_html: "<h3>Matériel</h3><p>Prévoir les <strong>bottes</strong>.</p>", etapes: 9,
+    id: 4, name: "Concevoir sa forêt comestible", color: "#22C55E", description: "Trois jours pour dessiner sa forêt comestible.",
+    site_web: "https://exemple.org/foret-comestible", notes_html: "<h3>Matériel</h3><p>Prévoir les <strong>bottes</strong>.</p>", steps: 9,
   },
-  modele_couts: { price_cents: 31000 },
-  liens: {
-    catalogue: "/app/academy/types", fiche: "/app/academy/types/4", workflow: "/app/academy/types/4/workflow",
-    modele_couts: "/app/academy/types/4/costs", organize: "/app/academy/sessions/new?type=4",
+  cost_model: { price_cents: 31000 },
+  links: {
+    catalogue: "/app/academy/types", record_sheet: "/app/academy/types/4", workflow: "/app/academy/types/4/workflow",
+    cost_model: "/app/academy/types/4/costs", organize: "/app/academy/sessions/new?type=4",
   },
-  a_venir: [
+  upcoming: [
     {
-      id: 10, nom: "Forêt comestible, printemps", url: "/app/academy/sessions/3", type: { id: 4, nom: "Concevoir sa forêt comestible" }, couleur: "#22C55E",
-      du: "2027-03-15", au: "2027-03-17", statut: "confirmed", annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacity: 16,
-      workflow: { etat: "en_cours", phase: "before", phase_label: "Avant", prochaine: { titre: "Envoyer le programme", echeance: "2027-03-08" }, a_traiter: 1 },
+      id: 10, name: "Forêt comestible, printemps", url: "/app/academy/sessions/3", type: { id: 4, name: "Concevoir sa forêt comestible" }, color: "#22C55E",
+      from: "2027-03-15", until: "2027-03-17", status: "confirmed", canceled: false, location: "Les 4 Sources", registrants: 14, capacity: 16,
+      workflow: { state: "en_cours", phase: "before", phase_label: "Avant", next_one: { title: "Envoyer le programme", due_date: "2027-03-08" }, to_process: 1 },
     },
   ],
-  passees: [
+  past: [
     {
-      id: 9, nom: "Forêt comestible, automne", url: "/app/academy/sessions/2", type: { id: 4, nom: "Concevoir sa forêt comestible" }, couleur: "#22C55E",
-      du: "2026-10-03", au: "2026-10-05", statut: "done", annulee: false, lieu: "Erpent", inscrits: 20, capacity: 20, workflow: null,
+      id: 9, name: "Forêt comestible, automne", url: "/app/academy/sessions/2", type: { id: 4, name: "Concevoir sa forêt comestible" }, color: "#22C55E",
+      from: "2026-10-03", until: "2026-10-05", status: "done", canceled: false, location: "Erpent", registrants: 20, capacity: 20, workflow: null,
     },
     {
-      id: 8, nom: "Forêt comestible, été", url: "/app/academy/sessions/1", type: { id: 4, nom: "Concevoir sa forêt comestible" }, couleur: "#22C55E",
-      du: "2026-07-03", au: "2026-07-03", statut: "cancelled", annulee: true, lieu: null, inscrits: 0, capacity: null, workflow: null,
+      id: 8, name: "Forêt comestible, été", url: "/app/academy/sessions/1", type: { id: 4, name: "Concevoir sa forêt comestible" }, color: "#22C55E",
+      from: "2026-07-03", until: "2026-07-03", status: "cancelled", canceled: true, location: null, registrants: 0, capacity: null, workflow: null,
     },
   ],
   next_class_sessions: [
-    { id: 31, titre: "Jour 1, lecture du terrain", session: "Forêt comestible, printemps", url: "/app/academy/sessions/3", debut: "2027-03-15T08:30:00Z", journee: false },
-    { id: 32, titre: "Jour 2, plantation", session: "Forêt comestible, printemps", url: "/app/academy/sessions/3", debut: "2027-03-16T00:00:00+01:00", journee: true },
+    { id: 31, title: "Jour 1, lecture du terrain", session: "Forêt comestible, printemps", url: "/app/academy/sessions/3", start: "2027-03-15T08:30:00Z", all_day: false },
+    { id: 32, title: "Jour 2, plantation", session: "Forêt comestible, printemps", url: "/app/academy/sessions/3", start: "2027-03-16T00:00:00+01:00", all_day: true },
   ],
 };
 
 type Call = { url: string; method: string };
 
-function stub({ grants = ["academio"], statut: status = 200, page = PAGE }: { grants?: string[]; statut?: number; page?: PageType } = {}) {
+function stub({ grants = ["academio"], status: status = 200, page = PAGE }: { grants?: string[]; status?: number; page?: PageType } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -157,7 +157,7 @@ describe("Academy › la page d'un type d'activité", () => {
   });
 
   it("sans session : l'état vide propose d'organiser la première", async () => {
-    stub({ page: { ...PAGE, a_venir: [], passees: [], next_class_sessions: [], type: { ...PAGE.type, site_web: null, notes_html: null, etapes: 0 }, modele_couts: { price_cents: null } } });
+    stub({ page: { ...PAGE, upcoming: [], past: [], next_class_sessions: [], type: { ...PAGE.type, site_web: null, notes_html: null, steps: 0 }, cost_model: { price_cents: null } } });
     renderPage("/academy/types/4/sessions");
     expect(await screen.findByRole("heading", { level: 2, name: "Aucune session pour l'instant" })).toBeInTheDocument();
     const organisers = screen.getAllByRole("link", { name: "Organiser une session" });
@@ -174,7 +174,7 @@ describe("Academy › la page d'un type d'activité", () => {
   });
 
   it("un type d'un autre hub est introuvable", async () => {
-    stub({ statut: 404 });
+    stub({ status: 404 });
     renderPage("/academy/types/4/sessions");
     expect(await screen.findByRole("heading", { name: "Type d'activité introuvable" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Revenir aux types d'activité" })).toHaveAttribute("href", "/academy/types");
@@ -188,7 +188,7 @@ describe("Academy › la page d'un type d'activité", () => {
   });
 
   it("un refus du serveur (403) dit l'accès réservé", async () => {
-    stub({ statut: 403 });
+    stub({ status: 403 });
     renderPage("/academy/types/4/sessions");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
   });

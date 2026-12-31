@@ -59,7 +59,7 @@ class ActivityInfiniteFeedTest < ApplicationSystemTestCase
   # L'oracle est GÉOMÉTRIQUE, et il ne peut être que là : le HTML ne sait pas ce
   # que vaut une largeur, et la gouttière qui répare le défaut n'est visible
   # d'aucune autre façon. On mesure le retrait de chaque bloc dans SA section —
-  # `corps.left - section.left` — et on demande que toutes les journées aient le
+  # `body.left - section.left` — et on demande que toutes les journées aient le
   # même, non nul.
   REMOVALS = <<~JS.freeze
     Array.from(document.querySelectorAll('[data-testid=activity-day]')).map(jour => {

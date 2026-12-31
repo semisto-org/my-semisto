@@ -40,7 +40,7 @@ export function fieldsForSeries(
   scope: Scope,
   occurrence: { starts: DateTime },
   series: { starts: DateTime } | null,
-): { fields: EventFields } | { erreur: string } {
+): { fields: EventFields } | { error: string } {
   if (scope === "this" || !series) return { fields };
   const fresh = read(fields.starts_at);
   const before = dateTime(occurrence.starts);
@@ -48,7 +48,7 @@ export function fieldsForSeries(
   if (fresh === null || before === null || rule === null) return { fields };
 
   const days = (dayOf(fresh) - dayOf(before)) / DAY;
-  if (scope === "following" && days !== 0) return { erreur: MOVE_NEXT };
+  if (scope === "following" && days !== 0) return { error: MOVE_NEXT };
 
   const start = dayOf(rule) + days * DAY + (fresh - dayOf(fresh));
   const end = read(fields.ends_at);

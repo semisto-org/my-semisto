@@ -77,7 +77,7 @@ class ContactsList
     end
   end
 
-  attr_reader :hub, :user, :type, :q, :tag_id, :acces, :tri, :direction
+  attr_reader :hub, :user, :type, :q, :tag_id, :access, :sort_order, :direction
 
   def initialize(hub:, user:, params:)
     @hub = hub
@@ -85,44 +85,44 @@ class ContactsList
     @type = Contact::KINDS.include?(params[:type]) ? params[:type] : "person"
     @q = params[:q].to_s.strip
     @tag_id = params[:tag_id].to_s[/\A\d+\z/]&.to_i
-    @acces = ACCESS.include?(params[:access]) && @type == "person" ? params[:access] : nil
-    @tri = SORTS.key?(params[:sort]) ? params[:sort] : nil
-    @direction = @tri ? (params[:direction] == "desc" ? "desc" : "asc") : "desc"
+    @access = ACCESS.include?(params[:access]) && @type == "person" ? params[:access] : nil
+    @sort_order = SORTS.key?(params[:sort]) ? params[:sort] : nil
+    @direction = @sort_order ? (params[:direction] == "desc" ? "desc" : "asc") : "desc"
     @requested_page = params[:page].to_i
   end
 
   def admin? = @admin ||= hub.memberships.exists?(user_id: user.id, role: "admin")
 
   def as_json(*)
-    total = filtre.count
+    total = filter.count
     pages = [ (total.to_f / PER_PAGE).ceil, 1 ].max
     page = @requested_page.clamp(1, pages)
-    contacts = filtre.includes({ member: :user }, :tags, :linked_organisations, logo_attachment: :blob)
-                     .order(self.class.order(tri, direction)).limit(PER_PAGE).offset((page - 1) * PER_PAGE).to_a
+    contacts = filter.includes({ member: :user }, :tags, :linked_organisations, logo_attachment: :blob)
+                     .order(self.class.order(sort_order, direction)).limit(PER_PAGE).offset((page - 1) * PER_PAGE).to_a
     {
       type: type,
-      filtres: { q: q, tag_id: tag_id, acces: acces, tri: tri || DEFAULT_SORT, direction: direction },
-      labels: hub.tags.order(:name).map { |t| { id: t.id, nom: t.name } },
+      filters: { q: q, tag_id: tag_id, access: access, sort_order: sort_order || DEFAULT_SORT, direction: direction },
+      labels: hub.tags.order(:name).map { |t| { id: t.id, name: t.name } },
       total: total, page: page, pages: pages, per_page: PER_PAGE, export_max: self.class.export_max,
-      other_family: (q.present? ? cherche.where.not(kind: type).count : nil),
+      other_family: (q.present? ? searched.where.not(kind: type).count : nil),
       admin: admin?,
-      liens: {
-        nouveau: type == "organisation" ? "/app/contacts/new?kind=organisation" : "/app/contacts/new",
-        doublons: "/app/contacts/duplicates",
-        fusion: "/app/contacts/merge"
+      links: {
+        new_item: type == "organisation" ? "/app/contacts/new?kind=organisation" : "/app/contacts/new",
+        duplicates: "/app/contacts/duplicates",
+        merging: "/app/contacts/merge"
       },
-      lignes: lignes(contacts)
+      rows: rows(contacts)
     }
   end
 
-  def exportable? = filtre.count <= self.class.export_max
+  def exportable? = filter.count <= self.class.export_max
 
   # Toutes les lignes du filtre, dans l'ordre de l'écran ; séparateur « ; » et
   # BOM UTF-8, comme les autres exports (Excel et Numbers en français). Une
   # cellule qui commencerait par = + - @ est neutralisée (injection de formule).
   def to_csv
-    contacts = filtre.includes({ member: :user }, :tags, :linked_organisations).order(self.class.order(tri, direction)).to_a
-    rows = lignes(contacts)
+    contacts = filter.includes({ member: :user }, :tags, :linked_organisations).order(self.class.order(sort_order, direction)).to_a
+    rows = rows(contacts)
     headers = [ "Nom", "E-mail", "Téléphone" ]
     headers << "Organisations" if type == "person"
     headers << "Site web" if type == "organisation"
@@ -134,11 +134,11 @@ class ContactsList
       csv << headers
       rows.each do |l|
         c = by_id.fetch(l[:id])
-        row = [ l[:nom], c.email, c.phone ]
+        row = [ l[:name], c.email, c.phone ]
         row << l[:organisations].join(", ") if type == "person"
         row << l[:site] if type == "organisation"
         row << l[:labels].join(", ")
-        row += [ ACCESS_CSV[l[:acces]], l[:derniere_visite] && I18n.l(Time.zone.parse(l[:derniere_visite]), format: "%d/%m/%Y") ] if type == "person"
+        row += [ ACCESS_CSV[l[:access]], l[:last_visit] && I18n.l(Time.zone.parse(l[:last_visit]), format: "%d/%m/%Y") ] if type == "person"
         row << I18n.l(c.updated_at, format: "%d/%m/%Y")
         csv << row.map { |v| without_formula(v) }
       end
@@ -149,20 +149,20 @@ class ContactsList
 
   private
 
-  def cherche
+  def searched
     @searched ||= q.present? ? hub.contacts.complete_search(q) : hub.contacts
   end
 
-  def filtre
+  def filter
     @filter ||= begin
-      scope = cherche.where(kind: type)
+      scope = searched.where(kind: type)
       scope = scope.where(id: ContactTag.where(tag_id: tag_id).select(:contact_id)) if tag_id
-      scope = self.class.filter_access(scope, acces) if acces
+      scope = self.class.filter_access(scope, access) if access
       scope
     end
   end
 
-  def lignes(contacts)
+  def rows(contacts)
     people = type == "organisation" ? ContactLink.where(organisation_contact_id: contacts.map(&:id)).group(:organisation_contact_id).count : {}
     by_email = members_by_email(contacts)
     members = contacts.map { |c| full_member(c, by_email) }.compact
@@ -172,10 +172,10 @@ class ContactsList
       seen = member && [ member.last_seen_at, member.user&.last_seen_at ].compact.max
       {
         id: c.id,
-        nom: c.display_name,
-        initiales: initiales(c),
+        name: c.display_name,
+        initials: initials(c),
         organisation: c.organisation?,
-        ligne: c.email.presence || c.phone.presence,
+        row: c.email.presence || c.phone.presence,
         url: "/app/contacts/#{c.id}",
         organisations: c.person? ? c.linked_organisations.map(&:display_name) : [],
         labels: c.tags.map(&:name).sort,
@@ -183,11 +183,11 @@ class ContactsList
         logo_url: OrganisationLogo.url(c),
         site: c.organisation? ? UrlWeb.sure(c.website_url) : nil,
         city: c.organisation? ? c.city.presence : nil,
-        personnes: c.organisation? ? people.fetch(c.id, 0) : nil,
-        acces: access_of(c, member, asbl),
-        derniere_visite: seen&.iso8601,
+        people: c.organisation? ? people.fetch(c.id, 0) : nil,
+        access: access_of(c, member, asbl),
+        last_visit: seen&.iso8601,
         never_came: c.person? && seen.nil? && member.present? && (member.user.present? || asbl.include?(member.id) || member.portal_reachable?),
-        mis_a_jour: c.updated_at.iso8601
+        updated: c.updated_at.iso8601
       }
     end
   end
@@ -216,7 +216,7 @@ class ContactsList
   end
 
   # `ContactsHelper#contact_initials`.
-  def initiales(contact)
+  def initials(contact)
     parts = contact.display_name.to_s.split(/[\s.@]+/).reject(&:blank?)
     (parts.first(2).map { |p| p[0] }.join.presence || "?").upcase
   end

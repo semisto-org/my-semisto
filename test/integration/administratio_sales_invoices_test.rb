@@ -69,7 +69,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert_redirected_to administratio_sales_invoice_path(invoice)
     assert_equal [ "Plantation d'automne", "Plants", "Journée de formation" ], invoice.reload.lines.map(&:description)
     assert_equal 30_000 + 3_000, invoice.amount_excl_vat_cents
-    # Ce que le formulaire remontre, dans cet ordre (l'écran React lit `valeurs.lignes` de l'API).
+    # Ce que le formulaire remontre, dans cet ordre (l'écran React lit `field_values.lignes` de l'API).
     assert_equal %w[section item item], invoice.ordered_lines.map(&:kind)
     assert_equal [ "Plantation d'automne", "Plants", "Journée de formation" ], invoice.ordered_lines.map(&:description)
   end
@@ -81,7 +81,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     invoice.lines.create!(description: "Plants", quantity: 3, unit_price_euros: "10", vat_rate: "6", position: 1)
     kept, gone = invoice.lines.reload.to_a
 
-    # Le formulaire (React) lit l'id de chaque ligne dans `valeurs.lignes` de l'API (`api_my_administration_invoices_test.rb`,
+    # Le formulaire (React) lit l'id de chaque ligne dans `field_values.lignes` de l'API (`api_my_administration_invoices_test.rb`,
     # « la fiche ») et le renvoie avec `_destroy` : c'est ce que ce PATCH rejoue.
     patch administratio_sales_invoice_path(invoice), params: { sales_invoice: { lines_attributes: {
       "0" => { id: kept.id, _destroy: "0", position: "0" },
@@ -535,8 +535,8 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert_equal 20_000, invoice.amount_excl_vat_cents
     assert_equal 24_200, invoice.total_incl_vat_cents
     assert_equal deposit, invoice.lines.find(&:advance?).advance_revenue
-    # Le formulaire (React) remontre l'acompte à 100,00 : `valeurs.lignes` de l'API.
-    assert_equal "100,00", Administratio::ExpensesView.saisie(invoice.ordered_lines.find(&:advance?).unit_price_cents)
+    # Le formulaire (React) remontre l'acompte à 100,00 : `field_values.lignes` de l'API.
+    assert_equal "100,00", Administratio::ExpensesView.input(invoice.ordered_lines.find(&:advance?).unit_price_cents)
   end
 
   # Relecture sécurité #83 : supprimer une recette citée comme acompte

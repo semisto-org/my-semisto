@@ -49,13 +49,13 @@ const refusal = (e: unknown) => {
 };
 
 export function FileTranscription({
-  projetId: projectId,
+  projectId,
   uploadId,
   hubId,
   writable,
   announce,
 }: {
-  projetId: number;
+  projectId: number;
   uploadId: number;
   hubId: number;
   writable: boolean;

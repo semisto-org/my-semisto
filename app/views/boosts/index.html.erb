@@ -28,7 +28,7 @@
     <p class="mt-6 text-loam-500" data-testid="boosts-empty"><%= t("ui.boosts_page_empty") %></p>
   <% else %>
     <div class="mt-6 space-y-8">
-      <% @groups.each do |date, cartes| %>
+      <% @groups.each do |date, cards| %>
         <section data-testid="boost-date-group">
           <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-400">
             <%= l(date, format: :long) %>
@@ -43,26 +43,26 @@
               d'avant partait avec la ligne, la règle du trait unique vaut aussi
               quand un bloc grossit. %>
           <ul class="mt-2 space-y-2">
-            <% cartes.each do |boosts| %>
-              <% cible = boosts.first.boostable %>
-              <% chemin = boostable_path(cible) %>
+            <% cards.each do |boosts| %>
+              <% target = boosts.first.boostable %>
+              <% path = boostable_path(target) %>
               <%# À 390 px la rangée s'enroule : les pastilles passent SOUS le
                   titre plutôt que d'écraser une colonne de deux mots. %>
               <li class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 rounded-xl border border-loam-200 p-3" data-testid="boost-card">
                 <div class="min-w-0 flex-1 basis-56">
-                  <p class="text-xs font-semibold uppercase tracking-wide text-loam-400" data-testid="boost-card-type"><%= boostable_type_label(cible) %></p>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-loam-400" data-testid="boost-card-type"><%= boostable_type_label(target) %></p>
                   <%# LE LIEN — le défaut réparé. Il passe par `boostable_path`,
                       qui rend `nil` quand l'élément n'a plus d'écran : on écrit
                       alors la mention plutôt qu'un lien mort. %>
-                  <% if chemin %>
-                    <%= link_to chemin, class: "mt-0.5 block break-words text-sm font-semibold text-loam-800 transition hover:text-brand-700 hover:underline", data: { testid: "boost-card-link" } do %>
-                      <%= boostable_title(cible) %>
+                  <% if path %>
+                    <%= link_to path, class: "mt-0.5 block break-words text-sm font-semibold text-loam-800 transition hover:text-brand-700 hover:underline", data: { testid: "boost-card-link" } do %>
+                      <%= boostable_title(target) %>
                     <% end %>
                   <% else %>
-                    <p class="mt-0.5 break-words text-sm font-semibold text-loam-500" data-testid="boost-card-title"><%= boostable_title(cible) %></p>
+                    <p class="mt-0.5 break-words text-sm font-semibold text-loam-500" data-testid="boost-card-title"><%= boostable_title(target) %></p>
                     <p class="text-xs text-loam-400" data-testid="boost-unreachable"><%= t("ui.boost_unreachable") %></p>
                   <% end %>
-                  <% excerpt = boostable_excerpt(cible) %>
+                  <% excerpt = boostable_excerpt(target) %>
                   <% if excerpt.present? %>
                     <p class="mt-1 break-words text-sm text-loam-500" data-testid="boost-excerpt"><%= excerpt %></p>
                   <% end %>

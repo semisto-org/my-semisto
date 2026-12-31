@@ -16,14 +16,14 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
-const HEADER: PageEmails["entete"] = {
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url, account: null, balance_cents: null });
+const HEADER: PageEmails["header"] = {
   session: {
-    projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: null,
+    project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "open", label: "Inscriptions ouvertes" }, type: null,
+    from: "2027-01-09", until: "2027-01-10", location: "Les 4 Sources", facilitators: [], canceled: false, day_of: null,
   },
-  onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("emails", "E-mails", "/app/academy/sessions/4/emails")],
-  reglages: "/app/academy/sessions/4/settings",
+  tabs: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("emails", "E-mails", "/app/academy/sessions/4/emails")],
+  settings: "/app/academy/sessions/4/settings",
 };
 
 const KINDS = [
@@ -34,7 +34,7 @@ const KINDS = [
 
 const PAGE: PageEmails = {
   id: 4,
-  entete: HEADER,
+  header: HEADER,
   can_write: true,
   write_url: "/app/academy/sessions/4/messages/new",
   messages: [{ id: 70, subject: "Infos pratiques", status: "sent", status_label: "Envoyé via Gmail", meta: "02/01/2027 à 10:00 · Léa Martin · 2 destinataires, en Cci", url: "/app/academy/sessions/4/messages/70" }],
@@ -46,9 +46,9 @@ const PAGE: PageEmails = {
       { id: 102, name: "Bruno EXEMPLE" },
     ],
     rows: [
-      { id: 3, sent_at: "2026-09-30T17:42:00+02:00", sent_at_label: "30/09/2026 à 17:42", registration_id: 102, name: "Bruno EXEMPLE", url: "/app/academy/sessions/4/registrations/102", kind: "payment_link", kind_label: "Lien de paiement", seance: null, manual: true },
-      { id: 2, sent_at: "2026-09-26T08:00:00+02:00", sent_at_label: "26/09/2026 à 08:00", registration_id: 101, name: "Ada EXEMPLE", url: "/app/academy/sessions/4/registrations/101", kind: "reminder", kind_label: "Rappel de séance", seance: "Week-end 1", manual: false },
-      { id: 1, sent_at: "2026-08-01T09:15:00+02:00", sent_at_label: "01/08/2026 à 09:15", registration_id: 101, name: "Ada EXEMPLE", url: "/app/academy/sessions/4/registrations/101", kind: "confirmation", kind_label: "Confirmation d'inscription", seance: null, manual: false },
+      { id: 3, sent_at: "2026-09-30T17:42:00+02:00", sent_at_label: "30/09/2026 à 17:42", registration_id: 102, name: "Bruno EXEMPLE", url: "/app/academy/sessions/4/registrations/102", kind: "payment_link", kind_label: "Lien de paiement", class_session: null, manual: true },
+      { id: 2, sent_at: "2026-09-26T08:00:00+02:00", sent_at_label: "26/09/2026 à 08:00", registration_id: 101, name: "Ada EXEMPLE", url: "/app/academy/sessions/4/registrations/101", kind: "reminder", kind_label: "Rappel de séance", class_session: "Week-end 1", manual: false },
+      { id: 1, sent_at: "2026-08-01T09:15:00+02:00", sent_at_label: "01/08/2026 à 09:15", registration_id: 101, name: "Ada EXEMPLE", url: "/app/academy/sessions/4/registrations/101", kind: "confirmation", kind_label: "Confirmation d'inscription", class_session: null, manual: false },
     ],
   },
   matrix: {
@@ -79,7 +79,7 @@ const PAGE: PageEmails = {
 };
 
 const MESSAGE: PageMessage = {
-  id: 70, entete: HEADER, emails_url: "/app/academy/sessions/4/emails", can_retry: true,
+  id: 70, header: HEADER, emails_url: "/app/academy/sessions/4/emails", can_retry: true,
   subject: "Infos pratiques", status: "failed", status_label: "Échec", by: "Écrit par Léa Martin, le 02/01/2027 à 10:00",
   error: "Le serveur a refusé l'envoi.", from: "Semisto Academy <formations@>", mode: "En Cci", cc: ["fanny@exemple.org"],
   files: [{ name: "plan.pdf", url: "/rails/active_storage/blobs/x/plan.pdf" }],
@@ -88,9 +88,9 @@ const MESSAGE: PageMessage = {
   excluded: ["Bruno EXEMPLE"],
 };
 
-type Writing = { url: string; corps: unknown };
+type Writing = { url: string; body: unknown };
 
-function stub({ page = PAGE, message = MESSAGE, geste: action = [{ sent_count: 1 }, 200] as [unknown, number] } = {}) {
+function stub({ page = PAGE, message = MESSAGE, gesture: action = [{ sent_count: 1 }, 200] as [unknown, number] } = {}) {
   const writings: Writing[] = [];
   let state = structuredClone(page);
   let msg = structuredClone(message);
@@ -103,7 +103,7 @@ function stub({ page = PAGE, message = MESSAGE, geste: action = [{ sent_count: 1
       if (tableOfContents) return tableOfContents;
       const path = url.replace(/^\/api\/v1/, "");
       if (init?.method === "POST") {
-        writings.push({ url: path, corps: init.body ? JSON.parse(String(init.body)) : null });
+        writings.push({ url: path, body: init.body ? JSON.parse(String(init.body)) : null });
         if (action[1] < 300) {
           if (path.endsWith("/catch_up_messages")) state = { ...state, catch_ups: [] };
           if (path.endsWith("/retry")) msg = { ...msg, status: "sent", status_label: "Envoyé via l'app", error: null, can_retry: false };
@@ -195,17 +195,17 @@ describe("Academy, l'onglet E-mails d'une session", () => {
     await waitFor(() => expect(screen.getByTestId("emails-annonce")).toHaveTextContent("E-mail renvoyé à Cleo EXEMPLE."));
     await waitFocus("heading", { name: /E-mails écrits aux participant·es/ });
     await waitFor(() => expect(screen.queryByTestId("rattrapages")).not.toBeInTheDocument());
-    expect(writings).toEqual([{ url: "/participants/103/catch_up_messages", corps: {} }]);
+    expect(writings).toEqual([{ url: "/participants/103/catch_up_messages", body: {} }]);
   });
 
   it("dismissing sends dismiss; a failed send is said in an alert that takes the focus", async () => {
-    const { writings } = stub({ geste: [{ error: { code: "send_failed" } }, 502] });
+    const { writings } = stub({ gesture: [{ error: { code: "send_failed" } }, 502] });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Ignorer le rattrapage de Cleo EXEMPLE" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Le rattrapage n'est pas parti. Réessaie dans un instant.");
     await waitFor(() => expect(alert).toHaveFocus());
-    expect(writings).toEqual([{ url: "/participants/103/catch_up_messages", corps: { dismiss: true } }]);
+    expect(writings).toEqual([{ url: "/participants/103/catch_up_messages", body: { dismiss: true } }]);
   });
 
   it("reading only: no writing, no catch-up gesture", async () => {

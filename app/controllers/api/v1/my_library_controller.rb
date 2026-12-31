@@ -13,31 +13,31 @@ module Api
       # GET /my/library — racine
       def show
         page = HubLibrary.new(Current.user, current_hub)
-        render json: { bibliotheque: page.as_json_folder(page.dossier!) }
+        render json: { library: page.as_json_folder(page.folder!) }
       end
 
       # GET /my/library/folders/:id
-      def dossier
+      def folder
         page = HubLibrary.new(Current.user, current_hub)
-        render json: { bibliotheque: page.as_json_folder(page.dossier!(params[:id])) }
+        render json: { library: page.as_json_folder(page.folder!(params[:id])) }
       end
 
       # POST /my/library/folders
       def create_folder
         page = HubLibrary.new(Current.user, current_hub)
-        parent = page.dossier!(params[:parent_id])
+        parent = page.folder!(params[:parent_id])
         refute_read_only!(parent)
         recording = Recording.compose!(
           bucket: page.library, creator: Current.user, parent: parent,
           recordable: Vault.new(color: color_param), title: title_param
         )
-        render json: { dossier: page.as_json_item(recording) }, status: :created
+        render json: { folder: page.as_json_item(recording) }, status: :created
       end
 
       # PATCH /my/library/folders/:id — titre, couleur, groupes
       def update_folder
         page = HubLibrary.new(Current.user, current_hub)
-        folder = page.dossier!(params[:id])
+        folder = page.folder!(params[:id])
         refute_read_only!(folder)
         raise ActiveRecord::RecordNotFound if folder.id == page.library.root_recording_id && params.key?(:group_ids)
 
@@ -58,7 +58,7 @@ module Api
             ids.each { |gid| VaultGroupGrant.find_or_create_by!(recording_id: folder.id, group_id: gid) }
           end
         end
-        render json: { bibliotheque: page.as_json_folder(folder.reload) }
+        render json: { library: page.as_json_folder(folder.reload) }
       rescue SelfLock
         render_error("would_lock_you_out", :unprocessable_content, field: "group_ids")
       end
@@ -66,8 +66,8 @@ module Api
       # GET /my/library/search?q=…&folder_id=… — par nom, dans un dossier et ses sous-dossiers
       def search
         page = HubLibrary.new(Current.user, current_hub)
-        folder = page.dossier!(params[:folder_id])
-        render json: { items: page.recherche(params[:q], folder) }
+        folder = page.folder!(params[:folder_id])
+        render json: { items: page.search_query(params[:q], folder) }
       end
 
       # PATCH /my/library/items/:id { title } — renommer un dossier, un fichier, un document ou un lien
@@ -87,7 +87,7 @@ module Api
       # demande ; un dossier ne part ni dans lui-même ni sous lui-même.
       def move
         page = HubLibrary.new(Current.user, current_hub)
-        destination = page.dossier!(params.require(:folder_id))
+        destination = page.folder!(params.require(:folder_id))
         refute_read_only!(destination)
 
         moved = []
@@ -121,7 +121,7 @@ module Api
       # POST /my/library/restore { ids } — sortir de la corbeille (« Annuler » juste après, ou la page Corbeille).
       def restore
         page = HubLibrary.new(Current.user, current_hub)
-        rendered = page.selection!(params[:ids], statut: "trashed").each do |recording|
+        rendered = page.selection!(params[:ids], status: "trashed").each do |recording|
           recording.restore!
           recording.record_event!(actor: Current.user, action: "restored")
         end
@@ -131,17 +131,17 @@ module Api
       # GET /my/library/trash — la corbeille de la Bibliothèque
       def trash_index
         page = HubLibrary.new(Current.user, current_hub)
-        render json: { items: page.corbeille }
+        render json: { items: page.trash }
       end
 
       # POST /my/library/purge { ids } — supprimer définitivement des éléments déjà à la corbeille.
       # POST /my/library/purge { all: true } — vider la corbeille.
       def purge
         page = HubLibrary.new(Current.user, current_hub)
-        ids = ActiveModel::Type::Boolean.new.cast(params[:all]) ? page.corbeille.map { _1[:id] } : params[:ids]
+        ids = ActiveModel::Type::Boolean.new.cast(params[:all]) ? page.trash.map { _1[:id] } : params[:ids]
         return render json: { purged: [] } if Array(ids).empty?
 
-        gone = page.selection!(ids, statut: "trashed").select do |recording|
+        gone = page.selection!(ids, status: "trashed").select do |recording|
           recording.destroy!
           true
         rescue ActiveRecord::ActiveRecordError => e
@@ -187,7 +187,7 @@ module Api
       # dossier, lisible par tous ceux qui le voient (VaultZipJob).
       def archive
         page = HubLibrary.new(Current.user, current_hub)
-        folder = page.dossier!(params[:id])
+        folder = page.folder!(params[:id])
         ids = Array(params[:ids]).compact_blank.map(&:to_i)
         selection = page.children(folder).select { |r| ids.empty? || ids.include?(r.id) }
         selection = selection.reject { |r| r.recordable_type == "Vault" && VaultGroupGrant.exists?(recording_id: r.id) }
@@ -216,7 +216,7 @@ module Api
       # POST /my/library/uploads
       def create_uploads
         page = HubLibrary.new(Current.user, current_hub)
-        parent = page.dossier!(params[:parent_id])
+        parent = page.folder!(params[:parent_id])
         refute_read_only!(parent)
         ids = Array(params[:signed_ids]).compact_blank
         return render_error("files_required", :unprocessable_content) if ids.empty?
@@ -252,7 +252,7 @@ module Api
       # POST /my/library/cloud_links
       def create_cloud_link
         page = HubLibrary.new(Current.user, current_hub)
-        parent = page.dossier!(params[:parent_id])
+        parent = page.folder!(params[:parent_id])
         refute_read_only!(parent)
         return render_error("url_required", :unprocessable_content, field: "url") if params[:url].blank?
 
@@ -280,7 +280,7 @@ module Api
       # POST /my/library/documents
       def create_document
         page = HubLibrary.new(Current.user, current_hub)
-        parent = page.dossier!(params[:parent_id])
+        parent = page.folder!(params[:parent_id])
         refute_read_only!(parent)
         return render_error("title_required", :unprocessable_content) if params[:title].blank?
 
@@ -301,7 +301,7 @@ module Api
       # POST /my/library/import — détacher un élément du coffre projet
       def import
         page = HubLibrary.new(Current.user, current_hub)
-        destination = page.dossier!(params[:parent_id])
+        destination = page.folder!(params[:parent_id])
         refute_read_only!(destination)
 
         source = Recording.openable_by(Current.user, current_hub)

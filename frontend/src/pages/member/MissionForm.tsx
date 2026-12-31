@@ -26,10 +26,10 @@ import { Failure, memberRefusal } from "./Missions";
 // légendées. Les listes envoyées remplacent les listes : ce qu'on retire ici
 // est supprimé, comme en v1.
 
-type Row<T> = T & { cle: string };
+type Row<T> = T & { key: string };
 type Result = Row<{ id?: number; title: string; achieved: boolean }>;
 type Indicator = Row<{ id?: number; name: string; unit: string; target: string; value: string }>;
-type Photo = Row<{ id?: number; caption: string; url: string | null; signedId?: string; envoi?: "en_cours" | "echec" }>;
+type Photo = Row<{ id?: number; caption: string; url: string | null; signedId?: string; sending?: "en_cours" | "echec" }>;
 
 let counter = 0;
 const newKey = () => `ligne-${++counter}`;
@@ -53,12 +53,12 @@ export function MissionForm() {
         items={
           id
             ? [
-                { libelle: "Accueil", to: "/" },
-                { libelle: "Missions", to: "/member/missions" },
-                { libelle: "Mission", to: `/member/missions/${id}` },
-                { libelle: heading },
+                { label: "Accueil", to: "/" },
+                { label: "Missions", to: "/member/missions" },
+                { label: "Mission", to: `/member/missions/${id}` },
+                { label: heading },
               ]
-            : [{ libelle: "Accueil", to: "/" }, { libelle: "Missions", to: "/member/missions" }, { libelle: heading }]
+            : [{ label: "Accueil", to: "/" }, { label: "Missions", to: "/member/missions" }, { label: heading }]
         }
       />
       <header className="flex flex-col gap-1">
@@ -76,7 +76,7 @@ export function MissionForm() {
           Seuls les admins du hub peuvent publier ou corriger une mission.
         </p>
       ) : initialFailure(query) ? (
-        (memberRefusal(code) ?? <Failure quoi="le formulaire" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />)
+        (memberRefusal(code) ?? <Failure what="le formulaire" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />)
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
@@ -92,7 +92,7 @@ function Body({ f, id }: { f: Form; id: string | null }) {
   const navigate = useNavigate();
   const save = useSaveMission(id);
   const [alert, setAlert, alertKey] = useAlertText();
-  const { lier: link, focus } = useFocusAfterRender<"alerte">();
+  const { link, focus } = useFocusAfterRender<"alerte">();
   const editor = useRef<EditorHandle>(null);
   const description = useRef(m.description_html);
 
@@ -112,19 +112,19 @@ function Body({ f, id }: { f: Form; id: string | null }) {
   const [defaultCheckmark, setLeadByDefault] = useState<boolean | null>(null);
   const [firstNot, setFirstNot] = useState(m.first_step);
   const [results, setResults] = useState<Result[]>(() =>
-    m.outcomes.length > 0 ? m.outcomes.map((o) => ({ ...o, cle: newKey() })) : [{ cle: newKey(), title: "", achieved: false }],
+    m.outcomes.length > 0 ? m.outcomes.map((o) => ({ ...o, key: newKey() })) : [{ key: newKey(), title: "", achieved: false }],
   );
   const [indicators, setIndicators] = useState<Indicator[]>(() =>
-    m.indicators.map((i) => ({ cle: newKey(), id: i.id, name: i.name, unit: i.unit, target: inString(i.target), value: inString(i.value) })),
+    m.indicators.map((i) => ({ key: newKey(), id: i.id, name: i.name, unit: i.unit, target: inString(i.target), value: inString(i.value) })),
   );
-  const [photos, setPhotos] = useState<Photo[]>(() => m.photos.map((p) => ({ cle: newKey(), id: p.id, caption: p.caption, url: p.url })));
+  const [photos, setPhotos] = useState<Photo[]>(() => m.photos.map((p) => ({ key: newKey(), id: p.id, caption: p.caption, url: p.url })));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const leads = useMemo(
-    () => [{ valeur: "", libelle: "Aucun pour l'instant" }, ...f.candidates.filter((c) => c.hub_id === hub).map((c) => ({ valeur: String(c.id), libelle: c.name }))],
+    () => [{ value: "", label: "Aucun pour l'instant" }, ...f.candidates.filter((c) => c.hub_id === hub).map((c) => ({ value: String(c.id), label: c.name }))],
     [f.candidates, hub],
   );
-  const hubs = useMemo(() => f.hubs.map((h) => ({ valeur: String(h.id), libelle: h.name })), [f.hubs]);
+  const hubs = useMemo(() => f.hubs.map((h) => ({ value: String(h.id), label: h.name })), [f.hubs]);
   const byDefault = f.default_referents[String(hub)];
   const leadByDefault = defaultCheckmark ?? (lead !== null && lead === byDefault?.id);
 
@@ -148,12 +148,12 @@ function Body({ f, id }: { f: Form; id: string | null }) {
   const chosenPhoto = async (key: string, e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setPhotos((l) => l.map((p) => (p.cle === key ? { ...p, url: URL.createObjectURL(file), envoi: "en_cours" } : p)));
+    setPhotos((l) => l.map((p) => (p.key === key ? { ...p, url: URL.createObjectURL(file), sending: "en_cours" } : p)));
     try {
       const signedId = await sendFile(file, { hubId: hub, usage: "mission_photo" });
-      setPhotos((l) => l.map((p) => (p.cle === key ? { ...p, signedId, envoi: undefined } : p)));
+      setPhotos((l) => l.map((p) => (p.key === key ? { ...p, signedId, sending: undefined } : p)));
     } catch {
-      setPhotos((l) => l.map((p) => (p.cle === key ? { ...p, signedId: undefined, envoi: "echec" } : p)));
+      setPhotos((l) => l.map((p) => (p.key === key ? { ...p, signedId: undefined, sending: "echec" } : p)));
     }
   };
 
@@ -165,12 +165,12 @@ function Body({ f, id }: { f: Form; id: string | null }) {
       document.getElementById(`${uid}-title`)?.focus();
       return;
     }
-    if (photos.some((p) => p.envoi === "en_cours")) {
+    if (photos.some((p) => p.sending === "en_cours")) {
       setAlert("Une photo est encore en cours d'envoi. Patiente un instant, puis enregistre.");
       focus("alerte");
       return;
     }
-    if (photos.some((p) => p.envoi === "echec")) {
+    if (photos.some((p) => p.sending === "echec")) {
       setAlert("Une photo n'est pas partie. Retire-la ou choisis-la de nouveau.");
       focus("alerte");
       return;
@@ -243,7 +243,7 @@ function Body({ f, id }: { f: Form; id: string | null }) {
           label="Hub"
           visibleLabel="text-sm font-semibold text-encre"
           options={hubs}
-          valeur={String(hub)}
+          value={String(hub)}
           onChoose={changeHub}
           inputId={`${uid}-hub`}
           testId="mission-hub"
@@ -399,7 +399,7 @@ function Body({ f, id }: { f: Form; id: string | null }) {
           label="Référent"
           visibleLabel="text-sm font-semibold text-encre"
           options={leads}
-          valeur={lead ? String(lead) : ""}
+          value={lead ? String(lead) : ""}
           onChoose={(v) => setLead(v ? Number(v) : null)}
           inputId={`${uid}-referent_id`}
           invalid={!!errorField("referent_id")}
@@ -427,14 +427,14 @@ function Body({ f, id }: { f: Form; id: string | null }) {
       </label>
 
       <Rows
-        legende="Résultats attendus"
+        caption="Résultats attendus"
         help="Un ou plusieurs. Coche-les quand ils sont atteints."
-        ajouter="Ajouter un résultat"
+        add="Ajouter un résultat"
         testId="mission-outcomes-fieldset"
-        lignes={results}
+        rows={results}
         setRows={setResults}
-        vide={() => ({ cle: newKey(), title: "", achieved: false })}
-        nom={(l, i) => l.title || `Résultat ${i + 1}`}
+        empty={() => ({ key: newKey(), title: "", achieved: false })}
+        name={(l, i) => l.title || `Résultat ${i + 1}`}
       >
         {(l, update, i) => (
           <>
@@ -451,34 +451,34 @@ function Body({ f, id }: { f: Form; id: string | null }) {
       </Rows>
 
       <Rows
-        legende="Indicateurs d'impact (facultatif)"
+        caption="Indicateurs d'impact (facultatif)"
         help="Pour une mission qui se compte : arbres plantés, graines récoltées. Une mission de coordination n'en a pas besoin."
-        ajouter="Ajouter un indicateur"
+        add="Ajouter un indicateur"
         testId="mission-indicators-fieldset"
-        lignes={indicators}
+        rows={indicators}
         setRows={setIndicators}
-        vide={() => ({ cle: newKey(), name: "", unit: "", target: "", value: "" })}
-        nom={(l, i) => l.name || `Indicateur ${i + 1}`}
+        empty={() => ({ key: newKey(), name: "", unit: "", target: "", value: "" })}
+        name={(l, i) => l.name || `Indicateur ${i + 1}`}
       >
         {(l: Indicator, update: (p: Partial<Indicator>) => void) => (
           <>
-            <FieldIndicator libelle="Indicateur" valeur={l.name} example="Ex. Arbres plantés" onChange={(v) => update({ name: v })} wide />
-            <FieldIndicator libelle="Unité" valeur={l.unit} example="Ex. arbres" onChange={(v) => update({ unit: v })} />
-            <FieldIndicator libelle="Cible" valeur={l.target} onChange={(v) => update({ target: v })} decimal />
-            <FieldIndicator libelle="Atteint" valeur={l.value} onChange={(v) => update({ value: v })} decimal />
+            <FieldIndicator label="Indicateur" value={l.name} example="Ex. Arbres plantés" onChange={(v) => update({ name: v })} wide />
+            <FieldIndicator label="Unité" value={l.unit} example="Ex. arbres" onChange={(v) => update({ unit: v })} />
+            <FieldIndicator label="Cible" value={l.target} onChange={(v) => update({ target: v })} decimal />
+            <FieldIndicator label="Atteint" value={l.value} onChange={(v) => update({ value: v })} decimal />
           </>
         )}
       </Rows>
 
       <Rows
-        legende="Photos"
+        caption="Photos"
         help={`JPEG, PNG, WebP ou HEIC, 10 Mo maximum chacune. Une légende par photo ; la première sert de couverture. ${f.limits.max_photos} photos au plus.`}
-        ajouter="Ajouter une photo"
+        add="Ajouter une photo"
         testId="mission-photos-fieldset"
-        lignes={photos}
+        rows={photos}
         setRows={setPhotos}
-        vide={() => ({ cle: newKey(), caption: "", url: null })}
-        nom={(l, i) => l.caption || `Photo ${i + 1}`}
+        empty={() => ({ key: newKey(), caption: "", url: null })}
+        name={(l, i) => l.caption || `Photo ${i + 1}`}
         maximum={f.limits.max_photos}
       >
         {(l: Photo, update: (p: Partial<Photo>) => void, i: number) => (
@@ -491,19 +491,19 @@ function Body({ f, id }: { f: Form; id: string | null }) {
             {!l.id && (
               <label className={`${lightPillClass} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune`}>
                 {l.url ? "Changer la photo" : "Choisir une photo"}
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="sr-only" onChange={(e) => void chosenPhoto(l.cle, e)} data-testid="mission-photo-file" />
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="sr-only" onChange={(e) => void chosenPhoto(l.key, e)} data-testid="mission-photo-file" />
               </label>
             )}
             <label className="min-w-0 flex-1 basis-48">
               <span className="block text-xs text-texte-discret">Légende de la photo {i + 1}</span>
               <input className={fieldClass} value={l.caption} maxLength={200} placeholder="Ex. La grainothèque des Jardins d'ici" onChange={(e) => update({ caption: e.target.value })} data-testid="mission-photo-caption-input" />
             </label>
-            {l.envoi === "en_cours" && (
+            {l.sending === "en_cours" && (
               <span role="status" className="text-xs text-texte-discret">
                 Envoi en cours…
               </span>
             )}
-            {l.envoi === "echec" && <span className="text-xs font-semibold text-alerte">Cette photo n'est pas partie.</span>}
+            {l.sending === "echec" && <span className="text-xs font-semibold text-alerte">Cette photo n'est pas partie.</span>}
           </>
         )}
       </Rows>
@@ -534,7 +534,7 @@ const FIELDS: Record<string, string> = {
   referent_id: "referent_id",
 };
 
-function FieldIndicator({ libelle: label, valeur: value, example, onChange, wide = false, decimal = false }: { libelle: string; valeur: string; example?: string; onChange: (v: string) => void; wide?: boolean; decimal?: boolean }) {
+function FieldIndicator({ label, value, example, onChange, wide = false, decimal = false }: { label: string; value: string; example?: string; onChange: (v: string) => void; wide?: boolean; decimal?: boolean }) {
   return (
     <label className={`min-w-0 ${wide ? "flex-1 basis-48" : "basis-28"}`}>
       <span className="block text-xs text-texte-discret">{label}</span>
@@ -545,26 +545,26 @@ function FieldIndicator({ libelle: label, valeur: value, example, onChange, wide
 
 // Une liste de lignes à ajouter, retirer et ordonner (le `mission-rows` de la v1),
 // avec des boutons de 44 px et le focus rendu à la ligne voisine après un geste.
-function Rows<T extends { cle: string }>({
-  legende: caption,
-  help: help,
-  ajouter: add,
+function Rows<T extends { key: string }>({
+  caption,
+  help,
+  add,
   testId,
-  lignes: rows,
+  rows,
   setRows,
-  vide: empty,
-  nom: name,
+  empty,
+  name,
   maximum,
   children,
 }: {
-  legende: string;
+  caption: string;
   help: string;
-  ajouter: string;
+  add: string;
   testId: string;
-  lignes: T[];
+  rows: T[];
   setRows: (f: (l: T[]) => T[]) => void;
-  vide: () => T;
-  nom: (l: T, i: number) => string;
+  empty: () => T;
+  name: (l: T, i: number) => string;
   maximum?: number;
   children: (l: T, update: (p: Partial<T>) => void, i: number) => React.ReactNode;
 }) {
@@ -606,8 +606,8 @@ function Rows<T extends { cle: string }>({
       <p className="m-0 mb-3 mt-1 text-xs text-texte-discret">{help}</p>
       <div ref={container} className="flex flex-col gap-3">
         {rows.map((l, i) => (
-          <div key={l.cle} data-line-item className="flex flex-wrap items-end gap-2 rounded-xl border border-encre/10 p-2">
-            {children(l, (p) => setRows((all) => all.map((x) => (x.cle === l.cle ? { ...x, ...p } : x))), i)}
+          <div key={l.key} data-line-item className="flex flex-wrap items-end gap-2 rounded-xl border border-encre/10 p-2">
+            {children(l, (p) => setRows((all) => all.map((x) => (x.key === l.key ? { ...x, ...p } : x))), i)}
             <span className="ml-auto inline-flex flex-wrap gap-1">
               <button type="button" className={button} data-gesture="monter" aria-disabled={i === 0 || undefined} aria-label={`Monter : ${name(l, i)}`} onClick={() => move(i, -1)}>
                 <span aria-hidden="true">↑</span>

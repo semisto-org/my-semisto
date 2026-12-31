@@ -20,9 +20,9 @@ class WelcomeScreenTest < ApplicationSystemTestCase
                              password: SecureRandom.hex(16))
     Membership.create!(user: @expected, hub: @hub, role: "member")
 
-    @projet = Project.create!(hub: @hub, name: "Jardin des Fraises", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Jardin des Fraises", kind: "circle",
                               creator: @admin, access: "invite_only")
-    @projet.project_memberships.create!(user: @expected)
+    @project.project_memberships.create!(user: @expected)
   end
 
   test "le parcours complet mène de la liste à l'accueil, la fête comprise" do

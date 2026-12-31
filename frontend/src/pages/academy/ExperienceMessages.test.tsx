@@ -15,39 +15,39 @@ const me = (grants: string[]) => ({
   },
 });
 
-const o = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
+const o = (key: string, label: string, url: string) => ({ key: key, label: label, url });
 const PANES = {
-  onglets: [o("activities", "Activités", "/app/academy")],
-  sous_onglets: [o("experience", "Experience", "/app/academy/experience")],
-  volets: [o("dates", "Dates", "/app/academy/experience"), o("conversations", "Messages", "/app/academy/experience/messages")],
+  tabs: [o("activities", "Activités", "/app/academy")],
+  subtabs: [o("experience", "Experience", "/app/academy/experience")],
+  panes: [o("dates", "Dates", "/app/academy/experience"), o("conversations", "Messages", "/app/academy/experience/messages")],
 };
 
 const THREADS: ThreadListPage = {
   ...PANES,
-  fils: [
-    { id: 4, inscrit: "Lou Inscrite", session: "Greffer ses fruitiers", formateur: "Julien EXEMPLE", excerpt: "Faut-il des gants ?", to_answer: true,
+  threads: [
+    { id: 4, registrant: "Lou Inscrite", session: "Greffer ses fruitiers", trainer: "Julien EXEMPLE", excerpt: "Faut-il des gants ?", to_answer: true,
       messages: 1, messages_label: "1 message", last_on: "2026-10-08T10:05:00+02:00", url: "/app/academy/experience/messages/4" },
-    { id: 5, inscrit: "Noé Inscrit", session: "Greffer ses fruitiers", formateur: null, excerpt: "Bienvenue.", to_answer: false,
+    { id: 5, registrant: "Noé Inscrit", session: "Greffer ses fruitiers", trainer: null, excerpt: "Bienvenue.", to_answer: false,
       messages: 3, messages_label: "3 messages", last_on: "2026-10-07T09:00:00+02:00", url: "/app/academy/experience/messages/5" },
   ],
 };
 
 const thread = (x: Partial<ThreadPage> = {}): ThreadPage => ({
   ...PANES,
-  fil: { id: 4, inscrit: "Lou Inscrite", session: "Greffer ses fruitiers", formateur: "Julien EXEMPLE" },
+  thread: { id: 4, registrant: "Lou Inscrite", session: "Greffer ses fruitiers", trainer: "Julien EXEMPLE" },
   messages: [
-    { id: 11, direction: "to_trainer", de: "Lou Inscrite", coordination: false, objet: "Question", corps: "Faut-il des gants ?\nEt des bottes ?",
+    { id: 11, direction: "to_trainer", de: "Lou Inscrite", coordination: false, subject: "Question", body: "Faut-il des gants ?\nEt des bottes ?",
       attachments: "1 pièce jointe transmise par email", le: "2026-10-08T10:05:00+02:00" },
-    { id: 12, direction: "to_participant", de: "Julien EXEMPLE", coordination: false, objet: null, corps: "Oui.", attachments: null, le: "2026-10-08T11:00:00+02:00" },
+    { id: 12, direction: "to_participant", de: "Julien EXEMPLE", coordination: false, subject: null, body: "Oui.", attachments: null, le: "2026-10-08T11:00:00+02:00" },
   ],
-  reponse: { possible: true, refus: null },
-  liens: { fils: "/app/academy/experience/messages" },
+  reply: { possible: true, refusal: null },
+  links: { threads: "/app/academy/experience/messages" },
   ...x,
 });
 
 type Call = { url: string; method: string; body?: unknown };
 
-function stub({ page = thread(), reponse: answer, grants = ["academio"] }: { page?: ThreadPage; reponse?: [unknown, number]; grants?: string[] } = {}) {
+function stub({ page = thread(), reply: answer, grants = ["academio"] }: { page?: ThreadPage; reply?: [unknown, number]; grants?: string[] } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -60,7 +60,7 @@ function stub({ page = thread(), reponse: answer, grants = ["academio"] }: { pag
       if (tableOfContents) return tableOfContents;
       if (method === "POST" && answer) return ok(answer[0], answer[1]);
       if (url === "/api/v1/my/academy/experience/messages") return ok({ academy_experience_messages: THREADS });
-      if (url === "/api/v1/my/academy/experience/messages/4") return ok({ academy_experience_fil: page });
+      if (url === "/api/v1/my/academy/experience/messages/4") return ok({ academy_experience_thread: page });
       if (url.startsWith("/api/v1/my/academy/experience/messages/")) return ok({ error: { code: "not_found" } }, 404);
       return ok({});
     }),
@@ -119,7 +119,7 @@ describe("Academy, Semisto Experience : messages", () => {
   });
 
   it("répondre : un message vide reçoit le focus ; l'envoi part au bouton, s'annonce, vide le formulaire", async () => {
-    const calls = stub({ reponse: [{ experience_message: { id: 13 }, annonce: "Message envoyé à Lou Inscrite." }, 201] });
+    const calls = stub({ reply: [{ experience_message: { id: 13 }, announcement: "Message envoyé à Lou Inscrite." }, 201] });
     renderPage("/academy/experience/messages/4");
     const form = await screen.findByRole("form", { name: "Répondre à la place du ou de la formateur·rice" });
     fireEvent.click(within(form).getByRole("button", { name: "Envoyer" }));
@@ -145,7 +145,7 @@ describe("Academy, Semisto Experience : messages", () => {
   });
 
   it("un refus du serveur s'affiche à côté du bouton", async () => {
-    stub({ reponse: [{ error: { code: "relay_closed" } }, 422] });
+    stub({ reply: [{ error: { code: "relay_closed" } }, 422] });
     renderPage("/academy/experience/messages/4");
     const form = await screen.findByRole("form", { name: "Répondre à la place du ou de la formateur·rice" });
     fireEvent.change(within(form).getByLabelText("Message"), { target: { value: "Bonjour" } });
@@ -156,7 +156,7 @@ describe("Academy, Semisto Experience : messages", () => {
   });
 
   it("un fil fermé dit pourquoi, sans formulaire", async () => {
-    stub({ page: thread({ reponse: { possible: false, refus: "Cet inscrit n'a pas d'adresse email : la coordination peut le joindre autrement." } }) });
+    stub({ page: thread({ reply: { possible: false, refusal: "Cet inscrit n'a pas d'adresse email : la coordination peut le joindre autrement." } }) });
     renderPage("/academy/experience/messages/4");
     expect(await screen.findByText("Cet inscrit n'a pas d'adresse email : la coordination peut le joindre autrement.")).toBeInTheDocument();
     expect(screen.queryByRole("form")).toBeNull();

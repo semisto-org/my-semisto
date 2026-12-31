@@ -6,18 +6,18 @@
 class AcademyAttendancesResource
   include Alba::Resource
 
-  root_key :academy_presences
+  root_key :academy_attendances
 
-  attribute(:session) { |page| AcademyAttendancesSupport.session(page, params[:lecture]) }
-  attribute(:entete) { |page| AcademyAttendancesSupport.entete(page, params[:lecture]) }
-  attribute(:class_sessions) { |page| page.class_sessions.map { |rec| AcademyAttendancesSupport.seance(page, rec) } }
+  attribute(:session) { |page| AcademyAttendancesSupport.session(page, params[:reading]) }
+  attribute(:header) { |page| AcademyAttendancesSupport.header(page, params[:reading]) }
+  attribute(:class_sessions) { |page| page.class_sessions.map { |rec| AcademyAttendancesSupport.class_session(page, rec) } }
 
   attribute :participants do |page|
-    page.inscriptions.map do |rec|
+    page.registrations.map do |rec|
       {
         id: rec.id,
-        nom: rec.recordable.contact.display_name,
-        checkboxes: page.class_sessions.map { |class_session| page.etat(class_session, rec) }
+        name: rec.recordable.contact.display_name,
+        checkboxes: page.class_sessions.map { |class_session| page.state(class_session, rec) }
       }
     end
   end

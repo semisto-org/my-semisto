@@ -59,26 +59,26 @@ export const NEWS_TEXT =
 // Titre et catégorie, communs aux deux écrans.
 export function TitleAndCategory({
   ids,
-  titre: title,
+  title,
   setTitle,
-  categorie: category,
+  category,
   setCategory,
   categories,
-  erreur: error,
-  cle: key,
+  error,
+  itemKey: key,
   busy,
   titleField,
   searchable = false,
 }: {
   ids: string;
-  titre: string;
+  title: string;
   setTitle: (t: string) => void;
-  categorie: string;
+  category: string;
   setCategory: (c: string) => void;
   categories: ProposedCategory[];
-  erreur?: string;
+  error?: string;
   // Change à chaque tentative refusée : l'alerte du champ est redite.
-  cle: number;
+  itemKey: number;
   busy: boolean;
   titleField: React.RefObject<HTMLInputElement | null>;
   // Liste à recherche (SearchSelect) plutôt que le select natif.
@@ -87,7 +87,7 @@ export function TitleAndCategory({
   const news = categories.find((c) => String(c.id) === category)?.news;
   return (
     <>
-      <TitleField ids={ids} titre={title} setTitle={setTitle} erreur={error} cle={key} busy={busy} titleField={titleField} />
+      <TitleField ids={ids} title={title} setTitle={setTitle} error={error} itemKey={key} busy={busy} titleField={titleField} />
       <div className="flex flex-col gap-1">
 {searchable ? (
           <SearchSelect
@@ -96,9 +96,9 @@ export function TitleAndCategory({
             inputId={`${ids}-categorie`}
             describedBy={news ? `${ids}-news` : undefined}
             className="sm:max-w-sm"
-            valeur={category}
+            value={category}
             onChoose={setCategory}
-            options={[{ valeur: "", libelle: "Sans catégorie" }, ...categories.map((c) => ({ valeur: String(c.id), libelle: c.label }))]}
+            options={[{ value: "", label: "Sans catégorie" }, ...categories.map((c) => ({ value: String(c.id), label: c.label }))]}
           />
         ) : (
           <>
@@ -159,9 +159,9 @@ export function NewMessage() {
       {!valid || (!c && refusal && [403, 404].includes(refusal.status)) ? (
         <NotFound
           h1={h1}
-          lien={valid ? `/projects/${projectId}/messages` : "/projects"}
+          link={valid ? `/projects/${projectId}/messages` : "/projects"}
           labelLink={valid ? "Voir les messages du projet" : "Voir les projets"}
-          texte={
+          text={
             refusal?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas y publier de message."
               : requestDraft
@@ -171,13 +171,13 @@ export function NewMessage() {
         />
       ) : c ? (
         <>
-          <Header retour={back} labelBack={c.board.title} projet={c.project.name} titre={c.draft ? "Reprendre le brouillon" : "Nouveau message"} h1={h1} />
-          <NewForm projetId={projectId} retour={back} composer={c} />
+          <Header return_to={back} labelBack={c.board.title} project={c.project.name} title={c.draft ? "Reprendre le brouillon" : "Nouveau message"} h1={h1} />
+          <NewForm projectId={projectId} return_to={back} composer={c} />
         </>
       ) : (
         <>
-          <Header retour={back} labelBack="Messages" titre="Nouveau message" h1={h1} />
-          <Loading texte="Chargement du composeur…" erreur={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
+          <Header return_to={back} labelBack="Messages" title="Nouveau message" h1={h1} />
+          <Loading text="Chargement du composeur…" error={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
         </>
       )}
     </div>
@@ -185,12 +185,12 @@ export function NewMessage() {
 }
 
 function NewForm({
-  projetId: projectId,
-  retour: back,
+  projectId,
+  return_to: back,
   composer,
 }: {
-  projetId: number;
-  retour: string;
+  projectId: number;
+  return_to: string;
   composer: NonNullable<ReturnType<typeof useMessageComposer>["data"]>;
 }) {
   const ids = useId();
@@ -219,8 +219,8 @@ function NewForm({
     const html = editor.current?.html() ?? body;
     const empty = !textOf(html);
     const e: Errors = {};
-    if (action === "publish" && !title.trim()) e.titre = missingTitle("message");
-    if (action !== "publish" && empty) e.corps = missingBody("message");
+    if (action === "publish" && !title.trim()) e.title = missingTitle("message");
+    if (action !== "publish" && empty) e.body = missingBody("message");
     if (action === "schedule" && !date) e.date = MISSING_DATE;
     // Les erreurs d'une tentative précédente partent dès que les contrôles
     // passent : un refus du serveur ne redit jamais un titre déjà corrigé.
@@ -228,11 +228,11 @@ function NewForm({
     if (Object.keys(e).length > 0) setNErrors((n) => n + 1);
     setAlert(null);
     voiceNote.setRefusal(null);
-    if (e.titre) return titleField.current?.focus();
-    if (e.corps) return editor.current?.focus();
+    if (e.title) return titleField.current?.focus();
+    if (e.body) return editor.current?.focus();
     if (e.date) return dateField.current?.focus();
     if (editor.current?.inProgress()) return setAlert("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
-    if (voiceNote.attente) return setAlert(voiceNote.attente);
+    if (voiceNote.waiting) return setAlert(voiceNote.waiting);
     if (action !== "publish" && voiceNote.signedId) {
       return setAlert("Une note vocale ne se garde pas dans un brouillon : publie le message, ou retire la note.");
     }
@@ -254,10 +254,10 @@ function NewForm({
       {
         onSuccess: (r) => {
           if (action === "publish" && r.message) {
-            navigate(`/projects/${projectId}/messages/${r.message.id}`, { state: { annonce: "Message publié." } });
+            navigate(`/projects/${projectId}/messages/${r.message.id}`, { state: { announcement: "Message publié." } });
           } else {
             navigate(back, {
-              state: { annonce: action === "schedule" ? `Publication programmée pour le ${datePublication(date)}.` : "Brouillon enregistré." },
+              state: { announcement: action === "schedule" ? `Publication programmée pour le ${datePublication(date)}.` : "Brouillon enregistré." },
             });
           }
         },
@@ -290,13 +290,13 @@ function NewForm({
     >
       <TitleAndCategory
         ids={ids}
-        titre={title}
+        title={title}
         setTitle={setTitle}
-        categorie={category}
+        category={category}
         setCategory={setCategory}
         categories={composer.categories}
-        erreur={errors.titre}
-        cle={nErrors}
+        error={errors.title}
+        itemKey={nErrors}
         busy={busy}
         titleField={titleField}
       />
@@ -304,17 +304,17 @@ function NewForm({
         ids={ids}
         editor={editor}
         initial={b?.body ?? ""}
-        erreur={errors.corps}
-        cle={nErrors}
+        error={errors.body}
+        itemKey={nErrors}
         onChange={setBody}
         upload={(f) => sendFile(f, { hubId: composer.project.hub_id })}
       />
-      <VoiceNoteField etat={voiceNote} genre="message" publicationSingle />
+      <VoiceNoteField state={voiceNote} kind="message" publicationSingle />
 
       <NotificationChoice
         ids={ids}
         subscribers={composer.subscribers}
-        personnes={composer.people}
+        people={composer.people}
         mode={mode}
         setMode={setMode}
         chosen={chosen}
@@ -340,11 +340,11 @@ function NewForm({
         </div>
         <SchedulingField
           ids={ids}
-          genre="message"
+          kind="message"
           date={date}
           setDate={setDate}
-          erreur={errors.date}
-          cle={nErrors}
+          error={errors.date}
+          itemKey={nErrors}
           busy={busy}
           inProgress={inProgress === "schedule"}
           dateField={dateField}
@@ -377,18 +377,18 @@ export function EditMessage() {
       {notFound ? (
         <NotFound
           h1={h1}
-          lien={valid ? `/projects/${projectId}/messages` : "/projects"}
+          link={valid ? `/projects/${projectId}/messages` : "/projects"}
           labelLink={valid ? "Voir les messages du projet" : "Voir les projets"}
-          texte="Ce message est introuvable, ou tu n'y as pas accès."
+          text="Ce message est introuvable, ou tu n'y as pas accès."
         />
       ) : d ? (
         <>
-          <Header retour={messagePage} labelBack={d.message.title} projet={d.projet.name} titre="Modifier le message" h1={h1} />
+          <Header return_to={messagePage} labelBack={d.message.title} project={d.project.name} title="Modifier le message" h1={h1} />
           {d.edit ? (
-            <EditForm projetId={projectId} messageId={msgId} data={d} edit={d.edit} />
+            <EditForm projectId={projectId} messageId={msgId} data={d} edit={d.edit} />
           ) : (
             <p className="m-0 text-encre-douce">
-              {d.projet.writable ? "Seul·e l'auteur·rice du message, ou un·e admin du hub, peut le modifier." : "Tu lis ce projet sans pouvoir y écrire."}{" "}
+              {d.project.writable ? "Seul·e l'auteur·rice du message, ou un·e admin du hub, peut le modifier." : "Tu lis ce projet sans pouvoir y écrire."}{" "}
               <Link to={messagePage} className={`font-bold text-prune underline ${focus}`}>
                 Revenir au message
               </Link>
@@ -397,8 +397,8 @@ export function EditMessage() {
         </>
       ) : (
         <>
-          <Header retour={messagePage} labelBack="Le message" titre="Modifier le message" h1={h1} />
-          <Loading texte="Chargement du message…" erreur={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
+          <Header return_to={messagePage} labelBack="Le message" title="Modifier le message" h1={h1} />
+          <Loading text="Chargement du message…" error={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
         </>
       )}
     </div>
@@ -408,12 +408,12 @@ export function EditMessage() {
 type MessageData = NonNullable<ReturnType<typeof useProjectMessage>["data"]>;
 
 function EditForm({
-  projetId: projectId,
+  projectId,
   messageId,
   data,
   edit,
 }: {
-  projetId: number;
+  projectId: number;
   messageId: number;
   data: MessageData;
   edit: NonNullable<MessageData["edit"]>;
@@ -431,7 +431,7 @@ function EditForm({
   const [errors, setErrors] = useState<Errors>({});
   const [nErrors, setNErrors] = useState(0);
   const [alert, setAlert, nAlert] = useAlert();
-  const voiceNote = useBodyNote(data.projet.hub_id, "message");
+  const voiceNote = useBodyNote(data.project.hub_id, "message");
   const busy = applyEdit.isPending;
   const messagePage = `/projects/${projectId}/messages/${messageId}`;
 
@@ -439,7 +439,7 @@ function EditForm({
     e.preventDefault();
     if (busy) return;
     if (!title.trim()) {
-      setErrors({ titre: missingTitle("message") });
+      setErrors({ title: missingTitle("message") });
       setNErrors((n) => n + 1);
       setAlert(null);
       voiceNote.setRefusal(null);
@@ -453,8 +453,8 @@ function EditForm({
       setAlert("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
       return;
     }
-    if (voiceNote.attente) {
-      setAlert(voiceNote.attente);
+    if (voiceNote.waiting) {
+      setAlert(voiceNote.waiting);
       return;
     }
     const html = edit.body_editable ? (editor.current?.html() ?? initial) : undefined;
@@ -464,10 +464,10 @@ function EditForm({
         categoryId: category ? Number(category) : null,
         body: html === undefined ? undefined : emptyBody(html) ? "" : html,
         noteVocale: voiceNote.signedId,
-        retirerNote: voiceNote.retirer,
+        retirerNote: voiceNote.remove,
       },
       {
-        onSuccess: () => navigate(messagePage, { state: { annonce: "Message mis à jour." } }),
+        onSuccess: () => navigate(messagePage, { state: { announcement: "Message mis à jour." } }),
         onError: (err) =>
           noteRefusal(err) ? voiceNote.setRefusal(serverRefusal(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.", "message")) : setAlert(serverRefusal(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.", "message")),
       },
@@ -478,24 +478,24 @@ function EditForm({
     <form noValidate onSubmit={save} className={`${cardClass} flex flex-col gap-5`}>
       <TitleAndCategory
         ids={ids}
-        titre={title}
+        title={title}
         setTitle={setTitle}
-        categorie={category}
+        category={category}
         setCategory={setCategory}
         categories={edit.categories}
-        erreur={errors.titre}
-        cle={nErrors}
+        error={errors.title}
+        itemKey={nErrors}
         busy={busy}
         titleField={titleField}
       />
       {edit.body_editable ? (
-        <Body ids={ids} editor={editor} initial={initial} upload={(f) => sendFile(f, { hubId: data.projet.hub_id })} />
+        <Body ids={ids} editor={editor} initial={initial} upload={(f) => sendFile(f, { hubId: data.project.hub_id })} />
       ) : (
         <div className="flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
           <p className="m-0">Ce message porte un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : son texte reste tel quel, le titre se modifie quand même.</p>
         </div>
       )}
-      <VoiceNoteField etat={voiceNote} existing={data.message.voice_note} genre="message" />
+      <VoiceNoteField state={voiceNote} existing={data.message.voice_note} kind="message" />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={busy || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
           {busy ? "Enregistrement…" : "Enregistrer"}

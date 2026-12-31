@@ -20,23 +20,23 @@ export { ROW_TYPE };
 const reason = (code: string) =>
   code === "too_large" ? `plus de ${readableSize(MAX_SIZE)}` : code === "read_only_project" ? "projet en lecture seule" : "envoi interrompu";
 const added = (n: number) => (n === 1 ? "1 fichier ajouté." : `${n} fichiers ajoutés.`);
-const rates = (failures: UploadResult["echecs"]) =>
+const rates = (failures: UploadResult["failures"]) =>
   `${failures.length === 1 ? "Ce fichier n'a pas pu être ajouté" : `Ces ${failures.length} fichiers n'ont pas pu être ajoutés`} : ${failures
-    .map((e) => `${e.nom} (${reason(e.code)})`)
+    .map((e) => `${e.name} (${reason(e.code)})`)
     .join(", ")}.`;
 
 export function UploadOnList({
-  projetId: projectId,
+  projectId,
   vaultId,
   hubId,
-  actif: active,
+  active,
   announce,
   children,
 }: {
-  projetId: number;
+  projectId: number;
   vaultId: number;
   hubId: number;
-  actif: boolean;
+  active: boolean;
   announce: (sentence: string) => void;
   children: ReactNode;
 }) {
@@ -69,11 +69,11 @@ export function UploadOnList({
     setProgress(files.map(() => 0));
     announce(files.length === 1 ? "Envoi de 1 fichier…" : `Envoi de ${files.length} fichiers…`);
     drop.mutate(
-      { vaultId, hubId, fichiers: files, caption: "", progres: (i, x) => setProgress((p) => p.map((v, j) => (j === i ? x : v))) },
+      { vaultId, hubId, files: files, caption: "", progress: (i, x) => setProgress((p) => p.map((v, j) => (j === i ? x : v))) },
       {
         onSuccess: (r) => {
-          if (r.poses.length > 0) announce(r.echecs.length > 0 ? `${added(r.poses.length)} ${rates(r.echecs)}` : added(r.poses.length));
-          if (r.echecs.length > 0) refuse(rates(r.echecs));
+          if (r.placed.length > 0) announce(r.failures.length > 0 ? `${added(r.placed.length)} ${rates(r.failures)}` : added(r.placed.length));
+          if (r.failures.length > 0) refuse(rates(r.failures));
         },
         onError: (e) =>
           refuse(e instanceof ApiError && e.code === "read_only_project" ? "Tu lis ce projet sans pouvoir y écrire." : "Les fichiers n'ont pas pu être envoyés. Réessaie."),

@@ -13,20 +13,20 @@ import type { ProjectTool } from "../../api/documents";
 const badgeClass = "rounded-full px-2.5 py-0.5 text-pastille font-bold";
 
 export function HeaderDocuments({
-  nom: displayName,
-  outils: tools,
+  name: displayName,
+  tools,
   documentName,
   singleReading,
   archive,
-  titre: title,
+  title,
   children,
 }: {
-  nom: string | null;
-  outils: ProjectTool[];
+  name: string | null;
+  tools: ProjectTool[];
   documentName: string;
   singleReading: boolean;
   archive: boolean;
-  titre: RefObject<HTMLHeadingElement | null>;
+  title: RefObject<HTMLHeadingElement | null>;
   children?: ReactNode;
 }) {
   const { id = "" } = useParams();
@@ -37,7 +37,7 @@ export function HeaderDocuments({
 
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb items={[{ libelle: "Projets", to: "/projects" }, ...(displayName ? [{ libelle: displayName, to: `/projects/${id}` }] : [])]} />
+      <Breadcrumb items={[{ label: "Projets", to: "/projects" }, ...(displayName ? [{ label: displayName, to: `/projects/${id}` }] : [])]} />
       <div className="flex flex-wrap items-center gap-3">
         <h1
           ref={title}
@@ -51,9 +51,9 @@ export function HeaderDocuments({
         {children}
       </div>
       <ProjectTabs
-        projetId={Number(id)}
-        courant="documents"
-        known={{ messages: name("message_board", "Messages"), taches: name("todoset", "Tâches"), documents: documentName }}
+        projectId={Number(id)}
+        current="documents"
+        known={{ messages: name("message_board", "Messages"), tasks: name("todoset", "Tâches"), documents: documentName }}
       />
     </header>
   );

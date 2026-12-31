@@ -173,7 +173,7 @@ function NewForm({ data, boardId, fail }: { data: RetrospectivesPage; boardId: n
       {
         onSuccess: (r) =>
           navigate(retrosPath(data.project.id, boardId, `/${r.recording.id}`), {
-            state: { annonce: "Rétrospective créée. La fiche projet est préremplie avec ce que My Semisto sait du projet." },
+            state: { announcement: "Rétrospective créée. La fiche projet est préremplie avec ce que My Semisto sait du projet." },
           }),
         onError: (x) =>
           fail(
@@ -245,8 +245,8 @@ function NewForm({ data, boardId, fail }: { data: RetrospectivesPage; boardId: n
         <SearchableList
           label="Facilitateur·rice"
           inputId="retro-facilitator"
-          options={[{ valeur: "", libelle: "À désigner" }, ...data.members.map((m) => ({ valeur: String(m.id), libelle: m.name }))]}
-          valeur={facilitator}
+          options={[{ value: "", label: "À désigner" }, ...data.members.map((m) => ({ value: String(m.id), label: m.name }))]}
+          value={facilitator}
           onChoose={setFacilitator}
           describedBy="retro-facilitator-hint"
           testId="retro-facilitator"

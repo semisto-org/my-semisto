@@ -11,15 +11,15 @@ class TimesheetKilometersTest < ApplicationSystemTestCase
     @hub.ensure_default_structure!
     Membership.find_by(user: @user, hub: @hub)&.update!(role: "admin")
     InterfaceGrant.find_or_create_by!(user: @user, interface: "administratio", hub: @hub)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle",
                               creator: @user, time_tracking_enabled: true)
-    @projet.project_memberships.find_or_create_by!(user: @user)
+    @project.project_memberships.find_or_create_by!(user: @user)
     sign_in_as @user
   end
 
   test "saisir des km, générer la note, la payer — le tour complet" do
     # 1. La saisie, sur le timesheet lui-même.
-    visit project_reporting_path(@projet, ancienne: 1)
+    visit project_reporting_path(@project, ancienne: 1)
     assert_selector "[data-testid=timesheet-kilometers]"
     js_fill "timesheet[hours]", "3"
     js_fill "timesheet[kilometers]", "120"

@@ -13,8 +13,8 @@ module Api
         render json: {
           my_boosts: {
             notify: Current.user.boost_notifications?,
-            days: MyBoosts.jours(Current.user, Current.hub).map do |date, cards|
-              { date: date, label: I18n.l(date, format: :long), cards: cards.map { |boosts| carte(boosts) } }
+            days: MyBoosts.days(Current.user, Current.hub).map do |date, cards|
+              { date: date, label: I18n.l(date, format: :long), cards: cards.map { |boosts| card(boosts) } }
             end
           }
         }
@@ -35,14 +35,14 @@ module Api
       def helps = ApplicationController.helpers
       def paths = (@paths ||= MyBoosts::Paths.new)
 
-      def carte(boosts)
+      def card(boosts)
         target = boosts.first.boostable
         {
           key: "#{boosts.first.boostable_type}-#{boosts.first.boostable_id}",
           type_label: helps.boostable_type_label(target),
           title: helps.boostable_title(target),
           excerpt: helps.boostable_excerpt(target),
-          lien: lien(target),
+          link: link(target),
           boosts: boosts.map do |b|
             { id: b.id, content: b.content, booster: { id: b.booster_id, name: b.booster&.full_name }, created_at: b.created_at }
           end
@@ -52,7 +52,7 @@ module Api
       # Un message, un document, un fichier, un lien cloud ou une tâche s'ouvrent
       # dans leur page React ; le reste au chemin de l'écran v1 (le hub de la
       # session est celui des boosts). Un élément à la corbeille n'a pas de lien.
-      def lien(target)
+      def link(target)
         path = paths.boostable_path(target)
         return nil unless path
 

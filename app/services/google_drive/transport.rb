@@ -8,7 +8,7 @@ module GoogleDrive
     OPEN_TIMEOUT = 3
     READ_TIMEOUT = 8
 
-    Binary = Data.define(:content_type, :corps)
+    Binary = Data.define(:content_type, :body)
 
     def post_form(url, params)
       uri = URI(url)
@@ -32,7 +32,7 @@ module GoogleDrive
       type = nil
       connexion(uri).start do |http|
         http.request(get(url, bearer)) do |answer|
-          raise ApiError.new(detail(answer), code: refus(answer)) unless answer.is_a?(Net::HTTPSuccess)
+          raise ApiError.new(detail(answer), code: refusal(answer)) unless answer.is_a?(Net::HTTPSuccess)
 
           type = answer["content-type"].to_s.split(";").first.to_s.strip.downcase
           answer.read_body do |chunk|
@@ -41,7 +41,7 @@ module GoogleDrive
           end
         end
       end
-      Binary.new(content_type: type, corps: body)
+      Binary.new(content_type: type, body: body)
     rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError, IOError => e
       raise ApiError, "Google injoignable (#{e.class})"
     end
@@ -66,7 +66,7 @@ module GoogleDrive
       answer = connexion(uri).request(query)
       # Le message ne reprend JAMAIS la requête : celle de l'échange de jeton
       # porte le secret client et le jeton de rafraîchissement.
-      raise ApiError.new(detail(answer), code: refus(answer)) unless answer.is_a?(Net::HTTPSuccess)
+      raise ApiError.new(detail(answer), code: refusal(answer)) unless answer.is_a?(Net::HTTPSuccess)
 
       answer
     rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError => e
@@ -82,7 +82,7 @@ module GoogleDrive
       "#{answer.code} #{answer.message}"
     end
 
-    def refus(answer)
+    def refusal(answer)
       body = JSON.parse(answer.body.to_s)
       return body["error"] if body["error"].is_a?(String)
 

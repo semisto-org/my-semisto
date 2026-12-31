@@ -140,6 +140,6 @@ describe("Mes activités", () => {
   it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {
     const { relacher } = stubRetainedFailure(ME);
     renderPage();
-    await probeRetry({ alerte: "Impossible de charger tes activités.", chargement: "Chargement de tes activités…", relacher });
+    await probeRetry({ alert: "Impossible de charger tes activités.", loading: "Chargement de tes activités…", relacher });
   });
 });

@@ -20,7 +20,7 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
     @recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @transcript = MeetingTranscript.drop_audio!(entry: @entry, by: @first_one, fichier: audio)
+    @transcript = MeetingTranscript.drop_audio!(entry: @entry, by: @first_one, file: audio)
   end
 
   def audio
@@ -93,7 +93,7 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
     assert_equal 1, @transcript.reload.slices_done_count
     @transcript.update!(status: "failed")
 
-    MeetingTranscript.drop_audio!(entry: @entry, by: @first_one, fichier: audio)
+    MeetingTranscript.drop_audio!(entry: @entry, by: @first_one, file: audio)
 
     assert_equal({}, @transcript.reload.work)
     assert_nil @transcript.duration_seconds

@@ -38,7 +38,7 @@
     le projet, et `Bookmark` n'est pas gardé au modèle non plus.
 
     La page du projet n'a pas de `recording` : elle passe `project:`. %>
-<% lecture = read_only?(local_assigns[:project] || recording) %>
+<% reading = read_only?(local_assigns[:project] || recording) %>
 <%# Géométrie relevée sur le vrai Basecamp le 2026-08-02 (VISUAL-SPEC §1) : la
     barre vit DANS le panneau et s'en tire hors du padding (`margin: -40px -40px
     0`) pour en occuper toute la largeur ; hauteur 40 px exactement ; même fond
@@ -124,7 +124,7 @@
           Pas sur la page d'un PROJET (`project:`) : elle porte déjà le bandeau
           de #1170, qui dit la même chose en plus grand — deux fois le même
           message sur le même écran, c'est une fois de trop. %>
-      <% if lecture %>
+      <% if reading %>
         <% projet_lecture = local_assigns[:project].nil? && recording&.bucket.is_a?(Project) ? recording.bucket : nil %>
         <%= render "shared/lecture_seule_chip", project: projet_lecture if projet_lecture %>
       <% else %>
@@ -135,7 +135,7 @@
           ajoute des gestes qui n'appartiennent qu'à lui — l'événement y met sa
           page liée et sa suppression par portée —, soit il donne les locals de la
           gestion partagée et la barre monte le menu elle-même. %>
-      <% if lecture %>
+      <% if reading %>
       <% elsif menu %>
         <%= menu %>
       <% elsif recording && management %>

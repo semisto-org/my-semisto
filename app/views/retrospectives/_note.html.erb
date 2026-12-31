@@ -1,8 +1,8 @@
 <%# Un post-it. Vert (moment fort), rouge (moment difficile), jaune (piste
     KISS, qui se vote). Le texte est le titre de son recording. %>
 <% n = note.recordable %>
-<% teinte = { "high" => "bg-feuille-100 border-feuille-200", "low" => "bg-danger-50 border-danger-100" }.fetch(n.kind, "bg-alerte-bg border-alerte-bg") %>
-<div id="retro_note_<%= note.id %>" class="group relative rounded-md border px-3 py-2 text-sm text-loam-900 shadow-sm <%= teinte %>" data-testid="retro-note">
+<% tint = { "high" => "bg-feuille-100 border-feuille-200", "low" => "bg-danger-50 border-danger-100" }.fetch(n.kind, "bg-alerte-bg border-alerte-bg") %>
+<div id="retro_note_<%= note.id %>" class="group relative rounded-md border px-3 py-2 text-sm text-loam-900 shadow-sm <%= tint %>" data-testid="retro-note">
   <p class="whitespace-pre-line break-words pr-4"><%= note.title %></p>
   <div class="mt-1.5 flex items-center gap-1.5 text-xs text-loam-500">
     <%= render "shared/avatar", user: note.creator, size: "h-5 w-5 text-xs" %>

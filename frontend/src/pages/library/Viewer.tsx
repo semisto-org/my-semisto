@@ -22,7 +22,7 @@ import { Icon } from "../../ui/Icon";
 import { MovePanel, RenamePanel, refusalReason } from "./LibraryActions";
 import { kind as kindOf, meta as metaOf, Badge, whenReadable } from "./Library";
 
-const kind_ = (f: DetailFile) => kindOf({ id: f.id, title: f.title, type: "upload", created_at: "", updated_at: "", file: f.file }).nom;
+const kind_ = (f: DetailFile) => kindOf({ id: f.id, title: f.title, type: "upload", created_at: "", updated_at: "", file: f.file }).name;
 import { CollabEditor } from "../../collab/CollabEditor";
 import { PageHeader } from "../../ui/PageHeader";
 import { Skeleton } from "../../ui/Feedback";
@@ -32,16 +32,16 @@ import { Comments, richBody as richBodyClass } from "../project/RecordingThread"
 type Kind = "document" | "fichier" | "lien";
 
 export function DocumentViewer() {
-  return <Viewer genre="document" />;
+  return <Viewer kind="document" />;
 }
 export function FileViewer() {
-  return <Viewer genre="fichier" />;
+  return <Viewer kind="fichier" />;
 }
 export function LinkViewer() {
-  return <Viewer genre="lien" />;
+  return <Viewer kind="lien" />;
 }
 
-function Viewer({ genre: kind }: { genre: Kind }) {
+function Viewer({ kind }: { kind: Kind }) {
   const { id } = useParams();
   const doc = useLibraryDocument(kind === "document" ? id : undefined);
   const file = useUploadLibrary(kind === "fichier" ? id : undefined);
@@ -64,7 +64,7 @@ function Viewer({ genre: kind }: { genre: Kind }) {
   if (query.isLoading) {
     return (
       <div className="max-w-page">
-        <Skeleton label="Chargement du contenu" lignes={8} />
+        <Skeleton label="Chargement du contenu" rows={8} />
       </div>
     );
   }
@@ -72,26 +72,26 @@ function Viewer({ genre: kind }: { genre: Kind }) {
     return <p className="m-0 text-encre">Ce contenu est introuvable.</p>;
   }
 
-  return <RecordView key={`${kind}-${id}`} genre={kind} data={query.data} cles={keys} receivedAnnouncement={receivedAnnouncement} annonce={announcement} announce={announce} texte={text} setText={setText} />;
+  return <RecordView key={`${kind}-${id}`} kind={kind} data={query.data} keys={keys} receivedAnnouncement={receivedAnnouncement} announcement={announcement} announce={announce} text={text} setText={setText} />;
 }
 
 function RecordView({
-  genre: kind,
+  kind,
   data,
-  cles: keys,
+  keys,
   receivedAnnouncement,
-  annonce: announcement,
+  announcement,
   announce,
-  texte: text,
+  text,
   setText,
 }: {
-  genre: Kind;
+  kind: Kind;
   data: DetailShared;
-  cles: readonly QueryKey[];
+  keys: readonly QueryKey[];
   receivedAnnouncement: string | null;
-  annonce: string;
+  announcement: string;
   announce: (t: string) => void;
-  texte: string;
+  text: string;
   setText: (t: string) => void;
 }) {
   const { data: me } = useMe();
@@ -138,14 +138,14 @@ function RecordView({
 
   const breadcrumb = data.breadcrumb
     ? [
-        ...data.breadcrumb.map((m, i) => ({ libelle: m.title, to: i === 0 ? "/library" : `/library/folders/${m.id}` })),
-        { libelle: data.title },
+        ...data.breadcrumb.map((m, i) => ({ label: m.title, to: i === 0 ? "/library" : `/library/folders/${m.id}` })),
+        { label: data.title },
       ]
     : [];
 
   const putToTrash = () =>
     discard.mutate([ data.id ], {
-      onSuccess: () => navigate(`/library/folders/${parentId}`, { state: { annonce: `« ${data.title} » mis à la corbeille.` } }),
+      onSuccess: () => navigate(`/library/folders/${parentId}`, { state: { announcement: `« ${data.title} » mis à la corbeille.` } }),
       onError: (e) => setReview(refusalReason(e)),
     });
 
@@ -154,7 +154,7 @@ function RecordView({
     setReview(null);
     setProgress(0);
     newVersion.mutate(
-      { id: data.id, hubId: me.current_hub.id, fichier: f, progres: setProgress },
+      { id: data.id, hubId: me.current_hub.id, file: f, progress: setProgress },
       {
         onSuccess: () => setReview(`Nouvelle version envoyée : ${f.name}. L'ancienne reste dans l'historique.`),
         onError: (e) => setReview(refusalReason(e)),
@@ -183,7 +183,7 @@ function RecordView({
     <div className="flex max-w-page flex-col gap-sections pb-10 lg:flex-row">
       <section className="min-w-0 flex-1">
         <div>
-          <AnnouncementBanner texte={receivedAnnouncement} />
+          <AnnouncementBanner text={receivedAnnouncement} />
           <PageHeader
             title={
               <span className="flex min-w-0 items-center gap-3">
@@ -197,7 +197,7 @@ function RecordView({
               <>
                 {download && (
                   <a href={download} className={classesButton("primary", true)}>
-                    <ButtonContent variant="primary" enTete icon={<Icon name="download" size={15} />}>
+                    <ButtonContent variant="primary" header icon={<Icon name="download" size={15} />}>
                       Télécharger
                     </ButtonContent>
                   </a>
@@ -238,8 +238,8 @@ function RecordView({
           <div className="mt-4">
             <RenamePanel
               item={{ id: data.id, title: data.title, type: kind === "fichier" ? "upload" : kind }}
-              envoi={rename.isPending}
-              erreur={error}
+              sending={rename.isPending}
+              error={error}
               onCancel={() => setPanel(null)}
               onValidate={(t) =>
                 rename.mutate(
@@ -253,11 +253,11 @@ function RecordView({
         {panel === "deplacer" && (
           <div className="mt-4">
             <MovePanel
-              nom={`« ${data.title} »`}
+              name={`« ${data.title} »`}
               ids={[ data.id ]}
               currentFolder={parentId}
-              envoi={move.isPending}
-              erreur={error}
+              sending={move.isPending}
+              error={error}
               onCancel={() => setPanel(null)}
               onValidate={(folderId) =>
                 move.mutate(
@@ -307,9 +307,9 @@ function RecordView({
             {announcement}
           </p>
           <Details
-            genre={kind}
+            kind={kind}
             data={data}
-            fichier={file}
+            file={file}
             onRename={() => (setError(null), setPanel("renommer"))}
             onMove={() => (setError(null), setPanel("deplacer"))}
             onNewVersion={file ? () => versionRef.current?.click() : undefined}
@@ -331,15 +331,15 @@ function RecordView({
           {me?.current_hub && (
             <section className="rounded-2xl border border-encre/10 bg-white p-4">
             <Comments
-              cible={{
+              target={{
                 ...data,
-                projet: { hub_id: me.current_hub.id, writable: data.writable },
+                project: { hub_id: me.current_hub.id, writable: data.writable },
                 recordingId: data.id,
-                cles: keys,
-                genre: kind,
+                keys: keys,
+                kind: kind,
               }}
               announce={announce}
-              texte={text}
+              text={text}
               setText={setText}
             />
             </section>
@@ -407,18 +407,18 @@ function FilePreview({ file, title }: { file: { preview_url?: string | null; con
 // Le panneau « Détails » de Claudy : ce qu'est l'élément, où il vit, qui l'a
 // ajouté et qui le voit, puis les gestes de qui peut écrire.
 function Details({
-  genre: kind,
+  kind,
   data,
-  fichier: file,
+  file,
   onRename,
   onMove,
   onNewVersion,
   onTrash,
   busy,
 }: {
-  genre: Kind;
+  kind: Kind;
   data: DetailShared;
-  fichier: DetailFile | null;
+  file: DetailFile | null;
   onRename: () => void;
   onMove: () => void;
   onNewVersion?: () => void;

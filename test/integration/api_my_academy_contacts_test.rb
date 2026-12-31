@@ -26,19 +26,19 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     @former.update!(status: "archived")
   end
 
-  def session!(name, starts_on:, membre: true)
+  def session!(name, starts_on:, member: true)
     project = Project.create!(hub: @hub, name: name, kind: "academy", creator: @me, starts_on: starts_on, ends_on: starts_on, access: "invite_only")
-    project.project_memberships.create!(user: @me) if membre
+    project.project_memberships.create!(user: @me) if member
     project.participant_list_root(creator: @me)
     project
   end
 
   # Une session que seules ses SÉANCES datent : la fiche n'a ni `starts_on` ni `ends_on`
   # (le formulaire ne les remplit plus). Les dates viennent du calendrier du projet.
-  def session_by_class_sessions!(name, du, to, membre: true)
+  def session_by_class_sessions!(name, du, to, member: true)
     project = Project.create!(hub: @hub, name: name, kind: "academy", academy_status: "planned", registration_mode: "closed",
                              creator: @me, access: "invite_only")
-    project.project_memberships.create!(user: @me) if membre
+    project.project_memberships.create!(user: @me) if member
     project.participant_list_root(creator: @me)
     calendar = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
     Recording.compose!(bucket: project, creator: @me, parent: calendar,
@@ -47,16 +47,16 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     project
   end
 
-  def register!(project, contact, statut: "registered", prix: nil)
+  def register!(project, contact, status: "registered", price: nil)
     root = project.training_root
-    category = prix && Recording.compose!(bucket: project, creator: @me, parent: root,
-                                           recordable: ParticipantCategory.new(label: "Adulte", price_cents: prix)).recordable
+    category = price && Recording.compose!(bucket: project, creator: @me, parent: root,
+                                           recordable: ParticipantCategory.new(label: "Adulte", price_cents: price)).recordable
     Recording.compose!(bucket: project, creator: @me, parent: root,
-                       recordable: Participant.new(contact: contact, participant_category: category, status: statut, source: "manual"),
+                       recordable: Participant.new(contact: contact, participant_category: category, status: status, source: "manual"),
                        title: contact.display_name)
   end
 
-  def fiche(contact)
+  def record_sheet(contact)
     get "/api/v1/my/academy/contacts/#{contact.id}"
     assert_response :success
     JSON.parse(response.body).fetch("academy_contact")
@@ -69,51 +69,51 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     org_academy.tags = [ @academy ]
     @lea.linked_organisations = [ org, org_academy ]
 
-    f = fiche(@lea)
+    f = record_sheet(@lea)
     c = f["contact"]
-    assert_equal "Léa EXEMPLE", c["nom"]
-    assert_equal "LE", c["initiales"]
+    assert_equal "Léa EXEMPLE", c["name"]
+    assert_equal "LE", c["initials"]
     refute c["organisation"]
     assert_equal "lea@exemple.org", c["email"]
-    assert_equal "0470 00 00 00", c["telephone"]
+    assert_equal "0470 00 00 00", c["phone"]
     assert_equal "Namur", c["region"]
     assert_equal %w[academy Botanique], c["labels"]
-    assert_equal "Organisations liées", c["liees"]["titre"]
-    linked = c["liees"]["contacts"].index_by { |l| l["nom"] }
+    assert_equal "Organisations liées", c["linked"]["title"]
+    linked = c["linked"]["contacts"].index_by { |l| l["name"] }
     assert_nil linked["Ferme Exemple"]["url"], "hors de l'Academy : pas de fiche ici"
     assert_equal "/app/academy/contacts/#{org_academy.id}", linked["Asbl Exemple"]["url"]
     assert_includes c["notes_html"], "<strong>matin</strong>"
     assert_equal "/app/academy/contacts/#{@lea.id}/edit", c["edit_url"]
-    assert_equal "contacts", f["onglets"].find { |o| o["cle"] == "contacts" }&.fetch("cle")
+    assert_equal "contacts", f["tabs"].find { |o| o["key"] == "contacts" }&.fetch("key")
     refute_includes response.body, "Tilleuls"
     assert f["commentable"]
   end
 
   test "l'historique : sessions suivies (statut, payé, reste, échéancier) et animées, archivées comprises" do
-    rec = register!(@focus, @lea, prix: 9000)
+    rec = register!(@focus, @lea, price: 9000)
     rec.recordable.payments.create!(amount_cents: 3000, status: "paid", kind: "deposit")
     plan = PaymentPlan.create!(participant: rec.recordable)
     plan.payment_installments.create!(label: "Acompte", due_on: Date.current - 3, amount_cents: 3_000)
     plan.payment_installments.create!(label: "Solde", due_on: Date.current + 30, amount_cents: 6_000)
-    register!(@former, @lea, statut: "confirmed")
-    register!(session!("Annulée", starts_on: 5.days.from_now.to_date), @lea, statut: "cancelled")
+    register!(@former, @lea, status: "confirmed")
+    register!(session!("Annulée", starts_on: 5.days.from_now.to_date), @lea, status: "cancelled")
     @former.update!(facilitator_ids: [ @lea.id ])
 
-    h = fiche(@lea)["historique"]
-    assert_equal [ "Focus forêt comestible", "Taille d'hiver" ], h["followed"].map { |s| s.dig("session", "nom") }
+    h = record_sheet(@lea)["history"]
+    assert_equal [ "Focus forêt comestible", "Taille d'hiver" ], h["followed"].map { |s| s.dig("session", "name") }
     focus = h["followed"].first
     assert_equal "/app/academy/sessions/#{@focus.training_root.id}/overview", focus.dig("session", "url")
     assert_equal "inscrit·e", focus["status_label"]
     assert_equal 3000, focus["paid_cents"]
     assert_equal 6000, focus["remainder_cents"]
-    assert_equal [ 3000, 6000 ], focus["echeancier"].map { |e| e["amount_cents"] }
-    assert_equal "Acompte", focus["echeancier"].first["libelle"]
-    assert_includes focus["encaisser_url"], "collect=#{rec.id}"
+    assert_equal [ 3000, 6000 ], focus["schedule"].map { |e| e["amount_cents"] }
+    assert_equal "Acompte", focus["schedule"].first["label"]
+    assert_includes focus["collect_url"], "collect=#{rec.id}"
     former = h["followed"].last
     assert_equal "confirmé·e", former["status_label"]
-    assert_nil former["echeancier"]
-    assert_nil former["encaisser_url"], "rien de dû, pas d'échéancier : pas de lien"
-    assert_equal [ "Taille d'hiver" ], h["led"].map { |s| s["nom"] }
+    assert_nil former["schedule"]
+    assert_nil former["collect_url"], "rien de dû, pas d'échéancier : pas de lien"
+    assert_equal [ "Taille d'hiver" ], h["led"].map { |s| s["name"] }
   end
 
   test "l'historique d'une session datée seulement par ses séances : leurs dates, suivies comme animées" do
@@ -123,10 +123,10 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     class_sessions.update!(facilitator_ids: [ @christophe.id ])
     register!(class_sessions, @lea)
 
-    followed = fiche(@lea)["historique"]["followed"].sole
-    assert_equal [ du.iso8601, to.iso8601 ], followed.values_at("du", "au")
-    led = fiche(@christophe)["historique"]["led"].sole
-    assert_equal [ du.iso8601, to.iso8601 ], led.values_at("du", "au")
+    followed = record_sheet(@lea)["history"]["followed"].sole
+    assert_equal [ du.iso8601, to.iso8601 ], followed.values_at("from", "until")
+    led = record_sheet(@christophe)["history"]["led"].sole
+    assert_equal [ du.iso8601, to.iso8601 ], led.values_at("from", "until")
   end
 
   test "le périmètre de la v1 : annuaire, participant·e ou formateur·rice ; sinon 404" do
@@ -135,10 +135,10 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "hors@exemple.org"
 
     register!(@focus, @outside)
-    assert_equal "Hors ACADEMY", fiche(@outside)["contact"]["nom"]
+    assert_equal "Hors ACADEMY", record_sheet(@outside)["contact"]["name"]
 
     @focus.update!(facilitator_ids: [ @christophe.id ])
-    assert_equal [ "Focus forêt comestible" ], fiche(@christophe)["historique"]["led"].map { |s| s["nom"] }
+    assert_equal [ "Focus forêt comestible" ], record_sheet(@christophe)["history"]["led"].map { |s| s["name"] }
   end
 
   test "isolation : le contact d'un autre hub, même étiqueté academy, est un 404" do
@@ -182,12 +182,12 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_response :created
     body = JSON.parse(response.body)
     assert_equal "Commentaire ajouté.", body["message"]
-    assert_includes body.dig("commentaire", "body_html"), "Rappeler pour la session de mars"
-    assert_equal @me.display_name, body.dig("commentaire", "author", "nom")
+    assert_includes body.dig("comment", "body_html"), "Rappeler pour la session de mars"
+    assert_equal @me.display_name, body.dig("comment", "author", "name")
 
-    f = fiche(@lea)
-    assert_equal 1, f["commentaires"].size
-    assert_equal "a commenté", f["activite"].first["action"]
+    f = record_sheet(@lea)
+    assert_equal 1, f["comments"].size
+    assert_equal "a commenté", f["activity"].first["action"]
 
     post "/api/v1/my/academy/contacts/#{@lea.id}/comments", params: { body: "<div> </div>" }, as: :json, headers: SAME_ORIGIN
     assert_response :unprocessable_content
@@ -203,21 +203,21 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/contacts/new", params: { role: "facilitator", q: "Marie Exemple Durand" }
     assert_response :success
     f = JSON.parse(response.body).fetch("academy_contact_form")
-    assert_equal "Ajouter un·e formateur·rice", f["titre"]
+    assert_equal "Ajouter un·e formateur·rice", f["title"]
     assert_equal "facilitator", f["role"]
     assert_includes f["help"], "formateur·rice"
-    assert_equal "/app/academy/directory/trainers", f["retour"]["url"]
-    assert_equal "academy, formateur·rice", f["valeurs"]["tag_list"]
-    assert_equal [ "Marie", "Exemple Durand" ], f["valeurs"].values_at("first_name", "last_name")
+    assert_equal "/app/academy/directory/trainers", f["return_to"]["url"]
+    assert_equal "academy, formateur·rice", f["field_values"]["tag_list"]
+    assert_equal [ "Marie", "Exemple Durand" ], f["field_values"].values_at("first_name", "last_name")
 
     get "/api/v1/my/academy/contacts/new", params: { q: "zoe@exemple.org" }
     f = JSON.parse(response.body).fetch("academy_contact_form")
-    assert_equal "Nouveau contact", f["titre"]
-    assert_equal "academy", f["valeurs"]["tag_list"]
-    assert_equal "zoe@exemple.org", f["valeurs"]["email"]
+    assert_equal "Nouveau contact", f["title"]
+    assert_equal "academy", f["field_values"]["tag_list"]
+    assert_equal "zoe@exemple.org", f["field_values"]["email"]
 
     get "/api/v1/my/academy/contacts/new", params: { q: "0471 11 22 33" }
-    assert_equal "0471 11 22 33", JSON.parse(response.body).dig("academy_contact_form", "valeurs", "phone")
+    assert_equal "0471 11 22 33", JSON.parse(response.body).dig("academy_contact_form", "field_values", "phone")
   end
 
   test "créer : dans le hub courant, l'étiquette academy toujours posée, les erreurs par champ" do
@@ -232,7 +232,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/contacts/#{zoe.id}", body.dig("contact", "url")
     assert_equal [ "academy", "Botanique", "formateur·rice" ], zoe.tags.map(&:name).sort_by(&:downcase)
     assert_includes zoe.notes.to_s, "Vue au salon"
-    assert_equal "Zoé EXEMPLE", fiche(zoe)["contact"]["nom"]
+    assert_equal "Zoé EXEMPLE", record_sheet(zoe)["contact"]["name"]
 
     assert_no_difference -> { Contact.count } do
       post "/api/v1/my/academy/contacts", params: { contact: { kind: "person", first_name: "Autre", email: "zoe@exemple.org" } },
@@ -249,7 +249,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     trainer = @hub.tags.create!(name: "Formateur·rice")
 
     get "/api/v1/my/academy/contacts/new", params: { role: "facilitator" }
-    assert_equal "Academy, Formateur·rice", JSON.parse(response.body).dig("academy_contact_form", "valeurs", "tag_list")
+    assert_equal "Academy, Formateur·rice", JSON.parse(response.body).dig("academy_contact_form", "field_values", "tag_list")
 
     assert_no_difference -> { @hub.tags.count } do
       post "/api/v1/my/academy/contacts", params: { contact: { kind: "person", first_name: "Zoé", tag_list: "academy, formateur·rice" } },
@@ -278,7 +278,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
 
   # ── Modifier (écran v1 /academio/contacts/:id/edit) ───────────────────────
 
-  def modifier!(contact, attrs)
+  def edit!(contact, attrs)
     patch "/api/v1/my/academy/contacts/#{contact.id}", params: { contact: attrs }, as: :json, headers: SAME_ORIGIN
   end
 
@@ -288,11 +288,11 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
   test "modifier : un LinkedIn ancien renvoyé tel quel ne bloque pas, un neuf javascript: est refusé" do
     @lea.tags = [ @academy ]
     Contact.where(id: @lea.id).update_all([ "linkedin_url = ?", "voir son profil" ])
-    modifier!(@lea, { region: "Namur", linkedin_url: "voir son profil" })
+    edit!(@lea, { region: "Namur", linkedin_url: "voir son profil" })
     assert_response :success
     assert_equal [ "Namur", "voir son profil" ], @lea.reload.values_at(:region, :linkedin_url)
 
-    modifier!(@lea, { region: "Liège", linkedin_url: "javascript:alert(1)" })
+    edit!(@lea, { region: "Liège", linkedin_url: "javascript:alert(1)" })
     assert_response :unprocessable_content
     assert_equal "Namur", @lea.reload.region
   end
@@ -307,21 +307,21 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/contacts/#{@lea.id}/edit"
     assert_response :success
     f = JSON.parse(response.body).fetch("academy_contact_form")
-    assert_equal "Modifier le contact", f["titre"]
-    assert_equal({ "libelle" => "Léa EXEMPLE", "url" => "/app/academy/contacts/#{@lea.id}" }, f["retour"])
+    assert_equal "Modifier le contact", f["title"]
+    assert_equal({ "label" => "Léa EXEMPLE", "url" => "/app/academy/contacts/#{@lea.id}" }, f["return_to"])
     assert_equal @lea.id, f["contact_id"]
-    v = f["valeurs"]
+    v = f["field_values"]
     assert_equal [ "person", "Léa", "Exemple", "lea@exemple.org", "Namur", "Rue des Tilleuls 1" ],
                  v.values_at("kind", "first_name", "last_name", "email", "region", "street")
     assert_equal "academy, Botanique", v["tag_list"]
     assert_equal false, v["send_internship_invitation"]
     assert_includes f["notes_html"], "<strong>matin</strong>"
-    assert_equal [ "Asbl Exemple", "Ferme Exemple" ], f["organisations"].map { |o| o["nom"] }, "le hub seulement, par nom"
+    assert_equal [ "Asbl Exemple", "Ferme Exemple" ], f["organisations"].map { |o| o["name"] }, "le hub seulement, par nom"
     assert_equal [ closed.id ], f["linked_organisations"]
     assert_not f.key?("edition_v1"), "plus de renvoi vers l'édition v1"
 
     # La fiche y mène désormais.
-    assert_equal "/app/academy/contacts/#{@lea.id}/edit", fiche(@lea).dig("contact", "edit_url")
+    assert_equal "/app/academy/contacts/#{@lea.id}/edit", record_sheet(@lea).dig("contact", "edit_url")
   end
 
   test "modifier : les champs, les étiquettes (academy gardée), les organisations liées et créées, dans le hub" do
@@ -331,7 +331,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     elsewhere = hubs(:catalunya).contacts.create!(kind: "organisation", organisation_name: "Cooperativa Exemple")
     @lea.linked_organisations = [ closed ]
 
-    modifier!(@lea, { kind: "person", first_name: "Léa", last_name: "Exemple", phone: "0471 11 11 11", city: "Namur",
+    edit!(@lea, { kind: "person", first_name: "Léa", last_name: "Exemple", phone: "0471 11 11 11", city: "Namur",
                       tag_list: "botanique", organisation_ids: [ asbl.id, elsewhere.id ], new_organisation_names: "Coop Exemple",
                       notes: "<div>Plutôt <em>l'après-midi</em></div>" })
     assert_response :success
@@ -350,7 +350,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     refute hubs(:catalunya).contacts.exists?(organisation_name: "Coop Exemple")
 
     # Une liste vide délie tout, comme le champ caché de la v1.
-    modifier!(@lea, { kind: "person", organisation_ids: [] })
+    edit!(@lea, { kind: "person", organisation_ids: [] })
     assert_response :success
     assert_empty @lea.reload.linked_organisations
   end
@@ -358,14 +358,14 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
   test "modifier : sans « notes », les notes restent ; les erreurs par champ, rien d'enregistré" do
     @lea.tags = [ @academy ]
     @hub.contacts.create!(kind: "person", first_name: "Autre", email: "deja@exemple.org")
-    modifier!(@lea, { kind: "person", first_name: "Lé", email: "deja@exemple.org" })
+    edit!(@lea, { kind: "person", first_name: "Lé", email: "deja@exemple.org" })
     assert_response :unprocessable_content
     error = JSON.parse(response.body)["error"]
     assert_equal "invalid", error["code"]
     assert error.dig("fields", "email").present?
     assert_equal "Léa", @lea.reload.first_name
 
-    modifier!(@lea, { kind: "person", first_name: "Léonie" })
+    edit!(@lea, { kind: "person", first_name: "Léonie" })
     assert_response :success
     assert_equal "Léonie", @lea.reload.first_name
     assert_includes @lea.notes.body.to_html, "<strong>matin</strong>"
@@ -376,7 +376,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     original = Contact.instance_method(:file_in_academy!)
     Contact.define_method(:file_in_academy!) { raise ActiveRecord::RecordInvalid, Tag.new.tap(&:valid?) }
     begin
-      modifier!(@lea, { kind: "person", first_name: "Léonie", tag_list: "Botanique" })
+      edit!(@lea, { kind: "person", first_name: "Léonie", tag_list: "Botanique" })
     ensure
       Contact.define_method(:file_in_academy!, original)
     end
@@ -390,7 +390,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/contacts/#{@outside.id}/edit"
     assert_response :not_found
     refute_includes response.body, "hors@exemple.org"
-    modifier!(@outside, { first_name: "Pris" })
+    edit!(@outside, { first_name: "Pris" })
     assert_response :not_found
     assert_equal "Hors", @outside.reload.first_name
 
@@ -398,7 +398,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     jordi.tags = [ hubs(:catalunya).tags.find_or_create_by!(name: "academy") ]
     get "/api/v1/my/academy/contacts/#{jordi.id}/edit"
     assert_response :not_found
-    modifier!(jordi, { first_name: "Pris" })
+    edit!(jordi, { first_name: "Pris" })
     assert_response :not_found
     assert_equal "Jordi", jordi.reload.first_name
 
@@ -407,7 +407,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/contacts/#{@lea.id}/edit"
     assert_response :forbidden
     refute_includes response.body, "lea@exemple.org"
-    modifier!(@lea, { first_name: "Pris" })
+    edit!(@lea, { first_name: "Pris" })
     assert_response :forbidden
     assert_equal "Léa", @lea.reload.first_name
 

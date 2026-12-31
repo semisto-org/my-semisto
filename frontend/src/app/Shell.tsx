@@ -181,19 +181,19 @@ function Frame() {
   useHelpShortcut(help, true);
   // One docked panel at a time on the right.
   useEffect(() => {
-    if (forYou.ouvert && bar.ouvert) bar.close(false);
-    if (forYou.ouvert && help.open) help.close(false);
-  }, [forYou.ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (forYou.opened && bar.opened) bar.close(false);
+    if (forYou.opened && help.open) help.close(false);
+  }, [forYou.opened]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (bar.ouvert && forYou.ouvert) forYou.close(false);
-    if (bar.ouvert && help.open) help.close(false);
-  }, [bar.ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (bar.opened && forYou.opened) forYou.close(false);
+    if (bar.opened && help.open) help.close(false);
+  }, [bar.opened]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!help.open) return;
-    if (bar.ouvert) bar.close(false);
-    if (forYou.ouvert) forYou.close(false);
+    if (bar.opened) bar.close(false);
+    if (forYou.opened) forYou.close(false);
   }, [help.open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sidePanel = (bar.ouvert && bar.wide) || (forYou.ouvert && forYou.wide) || (help.open && help.wide);
+  const sidePanel = (bar.opened && bar.wide) || (forYou.opened && forYou.wide) || (help.open && help.wide);
   const location = useLocation();
   const navigate = useNavigate();
   // `/search` is a deep link: the overlay opens on that address. From the
@@ -257,7 +257,7 @@ function Frame() {
       // The member space lives in the same rail for everybody (no « Membre / Hub » switch).
       hint: portal ? null : "Ton espace de membre de Semisto",
       entries: [
-        ...(me.data?.espace_membre ? [MY_ACTIVITIES, MISSIONS, NOTEBOOKS] : []),
+        ...(me.data?.member_space ? [MY_ACTIVITIES, MISSIONS, NOTEBOOKS] : []),
         ...(me.data?.asbl_member ? [DIRECTORY, MARKETPLACE] : []),
         ...(me.data?.membership_in_order ? [NURSERY] : []),
       ],
@@ -275,10 +275,10 @@ function Frame() {
 
   return (
     <div className="flex min-h-full">
-      <BarTooltip barre={rail} />
-      <BarTooltip barre={bubble} cote="gauche" />
+      <BarTooltip bar={rail} />
+      <BarTooltip bar={bubble} side="gauche" />
       <ImageViewer />
-      <RegistrationCelebration userId={me.data?.id} actif={!portal && !!me.data?.grants.includes("academio")} />
+      <RegistrationCelebration userId={me.data?.id} active={!portal && !!me.data?.grants.includes("academio")} />
       <a
         data-shell-background=""
         href="#contenu"
@@ -310,7 +310,7 @@ function Frame() {
           </Fragment>
         ))}
         {/* Trainer / Experience / Adminland stay at the bottom of the rail. */}
-        {me.data?.espace_membre && me.data.trainer_space && (
+        {me.data?.member_space && me.data.trainer_space && (
           <NavLink
             to="/member/trainer"
             className={({ isActive }) => `${railItem} mt-auto ${isActive ? railActive : ""}`}
@@ -320,7 +320,7 @@ function Frame() {
             <Icon name={TRAINER_SPACE.icon} size={RAIL_ICON_SIZE} />
           </NavLink>
         )}
-        {me.data?.espace_membre && me.data.experience_space && (
+        {me.data?.member_space && me.data.experience_space && (
           <NavLink
             to="/member/experience"
             className={({ isActive }) =>
@@ -339,7 +339,7 @@ function Frame() {
             end
             className={({ isActive }) =>
               `${railItem} ${
-                me.data?.espace_membre && (me.data.trainer_space || me.data.experience_space) ? "" : "mt-auto "
+                me.data?.member_space && (me.data.trainer_space || me.data.experience_space) ? "" : "mt-auto "
               }${isActive ? railActive : ""}`
             }
             aria-label={ADMINLAND.label}
@@ -368,14 +368,14 @@ function Frame() {
             <button
               type="button"
               onClick={signOut.leave}
-              disabled={signOut.envoi}
+              disabled={signOut.sending}
               className="min-h-11 rounded-full bg-encre px-4 text-sm font-bold text-white hover:bg-encre/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune disabled:opacity-60"
             >
               Quitter son espace
             </button>
           </div>
         )}
-        {signOut.refus && (
+        {signOut.refusal && (
           <p role="alert" className="mb-4 max-w-page rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur">
             La déconnexion n'a pas abouti. Réessaie dans un instant.
           </p>
@@ -394,7 +394,7 @@ function Frame() {
           .filter((e): e is Entry => e !== undefined)
           .map((entry) =>
             "to" in entry && entry.to === "/messaging" ? (
-              <MessagingEntry key={entry.label} barre={bar} className={itemClass} actif={mobileActive} taille={20} label={MOBILE_LABELS[entry.to] ?? entry.label} dense onLight />
+              <MessagingEntry key={entry.label} bar={bar} className={itemClass} active={mobileActive} size={20} label={MOBILE_LABELS[entry.to] ?? entry.label} dense onLight />
             ) : "to" in entry ? (
               <NavLink
                 key={entry.label}
@@ -414,13 +414,13 @@ function Frame() {
           forYou={forYou}
           help={help}
           onSignOut={signOut.leave}
-          entrees={[...entries.filter((e) => !isPrimary(primary)(e)), ...(portal ? [] : PERSONAL),
-            ...(me.data?.espace_membre && me.data.trainer_space ? [TRAINER_SPACE] : []),
-            ...(me.data?.espace_membre && me.data.experience_space ? [EXPERIENCE_SPACE] : []),
+          entries={[...entries.filter((e) => !isPrimary(primary)(e)), ...(portal ? [] : PERSONAL),
+            ...(me.data?.member_space && me.data.trainer_space ? [TRAINER_SPACE] : []),
+            ...(me.data?.member_space && me.data.experience_space ? [EXPERIENCE_SPACE] : []),
             ...(portal ? [MY_PROFILE, SIGN_OUT] : [ACCOUNT]),
             ...(hubAdmin ? [ADMINLAND] : []),
           ]}
-          actif={mobileActive}
+          active={mobileActive}
         />
       </nav>
 
@@ -431,7 +431,7 @@ function Frame() {
         <MyBar portal onSignOut={signOut.leave} help={help} />
       ) : (
         <>
-          <MyBar docked={sidePanel} bouton={!bar.onMessaging} forYou={forYou} help={help} />
+          <MyBar docked={sidePanel} button={!bar.onMessaging} forYou={forYou} help={help} />
 
       {/* La Messagerie, en bouton rond flottant en bas à droite, au bout de My Bar
           (à partir de md ; la barre mobile du bas la garde). Le panneau, quand il
@@ -445,15 +445,15 @@ function Frame() {
         data-my-bar-neighbor=""
         data-shell-background=""
         data-help="messaging-bubble"
-        inert={bar.ouvert || forYou.ouvert || help.open || undefined}
-        className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${bar.onMessaging ? "" : "md:block"} ${bar.ouvert || forYou.ouvert || help.open ? "invisible" : ""}`}
+        inert={bar.opened || forYou.opened || help.open || undefined}
+        className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${bar.onMessaging ? "" : "md:block"} ${bar.opened || forYou.opened || help.open ? "invisible" : ""}`}
       >
-        <MessagingEntry barre={bar} className={messagingBubbleClass} actif="" taille={24} bubble />
+        <MessagingEntry bar={bar} className={messagingBubbleClass} active="" size={24} bubble />
       </div>
 
-      <EntryWrittenAnnouncement barre={bar} />
-      <MessagingPanel barre={bar} />
-      <ForYouPanel barre={forYou} />
+      <EntryWrittenAnnouncement bar={bar} />
+      <MessagingPanel bar={bar} />
+      <ForYouPanel bar={forYou} />
         </>
       )}
       <HelpPanel help={help} />
@@ -525,16 +525,16 @@ function RailGroupStart({ hint }: { hint: string | null }) {
 // suivre une entrée, toucher à côté ou sortir au clavier la referme. La page
 // en cours y porte `aria-current`, et « Plus » se marque quand elle y est.
 function MoreMenu({
-  entrees: entries,
-  actif: active,
+  entries: entries,
+  active: active,
   onSearch,
   openSearch,
   forYou,
   help: help,
   onSignOut,
 }: {
-  entrees: Entry[];
-  actif: string;
+  entries: Entry[];
+  active: string;
   onSignOut: () => void;
   onSearch: () => void;
   openSearch: boolean;
@@ -562,8 +562,8 @@ function MoreMenu({
   useEffect(() => setOpen(false), [location.pathname]);
   // The spotlight or Pour toi panel covers the sheet: close it so dialogs do not stack.
   useEffect(() => {
-    if (openSearch || forYou.ouvert || help.open) setOpen(false);
-  }, [openSearch, forYou.ouvert, help.open]);
+    if (openSearch || forYou.opened || help.open) setOpen(false);
+  }, [openSearch, forYou.opened, help.open]);
   useEffect(() => {
     if (!open) return;
     sheet.current?.querySelector<HTMLElement>("a, button")?.focus();
@@ -647,11 +647,11 @@ function MoreMenu({
                   <button
                     type="button"
                     onClick={() => {
-                      forYou.ouvrir();
+                      forYou.open_action();
                       setOpen(false);
                     }}
-                    className={`${row} ${forYou.ouvert ? "bg-white/15 text-white" : ""}`}
-                    aria-expanded={forYou.ouvert}
+                    className={`${row} ${forYou.opened ? "bg-white/15 text-white" : ""}`}
+                    aria-expanded={forYou.opened}
                     aria-haspopup="dialog"
                     data-for-you-entry=""
                   >
@@ -736,11 +736,11 @@ export function NavigationMessage() {
   const location = useLocation();
   const navigate = useNavigate();
   const received = (location.state as { message?: unknown } | null)?.message;
-  const [message, setMessage] = useState<{ texte: string; chemin: string; alerte?: boolean } | null>(null);
+  const [message, setMessage] = useState<{ text: string; path: string; alert?: boolean } | null>(null);
   useEffect(() => {
     if (typeof received === "string" && received) {
       // La région existe déjà (vide) : la remplir suffit à l'annoncer.
-      setMessage({ texte: received, chemin: location.pathname });
+      setMessage({ text: received, path: location.pathname });
       navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
     }
   }, [received, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -755,26 +755,26 @@ export function NavigationMessage() {
     alert?.remove();
     notice?.remove();
     // Un refus l'emporte sur une notice : c'est lui que la personne doit lire.
-    if (alertText) setMessage({ texte: alertText, chemin: location.pathname, alerte: true });
-    else if (noticeText) setMessage({ texte: noticeText, chemin: location.pathname });
+    if (alertText) setMessage({ text: alertText, path: location.pathname, alert: true });
+    else if (noticeText) setMessage({ text: noticeText, path: location.pathname });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Quitter la page efface le message : y revenir ne le remontre ni ne le redit.
   useEffect(() => {
-    setMessage((m) => (m && m.chemin !== location.pathname ? null : m));
+    setMessage((m) => (m && m.path !== location.pathname ? null : m));
   }, [location.pathname]);
-  const current = message && message.chemin === location.pathname ? message : null;
-  const visible = current ? current.texte : "";
+  const current = message && message.path === location.pathname ? message : null;
+  const visible = current ? current.text : "";
   return (
     // `aria-live` et non `role="status"` : la région vit sur toutes les pages,
     // où elle ne doit pas se confondre avec les annonces propres à chaque écran.
     <p
-      aria-live={current?.alerte ? undefined : "polite"}
-      role={current?.alerte ? "alert" : undefined}
+      aria-live={current?.alert ? undefined : "polite"}
+      role={current?.alert ? "alert" : undefined}
       aria-atomic="true"
       data-testid="message-navigation"
       className={
         visible
-          ? current?.alerte
+          ? current?.alert
             ? "mb-4 max-w-page rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur"
             : "mb-4 max-w-page rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes"
           : "sr-only"

@@ -13,7 +13,7 @@ const ME = {
     id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
-    grants: [], espace_membre: false,
+    grants: [], member_space: false,
   },
 };
 
@@ -48,7 +48,7 @@ function stub() {
       if (url.endsWith("/me")) return ok(ME);
       if (url.endsWith("/my/notifications")) return ok({ my_notifications: structuredClone(NOTIFS) });
       if (url.endsWith("/my/bar")) return ok(BAR);
-      if (url.endsWith("/my/messaging")) return ok({ messagerie: { hub: { id: 1, name: "Semisto Wallonie" }, non_lus: [], favoris: [], qg: { titre: "HQ", canaux: [] }, sections: [], directs: [], no_channel: true, no_direct_message: true, guards_to_process: 0, unread_threads: null } });
+      if (url.endsWith("/my/messaging")) return ok({ messaging: { hub: { id: 1, name: "Semisto Wallonie" }, unread: [], favorites: [], qg: { title: "HQ", channels: [] }, sections: [], directs: [], no_channel: true, no_direct_message: true, guards_to_process: 0, unread_threads: null } });
       return ok({});
     }),
   );

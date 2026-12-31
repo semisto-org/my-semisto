@@ -40,7 +40,7 @@ module Administratio
     # `sorted_by_poster_name`), partagés avec le typeahead du porteur de projet : deux
     # définitions divergentes, ce sont deux listes différentes pour la même frappe.
     def search_scope(query)
-      current_hub.contacts.recherche(query).sorted_by_poster_name
+      current_hub.contacts.search_query(query).sorted_by_poster_name
     end
 
     def serialize(contact)

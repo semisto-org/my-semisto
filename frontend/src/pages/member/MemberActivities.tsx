@@ -77,7 +77,7 @@ export function MemberActivities() {
               </a>
             </p>
           ) : initialFailure(query) ? (
-            <Failure quoi="tes activités" query={query} testId="activites-echec" />
+            <Failure what="tes activités" query={query} testId="activites-echec" />
           ) : (
             <p role="status" className="m-0 text-texte-discret">
               Chargement de tes activités…

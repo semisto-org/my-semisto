@@ -47,10 +47,10 @@
                 documents d'un design vivent dans le Designer : leurs outils
                 quittent le dock, et ce qui y était déjà reste lisible d'ici. %>
             <% @project.design_moved_tools.each do |tool| %>
-              <% chemin = tool.kind == "todoset" ? todoset_path(tool.root_recording) : vault_path(tool.root_recording) %>
-              <%= link_to chemin, class: overflow_menu_item_class, role: "menuitem",
+              <% path = tool.kind == "todoset" ? todoset_path(tool.root_recording) : vault_path(tool.root_recording) %>
+              <%= link_to path, class: overflow_menu_item_class, role: "menuitem",
                     data: { testid: "project-#{tool.kind}-ancien" } do %>
-                <%= nav_icon(tool.kind, size: 15) %><%= t("ui.outil_ancien", nom: tool.display_name) %>
+                <%= nav_icon(tool.kind, size: 15) %><%= t("ui.outil_ancien", name: tool.display_name) %>
               <% end %>
             <% end %>
           <% end %>
@@ -173,7 +173,7 @@
           <% if current_membership&.admin? && !@project.hq? %>
             <%= button_to t("ui.corbeiller_le_projet"), move_to_trash_project_path(@project), method: :patch,
                   class: overflow_menu_item_class(danger: true), role: "menuitem",
-                  form: { class: "block", data: { turbo_confirm: t("ui.corbeiller_ce_projet", jours: TrashPurgeJob::RETENTION.in_days.to_i) } },
+                  form: { class: "block", data: { turbo_confirm: t("ui.corbeiller_ce_projet", days: TrashPurgeJob::RETENTION.in_days.to_i) } },
                   data: { testid: "project-trash" } %>
           <% end %>
         </div>

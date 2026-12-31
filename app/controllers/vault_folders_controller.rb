@@ -22,7 +22,7 @@ class VaultFoldersController < ApplicationController
   # autres avant : ils restent ouverts, seul celui qu'on vient de fermer se ferme.
   def toggle
     folder = visible_recording!("Vault", params[:id])
-    FolderExpansion.toggle!(folder, Current.user, ouvert: ActiveModel::Type::Boolean.new.cast(params[:open]))
+    FolderExpansion.toggle!(folder, Current.user, opened: ActiveModel::Type::Boolean.new.cast(params[:open]))
     head :no_content
   end
 
