@@ -59,7 +59,7 @@ export function Access({ d, announce }: Section) {
         {open ? "Tous les membres du hub y ont accès." : "Seules les personnes ci-dessous y ont accès."}{" "}
         {d.projet.hq && "L'Agenda et le fil du hub y vivent : son accès ne se change pas."}
       </p>
-      {d.peut_changer_acces && !confirm && (
+      {d.can_change_access && !confirm && (
         <div>
           <button
             ref={toggle}
@@ -174,7 +174,7 @@ export function Groups({ d, announce }: Section) {
   const link = useLinkGroup(d.projet.id, d.projet.hub_id);
   const [alert, setAlert, nAlert] = useAlert();
   const open = d.projet.access === "all_access";
-  const canManage = d.peut_gerer_groupes && !open;
+  const canManage = d.can_manage_groups && !open;
 
   useEffect(() => {
     if (target) document.querySelector<HTMLButtonElement>(`[data-gesture-group="${target.id}"]`)?.focus();
@@ -182,18 +182,18 @@ export function Groups({ d, announce }: Section) {
   const aim = (id: number) => setTarget((x) => ({ id, n: (x?.n ?? 0) + 1 }));
 
   const q = withoutAccents(search.trim());
-  const visible = d.groupes_du_hub.filter((g) => !q || withoutAccents(`${g.name} ${g.handle}`).includes(q));
+  const visible = d.hub_groups.filter((g) => !q || withoutAccents(`${g.name} ${g.handle}`).includes(q));
 
   const confirmAction = (g: HubGroup) => {
     if (link.isPending) return;
     setAlert(null);
     link.mutate(
-      { groupId: g.id, lier: !g.lie },
+      { groupId: g.id, lier: !g.linked },
       {
         onSuccess: () => {
           setConfirm(null);
           aim(g.id);
-          announce(g.lie ? `Le groupe « ${g.name} » est retiré du projet.` : `Le groupe « ${g.name} » est ajouté au projet.`);
+          announce(g.linked ? `Le groupe « ${g.name} » est retiré du projet.` : `Le groupe « ${g.name} » est ajouté au projet.`);
         },
         onError: (e) => {
           setConfirm(null);
@@ -203,7 +203,7 @@ export function Groups({ d, announce }: Section) {
               ? "Ce groupe porte la dernière personne du projet : invite quelqu'un d'autre avant de le retirer."
               : e instanceof ApiError && (e.code === "forbidden" || e.status === 403)
                 ? "Seul·e un·e admin du hub lie ou délie un groupe."
-                : `Le groupe « ${g.name} » n'a pas pu être ${g.lie ? "retiré du" : "ajouté au"} projet.`,
+                : `Le groupe « ${g.name} » n'a pas pu être ${g.linked ? "retiré du" : "ajouté au"} projet.`,
           );
         },
       },
@@ -218,7 +218,7 @@ export function Groups({ d, announce }: Section) {
       <p className={helpClass} data-testid="groupes-intro">
         {open ? "Ce projet est ouvert à tout le hub : y lier un groupe n'ajouterait aucun accès." : "Un groupe ajouté au projet y invite toutes ses personnes, et l'appartenance reste vivante."}
       </p>
-      {d.groupes_du_hub.length === 0 ? (
+      {d.hub_groups.length === 0 ? (
         <p className="m-0 text-sm text-encre-douce">Aucun groupe pour l'instant.</p>
       ) : (
         <>
@@ -239,8 +239,8 @@ export function Groups({ d, announce }: Section) {
                 <li
                   key={g.id}
                   data-testid="groupe-du-projet"
-                  data-linked={g.lie}
-                  className={`flex flex-col gap-2 rounded-xl border p-3 ${g.lie ? "border-prune/30 bg-tuile-lavande/50" : "border-encre/10 bg-white"}`}
+                  data-linked={g.linked}
+                  className={`flex flex-col gap-2 rounded-xl border p-3 ${g.linked ? "border-prune/30 bg-tuile-lavande/50" : "border-encre/10 bg-white"}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0 font-bold text-encre [overflow-wrap:anywhere]">{g.name}</span>
@@ -250,10 +250,10 @@ export function Groups({ d, announce }: Section) {
                     {g.membres === 0 ? "Aucun membre" : `${g.apercu.join(", ")}${g.membres > g.apercu.length ? ` et ${g.membres - g.apercu.length} autre${g.membres - g.apercu.length > 1 ? "s" : ""}` : ""}`}
                   </p>
                   <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                    {g.lie ? (
+                    {g.linked ? (
                       <>
                         <span className="rounded-full bg-tuile-lavande px-2 py-0.5 font-bold text-prune">Dans ce projet</span>
-                        <span className="text-encre-douce">{g.derives_ici < 2 ? `${g.derives_ici} personne ici par ce groupe` : `${g.derives_ici} personnes ici par ce groupe`}</span>
+                        <span className="text-encre-douce">{g.drifted_here < 2 ? `${g.drifted_here} personne ici par ce groupe` : `${g.drifted_here} personnes ici par ce groupe`}</span>
                       </>
                     ) : (
                       g.membres > 0 && <span className="text-encre-douce">{nbPeople(g.membres)}</span>
@@ -266,21 +266,21 @@ export function Groups({ d, announce }: Section) {
                         data-gesture-group={g.id}
                         aria-disabled={link.isPending || undefined}
                         onClick={() => (setAlert(null), setConfirm(g.id))}
-                        className={g.lie ? `${buttonClass} bg-white text-alerte ring-2 ring-inset ring-alerte` : `${secondaryButtonClass}`}
+                        className={g.linked ? `${buttonClass} bg-white text-alerte ring-2 ring-inset ring-alerte` : `${secondaryButtonClass}`}
                       >
-                        {g.lie ? "Retirer du projet" : "Ajouter au projet"} <span className="sr-only">: {g.name}</span>
+                        {g.linked ? "Retirer du projet" : "Ajouter au projet"} <span className="sr-only">: {g.name}</span>
                       </button>
                     </div>
                   )}
                   {canManage && confirm === g.id && (
                     <ConfirmationOnline
                       texte={
-                        g.lie
+                        g.linked
                           ? `Retirer « ${g.name} » de ce projet ? Les personnes qui n'y sont que par ce groupe perdront l'accès.`
                           : `Ajouter « ${g.name} » à ce projet ? Toutes ses personnes y seront invitées.`
                       }
-                      libelle={g.lie ? "Retirer le groupe" : "Ajouter le groupe"}
-                      danger={g.lie}
+                      libelle={g.linked ? "Retirer le groupe" : "Ajouter le groupe"}
+                      danger={g.linked}
                       envoi={link.isPending}
                       namedByQuestion
                       onConfirm={() => confirmAction(g)}
@@ -301,7 +301,7 @@ export function Groups({ d, announce }: Section) {
           {alert}
         </p>
       )}
-      {d.peut_gerer_groupes && <NewGroup d={d} announce={announce} />}
+      {d.can_manage_groups && <NewGroup d={d} announce={announce} />}
     </section>
   );
 }

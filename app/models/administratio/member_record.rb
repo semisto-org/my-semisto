@@ -31,27 +31,27 @@ class Administratio::MemberRecord
       compte: account,
       # Créer le compte (v1) : en période calme, aucun e-mail ne part, la
       # confirmation le dit avant.
-      compte_en_silence: !account && User.quiet_email_for?(m.email),
+      account_in_silence: !account && User.quiet_email_for?(m.email),
       structure: e.structure&.name,
       registre: { address: m.address.to_s, left_on: e.left_on&.iso8601, leave_reason: e.leave_reason, raison: V.raison(e.leave_reason) },
       journal_types: e.membership_type_changes.sort_by { |c| [ c.effective_on, c.id ] }.map do |c|
         { type: V.type_label(c.membership_type), effective_on: c.effective_on.iso8601 }
       end,
       cotisations: e.membership_fees.sort_by { |f| [ f.starts_on, f.id ] }.reverse.map do |f|
-        { id: f.id, du: f.starts_on.iso8601, au: f.ends_on.iso8601, montant_cents: f.amount_cents.to_i,
-          statut: I18n.t("administratio.members.tableau.fiche.statut.#{f.offered? ? 'offered' : f.status}"), payee_le: f.paid_at&.to_date&.iso8601 }
+        { id: f.id, du: f.starts_on.iso8601, au: f.ends_on.iso8601, amount_cents: f.amount_cents.to_i,
+          statut: I18n.t("administratio.members.tableau.fiche.statut.#{f.offered? ? 'offered' : f.status}"), paid_on: f.paid_at&.to_date&.iso8601 }
       end,
       a_regler: waiting && {
-        id: waiting.id, montant_cents: waiting.amount_cents.to_i, du: waiting.starts_on.iso8601, au: waiting.ends_on.iso8601,
-        demande_le: waiting.requested_at&.to_date&.iso8601, rappel_le: waiting.reminded_at&.to_date&.iso8601,
+        id: waiting.id, amount_cents: waiting.amount_cents.to_i, du: waiting.starts_on.iso8601, au: waiting.ends_on.iso8601,
+        requested_on: waiting.requested_at&.to_date&.iso8601, reminder_on: waiting.reminded_at&.to_date&.iso8601,
         # Le rappel (v1) : seulement pour un montant dû et une adresse où l'envoyer.
-        rappel_possible: waiting.amount_cents.to_i.positive? && m.email.present?
+        possible_reminder: waiting.amount_cents.to_i.positive? && m.email.present?
       },
       adresses: {
         # #98 (sécurité) — null : un admin les gère ici ; sinon pourquoi pas.
         refus: address_refusal(account),
         principale: m.email,
-        secondaires: m.secondary_emails.order(:id).map { |a| { id: a.id, email: a.email, confirmee: a.confirmed? } }
+        secondary: m.secondary_emails.order(:id).map { |a| { id: a.id, email: a.email, confirmed: a.confirmed? } }
       }
     }
   end

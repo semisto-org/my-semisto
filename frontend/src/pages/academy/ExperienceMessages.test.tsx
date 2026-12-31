@@ -25,10 +25,10 @@ const PANES = {
 const THREADS: ThreadListPage = {
   ...PANES,
   fils: [
-    { id: 4, inscrit: "Lou Inscrite", session: "Greffer ses fruitiers", formateur: "Julien EXEMPLE", extrait: "Faut-il des gants ?", a_repondre: true,
-      messages: 1, messages_libelle: "1 message", dernier_le: "2026-10-08T10:05:00+02:00", url: "/app/academy/experience/messages/4" },
-    { id: 5, inscrit: "Noé Inscrit", session: "Greffer ses fruitiers", formateur: null, extrait: "Bienvenue.", a_repondre: false,
-      messages: 3, messages_libelle: "3 messages", dernier_le: "2026-10-07T09:00:00+02:00", url: "/app/academy/experience/messages/5" },
+    { id: 4, inscrit: "Lou Inscrite", session: "Greffer ses fruitiers", formateur: "Julien EXEMPLE", excerpt: "Faut-il des gants ?", to_answer: true,
+      messages: 1, messages_label: "1 message", last_on: "2026-10-08T10:05:00+02:00", url: "/app/academy/experience/messages/4" },
+    { id: 5, inscrit: "Noé Inscrit", session: "Greffer ses fruitiers", formateur: null, excerpt: "Bienvenue.", to_answer: false,
+      messages: 3, messages_label: "3 messages", last_on: "2026-10-07T09:00:00+02:00", url: "/app/academy/experience/messages/5" },
   ],
 };
 
@@ -36,9 +36,9 @@ const thread = (x: Partial<ThreadPage> = {}): ThreadPage => ({
   ...PANES,
   fil: { id: 4, inscrit: "Lou Inscrite", session: "Greffer ses fruitiers", formateur: "Julien EXEMPLE" },
   messages: [
-    { id: 11, sens: "to_trainer", de: "Lou Inscrite", coordination: false, objet: "Question", corps: "Faut-il des gants ?\nEt des bottes ?",
-      pieces_jointes: "1 pièce jointe transmise par email", le: "2026-10-08T10:05:00+02:00" },
-    { id: 12, sens: "to_participant", de: "Julien EXEMPLE", coordination: false, objet: null, corps: "Oui.", pieces_jointes: null, le: "2026-10-08T11:00:00+02:00" },
+    { id: 11, direction: "to_trainer", de: "Lou Inscrite", coordination: false, objet: "Question", corps: "Faut-il des gants ?\nEt des bottes ?",
+      attachments: "1 pièce jointe transmise par email", le: "2026-10-08T10:05:00+02:00" },
+    { id: 12, direction: "to_participant", de: "Julien EXEMPLE", coordination: false, objet: null, corps: "Oui.", attachments: null, le: "2026-10-08T11:00:00+02:00" },
   ],
   reponse: { possible: true, refus: null },
   liens: { fils: "/app/academy/experience/messages" },

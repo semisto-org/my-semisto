@@ -32,7 +32,7 @@ class BillitInvoice::ProposalsList
   end
 
   def liste
-    @selected_list ||= pool.filter_map { record_note(_1) }.sort_by { [ -_1.score, _1.ecart_jours || 99_999, -_1.record.id ] }
+    @selected_list ||= pool.filter_map { record_note(_1) }.sort_by { [ -_1.score, _1.gap_days || 99_999, -_1.record.id ] }
   end
 
   private
@@ -99,9 +99,9 @@ class BillitInvoice::ProposalsList
     end
 
     score = [ score, SAFE - 1 ].min unless exact
-    ProposalItem.new(kind: :expense, record: expense, titre: expense.name.presence || "–", date:, ecart_jours: gap,
+    ProposalItem.new(kind: :expense, record: expense, titre: expense.name.presence || "–", date:, gap_days: gap,
                     tiers: third_party, reference: expense.piece_reference.presence, statut: expense.status,
-                    montant_cents: expense.total_incl_vat_cents, ecart_cents: gap_cents, raisons: reasons, alertes: alerts, score:)
+                    amount_cents: expense.total_incl_vat_cents, gap_cents: gap_cents, reasons: reasons, alerts: alerts, score:)
   end
 
   # La dépense cite-t-elle le numéro de la facture (référence externe ou nom) ?

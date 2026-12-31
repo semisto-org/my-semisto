@@ -86,7 +86,7 @@ export function NovaNetwork() {
         <>
           <Announcement message={message} alertRef={alert} />
           {editing ? (
-            <KnowForm d={d} edition={editing} announce={announce} fermer={close} />
+            <KnowForm d={d} edition={editing} announce={announce} close={close} />
           ) : (
             <button
               type="button"
@@ -150,12 +150,12 @@ function KnowForm({
   d,
   edition: editing,
   announce,
-  fermer: close,
+  close: close,
 }: {
   d: Data;
   edition: NonNullable<Editing>;
   announce: Announce;
-  fermer: (target?: () => HTMLElement | null) => void;
+  close: (target?: () => HTMLElement | null) => void;
 }) {
   const s = editing.know;
   const [title, setTitle] = useState(s?.title ?? "");

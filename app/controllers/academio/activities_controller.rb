@@ -63,7 +63,7 @@ module Academio
       type_id = @form.training_type_id
       @locations = current_hub.training_locations.order(:name).to_a
                               .partition { |l| l.compatible_training_type_ids.map(&:to_i).include?(type_id) }.flatten
-      @facilitator_candidates = Contact.animateurs_proposables(current_hub, @form.facilitator_ids)
+      @facilitator_candidates = Contact.offerable_facilitators(current_hub, @form.facilitator_ids)
       @selected_facilitators = current_hub.contacts.where(id: @form.facilitator_ids).sorted_by_poster_name
     end
   end

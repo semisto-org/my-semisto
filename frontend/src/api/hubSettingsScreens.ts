@@ -19,11 +19,11 @@ export type Person = {
   role: "admin" | "member";
   // C0: « Ses projets » (own) or « Tous les projets » (all).
   projects_access: ProjectsAccess;
-  seul_admin: boolean;
+  only_admin: boolean;
   moi: boolean;
   avatar_url: string | null;
   vu: string;
-  lentilles: string[];
+  lenses: string[];
 };
 
 export type ProjectsAccess = "own" | "all";
@@ -34,9 +34,9 @@ export type AllocatableProject = Project & { couleur: string };
 
 export type PeopleSettings = SettingsFrame & {
   personnes: Person[];
-  lentilles: Lens[];
+  lenses: Lens[];
   projets: AllocatableProject[];
-  periode_calme: boolean;
+  quiet_period: boolean;
 };
 
 export type ShortPerson = { user_id: number; nom: string; email: string };
@@ -48,7 +48,7 @@ const KEY = ["hub-reglages"] as const;
 export function usePeopleSettings(enabled = true) {
   return useQuery({
     queryKey: [...KEY, "personnes"],
-    queryFn: ({ signal }) => api<{ hub_reglages_personnes: PeopleSettings }>("/my/hub/settings/people", { signal }).then((r) => r.hub_reglages_personnes),
+    queryFn: ({ signal }) => api<{ hub_settings_people: PeopleSettings }>("/my/hub/settings/people", { signal }).then((r) => r.hub_settings_people),
     enabled,
   });
 }
@@ -56,7 +56,7 @@ export function usePeopleSettings(enabled = true) {
 export function useGroupSettings(enabled = true) {
   return useQuery({
     queryKey: [...KEY, "groupes"],
-    queryFn: ({ signal }) => api<{ hub_reglages_groupes: GroupSettings }>("/my/hub/settings/groups", { signal }).then((r) => r.hub_reglages_groupes),
+    queryFn: ({ signal }) => api<{ hub_settings_groups: GroupSettings }>("/my/hub/settings/groups", { signal }).then((r) => r.hub_settings_groups),
     enabled,
   });
 }
@@ -96,7 +96,7 @@ export const useRemoveAvatar = () => useWriting<number, unknown>((id) => api(`/h
 
 export function useConnectionLink() {
   return useMutation({
-    mutationFn: (id: number) => api<{ envoye_a: string }>(`/my/hub/settings/people/${id}/login-link`, { method: "POST" }),
+    mutationFn: (id: number) => api<{ sent_a: string }>(`/my/hub/settings/people/${id}/login-link`, { method: "POST" }),
   });
 }
 
@@ -104,7 +104,7 @@ export type Guest = { first_name: string; last_name: string; email_address: stri
 export type InvitationResult = { invited: { id: number; name: string }[]; added: { id: number; name: string }[] };
 
 export const useInvite = () =>
-  useWriting<{ invitees: Guest[]; role: "admin" | "member"; note: string }, InvitationResult>((v) => api("/hub_settings/people", { method: "POST", body: v }));
+  useWriting<{ invited: Guest[]; role: "admin" | "member"; note: string }, InvitationResult>((v) => api("/hub_settings/people", { method: "POST", body: v }));
 
 export const useAllocate = () =>
   useWriting<{ user_ids: number[]; project_ids: number[] }, { user_ids: number[]; project_ids: number[] }>((v) =>
@@ -129,16 +129,16 @@ export const useRemoveMember = () =>
 // ── C6 : l'organisation du hub ─────────────────────────────────────────────
 // Lectures sous /my/hub/settings ; écritures par l'API existante.
 
-export type Rule = { id: number; taux: number; taux_pole: number; a_partir_du: string; retirable: boolean };
-export type Pole = { id: number; cle: string | null; libelle: string; actif: boolean; regles: Rule[] };
+export type Rule = { id: number; rate: number; pole_rate: number; starting_on: string; retirable: boolean };
+export type Pole = { id: number; cle: string | null; libelle: string; actif: boolean; rules: Rule[] };
 export type PoleSettings = SettingsFrame & { poles: Pole[] };
 
 export type Tool = {
   cle: string;
   nom: string;
-  nom_defaut: string;
-  nom_personnalise: string | null;
-  basculable: boolean;
+  default_name: string;
+  custom_name: string | null;
+  togglable: boolean;
   actif: boolean;
   projets: number | null;
   consequence: string | null;
@@ -146,17 +146,17 @@ export type Tool = {
 export type ToolSettings = SettingsFrame & { outils: Tool[] };
 
 export type Category = { emoji: string | null; name: string };
-export type CategorySettings = SettingsFrame & { categories: Category[]; personnalisees: boolean; origine: Category[] };
+export type CategorySettings = SettingsFrame & { categories: Category[]; personnalisees: boolean; origin: Category[] };
 
 export type UsefulLink = { id: number; libelle: string; url: string; interne: boolean };
 export type MeetingType = {
   id: number;
   nom: string;
   description: string;
-  appel_sujets: boolean;
-  rappel_organisateurs: boolean;
-  rappel_taches: boolean;
-  reunions: number;
+  topics_call: boolean;
+  organizers_reminder: boolean;
+  tasks_reminder: boolean;
+  meetings: number;
   page: string;
   liens: UsefulLink[];
 };
@@ -173,7 +173,7 @@ function reading<T>(screen: string, key: string, enabled: boolean) {
 // Les catégories des dépenses et des recettes (v1 `/hub_settings/finance_categories`).
 export type CategorySide = "expense" | "revenue" | "both";
 export type FinancialCategory = { id: number; libelle: string; cote: CategorySide; actif: boolean };
-export type FinancialCategorySettings = SettingsFrame & { categories: FinancialCategory[]; cotes: CategorySide[] };
+export type FinancialCategorySettings = SettingsFrame & { categories: FinancialCategory[]; sides: CategorySide[] };
 
 export const useFinancialCategorySettings = (enabled = true) =>
   useQuery(reading<FinancialCategorySettings>("finance-categories", "hub_reglages_categories_financieres", enabled));
@@ -239,13 +239,13 @@ export type HubProject = {
   id: number;
   nom: string;
   page: string;
-  reglages_url: string;
+  settings_url: string;
   pole: string | null;
   acces: "all_access" | "invite_only";
   membres: ProjectMember[];
   nova_watch: boolean;
-  suivi_temps: boolean;
-  mis_en_avant: boolean | null;
+  time_tracking: boolean;
+  featured: boolean | null;
   archivable: boolean;
 };
 export type ArchiveProject = { id: number; nom: string; page: string; pole: string | null };
@@ -290,7 +290,7 @@ export type TemplatePage = {
   description_editable: boolean;
   description_source_html: string | null;
   todoset_id: number | null;
-  listes: TemplateList[];
+  lists: TemplateList[];
 };
 export const useTemplate = (id: number, enabled = true) =>
   useQuery({

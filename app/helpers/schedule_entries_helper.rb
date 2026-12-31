@@ -177,8 +177,8 @@ module ScheduleEntriesHelper
   # concaténation conditionnelle dans la vue.
   def meeting_brief_sentence(brief)
     t("meeting_brief.#{brief.message_key}",
-      restes: t("meeting_brief.ouvertes", count: brief.outstanding_count),
-      odj: t("meeting_brief.points", count: brief.agenda_count))
+      leftovers: t("meeting_brief.ouvertes", count: brief.outstanding_count),
+      agenda: t("meeting_brief.points", count: brief.agenda_count))
   end
 
   # ── #1112 (ISC-1032) — CE QUI RESTE À FAIRE, sous la ligne ─────────────────
@@ -273,12 +273,12 @@ module ScheduleEntriesHelper
     # transcript, donc diffusable dans `_stream` à chaque tranche acquise.
     if (progress = transcript.slice_progress)
       return t("meeting_transcript.statut.processing_tranche",
-               tranche: progress[:current], total: progress[:total])
+               chunk: progress[:current], total: progress[:total])
     end
 
     if transcript.ready?
       duration = transcript_duration(transcript.processing_seconds)
-      return duration ? t("meeting_transcript.statut.ready_server_duree", duree: duration)
+      return duration ? t("meeting_transcript.statut.ready_server_duree", duration: duration)
                    : t("meeting_transcript.statut.ready_server")
     end
 

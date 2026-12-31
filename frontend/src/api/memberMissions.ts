@@ -30,7 +30,7 @@ export type Support = { count: number; label: string; voted: boolean; can_vote: 
 
 export type Idea = { id: number; title: string; by: string; category: Label | null; vote: Support };
 
-export type QuestNot = { cle: string; titre: string; aide: string; fait: boolean; action: { libelle: string; lien: string } | null };
+export type QuestNot = { cle: string; titre: string; help: string; fait: boolean; action: { libelle: string; lien: string } | null };
 export type Quest = { etat: "gagnee" } | { etat: "en_cours"; faits: number; total: number; pas: QuestNot[] };
 
 export type ThreadRow = { kind: string; before: string; mission: { id: number; title: string }; after: string; quote: string | null; date: string };
@@ -71,7 +71,7 @@ export type Mission = {
   accomplished: { title: string; thanks: string | null } | null;
   assignment: {
     state: "pending" | "active";
-    engagement_href: string;
+    commitment_href: string;
     manage_href: string;
     welcome: string;
     project: { name: string; href: string } | null;
@@ -179,13 +179,13 @@ export function useMissionAction(id: number) {
 
 export type Journey = {
   niveau: { cle: string | null; nom: string; texte: string };
-  niveaux: { cle: string; nom: string; atteint: boolean }[];
-  prochain: string | null;
-  compteur: { nombre: number; libelle: string; aide: string };
-  semaine: { intention: string | null; email_du_lundi: boolean };
+  levels: { cle: string; nom: string; reached: boolean }[];
+  upcoming: string | null;
+  compteur: { nombre: number; libelle: string; help: string };
+  semaine: { intent: string | null; monday_email: boolean };
   mercis: { total: number; lignes: { texte: string; note: string | null }[] };
-  badges: { gagnes: number; total: number; liste: { cle: string; nom: string; comment: string; gagne: boolean; le: string | null }[] };
-  ecussons: { mission_id: number; titre: string; alt: string; image: string }[];
+  badges: { won: number; total: number; liste: { cle: string; nom: string; comment: string; won: boolean; le: string | null }[] };
+  crests: { mission_id: number; titre: string; alt: string; image: string }[];
   missions: { id: number; titre: string; periode: string }[];
   prive: string;
 };
@@ -214,7 +214,7 @@ export function useMyWeek() {
 
 export type Choice = { cle: string; libelle: string };
 
-export type IdeaForm = { hubs: { id: number; nom: string }[]; chantiers: Choice[]; durees: Choice[]; intro: string };
+export type IdeaForm = { hubs: { id: number; nom: string }[]; chantiers: Choice[]; durations: Choice[]; intro: string };
 
 export type IdeaToSend = { title: string; description: string; category: string | null; duration_kind: string; hub_id?: number };
 
@@ -244,10 +244,10 @@ export type Positioning = {
   contributions: string;
   message: string;
   hero_alerts: boolean;
-  max_chantiers: number;
+  max_worksites: number;
   text_limit: number;
-  lecture_seule: boolean;
-  textes: Record<
+  read_only: boolean;
+  texts: Record<
     | "intro" | "location" | "location_placeholder" | "profession" | "attracted" | "contributions" | "contributions_placeholder" | "message" | "alerts" | "submit"
     | "path_label" | "chantiers_label" | "time_label" | "duration_label" | "chantiers_hint",
     string

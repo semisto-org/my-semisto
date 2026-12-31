@@ -41,7 +41,7 @@ module Api
 
       def projets
         allocated = params[:allocated].presence_in(::Administratio::SearchedChoices::ALLOCATIONS.keys)
-        render json: { groupes: ::Administratio::SearchedChoices.projets(current_hub, params[:q], ventiles: allocated) }
+        render json: { groupes: ::Administratio::SearchedChoices.projets(current_hub, params[:q], allocated: allocated) }
       end
     end
   end

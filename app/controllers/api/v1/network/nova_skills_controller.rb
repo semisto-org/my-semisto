@@ -40,7 +40,7 @@ module Api
 
         def update
           require_readable_body!("body_not_editable", "body", sent_body?, @skill.body)
-          @skill.update!(skill_params(existants: RichBodyWithAttachments.sgids_of(@skill.body)))
+          @skill.update!(skill_params(existing: RichBodyWithAttachments.sgids_of(@skill.body)))
           render json: { nova_skill: skill_json(@skill) }
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
@@ -59,11 +59,11 @@ module Api
 
         def set_skill = @skill = global.find(params[:id])
 
-        def skill_params(existants: [])
+        def skill_params(existing: [])
           fields = params.permit(:title, :usage, :enabled, :body)
           fields = fields.merge(params[:nova_skill].permit(:title, :usage, :enabled, :body)) if params[:nova_skill].respond_to?(:permit)
           # Le corps garde ses fichiers joints : gardés, neufs (envoi direct) ou retirés.
-          fields[:body] = RichBodyWithAttachments.resolve(fields[:body].to_s, user: Current.user, hub: uploads_hub, existants: existants) if fields[:body].present?
+          fields[:body] = RichBodyWithAttachments.resolve(fields[:body].to_s, user: Current.user, hub: uploads_hub, existing: existing) if fields[:body].present?
           fields.merge(hub_id: nil, kind: NovaSkill::KNOWLEDGE)
         end
 

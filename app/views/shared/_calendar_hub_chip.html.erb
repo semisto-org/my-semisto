@@ -20,7 +20,7 @@
     Un clic ouvre la BULLE (ISC-1465) ; sans JS, la puce reste un lien. %>
 <% etat = if annule then "is-cancelled"
           elsif en_cours then "is-live"
-          elsif mien then "is-mine"
+          elsif mine then "is-mine"
           else "is-other"
           end %>
 <% people = Array(item[:people]) %>
@@ -29,7 +29,7 @@
       style: (couleur ? "--tn-pole: #{couleur};" : nil),
       title: infobulle,
       "aria-label": infobulle,
-      data: { calendar_item: "", testid: "cal-event", mine: (mien.nil? ? nil : mien.to_s), ongoing: (true if en_cours),
+      data: { calendar_item: "", testid: "cal-event", mine: (mine.nil? ? nil : mine.to_s), ongoing: (true if en_cours),
               action: "calendar-bubble#open", calendar_bubble_id_param: recording&.id } do %>
   <span class="tn-cal-puce-titre line-clamp-2 <%= "line-through" if annule %>" data-testid="cal-event-title"><% if couleur %><span class="tn-cal-pastille" data-testid="cal-event-pole-dot" aria-hidden="true"></span><% end %><%= recording&.title %></span>
   <span class="tn-cal-puce-meta">

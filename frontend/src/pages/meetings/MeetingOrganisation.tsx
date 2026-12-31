@@ -696,7 +696,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
             </p>
           ) : (
             <div data-focus="meeting-move-field">
-              <SearchableList etiquette="Projet de destination" visibleLabel="text-sm font-bold text-encre" options={options} valeur={target} onChoose={setTarget} testId="meeting-move-project" />
+              <SearchableList label="Projet de destination" visibleLabel="text-sm font-bold text-encre" options={options} valeur={target} onChoose={setTarget} testId="meeting-move-project" />
             </div>
           )}
           {project && (

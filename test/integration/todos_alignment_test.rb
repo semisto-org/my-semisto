@@ -52,7 +52,7 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
 
   # ── B ──────────────────────────────────────────────────────────────────────
   test "le formulaire d'ajout réserve la gouttière de sélection" do
-    get todoset_path(@todoset, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=todo-add-form] [data-testid=todo-select-gutter]", 1,
       "sans ce vide, la case du formulaire remonte de 22 px vers la gauche"
@@ -93,7 +93,7 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
   end
 
   test "revenir d'un jet en rafale rouvre le champ" do
-    get todoset_path(@todoset, tache_libre: 1, ancienne: 1)
+    get todoset_path(@todoset, free_task: 1, ancienne: 1)
     assert_select "details[data-testid=loose-todo-add][open]", 1,
       "après une création, le champ se rouvre pour la suivante"
   end

@@ -12,19 +12,19 @@ class ApiParityMeetingsTest < ActionDispatch::IntegrationTest
 
   setup do
     @organizer = users(:one)      # admin de wallonie, organisateur
-    @lecteur = users(:two)   # membre simple de wallonie
+    @reader = users(:two)   # membre simple de wallonie
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11)),
       title: "Semisto Day — automne")
     @entry = @recording.recordable
     @entry.designate_organizers!([ @organizer.id ])
-    @entry.designate_participants!([ @organizer.id, @lecteur.id ])
+    @entry.designate_participants!([ @organizer.id, @reader.id ])
     @auth_organizer = request_headers(@organizer)
-    @auth_reader = request_headers(@lecteur)
+    @auth_reader = request_headers(@reader)
   end
 
   def request_headers(user, **opts)
@@ -46,7 +46,7 @@ class ApiParityMeetingsTest < ActionDispatch::IntegrationTest
     post "/api/v1/recordings/#{@schedule.id}/schedule_entries", headers: @auth_organizer, as: :json,
          params: { schedule_entry: { title: "Chantier participatif", starts_at: "2026-11-07T09:00",
                                      ends_at: "2026-11-07T17:00", location: "Serre nord",
-                                     participant_ids: [ @lecteur.id ], organizer_ids: [ @organizer.id ] } }
+                                     participant_ids: [ @reader.id ], organizer_ids: [ @organizer.id ] } }
     assert_response :created
 
     recording = Recording.find(JSON.parse(response.body).dig("recording", "id"))
@@ -57,7 +57,7 @@ class ApiParityMeetingsTest < ActionDispatch::IntegrationTest
     assert_equal recording.bucket.schedule_root!(creator: @organizer).id, recording.parent_id
     assert_equal "Serre nord", entry.location
     # 2026-10-21 — l'organisateur rejoint les participants d'office.
-    assert_equal [ @lecteur.id, @organizer.id ].sort, entry.participants.map(&:id).sort
+    assert_equal [ @reader.id, @organizer.id ].sort, entry.participants.map(&:id).sort
     assert entry.organized_by?(@organizer)
     assert entry.meeting_mode?, "le mode réunion est le défaut, comme à l'écran"
   end
@@ -145,7 +145,7 @@ class ApiParityMeetingsTest < ActionDispatch::IntegrationTest
 
   # ── « Terminer ce point » ──────────────────────────────────────────────────
 
-  def odj!
+  def agenda!
     Current.user = @organizer
     @weather = @entry.agenda_items.create!(kind: "point", title: "Météo", duration_minutes: 15, position: 0)
     @budget = @entry.agenda_items.create!(kind: "point", title: "Budget", duration_minutes: 15, position: 1)
@@ -155,7 +155,7 @@ class ApiParityMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "POST current_agenda_item/finish marque le point traité et avance au suivant" do
-    odj!
+    agenda!
     post "#{base}/current_agenda_item/finish", headers: @auth_organizer
     assert_response :success
     assert_not_nil @weather.reload.covered_at
@@ -164,7 +164,7 @@ class ApiParityMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "POST current_agenda_item/finish : un non-organisateur est refusé 403 organizers_only" do
-    odj!
+    agenda!
     post "#{base}/current_agenda_item/finish", headers: @auth_reader
     assert_response :forbidden
     assert_equal "organizers_only", code
@@ -236,7 +236,7 @@ class ApiParityMeetingsTest < ActionDispatch::IntegrationTest
   test "POST new_todolist fait naître la liste dans le projet choisi et y range la tâche" do
     action = action_with_task!
     target = Project.create!(hub: @hub, name: "Pépinière-école", kind: "circle", creator: @organizer)
-    target.project_memberships.create!(user: @lecteur)
+    target.project_memberships.create!(user: @reader)
     target.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
 
     post "#{base}/meeting_actions/#{action.id}/new_todolist", headers: @auth_reader,

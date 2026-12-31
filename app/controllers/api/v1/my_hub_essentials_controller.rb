@@ -19,7 +19,7 @@ module Api
         digest = Reports::ActivityDigest.new(user: Current.user, hub: hub, period: scalaire(:period),
                                              project: project&.id, person: person&.id)
         render json: {
-          hub_essentiel: PeriodEssentials.new(digest).as_json.merge(
+          hub_essentials: PeriodEssentials.new(digest).as_json.merge(
             filtres: { project_id: project&.id, person_id: person&.id },
             projets: projects.map { |p| { id: p.id, name: p.name, pole: ProjectActivity.pole(p.pole) } },
             personnes: people.map { |u| { id: u.id, name: u.display_name } }

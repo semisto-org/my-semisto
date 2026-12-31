@@ -19,7 +19,7 @@
 <div class="mt-4" data-testid="todo-group" data-group-id="<%= group.id %>"
      data-todolist-drag-group-id="<%= group.id %>">
   <%# L'en-tête s'ÉDITE en place, comme celui d'une liste (`?edition_groupe`). %>
-  <% if !lecture_seule?(group) && params[:edition_groupe].to_s == group.id.to_s %>
+  <% if !read_only?(group) && params[:edition_groupe].to_s == group.id.to_s %>
     <div id="edition-groupe-<%= group.id %>" class="max-w-md scroll-mt-24" data-testid="todo-group-edit">
       <%= form_with url: todo_group_path(group), method: :patch, data: { testid: "todo-group-edit-form" } do %>
         <%= text_field_tag "todo_group[title]", group.title, required: true,

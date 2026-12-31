@@ -203,12 +203,12 @@ export const usePostpone = (id: number) =>
 export function searchContacts(q: string, signal: AbortSignal) {
   const one = (type: string) =>
     api<{
-      contacts_liste: {
+      contacts_list: {
         lignes: { id: number; nom: string; ligne: string | null }[];
       };
     }>(`/my/contacts?${new URLSearchParams({ q, type })}`, { signal }).then(
       (r) =>
-        r.contacts_liste.lignes
+        r.contacts_list.lignes
           .slice(0, 12)
           .map((l) => ({
             cle: String(l.id),

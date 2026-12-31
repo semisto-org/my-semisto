@@ -25,7 +25,7 @@ const FILE = {
   access: { folder: { id: 71, title: "Gouvernance" }, groups: [{ id: 5, name: "Bureau" }] },
   previous: { id: 79, title: "Annexe.pdf", type: "upload" }, next: { id: 81, title: "Charte", type: "document" },
   position: { index: 2, total: 3 },
-  commentaires: [], boosts: [], abonnes: [], abonne: false, references: [],
+  commentaires: [], boosts: [], subscribers: [], abonne: false, references: [],
 };
 
 const WORD = {

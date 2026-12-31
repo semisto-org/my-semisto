@@ -206,7 +206,7 @@ function NewForm({ projetId: projectId, retour: back, composer }: { projetId: nu
 
       <NotificationChoice
         ids={ids}
-        abonnes={composer.subscribers}
+        subscribers={composer.subscribers}
         personnes={composer.people}
         mode={mode}
         setMode={setMode}
@@ -363,7 +363,7 @@ function EditForm({
           <p className="m-0">Ce document porte un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : son texte reste tel quel, le titre se modifie quand même.</p>
         </div>
       )}
-      <VoiceNoteField etat={voiceNote} existing={data.document.note_vocale} genre="document" />
+      <VoiceNoteField etat={voiceNote} existing={data.document.voice_note} genre="document" />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={busy || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
           {busy ? "Enregistrement…" : "Enregistrer"}

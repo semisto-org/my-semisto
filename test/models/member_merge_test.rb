@@ -7,19 +7,19 @@ class MemberMergeTest < ActiveSupport::TestCase
     @user = users(:one)
     @garder = @user.member
     @hub = hubs(:wallonie)
-    @absorber = Member.create!(email: "ONE.perso@exemple.org", name: "ONE", locale: "fr")
+    @absorb = Member.create!(email: "ONE.perso@exemple.org", name: "ONE", locale: "fr")
   end
 
   test "la fiche sans compte rejoint la personne ; son adresse devient secondaire et ouvre la porte" do
-    contact = @hub.contacts.create!(kind: "person", first_name: "One", email: "one.perso@exemple.org", member: @absorber)
+    contact = @hub.contacts.create!(kind: "person", first_name: "One", email: "one.perso@exemple.org", member: @absorb)
     @hub.member_enrollments.find_or_create_by!(member: @garder) { |e| e.membership_type = "adherent"; e.joined_on = Date.current }
-    other = @hub.member_enrollments.create!(member: @absorber, membership_type: "adherent", joined_on: Date.current)
+    other = @hub.member_enrollments.create!(member: @absorb, membership_type: "adherent", joined_on: Date.current)
     other.membership_fees.create!(hub: @hub, source: "paid_online", status: "paid", amount_cents: 2000,
                                   starts_on: Date.current, ends_on: Date.current + 1.year - 1.day)
 
-    MemberMerge.new(survivor: @garder, absorbed: @absorber).perform!
+    MemberMerge.new(survivor: @garder, absorbed: @absorb).perform!
 
-    assert_not Member.exists?(@absorber.id)
+    assert_not Member.exists?(@absorb.id)
     assert_equal [ "one.perso@exemple.org" ], @garder.secondary_emails.confirmed.pluck(:email)
     assert_equal @user, User.find_by_any_email("one.perso@exemple.org")
     assert_equal @user.email_address, @garder.reload.email, "les notifications restent sur la principale"
@@ -29,7 +29,7 @@ class MemberMergeTest < ActiveSupport::TestCase
   end
 
   test "refuse d'absorber une fiche qui a un compte" do
-    assert_raises(MemberMerge::Error) { MemberMerge.new(survivor: @absorber, absorbed: @garder).perform! }
+    assert_raises(MemberMerge::Error) { MemberMerge.new(survivor: @absorb, absorbed: @garder).perform! }
   end
 
   test "fusion de comptes : keep_email_for_login fait de l'email absorbé une secondaire, pas une simple trace" do
@@ -41,10 +41,10 @@ class MemberMergeTest < ActiveSupport::TestCase
 
   test "la liste des doublons regroupe par nom, accents et ordre ignorés, et garde la fiche qui a un compte" do
     @garder.update!(name: "Antoine Fontainas")
-    @absorber.update!(name: "FONTAINAS Antoine")
+    @absorb.update!(name: "FONTAINAS Antoine")
     group = DuplicateAddresses.groupes.find { _1.cle == "antoine fontainas" }
     assert_equal @garder, group.garder
-    assert_equal [ @absorber ], group.absorber
-    assert_match "absorber : ##{@absorber.id} one.perso@exemple.org", DuplicateAddresses.to_text([ group ])
+    assert_equal [ @absorb ], group.absorb
+    assert_match "absorber : ##{@absorb.id} one.perso@exemple.org", DuplicateAddresses.to_text([ group ])
   end
 end

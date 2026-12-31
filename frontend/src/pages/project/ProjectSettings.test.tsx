@@ -30,17 +30,17 @@ const SETTINGS = (extra: Partial<ProjectSettings> = {}, project: Partial<Project
     description_editable: true, description_html: "<p>Un verger <strong>haute tige</strong>.</p>",
     starts_on: null, ends_on: null, nova_watch: false, pole_id: null, folder_id: null, image_url: null, ...project,
   },
-  dossiers: [],
+  folders: [],
   poles: [],
-  ajoutables: [],
-  outils_hors_onglets: [],
+  addable: [],
+  tools_outside_tabs: [],
   outils: [
     { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false, url_kind: false, description: null, reglages: [] },
     { id: 72, kind: "vault", name: "Docs et fichiers", enabled: false, custom_name: "", default_name: "Docs et fichiers", url: null, removable: false, url_kind: false, description: null, reglages: [] },
   ],
-  peut_archiver: true,
-  peut_jeter: false,
-  corbeille_jours: 30,
+  can_archive: true,
+  can_trash: false,
+  trash_days: 30,
   ...extra,
 });
 
@@ -205,7 +205,7 @@ describe("Réglages du projet", () => {
   });
 
   it("le QG : pas de bascule d'accès, pas d'archivage", async () => {
-    stub({ reglages: SETTINGS({ peut_archiver: false, peut_jeter: false }, { hq: true }) });
+    stub({ reglages: SETTINGS({ can_archive: false, can_trash: false }, { hq: true }) });
     renderPage();
     const section = await screen.findByRole("region", { name: "Accès" });
     expect(within(section).queryByRole("button")).not.toBeInTheDocument();
@@ -249,7 +249,7 @@ describe("Réglages du projet", () => {
   });
 
   it("la corbeille n'est offerte qu'à l'admin du hub, confirmée avec son délai, puis retour aux projets", async () => {
-    const calls = stub({ reglages: SETTINGS({ peut_jeter: true }) });
+    const calls = stub({ reglages: SETTINGS({ can_trash: true }) });
     const router = renderPage();
     const end = await screen.findByRole("region", { name: "Archiver ou jeter" });
     fireEvent.click(within(end).getByRole("button", { name: "Mettre le projet à la corbeille" }));
@@ -299,7 +299,7 @@ describe("Réglages du projet", () => {
 
   it("le dossier se choisit dans une liste qui se cherche, et part avec le nom ; « Aucun dossier » sort le projet du dossier", async () => {
     const folders = [{ id: 11, name: "Vergers" }, { id: 12, name: "Pépinière-école" }];
-    const calls = stub({ reglages: SETTINGS({ dossiers: folders }) });
+    const calls = stub({ reglages: SETTINGS({ folders: folders }) });
     renderPage();
     const list = await screen.findByRole("combobox", { name: "Dossier" });
     expect(list).toHaveValue("Aucun dossier");
@@ -313,7 +313,7 @@ describe("Réglages du projet", () => {
 
   it("un projet déjà rangé montre son dossier ; le retirer envoie folder_id null", async () => {
     const folders = [{ id: 11, name: "Vergers" }];
-    const calls = stub({ reglages: SETTINGS({ dossiers: folders }, { folder_id: 11 }) });
+    const calls = stub({ reglages: SETTINGS({ folders: folders }, { folder_id: 11 }) });
     renderPage();
     const list = await screen.findByRole("combobox", { name: "Dossier" });
     expect(list).toHaveValue("Vergers");
@@ -374,7 +374,7 @@ describe("Réglages du projet", () => {
   });
 
   it("ajouter un lien externe : l'adresse manquante est signalée sur le champ, puis le lien s'ajoute et se retire", async () => {
-    const calls = stub({ reglages: SETTINGS({ ajoutables: [{ kind: "external_link", label: "Lien externe", url_required: true }] }) });
+    const calls = stub({ reglages: SETTINGS({ addable: [{ kind: "external_link", label: "Lien externe", url_required: true }] }) });
     renderPage();
     const tabs = await screen.findByRole("region", { name: "Onglets" });
     fireEvent.click(within(tabs).getByRole("button", { name: "Ajouter" }));
@@ -398,7 +398,7 @@ describe("Réglages du projet", () => {
 
   it("ajouter une carte du Designer : champ d'adresse dédié, adresse manquante et adresse refusée dites sur le champ", async () => {
     stub({
-      reglages: SETTINGS({ ajoutables: [{ kind: "designer_map", label: "Semisto Designer", url_required: true }, { kind: "card_table", label: "Tableau de cartes", url_required: false }] }),
+      reglages: SETTINGS({ addable: [{ kind: "designer_map", label: "Semisto Designer", url_required: true }, { kind: "card_table", label: "Tableau de cartes", url_required: false }] }),
       ecriture: [{ error: { code: "invalid", messages: ["Url doit être l'adresse d'une carte du Semisto Designer."] } }, 422],
     });
     renderPage();
@@ -438,7 +438,7 @@ describe("Réglages du projet", () => {
   });
 
   it("ajouter le dernier outil ajoutable rend le focus au titre « Onglets »", async () => {
-    stub({ reglages: SETTINGS({ ajoutables: [{ kind: "retrospective", label: "Rétrospective", url_required: false }] }) });
+    stub({ reglages: SETTINGS({ addable: [{ kind: "retrospective", label: "Rétrospective", url_required: false }] }) });
     renderPage();
     const tabs = await screen.findByRole("region", { name: "Onglets" });
     fireEvent.click(within(tabs).getByRole("button", { name: "Ajouter" }));

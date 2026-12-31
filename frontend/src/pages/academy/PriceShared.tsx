@@ -53,7 +53,7 @@ export function Field({
   valeur: value,
   onChange,
   erreur: error,
-  aide: helpText,
+  help: helpText,
   className = "",
   ...remainder
 }: {
@@ -62,7 +62,7 @@ export function Field({
   valeur: string;
   onChange: (v: string) => void;
   erreur?: string;
-  aide?: string;
+  help?: string;
   className?: string;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "value" | "onChange" | "className">) {
   const described = [helpText ? `${id}-aide` : null, error ? `${id}-erreur` : null].filter(Boolean).join(" ") || undefined;

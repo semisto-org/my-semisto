@@ -20,12 +20,12 @@ export type ProjectDocument = RecordingThread & {
     id: number;
     title: string;
     status: string;
-    auteur: Person | null;
+    author: Person | null;
     created_at: string;
     body_html: string | null;
-    note_vocale: VoiceNote | null;
+    voice_note: VoiceNote | null;
   };
-  versions: { id: number; auteur: Person | null; created_at: string; body_html: string }[];
+  versions: { id: number; author: Person | null; created_at: string; body_html: string }[];
   // « Modifier » : null quand je n'écris pas dans le projet. Le corps ne se
   // reprend dans l'éditeur que s'il n'a pas de pièce jointe.
   edit: { body_editable: boolean; body_source_html: string | null } | null;

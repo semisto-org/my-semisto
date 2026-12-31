@@ -113,10 +113,10 @@ module GmailAcademy
 
   def tuyau = transport || GoogleMeet::Transport.new
 
-  def access_token(maintenant: Time.now.to_i)
+  def access_token(now: Time.now.to_i)
     @lock.synchronize do
       entry = @entry
-      if entry && entry[:empreinte] == Config.fingerprint && entry[:expire_le] > maintenant + MARGIN
+      if entry && entry[:empreinte] == Config.fingerprint && entry[:expires_on] > now + MARGIN
         entry[:jeton]
       else
         answer = tuyau.post_form(Config.token_url,
@@ -126,7 +126,7 @@ module GmailAcademy
                                   "refresh_token" => Config.refresh_token)
         token = answer["access_token"].presence or raise ApiError, "Google n'a pas renvoyé de jeton d'accès"
         duration = answer["expires_in"].to_i
-        @entry = { empreinte: Config.fingerprint, jeton: token, expire_le: maintenant + (duration.positive? ? duration : 3600) }
+        @entry = { empreinte: Config.fingerprint, jeton: token, expires_on: now + (duration.positive? ? duration : 3600) }
         token
       end
     end

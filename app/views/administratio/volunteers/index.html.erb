@@ -15,7 +15,7 @@
 <%= render "administratio/header", current: :volunteers, title: t("administratio.volunteers.title"),
       subtitle: t("administratio.volunteers.subtitle", year: @year), actions: actions %>
 
-<% plafond = VolunteeringScale.km_voiture %>
+<% plafond = VolunteeringScale.car_km %>
 <% periode = VolunteeringScale.car_km_period %>
 <% forfait = @list.forfait %>
 <div class="mt-6 grid gap-4 lg:grid-cols-2">
@@ -36,9 +36,9 @@
       <div class="flex justify-between gap-4" data-testid="volunteers-hub-rate">
         <dt class="text-loam-500"><%= t("administratio.volunteers.bareme.hub_rate") %></dt>
         <dd class="text-right tabular-nums">
-          <% au_dessus = VolunteeringScale.rate_above?(current_hub.mileage_rate_cents) %>
-          <span class="<%= au_dessus ? "font-semibold text-danger-700" : "text-loam-900" %>"><%= t("administratio.volunteers.bareme.per_km", amount: number_with_precision(current_hub.mileage_rate_euros, precision: 2, separator: ",")) %></span>
-          <div class="text-xs <%= au_dessus ? "text-danger-700" : "text-feuille-700" %>"><%= t(au_dessus ? "administratio.volunteers.bareme.hub_rate_over" : "administratio.volunteers.bareme.hub_rate_ok") unless au_dessus.nil? %></div>
+          <% above = VolunteeringScale.rate_above?(current_hub.mileage_rate_cents) %>
+          <span class="<%= above ? "font-semibold text-danger-700" : "text-loam-900" %>"><%= t("administratio.volunteers.bareme.per_km", amount: number_with_precision(current_hub.mileage_rate_euros, precision: 2, separator: ",")) %></span>
+          <div class="text-xs <%= above ? "text-danger-700" : "text-feuille-700" %>"><%= t(above ? "administratio.volunteers.bareme.hub_rate_over" : "administratio.volunteers.bareme.hub_rate_ok") unless above.nil? %></div>
         </dd>
       </div>
       <% if forfait %>
@@ -49,10 +49,10 @@
             <div class="text-xs text-loam-400"><%= t("administratio.volunteers.bareme.forfait_special", year: eur_cents((forfait[:an_majore] * 100).to_i)) %></div>
           </dd>
         </div>
-        <% if forfait[:velo] %>
+        <% if forfait[:bike] %>
           <div class="flex justify-between gap-4">
             <dt class="text-loam-500"><%= t("administratio.volunteers.bareme.velo") %></dt>
-            <dd class="text-right tabular-nums text-loam-900"><%= t("administratio.volunteers.bareme.per_km", amount: number_with_precision(forfait[:velo], precision: 2, separator: ",")) %></dd>
+            <dd class="text-right tabular-nums text-loam-900"><%= t("administratio.volunteers.bareme.per_km", amount: number_with_precision(forfait[:bike], precision: 2, separator: ",")) %></dd>
           </div>
         <% end %>
       <% else %>

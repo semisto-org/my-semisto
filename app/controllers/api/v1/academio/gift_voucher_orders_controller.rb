@@ -4,7 +4,7 @@ module Api
       # 2026-12-15 : les gestes de l'équipe sur une commande entreprise de
       # bons-cadeaux, grant `academio`.
       #   invoice : émettre (à nouveau) la facture et l'envoyer, une fois corrigé
-      #             ce qui la bloquait (`erreur_facture`) ; idempotent ;
+      #             ce qui la bloquait (`invoice_error`) ; idempotent ;
       #   cancel  : annuler une commande non payée (bons annulés, brouillon de
       #             facture supprimé ; une facture émise se crédite dans
       #             l'Administratif). 409 `gift_voucher_order_paid` sinon.

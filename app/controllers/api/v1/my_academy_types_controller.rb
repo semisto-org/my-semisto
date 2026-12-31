@@ -24,7 +24,7 @@ module Api
       def new
         taken = Current.hub.training_types.pluck(:color)
         type = Current.hub.training_types.new(color: (TrainingType::COLORS - taken).first || TrainingType::COLORS.last)
-        render json: AcademyNewTypeResource.new(NewItem.new(type, Contact.animateurs_proposables(Current.hub, []).to_a)).serialize
+        render json: AcademyNewTypeResource.new(NewItem.new(type, Contact.offerable_facilitators(Current.hub, []).to_a)).serialize
       end
 
       def show
@@ -55,8 +55,8 @@ module Api
       def find_type = Current.hub.training_types.find(params[:id])
 
       Catalogue = Data.define(:types, :a_venir, :etapes)
-      NewItem = Data.define(:type, :proposables)
-      RecordView = Data.define(:type, :sessions_rattachees, :proposables, :etapes)
+      NewItem = Data.define(:type, :proposable)
+      RecordView = Data.define(:type, :sessions_rattachees, :proposable, :etapes)
       PageSessions = Data.define(:type, :accueil, :etapes)
 
       # « À venir » : les sessions ni faites ni annulées que la personne peut
@@ -75,7 +75,7 @@ module Api
       def fiche(type)
         attached = Current.hub.projects.active
                             .where(kind: "academy", is_template: false, training_type_id: type.id).count
-        RecordView.new(type, attached, Contact.animateurs_proposables(Current.hub, type.trainer_ids).to_a,
+        RecordView.new(type, attached, Contact.offerable_facilitators(Current.hub, type.trainer_ids).to_a,
                   type.workflow_steps.count)
       end
     end

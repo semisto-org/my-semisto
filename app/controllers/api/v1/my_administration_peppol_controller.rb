@@ -28,7 +28,7 @@ module Api
       # GET /my/administration/peppol?view=to_process|processed
       def show
         frame = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: requested_structure, annee: requested_fiscal_year).cadre
-        render json: { administratif_peppol: frame.merge(vue.as_json) }
+        render json: { administration_peppol: frame.merge(vue.as_json) }
       end
 
       # GET /my/administration/peppol/:id?q= : la fiche du tiroir.
@@ -43,7 +43,7 @@ module Api
         when :non_configure then render_error("recommand_not_configured", :unprocessable_content, messages: [ statement.message ])
         when :injoignable then render_error("recommand_unreachable", :bad_gateway, messages: [ statement.message ])
         else
-          render json: { releve: { recuperees: statement.recuperees, erreurs: statement.erreurs, message: statement.message,
+          render json: { releve: { fetched: statement.fetched, erreurs: statement.erreurs, message: statement.message,
                                    a_traiter: current_hub.billit_invoices.cost.pending.count } }
         end
       end

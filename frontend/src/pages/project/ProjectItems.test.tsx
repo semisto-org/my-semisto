@@ -72,8 +72,8 @@ describe("Corbeille du projet", () => {
   const TRASH = {
     project_trash: {
       projet: PROJECT,
-      retention_jours: 30,
-      tronque: false,
+      retention_days: 30,
+      truncated: false,
       elements: [
         { id: 11, title: "Plan de plantation", kind: "Message", trashed_at: "2026-12-01T10:00:00Z", kept: null },
         { id: 12, title: "Première version", kind: "Commentaire sur « Taille »", trashed_at: "2026-11-28T10:00:00Z", kept: "Conservé : paiement ou présence enregistrés" },
@@ -133,10 +133,10 @@ describe("Éléments archivés du projet", () => {
     stub({
       project_archived: {
         projet: PROJECT,
-        tronque: false,
+        truncated: false,
         elements: [
-          { id: 21, title: "À faire", kind: "Colonne", archived_at: "2026-12-02T10:00:00Z", avec_parent: null },
-          { id: 22, title: "Carte A", kind: "Carte", archived_at: "2026-12-02T10:00:00Z", avec_parent: "À faire" },
+          { id: 21, title: "À faire", kind: "Colonne", archived_at: "2026-12-02T10:00:00Z", with_parent: null },
+          { id: 22, title: "Carte A", kind: "Carte", archived_at: "2026-12-02T10:00:00Z", with_parent: "À faire" },
         ],
       },
     });
@@ -160,13 +160,13 @@ describe("Projets archivés du hub", () => {
     project_archives: {
       hub: { id: 1, name: "Semisto Wallonie" },
       dossier: null,
-      admin_du_hub: true,
-      corbeille_jours: 30,
+      hub_admin: true,
+      trash_days: 30,
       archives: [
-        { id: 31, name: "Chantier rangé", dossier: "Vergers", pole_color: "#2f6b4f", peut_desarchiver: true },
-        { id: 32, name: "Autre chantier", dossier: null, pole_color: "#5b5781", peut_desarchiver: false },
+        { id: 31, name: "Chantier rangé", dossier: "Vergers", pole_color: "#2f6b4f", can_unarchive: true },
+        { id: 32, name: "Autre chantier", dossier: null, pole_color: "#5b5781", can_unarchive: false },
       ],
-      corbeille: [{ id: 33, name: "Projet jeté", dossier: null, pole_color: "#5b5781", peut_desarchiver: true, trashed_at: "2026-12-01T10:00:00Z" }],
+      corbeille: [{ id: 33, name: "Projet jeté", dossier: null, pole_color: "#5b5781", can_unarchive: true, trashed_at: "2026-12-01T10:00:00Z" }],
       ...extra,
     },
   });
@@ -181,7 +181,7 @@ describe("Projets archivés du hub", () => {
   });
 
   it("cache la corbeille aux non admins", async () => {
-    stub(ARCHIVES({ admin_du_hub: false, corbeille: [] }));
+    stub(ARCHIVES({ hub_admin: false, corbeille: [] }));
     renderPage("/projects/archives");
     await screen.findByText("Chantier rangé");
     expect(screen.queryByTestId("archives-trash-section")).toBeNull();

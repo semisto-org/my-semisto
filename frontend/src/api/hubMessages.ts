@@ -9,7 +9,7 @@ import type { ProposedCategory, ProjectMessage } from "./projectMessage";
 // toute l'audience : ni choix « prévenir », ni brouillon, ni note vocale.
 // GET /api/v1/my/hub_messages, /new, /:id ; POST, PATCH ; POST/DELETE /:id/pin ; POST /import.
 
-export type HubGroup = { id: number; name: string; mien: boolean };
+export type HubGroup = { id: number; name: string; mine: boolean };
 export type MessageGroup = { id: number; name: string };
 
 export type OnlineCollectiveMessage = TableMessage & { groupes: MessageGroup[] };
@@ -35,7 +35,7 @@ export type CollectiveComposer = {
   board: { id: number; title: string };
   categories: ProposedCategory[];
   groupes: HubGroup[];
-  membres_actifs: number;
+  active_members: number;
 };
 
 export const hubMessagesKey = ["hub-messages"] as const;

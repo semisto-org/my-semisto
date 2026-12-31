@@ -22,7 +22,7 @@
 # (`MarketplaceHelper`) : la carte v2 dit exactement ce que dit la carte v1.
 class MemberMarketplace
   QUERY_MAX = 100
-  LIMIT = 200 # au-delà, `tronque` le dit ; la recherche resserre
+  LIMIT = 200 # au-delà, `truncated` le dit ; la recherche resserre
 
   attr_reader :member, :kind, :q, :pay
 
@@ -53,8 +53,8 @@ class MemberMarketplace
       moderation: moderation,
       debouches: debouches,
       semos: (semos if semisto?),
-      annonces: annonces.first(LIMIT),
-      tronque: annonces.size > LIMIT
+      announcements: announcements.first(LIMIT),
+      truncated: announcements.size > LIMIT
     }
   end
 
@@ -64,7 +64,7 @@ class MemberMarketplace
 
   def helpers = ApplicationController.helpers
 
-  def annonces
+  def announcements
     @announcements ||= if semisto?
       []
     else
@@ -152,6 +152,6 @@ class MemberMarketplace
   def moderation
     moderated = MarketplaceModerator.hub_ids_for(member) & hub_ids
     return nil if moderated.empty?
-    { a_relire: MarketplaceListing.awaiting_review.where(hub_id: moderated).where.not(member: member).count }
+    { to_reread: MarketplaceListing.awaiting_review.where(hub_id: moderated).where.not(member: member).count }
   end
 end

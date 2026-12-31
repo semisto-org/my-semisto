@@ -39,7 +39,7 @@ module ProjectWriteGuarded
   def refuse_if_project_read_only
     actor = Current.user
     return if actor.nil?
-    return if Current.geste_gouverne_ailleurs
+    return if Current.action_governed_elsewhere
 
     project = respond_to?(:project_write_guard, true) ? project_write_guard : nil
     return if project.nil?
@@ -82,12 +82,12 @@ module ProjectWriteGuarded
   # Toute nouvelle utilisation de ce bloc est une DÉCISION, pas une commodité :
   # elle demande une règle d'accès écrite ailleurs, et une ligne ici qui la
   # nomme. Sans ça, c'est le trou que #1170 existe pour boucher.
-  def self.geste_gouverne_ailleurs
-    former = Current.geste_gouverne_ailleurs
-    Current.geste_gouverne_ailleurs = true
+  def self.action_governed_elsewhere
+    former = Current.action_governed_elsewhere
+    Current.action_governed_elsewhere = true
     yield
   ensure
-    Current.geste_gouverne_ailleurs = former
+    Current.action_governed_elsewhere = former
   end
 
   # Mémo de requête. `Project#writable_by?` est une requête SQL ; composer un
@@ -97,7 +97,7 @@ module ProjectWriteGuarded
   # d'un job) : aucune décision d'accès ne survit à la requête qui l'a prise.
   def self.writable?(bucket, user)
     key = [ bucket.class.name, bucket.id, user.id ]
-    cache = (Current.projets_ecrivables ||= {})
+    cache = (Current.writable_projects ||= {})
     return cache[key] if cache.key?(key)
 
     cache[key] = bucket.writable_by?(user)

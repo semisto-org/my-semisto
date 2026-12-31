@@ -42,7 +42,7 @@ class Administratio::PeppolView
       compteurs: { a_traiter: to_process, traitees: processed },
       colonnes: colonnes,
       lignes: rows.map { |f| vue == "processed" ? processed_row(f) : to_process_row(f) },
-      total: total, plafond: CAP, tronque: total > rows.size,
+      total: total, plafond: CAP, truncated: total > rows.size,
       totaux: { ttc_cents: scope.unscope(:order, :includes).sum(:total_incl_vat_cents).to_i }
     }
   end
@@ -61,14 +61,14 @@ class Administratio::PeppolView
       communication: invoice.payment_reference.presence,
       fournisseur: { nom: invoice.counterparty.presence, tva: invoice.counterparty_vat.presence,
                      email: invoice.counterparty_email.presence, pays: invoice.counterparty_country.presence },
-      ht_cents: invoice.amount_excl_vat_cents.to_i, tva_cents: invoice.vat_cents.to_i, ttc_cents: invoice.total_incl_vat_cents.to_i,
-      groupes_tva: Array(invoice.vat_groups).map do |g|
-        { taux: "#{g["rate"].to_s.tr(".", ",")} %", ht_cents: g["excl_cents"].to_i, tva_cents: g["vat_cents"].to_i }
+      ht_cents: invoice.amount_excl_vat_cents.to_i, vat_cents: invoice.vat_cents.to_i, ttc_cents: invoice.total_incl_vat_cents.to_i,
+      vat_groups: Array(invoice.vat_groups).map do |g|
+        { rate: "#{g["rate"].to_s.tr(".", ",")} %", ht_cents: g["excl_cents"].to_i, vat_cents: g["vat_cents"].to_i }
       end,
-      note_de_credit: invoice.credit_note?,
-      recue: (if invoice.peppol?
+      credit_note: invoice.credit_note?,
+      received: (if invoice.peppol?
                 I18n.t("administratio.peppol_invoices.#{invoice.via_recommand? ? "recue_recommand" : "recue_peppol"}")
-              end),
+                 end),
       paiement: paiement(invoice),
       pdf: pdf(invoice),
       traitement: traitement(invoice),
@@ -77,7 +77,7 @@ class Administratio::PeppolView
     return body unless invoice.pending?
 
     body.merge(
-      verrou_creation: verrou_creation(invoice),
+      creation_lock: creation_lock(invoice),
       propositions: invoice.propositions.each_with_index.map do |p, i|
         proposition(invoice, p, meilleure: i.zero? && !p.faible?)
       end,
@@ -96,7 +96,7 @@ class Administratio::PeppolView
     {
       id: f.id, date: f.order_date&.iso8601, fournisseur: f.counterparty.presence || f.name,
       tva: f.counterparty_vat.presence, numero: f.order_number.presence, objet: f.title.presence,
-      ttc_cents: f.total_incl_vat_cents.to_i, note_de_credit: f.credit_note?,
+      ttc_cents: f.total_incl_vat_cents.to_i, credit_note: f.credit_note?,
       paiement: paiement(f), pdf: f.document.attached?
     }
   end
@@ -106,7 +106,7 @@ class Administratio::PeppolView
       id: f.id, date: f.order_date&.iso8601, nom: f.name, fournisseur: f.counterparty.presence,
       numero: f.order_number.presence, statut: { cle: f.status, libelle: statut(f) },
       par: f.processed_by&.full_name, traitee_le: f.processed_at&.to_date&.iso8601,
-      ttc_cents: f.total_incl_vat_cents.to_i, note_de_credit: f.credit_note?,
+      ttc_cents: f.total_incl_vat_cents.to_i, credit_note: f.credit_note?,
       depense: f.expense && { id: f.expense.id, nom: f.expense.name, url: expense_url(f.expense) },
       remettre: f.ignored?
     }
@@ -115,9 +115,9 @@ class Administratio::PeppolView
   def statut(f) = f.pending? ? I18n.t("administratio.peppol_invoices.onglet_a_traiter") : I18n.t("administratio.peppol_invoices.statut.#{f.status}")
 
   def paiement(f)
-    return { payee: false, libelle: I18n.t("administratio.peppol_invoices.a_payer") } unless f.paid?
+    return { paid: false, libelle: I18n.t("administratio.peppol_invoices.a_payer") } unless f.paid?
     label = f.paid_date ? I18n.t("administratio.peppol_invoices.payee_le", date: f.paid_date.strftime("%d/%m/%Y")) : I18n.t("administratio.peppol_invoices.payee")
-    { payee: true, libelle: label }
+    { paid: true, libelle: label }
   end
 
   def pdf(f)
@@ -133,7 +133,7 @@ class Administratio::PeppolView
 
   # La dépense créée depuis la facture naît dans la structure par défaut du
   # hub, datée de la facture : un exercice clôturé l'y refuserait.
-  def verrou_creation(f)
+  def creation_lock(f)
     structure = Structure.default_for(@hub)
     year = structure && FiscalYear.closed_covering(structure.id, f.order_date || Date.current)
     year && lock_message(year)
@@ -146,9 +146,9 @@ class Administratio::PeppolView
   def proposition(invoice, p, meilleure:)
     e = p.record
     depense(invoice, e).merge(
-      fournisseur: p.tiers, reference: p.reference, ecart_cents: p.ecart_cents,
+      fournisseur: p.tiers, reference: p.reference, gap_cents: p.gap_cents,
       niveau: { cle: p.niveau.to_s, libelle: I18n.t("administratio.reconciliation.niveau.#{p.niveau}") },
-      raisons: p.raisons, alertes: p.alertes, meilleure: meilleure
+      reasons: p.reasons, alerts: p.alerts, meilleure: meilleure
     )
   end
 
@@ -163,7 +163,7 @@ class Administratio::PeppolView
       fournisseur: e.supplier_contact&.display_name.presence || e.supplier.presence,
       reference: e.piece_reference.presence,
       statut: { cle: e.status, libelle: H.expense_status_badge(e.status).last },
-      ttc_cents: e.total_incl_vat_cents.to_i, ecart_cents: e.total_incl_vat_cents.to_i.abs - invoice.total_incl_vat_cents.to_i.abs,
+      ttc_cents: e.total_incl_vat_cents.to_i, gap_cents: e.total_incl_vat_cents.to_i.abs - invoice.total_incl_vat_cents.to_i.abs,
       justifiee: e.documents.attached?,
       url: expense_url(e),
       verrou: year && lock_message(year)

@@ -27,10 +27,10 @@ class Administratio::ProductsView
   # Les listes des cellules et du formulaire : les taux du hub, les types de stock.
   def self.options(hub)
     {
-      taux: hub.vat_rate_options.map { |r| { cle: r.to_s, libelle: H.vat_rate_label(r) } },
+      rate: hub.vat_rate_options.map { |r| { cle: r.to_s, libelle: H.vat_rate_label(r) } },
       types_stock: Shop::Product::STOCK_KINDS.map { |k| { cle: k, libelle: I18n.t("administratio.products.stock_kind_label.#{k}") } },
-      etats: [ { cle: "true", libelle: I18n.t("administratio.products.active") }, { cle: "false", libelle: I18n.t("administratio.products.inactive") } ],
-      taux_defaut: hub.default_vat_rate.to_s
+      states: [ { cle: "true", libelle: I18n.t("administratio.products.active") }, { cle: "false", libelle: I18n.t("administratio.products.inactive") } ],
+      default_rate: hub.default_vat_rate.to_s
     }
   end
 
@@ -45,7 +45,7 @@ class Administratio::ProductsView
       vat_rate: H.vat_rate_label(p.vat_rate),
       price: p.price_cents.to_i,
       stock: p.stock_quantity.to_i,
-      en_stock: p.in_stock?,
+      in_stock: p.in_stock?,
       value: valeur(p),
       stock_kind: I18n.t("administratio.products.stock_kind_label.#{p.stock_kind}"),
       active: p.active?,

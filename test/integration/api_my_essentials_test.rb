@@ -25,10 +25,10 @@ class ApiMyEssentialsTest < ActionDispatch::IntegrationTest
     @selected_list = Recording.compose!(bucket: @projet, creator: @me, parent: @todoset, title: "Liste", recordable: Todolist.new)
   end
 
-  def create_project(name, membres: [ @me ], createur: @other_one, access: "invite_only", hub: @hub)
-    Current.set(user: createur, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: "circle", creator: createur, access: access)
-      ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+  def create_project(name, membres: [ @me ], creator: @other_one, access: "invite_only", hub: @hub)
+    Current.set(user: creator, hub: hub) do
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: creator, access: access)
+      ([ creator ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       p
     end
   end
@@ -37,9 +37,9 @@ class ApiMyEssentialsTest < ActionDispatch::IntegrationTest
     Current.set(user: project.creator, hub: project.hub) { project.install_tool!(kind: kind, creator: project.creator).root_recording }
   end
 
-  def publish(title, il_y_a:, projet: @projet, parent: @board, acteur: @me)
-    Current.set(user: acteur, hub: projet.hub) do
-      r = Recording.compose!(bucket: projet, creator: acteur, parent: parent, title: title, recordable: Message.new(body: "Corps de #{title}"))
+  def publish(title, il_y_a:, projet: @projet, parent: @board, actor: @me)
+    Current.set(user: actor, hub: projet.hub) do
+      r = Recording.compose!(bucket: projet, creator: actor, parent: parent, title: title, recordable: Message.new(body: "Corps de #{title}"))
       r.update_columns(created_at: il_y_a.ago)
       r
     end
@@ -66,13 +66,13 @@ class ApiMyEssentialsTest < ActionDispatch::IntegrationTest
   def read(**params)
     get "/api/v1/my/hub/essentials", params: params
     assert_response :success
-    JSON.parse(response.body)["hub_essentiel"]
+    JSON.parse(response.body)["hub_essentials"]
   end
 
   def read_project(project, **params)
     get "/api/v1/my/projects/#{project.id}/essentials", params: params
     assert_response :success
-    JSON.parse(response.body)["project_essentiel"]
+    JSON.parse(response.body)["project_essentials"]
   end
 
   test "l'essentiel de la période : messages, événements tenus, tâches terminées, heures, sans le bruit" do
@@ -91,13 +91,13 @@ class ApiMyEssentialsTest < ActionDispatch::IntegrationTest
     assert_equal 7, body["periode"]
     assert_equal [ 7, 14, 30 ], body["periodes"]
     assert_equal false, body["vide"]
-    assert_equal({ "messages" => 1, "evenements" => 1, "taches" => 1, "heures" => 5.5, "personnes_heures" => 2 },
-                 body["compteurs"].slice("messages", "evenements", "taches", "heures", "personnes_heures"))
+    assert_equal({ "messages" => 1, "evenements" => 1, "taches" => 1, "heures" => 5.5, "people_hours" => 2 },
+                 body["compteurs"].slice("messages", "evenements", "taches", "heures", "people_hours"))
 
     assert_equal [ "Nouvelles de la semaine" ], body["messages"].map { _1["titre"] }
     msg = body["messages"].sole
     assert_equal "Cercle IT", msg.dig("projet", "name")
-    assert_equal @me.display_name, msg.dig("auteur", "name")
+    assert_equal @me.display_name, msg.dig("author", "name")
     assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{msg["recording_id"]}" }, msg["lien"])
 
     event = body["evenements"].sole
@@ -124,13 +124,13 @@ class ApiMyEssentialsTest < ActionDispatch::IntegrationTest
     assert_equal 7, read(period: 365)["periode"]
     get "/api/v1/my/hub/essentials", params: { period: [ "30" ] }
     assert_response :success
-    assert_equal 7, JSON.parse(response.body).dig("hub_essentiel", "periode")
+    assert_equal 7, JSON.parse(response.body).dig("hub_essentials", "periode")
   end
 
   test "filtre par projet et par personne, et les choix des filtres" do
     other = create_project("Haie vive")
     publish("Ici", il_y_a: 1.day)
-    publish("Là-bas", il_y_a: 1.day, projet: other, parent: outil(other, "message_board"), acteur: @other_one)
+    publish("Là-bas", il_y_a: 1.day, projet: other, parent: outil(other, "message_board"), actor: @other_one)
 
     all = read
     assert_equal [ "Ici", "Là-bas" ], all["messages"].map { _1["titre"] }.sort
@@ -144,7 +144,7 @@ class ApiMyEssentialsTest < ActionDispatch::IntegrationTest
 
   test "un filtre projet fermé, une personne d'un autre hub ou un filtre non scalaire est ignoré" do
     closed = create_project("Standard fermé", membres: [])
-    publish("Secret", il_y_a: 1.day, projet: closed, parent: outil(closed, "message_board"), acteur: @other_one)
+    publish("Secret", il_y_a: 1.day, projet: closed, parent: outil(closed, "message_board"), actor: @other_one)
     publish("Visible", il_y_a: 1.day)
     body = read(project_id: closed.id)
     assert_nil body.dig("filtres", "project_id")
@@ -160,10 +160,10 @@ class ApiMyEssentialsTest < ActionDispatch::IntegrationTest
 
   test "un projet sur invitation dont je ne suis pas membre reste invisible, un autre hub aussi" do
     closed = create_project("Projet secret", membres: [])
-    publish("Message confidentiel", il_y_a: 1.day, projet: closed, parent: outil(closed, "message_board"), acteur: @other_one)
+    publish("Message confidentiel", il_y_a: 1.day, projet: closed, parent: outil(closed, "message_board"), actor: @other_one)
     elsewhere = hubs(:catalunya)
     other_hub = create_project("Huerta", hub: elsewhere, membres: [])
-    publish("Message d'ailleurs", il_y_a: 1.day, projet: other_hub, parent: outil(other_hub, "message_board"), acteur: @other_one)
+    publish("Message d'ailleurs", il_y_a: 1.day, projet: other_hub, parent: outil(other_hub, "message_board"), actor: @other_one)
 
     read(period: 30)
     assert_not_includes response.body, "Message confidentiel"

@@ -10,9 +10,9 @@ export const from = (r: ScheduleDelay) => (r.jours <= 1 ? "en retard depuis hier
 
 export function followUps(r: ScheduleDelay): string {
   const done =
-    r.relances === 0
+    r.follow_ups === 0
       ? "pas encore relancé·e"
-      : `relancé·e ${r.relances === 1 ? "1 fois" : `${r.relances} fois`}${r.derniere_relance ? `, dernière le ${day(r.derniere_relance)}` : ""}`;
-  if (r.relance_coupee) return `${done} · relances automatiques coupées`;
-  return r.prochaine_relance ? `${done} · prochaine relance le ${day(r.prochaine_relance)}` : done;
+      : `relancé·e ${r.follow_ups === 1 ? "1 fois" : `${r.follow_ups} fois`}${r.last_follow_up ? `, dernière le ${day(r.last_follow_up)}` : ""}`;
+  if (r.reminder_off) return `${done} · relances automatiques coupées`;
+  return r.next_follow_up ? `${done} · prochaine relance le ${day(r.next_follow_up)}` : done;
 }

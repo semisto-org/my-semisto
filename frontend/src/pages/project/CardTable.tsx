@@ -146,7 +146,7 @@ function ArchivedColumns({ ctx }: { ctx: Ctx }) {
   const { data, projetId: projectId, hubId, writable } = ctx;
   const [open, setOpen] = useState(false);
   const reopen = useReopenColumn(projectId);
-  const list = data.colonnes_archivees;
+  const list = data.archived_columns;
   const id = useId();
   return (
     <div className="flex min-w-0 flex-col gap-2" data-testid="colonnes-archivees">
@@ -343,7 +343,7 @@ function Page({ data, projetId: projectId, titre: title, announce }: { data: Tab
             Ajouter une carte
           </Link>
         )}
-        {data.colonnes_archivees.length > 0 && <ArchivedColumns ctx={ctx} />}
+        {data.archived_columns.length > 0 && <ArchivedColumns ctx={ctx} />}
       </div>
 
       {ctx.filtre !== "" && (
@@ -362,7 +362,7 @@ function Page({ data, projetId: projectId, titre: title, announce }: { data: Tab
           {visible(triage) && <ViewColumn ctx={ctx} colonne={triage!} horizontal />}
           <div className="flex flex-col gap-2 lg:flex-row lg:flex-nowrap lg:overflow-x-auto lg:pb-2" data-testid="colonnes-de-travail">
             {work.filter(visible).map((c, i, list) => (
-              <ViewColumn key={c.id} ctx={ctx} colonne={c} rang={{ i, sur: list.length, precedente: list[i - 1]?.id ?? null, suivante: list[i + 1]?.id ?? null }} />
+              <ViewColumn key={c.id} ctx={ctx} colonne={c} rang={{ i, sur: list.length, previous: list[i - 1]?.id ?? null, following: list[i + 1]?.id ?? null }} />
             ))}
             {writable && ctx.filtre === "" && <AddColumn ctx={ctx} />}
           </div>
@@ -501,7 +501,7 @@ function AddColumn({ ctx }: { ctx: Ctx }) {
   );
 }
 
-type Rank = { i: number; sur: number; precedente: number | null; suivante: number | null };
+type Rank = { i: number; sur: number; previous: number | null; following: number | null };
 
 function ViewColumn({ ctx, colonne: column, horizontal = false, rang: rank }: { ctx: Ctx; colonne: Column; horizontal?: boolean; rang?: Rank }) {
   const { writable } = ctx;
@@ -698,11 +698,11 @@ const FallbackToggle = forwardRef<HTMLButtonElement, { colonne: Column; folded: 
 function Watchers({ colonne: column }: { colonne: Column }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-encre-douce">
-      {column.guetteurs.length > 0 ? (
+      {column.watchers.length > 0 ? (
         <>
           <span>Suivi par</span>
           <ul aria-label="Personnes qui suivent cette colonne" className="m-0 flex list-none gap-1 p-0">
-            {column.guetteurs.map((g, i) => (
+            {column.watchers.map((g, i) => (
               <li key={g.id ?? i}>
                 <span aria-hidden="true">
                   <Avatar name={g.name} size={22} />
@@ -725,7 +725,7 @@ function ViewCard({ ctx, carte: card, colonne: column, tint, horizontal }: { ctx
   const [moved, setMoved] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const after = useFocusAfter();
-  const under = card.sous_taches;
+  const under = card.subtasks;
 
   return (
     <li
@@ -990,14 +990,14 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
 
           {column.kind === "normal" && rank && (
             <>
-              <button type="button" disabled={rank.precedente === null} onClick={() => ctx.moveColumn(column.id, rank.precedente)} className={`${item} disabled:opacity-50`}>
+              <button type="button" disabled={rank.previous === null} onClick={() => ctx.moveColumn(column.id, rank.previous)} className={`${item} disabled:opacity-50`}>
                 Monter (vers la gauche)
               </button>
               <button
                 type="button"
-                disabled={rank.suivante === null}
+                disabled={rank.following === null}
                 onClick={() => {
-                  const afterNext = ctx.data.colonnes.filter((c) => c.kind === "normal").findIndex((c) => c.id === rank.suivante);
+                  const afterNext = ctx.data.colonnes.filter((c) => c.kind === "normal").findIndex((c) => c.id === rank.following);
                   const work = ctx.data.colonnes.filter((c) => c.kind === "normal");
                   ctx.moveColumn(column.id, work[afterNext + 1]?.id ?? null);
                 }}
@@ -1046,13 +1046,13 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
 
           <button
             type="button"
-            aria-pressed={column.guette}
+            aria-pressed={column.watched}
             onClick={() =>
               watch.mutate(
-                { hubId: ctx.hubId, id: column.id, guetter: !column.guette },
+                { hubId: ctx.hubId, id: column.id, guetter: !column.watched },
                 {
                   onSuccess: () => {
-                    ctx.announce(column.guette ? `Tu ne suis plus la colonne « ${column.name} ».` : `Tu suis la colonne « ${column.name} ».`);
+                    ctx.announce(column.watched ? `Tu ne suis plus la colonne « ${column.name} ».` : `Tu suis la colonne « ${column.name} ».`);
                     close();
                   },
                   onError: (e) => setError(refusal(e, "Le suivi n'a pas été enregistré.")),
@@ -1061,7 +1061,7 @@ function ColumnMenu({ ctx, colonne: column, rang: rank }: { ctx: Ctx; colonne: C
             }
             className={item}
           >
-            {column.guette ? "Ne plus suivre cette colonne" : "Suivre cette colonne"}
+            {column.watched ? "Ne plus suivre cette colonne" : "Suivre cette colonne"}
           </button>
 
           {column.removable && (

@@ -7,9 +7,9 @@ module AcademyAttendancesSupport
       id: list.id,
       nom: page.activity.name,
       url: "/app/academy/sessions/#{list.id}",
-      presences_url: "/app/academy/sessions/#{list.id}/attendance",
-      jour_j_url: "/app/academy/sessions/#{list.id}/day-of",
-      bascule_url: "/api/v1/participant_lists/#{list.id}/attendance/toggle",
+      attendances_url: "/app/academy/sessions/#{list.id}/attendance",
+      day_of_url: "/app/academy/sessions/#{list.id}/day-of",
+      toggle_url: "/api/v1/participant_lists/#{list.id}/attendance/toggle",
       lecture: reading
     }
   end

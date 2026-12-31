@@ -80,10 +80,10 @@ export function useNewAcademyList() {
 export type DocumentsAcademy = {
   onglets: Tab[];
   projet: { id: number; nom: string } | null;
-  racine_id: number | null;
-  dossier_formateurs_id: number | null;
-  peut_ecrire: boolean;
-  avis_formateurs: string;
+  root_id: number | null;
+  trainers_folder_id: number | null;
+  can_write: boolean;
+  trainers_review: string;
   absence: { cle: "no_project" | "no_vault" | "no_access"; titre: string; texte: string } | null;
 };
 
@@ -100,7 +100,7 @@ export function useDocumentsAcademy(enabled = true) {
 export function useTrainerFolder() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api<{ dossier_formateurs_id: number }>("/my/academy/documents/trainers_folder", { method: "POST" }),
+    mutationFn: () => api<{ trainers_folder_id: number }>("/my/academy/documents/trainers_folder", { method: "POST" }),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ["coffre-dossier"] });
       return client.invalidateQueries({ queryKey: ["academy", "documents"] });

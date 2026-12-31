@@ -15,10 +15,10 @@
 # (`/app/academy/contacts/…`).
 class AcademyDirectoryResource
   # Ce que `Academio::ContactsDirectory` a posé pour une page de contacts.
-  Context = Data.define(:contacts, :total, :page, :pages, :membres_par_email, :membres_asbl, :commentaires)
+  Context = Data.define(:contacts, :total, :page, :pages, :members_by_email, :asbl_members, :commentaires)
 
   class << self
-    def participants(ctx, types:, type:, sessions:, session:, q:, activites:, resumes:)
+    def participants(ctx, types:, type:, sessions:, session:, q:, activites:, summaries:)
       envelopper(ctx) do
         {
           filtres: {
@@ -30,7 +30,7 @@ class AcademyDirectoryResource
           },
           personnes: ctx.contacts.map do |contact|
             list = activites[contact.id] || []
-            summary = resumes[contact.id]
+            summary = summaries[contact.id]
             {
               contact: identity(contact),
               # La v1 montre les deux plus récentes et « +N » pour le reste.
@@ -65,20 +65,20 @@ class AcademyDirectoryResource
       end
     end
 
-    def network(ctx, q:, etiquettes:, etiquette:, ailleurs:)
+    def network(ctx, q:, labels:, label:, ailleurs:)
       envelopper(ctx) do
         {
           actions: { ajouter: "/app/academy/contacts/new" },
-          filtres: { q: q, tag_id: etiquette&.id, etiquettes: etiquettes.map { |t| { id: t.id, nom: t.name } } },
+          filtres: { q: q, tag_id: label&.id, labels: labels.map { |t| { id: t.id, nom: t.name } } },
           contacts: ctx.contacts.map do |contact|
             {
               contact: identity(contact),
-              etiquettes: contact.tags.reject { |t| t.name.casecmp?(Contact::ACADEMY_TAG) }.map(&:name).sort,
+              labels: contact.tags.reject { |t| t.name.casecmp?(Contact::ACADEMY_TAG) }.map(&:name).sort,
               **indicateurs(ctx, contact),
               commentaires: ctx.commentaires[contact.id].to_i
             }
           end,
-          hors_annuaire: ailleurs && {
+          outside_directory: ailleurs && {
             total: ailleurs[:total],
             contacts: ailleurs[:contacts].map do |contact|
               {
@@ -88,10 +88,10 @@ class AcademyDirectoryResource
                 organisation: contact.organisation?,
                 email: contact.email.presence,
                 telephone: contact.phone.presence,
-                etiquettes: contact.tags.map(&:name).sort
+                labels: contact.tags.map(&:name).sort
               }
             end,
-            creer_url: "/app/academy/contacts/new?#{{ q: q }.to_query}"
+            create_url: "/app/academy/contacts/new?#{{ q: q }.to_query}"
           }
         }
       end
@@ -104,7 +104,7 @@ class AcademyDirectoryResource
 
     def envelopper(ctx)
       {
-        academy_annuaire: {
+        academy_directory: {
           onglets: AcademyActivitiesResource.onglets,
           sous_onglets: sous_onglets,
           total: ctx.total,
@@ -137,9 +137,9 @@ class AcademyDirectoryResource
     # qui porte l'e-mail du contact), membre de l'ASBL ou non, et le jour de sa
     # dernière visite.
     def indicateurs(ctx, contact)
-      member = contact.member || (contact.email.present? && ctx.membres_par_email[contact.email.downcase]) || nil
+      member = contact.member || (contact.email.present? && ctx.members_by_email[contact.email.downcase]) || nil
       {
-        membre_asbl: member ? ctx.membres_asbl.include?(member.id) : false,
+        membre_asbl: member ? ctx.asbl_members.include?(member.id) : false,
         derniere_visite: member&.last_seen_at&.to_date&.iso8601
       }
     end

@@ -48,10 +48,10 @@ class AcademyFillingResource
       lieu: row[:location],
       annulee: row[:cancelled],
       inscrits: row[:inscrits],
-      en_attente_acompte: row[:awaiting_deposit].to_i,
+      awaiting_deposit: row[:awaiting_deposit].to_i,
       places: row[:quota],
       remplissage: row[:fill_rate],
-      seances: row[:sessions],
+      class_sessions: row[:sessions],
       presence: row[:attendance_rate]
     }
   end

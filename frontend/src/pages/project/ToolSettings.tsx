@@ -42,7 +42,7 @@ export function ToolSettings() {
   const h1 = useRef<HTMLHeadingElement>(null);
   const r = query.data;
   // Un onglet, ou le Chat et le Calendrier (hors des onglets, mêmes réglages d'instance).
-  const tool = r ? [...r.outils, ...r.outils_hors_onglets].find((o) => o.id === toolId) : undefined;
+  const tool = r ? [...r.outils, ...r.tools_outside_tabs].find((o) => o.id === toolId) : undefined;
   const error = query.error instanceof ApiError ? query.error : null;
   const closed = !valid || (error && [403, 404].includes(error.status)) || (r && !tool);
   const back = valid ? `/projects/${projectId}/settings` : "/projects";
@@ -236,7 +236,7 @@ function Form({ projetId: projectId, hubId, outil: tool, retour: back }: { proje
                 />
                 <span className="flex flex-col">
                   <span className="text-[15px] font-bold text-encre">{x.libelle}</span>
-                  <span className={helpClass}>{x.aide}</span>
+                  <span className={helpClass}>{x.help}</span>
                 </span>
               </label>
             ))}

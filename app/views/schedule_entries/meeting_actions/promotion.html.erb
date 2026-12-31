@@ -55,7 +55,7 @@
                      data-testid="promote-project-picker">
                   <label class="mb-1 block text-xs font-semibold text-loam-700" for="promote-project"><%= t("meeting_actions.modal_projet") %></label>
                   <%= select_tag :todolist_recording_id,
-                        grouped_options_for_select(@groups.map { |projet, listes| [ projet.name, listes.map { |l| [ l.title, l.id ] } ] },
+                        grouped_options_for_select(@groups.map { |projet, lists| [ projet.name, lists.map { |l| [ l.title, l.id ] } ] },
                                                    @action.todo_recording&.parent_id),
                         id: "promote-project", class: "select w-full",
                         data: { testid: "promote-project", select_search_target: "select" } %>

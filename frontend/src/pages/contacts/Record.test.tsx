@@ -44,12 +44,12 @@ const RECORD: CrmContactRecord = {
     linkedin: "https://www.linkedin.com/in/exemple",
     site: null,
     logo_url: null,
-    logo_cherchable: false,
+    searchable_logo: false,
     region: "Namur",
     derniere_visite: null,
     stage: null,
-    adhesion_declinee: null,
-    etiquettes: ["Botanique"],
+    membership_declined: null,
+    labels: ["Botanique"],
     liees: {
       titre: "Organisations liées",
       contacts: [{ id: 20, nom: "Ferme Exemple", url: "/app/contacts/20", logo_url: null }],
@@ -60,7 +60,7 @@ const RECORD: CrmContactRecord = {
     modifier: "/app/contacts/5/edit",
     fusion: "/app/contacts/merge?contact_id=5",
   },
-  onglet_acces: true,
+  access_tab: true,
   academy: null,
   bookmarked: false,
   commentable: true,
@@ -72,7 +72,7 @@ const NEW: ContactForm = {
   onglets: [],
   titre: "Nouveau contact",
   role: null,
-  aide: "",
+  help: "",
   retour: { libelle: "Contacts", url: "/app/contacts" },
   valeurs: {
     kind: "organisation",
@@ -83,7 +83,7 @@ const NEW: ContactForm = {
     phone: "",
     tag_list: "",
   },
-  etiquettes_du_hub: ["Botanique"],
+  hub_labels: ["Botanique"],
   notes_html: "",
 };
 
@@ -112,7 +112,7 @@ const EDITING: ContactForm = {
   },
   notes_html: "<div>Préfère le matin</div>",
   organisations: [{ id: 20, nom: "Ferme Exemple" }],
-  organisations_liees: [20],
+  linked_organisations: [20],
 };
 
 const ACCESS = {
@@ -120,18 +120,18 @@ const ACCESS = {
   my_semisto: { etat: "promouvoir" },
   compte: false,
   hub: { id: 1, nom: "Semisto Wallonie", actif: false },
-  lentilles: [],
+  lenses: [],
   projets: [],
-  projets_ajoutables: [],
-  activer: { possible: true, nouveau_compte: true },
-  prise_identite: { possible: false },
-  voit: {
+  addable_projects: [],
+  activer: { possible: true, new_account: true },
+  impersonation: { possible: false },
+  sees: {
     espace_membre: false,
     application: false,
     admin: false,
     projets: 0,
-    projets_lisibles: 0,
-    lentilles: [],
+    readable_projects: 0,
+    lenses: [],
   },
 };
 
@@ -248,9 +248,9 @@ function stub({
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
       if (url.includes("/my/contacts/new"))
-        return ok({ contacts_formulaire: NEW });
+        return ok({ contacts_form: NEW });
       if (url.endsWith("/my/contacts/5/edit"))
-        return ok({ contacts_formulaire: EDITING });
+        return ok({ contacts_form: EDITING });
       if (url.endsWith("/my/contacts/5") && method === "DELETE")
         return deleteStatus === 200
           ? ok({ message: "Contact supprimé." })
@@ -275,7 +275,7 @@ function stub({
           ? ok({ logo_url: "/logo-trouve.png" })
           : ok({ error: { code: "logo_not_found" } }, logo);
       if (url.endsWith("/my/contacts/5/access"))
-        return ok({ contact_acces: ACCESS });
+        return ok({ contact_access: ACCESS });
       if (url.endsWith("/my/contacts/5/relationship"))
         return ok({ contact_relationship: RELATION });
       if (url.endsWith("/my/contacts/5/nova-summary") && method === "POST") {
@@ -298,7 +298,7 @@ function stub({
       if (url.endsWith("/my/contacts/5"))
         return record === 200
           ? ok({
-              contacts_fiche: {
+              contacts_record: {
                 ...RECORD,
                 contact: { ...RECORD.contact, ...contact },
                 commentaires: comments,
@@ -307,13 +307,13 @@ function stub({
           : ok({ error: { code: "not_found" } }, record);
       if (url.endsWith("/my/contacts/9"))
         return ok({
-          contacts_fiche: {
+          contacts_record: {
             ...RECORD,
             contact: { ...RECORD.contact, id: 9, nom: "Ferme Nouvelle" },
           },
         });
       if (url.includes("/my/contacts"))
-        return ok({ contacts_liste: null }, 500);
+        return ok({ contacts_list: null }, 500);
       return ok({});
     }),
   );
@@ -466,7 +466,7 @@ describe("Contacts, la fiche et son formulaire", () => {
       organisation: true,
       site: "https://ferme.exemple.org",
       logo_url: "/logo-ferme.png",
-      logo_cherchable: true,
+      searchable_logo: true,
     };
     const calls = stub({ contact: organisation });
     renderPage("/contacts/5");
@@ -625,14 +625,14 @@ describe("Contacts, la fiche et son formulaire", () => {
       commentaires: [
         {
           id: 301,
-          auteur: { id: 1, nom: "Julie Exemple" },
-          cree_le: "2026-12-01T10:00:00Z",
+          author: { id: 1, nom: "Julie Exemple" },
+          created_on: "2026-12-01T10:00:00Z",
           body_html: "<div>Premier</div>",
         },
         {
           id: 302,
-          auteur: { id: 2, nom: "Léa Martin" },
-          cree_le: "2026-12-02T10:00:00Z",
+          author: { id: 2, nom: "Léa Martin" },
+          created_on: "2026-12-02T10:00:00Z",
           body_html: "<div>Second</div>",
         },
       ],

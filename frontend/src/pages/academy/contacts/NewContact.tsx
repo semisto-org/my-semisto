@@ -120,7 +120,7 @@ export function New() {
             <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight">
               {d.titre}
             </h1>
-            <p className="m-0 mt-1.5 max-w-xl text-sm text-encre-douce">{d.aide}</p>
+            <p className="m-0 mt-1.5 max-w-xl text-sm text-encre-douce">{d.help}</p>
           </div>
           <Form d={d} />
         </>
@@ -139,7 +139,7 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
   const [v, setV] = useState<Fields>({ ...EMPTY, ...d.valeurs });
   const notesHtml = useRef(d.notes_source_html ?? d.notes_html ?? "");
   const rich = useMemo(() => d.notes_editable ?? keepableBody(d.notes_html ?? ""), [d.notes_editable, d.notes_html]);
-  const [linked, setLinked] = useState<number[]>(d.organisations_liees ?? []);
+  const [linked, setLinked] = useState<number[]>(d.linked_organisations ?? []);
   const [news, setNews] = useState("");
   const [filter, setFilter] = useState("");
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -186,9 +186,9 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
     (editing ? edit : create).mutate(body, {
       onSuccess: (r) => navigate(r.contact.url.replace(/^\/app/, ""), { state: { message: r.message } }),
       onError: (err) => {
-        const details = err instanceof ApiError ? (err.details as { error?: { messages?: string[]; champs?: Record<string, string[]> } }).error : undefined;
+        const details = err instanceof ApiError ? (err.details as { error?: { messages?: string[]; fields?: Record<string, string[]> } }).error : undefined;
         if (err instanceof ApiError && err.status === 422 && details) {
-          const fields = details.champs ?? {};
+          const fields = details.fields ?? {};
           // Une erreur sur un champ absent de l'écran (celui de l'autre type de
           // contact, ou un champ sans case ici) se lit dans le résumé.
           const poster = (c: string) => (ORDER as string[]).includes(c) && !(person ? ORGANISATION_FIELDS : PERSON_FIELDS).includes(c as keyof NewContact);
@@ -240,7 +240,7 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
       ) : (
         <>
           <Text id="organisation_name" libelle="Organisation" v={v} set={set} erreurs={errors} autoComplete="organization" />
-          <Text id="website_url" libelle="Site web" type="url" v={v} set={set} erreurs={errors} autoComplete="url" placeholder="https://…" aide="Son logo se cherche sur ce site, tout seul." />
+          <Text id="website_url" libelle="Site web" type="url" v={v} set={set} erreurs={errors} autoComplete="url" placeholder="https://…" help="Son logo se cherche sur ce site, tout seul." />
         </>
       )}
       <Text id="email" libelle="Email" type="email" v={v} set={set} erreurs={errors} autoComplete="email" />
@@ -264,7 +264,7 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
           <Checkbox
             id="internship_invited"
             libelle="Activer la possibilité de marquer son intérêt pour un stage"
-            aide="La personne trouve une section « Stage » dans son profil My Semisto (connexion avec cette adresse e-mail) et peut s'y rendre disponible."
+            help="La personne trouve une section « Stage » dans son profil My Semisto (connexion avec cette adresse e-mail) et peut s'y rendre disponible."
             v={v}
             set={set}
             erreurs={errors}
@@ -272,7 +272,7 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
           <Checkbox
             id="send_internship_invitation"
             libelle="Envoyer l'e-mail d'invitation à la personne"
-            aide="Seulement si la case ci-dessus est cochée. L'e-mail contient un bouton qui la connecte directement à son profil My Semisto. Cocher à nouveau plus tard renvoie l'e-mail."
+            help="Seulement si la case ci-dessus est cochée. L'e-mail contient un bouton qui la connecte directement à son profil My Semisto. Cocher à nouveau plus tard renvoie l'e-mail."
             v={v}
             set={set}
             erreurs={errors}
@@ -280,9 +280,9 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
         </>
       )}
 
-      <Text id="tag_list" libelle="Étiquettes" v={v} set={set} erreurs={errors} aide="Étiquettes séparées par des virgules" list="etiquettes-du-hub" />
+      <Text id="tag_list" libelle="Étiquettes" v={v} set={set} erreurs={errors} help="Étiquettes séparées par des virgules" list="etiquettes-du-hub" />
       <datalist id="etiquettes-du-hub">
-        {d.etiquettes_du_hub.map((t) => (
+        {d.hub_labels.map((t) => (
           <option key={t} value={t} />
         ))}
       </datalist>
@@ -331,7 +331,7 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
           )}
         </div>
       ) : (
-        <Field id="notes" libelle="Notes" erreurs={errors} aide="Une ligne vide sépare les paragraphes.">
+        <Field id="notes" libelle="Notes" erreurs={errors} help="Une ligne vide sépare les paragraphes.">
           {(aria) => <textarea id="contact-notes" rows={4} value={v.notes} onChange={(e) => set("notes", e.target.value)} className={entryClass} {...aria} />}
         </Field>
       )}
@@ -453,7 +453,7 @@ const entryClass = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ
 
 type Aria = { "aria-invalid"?: true; "aria-describedby"?: string };
 
-function Field({ id, libelle: label, erreurs: errors, aide: help, children }: { id: string; libelle: string; erreurs: Record<string, string[]>; aide?: string; children: (aria: Aria) => ReactNode }) {
+function Field({ id, libelle: label, erreurs: errors, help: help, children }: { id: string; libelle: string; erreurs: Record<string, string[]>; help?: string; children: (aria: Aria) => ReactNode }) {
   const mistakes = errors[id] ?? [];
   const described = [help && `aide-${id}`, mistakes.length > 0 && `erreur-${id}`].filter(Boolean).join(" ");
   return (
@@ -482,7 +482,7 @@ type FieldProps = {
   v: Fields;
   set: <K extends keyof Fields>(key: K, value: Fields[K]) => void;
   erreurs: Record<string, string[]>;
-  aide?: string;
+  help?: string;
   type?: string;
   autoComplete?: string;
   placeholder?: string;
@@ -490,9 +490,9 @@ type FieldProps = {
   list?: string;
 };
 
-function Text({ id, libelle: label, v, set, erreurs: errors, aide: help, type = "text", ...remainder }: FieldProps) {
+function Text({ id, libelle: label, v, set, erreurs: errors, help: help, type = "text", ...remainder }: FieldProps) {
   return (
-    <Field id={id} libelle={label} erreurs={errors} aide={help}>
+    <Field id={id} libelle={label} erreurs={errors} help={help}>
       {(aria) => <input id={`contact-${id}`} type={type} value={v[id]} onChange={(e) => set(id, e.target.value)} className={entryClass} {...remainder} {...aria} />}
     </Field>
   );
@@ -501,14 +501,14 @@ function Text({ id, libelle: label, v, set, erreurs: errors, aide: help, type = 
 function Checkbox({
   id,
   libelle: label,
-  aide: help,
+  help: help,
   v,
   set,
   erreurs: errors,
 }: {
   id: "internship_invited" | "send_internship_invitation";
   libelle: string;
-  aide: string;
+  help: string;
   v: Fields;
   set: <K extends keyof Fields>(key: K, value: Fields[K]) => void;
   erreurs: Record<string, string[]>;

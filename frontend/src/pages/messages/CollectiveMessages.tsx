@@ -92,8 +92,8 @@ export function CollectiveMessages() {
   const all = (data?.messages ?? []).filter(inGroup);
   const visible = all.filter((m) => !category || m.category?.id === category.id);
   const account = (id: number | null) => (id === null ? all.length : all.filter((m) => m.category?.id === id).length);
-  const pinned = visible.filter((m) => m.epingle);
-  const other = visible.filter((m) => !m.epingle);
+  const pinned = visible.filter((m) => m.pinned);
+  const other = visible.filter((m) => !m.pinned);
   const today = dayOf(new Date());
   const periods = byPeriod(other, today);
   const filter = Boolean(q || category || group !== ALL);
@@ -165,7 +165,7 @@ export function CollectiveMessages() {
               />
               {data.groupes.length > 0 && (
                 <SearchSelect
-                  etiquette="Visible par"
+                  label="Visible par"
                   className="w-full sm:w-60"
                   valeur={group}
                   onChoose={setGroup}
@@ -223,7 +223,7 @@ export function CollectiveMessages() {
                   </h2>
                   <ul className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 md:grid-cols-2">
                     {pinned.map((m) => (
-                      <PinnedCard key={m.id} m={m} aujourdhui={today} />
+                      <PinnedCard key={m.id} m={m} today={today} />
                     ))}
                   </ul>
                 </section>
@@ -235,7 +235,7 @@ export function CollectiveMessages() {
                   </h2>
                   <ul className={`m-0 list-none p-1.5 ${cardClass}`}>
                     {p.messages.map((m) => (
-                      <Row key={m.id} m={m} aujourdhui={today} />
+                      <Row key={m.id} m={m} today={today} />
                     ))}
                   </ul>
                 </section>
@@ -289,8 +289,8 @@ function CategoryBadge({ label }: { label: string }) {
   return <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-[12px] font-bold text-prune">{label}</span>;
 }
 
-function PinnedCard({ m, aujourdhui: today }: { m: OnlineCollectiveMessage; aujourdhui: string }) {
-  const author = m.auteur?.name ?? "Quelqu'un";
+function PinnedCard({ m, today: today }: { m: OnlineCollectiveMessage; today: string }) {
+  const author = m.author?.name ?? "Quelqu'un";
   return (
     <li className={`relative flex flex-col gap-2 px-[22px] py-5 transition-shadow hover:shadow-card-hover ${cardClass}`}>
       <p className="m-0 flex flex-wrap items-center gap-2 text-[12px] text-texte-discret">
@@ -308,7 +308,7 @@ function PinnedCard({ m, aujourdhui: today }: { m: OnlineCollectiveMessage; aujo
       <h3 className="m-0 text-[17px] font-black leading-snug [overflow-wrap:anywhere]">
         <AppLink m={m} />
       </h3>
-      {m.extrait && <p className="m-0 line-clamp-2 text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{m.extrait}</p>}
+      {m.excerpt && <p className="m-0 line-clamp-2 text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{m.excerpt}</p>}
     </li>
   );
 }
@@ -326,8 +326,8 @@ function AppLink({ m }: { m: OnlineCollectiveMessage }) {
   );
 }
 
-function Row({ m, aujourdhui: today }: { m: OnlineCollectiveMessage; aujourdhui: string }) {
-  const author = m.auteur?.name ?? "Quelqu'un";
+function Row({ m, today: today }: { m: OnlineCollectiveMessage; today: string }) {
+  const author = m.author?.name ?? "Quelqu'un";
   return (
     <li className="relative grid grid-cols-[8px_36px_minmax(0,1fr)] items-center gap-x-3 rounded-2xl py-3.5 pl-2.5 pr-4 hover:bg-survol-liste md:grid-cols-[8px_40px_minmax(0,1fr)_auto]">
       <span aria-hidden="true" className={`h-2 w-2 rounded-full ${m.lu ? "" : "bg-prune"}`} />
@@ -344,7 +344,7 @@ function Row({ m, aujourdhui: today }: { m: OnlineCollectiveMessage; aujourdhui:
           </span>
           {m.category && <CategoryBadge label={m.category.label} />}
           <RestrictedBadge groupes={m.groupes} />
-          {m.extrait && <span className="hidden min-w-0 truncate text-filet-champ md:inline">{m.extrait}</span>}
+          {m.excerpt && <span className="hidden min-w-0 truncate text-filet-champ md:inline">{m.excerpt}</span>}
         </p>
       </div>
       {m.commentaires > 0 && (

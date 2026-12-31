@@ -130,7 +130,7 @@ function Tabs({ onglets: tabs, under, subtab }: { onglets: Tab[]; under: Tab[]; 
 }
 
 // Un chiffre de tête : libellé, montant, et une ligne d'aide facultative.
-export function Tile({ libelle: label, valeur: value, tint, aide: help, alerte: alert = false, testid }: { libelle: string; valeur: ReactNode; tint: string; aide?: string; alerte?: boolean; testid?: string }) {
+export function Tile({ libelle: label, valeur: value, tint, help: help, alerte: alert = false, testid }: { libelle: string; valeur: ReactNode; tint: string; help?: string; alerte?: boolean; testid?: string }) {
   return (
     <div className={`${card} p-5 ${alert ? "ring-1 ring-alerte/40" : ""}`} data-testid={testid}>
       <dt className={`text-xs font-bold uppercase tracking-[0.12em] ${alert ? "text-ton-erreur" : "text-texte-discret"}`}>{label}</dt>

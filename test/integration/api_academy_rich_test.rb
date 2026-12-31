@@ -190,7 +190,7 @@ class ApiAcademyRichTest < ActionDispatch::IntegrationTest
     @contact.update!(notes: "<div>Notes #{tag_of(fichier)}</div>")
     get "/api/v1/my/contacts/#{@contact.id}/edit"
     assert_response :success
-    f = JSON.parse(response.body).fetch("contacts_formulaire")
+    f = JSON.parse(response.body).fetch("contacts_form")
     assert f["notes_editable"]
     patch "/api/v1/my/contacts/#{@contact.id}", headers: ORIGIN, as: :json,
           params: { contact: { notes: f["notes_source_html"] + %(<action-text-attachment signed-id="#{envoi}"></action-text-attachment>) } }

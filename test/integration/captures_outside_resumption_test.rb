@@ -138,7 +138,7 @@ class CapturesOutsideResumptionTest < ActiveSupport::TestCase
 
   test "une entrée d'exception fait taire le site qu'elle nomme, et le retirer le réveille" do
     Dir.mktmpdir do |root|
-      ecrire!(root, "expresse_test.rb", <<~RUBY)
+      write!(root, "expresse_test.rb", <<~RUBY)
         class ExpresseTest < ApplicationSystemTestCase
           test "le motif" do
             el = find("[data-testid=x]")
@@ -173,12 +173,12 @@ class CapturesOutsideResumptionTest < ActiveSupport::TestCase
 
   def verdict_for(source)
     Dir.mktmpdir do |root|
-      ecrire!(root, "fixture_test.rb", source)
+      write!(root, "fixture_test.rb", source)
       CaptureThenScriptGuard.verdict(racine: root)
     end
   end
 
-  def ecrire!(root, name, source)
+  def write!(root, name, source)
     folder = File.join(root, "test", "system")
     FileUtils.mkdir_p(folder)
     File.write(File.join(folder, name), source)

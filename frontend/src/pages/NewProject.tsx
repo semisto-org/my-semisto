@@ -68,7 +68,7 @@ function Form({ f, requestType, requestTemplate }: { f: NewProjectForm; requestT
 
   return (
     <>
-      {f.plusieurs_hubs && (
+      {f.several_hubs && (
         <p className="m-0 text-encre-douce">
           Le projet sera créé dans le hub <strong className="[overflow-wrap:anywhere]">{f.hub.name}</strong>.
         </p>
@@ -114,10 +114,10 @@ function BlankProject({ f, requestType }: { f: NewProjectForm; requestType: stri
   const create = useCreateProject();
   const nameField = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
-  const departureType = requestType && f.types.some((t) => t.value === requestType) ? requestType : f.type_par_defaut;
+  const departureType = requestType && f.types.some((t) => t.value === requestType) ? requestType : f.default_type;
   const [type, setType] = useState(departureType);
   // La case suit le type tant qu'on n'y a pas touché (un design naît pointable).
-  const [timesheets, setTimesheets] = useState(f.types_avec_timesheets.includes(departureType));
+  const [timesheets, setTimesheets] = useState(f.types_with_timesheets.includes(departureType));
   const [touchedCheckbox, setTouchedCheckbox] = useState(false);
   const [tools, setTools] = useState<string[]>(() => f.outils.map((o) => o.kind));
   const [nameError, setNameError] = useState<string | null>(null);
@@ -132,7 +132,7 @@ function BlankProject({ f, requestType }: { f: NewProjectForm; requestType: stri
 
   const chooseType = (t: string) => {
     setType(t);
-    if (!touchedCheckbox) setTimesheets(f.types_avec_timesheets.includes(t));
+    if (!touchedCheckbox) setTimesheets(f.types_with_timesheets.includes(t));
   };
 
   const send = () => {
@@ -145,7 +145,7 @@ function BlankProject({ f, requestType }: { f: NewProjectForm; requestType: stri
     }
     setNameError(null);
     create.mutate(
-      { hubId: f.hub.id, name: name.trim(), kind: type, time_tracking_enabled: timesheets, tools: [...tools, ...f.outils_toujours] },
+      { hubId: f.hub.id, name: name.trim(), kind: type, time_tracking_enabled: timesheets, tools: [...tools, ...f.always_tools] },
       {
         onSuccess: (r) => navigate(`/projects/${r.project.id}`, { state: { annonce: "Projet créé." } }),
         onError: (e) => setAlert(refusal(e, "Le projet n'a pas pu être créé. Ta saisie est gardée.")),

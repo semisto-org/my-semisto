@@ -183,7 +183,7 @@ function Origin({ d, announce }: { d: CategorySettings; announce: (t: string) =>
         Catégories d'origine
       </h2>
       <ul aria-label="Les cinq catégories d'origine" className="m-0 flex list-none flex-wrap gap-2 p-0">
-        {d.origine.map((c) => (
+        {d.origin.map((c) => (
           <li key={c.name} className="rounded-full bg-fond-vide px-3 py-1 text-sm text-encre">
             {c.emoji ? `${c.emoji} ` : ""}
             {c.name}

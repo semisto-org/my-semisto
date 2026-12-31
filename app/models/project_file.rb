@@ -29,7 +29,7 @@ class ProjectFile
     writable = projet.writable_by?(user)
     upload = fichier.recordable
     blob = upload.file.attached? ? upload.file.blob : nil
-    previous, following = voisins
+    previous, following = neighbours
     {
       projet: {
         id: projet.id, name: projet.name, hub_id: projet.hub_id,
@@ -40,7 +40,7 @@ class ProjectFile
         id: fichier.id,
         title: fichier.title,
         status: fichier.status,
-        auteur: personne(fichier.creator),
+        author: personne(fichier.creator),
         created_at: fichier.created_at.iso8601,
         caption: upload.caption.presence,
         notes_html: html(upload.notes, "h1" => "h2"),
@@ -48,7 +48,7 @@ class ProjectFile
         transcribable: upload.transcribable_media?
       },
       versions: versions,
-      voisins: { precedent: voisin(previous), suivant: voisin(following) },
+      neighbours: { previous: voisin(previous), following: voisin(following) },
       **fil(fichier, user),
       edit: (writable ? { notes_editable: notes_editable?, notes_source_html: (html_source_with_attachments(upload.notes) if notes_editable?) } : nil)
     }
@@ -80,7 +80,7 @@ class ProjectFile
       {
         id: v.id,
         filename: v.filename.presence,
-        auteur: personne(v.author),
+        author: personne(v.author),
         created_at: v.created_at.iso8601,
         file: v.file.attached? ? FileDownload.payload(v.file.blob) : nil
       }
@@ -89,7 +89,7 @@ class ProjectFile
 
   # #970 : les fichiers voisins du même dossier, dans l'ordre de la v1
   # (`VaultOrdering`) ; la flèche s'arrête au bord du dossier.
-  def voisins
+  def neighbours
     siblings = VaultOrdering.apply(dossier.children.active.where(recordable_type: "Upload")).to_a
     rank = siblings.index { |r| r.id == fichier.id }
     return [ nil, nil ] unless rank

@@ -51,10 +51,10 @@ class NotebookWorkshop
       etat: I18n.t("carnets.workshop.stage.#{notebook.stage}"),
       propose: I18n.t("carnets.workshop.proposed_by", name: author&.display_name || "–", date: I18n.l(notebook.created_at.to_date, format: :long)),
       # Les coordonnées de l'auteur, pour le joindre : ce que montre l'atelier v1 à l'équipe.
-      auteur: author && { email: author.email.presence, telephone: author.phone.presence },
+      author: author && { email: author.email.presence, telephone: author.phone.presence },
       description_html: ActionController::Base.helpers.sanitize(notebook.description&.body&.to_html.to_s),
       manuscrit: notebook.manuscript.attached? ? manuscrit(notebook) : nil,
-      dernier_mot: notebook.review_note.presence,
+      last_word: notebook.review_note.presence,
       gestes: gestes(notebook, roles),
       attente: notebook.awaiting_author? ? I18n.t("carnets.workshop.waiting_author.#{notebook.stage}") : nil
     }

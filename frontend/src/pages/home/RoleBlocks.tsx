@@ -21,7 +21,7 @@ const animationRowClass = `grid min-h-11 grid-cols-[auto_minmax(0,1fr)] gap-x-4 
 
 export function RoleBlocks() {
   const me = useMe();
-  const trainer = me.data?.espace_membre === true && me.data.espace_formateur === true;
+  const trainer = me.data?.espace_membre === true && me.data.trainer_space === true;
   const space = useTrainerSpace(trainer);
   const upcoming = (space.data?.sections.find((s) => s.key === "upcoming")?.activities ?? []).slice(0, ANIMATIONS_MAX);
   const notStillMember = isSingleMemberSession(me.data) && me.data?.asbl_member === false;

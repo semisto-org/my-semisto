@@ -40,9 +40,9 @@ class ApiMyAcademyNewsItemTest < ActionDispatch::IntegrationTest
     assert_equal [ { "id" => @type.id, "nom" => "Stage court", "couleur" => "#EF4444", "description" => "Cinq jours au jardin", "etapes" => 0 } ], n["types"]
     assert_nil n["formulaire"]
     assert_empty n["lieux"]
-    assert_equal %w[open invite closed], n["modes_inscription"].map { |m| m["cle"] }
-    assert_equal "Ouverte", n["modes_inscription"].first["libelle"]
-    assert_equal "/app/academy/types/new", n.dig("liens", "nouveau_type")
+    assert_equal %w[open invite closed], n["registration_modes"].map { |m| m["cle"] }
+    assert_equal "Ouverte", n["registration_modes"].first["libelle"]
+    assert_equal "/app/academy/types/new", n.dig("liens", "new_type")
   end
 
   test "avec un type : le formulaire pré-rempli comme en v1, lieux compatibles d'abord, animateur·rices" do
@@ -51,10 +51,10 @@ class ApiMyAcademyNewsItemTest < ActionDispatch::IntegrationTest
     v1 = Academio::NewSession.for_type(@hub, @type)
     assert_equal [ @type.id, "Stage court", "350", "100", 14, "open" ], f.values_at("type_id", "nom", "prix", "acompte", "places", "inscription")
     assert_equal v1.vat_rate, f["tva"]
-    assert_equal [ @trainer.id ], f["animateur_ids"]
+    assert_equal [ @trainer.id ], f["facilitator_ids"]
     assert_equal [ { "date" => nil, "debut" => "09:00", "fin" => "17:00" } ], f["journees"]
-    assert f["lancer_workflow"]
-    assert_equal 0, f["etapes_workflow"]
+    assert f["launch_workflow"]
+    assert_equal 0, f["workflow_steps"]
     assert_equal [ [ "Verger d'Erpent", true ], [ "Les 4 Sources", false ] ], n["lieux"].map { |l| l.values_at("nom", "compatible") }
     assert_includes n["animateurs"], { "id" => @trainer.id, "nom" => @trainer.display_name }
   end
@@ -86,7 +86,7 @@ class ApiMyAcademyNewsItemTest < ActionDispatch::IntegrationTest
 
   test "lance le workflow du type quand on le demande" do
     WorkflowTemplate.apply_default!(@type)
-    assert read(type: @type.id).dig("formulaire", "etapes_workflow").positive?
+    assert read(type: @type.id).dig("formulaire", "workflow_steps").positive?
     creer(training_type_id: @type.id, name: "Stage court, avril", start_workflow: true, registration_mode: "open",
           days: [ { date: 2.months.from_now.to_date.iso8601, starts: "09:00", ends: "17:00" } ])
     assert_response :created
@@ -156,6 +156,6 @@ class ApiMyAcademyNewsItemTest < ActionDispatch::IntegrationTest
 
   test "l'accueil Activités mène « Ajouter une activité » à la v2" do
     get "/api/v1/my/academy/activities"
-    assert_equal "/app/academy/sessions/new", JSON.parse(response.body).dig("academy_activities", "actions", "ajouter_activite")
+    assert_equal "/app/academy/sessions/new", JSON.parse(response.body).dig("academy_activities", "actions", "add_activity")
   end
 end

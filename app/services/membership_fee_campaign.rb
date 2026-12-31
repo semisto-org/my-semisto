@@ -25,7 +25,7 @@ class MembershipFeeCampaign
   # - pas déjà en ordre jusqu'à la fin de la période, pas de demande en cours ;
   # - le barème de SA structure (#405 : une demande ne mélange jamais deux ASBL),
   #   valable au début de la période ; pas de barème, pas de demande.
-  def cibles
+  def targets
     @hub.member_enrollments.includes(:membership_fees, :member, :structure).filter_map do |enrollment|
       next unless self.class.en_cours?(enrollment)
       next if enrollment.paid_through && enrollment.paid_through >= PERIOD_END
@@ -47,7 +47,7 @@ class MembershipFeeCampaign
 
   # Renvoie le nombre de demandes réellement envoyées.
   def send!
-    cibles.count do |enrollment, starts_on, amount_cents|
+    targets.count do |enrollment, starts_on, amount_cents|
       fee = ActiveRecord::Base.transaction do
         f = enrollment.membership_fees.create!(
           hub: @hub, structure: enrollment.structure, starts_on: starts_on, ends_on: PERIOD_END,

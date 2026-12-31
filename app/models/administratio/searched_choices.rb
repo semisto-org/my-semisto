@@ -7,7 +7,7 @@
 # `sorted_by_poster_name`, #1174), vingt au plus.
 # Les projets : groupés par TYPE puis triés par nom, accents repliés, comme
 # `shared/_project_field` avec `group_by: :kind` (ventilation d'une pièce,
-# Michael, 2026-10-20). `ventiles` restreint aux projets déjà ventilés sur
+# Michael, 2026-10-20). `allocated` restreint aux projets déjà ventilés sur
 # les dépenses ou les recettes du hub : la liste du filtre « Projet ventilé ».
 module Administratio::SearchedChoices
   LIMIT = 20
@@ -21,9 +21,9 @@ module Administratio::SearchedChoices
     scope.sorted_by_poster_name.limit(LIMIT).map { |c| { cle: c.id.to_s, libelle: c.display_name.to_s } }
   end
 
-  def projets(hub, query, ventiles: nil)
+  def projets(hub, query, allocated: nil)
     q = sort_key(query.to_s.strip)
-    list = proposed_projects(hub, ventiles).to_a
+    list = proposed_projects(hub, allocated).to_a
     list = list.select { |p| sort_key(p.name).include?(q) } if q.present?
     list.group_by(&:kind)
          .map { |kind, l| { libelle: I18n.t("enums.project_kind.#{kind}", default: kind.to_s), options: l.sort_by { |p| sort_key(p.name) }.map { |p| { cle: p.id.to_s, libelle: p.name } } } }

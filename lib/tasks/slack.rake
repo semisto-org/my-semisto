@@ -33,15 +33,15 @@ namespace :slack do
     end
 
     puts "[slack:import] hub=#{hub.slug} — #{dry_run ? "À BLANC (CONFIRM=oui-importer pour écrire)" : "IMPORT"}"
-    importer.import!(a_blanc: dry_run)
+    importer.import!(dry_run: dry_run)
     if importer.created_accounts.any?
       puts "  Anciens membres #{dry_run ? "à créer" : "créés"} (sans accès, sans e-mail) : #{importer.created_accounts.join(", ")}"
     end
-    importer.rapport.each do |r|
+    importer.report.each do |r|
       puts format("  %-32s → %-34s %-28s %6d messages · %6d à importer · %6d importés · %6d écartés",
-                  r[:canal], r[:projet], r[:salon], r[:messages], r[:a_importer], r[:importes], r[:ecartes])
+                  r[:canal], r[:projet], r[:salon], r[:messages], r[:a_importer], r[:imported], r[:ecartes])
     end
-    puts "[slack:import] total : #{importer.rapport.sum { |r| r[:importes] }} lignes importées"
+    puts "[slack:import] total : #{importer.report.sum { |r| r[:imported] }} lignes importées"
   end
 
   # Les FICHIERS des messages importés (les pièces jointes n'arrivaient que par
@@ -76,7 +76,7 @@ namespace :slack do
     end
 
     puts "[slack:fichiers] hub=#{hub.slug} — #{dry_run ? "À BLANC (CONFIRM=oui-rapatrier pour écrire)" : "RAPATRIEMENT"}"
-    b = importer.repatriate_files!(a_blanc: dry_run)
+    b = importer.repatriate_files!(dry_run: dry_run)
     puts "  #{b[:fichiers]} fichier(s) dans l'export · #{b[:deja_la]} déjà joint(s) · " \
          "#{b[:indisponibles]} indisponible(s) chez Slack · #{b[:sans_ligne]} sans ligne importée"
     puts "  Essai de téléchargement : #{b[:essai] || "aucun fichier à essayer"}" if dry_run

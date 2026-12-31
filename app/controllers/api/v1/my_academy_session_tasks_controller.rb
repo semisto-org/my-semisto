@@ -35,7 +35,7 @@ module Api
         root = ::Academio::SessionTasks.todoset(activity)
         return render_error("tool_missing", :unprocessable_content) unless root
 
-        task = TodoComposer.add!(root.loose_todolist!(creator: Current.user), creator: Current.user, attrs: task_attributes(activity), borner: false)
+        task = TodoComposer.add!(root.loose_todolist!(creator: Current.user), creator: Current.user, attrs: task_attributes(activity), clamp: false)
         render json: { tache: { id: task.id, title: task.title }, **absence(task.recordable) }, status: :created
       end
 

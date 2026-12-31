@@ -40,8 +40,8 @@ class ProjectTrash
                    .order(trashed_at: :desc, id: :desc).limit(LIMIT + 1).to_a
     {
       projet: project_json,
-      retention_jours: TrashPurgeJob::RETENTION.in_days.to_i,
-      tronque: rows.size > LIMIT,
+      retention_days: TrashPurgeJob::RETENTION.in_days.to_i,
+      truncated: rows.size > LIMIT,
       elements: rows.first(LIMIT).map do |r|
         { id: r.id, title: discarded_title(r), kind: discarded_kind(r), trashed_at: r.trashed_at&.iso8601,
           kept: r.purge_kept_reason }
@@ -54,7 +54,7 @@ class ProjectTrash
                    .order(archived_at: :desc, id: :asc).limit(LIMIT + 1).to_a
     {
       projet: project_json,
-      tronque: rows.size > LIMIT,
+      truncated: rows.size > LIMIT,
       elements: rows.first(LIMIT).map do |r|
         # Un élément parti EN BLOC avec son parent (une carte avec sa colonne) est
         # rendu avec lui : seul le parent porte « Restaurer » (ISC-363).
@@ -64,7 +64,7 @@ class ProjectTrash
           title: r.title.presence || r.recordable_type,
           kind: genre(r),
           archived_at: r.archived_at&.iso8601,
-          avec_parent: with_parent ? (r.parent.title.presence || r.parent.recordable_type) : nil
+          with_parent: with_parent ? (r.parent.title.presence || r.parent.recordable_type) : nil
         }
       end
     }

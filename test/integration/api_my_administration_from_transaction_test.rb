@@ -70,7 +70,7 @@ class ApiMyAdministrationFromTransactionTest < ActionDispatch::IntegrationTest
 
   test "le préremplissage ne vaut que pour une pièce neuve : une copie garde sa source" do
     source = @hub.expenses.create!(name: "Terreau", amount_excl_vat_euros: "10", vat_rate: "21", status: "processing", payment_type: "bank_transfer", invoice_date: Date.new(2026, 1, 5))
-    v = formulaire(EXPENSES, dupliquer: source.id, from_transaction: @output.id)
+    v = formulaire(EXPENSES, duplicate: source.id, from_transaction: @output.id)
     assert_not_equal "Plants de haie", v["name"]
   end
 

@@ -17,5 +17,5 @@ fr:
       activer: "Activer mon compte"
       enregistrer: "Enregistrer mon mot de passe"
       lien_expire_titre: "Le lien a expiré ?"
-      lien_activation_corps: "Il reste valable %{duree}. Passé ce délai, ouvre-le quand même : un bouton t'en envoie un nouveau."
-      lien_reset_corps: "Il reste valable %{duree}. Passé ce délai, demandes-en un nouveau depuis « Mot de passe oublié ? »."
+      lien_activation_corps: "Il reste valable %{duration}. Passé ce délai, ouvre-le quand même : un bouton t'en envoie un nouveau."
+      lien_reset_corps: "Il reste valable %{duration}. Passé ce délai, demandes-en un nouveau depuis « Mot de passe oublié ? »."

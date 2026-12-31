@@ -27,14 +27,14 @@ module VolunteeringScale
 
   # année => { jour, an, an majoré (catégories spéciales), vélo € par km }
   FLAT_RATES = {
-    2025 => { jour: BigDecimal("42.31"), an: BigDecimal("1692.51"), an_majore: BigDecimal("3108.44"), velo: nil },
-    2026 => { jour: BigDecimal("44.02"), an: BigDecimal("1760.83"), an_majore: BigDecimal("3233.91"), velo: BigDecimal("0.37") }
+    2025 => { jour: BigDecimal("42.31"), an: BigDecimal("1692.51"), an_majore: BigDecimal("3108.44"), bike: nil },
+    2026 => { jour: BigDecimal("44.02"), an: BigDecimal("1760.83"), an_majore: BigDecimal("3233.91"), bike: BigDecimal("0.37") }
   }.freeze
 
   module_function
 
   # Le plafond voiture en vigueur à cette date (€ par km), ou nil.
-  def km_voiture(on = Date.current)
+  def car_km(on = Date.current)
     CAR_KM.find { |du, to, _| (du..to).cover?(on) }&.last
   end
 
@@ -49,7 +49,7 @@ module VolunteeringScale
   # Un tarif (en cents par km) dépasse-t-il le plafond à cette date ? nil quand
   # la date est hors barème (on ne sait pas).
   def rate_above?(rate_cents, on = Date.current)
-    cap = km_voiture(on) or return nil
+    cap = car_km(on) or return nil
     BigDecimal(rate_cents.to_i) / 100 > cap
   end
 end

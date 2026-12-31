@@ -4,12 +4,12 @@
     retirés) et la session le retient. Un écran qui l'ignore le dit. %>
 <% tiroir = local_assigns.fetch(:tiroir, false) %>
 <% annee = fiscal_year_year %>
-<% statuts = fiscal_year_statuses %>
+<% statuses = fiscal_year_statuses %>
 <% lu = fiscal_year_read? %>
 <% libelle = annee ? t("administratio.barre.exercice.annee", annee: annee) : t("administratio.barre.exercice.tous") %>
 <% sous_ligne = if !lu
                   t("administratio.barre.exercice.non_filtre")
-                elsif annee && statuts[annee] == "closed"
+                elsif annee && statuses[annee] == "closed"
                   t("administratio.barre.exercice.cloture")
                 elsif annee && annee == Date.current.year
                   t("administratio.barre.exercice.en_cours")
@@ -19,13 +19,13 @@
                   t("administratio.barre.exercice.tous_detail")
                 end %>
 <%# Dans la barre d'icônes : l'icône et l'année courte, le reste en infobulle. %>
-<% aide = [ libelle, (lu ? sous_ligne : t("administratio.barre.exercice.non_filtre_long")) ].join(" · ") %>
+<% help = [ libelle, (lu ? sous_ligne : t("administratio.barre.exercice.non_filtre_long")) ].join(" · ") %>
 <details class="group relative" data-controller="menu-details" data-action="toggle->menu-details#toggle" data-testid="administratio-exercice">
   <summary title="<%= t("administratio.barre.exercice.non_filtre_long") if tiroir && !lu %>"
-           data-cadre-libelle="<%= aide %>" aria-label="<%= aide %>"
+           data-cadre-libelle="<%= help %>" aria-label="<%= help %>"
            class="adm-barre-choix flex h-10 w-full cursor-pointer list-none items-center gap-2.5 rounded-md border border-loam-200 bg-white px-2 transition hover:border-loam-300 [&::-webkit-details-marker]:hidden">
     <span class="flex h-7 w-7 flex-none items-center justify-center rounded-md bg-loam-100 text-loam-600" aria-hidden="true">
-      <%= dash_icon(annee && statuts[annee] == "closed" ? "lock" : "calendar", size: 15) %>
+      <%= dash_icon(annee && statuses[annee] == "closed" ? "lock" : "calendar", size: 15) %>
     </span>
     <span class="adm-barre-annee" aria-hidden="true" data-testid="administratio-exercice-court"><%= annee || t("administratio.barre.exercice.tous_court") %></span>
     <span class="tn-cadre-texte flex min-w-0 flex-1 flex-col text-left leading-tight">
@@ -43,7 +43,7 @@
         <span class="min-w-0 flex-1 truncate <%= "font-semibold" if actif %>">
           <%= choix ? t("administratio.barre.exercice.annee", annee: choix) : t("administratio.barre.exercice.tous") %>
         </span>
-        <% if choix && statuts[choix] == "closed" %>
+        <% if choix && statuses[choix] == "closed" %>
           <span class="text-xs text-loam-500"><%= t("administratio.barre.exercice.cloture_court") %></span>
         <% elsif choix == Date.current.year %>
           <span class="text-xs text-loam-500"><%= t("administratio.barre.exercice.en_cours_court") %></span>

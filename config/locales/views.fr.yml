@@ -579,7 +579,7 @@ fr:
     ping_delete_confirm: Supprimer ce message pour tout le monde ?
     # #799 — un admin supprime le message d'un AUTRE : la confirmation nomme la
     # personne et l'irréversible, parce que ce n'est pas le même geste.
-    chat_delete_other_confirm: "Supprimer définitivement le message de %{auteur} ? Il disparaîtra pour tout le monde, sans corbeille ni rattrapage."
+    chat_delete_other_confirm: "Supprimer définitivement le message de %{author} ? Il disparaîtra pour tout le monde, sans corbeille ni rattrapage."
     ping_save: Enregistrer
     ping_edited: modifié
     # #1037 — dans un fil à deux voix, se lire par son propre nom à chaque
@@ -1291,7 +1291,7 @@ fr:
     mark_unread: Marquer comme non lue
     # ISC-1348 — l'heure RELATIVE de la ligne de notification.
     notif_time_now: à l'instant
-    notif_time_ago: il y a %{duree}
+    notif_time_ago: il y a %{duration}
     notif_time_yesterday: hier %{heure}
     stop_notifications: Couper les notifications
     rien_de_plus_ancien: Rien de plus ancien.
@@ -1758,7 +1758,7 @@ fr:
     annuaire_sans_description: Pas encore de description.
     annuaire_sans_membre: Personne pour l'instant
     annuaire_membres_plus: "+%{count}"
-    annuaire_activite_le: "Actif le %{quand}"
+    annuaire_activite_le: "Actif le %{at_time}"
     annuaire_archives:
       zero: Aucun projet archivé
       one: 1 projet archivé
@@ -1950,7 +1950,7 @@ fr:
     # `scope` est un mot réservé d'I18n (il change la clé cherchée) : le nommer
     # ainsi faisait chercher « fr.<valeur>.ui.reassign_counts ».
     # `todos` et `cards` arrivent déjà accordés (reassign_counts_todos / _cards).
-    reassign_counts: "%{todos} et %{cards} sont assignées à %{person} dans %{perimetre}."
+    reassign_counts: "%{todos} et %{cards} sont assignées à %{person} dans %{scope}."
     reassign_counts_todos:
       one: "%{count} tâche"
       other: "%{count} tâches"

@@ -209,7 +209,7 @@ function Fill({
   pageBlanche: () => void;
 }) {
   const fill = useFillWorkflow(workflow.type.id);
-  const [source, setSource] = useState(String(workflow.copier_depuis[0]?.id ?? ""));
+  const [source, setSource] = useState(String(workflow.copy_from[0]?.id ?? ""));
   const [error, setError] = useState("");
   const launch = (from: number | null) => {
     if (fill.isPending) return;
@@ -218,7 +218,7 @@ function Fill({
       { depuis: from },
       {
         onSuccess: () => {
-          const name = workflow.copier_depuis.find((s) => s.id === from)?.nom;
+          const name = workflow.copy_from.find((s) => s.id === from)?.nom;
           announce(from === null ? "Le workflow conseillé est en place. Ajuste-le étape par étape." : `Le workflow de « ${name} » a été copié.`);
           focusOn("titre");
         },
@@ -249,14 +249,14 @@ function Fill({
         >
           Partir du workflow conseillé
         </button>
-        {workflow.copier_depuis.length > 0 && (
+        {workflow.copy_from.length > 0 && (
           <div className="flex flex-wrap items-end gap-2">
             <SearchableList
-              etiquette="ou copier celui de"
+              label="ou copier celui de"
               visibleLabel={labelClass}
               inputId="copier-depuis"
               className="min-w-56"
-              options={workflow.copier_depuis.map((s) => ({ valeur: String(s.id), libelle: s.nom }))}
+              options={workflow.copy_from.map((s) => ({ valeur: String(s.id), libelle: s.nom }))}
               valeur={source}
               onChoose={setSource}
             />
@@ -295,7 +295,7 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
   const shift = (step: StepType, direction: "up" | "down", blocked: boolean) => {
     if (blocked || move.isPending) return;
     move.mutate(
-      { id: step.id, sens: direction },
+      { id: step.id, direction: direction },
       {
         onSuccess: () => {
           announce(`« ${step.titre} » ${direction === "up" ? "monte" : "descend"} d'un cran.`);
@@ -317,7 +317,7 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
             <h2 id={`phase-${phase.cle}-titre`} className="m-0 text-lg font-black text-encre">
               {phase.libelle}
             </h2>
-            <p className="m-0 text-sm text-texte-discret">{uppercase(phase.indice)}</p>
+            <p className="m-0 text-sm text-texte-discret">{uppercase(phase.hint)}</p>
           </div>
           <span className="text-sm text-texte-discret">{n === 0 ? "aucune étape" : plural(n, "étape", "étapes")}</span>
         </div>
@@ -338,7 +338,7 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
                     workflow={workflow}
                     etape={e}
                     phase={phase.cle}
-                    fermer={(key) => {
+                    close={(key) => {
                       open(null);
                       focusOn(key ?? `modifier-${e.id}`);
                     }}
@@ -349,7 +349,7 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
                 <Step
                   etape={e}
                   premier={i === 0}
-                  dernier={i === n - 1}
+                  latest={i === n - 1}
                   busy={move.isPending}
                   modifier={() => open({ id: e.id })}
                   move={shift}
@@ -363,7 +363,7 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
                     etape={null}
                     phase={phase.cle}
                     apres={e.id}
-                    fermer={(key) => {
+                    close={(key) => {
                       open(null);
                       focusOn(key ?? `inserer-${e.id}`);
                     }}
@@ -385,7 +385,7 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
               )}
             </Fragment>
           ))}
-          {phase.deja_en_place.map((d) => (
+          {phase.already_in_place.map((d) => (
             <Automatic key={d.cle} typeId={workflow.type.id} email={d} announce={announce} cible={target} />
           ))}
         </ul>
@@ -396,7 +396,7 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
               workflow={workflow}
               etape={null}
               phase={phase.cle}
-              fermer={(key) => {
+              close={(key) => {
                 open(null);
                 focusOn(key ?? `ajouter-${phase.cle}`);
               }}
@@ -422,15 +422,15 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
 type StepProps = {
   etape: StepType;
   premier: boolean;
-  dernier: boolean;
+  latest: boolean;
   busy: boolean;
   modifier: () => void;
   move: (e: StepType, direction: "up" | "down", blocked: boolean) => void;
   cible: (key: string) => (el: HTMLElement | null) => void;
 };
 
-function Step({ etape: step, premier: first, dernier: last, busy, modifier: edit, move: shift, cible: target }: StepProps) {
-  const unknowns = [...new Set(step.actions.flatMap((a) => a.variables_inconnues))];
+function Step({ etape: step, premier: first, latest: last, busy, modifier: edit, move: shift, cible: target }: StepProps) {
+  const unknowns = [...new Set(step.actions.flatMap((a) => a.unknown_variables))];
   return (
     <li data-testid="etape" className="rounded-xl border border-encre/10 p-3">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
@@ -439,12 +439,12 @@ function Step({ etape: step, premier: first, dernier: last, busy, modifier: edit
           {step.moment}
         </span>
       </div>
-      <p className="m-0 text-sm text-texte-discret">{uppercase(step.moment_phrase)}</p>
+      <p className="m-0 text-sm text-texte-discret">{uppercase(step.moment_sentence)}</p>
       {step.actions.length > 0 && (
         <ul className="m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0">
           {step.actions.map((a) => (
             <li key={a.id} className={`inline-flex max-w-full items-center gap-1 break-words rounded-md px-1.5 py-0.5 text-xs ${BULLETS[a.genre] ?? BULLETS.task}`}>
-              <span className="font-bold">{a.genre_libelle}</span>
+              <span className="font-bold">{a.kind_label}</span>
               <span>· {a.titre}</span>
             </li>
           ))}
@@ -504,7 +504,7 @@ function Automatic({
         <span className="flex-none rounded-full border border-encre/10 bg-fond-vide px-2 py-0.5 text-xs font-bold tabular-nums text-encre">{email.moment}</span>
       </div>
       <p className="m-0 mt-1 text-sm text-encre-douce">{email.texte}</p>
-      {email.remplace && email.actif && (
+      {email.replaced && email.actif && (
         <p className="m-0 mt-1 text-sm text-ton-attention">
           Se tait dans les sessions dont le workflow est lancé : l'email d'infos pratiques ci-dessus le remplace.
         </p>
@@ -544,7 +544,7 @@ type InputAction = {
   titre: string;
   role: string;
   echeance: string;
-  verification: string;
+  check: string;
   destinataires: string[];
   objet: string;
   message: string;
@@ -565,7 +565,7 @@ const emptyAction = (kind: Kind): InputAction => ({
   titre: "",
   role: "",
   echeance: "",
-  verification: "",
+  check: "",
   destinataires: kind === "email" ? ["participants"] : [],
   objet: "",
   message: "",
@@ -582,15 +582,15 @@ const fromApi = (a: ActionWorkflow): InputAction => ({
   genre: a.genre,
   titre: a.titre,
   role: a.role ?? "",
-  echeance: a.echeance_jours === null ? "" : String(a.echeance_jours),
-  verification: a.verification ?? "",
+  echeance: a.due_in_days === null ? "" : String(a.due_in_days),
+  check: a.check ?? "",
   destinataires: a.destinataires,
   objet: a.objet,
   message: a.message_source_html ?? a.message,
   frozenMessage: a.message_editable === undefined ? !keepableBody(a.message) : !a.message_editable,
   envoi: a.envoi || "auto",
   rattrapage: a.rattrapage,
-  duration: a.duree_minutes === null ? "" : String(a.duree_minutes),
+  duration: a.duration_minutes === null ? "" : String(a.duration_minutes),
 });
 
 const numberValue = (s: string) => (s.trim() === "" ? null : Number(s));
@@ -598,7 +598,7 @@ const numberValue = (s: string) => (s.trim() === "" ? null : Number(s));
 function toApi(a: InputAction, position: number): WrittenAction {
   if (a.removed) return { id: a.id, _destroy: true, kind: a.genre, position, title: a.titre };
   const shared = { ...(a.id ? { id: a.id } : {}), kind: a.genre, position, title: a.titre };
-  if (a.genre === "task") return { ...shared, assignee_role: a.role, due_offset_days: numberValue(a.echeance), auto_check: a.verification };
+  if (a.genre === "task") return { ...shared, assignee_role: a.role, due_offset_days: numberValue(a.echeance), auto_check: a.check };
   if (a.genre === "email")
     return {
       ...shared,
@@ -617,18 +617,18 @@ type FormProps = {
   phase: string;
   // L'étape d'avant, quand la neuve s'insère juste après elle.
   apres?: number;
-  fermer: (focusKey?: string) => void;
+  close: (focusKey?: string) => void;
   announce: (s: string) => void;
 };
 
-function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, fermer: close, announce }: FormProps) {
+function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, close: close, announce }: FormProps) {
   const o = workflow.options;
   const typeId = workflow.type.id;
   const [title, setTitle] = useState(step?.titre ?? "");
   const [phase, setPhase] = useState(step?.phase ?? phaseDeparture);
-  const [days, setDays] = useState(String(Math.abs(step?.decalage ?? 0)));
-  const [direction, setDirection] = useState((step?.decalage ?? 0) < 0 ? "before" : "after");
-  const [anchor, setAnchor] = useState(step?.ancre ?? o.ancres_par_phase[phaseDeparture] ?? "created");
+  const [days, setDays] = useState(String(Math.abs(step?.offset ?? 0)));
+  const [direction, setDirection] = useState((step?.offset ?? 0) < 0 ? "before" : "after");
+  const [anchor, setAnchor] = useState(step?.anchor ?? o.anchors_by_phase[phaseDeparture] ?? "created");
   const [hour, setHour] = useState(step?.heure ?? "09:00");
   const [actions, setActions] = useState<InputAction[]>(() => (step ? step.actions.map(fromApi) : [emptyAction("task")]));
   const [errors, setErrors] = useState<string[]>([]);
@@ -703,7 +703,7 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
     window.requestAnimationFrame(() => zoneActions.current?.querySelector<HTMLElement>("[data-action]:last-of-type input")?.focus());
   };
 
-  const kindName = (g: Kind) => o.genres.find((x) => x.cle === g)?.libelle ?? g;
+  const kindName = (g: Kind) => o.kinds.find((x) => x.cle === g)?.libelle ?? g;
   const visibleByKey = new Map(visible.map((a, i) => [a.cle, i + 1]));
 
   return (
@@ -776,7 +776,7 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
         </div>
         <Field id={`${prefix}-ancre`} label="Repère">
           <select id={`${prefix}-ancre`} value={anchor} onChange={(e) => setAnchor(e.target.value)} className={fieldClass}>
-            {o.ancres.map((a) => (
+            {o.anchors.map((a) => (
               <option key={a.cle} value={a.cle}>
                 {a.libelle}
               </option>
@@ -812,7 +812,7 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
           {removal}
         </p>
         <div className="flex flex-wrap gap-2">
-          {o.genres.map((g) => (
+          {o.kinds.map((g) => (
             <button
               key={g.cle}
               ref={g.cle === "task" ? taskAddition : undefined}
@@ -899,7 +899,7 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
   );
 }
 
-function Field({ id, label, indice: index, children }: { id: string; label: string; indice?: string; children: ReactNode }) {
+function Field({ id, label, hint: index, children }: { id: string; label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={labelClass}>
@@ -954,7 +954,7 @@ function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, up
               ))}
             </select>
           </Field>
-          <Field id={`${prefix}-echeance`} label="Échéance (jours)" indice="Après le moment de l'étape. 0 : le jour même.">
+          <Field id={`${prefix}-echeance`} label="Échéance (jours)" hint="Après le moment de l'étape. 0 : le jour même.">
             <input
               id={`${prefix}-echeance`}
               type="number"
@@ -967,16 +967,16 @@ function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, up
               className={fieldClass}
             />
           </Field>
-          <Field id={`${prefix}-verification`} label="Se coche toute seule quand" indice="La tâche se coche dès que la donnée existe dans la session.">
+          <Field id={`${prefix}-verification`} label="Se coche toute seule quand" hint="La tâche se coche dès que la donnée existe dans la session.">
             <select
               id={`${prefix}-verification`}
-              value={a.verification}
-              onChange={(e) => update({ verification: e.target.value })}
+              value={a.check}
+              onChange={(e) => update({ check: e.target.value })}
               aria-describedby={`${prefix}-verification-aide`}
               className={fieldClass}
             >
               <option value="">Jamais : on la coche à la main</option>
-              {o.verifications.map((v) => (
+              {o.checks.map((v) => (
                 <option key={v.cle} value={v.cle}>
                   {v.libelle}
                 </option>
@@ -1045,7 +1045,7 @@ function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, up
           </p>
           <Field id={`${prefix}-envoi`} label="Envoi">
             <select id={`${prefix}-envoi`} value={a.envoi} onChange={(e) => update({ envoi: e.target.value })} className={fieldClass}>
-              {o.envois.map((m) => (
+              {o.sendings.map((m) => (
                 <option key={m.cle} value={m.cle}>
                   {m.libelle}
                 </option>
@@ -1090,7 +1090,7 @@ function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, up
 // ── Qui fait quoi ───────────────────────────────────────────────────────────
 
 function Roles({ workflow, announce }: { workflow: WorkflowOfType; announce: (s: string) => void }) {
-  const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(workflow.roles.map((r) => [r.cle, r.choisi ? String(r.choisi) : ""])));
+  const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(workflow.roles.map((r) => [r.cle, r.chosen ? String(r.chosen) : ""])));
   const [error, setError] = useState("");
   const save = useRolesWorkflow(workflow.type.id);
   const send = (e: FormEvent) => {
@@ -1116,7 +1116,7 @@ function Roles({ workflow, announce }: { workflow: WorkflowOfType; announce: (s:
           {workflow.roles.map((r) => (
             <SearchableList
               key={r.cle}
-              etiquette={r.libelle}
+              label={r.libelle}
               visibleLabel={labelClass}
               inputId={`role-${r.cle}`}
               options={[{ valeur: "", libelle: r.vide }, ...workflow.personnes.map((p) => ({ valeur: String(p.id), libelle: p.nom }))]}

@@ -90,7 +90,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
 
     result = Legacy::TimesheetReattribution.new(email_overrides: {}, dry_run: false).run
 
-    assert_equal 1, result.non_resolues["3e2f1a0b-57a2-44d8-a5b4-995b8e46477b"]
+    assert_equal 1, result.unresolved["3e2f1a0b-57a2-44d8-a5b4-995b8e46477b"]
     assert_equal @creator, ts.reload.user
     assert_match(/Membre legacy non rattaché/, ts.description)
   end
@@ -105,7 +105,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
       email_overrides: { "morelle-coralie" => "morellecarine@exemple.org" }, dry_run: false
     ).run
 
-    assert_equal 1, result.non_resolues.values.sum
+    assert_equal 1, result.unresolved.values.sum
     assert_equal @creator, ts.reload.user
   end
 
@@ -130,7 +130,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
     result = Legacy::TimesheetReattribution.new(email_overrides: {}, dry_run: false).run
 
     assert_equal 0, result.examinees
-    assert_empty result.non_resolues
+    assert_empty result.unresolved
   end
 
   test "une ligne jetée n'est pas guérie même quand son identifiant résout" do

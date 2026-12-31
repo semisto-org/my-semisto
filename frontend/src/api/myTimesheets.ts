@@ -120,7 +120,7 @@ export function useCreateTimesheet() {
 export function useUpdateTimesheet() {
   const reread = useRereadWithRecords();
   return useMutation({
-    mutationFn: ({ id, champs: fields }: { id: number; champs: TimesheetFields }) => api(`/timesheets/${id}`, { method: "PATCH", body: fields }),
+    mutationFn: ({ id, fields: fields }: { id: number; fields: TimesheetFields }) => api(`/timesheets/${id}`, { method: "PATCH", body: fields }),
     onSuccess: reread,
   });
 }

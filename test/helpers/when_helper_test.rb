@@ -20,7 +20,7 @@ class WhenHelperTest < ActionView::TestCase
   end
 
   test "le titre porte la date complète, et la balise est un <time>" do
-    html = quand(Time.zone.parse("2026-10-23 09:10"), maintenant: NOW)
+    html = at_time(Time.zone.parse("2026-10-23 09:10"), now: NOW)
     assert_includes html, "<time"
     assert_includes html, "il y a 8 min"
     assert_includes html, "vendredi 23 octobre 2026 à 9 h 10"
@@ -30,17 +30,17 @@ class WhenHelperTest < ActionView::TestCase
   test "l'heure se dit à la française, dans le fuseau du hub" do
     assert_equal "9 h 05", when_hour(Time.zone.parse("2026-10-23 09:05"))
     utc = Time.utc(2026, 10, 23, 7, 5) # 9 h 05 à Bruxelles
-    assert_includes quand(utc, maintenant: NOW + 3.hours), "9 h 05"
+    assert_includes at_time(utc, now: NOW + 3.hours), "9 h 05"
   end
 
   test "une durée en heures et minutes" do
-    assert_equal "2 h 15", duree(2.25)
-    assert_equal "45 min", duree(0.75)
-    assert_equal "3 h", duree(3)
-    assert_equal "0 min", duree(0)
+    assert_equal "2 h 15", duration(2.25)
+    assert_equal "45 min", duration(0.75)
+    assert_equal "3 h", duration(3)
+    assert_equal "0 min", duration(0)
   end
 
   test "rien pour un moment absent" do
-    assert_equal "", quand(nil)
+    assert_equal "", at_time(nil)
   end
 end

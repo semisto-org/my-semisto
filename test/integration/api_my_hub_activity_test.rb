@@ -20,22 +20,22 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def projet(name, membres: [ @me ], hub: @hub, createur: @other_one, access: "invite_only")
-    Current.set(user: createur, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: "circle", creator: createur, access: access)
-      ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      p.install_tool!(kind: "message_board", creator: createur)
+  def projet(name, membres: [ @me ], hub: @hub, creator: @other_one, access: "invite_only")
+    Current.set(user: creator, hub: hub) do
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: creator, access: access)
+      ([ creator ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      p.install_tool!(kind: "message_board", creator: creator)
       Event.where(bucket: p).delete_all
       p
     end
   end
 
-  def poster(project, title, il_y_a:, acteur: @other_one)
-    Current.set(user: acteur, hub: project.hub) do
+  def poster(project, title, il_y_a:, actor: @other_one)
+    Current.set(user: actor, hub: project.hub) do
       root = Recording.find_by!(bucket: project, recordable_type: "MessageBoard")
-      r = Recording.compose!(bucket: project, creator: acteur, parent: root, recordable: Message.new, title: title)
+      r = Recording.compose!(bucket: project, creator: actor, parent: root, recordable: Message.new, title: title)
       Event.where(target: r).delete_all
-      Event.create!(bucket: project, target: r, actor: acteur, action: "created").update_columns(created_at: il_y_a.ago)
+      Event.create!(bucket: project, target: r, actor: actor, action: "created").update_columns(created_at: il_y_a.ago)
       r
     end
   end
@@ -82,8 +82,8 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
   test "filtre par projet, par personne et par texte" do
     a = projet("Verger des Sources")
     b = projet("Haie vive")
-    poster(a, "Plan de plantation", il_y_a: 1.hour, acteur: @other_one)
-    poster(b, "Choix des essences", il_y_a: 2.hours, acteur: @me)
+    poster(a, "Plan de plantation", il_y_a: 1.hour, actor: @other_one)
+    poster(b, "Choix des essences", il_y_a: 2.hours, actor: @me)
 
     assert_equal [ "Plan de plantation" ], titres(read(project_id: a.id))
     assert_equal [ a.id ], read(project_id: a.id)["filtres"].values_at("project_id")

@@ -98,7 +98,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
   }, [confirming]);
 
   const busy = markPaid.isPending || unmark.isPending || deliver.isPending || remove.isPending;
-  const mismatch = plan && r.paiement.du_cents > 0 && plan.total_cents !== r.paiement.du_cents;
+  const mismatch = plan && r.paiement.due_cents > 0 && plan.total_cents !== r.paiement.due_cents;
 
   const act = (run: () => Promise<unknown>, said: string, what: "plan" | "echeance") => {
     if (busy) return;
@@ -120,8 +120,8 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
           Échéancier
         </h4>
         <p className="m-0 text-xs text-texte-discret">
-          {plan?.prelevement_auto
-            ? `Échéancier choisi par la personne à l'inscription : prélèvement automatique${plan.prelevement_auto.moyen ? ` sur ${plan.prelevement_auto.moyen}` : ""} le jour de chaque échéance, avec un e-mail 7 jours avant. Un prélèvement refusé est retenté 3 jours plus tard ; après 14 jours sans paiement, ${ccEmail} est prévenu.`
+          {plan?.auto_direct_debit
+            ? `Échéancier choisi par la personne à l'inscription : prélèvement automatique${plan.auto_direct_debit.moyen ? ` sur ${plan.auto_direct_debit.moyen}` : ""} le jour de chaque échéance, avec un e-mail 7 jours avant. Un prélèvement refusé est retenté 3 jours plus tard ; après 14 jours sans paiement, ${ccEmail} est prévenu.`
             : plan
             ? `Rappel automatique ${reminderDays.before} jours avant chaque échéance, puis ${reminderDays.after} jours après si rien n'est arrivé, avec copie à ${ccEmail}. Un virement rapproché en banque coche l'échéance tout seul.`
             : "La personne paie en plusieurs fois ? Pose chaque échéance (montant et date) : My Semisto prépare un lien de paiement par échéance et envoie les rappels."}
@@ -135,29 +135,29 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
               <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-sm" data-testid="plan-installment">
                 <span className="min-w-0 grow basis-40 text-encre-douce">{e.libelle ?? `Échéance ${i + 1}`}</span>
                 <span className="text-texte-discret">{e.echeance ? longDay(e.echeance) : "Sans date"}</span>
-                <span className="font-semibold tabular-nums text-encre">{euros(e.montant_cents)}</span>
-                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${PILL[e.etat] ?? PILL.upcoming}`}>{e.etat_libelle}</span>
-                {e.prelevement && e.prelevement.etat !== "succeeded" && !e.payee && (
+                <span className="font-semibold tabular-nums text-encre">{euros(e.amount_cents)}</span>
+                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${PILL[e.etat] ?? PILL.upcoming}`}>{e.state_label}</span>
+                {e.direct_debit && e.direct_debit.etat !== "succeeded" && !e.paid && (
                   <span
                     data-testid="plan-debit"
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${e.prelevement.etat === "failed" ? PILL.overdue : PILL.partial}`}
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${e.direct_debit.etat === "failed" ? PILL.overdue : PILL.partial}`}
                   >
-                    {e.prelevement.libelle}
+                    {e.direct_debit.libelle}
                   </span>
                 )}
-                {e.prelevement?.motif && !e.payee && (
-                  <span className="order-last basis-full text-xs text-texte-discret">Motif : {e.prelevement.motif}</span>
+                {e.direct_debit?.motif && !e.paid && (
+                  <span className="order-last basis-full text-xs text-texte-discret">Motif : {e.direct_debit.motif}</span>
                 )}
-                {e.prelevement?.etat === "processing" && !e.payee ? null : !e.payee ? (
+                {e.direct_debit?.etat === "processing" && !e.paid ? null : !e.paid ? (
                   <button
                     type="button"
                     data-mark-paid
                     aria-disabled={busy || undefined}
-                    aria-label={`Marquer payée l'échéance de ${euros(e.montant_cents)}, ${e.libelle ?? `échéance ${i + 1}`}, ${e.echeance ? longDay(e.echeance) : "sans date"}`}
+                    aria-label={`Marquer payée l'échéance de ${euros(e.amount_cents)}, ${e.libelle ?? `échéance ${i + 1}`}, ${e.echeance ? longDay(e.echeance) : "sans date"}`}
                     onClick={() =>
                       act(
                         () => markPaid.mutateAsync({ inscriptionId: r.id, echeanceId: e.id }),
-                        `Échéance de ${euros(e.montant_cents)} marquée payée pour ${r.nom}.`,
+                        `Échéance de ${euros(e.amount_cents)} marquée payée pour ${r.nom}.`,
                         "echeance",
                       )
                     }
@@ -169,11 +169,11 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                   <button
                     type="button"
                     aria-disabled={busy || undefined}
-                    aria-label={`Annuler le paiement coché de ${euros(e.montant_cents)}, ${e.libelle ?? `échéance ${i + 1}`}, ${e.echeance ? longDay(e.echeance) : "sans date"}`}
+                    aria-label={`Annuler le paiement coché de ${euros(e.amount_cents)}, ${e.libelle ?? `échéance ${i + 1}`}, ${e.echeance ? longDay(e.echeance) : "sans date"}`}
                     onClick={() =>
                       act(
                         () => unmark.mutateAsync({ registrationId: r.id, installmentId: e.id }),
-                        `Échéance de ${euros(e.montant_cents)} remise à payer pour ${r.nom}.`,
+                        `Échéance de ${euros(e.amount_cents)} remise à payer pour ${r.nom}.`,
                         "echeance",
                       )
                     }
@@ -187,11 +187,11 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
           </ul>
           <p className="m-0 text-xs text-texte-discret">
             Total {euros(plan.total_cents)}
-            {plan.reste_cents > 0 && <> · reste {euros(plan.reste_cents)}</>}
+            {plan.remainder_cents > 0 && <> · reste {euros(plan.remainder_cents)}</>}
           </p>
           {mismatch && (
             <p className="m-0 text-xs font-semibold text-ton-attention" data-testid="plan-total-mismatch">
-              Le total de l'échéancier ({euros(plan.total_cents)}) ne correspond pas au montant dû ({euros(r.paiement.du_cents)}).
+              Le total de l'échéancier ({euros(plan.total_cents)}) ne correspond pas au montant dû ({euros(r.paiement.due_cents)}).
             </p>
           )}
 
@@ -287,7 +287,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
 
       {showForm && (
         <PlanForm
-          key={plan ? plan.echeances.map((e) => `${e.id}:${e.montant_cents}`).join(",") : "new"}
+          key={plan ? plan.echeances.map((e) => `${e.id}:${e.amount_cents}`).join(",") : "new"}
           id={`${prefix}-form`}
           prefix={prefix}
           registration={r}
@@ -338,7 +338,7 @@ function PlanForm({
   const save = useSavePaymentPlan(listId);
   const plan = r.echeancier;
   const [rows, setRows] = useState<Row[]>(() =>
-    plan ? plan.echeances.map((e) => ({ key: ++rowKey, amount: toShortInput(e.montant_cents), dueOn: e.echeance ?? "", label: e.libelle ?? "" })) : [blankRow(), blankRow()],
+    plan ? plan.echeances.map((e) => ({ key: ++rowKey, amount: toShortInput(e.amount_cents), dueOn: e.echeance ?? "", label: e.libelle ?? "" })) : [blankRow(), blankRow()],
   );
   const [fault, setFault] = useState<Fault | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -360,7 +360,7 @@ function PlanForm({
   // The total of what reads, against what is due: said under the rows.
   const readable = rows.map((row) => readPositifAmount(row.amount));
   const total = readable.reduce<number>((sum, c) => sum + (c ?? 0), 0);
-  const due = r.paiement.du_cents;
+  const due = r.paiement.due_cents;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();

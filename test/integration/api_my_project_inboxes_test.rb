@@ -30,7 +30,7 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def transfert(title, from_name: "Client Fictif", from_email: "client@exemple.org", corps: "Bonjour, voici le devis.", inbox: @inbox)
+  def transfer(title, from_name: "Client Fictif", from_email: "client@exemple.org", corps: "Bonjour, voici le devis.", inbox: @inbox)
     Current.set(user: @other_one, hub: inbox.bucket.hub) do
       Recording.compose!(bucket: inbox.bucket, creator: @other_one, parent: inbox,
                          recordable: InboxForward.new(from_name: from_name, from_email: from_email, subject: title, body: corps),
@@ -43,15 +43,15 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["project_inbox"]
   end
 
-  def lecteur(f, p = @projet)
+  def reader(f, p = @projet)
     get "/api/v1/my/projects/#{p.id}/inbox_forwards/#{f.id}"
     JSON.parse(response.body)["project_inbox_forward"]
   end
 
   test "la liste : l'adresse de transfert, puis chaque e-mail, le plus récent d'abord" do
-    former = transfert("Devis haie fruitière")
+    former = transfer("Devis haie fruitière")
     former.update_column(:created_at, 2.days.ago)
-    recent = transfert("Plan de la forêt comestible", from_name: nil, corps: "Le plan " + ("long " * 60))
+    recent = transfer("Plan de la forêt comestible", from_name: nil, corps: "Le plan " + ("long " * 60))
     Current.set(user: @me, hub: @hub) { recent.comment!(creator: @me, body: "Vu.") }
 
     data = liste
@@ -68,12 +68,12 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
   end
 
   test "le lecteur : corps, expéditeur, pièces jointes, fil, et l'ouvrir le marque lu" do
-    f = transfert("Devis haie fruitière")
+    f = transfer("Devis haie fruitière")
     f.recordable.attachments.attach(io: StringIO.new("devis"), filename: "devis.pdf", content_type: "application/pdf")
     Current.set(user: @other_one, hub: @hub) { f.comment!(creator: @other_one, body: "À regarder.") }
 
     assert_difference -> { f.reads.where(user: @me).count }, 1 do
-      data = lecteur(f)
+      data = reader(f)
       assert_response :success
       fw = data["forward"]
       assert_equal "Devis haie fruitière", fw["title"]
@@ -89,29 +89,29 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
   end
 
   test "répondre n'est offert ni sans expéditeur connu, ni à qui lit seulement" do
-    without = transfert("Sans adresse", from_email: nil)
-    assert_equal false, lecteur(without)["can_reply"]
+    without = transfer("Sans adresse", from_email: nil)
+    assert_equal false, reader(without)["can_reply"]
 
     read = projet("Standard fermé", membres: [])
-    f = transfert("Devis")
-    data = lecteur(f, read)
+    f = transfer("Devis")
+    data = reader(f, read)
     assert_response :success
     assert_equal false, data["can_reply"]
     assert_equal false, data.dig("project", "writable")
   end
 
   test "la réponse à l'expéditeur passe par la spine, avec kind reply" do
-    f = transfert("Devis")
+    f = transfer("Devis")
     assert_emails 1 do
       post "/api/v1/recordings/#{f.id}/comments", params: { body: "<div>Voici le devis corrigé.</div>", kind: "reply" },
                                                   headers: { "X-Hub-Id" => @hub.id.to_s, "Origin" => "http://www.example.com" }, as: :json
     end
     assert_response :created
-    assert_equal [ "reply" ], lecteur(f)["commentaires"].map { _1["nature"] }
+    assert_equal [ "reply" ], reader(f)["commentaires"].map { _1["nature"] }
   end
 
   test "hors du projet, à la corbeille, ou hub étranger : 404" do
-    f = transfert("Devis")
+    f = transfer("Devis")
     inbox = @inbox
     elsewhere = projet("Autre cercle")
     get "/api/v1/my/projects/#{elsewhere.id}/inboxes/#{inbox.id}"
@@ -120,7 +120,7 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     secret = projet("Secret", hub: hubs(:catalunya), membres: [])
-    g = transfert("Secret")
+    g = transfer("Secret")
     memberships(:one_catalunya).delete
     get "/api/v1/my/projects/#{secret.id}/inbox_forwards/#{g.id}"
     assert_response :not_found
@@ -134,7 +134,7 @@ class ApiMyProjectInboxesTest < ActionDispatch::IntegrationTest
   end
 
   test "un outil Transferts éteint dans le hub répond 404" do
-    f = transfert("Devis")
+    f = transfer("Devis")
     @hub.update!(disabled_tools: [ "inbox" ])
     get "/api/v1/my/projects/#{@projet.id}/inbox_forwards/#{f.id}"
     assert_response :not_found

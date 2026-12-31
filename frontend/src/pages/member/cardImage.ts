@@ -8,7 +8,7 @@ export type CardRecords = {
   flip: HTMLElement;
   plant: HTMLImageElement;
   name: HTMLElement;
-  phrase: HTMLElement | null;
+  sentence: HTMLElement | null;
 };
 
 export async function offrirCard(records: CardRecords, fileItem: string, title: string): Promise<"partagee" | "telechargee" | "annulee" | "echec"> {
@@ -44,7 +44,7 @@ export async function offrirCard(records: CardRecords, fileItem: string, title: 
 
 type Box = { x: number; y: number; w: number; h: number };
 
-async function draw({ face, flip, plant, name, phrase: sentence }: CardRecords, withPhoto: boolean): Promise<Blob | null> {
+async function draw({ face, flip, plant, name, sentence: sentence }: CardRecords, withPhoto: boolean): Promise<Blob | null> {
   await document.fonts?.ready;
   const saved = { transform: flip.style.transform, transition: flip.style.transition };
   flip.style.transition = "none";
@@ -68,7 +68,7 @@ async function draw({ face, flip, plant, name, phrase: sentence }: CardRecords, 
     chip: at(chipEl),
     avatar: at(avatarEl),
     name: at(name),
-    phrase: sentence && !sentence.hidden ? at(sentence) : null,
+    sentence: sentence && !sentence.hidden ? at(sentence) : null,
     meta: metaSpans.map((span) => ({ box: at(span), text: (span.textContent ?? "").trim() })),
   };
   const small = logo.querySelector("small")!;
@@ -148,9 +148,9 @@ async function draw({ face, flip, plant, name, phrase: sentence }: CardRecords, 
   ctx.shadowOffsetY = 1 * k;
   // Le nom se plie comme sur la carte : deux lignes au plus, un mot trop long coupé.
   fold(ctx, (name.textContent ?? "").trim(), name, parts.name, k);
-  if (parts.phrase && sentence) {
+  if (parts.sentence && sentence) {
     ctx.globalAlpha = 0.92;
-    fold(ctx, (sentence.textContent ?? "").trim(), sentence, parts.phrase, k);
+    fold(ctx, (sentence.textContent ?? "").trim(), sentence, parts.sentence, k);
     ctx.globalAlpha = 1;
   }
   ctx.globalAlpha = 0.88;

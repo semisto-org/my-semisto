@@ -60,7 +60,7 @@ const SCREEN: Screen = {
   masculin: true,
 };
 // Le geste d'un lien v1 (`geste=type`) ne vaut que pour la fiche qu'il ouvre : aucun autre lien ne le porte.
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(SCREEN.base, params, { intent: null, ...changements });
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, { intent: null, ...changes });
 
 const MEMBERSHIP_FEE_TONES: Record<string, string> = {
   current: "bg-tuile-pousse text-ton-succes",
@@ -283,21 +283,21 @@ function Filter({
 // paiement, et le rappel.
 function followed(f: MemberRow["fee"]): string[] {
   const rows: string[] = [];
-  if (f.demande_le) rows.push(`Demande envoyée le ${day(f.demande_le)}`);
-  else if (f.payee_le) rows.push(`Payée le ${day(f.payee_le)}`);
-  if (f.rappel_le) rows.push(`Rappel envoyé le ${day(f.rappel_le)}`);
+  if (f.requested_on) rows.push(`Demande envoyée le ${day(f.requested_on)}`);
+  else if (f.paid_on) rows.push(`Payée le ${day(f.paid_on)}`);
+  if (f.reminder_on) rows.push(`Rappel envoyé le ${day(f.reminder_on)}`);
   return rows;
 }
 
 function definitions(list: MemberList, params: URLSearchParams, cell: ReturnType<typeof useRecordTable<MemberRow>>["cellule"]): Record<string, DefinitionColumn<MemberRow>> {
-  const editable = editableFields<MemberRow>(list.colonnes.libelles, cell);
+  const editable = editableFields<MemberRow>(list.colonnes.labels, cell);
   return {
     member: {
       render: (d) => (
         <span className="flex min-w-0 flex-col">
           <OpeningLabel to={withIt(params, { record: String(d.id) })} nom={d.member} />
-          {d.autres_adresses > 0 && (
-            <span className="text-xs text-texte-discret">{d.autres_adresses === 1 ? "+ 1 autre adresse" : `+ ${d.autres_adresses} autres adresses`}</span>
+          {d.other_addresses > 0 && (
+            <span className="text-xs text-texte-discret">{d.other_addresses === 1 ? "+ 1 autre adresse" : `+ ${d.other_addresses} autres adresses`}</span>
           )}
         </span>
       ),
@@ -327,7 +327,7 @@ function definitions(list: MemberList, params: URLSearchParams, cell: ReturnType
         (d) => d.address && <span className="block max-w-72 truncate">{d.address.replace(/\s*\n\s*/g, " · ")}</span>,
         (d) => d.valeurs.address,
         { type: "texte" },
-        { figee: (d) => (d.address_multiligne ? RECORD_ADDRESS : null) },
+        { frozen: (d) => (d.address_multiligne ? RECORD_ADDRESS : null) },
       ),
     },
     left_on: { render: (d) => day(d.left_on) },
@@ -583,7 +583,7 @@ function RecordView({
           {r && opener("pay", "Marquer payée", true)}
           {opener("type", "Changer le type")}
           {opener("registry", "Domicile et sortie")}
-          {r?.rappel_possible && opener("reminder", "Envoyer un rappel")}
+          {r?.possible_reminder && opener("reminder", "Envoyer un rappel")}
           {!m.compte && opener("account", "Créer le compte")}
         </div>
         <p role="status" className="m-0 mt-2 text-sm text-ton-succes empty:hidden">
@@ -631,9 +631,9 @@ function RecordView({
               void act("reminder", () => sendReminder(m.id), `Rappel envoyé à ${m.email}.`, "Pas de rappel possible : aucune cotisation à régler, montant nul ou membre sans adresse e-mail.")
             }
           >
-            {r.rappel_le
-              ? `Un rappel a déjà été envoyé le ${day(r.rappel_le)}. En renvoyer un à ${m.email} (cotisation de ${euros(r.montant_cents)}) ?`
-              : `Envoyer à ${m.email} un e-mail de rappel avec le lien pour régler sa cotisation de ${euros(r.montant_cents)} ?`}
+            {r.reminder_on
+              ? `Un rappel a déjà été envoyé le ${day(r.reminder_on)}. En renvoyer un à ${m.email} (cotisation de ${euros(r.amount_cents)}) ?`
+              : `Envoyer à ${m.email} un e-mail de rappel avec le lien pour régler sa cotisation de ${euros(r.amount_cents)} ?`}
           </Confirmation>
         )}
         {gesture === "registry" && (
@@ -663,7 +663,7 @@ function RecordView({
               )
             }
           >
-            {m.compte_en_silence
+            {m.account_in_silence
               ? `Créer un compte My Semisto pour ${m.email} ? Aucun e-mail ne partira : le compte est créé en silence.`
               : `Créer un compte My Semisto pour ${m.email} ? La personne recevra un lien de connexion par e-mail.`}
           </Confirmation>
@@ -729,10 +729,10 @@ function RecordView({
                     Du {day(f.du)} au {day(f.au)}
                   </span>
                   <span className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-bold tabular-nums text-encre">{euros(f.montant_cents)}</span>
+                    <span className="font-bold tabular-nums text-encre">{euros(f.amount_cents)}</span>
                     <span className="text-encre-douce">
                       {f.statut}
-                      {f.payee_le && ` le ${day(f.payee_le)}`}
+                      {f.paid_on && ` le ${day(f.paid_on)}`}
                     </span>
                   </span>
                 </li>
@@ -894,7 +894,7 @@ function PaymentForm({
       }}
     >
       <p className="m-0 text-sm text-encre-douce">
-        Cotisation de {euros(r.montant_cents)}, période du {day(r.du)} au {day(r.au)}.
+        Cotisation de {euros(r.amount_cents)}, période du {day(r.du)} au {day(r.au)}.
       </p>
       <label className={labelClass}>
         Payée le
@@ -1054,7 +1054,7 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
     } catch (e) {
       const r = refusalOf(e);
       setAnnouncement("");
-      setRefusal({ texte: r.champs?.email?.join(" ") || refusalMessage(r, "Le changement n'a pas abouti. Réessaie."), champ: after === "champ" });
+      setRefusal({ texte: r.fields?.email?.join(" ") || refusalMessage(r, "Le changement n'a pas abouti. Réessaie."), champ: after === "champ" });
       return false;
     } finally {
       setSending(false);
@@ -1100,15 +1100,15 @@ function Addresses({ membre: m, titleId, ouvrir: open }: { membre: MemberRecord;
             <Badge ton="bg-tuile-lavande text-prune">Principale</Badge>
           </li>
         )}
-        {m.adresses.secondaires.map((a) => (
+        {m.adresses.secondary.map((a) => (
           <li key={a.id} className="flex flex-col gap-2 py-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 break-all text-encre">{a.email}</span>
-              {a.confirmee ? <Badge ton="bg-tuile-pousse text-ton-succes">Confirmée</Badge> : <Badge ton="bg-tuile-ble text-ton-attention">En attente de confirmation</Badge>}
+              {a.confirmed ? <Badge ton="bg-tuile-pousse text-ton-succes">Confirmée</Badge> : <Badge ton="bg-tuile-ble text-ton-attention">En attente de confirmation</Badge>}
             </div>
             {!m.adresses.refus && (
             <div className="flex flex-wrap gap-2">
-              {a.confirmee ? (
+              {a.confirmed ? (
                 <button type="button" aria-expanded={confirm?.id === a.id && confirm.geste === "principale"} onClick={(e) => request(a.id, "principale", e.currentTarget)} className={secondaryClass}>
                   Rendre principale<span className="sr-only"> : {a.email}</span>
                 </button>

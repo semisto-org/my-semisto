@@ -33,7 +33,7 @@ import { SearchedChoice } from "./SearchSelect";
 
 export function RevenueForm({
   id,
-  dupliquer: duplicate,
+  duplicate: duplicate,
   depuis: from = null,
   titleId,
   entete: header,
@@ -41,7 +41,7 @@ export function RevenueForm({
   onCancel,
 }: {
   id: number | null;
-  dupliquer: number | null;
+  duplicate: number | null;
   // Le mouvement dont on crée la recette (Rapprochement) : la pièce s'y rapproche à l'enregistrement.
   depuis?: number | null;
   titleId: string;
@@ -49,7 +49,7 @@ export function RevenueForm({
   onSaved: (record: RevenueRecord, created: boolean, reconciliation?: Reconciled) => void;
   onCancel: () => void;
 }) {
-  const query = useRevenueForm({ id, dupliquer: duplicate, depuis: from });
+  const query = useRevenueForm({ id, duplicate: duplicate, depuis: from });
   const title = id ? "Modifier la recette" : duplicate ? "Dupliquer la recette" : from ? "Nouvelle recette depuis un mouvement" : "Nouvelle recette";
   return (
     <div className="flex flex-col">
@@ -103,7 +103,7 @@ function Fields({
   const [announcement, setAnnouncement] = useState("");
   const alert = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLInputElement>(null);
-  const frozen = initial.verrouillee;
+  const frozen = initial.locked;
   const set = <K extends keyof RevenueValues>(key: K, value: RevenueValues[K]) => setV((x) => ({ ...x, [key]: value }));
 
   useEffect(() => {
@@ -114,7 +114,7 @@ function Fields({
     if (refusal) alert.current?.focus();
   }, [refusal]);
 
-  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.champs?.[c]?.length ?? 0) > 0);
+  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.fields?.[c]?.length ?? 0) > 0);
   const aria = (...keys: string[]) => (invalid(...keys) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
 
   const send = async (e: FormEvent) => {
@@ -247,7 +247,7 @@ function Fields({
         <label className={labelClass}>
           Statut
           <select value={v.status} onChange={(e) => set("status", e.target.value)} className={fieldClass} {...aria("status")}>
-            {options.statuts.map((o) => (
+            {options.statuses.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
               </option>
@@ -262,7 +262,7 @@ function Fields({
             search={searchContacts}
             creer={createContact}
             vide="Aucun client"
-            etiquette="Client ou payeur"
+            label="Client ou payeur"
             disabled={frozen}
             invalid={invalid("contact", "contact_id")}
             describedBy={invalid("contact", "contact_id") ? `${uid}-refus` : undefined}
@@ -294,7 +294,7 @@ function Fields({
           Rubrique des comptes annuels
           <select value={v.legal_rubric} onChange={(e) => set("legal_rubric", e.target.value)} disabled={frozen} className={`${fieldClass} ${grey}`} {...aria("legal_rubric")}>
             <option value="">Selon la catégorie</option>
-            {options.rubriques.map((o) => (
+            {options.sections.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
               </option>
@@ -336,7 +336,7 @@ function Fields({
           />
           {rows.length > 0 && <span className="font-normal text-texte-discret">Avec des lignes, ce sont elles qui font le montant.</span>}
         </label>
-        <Choice libelle="Taux de TVA" valeur={v.vat_rate} options={options.taux} onChange={(x) => set("vat_rate", x)} />
+        <Choice libelle="Taux de TVA" valeur={v.vat_rate} options={options.rate} onChange={(x) => set("vat_rate", x)} />
       </fieldset>
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" disabled={frozen}>
@@ -353,7 +353,7 @@ function Fields({
                 Montant HT
                 <input type="text" inputMode="decimal" autoComplete="off" value={l.amount_euros} onChange={(e) => changeRow(i, { amount_euros: e.target.value })} className={`${fieldClass} tabular-nums`} />
               </label>
-              <Choice libelle="Taux" valeur={l.vat_rate} options={options.taux} onChange={(x) => changeRow(i, { vat_rate: x })} />
+              <Choice libelle="Taux" valeur={l.vat_rate} options={options.rate} onChange={(x) => changeRow(i, { vat_rate: x })} />
               <button type="button" onClick={(e) => afterRemoval(e.currentTarget, () => removeRow(i))} className={`${secondaryClass} self-end`}>
                 Retirer<span className="sr-only"> la ligne {l.label || i + 1}</span>
               </button>
@@ -425,7 +425,7 @@ function Fields({
 
       <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
         <legend className="mb-2 p-0 text-sm font-black text-encre">Encaissement</legend>
-        <Choice libelle="Mode d'encaissement" valeur={v.payment_method} options={options.encaissements} onChange={(x) => set("payment_method", x)} />
+        <Choice libelle="Mode d'encaissement" valeur={v.payment_method} options={options.collections} onChange={(x) => set("payment_method", x)} />
         <label className={labelClass}>
           Date
           <input type="date" value={v.date ?? ""} onChange={(e) => set("date", e.target.value || null)} disabled={frozen} className={`${fieldClass} ${grey}`} {...aria("date")} />

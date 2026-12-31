@@ -92,7 +92,7 @@ function Content({ d, titre: title }: { d: CrmContactRecord; titre: React.RefObj
           { cle: "activity" as const, libelle: "Activité" },
         ]
       : []),
-    ...(d.onglet_acces ? [{ cle: "access" as const, libelle: "Accès" }] : []),
+    ...(d.access_tab ? [{ cle: "access" as const, libelle: "Accès" }] : []),
   ];
   // Un lien vers un commentaire (`#comment-<id>`) ouvre l'onglet qui les montre,
   // même sans `?tab=comments`.
@@ -159,7 +159,7 @@ function Content({ d, titre: title }: { d: CrmContactRecord; titre: React.RefObj
       {active === "comments" && <Comments d={d} />}
       {active === "activity" &&
         (d.activite.length > 0 ? <Activity activite={d.activite} /> : <p className="m-0 text-encre-douce">Aucune activité pour l'instant.</p>)}
-      {active === "access" && d.onglet_acces && <Access id={c.id} />}
+      {active === "access" && d.access_tab && <Access id={c.id} />}
     </>
   );
 }
@@ -249,7 +249,7 @@ function Field({ term, children, testId }: { term: string; children: ReactNode; 
 export const siteName = (url: string) => url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
 
 export function Coordinates({ c, column = false }: { c: CrmContactRecord["contact"]; column?: boolean }) {
-  const fields = c.email || c.autres_emails.length > 0 || c.telephone || c.tva || c.site || c.linkedin || c.region || c.derniere_visite || c.stage || c.adhesion_declinee;
+  const fields = c.email || c.autres_emails.length > 0 || c.telephone || c.tva || c.site || c.linkedin || c.region || c.derniere_visite || c.stage || c.membership_declined;
   if (!fields) return <p className="m-0 text-sm text-texte-discret">Aucune coordonnée.</p>;
   return (
     <dl className={`m-0 grid grid-cols-1 gap-x-6 gap-y-2 text-sm ${column ? "" : "sm:grid-cols-2"}`}>
@@ -298,7 +298,7 @@ export function Coordinates({ c, column = false }: { c: CrmContactRecord["contac
         </Field>
       )}
       {c.stage && <Field term="Stage">{c.stage}</Field>}
-      {c.adhesion_declinee && <Field term="Adhésion ASBL">{c.adhesion_declinee}</Field>}
+      {c.membership_declined && <Field term="Adhésion ASBL">{c.membership_declined}</Field>}
     </dl>
   );
 }
@@ -368,7 +368,7 @@ function Identity({ d }: { d: CrmContactRecord }) {
   return (
     <article className={`${cardClass} flex flex-col gap-4 p-5 sm:p-6`} aria-label="Coordonnées">
       <Coordinates c={c} />
-      <Labels noms={c.etiquettes} />
+      <Labels noms={c.labels} />
       <Linked liees={c.liees} titleId="t-liees" organisations={!c.organisation} />
       {c.notes_html && (
         <section aria-labelledby="t-notes" className="text-sm">
@@ -437,7 +437,7 @@ function Comments({ d }: { d: CrmContactRecord }) {
       ) : (
         <ol ref={list} className="m-0 flex list-none flex-col gap-3 p-0">
           {d.commentaires.map((c) => {
-            const author = c.auteur?.nom ?? "Quelqu'un";
+            const author = c.author?.nom ?? "Quelqu'un";
             return (
               <li key={c.id} id={commentAnchor(c.id)} tabIndex={-1} className={`flex gap-3 rounded-xl border border-encre/10 bg-white p-4 ${focus}`}>
                 <span aria-hidden="true" className="flex-none">
@@ -445,7 +445,7 @@ function Comments({ d }: { d: CrmContactRecord }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="m-0 text-xs text-texte-discret [overflow-wrap:anywhere]">
-                    <span className="font-bold text-encre">{author}</span> · <time dateTime={c.cree_le}>{dateAndHour(c.cree_le)}</time>
+                    <span className="font-bold text-encre">{author}</span> · <time dateTime={c.created_on}>{dateAndHour(c.created_on)}</time>
                   </p>
                   {c.body_html && <div className="prose mt-1 max-w-none [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: c.body_html }} />}
                 </div>

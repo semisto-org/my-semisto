@@ -37,24 +37,24 @@ connection = BasesOfTest::SignIn.ouvrir(BasesOfTest.configuration_serveur)
 space_row = BasesOfTest.space_alert
 puts "#{space_row}\n\n" if space_row
 
-roots = BasesOfTest.live_roots(racine_courante: Rails.root.to_s)
-protected = BasesOfTest.proteges(racines: roots)
+roots = BasesOfTest.live_roots(current_root: Rails.root.to_s)
+protected = BasesOfTest.protected_ones(racines: roots)
 now = Time.now
 days = BasesOfTest.grace_days
-past = BasesOfTest::PastView.new(racine: Rails.root.to_s, connexion: connection, maintenant: now, jours: days)
+past = BasesOfTest::PastView.new(racine: Rails.root.to_s, connexion: connection, now: now, jours: days)
 inventory = past.inventorier(connection)
-orphaned = BasesOfTest.orphelines(noms: inventory.keys, proteges: protected)
+orphaned = BasesOfTest.orphaned(noms: inventory.keys, protected_ones: protected)
 _mature, young = past.separate_by_age(orphaned, inventory)
 
 puts "#{inventory.size} bases de test, #{protected.size} répertoires vivants, #{orphaned.size} orphelines"
 
-wt_ratio = BasesOfTest::Worktrees.ramasser(depot: Rails.root.to_s, maintenant: now, sec: true)
+wt_ratio = BasesOfTest::Worktrees.ramasser(depot: Rails.root.to_s, now: now, sec: true)
 if wt_ratio.abandon
   puts "\nWORKTREES : jugement impossible — #{wt_ratio.abandon}"
 else
-  finished = wt_ratio.candidats
+  finished = wt_ratio.candidates
   puts "\nWORKTREES (#{wt_ratio.examines} examinés) — #{finished.size} que le ramassage automatique considère comme TERMINÉS :"
-  finished.each { |v| puts "  · #{v.chemin} [#{v.branche}] — #{v.motif}" }
+  finished.each { |v| puts "  · #{v.chemin} [#{v.branch}] — #{v.motif}" }
   puts "  (aucun)" if finished.empty?
   puts "  Ces worktrees protègent encore leurs bases tant qu'ils existent ; la passe automatique les retire, ce script non."
 end
@@ -95,4 +95,4 @@ orphaned.each do |d|
   end
 end
 puts "\n#{deleted} bases supprimées, #{readable} libérés."
-connection.fermer
+connection.close

@@ -7,7 +7,7 @@ import { currentAddressFor } from "../app/legacyPaths";
 // celui que la page affiche (son h1), lu une fois qu'elle l'a rendu. Rien ne
 // part au serveur : c'est un raccourci, pas un historique d'activité.
 
-export type Visit = { chemin: string; titre: string; quand: number };
+export type Visit = { chemin: string; titre: string; at_time: number };
 
 const MAX = 12;
 const TITLE_WAITING = 3000;
@@ -23,7 +23,7 @@ export function readVisits(person: number): Visit[] {
     if (!Array.isArray(raw)) return [];
     // A page noted under its French address of before is read under its current one.
     return raw
-      .filter((v): v is Visit => !!v && typeof v.chemin === "string" && v.chemin.startsWith("/") && typeof v.titre === "string" && typeof v.quand === "number")
+      .filter((v): v is Visit => !!v && typeof v.chemin === "string" && v.chemin.startsWith("/") && typeof v.titre === "string" && typeof v.at_time === "number")
       .map((v) => ({ ...v, chemin: currentAddressFor(v.chemin) }));
   } catch {
     return [];
@@ -33,7 +33,7 @@ export function readVisits(person: number): Visit[] {
 export function rememberVisit(person: number, path: string, title: string, when = Date.now()) {
   const own = title.replace(/\s+/g, " ").trim().slice(0, 140);
   if (!own || WITHOUT_INTERET.has(path)) return;
-  const continuation = [{ chemin: path, titre: own, quand: when }, ...readVisits(person).filter((v) => v.chemin !== path)].slice(0, MAX);
+  const continuation = [{ chemin: path, titre: own, at_time: when }, ...readVisits(person).filter((v) => v.chemin !== path)].slice(0, MAX);
   try {
     window.localStorage.setItem(key(person), JSON.stringify(continuation));
   } catch {

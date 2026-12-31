@@ -132,7 +132,7 @@ class CalendarController < ApplicationController
     # un N+1 sur l'écran qui agrège tout le hub.
     @mine_recording_ids = mine_recording_ids(events)
     @bands, @band_lanes = build_bands(events, @grid_start, @grid_end,
-                                      miens: @mine_recording_ids, archives: archived_project_ids)
+                                      mine: @mine_recording_ids, archives: archived_project_ids)
     @bands.each_value { |list| list.each { |b| b[:color] = project_color(b[:recording].bucket) } }
     # #1379 (ISC-1463/1465) — UNE FICHE PAR ÉVÉNEMENT, posée une fois. La puce,
     # le bandeau, la ligne d'agenda, l'entrée « À venir » et la BULLE lisent la

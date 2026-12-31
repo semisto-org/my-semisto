@@ -303,17 +303,17 @@ export function MobileViewer({ deck, titre: title, onGo, onClose }: { deck: Slid
         <SlideRender deck={deck} index={i} className="h-full w-full" />
       </div>
       <div className="flex flex-none items-center justify-center gap-5 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
-        <SlideButton sens="avant" onClick={() => onGo(i - 1)} disabled={i <= 0} />
+        <SlideButton direction="avant" onClick={() => onGo(i - 1)} disabled={i <= 0} />
         <span aria-live="polite" className="min-w-16 text-center text-base font-black tabular-nums">
           {i + 1} / {deck.count}
         </span>
-        <SlideButton sens="apres" onClick={() => onGo(i + 1)} disabled={i >= deck.count - 1} />
+        <SlideButton direction="apres" onClick={() => onGo(i + 1)} disabled={i >= deck.count - 1} />
       </div>
     </div>
   );
 }
 
-export function SlideButton({ sens: direction, onClick, disabled, large = true }: { sens: "avant" | "apres"; onClick: () => void; disabled?: boolean; large?: boolean }) {
+export function SlideButton({ direction: direction, onClick, disabled, large = true }: { direction: "avant" | "apres"; onClick: () => void; disabled?: boolean; large?: boolean }) {
   return (
     <button
       type="button"

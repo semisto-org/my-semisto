@@ -117,7 +117,7 @@ export function MoveLists({
                 : `Les ${nbLists} listes de cet outil et leurs tâches partent dans le projet choisi, avec les tâches libres.`}
           </p>
           <SearchableList
-            etiquette="Projet de destination"
+            label="Projet de destination"
             visibleLabel="text-sm font-bold text-encre"
             options={[{ valeur: "", libelle: "Choisir un projet" }, ...destinations.map((d) => ({ valeur: String(d.id), libelle: d.hq ? `${d.name} (agenda du hub)` : d.name }))]}
             valeur={choice}

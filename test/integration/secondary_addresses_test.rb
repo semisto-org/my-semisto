@@ -119,7 +119,7 @@ class SecondaryAddressesTest < ActionDispatch::IntegrationTest
 
     # La liste est l'écran React : « + 1 autre adresse » vient de l'API de la liste.
     get "/api/v1/my/administration/members"
-    assert_equal 1, response.parsed_body.dig("administratif_membres", "lignes").find { _1["id"] == enrollment.id }["autres_adresses"]
+    assert_equal 1, response.parsed_body.dig("administration_members", "lignes").find { _1["id"] == enrollment.id }["other_addresses"]
   end
 
   # #98 : ajouter une adresse à quelqu'un qui a un compte, c'est pouvoir

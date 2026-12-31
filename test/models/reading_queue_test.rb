@@ -37,8 +37,8 @@ class ReadingQueueTest < ActiveSupport::TestCase
     tool.root_recording
   end
 
-  def ligne(recording, corps: "Coucou", auteur: @other_one, le: nil)
-    l = recording.recordable.lines.create!(creator: auteur, body: corps)
+  def ligne(recording, corps: "Coucou", author: @other_one, le: nil)
+    l = recording.recordable.lines.create!(creator: author, body: corps)
     l.update_column(:created_at, le) if le
     l
   end
@@ -49,8 +49,8 @@ class ReadingQueueTest < ActiveSupport::TestCase
     conv
   end
 
-  def poster(conv, corps: "Tu as vu ?", auteur: @other_one, le: nil)
-    m = conv.ping_messages.create!(creator: auteur, body: corps)
+  def poster(conv, corps: "Tu as vu ?", author: @other_one, le: nil)
+    m = conv.ping_messages.create!(creator: author, body: corps)
     m.update_column(:created_at, le) if le
     m
   end
@@ -128,7 +128,7 @@ class ReadingQueueTest < ActiveSupport::TestCase
 
   test "nos propres messages ne nous attendent pas" do
     conv = conversation
-    poster(conv, corps: "C'est moi qui parle", auteur: @me)
+    poster(conv, corps: "C'est moi qui parle", author: @me)
 
     assert_not ReadingQueue.for(@me, @hub).any?
   end

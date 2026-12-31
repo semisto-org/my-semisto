@@ -132,8 +132,8 @@
             L'encart est ABSENT de « Mon activité » : ce partial ne sert que
             l'écran du hub, et le concern partagé ne remplit `pointage` que
             lorsqu'on le lui demande. %>
-        <% if !suite && day[:pointage] %>
-          <%= render "activity/pointage", pointage: day[:pointage] %>
+        <% if !suite && day[:clocking] %>
+          <%= render "activity/pointage", clocking: day[:clocking] %>
         <% end %>
 
         <%# ISC-885 — L'ÉTAT HONNÊTE de la part « activité » d'une journée née

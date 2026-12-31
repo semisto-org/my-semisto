@@ -17,30 +17,30 @@ class AcademyFinancesResource
   # Les trois chiffres de tête, à la Stripe : encaissé, attendu, en retard.
   attribute :statut do |r|
     s = r.money_status
-    { encaisse_cents: s[:paid_cents], attendu_cents: s[:upcoming_cents],
-      en_retard_cents: s[:late_cents], en_retard_personnes: s[:late_count] }
+    { collected_cents: s[:paid_cents], expected_cents: s[:upcoming_cents],
+      overdue_cents: s[:late_cents], overdue_people: s[:late_count] }
   end
 
   # Recettes, dépenses et solde : hors TVA. Attendu, remises, reste à encaisser :
   # TVA comprise, ce que les participant·es paient.
   attribute :totaux do |r|
     t = r.totals
-    { recettes_cents: t[:revenue_excl_vat_cents],
-      inscriptions_cents: t[:inscriptions_excl_vat_cents],
-      depenses_cents: t[:expenses_cents],
-      solde_cents: t[:net_cents],
-      attendu_cents: t[:expected_cents],
-      remises_cents: t[:discounts_cents],
-      reste_a_encaisser_cents: t[:outstanding_cents] }
+    { revenues_cents: t[:revenue_excl_vat_cents],
+      registrations_cents: t[:registrations_excl_vat_cents],
+      expenses_cents: t[:expenses_cents],
+      balance_cents: t[:net_cents],
+      expected_cents: t[:expected_cents],
+      discounts_cents: t[:discounts_cents],
+      remainder_to_collect_cents: t[:outstanding_cents] }
   end
 
   # La contribution au pot commun des activités sous règle : versée (bilans
   # clôturés), estimée (bilans ouverts). La v1 n'en dit rien quand aucune
   # activité n'est sous règle.
-  attribute :pot_commun do |r|
+  attribute :shared_pot do |r|
     c = r.contribution_summary
-    { verse_cents: c[:closed_cents], bilans_clotures: c[:closed_count],
-      estime_cents: c[:open_cents], bilans_ouverts: c[:open_count] }
+    { paid_cents: c[:closed_cents], closed_balances: c[:closed_count],
+      estime_cents: c[:open_cents], open_balances: c[:open_count] }
   end
 
   # What each season (September to August) leaves to pay a coordinator: finished
@@ -57,35 +57,35 @@ class AcademyFinancesResource
   end
 
   # Reste à encaisser par activité, celles en retard en tête (ordre de la v1).
-  attribute :reste_a_encaisser do |r|
+  attribute :remainder_to_collect do |r|
     r.outstanding_rows.map do |row|
       AcademyFinancesResource.activite(row[:activity]).merge(
-        attendu_cents: row[:expected_cents], encaisse_cents: row[:paid_cents],
-        reste_cents: row[:outstanding_cents], en_retard_cents: row[:late_cents],
-        en_retard_personnes: row[:late_count]
+        expected_cents: row[:expected_cents], collected_cents: row[:paid_cents],
+        remainder_cents: row[:outstanding_cents], overdue_cents: row[:late_cents],
+        overdue_people: row[:late_count]
       )
     end
   end
 
   # De l'argent a-t-il circulé ? (gouverne les deux tableaux, comme en v1) et y
   # a-t-il quoi que ce soit à montrer ? (gouverne l'état vide).
-  attribute(:argent_a_circule) { |r| r.any? }
+  attribute(:money_moved) { |r| r.any? }
   attribute(:vide) { |r| !r.anything? }
 
-  attribute :par_type do |r|
+  attribute :by_type do |r|
     next [] unless r.any?
 
     r.by_type.map do |g|
       type = g[:type]
       { type: type && { id: type.id, nom: type.name, couleur: type.color.presence },
         activites: g[:count],
-        recettes_cents: g[:revenue_excl_vat_cents],
-        depenses_cents: g[:expenses_cents],
-        solde_cents: g[:net_cents] }
+        revenues_cents: g[:revenue_excl_vat_cents],
+        expenses_cents: g[:expenses_cents],
+        balance_cents: g[:net_cents] }
     end
   end
 
-  attribute :par_activite do |r|
+  attribute :by_activity do |r|
     next [] unless r.any?
 
     r.rows.map do |row|
@@ -93,12 +93,12 @@ class AcademyFinancesResource
       e = r.coordination_envelope.row_for(row[:activity])
       AcademyFinancesResource.activite(row[:activity]).merge(
         type: row[:activity].training_type&.name,
-        inscriptions_cents: row[:inscriptions_excl_vat_cents],
-        en_attente_cents: row[:pending_cents],
-        autres_recettes_cents: row[:other_revenue_excl_vat_cents],
-        depenses_cents: row[:expenses_cents],
-        solde_cents: row[:net_cents],
-        pot_commun: (c&.applicable? ? { cents: c.common_pot_cents, cloture: c.closed? } : nil),
+        registrations_cents: row[:registrations_excl_vat_cents],
+        pending_cents: row[:pending_cents],
+        other_revenues_cents: row[:other_revenue_excl_vat_cents],
+        expenses_cents: row[:expenses_cents],
+        balance_cents: row[:net_cents],
+        shared_pot: (c&.applicable? ? { cents: c.common_pot_cents, cloture: c.closed? } : nil),
         season: e.season, finished: e.finished,
         shared_cents: e.shared_cents, available_cents: e.available_cents
       )

@@ -65,7 +65,7 @@ module Api
       # Ce que la ligne d'un fichier, d'un document ou d'un lien montre et fait,
       # comme la carte du coffre de la v1 (`vaults/_upload_card`, `_item_menu`) :
       # sa vignette et son aperçu (image ou PDF, lus en place), son téléchargement,
-      # sa légende, et les adresses de son menu (ouvrir, modifier). `peut_ecrire`
+      # sa légende, et les adresses de son menu (ouvrir, modifier). `can_write`
       # est le droit d'écriture du projet de la ligne (la v1 ne rend pas le menu
       # sur un projet qu'on ne fait que lire). La couleur n'est pas offerte : seul
       # un dossier en a une (la v1 ne la propose que si `recordable.respond_to?(:color)`).
@@ -74,26 +74,26 @@ module Api
         case recording.recordable_type
         when "Upload"
           file = recordable.file
-          return { fichier: { genre: "upload", peut_ecrire: peut_ecrire?(recording), legende: recordable.caption.presence } } unless file.attached?
+          return { fichier: { genre: "upload", can_write: can_write?(recording), legende: recordable.caption.presence } } unless file.attached?
 
           type = file.content_type.to_s
           preview = type.start_with?("image/") ? "image" : (type == "application/pdf" ? "pdf" : nil)
           helpers = Rails.application.routes.url_helpers
-          { fichier: { genre: "upload", peut_ecrire: peut_ecrire?(recording), legende: recordable.caption.presence,
+          { fichier: { genre: "upload", can_write: can_write?(recording), legende: recordable.caption.presence,
                        nom: file.filename.to_s, type: type, taille: file.byte_size, apercu: preview,
-                       vignette: ApplicationController.helpers.vault_thumbnail_path(file),
-                       url_apercu: (helpers.rails_blob_path(file, disposition: "inline", only_path: true) if preview),
-                       url_telechargement: helpers.rails_blob_path(file, disposition: "attachment", only_path: true) } }
+                       thumb: ApplicationController.helpers.vault_thumbnail_path(file),
+                       preview_url: (helpers.rails_blob_path(file, disposition: "inline", only_path: true) if preview),
+                       download_url: helpers.rails_blob_path(file, disposition: "attachment", only_path: true) } }
         when "Document"
-          { fichier: { genre: "document", peut_ecrire: peut_ecrire?(recording) } }
+          { fichier: { genre: "document", can_write: can_write?(recording) } }
         when "CloudLink"
-          { fichier: { genre: "lien", peut_ecrire: peut_ecrire?(recording), adresse: recordable.url, service: recordable.try(:service_label) } }
+          { fichier: { genre: "lien", can_write: can_write?(recording), adresse: recordable.url, service: recordable.try(:service_label) } }
         else
           {}
         end
       end
 
-      def peut_ecrire?(recording)
+      def can_write?(recording)
         @writing ||= {}
         @writing.fetch(recording.bucket_id) { @writing[recording.bucket_id] = recording.bucket.writable_by?(Current.user) ? true : false }
       end

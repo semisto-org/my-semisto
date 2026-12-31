@@ -20,7 +20,7 @@ export type DecisionHandle = { focus: () => void };
 export const NewDecision = forwardRef<DecisionHandle, { m: MeetingPage; feedback: Feedback; onAddition: () => void }>(function NewDecision({ m, feedback, onAddition }, ref) {
   const add = useAddDecision(m.id);
   const [topic, setTopic] = useState("");
-  const [tranche, setTranche] = useState("");
+  const [chunk, setTranche] = useState("");
   const [error, setError, key] = useAlertText();
   const topicField = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => ({ focus: () => topicField.current?.focus() }), []);
@@ -35,7 +35,7 @@ export const NewDecision = forwardRef<DecisionHandle, { m: MeetingPage; feedback
       return;
     }
     add.mutate(
-      { subject: s, outcome: tranche.trim() || null },
+      { subject: s, outcome: chunk.trim() || null },
       {
         onSuccess: () => {
           setTopic("");
@@ -81,7 +81,7 @@ export const NewDecision = forwardRef<DecisionHandle, { m: MeetingPage; feedback
       <label htmlFor="d-tranche" className={`${labelClass} mt-3.5`}>
         Ce qu'on a tranché
       </label>
-      <textarea id="d-tranche" rows={3} maxLength={2000} value={tranche} onChange={(e) => setTranche(e.target.value)} className={`resize-y py-2.5 ${fieldClass}`} />
+      <textarea id="d-tranche" rows={3} maxLength={2000} value={chunk} onChange={(e) => setTranche(e.target.value)} className={`resize-y py-2.5 ${fieldClass}`} />
       <div className="mt-3">
         <button
           type="submit"
@@ -138,14 +138,14 @@ function DecisionCard({ m, d, feedback }: { m: MeetingPage; d: MeetingDecision; 
   const remove = useRemoveDecision(m.id);
   const [mode, setMode] = useState<"lire" | "modifier" | "supprimer">("lire");
   const [topic, setTopic] = useState(d.subject);
-  const [tranche, setTranche] = useState(d.outcome ?? "");
+  const [chunk, setTranche] = useState(d.outcome ?? "");
 
   const save = (e: FormEvent) => {
     e.preventDefault();
     const s = topic.trim();
     if (!s || edit.isPending) return;
     edit.mutate(
-      { decisionId: d.id, subject: s, outcome: tranche.trim() || null },
+      { decisionId: d.id, subject: s, outcome: chunk.trim() || null },
       { onSuccess: () => setMode("lire"), onError: (x) => feedback.announce(refusal(x)) },
     );
   };
@@ -161,7 +161,7 @@ function DecisionCard({ m, d, feedback }: { m: MeetingPage; d: MeetingDecision; 
           <label className="sr-only" htmlFor={`d-${d.id}-tranche`}>
             Ce qu'on a tranché
           </label>
-          <textarea id={`d-${d.id}-tranche`} rows={2} maxLength={2000} value={tranche} onChange={(e) => setTranche(e.target.value)} className={`resize-y py-2 text-sm ${fieldClass}`} />
+          <textarea id={`d-${d.id}-tranche`} rows={2} maxLength={2000} value={chunk} onChange={(e) => setTranche(e.target.value)} className={`resize-y py-2 text-sm ${fieldClass}`} />
           <div className="flex gap-1.5">
             <button type="submit" className={`h-8 rounded-full bg-encre px-3.5 text-[13px] font-bold text-white ${focus}`}>
               Enregistrer

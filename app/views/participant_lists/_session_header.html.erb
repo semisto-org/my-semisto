@@ -15,7 +15,7 @@
 <% activity = header.activity %>
 <% list = header.list %>
 <% badge, stage_label = academy_stage_badge(header.stage) %>
-<% lecture = lecture_seule?(list) %>
+<% lecture = read_only?(list) %>
 <% capacity = header.capacity %>
 <% tag_name = local_assigns[:heading] ? :h1 : :p %>
 

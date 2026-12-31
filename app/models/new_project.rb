@@ -18,12 +18,12 @@ class NewProject
     tools = Project.pickable_tools(@hub)
     {
       hub: { id: @hub.id, name: @hub.name },
-      plusieurs_hubs: @user.hubs.count > 1,
+      several_hubs: @user.hubs.count > 1,
       types: Project::FORM_KINDS.map { |k| { value: k, label: I18n.t("enums.project_kind.#{k}", default: k.humanize) } },
-      type_par_defaut: "circle",
-      types_avec_timesheets: %w[design],
+      default_type: "circle",
+      types_with_timesheets: %w[design],
       outils: tools.except(*Tool::OFF_TAB_KINDS).map { |kind, name| { kind: kind, label: I18n.t("ui.tool_#{kind}", default: name) } },
-      outils_toujours: tools.keys & Tool::OFF_TAB_KINDS,
+      always_tools: tools.keys & Tool::OFF_TAB_KINDS,
       modeles: @hub.projects.active.where(is_template: true).order(:name).map { |m| { id: m.id, name: m.name } }
     }
   end

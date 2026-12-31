@@ -71,7 +71,7 @@ export function MyDrafts() {
     const searched = withoutAccents(text.trim());
     if (!searched) return drafts;
     const hub = (id: number) => hubs?.find((h) => h.id === id)?.name ?? "";
-    return drafts.filter((b) => withoutAccents(`${name(b)} ${kind(b)} ${either(b)} ${b.extrait ?? ""} ${hub(b.hub_id)}`).includes(searched));
+    return drafts.filter((b) => withoutAccents(`${name(b)} ${kind(b)} ${either(b)} ${b.excerpt ?? ""} ${hub(b.hub_id)}`).includes(searched));
   }, [drafts, hubs, text]);
 
   const link = (b: MyDraft) => `brouillon-${b.id}`;
@@ -294,7 +294,7 @@ export function MyDrafts() {
                       {severalHubs && <span className={badgeClass}>{hubName(b.hub_id)}</span>}
                       <span className="[overflow-wrap:anywhere]">{either(b)}</span>
                     </span>
-                    {b.extrait && <span className="break-words text-sm text-encre-douce [overflow-wrap:anywhere]">{b.extrait}</span>}
+                    {b.excerpt && <span className="break-words text-sm text-encre-douce [overflow-wrap:anywhere]">{b.excerpt}</span>}
                   </>
                 );
                 const classesLink = `flex min-h-11 min-w-0 flex-col gap-1 rounded-xl px-2 py-1 no-underline hover:bg-survol-liste ${focus}`;

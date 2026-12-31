@@ -31,7 +31,7 @@ export function PromoCodePage() {
 
   return (
     <ChromeLens<PromoCodeRecord>
-      onglet="settings"
+      tab="settings"
       subtab="promo_codes"
       fil={[
         { libelle: "Réglages" },
@@ -55,7 +55,7 @@ export function PromoCodePage() {
   );
 }
 
-function Field({ id, libelle: label, indice: index, erreur: error, children }: { id: string; libelle: string; indice?: string; erreur?: string; children: ReactNode }) {
+function Field({ id, libelle: label, hint: index, erreur: error, children }: { id: string; libelle: string; hint?: string; erreur?: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={labelClass}>
@@ -85,11 +85,11 @@ function Form({ d }: { d: PromoCodeRecord }) {
   const [label, setLabel] = useState(c?.libelle ?? "");
   const [kind, setKind] = useState<Kind>(c?.genre ?? "price");
   const [percentage, setPercentage] = useState(c?.pourcentage ?? "");
-  const [euros, setEuros] = useState(c ? (c.genre === "price" ? c.prix_cible : c.montant_retire) : "");
+  const [euros, setEuros] = useState(c ? (c.genre === "price" ? c.target_price : c.removed_amount) : "");
   const [activities, setActivities] = useState<number[]>(c?.activites ?? []);
   const [du, setFrom] = useState(c?.du ?? "");
   const [to, setTo] = useState(c?.au ?? "");
-  const [cap, setCap] = useState(c?.max_utilisations ?? "");
+  const [cap, setCap] = useState(c?.max_uses ?? "");
   const [active, setActive] = useState(c ? c.actif : true);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<string[]>([]);
@@ -173,7 +173,7 @@ function Form({ d }: { d: PromoCodeRecord }) {
             className={`${fieldClass} font-mono uppercase`}
           />
         </Field>
-        <Field id="code-libelle" libelle="Libellé" indice="Pour s'y retrouver ; jamais montré au public.">
+        <Field id="code-libelle" libelle="Libellé" hint="Pour s'y retrouver ; jamais montré au public.">
           <input id="code-libelle" value={label} onChange={(e) => setLabel(e.target.value)} aria-describedby="code-libelle-aide" autoComplete="off" className={fieldClass} />
         </Field>
       </div>
@@ -191,7 +191,7 @@ function Form({ d }: { d: PromoCodeRecord }) {
       </fieldset>
 
       {kind === "percent" ? (
-        <Field id="code-pourcentage" libelle="Pourcentage" indice="Entier, de 1 à 100." erreur={fieldErrors.pourcentage || undefined}>
+        <Field id="code-pourcentage" libelle="Pourcentage" hint="Entier, de 1 à 100." erreur={fieldErrors.pourcentage || undefined}>
           <input
             ref={(el) => {
               refs.current.pourcentage = el;
@@ -212,7 +212,7 @@ function Form({ d }: { d: PromoCodeRecord }) {
         <Field
           id="code-euros"
           libelle={kind === "price" ? "Prix final (euros)" : "Montant retiré (euros)"}
-          indice={kind === "price" ? "Le prix que paie la personne, quel que soit le tarif." : "Retiré du tarif choisi."}
+          hint={kind === "price" ? "Le prix que paie la personne, quel que soit le tarif." : "Retiré du tarif choisi."}
           erreur={fieldErrors.euros || undefined}
         >
           <input
@@ -235,8 +235,8 @@ function Form({ d }: { d: PromoCodeRecord }) {
 
       <MultipleSearchField
         libelle="Activités concernées"
-        aide="Aucune activité choisie : le code vaut pour toutes les activités."
-        options={d.activites_proposables.map((a) => ({ id: a.id, libelle: a.nom }))}
+        help="Aucune activité choisie : le code vaut pour toutes les activités."
+        options={d.offerable_activities.map((a) => ({ id: a.id, libelle: a.nom }))}
         valeurs={activities}
         onChange={setActivities}
         placeholder="Chercher une activité…"
@@ -264,7 +264,7 @@ function Form({ d }: { d: PromoCodeRecord }) {
             className={fieldClass}
           />
         </Field>
-        <Field id="code-plafond" libelle="Utilisations maximum" indice="Vide : sans plafond." erreur={fieldErrors.plafond || undefined}>
+        <Field id="code-plafond" libelle="Utilisations maximum" hint="Vide : sans plafond." erreur={fieldErrors.plafond || undefined}>
           <input
             ref={(el) => {
               refs.current.plafond = el;
@@ -312,7 +312,7 @@ function Deletion({ d }: { d: PromoCodeRecord }) {
   const remove = useDeletePromoCode(c.id);
   const navigate = useNavigate();
 
-  if (!c.supprimable) {
+  if (!c.deletable) {
     return (
       <p className="m-0 max-w-2xl border-t border-encre/10 pt-4 text-sm text-encre-douce">
         {d.utilisations === 1 ? "Ce code a déjà servi une fois" : `Ce code a déjà servi ${d.utilisations} fois`} : les inscriptions le citent, il ne peut pas être supprimé. Décoche « Code actif » pour qu'il ne serve plus.

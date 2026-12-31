@@ -25,7 +25,7 @@ module Api
       def index
         structure = requested_structure
         year = viewed_year
-        render json: { administratif_volontaires: cadre(structure, year).merge(vue(structure, year).as_json) }
+        render json: { administration_volunteers: cadre(structure, year).merge(vue(structure, year).as_json) }
       end
 
       def personne
@@ -47,7 +47,7 @@ module Api
                          message: I18n.t("administratio.volunteers.allowance.created") }, status: :created
         else
           render_error(refusal_code(flat_rate, "invalid"), :unprocessable_content, messages: flat_rate.errors.full_messages,
-                                                                                  champs: flat_rate.errors.to_hash(true).transform_keys(&:to_s))
+                                                                                  fields: flat_rate.errors.to_hash(true).transform_keys(&:to_s))
         end
       end
 

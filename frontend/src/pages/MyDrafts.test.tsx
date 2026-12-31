@@ -14,7 +14,7 @@ const draft = (id: number, title: string | null, extra: Partial<MyDraft> = {}): 
   id,
   kind: "message",
   title,
-  extrait: null,
+  excerpt: null,
   hub_id: 1,
   publish_at: null,
   scheduled: false,
@@ -90,7 +90,7 @@ describe("Mes brouillons", () => {
 
   it("chaque brouillon se rouvre dans le composeur v2 de son genre, sinon dans la v1 ; le hub se dit quand il y en a plusieurs", async () => {
     stub([
-      draft(5, "Compte rendu", { extrait: "Première version" }),
+      draft(5, "Compte rendu", { excerpt: "Première version" }),
       draft(6, null, {
         kind: "document",
         hub_id: 3,

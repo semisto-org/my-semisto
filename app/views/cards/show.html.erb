@@ -1,6 +1,6 @@
 <% card = @card.recordable %>
 <%# #1204 — LA PORTE DE LA VUE de la fiche carte. %>
-<% lecture = lecture_seule?(@card) %>
+<% lecture = read_only?(@card) %>
 <%# Fil : projet › tableau › colonne — comme chez eux, où la carte affiche
     « Making a Podcast › Card Table › Episode Ideas ». La chaîne est déduite des
     ancêtres ; pas d'`extra`, sinon la colonne s'écrit deux fois. %>

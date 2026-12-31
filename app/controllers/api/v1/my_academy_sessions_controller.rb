@@ -84,7 +84,7 @@ module Api
         list = session_list!
         class_sessions = visible_recordings.active.where(recordable_type: "ScheduleEntry", bucket_id: list.bucket_id)
                                     .preload(:recordable).sort_by { |r| r.recordable.starts_at || Time.zone.at(0) }
-        render json: AcademySessionProgramResource.call(::Academio::PageSession.new(list), ::Academio::SessionProgram.new(list.bucket, seances: class_sessions),
+        render json: AcademySessionProgramResource.call(::Academio::PageSession.new(list), ::Academio::SessionProgram.new(list.bucket, class_sessions: class_sessions),
                                                         writable: list.bucket.writable_by?(Current.user))
       end
 
@@ -108,7 +108,7 @@ module Api
 
       private
 
-      Preview = Data.define(:list, :activity, :header, :seances, :calendrier, :lecture)
+      Preview = Data.define(:list, :activity, :header, :class_sessions, :calendrier, :lecture)
       ClassSession = Data.define(:list, :activity, :header, :calendrier, :recording, :entry, :lecture)
 
       def render_class_session(list, calendar, recording, entry)

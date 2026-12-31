@@ -266,7 +266,7 @@ function Voice({ v, id, options, valeur: value, etat: state, excerpts, heard, ca
       </div>
       {canWrite ? (
         <>
-          <SearchableList etiquette={`Personne qui parle : ${v.voice_label}`} visibleLabel="text-xs font-bold text-encre-douce" options={options} valeur={value} onChoose={onChoose} testId="voices-select" />
+          <SearchableList label={`Personne qui parle : ${v.voice_label}`} visibleLabel="text-xs font-bold text-encre-douce" options={options} valeur={value} onChoose={onChoose} testId="voices-select" />
           <PersonAddition v={v} id={id} onAdded={onAdded} feedback={feedback} />
         </>
       ) : (

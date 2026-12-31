@@ -88,7 +88,7 @@ class FinanceCategory < ApplicationRecord
     [ hub.expenses, hub.revenues ].map { |scope| scope.where("LOWER(TRIM(category)) = ?", key) }
   end
 
-  def self.pieces_count(hub, label) = records_scopes(hub, label).sum(&:count)
+  def self.records_count(hub, label) = records_scopes(hub, label).sum(&:count)
 
   # Déplace les pièces du hub qui portent `from` vers `to`, une par une à
   # travers leur modèle (journal + verrou d'exercice). Une pièce que le verrou
@@ -130,7 +130,7 @@ class FinanceCategory < ApplicationRecord
       errors.add(:base, :system_label)
       raise ActiveRecord::RecordInvalid, self
     end
-    count = self.class.pieces_count(hub, label)
+    count = self.class.records_count(hub, label)
     return Outcome.new(moved: 0, kept: 0, result: destroy! && :deleted) if count.zero?
 
     if replacement.nil? || replacement == self || replacement.hub_id != hub_id

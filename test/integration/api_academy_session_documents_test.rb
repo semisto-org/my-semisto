@@ -25,7 +25,7 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
                        recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 8.hours), title: title)
   end
 
-  def deposer!(name, seance: nil, par: "team", le: Time.current)
+  def submit!(name, seance: nil, par: "team", le: Time.current)
     document = TrainingDocument.new(name: name, schedule_entry_id: seance&.recordable_id, uploaded_by: par, uploaded_at: le)
     document.file.attach(io: StringIO.new("%PDF-1.4 exemple"), filename: "#{name}.pdf", content_type: "application/pdf")
     Recording.compose!(bucket: @activity, creator: @admin, recordable: document, title: name)
@@ -52,10 +52,10 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
   def corps = JSON.parse(response.body)
 
   test "a member without any grant reads the general documents first, then each session chronologically" do
-    deposer!("Plan d'accès", le: 2.days.ago)
-    deposer!("Liste de matériel", le: 1.day.ago)
-    deposer!("Support WE2", seance: @we2)
-    deposer!("Support WE1", seance: @we1, par: "trainer")
+    submit!("Plan d'accès", le: 2.days.ago)
+    submit!("Liste de matériel", le: 1.day.ago)
+    submit!("Support WE2", seance: @we2)
+    submit!("Support WE1", seance: @we1, par: "trainer")
     connected!(@member)
 
     d = read
@@ -72,7 +72,7 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
   end
 
   test "documents of a session in the trash fall back to the general group" do
-    deposer!("Support WE2", seance: @we2)
+    submit!("Support WE2", seance: @we2)
     @we2.trash!
     connected!(@member)
 
@@ -133,7 +133,7 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
   end
 
   test "who only reads the session sees the documents but cannot deposit" do
-    deposer!("Plan d'accès")
+    submit!("Plan d'accès")
     activity = @activity
     connected!(@member)
     stub_singleton(Project, :accessible_to, ->(*_a, **_k) { Project.none }) do

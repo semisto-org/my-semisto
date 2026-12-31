@@ -70,9 +70,9 @@ export function MyHerbarium() {
                   depuis <b>{c.depuis}</b>
                 </li>
               )}
-              {c.a_cueillir > 0 && (
+              {c.to_pick > 0 && (
                 <li>
-                  <b>{c.a_cueillir}</b> à cueillir
+                  <b>{c.to_pick}</b> à cueillir
                 </li>
               )}
             </ul>
@@ -98,22 +98,22 @@ export function MyHerbarium() {
         </ul>
       )}
 
-      {h.a_cueillir.length > 0 && (
+      {h.to_pick.length > 0 && (
         <section className="mh-section" aria-labelledby="herbier-a-cueillir" data-testid="herbier-section-a-cueillir">
           <div className="hb-year">
             <h2 id="herbier-a-cueillir">À cueillir</h2>
-            <span>{h.a_cueillir.length} rendez-vous</span>
+            <span>{h.to_pick.length} rendez-vous</span>
           </div>
           <p className="hb-note">Tes prochains rendez-vous. Le tampon se pose le jour venu.</p>
           <div className="hb-grid">
-            {h.a_cueillir.map((t, i) => (
+            {h.to_pick.map((t, i) => (
               <HerbariumStamp key={t.cle} t={t} i={i} />
             ))}
           </div>
         </section>
       )}
 
-      {h.annees.map(({ annee: year, tampons: stamps }) => (
+      {h.annees.map(({ annee: year, stamps: stamps }) => (
         <section key={year} className="mh-section" aria-labelledby={`herbier-${year}`} data-testid={`herbier-annee-${year}`}>
           <div className="hb-year">
             <h2 id={`herbier-${year}`}>{year}</h2>

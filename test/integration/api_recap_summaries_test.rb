@@ -6,10 +6,10 @@ require "test_helper"
 class ApiRecapSummariesTest < ActionDispatch::IntegrationTest
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11)),
@@ -98,9 +98,9 @@ class ApiRecapSummariesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "summary_too_long", code
 
-    @project.project_memberships.find_by(user: @lecteur)&.destroy
+    @project.project_memberships.find_by(user: @reader)&.destroy
     @project.update!(access: "invite_only")
-    patch "#{base}/recap_summary", headers: request_headers(@lecteur), as: :json, params: { summary: "Intrus." }
+    patch "#{base}/recap_summary", headers: request_headers(@reader), as: :json, params: { summary: "Intrus." }
     assert_includes [ 403, 404 ], response.status
   end
 

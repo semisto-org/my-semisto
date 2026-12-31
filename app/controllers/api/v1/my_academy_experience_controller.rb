@@ -28,7 +28,7 @@ module Api
       # Les formateur·rices invité·es et leur lien, comme `/academio/experience/trainers`.
       def formateurs
         trainers = Current.hub.experience_trainers.includes(:contact, :experience_proposals).sort_by { |t| t.name.to_s.downcase }
-        candidates = Contact.animateurs_proposables(Current.hub).where.not(id: trainers.map(&:contact_id))
+        candidates = Contact.offerable_facilitators(Current.hub).where.not(id: trainers.map(&:contact_id))
         links = trainers.to_h { |t| [ t.id, public_experience_url(t.token) ] }
         page = AcademyExperienceSettingsResource::Trainers.new(trainers, candidates.to_a, links, public_experience_call_url(Current.hub.slug))
         render json: AcademyExperienceSettingsResource::TrainersResource.new(page).serialize
@@ -57,7 +57,7 @@ module Api
         relay = Current.hub.experience_relays.includes(:project, participant: :contact).where(id: last.map(&:first)).index_by(&:id)
         messages = ExperienceMessage.where(id: last.map(&:second)).index_by(&:id)
         rows = last.filter_map do |relay_id, last_id, number|
-          { relais: relay[relay_id], dernier: messages[last_id], nombre: number } if relay[relay_id]
+          { relais: relay[relay_id], latest: messages[last_id], nombre: number } if relay[relay_id]
         end
         render json: AcademyExperienceMessagesResource::ThreadsResource.new(AcademyExperienceMessagesResource::ThreadsView.new(rows)).serialize
       end

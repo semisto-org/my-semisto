@@ -17,12 +17,12 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
 
 const HEADER = {
   session: {
     projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "preparing", libelle: "En préparation" }, type: null,
-    du: "2027-03-15", au: "2027-03-17", lieu: null, animateurs: [], annulee: false, jour_j: null,
+    du: "2027-03-15", au: "2027-03-17", lieu: null, animateurs: [], annulee: false, day_of: null,
   },
   onglets: [tab("overview", "Aperçu", "/app/academy/sessions/3/overview"), tab("inscrits", "Inscrit·es", "/app/academy/sessions/3")],
   reglages: "/app/academy/sessions/3/settings",
@@ -33,43 +33,43 @@ const NEW: ClassSessionPage = {
   session_id: 3,
   projet_id: 11,
   lecture: false,
-  calendrier_id: 9,
+  calendar_id: 9,
   entete: HEADER,
   retour: "/app/academy/sessions/3/overview",
-  liens: { plus_options: "/schedules/9/schedule_entries/new", fiche: null },
-  champs: {
-    titre: "", debut_date: "2027-03-15", debut_heure: "11:00", fin_date: "2027-03-15", fin_heure: "12:00", journee: false,
-    point_rdv: "", deroule: "", hebergement: "", repas: "", a_emporter: "", animateurs: [],
+  liens: { more_options: "/schedules/9/schedule_entries/new", fiche: null },
+  fields: {
+    titre: "", start_date: "2027-03-15", start_time: "11:00", end_date: "2027-03-15", end_time: "12:00", journee: false,
+    meeting_point: "", unrolled: "", accommodation: "", repas: "", to_take: "", animateurs: [],
   },
-  serie: false,
-  regle: false,
-  annulation: null,
-  animateurs_proposables: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }],
+  series: false,
+  rule: false,
+  cancellation: null,
+  offerable_facilitators: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }],
 };
 
 const EXISTING: ClassSessionPage = {
   ...NEW,
   id: 42,
-  liens: { plus_options: "/schedule_entries/42/edit", fiche: "/schedule_entries/42" },
-  champs: {
-    titre: "Jour 1", debut_date: "2027-03-15", debut_heure: "09:00", fin_date: "2027-03-15", fin_heure: "17:00", journee: false,
-    point_rdv: "8h30 au parking", deroule: "<p>9h accueil, 9h30 greffe</p>", hebergement: "<p>Gîte sur place</p>", repas: '<p>Voir <img src="x.png"></p>', a_emporter: "Bottes\nGants", animateurs: [21],
+  liens: { more_options: "/schedule_entries/42/edit", fiche: "/schedule_entries/42" },
+  fields: {
+    titre: "Jour 1", start_date: "2027-03-15", start_time: "09:00", end_date: "2027-03-15", end_time: "17:00", journee: false,
+    meeting_point: "8h30 au parking", unrolled: "<p>9h accueil, 9h30 greffe</p>", accommodation: "<p>Gîte sur place</p>", repas: '<p>Voir <img src="x.png"></p>', to_take: "Bottes\nGants", animateurs: [21],
   },
-  annulation: { annulee: false, motif: null, possible: true, retablir: false },
+  cancellation: { annulee: false, motif: null, possible: true, retablir: false },
 };
 
 const PREVIEW: PreviewPage = {
   id: 3, projet_id: 11, lecture: false, entete: HEADER,
-  emails_auto: { prevus: [], url: "/participant_lists/3/emails" },
+  emails_auto: { planned: [], url: "/participant_lists/3/emails" },
   remaining: [],
   other_tasks: 0,
   seats: { taken: 7, capacity: 16, free: 9 },
   money: { paid_cents: 300000, expected_cents: 700000 },
   price: { cents: 90000, deposit_cents: 30000 },
-  note: "", seances: [], ajouter_seance: "/app/academy/sessions/3/classes/new",
+  note: "", class_sessions: [], add_class_session: "/app/academy/sessions/3/classes/new",
   fiche: {
     nom: "Concevoir sa forêt comestible", du: null, au: null, type: null, lieu: null, places: 0,
-    mode: "closed", mode_libelle: "Fermée", statut: "planned", statut_libelle: "Planifiée", formateurs: [],
+    mode: "closed", mode_label: "Fermée", statut: "planned", status_label: "Planifiée", formateurs: [],
   },
   formulaire: null,
 };
@@ -207,7 +207,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
   });
 
   it("supprimer une séance d'une série : les mêmes libellés de portée qu'à la modification", async () => {
-    stub({ seance: { ...EXISTING, serie: true } });
+    stub({ seance: { ...EXISTING, series: true } });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer la séance…" }));
     const panel = screen.getByRole("group", { name: "Supprimer cette séance ?" });
@@ -252,10 +252,10 @@ describe("Academy, ajouter ou modifier une séance", () => {
     const { writings } = stub({
       seance: {
         ...EXISTING,
-        champs: {
-          ...EXISTING.champs,
-          hebergement: `<p>Gîte sur place</p>${token(key, "cadre")}`, hebergement_editable: true,
-          repas: `<p>Buffet</p>${token(`bloc:${"b".repeat(64)}`, "video")}`, repas_editable: true,
+        fields: {
+          ...EXISTING.fields,
+          accommodation: `<p>Gîte sur place</p>${token(key, "cadre")}`, accommodation_editable: true,
+          repas: `<p>Buffet</p>${token(`bloc:${"b".repeat(64)}`, "video")}`, meal_editable: true,
         },
       },
     });
@@ -273,7 +273,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
   });
 
   it("une séance d'une série : la portée s'offre et part avec la modification", async () => {
-    const { writings } = stub({ seance: { ...EXISTING, serie: true } });
+    const { writings } = stub({ seance: { ...EXISTING, series: true } });
     renderPage();
     const reach = await screen.findByRole("group", { name: "Appliquer la modification à" });
     expect(within(reach).getByRole("radio", { name: "Cet événement" })).toBeChecked();
@@ -293,7 +293,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
   });
 
   it("annuler avec un motif, puis rétablir : chaque geste se dit, le focus passe au geste d'en face", async () => {
-    const cancelled: ClassSessionPage = { ...EXISTING, annulation: { annulee: true, motif: "Météo", possible: false, retablir: true } };
+    const cancelled: ClassSessionPage = { ...EXISTING, cancellation: { annulee: true, motif: "Météo", possible: false, retablir: true } };
     const { writings } = stub({ apres: cancelled });
     renderPage();
     const open = await screen.findByRole("button", { name: "Annuler la séance…" });
@@ -333,7 +333,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
   });
 
   it("la règle d'une série ne s'annule pas ; supprimer toute la série", async () => {
-    const { writings } = stub({ seance: { ...EXISTING, serie: true, regle: true, annulation: { annulee: false, motif: null, possible: false, retablir: false } }, reponse: [null, 204] });
+    const { writings } = stub({ seance: { ...EXISTING, series: true, rule: true, cancellation: { annulee: false, motif: null, possible: false, retablir: false } }, reponse: [null, 204] });
     const router = renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer la séance…" }));
     expect(screen.queryByRole("button", { name: "Annuler la séance…" })).not.toBeInTheDocument();
@@ -346,7 +346,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
   });
 
   it("en lecture seule : pas de formulaire, la séance s'ouvre dans le Calendrier", async () => {
-    stub({ seance: { ...EXISTING, lecture: true, animateurs_proposables: [], annulation: { annulee: false, motif: null, possible: false, retablir: false } } });
+    stub({ seance: { ...EXISTING, lecture: true, offerable_facilitators: [], cancellation: { annulee: false, motif: null, possible: false, retablir: false } } });
     renderPage();
     expect(await screen.findByText(/Tu ne fais que lire cette session/)).toBeInTheDocument();
     expect(screen.queryByRole("form")).not.toBeInTheDocument();

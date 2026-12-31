@@ -10,7 +10,7 @@ module MySemisto
       @actor = actor
     end
 
-    def a_deplacer
+    def to_move
       qg = Project.where(hub_id: @hub.id, kind: "hq").select(:id)
       Recording.where(bucket_type: "Project", bucket_id: qg, recordable_type: "Message", status: %w[active archived])
                .joins("JOIN messages m ON m.id = recordings.recordable_id")
@@ -22,7 +22,7 @@ module MySemisto
     # Rend les recordings déplacés. Tout ou rien.
     def deplacer!
       library = Library.ensure_for!(@hub, creator: @actor)
-      list = a_deplacer.to_a
+      list = to_move.to_a
       Recording.transaction { list.each { |r| r.move_to_hub_messages!(library, actor: @actor) } }
       list
     end

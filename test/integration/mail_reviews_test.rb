@@ -141,7 +141,7 @@ class MailReviewsTest < ActionDispatch::IntegrationTest
 
     enter(@lucas)
     line = get("/api/v1/my/notifications").then { json["my_notifications"].values.grep(Array).flatten.find { |l| l.is_a?(Hash) && l["kind"] == "mail_review" } }
-    assert_equal [ "te demande de relire", review["id"], "Wallonie" ], line.values_at("phrase", "mail_review_id", "project")
+    assert_equal [ "te demande de relire", review["id"], "Wallonie" ], line.values_at("sentence", "mail_review_id", "project")
     get "/open/mail-review/#{review["id"]}"
     assert_redirected_to "/app/mail/reviews/#{review["id"]}"
     write(:post, "/reviews/#{review["id"]}/comments", body: "On propose aussi le 21 ?")

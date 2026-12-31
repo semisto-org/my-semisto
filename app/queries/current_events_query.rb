@@ -51,7 +51,7 @@ class CurrentEventsQuery
     return @windows if defined?(@windows)
     return @windows = [] if @user.nil? || @hub.nil?
 
-    @windows = lignes.filter_map { |row| fenetre(*row) }
+    @windows = lignes.filter_map { |row| pane(*row) }
                      .reject { |f| f.closes_at <= @now } # déjà refermée : elle ne rouvrira pas
                      .sort_by { |f| -f.starts_at.to_i }
   end
@@ -119,7 +119,7 @@ class CurrentEventsQuery
   def day_end = @now.end_of_day
 
   # ── LES BORNES D'UNE FENÊTRE (ISC-1267) ─────────────────────────────────────
-  def fenetre(recording_id, title, starts_at, ends_at, all_day, meeting_started_at, meeting_ended_at)
+  def pane(recording_id, title, starts_at, ends_at, all_day, meeting_started_at, meeting_ended_at)
     # RÉUNION MARQUÉE TERMINÉE (Michael, 2026-10-28) : plus de bouton « en
     # cours » ni de boule sur « Agenda », même si l'heure de fin prévue n'est
     # pas encore passée — on ne rejoint pas une réunion close.

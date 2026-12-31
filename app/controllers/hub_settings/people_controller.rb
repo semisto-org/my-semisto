@@ -23,8 +23,8 @@ module HubSettings
     def create
       # Le geste vit dans `HubInvitation` (#812) : l'API l'appelle aussi.
       result = HubInvitation.new(hub: current_hub, by: Current.user, role: params[:role], note: params[:note])
-                              .inviter!(invitee_rows)
-      guests, added = result.invites, result.ajoutes
+                              .invite!(invitee_rows)
+      guests, added = result.invites, result.added
 
       keys = guests + added
       return redirect_to(hub_settings_people_path, alert: t("flash.people.none_invited")) if keys.empty?
@@ -127,7 +127,7 @@ module HubSettings
     # postent encore, et casser un appelant pour changer un écran serait payer
     # deux fois.
     def invitee_rows
-      raw = params[:invitees]
+      raw = params[:invited]
       rows =
         case raw
         when ActionController::Parameters then raw.values

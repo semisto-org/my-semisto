@@ -91,7 +91,7 @@ class LegacyNotionAttachmentsImporterTest < ActiveSupport::TestCase
       notion_url: "https://app.notion.com/#{page_id}",
       libelle: "AG Semisto", start: "2024-04-05", end: nil, is_datetime: 0,
       heure: nil, lieu: nil, notes_property: nil, types: [], participant_emails: [],
-      qui_raw: [], relations: { design: [], formation: [], projet: [], pole: [] },
+      qui_raw: [], relationships: { design: [], formation: [], projet: [], pole: [] },
       page_body_markdown: body
     }
     Legacy::NotionCalendarImporter.new(hub: @hub, creator: @creator).run([ event ])

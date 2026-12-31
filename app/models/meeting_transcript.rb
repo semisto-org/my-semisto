@@ -244,7 +244,7 @@ class MeetingTranscript < ApplicationRecord
   # #1109 (ISC-1016) — LES RÉPLIQUES QU'ON MONTRE POUR RECONNAÎTRE UNE VOIX.
   #
   # La règle, et c'est elle que le test gèle : on découpe les répliques de la
-  # voix en `limite` TRANCHES ÉGALES de sa participation, et on garde de chaque
+  # voix en `limit` TRANCHES ÉGALES de sa participation, et on garde de chaque
   # tranche LA PLUS LONGUE. Deux propriétés, chacune payée par une moitié de la
   # règle :
   #   • réparties — « les cinq premières » ne montrerait que les salutations
@@ -255,13 +255,13 @@ class MeetingTranscript < ApplicationRecord
   # Ni troncature ni mise en forme : la vue affiche la phrase ENTIÈRE. Chaque
   # extrait porte son rang dans le transcript (pour se repérer) et ses bornes
   # temporelles quand la ligne en a (pour l'écoute, ISC-1017).
-  def excerpts_for(label, limite: EXCERPTS_PER_VOICE)
+  def excerpts_for(label, limit: EXCERPTS_PER_VOICE)
     copies = lines.each_with_index.filter_map do |row, rank|
       row.merge("rang" => rank) if row["speaker"] == label
     end
     return [] if copies.empty?
 
-    tranches = [ limite, copies.size ].min
+    tranches = [ limit, copies.size ].min
     bounds = (0..tranches).map { |k| (k * copies.size / tranches.to_f).round }
     (0...tranches).filter_map do |k|
       group = copies[bounds[k]...bounds[k + 1]]
@@ -386,8 +386,8 @@ class MeetingTranscript < ApplicationRecord
   # ramasseur qui repasse) ne re-prévient pas. `drop_json!` ne passe par
   # aucune de ces portes — le geste est synchrone, la personne est devant son
   # écran — et ne notifie donc rien, par construction plutôt que par exception.
-  def notify_end!(kind, changement: saved_change_to_status?)
-    return unless changement
+  def notify_end!(kind, change: saved_change_to_status?)
+    return unless change
 
     rec = schedule_entry.recording or return
     rec.notify!(kind: kind, actor: nil, recipients: [ created_by ])

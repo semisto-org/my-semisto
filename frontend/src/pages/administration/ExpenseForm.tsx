@@ -35,7 +35,7 @@ export const secondary = `inline-flex min-h-11 items-center rounded-full border 
 
 export function ExpenseForm({
   id,
-  dupliquer: duplicate,
+  duplicate: duplicate,
   depuis: from = null,
   titleId,
   entete: header,
@@ -43,7 +43,7 @@ export function ExpenseForm({
   onCancel,
 }: {
   id: number | null;
-  dupliquer: number | null;
+  duplicate: number | null;
   // Le mouvement dont on crée la dépense (Rapprochement) : la pièce s'y rapproche à l'enregistrement.
   depuis?: number | null;
   titleId: string;
@@ -51,7 +51,7 @@ export function ExpenseForm({
   onSaved: (record: ExpenseRecord, created: boolean, reconciliation?: Reconciled) => void;
   onCancel: () => void;
 }) {
-  const query = useExpenseForm({ id, dupliquer: duplicate, depuis: from });
+  const query = useExpenseForm({ id, duplicate: duplicate, depuis: from });
   const title = id ? "Modifier la dépense" : duplicate ? "Dupliquer la dépense" : from ? "Nouvelle dépense depuis un mouvement" : "Nouvelle dépense";
   return (
     <div className="flex flex-col">
@@ -108,14 +108,14 @@ function Fields({
   const set = <K extends keyof ExpenseValues>(key: K, value: ExpenseValues[K]) => setV((x) => ({ ...x, [key]: value }));
 
   useEffect(() => {
-    if (!initial.verrouillee) first.current?.focus();
+    if (!initial.locked) first.current?.focus();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (refusal) alert.current?.focus();
   }, [refusal]);
 
-  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.champs?.[c]?.length ?? 0) > 0);
+  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.fields?.[c]?.length ?? 0) > 0);
   const aria = (...keys: string[]) => (invalid(...keys) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
 
   const send = async (e: FormEvent) => {
@@ -204,7 +204,7 @@ function Fields({
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      {initial.verrouillee && (
+      {initial.locked && (
         <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention">
           Cette pièce est dans un exercice clôturé : seuls le suivi du paiement et l'affectation (pôles, projets) se modifient encore.
         </p>
@@ -240,7 +240,7 @@ function Fields({
         <label className={labelClass}>
           Statut
           <select value={v.status} onChange={(e) => set("status", e.target.value)} className={field} {...aria("status")}>
-            {options.statuts.map((o) => (
+            {options.statuses.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
               </option>
@@ -259,7 +259,7 @@ function Fields({
             search={searchContacts}
             creer={createContact}
             vide="Aucun contact"
-            etiquette="Contact fournisseur"
+            label="Contact fournisseur"
             invalid={invalid("supplier_contact")}
             describedBy={invalid("supplier_contact") ? `${uid}-refus` : undefined}
             onChoose={(key, label) => {
@@ -303,10 +303,10 @@ function Fields({
           />
           {rows.length > 0 && <span className="font-normal text-texte-discret">Avec des lignes, ce sont elles qui font le montant.</span>}
         </label>
-        <Choice libelle="Taux de TVA" valeur={v.vat_rate} options={options.taux} onChange={(x) => set("vat_rate", x)} />
+        <Choice libelle="Taux de TVA" valeur={v.vat_rate} options={options.rate} onChange={(x) => set("vat_rate", x)} />
         <Choice libelle="Zone de facturation" valeur={v.billing_zone} options={options.zones} onChange={(x) => set("billing_zone", x)} />
-        <Choice libelle="TVA à autoliquider" valeur={v.eu_vat_rate} options={options.taux_autoliquidation} onChange={(x) => set("eu_vat_rate", x)} />
-        <Choice libelle="Nature de l'achat" valeur={v.supply_nature} options={options.natures} onChange={(x) => set("supply_nature", x)} />
+        <Choice libelle="TVA à autoliquider" valeur={v.eu_vat_rate} options={options.reverse_charge_rate} onChange={(x) => set("eu_vat_rate", x)} />
+        <Choice libelle="Nature de l'achat" valeur={v.supply_nature} options={options.kinds} onChange={(x) => set("supply_nature", x)} />
       </fieldset>
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
@@ -323,7 +323,7 @@ function Fields({
                 Montant HT
                 <input type="text" inputMode="decimal" autoComplete="off" value={l.amount_euros} onChange={(e) => changeRow(i, { amount_euros: e.target.value })} className={`${field} tabular-nums`} />
               </label>
-              <Choice libelle="Taux" valeur={l.vat_rate} options={options.taux} onChange={(x) => changeRow(i, { vat_rate: x })} />
+              <Choice libelle="Taux" valeur={l.vat_rate} options={options.rate} onChange={(x) => changeRow(i, { vat_rate: x })} />
               <button type="button" onClick={(e) => afterRemoval(e.currentTarget, () => removeRow(i))} className={`${secondary} self-end`}>
                 Retirer<span className="sr-only"> la ligne {l.label || i + 1}</span>
               </button>
@@ -471,7 +471,7 @@ export function ProjectChoice({ ventilation: allocation, onChoose, ligne: row }:
   return (
     <label className={labelClass}>
       Projet
-      <SearchedChoice valeur={allocation.project_id} libelle={allocation.projet ?? null} search={(q, signal) => searchProjects(q, signal)} vide="Choisir un projet" etiquette={row ? `Projet, ligne ${row}` : "Projet"} onChoose={onChoose} />
+      <SearchedChoice valeur={allocation.project_id} libelle={allocation.projet ?? null} search={(q, signal) => searchProjects(q, signal)} vide="Choisir un projet" label={row ? `Projet, ligne ${row}` : "Projet"} onChoose={onChoose} />
     </label>
   );
 }

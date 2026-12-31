@@ -58,7 +58,7 @@ class ToolsController < ApplicationController
 
     @tool = @project.tools.find(params[:id])
     # v2 (2026-12) : « Réglages de l'outil » est un écran React, pour les outils des onglets ET pour le Chat et le
-    # Calendrier (`ProjectSettings#outils_hors_onglets`). La page v1 reste servie sur `?ancienne=1` (les bancs qui la
+    # Calendrier (`ProjectSettings#tools_outside_tabs`). La page v1 reste servie sur `?ancienne=1` (les bancs qui la
     # lisent), en prise d'identité (l'écran React ne s'ouvre pas au nom de quelqu'un d'autre), dans un cadre Turbo,
     # pour un gabarit ou le projet du Builder (sans écran React) et pour un outil que l'écran ne montre pas (masqué
     # par le hub). La garde (`manageable_by?`, `find` dans le hub) a déjà tranché : un refus reste un refus.

@@ -121,10 +121,10 @@ module Parallelisme
   # Même contrat que celui de Rails, à une chose près : `execution_info` rend
   # TOUJOURS une ligne. C'est tout le remède.
   class AnnouncementItem < ActiveSupport::Testing::ParallelizeExecutor
-    def initialize(size:, with:, threshold:, raison:, origine:)
+    def initialize(size:, with:, threshold:, raison:, origin:)
       super(size: size, with: with, threshold: threshold)
       @reason = raison
-      @origin = origine
+      @origin = origin
     end
 
     UNITS = { processes: "processus", threads: "fils" }.freeze
@@ -153,21 +153,21 @@ module Parallelisme
   module Tracing
     def parallelize(workers: :number_of_processors, **remainder)
       retained, reason = Parallelisme.decision(workers)
-      origin = Parallelisme.origine(caller_locations(1, 6))
+      origin = Parallelisme.origin(caller_locations(1, 6))
 
       super(workers: retained, **remainder)
 
       set = Minitest.parallel_executor
       Minitest.parallel_executor = Parallelisme::AnnouncementItem.new(
         size: set.size, with: set.parallelize_with, threshold: set.threshold,
-        raison: reason, origine: origin
+        raison: reason, origin: origin
       )
     end
   end
 
   # `fichier:ligne` relatif à la racine — la seule information qui manquait le
   # jour où la suite est passée à un worker sans que personne ne sache d'où.
-  def self.origine(locations)
+  def self.origin(locations)
     root = "#{Rails.root}/"
     location = Array(locations).find { |l| !l.path.include?("/gems/") } || Array(locations).first
     return "appelant inconnu" if location.nil?

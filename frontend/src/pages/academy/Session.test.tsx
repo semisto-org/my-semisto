@@ -21,14 +21,14 @@ const ME = {
 };
 
 const registered = (id: number, name: string, x: Partial<RegistrationDetails> = {}, p: Partial<RegistrationDetails["paiement"]> = {}): RegistrationDetails => ({
-  id, participant_id: id + 1000, nom: name, fiche: `/participants/${id}/edit`, statut: "registered", statut_libelle: "Inscrit",
+  id, participant_id: id + 1000, nom: name, fiche: `/participants/${id}/edit`, statut: "registered", status_label: "Inscrit",
   email: null, telephone: null, covoiturage: null, photos: false, tarif: null, promo: null, question: null, reponse: null,
-  paiement: { etat: "unpaid", libelle: "Rien reçu", attente_jours: null, place_liberee: false, echeance_en_retard: false, paye_cents: 0, du_cents: 30000, lien_ouvert: null, trop_percu_cents: 0, ...p },
+  paiement: { etat: "unpaid", libelle: "Rien reçu", waiting_days: null, place_released: false, overdue_due_date: false, paid_cents: 0, due_cents: 30000, open_link: null, overpaid_cents: 0, ...p },
   echeancier: null,
   ...x,
 });
 
-const tab = (key: string, label: string, url: string, account: number | null = null, balance_cents: number | null = null) => ({ cle: key, libelle: label, url, compte: account, solde_cents: balance_cents });
+const tab = (key: string, label: string, url: string, account: number | null = null, balance_cents: number | null = null) => ({ cle: key, libelle: label, url, compte: account, balance_cents: balance_cents });
 
 const PAGE: PageSession = {
   id: 4,
@@ -36,7 +36,7 @@ const PAGE: PageSession = {
   session: {
     projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" },
     type: { id: 2, nom: "Formation longue", couleur: "#3B82F6", url: "/app/academy/types/2/sessions" },
-    du: "2027-01-09", au: "2027-06-13", lieu: "Les 4 Sources", animateurs: ["Fanny Exemple", "Marc Exemple"], annulee: false, jour_j: null,
+    du: "2027-01-09", au: "2027-06-13", lieu: "Les 4 Sources", animateurs: ["Fanny Exemple", "Marc Exemple"], annulee: false, day_of: null,
   },
   onglets: [
     tab("overview", "Aperçu", "/app/academy/sessions/4/overview"),
@@ -45,40 +45,40 @@ const PAGE: PageSession = {
     tab("finances", "Bilan", "/participant_lists/4/finances", null, 125000),
   ],
   reglages: "/app/academy/sessions/4/settings",
-  places: { prises: 2, capacite: 20, libres: 18, en_attente_acompte: 1 },
-  prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 0, packs: 1, modifier: "/app/academy/sessions/4/pricing" },
-  resume: { inscriptions: 5, confirmees: 1, a_confirmer: 2, liste_attente: 1, encaisse_cents: 175000, attendu_cents: 435000, reste_cents: 260000, reste_partiel: 1, reste_sans_paiement: 1 },
+  places: { taken: 2, capacity: 20, free: 18, awaiting_deposit: 1 },
+  prix: { base_cents: 145000, deposit_cents: 30000, tva: null, other_rates: 0, packs: 1, modifier: "/app/academy/sessions/4/pricing" },
+  resume: { inscriptions: 5, confirmed: 1, to_confirm: 2, waiting_list: 1, collected_cents: 175000, expected_cents: 435000, remainder_cents: 260000, partial_remainder: 1, remainder_without_payment: 1 },
   inscriptions: [
     registered(
       101, "Alice EXEMPLE",
-      { statut: "confirmed", statut_libelle: "Confirmé", email: "alice@exemple.org", telephone: "+32 470 00 00 00", photos: true,
-        covoiturage: { cle: "offering", libelle: "Propose une place", depart: "Namur" } },
-      { etat: "settled", libelle: "Soldé", paye_cents: 145000, du_cents: 145000, method: { key: "bancontact", label: "Bancontact", received_on: "2026-12-18" } },
+      { statut: "confirmed", status_label: "Confirmé", email: "alice@exemple.org", telephone: "+32 470 00 00 00", photos: true,
+        covoiturage: { cle: "offering", libelle: "Propose une place", departure: "Namur" } },
+      { etat: "settled", libelle: "Soldé", paid_cents: 145000, due_cents: 145000, method: { key: "bancontact", label: "Bancontact", received_on: "2026-12-18" } },
     ),
     registered(
       102, "Bruno EXEMPLE",
-      { promo: { code: "AMIS10", remise_cents: 14500, avant_cents: 145000 }, reponse: "Un verger", question: "Ton jardin ?",
+      { promo: { code: "AMIS10", discount_cents: 14500, before_cents: 145000 }, reponse: "Un verger", question: "Ton jardin ?",
         echeancier: { echeances: [
-          { id: 1, libelle: "Acompte", montant_cents: 30000, echeance: "2026-11-01", etat: "paid", payee: true, etat_libelle: "Payée", unmarkable: true },
-          { id: 2, libelle: "Solde", montant_cents: 100500, echeance: "2026-12-01", etat: "overdue", payee: false, etat_libelle: "En retard", unmarkable: false },
-        ], reste_cents: 100500, total_cents: 130500,
-        retard: { en_retard_cents: 100500, echeances: 1, depuis: "2026-12-01", jours: 15, relances: 2, derniere_relance: "2026-12-11", prochaine_relance: "2026-12-18", relance_coupee: false } } },
-      { etat: "partial", libelle: "Acompte reçu", paye_cents: 30000, du_cents: 130500, echeance_en_retard: true, method: { key: "transfer", label: "Virement", received_on: "2026-11-02" } },
+          { id: 1, libelle: "Acompte", amount_cents: 30000, echeance: "2026-11-01", etat: "paid", paid: true, state_label: "Payée", unmarkable: true },
+          { id: 2, libelle: "Solde", amount_cents: 100500, echeance: "2026-12-01", etat: "overdue", paid: false, state_label: "En retard", unmarkable: false },
+        ], remainder_cents: 100500, total_cents: 130500,
+        retard: { overdue_cents: 100500, echeances: 1, depuis: "2026-12-01", jours: 15, follow_ups: 2, last_follow_up: "2026-12-11", next_follow_up: "2026-12-18", reminder_off: false } } },
+      { etat: "partial", libelle: "Acompte reçu", paid_cents: 30000, due_cents: 130500, overdue_due_date: true, method: { key: "transfer", label: "Virement", received_on: "2026-11-02" } },
     ),
   ],
-  a_traiter: [registered(103, "Carla EXEMPLE", {}, { attente_jours: 40, place_liberee: true })],
-  liste_attente: [registered(104, "Dora EXEMPLE", { statut: "waitlist", statut_libelle: "Liste d'attente" })],
-  annulees: [registered(105, "Emile EXEMPLE", { statut: "cancelled", statut_libelle: "Annulé" }, { etat: "refund_due", libelle: "À rembourser", paye_cents: 30000, du_cents: 0 })],
-  jours_a_traiter: 30,
-  inscription_publique: { mode: "open", mode_libelle: "Ouverte", lien: "http://exemple.org/inscription/abc", apercu: "/inscription/abc" },
-  emails_auto: { prevus: [{ genre: "reminder", libelle: "Rappel de séance", date: "2027-01-07" }], url: "/participant_lists/4/emails" },
+  a_traiter: [registered(103, "Carla EXEMPLE", {}, { waiting_days: 40, place_released: true })],
+  waiting_list: [registered(104, "Dora EXEMPLE", { statut: "waitlist", status_label: "Liste d'attente" })],
+  annulees: [registered(105, "Emile EXEMPLE", { statut: "cancelled", status_label: "Annulé" }, { etat: "refund_due", libelle: "À rembourser", paid_cents: 30000, due_cents: 0 })],
+  days_to_process: 30,
+  public_registration: { mode: "open", mode_label: "Ouverte", lien: "http://exemple.org/inscription/abc", apercu: "/inscription/abc" },
+  emails_auto: { planned: [{ genre: "reminder", libelle: "Rappel de séance", date: "2027-01-07" }], url: "/participant_lists/4/emails" },
   formulaire: {
     tarifs: [{ id: 31, libelle: "Participation" }, { id: 32, libelle: "Tarif réduit" }],
-    statuts: [
+    statuses: [
       { cle: "registered", libelle: "Inscrit" }, { cle: "confirmed", libelle: "Confirmé" },
       { cle: "waitlist", libelle: "Liste d'attente" }, { cle: "cancelled", libelle: "Annulé" },
     ],
-    genres_paiement: [{ cle: "deposit", libelle: "Acompte" }, { cle: "balance", libelle: "Solde" }, { cle: "full", libelle: "Total" }],
+    payment_kinds: [{ cle: "deposit", libelle: "Acompte" }, { cle: "balance", libelle: "Solde" }, { cle: "full", libelle: "Total" }],
     payment_methods: [{ key: "transfer", label: "Virement" }, { key: "cash", label: "Espèces" }, { key: "bancontact", label: "Bancontact" }, { key: "other", label: "Autre" }],
     plan_reminder_days: { before: 7, after: 3 },
     plan_cc_email: "formations@exemple.org",
@@ -198,7 +198,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   });
 
   it("un filtre vide le dit ; sans liste d'attente ni ligne à traiter, ces filtres n'existent pas", async () => {
-    stub(200, { ...PAGE, inscriptions: [PAGE.inscriptions[0]!], a_traiter: [], liste_attente: [] });
+    stub(200, { ...PAGE, inscriptions: [PAGE.inscriptions[0]!], a_traiter: [], waiting_list: [] });
     renderPage();
     await rowsOf();
     expect(screen.queryByRole("button", { name: /^(Liste d'attente|À traiter)/ })).toBeNull();
@@ -231,9 +231,9 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     stub(200, {
       ...PAGE,
       inscriptions: [
-        registered(111, "Gil EXEMPLE", { photo_refused: true }, { method: { key: "transfer", label: "Virement", received_on: null }, attente_jours: 3 }),
+        registered(111, "Gil EXEMPLE", { photo_refused: true }, { method: { key: "transfer", label: "Virement", received_on: null }, waiting_days: 3 }),
         registered(112, "Hana EXEMPLE", {}, { etat: "covered", libelle: "Payé par Alice EXEMPLE" }),
-        registered(113, "Ivo EXEMPLE", {}, { etat: "free", libelle: null, du_cents: 0 }),
+        registered(113, "Ivo EXEMPLE", {}, { etat: "free", libelle: null, due_cents: 0 }),
         registered(114, "Jo EXEMPLE"),
       ],
     });
@@ -470,7 +470,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   it("un lien de paiement encore ouvert : encaisser à la main le signale, « Annuler le lien » le retire après confirmation", async () => {
     const page: PageSession = {
       ...PAGE,
-      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, lien_ouvert: { id: 88, montant_cents: 100500 } } }],
+      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, open_link: { id: 88, amount_cents: 100500 } } }],
     };
     stub(200, page);
     writingAnswer = (e) => (e.url === "/payments" ? [{ payment: { id: 77 } }, 201] : [{ payment: { id: 88, status: "cancelled" } }, 200]);
@@ -503,7 +503,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   it("un trop-perçu (lien annulé payé quand même) se signale sur la ligne, à rembourser", async () => {
     const page: PageSession = {
       ...PAGE,
-      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, etat: "settled", paye_cents: 60000, du_cents: 30000, trop_percu_cents: 30000 } }],
+      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, etat: "settled", paid_cents: 60000, due_cents: 30000, overpaid_cents: 30000 } }],
     };
     stub(200, page);
     renderPage();
@@ -515,7 +515,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   it("un lien qui ne s'annule pas (virement en route) : le refus se dit en français", async () => {
     const page: PageSession = {
       ...PAGE,
-      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, lien_ouvert: { id: 88, montant_cents: 100500 } } }],
+      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, open_link: { id: 88, amount_cents: 100500 } } }],
     };
     stub(200, page);
     writingAnswer = () => [{ error: { code: "transfer_in_flight" } }, 422];
@@ -587,17 +587,17 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
           ...bruno0,
           echeancier: {
             echeances: [
-              { id: 1, libelle: "Mensualité 1 sur 3", montant_cents: 15000, echeance: "2026-12-16", etat: "paid", payee: true, etat_libelle: "Payée", unmarkable: false, prelevement: null },
-              { id: 2, libelle: "Mensualité 2 sur 3", montant_cents: 15000, echeance: "2027-01-16", etat: "overdue", payee: false, etat_libelle: "En retard", unmarkable: false,
-                prelevement: { etat: "failed", libelle: "Prélèvement refusé", motif: "Fonds insuffisants" } },
-              { id: 3, libelle: "Mensualité 3 sur 3", montant_cents: 15000, echeance: "2027-02-16", etat: "upcoming", payee: false, etat_libelle: "À venir", unmarkable: false,
-                prelevement: { etat: "processing", libelle: "Prélèvement en cours", motif: null } },
+              { id: 1, libelle: "Mensualité 1 sur 3", amount_cents: 15000, echeance: "2026-12-16", etat: "paid", paid: true, state_label: "Payée", unmarkable: false, direct_debit: null },
+              { id: 2, libelle: "Mensualité 2 sur 3", amount_cents: 15000, echeance: "2027-01-16", etat: "overdue", paid: false, state_label: "En retard", unmarkable: false,
+                direct_debit: { etat: "failed", libelle: "Prélèvement refusé", motif: "Fonds insuffisants" } },
+              { id: 3, libelle: "Mensualité 3 sur 3", amount_cents: 15000, echeance: "2027-02-16", etat: "upcoming", paid: false, state_label: "À venir", unmarkable: false,
+                direct_debit: { etat: "processing", libelle: "Prélèvement en cours", motif: null } },
             ],
-            reste_cents: 30000,
+            remainder_cents: 30000,
             total_cents: 45000,
             retard: null,
             self_service: true,
-            prelevement_auto: { moyen: "Visa •••• 4242" },
+            auto_direct_debit: { moyen: "Visa •••• 4242" },
           },
         },
       ],
@@ -639,7 +639,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   it("des séances passées : le badge ne dit plus Ouverte et le lien disparaît", async () => {
     stub(200, {
       ...PAGE,
-      inscription_publique: { mode: "past", mode_libelle: "Séances passées", lien: null, apercu: null },
+      public_registration: { mode: "past", mode_label: "Séances passées", lien: null, apercu: null },
     });
     renderPage();
     const block = await screen.findByTestId("inscription-publique");

@@ -66,12 +66,12 @@ export function PersonName({ id, name, hubId, className = "" }: Props) {
       >
         {name}
       </button>
-      {open && <RecordView id={id} name={name} hubId={hubId} panel={panel} fermer={() => close(true)} />}
+      {open && <RecordView id={id} name={name} hubId={hubId} panel={panel} close={() => close(true)} />}
     </span>
   );
 }
 
-function RecordView({ id, name, hubId, panel, fermer: close }: { id: number; name: string; hubId: number; panel: string; fermer: () => void }) {
+function RecordView({ id, name, hubId, panel, close: close }: { id: number; name: string; hubId: number; panel: string; close: () => void }) {
   const query = usePersonRecord(id, hubId, true);
   const f = query.data;
   const title = useRef<HTMLParagraphElement>(null);

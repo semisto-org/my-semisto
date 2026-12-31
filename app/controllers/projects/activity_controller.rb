@@ -79,7 +79,7 @@ module Projects
       # `fold_ancestors: true` et l'encart de pointage : les deux réglages de
       # l'écran du hub. Le fil du projet est le sien, filtré — pas une variante.
       @days = build_days(@events, fold_ancestors: true,
-                         pointages: activity_clockings(@events, @next_cursor, hub: current_hub, project: @project.id))
+                         clockings: activity_clockings(@events, @next_cursor, hub: current_hub, project: @project.id))
     end
 
     # La MÊME garde que `ProjectsController#set_project` : un projet d'un autre

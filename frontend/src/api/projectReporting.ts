@@ -28,17 +28,17 @@ export type ProjectReporting = {
     academy: boolean;
   };
   onglets: { messages: boolean; taches: boolean; documents: boolean };
-  heures: { total: number; dans_le_forfait: number; hors_forfait: number; benevoles: number };
+  heures: { total: number; in_package: number; hors_forfait: number; volunteers: number };
   // HT, ventilations par projet ; null sur un projet de design (son rapport est `DesignReport`).
   finances: { revenues_cents: number; expenses_cents: number } | null;
   academy: {
     participants: number;
-    encaisse_cents: number;
-    adhesions: number;
-    categories: { label: string; prises: number; quota: number | null }[];
+    collected_cents: number;
+    memberships: number;
+    categories: { label: string; taken: number; quota: number | null }[];
   } | null;
-  pointages: ProjectClocking[]; // du plus récent au plus ancien
-  suivi_du_temps: boolean;
+  clockings: ProjectClocking[]; // du plus récent au plus ancien
+  time_tracking: boolean;
 };
 
 export function useProjectReporting(id: number) {

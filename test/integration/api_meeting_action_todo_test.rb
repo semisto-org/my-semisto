@@ -14,17 +14,17 @@ require "test_helper"
 class ApiMeetingActionTodoTest < ActionDispatch::IntegrationTest
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)   # membre simple — c'est LUI qui borne les tests
+    @reader = users(:two)   # membre simple — c'est LUI qui borne les tests
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 9, 9, 30)),
       title: "Weekly Academy")
     @entry = @recording.recordable
-    @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @lecteur, hub: @hub, name: 'cli-lecteur').raw_token}" }
+    @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @reader, hub: @hub, name: 'cli-lecteur').raw_token}" }
   end
 
   def base = "/api/v1/recordings/#{@recording.id}/meeting_actions"
@@ -126,7 +126,7 @@ class ApiMeetingActionTodoTest < ActionDispatch::IntegrationTest
     patch "#{base}/#{action.id}/todo", params: { todolist_recording_id: list.id }
     assert_response :unauthorized
 
-    without_scope = ApiToken.create!(user: @lecteur, hub: @hub, name: "cli-etroit", scopes: [ "planto" ])
+    without_scope = ApiToken.create!(user: @reader, hub: @hub, name: "cli-etroit", scopes: [ "planto" ])
     patch "#{base}/#{action.id}/todo",
           headers: { "Authorization" => "Bearer #{without_scope.raw_token}" },
           params: { todolist_recording_id: list.id }
@@ -166,7 +166,7 @@ class ApiMeetingActionTodoTest < ActionDispatch::IntegrationTest
   test "un membre qui a quitté le collectif ne range pas dans ses Tâches" do
     _library, list = collective_list
     action = MeetingAction.find(create_by_api!["meeting_action"]["id"])
-    @lecteur.member.member_enrollments.find_by!(hub: @hub).update!(left_on: Date.current - 1, leave_reason: "demission")
+    @reader.member.member_enrollments.find_by!(hub: @hub).update!(left_on: Date.current - 1, leave_reason: "demission")
 
     patch "#{base}/#{action.id}/todo", headers: @auth_reader, params: { todolist_recording_id: list.id }
     assert_response :unprocessable_content

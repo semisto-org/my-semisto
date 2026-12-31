@@ -40,8 +40,8 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def say(text, auteur: @other_one)
-    Current.set(user: auteur, hub: @hub) { @channel.recordable.lines.create!(creator: auteur, body: text) }
+  def say(text, author: @other_one)
+    Current.set(user: author, hub: @hub) { @channel.recordable.lines.create!(creator: author, body: text) }
   end
 
   def json = JSON.parse(response.body)
@@ -51,26 +51,26 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
 
   test "le fil dit ce que je peux faire de chaque message, et ce qui s'y est fait" do
     own = say("On plante samedi ?")
-    mine = say("Oui, à 9 h.", auteur: @me)
+    mine = say("Oui, à 9 h.", author: @me)
     Current.set(user: @me, hub: @hub) { own.boost!(booster: @me, content: "🌱") }
     Current.set(user: @other_one, hub: @hub) { mine.boost!(booster: @other_one, content: "👍") }
 
     s = in_thread(own)
-    assert_equal [ [ "🌱", @me.full_name, true ] ], s["boosts"].map { [ _1["contenu"], _1.dig("auteur", "name"), _1["mien"] ] }
+    assert_equal [ [ "🌱", @me.full_name, true ] ], s["boosts"].map { [ _1["contenu"], _1.dig("author", "name"), _1["mine"] ] }
     assert_not s["editable"]
     assert_not s["destroyable"]
-    assert_not s["apercu_masquable"]
+    assert_not s["preview_hideable"]
     m = in_thread(mine)
     assert m["editable"]
     assert m["destroyable"]
-    assert m["apercu_masquable"]
-    assert_equal [ false ], m["boosts"].map { _1["mien"] }
+    assert m["preview_hideable"]
+    assert_equal [ false ], m["boosts"].map { _1["mine"] }
     assert_nil m["reponse_a"]
   end
 
   test "l'auteur corrige et supprime sa ligne ; un autre membre ne touche pas à celle d'autrui" do
     own = say("On plante samedi ?")
-    mine = say("Brouillon", auteur: @me)
+    mine = say("Brouillon", author: @me)
 
     patch row_url(mine), params: { body: "Corrigé" }, headers: ORIGIN, as: :json
     assert_response :success
@@ -108,7 +108,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     post "#{row_url(own)}/boost", params: { content: "🚀" }, headers: ORIGIN, as: :json
     assert_response :created
     boost = in_thread(own)["boosts"].sole
-    assert_equal [ "🚀", true ], [ boost["contenu"], boost["mien"] ]
+    assert_equal [ "🚀", true ], [ boost["contenu"], boost["mine"] ]
 
     sign_in(@other_one)
     delete "#{row_url(own)}/boost", params: { boost_id: boost["id"] }, headers: ORIGIN, as: :json
@@ -130,7 +130,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/my/messaging/channels/#{@channel.id}/messages", params: { body: "Oui !", reply_to_id: own.id }, headers: ORIGIN, as: :json
     assert_response :created
-    assert_equal({ "id" => own.id, "auteur" => @other_one.display_name, "extrait" => "On plante samedi ?" }, json.dig("message", "reponse_a"))
+    assert_equal({ "id" => own.id, "author" => @other_one.display_name, "excerpt" => "On plante samedi ?" }, json.dig("message", "reponse_a"))
 
     post "/api/v1/my/messaging/channels/#{@channel.id}/messages", params: { body: "Et ça ?", reply_to_id: elsewhere.id }, headers: ORIGIN, as: :json
     assert_response :created
@@ -140,7 +140,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
 
   test "masquer l'aperçu de son lien : la carte part pour tout le monde, le lien reste" do
     preview = LinkPreview.create!(url: LINK, url_digest: LinkPreview.digest(LINK), status: "ready", title: "Le verger", site_name: "Exemple")
-    mine = say("Regarde #{LINK}", auteur: @me)
+    mine = say("Regarde #{LINK}", author: @me)
     mine.update_columns(link_preview_id: preview.id)
     own = say("Et #{LINK}")
     own.update_columns(link_preview_id: preview.id)
@@ -161,19 +161,19 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     m = in_thread(rich)
     assert m["editable"]
     assert m["destroyable"]
-    assert_includes m["corps_edition"], "<strong>Gras</strong>"
+    assert_includes m["edit_body"], "<strong>Gras</strong>"
   end
 
   test "salon d'un projet archivé : ni réaction, ni retouche, ni masquage ; supprimer le sien reste permis" do
     own = say("On plante samedi ?")
-    mine = say("Oui #{LINK}", auteur: @me)
+    mine = say("Oui #{LINK}", author: @me)
     Current.set(user: @me, hub: @hub) { own.boost!(booster: @me, content: "🌱") }
     boost = own.boosts.sole
     @projet.update_columns(status: "archived")
 
     m = in_thread(mine)
     assert_not m["editable"]
-    assert_not m["apercu_masquable"]
+    assert_not m["preview_hideable"]
     assert m["destroyable"]
 
     assert_no_difference -> { Boost.count } do
@@ -195,7 +195,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
   end
 
   test "un salon d'un autre hub, ou sans la même origine : rien ne passe" do
-    mine = say("Brouillon", auteur: @me)
+    mine = say("Brouillon", author: @me)
     elsewhere = hubs(:catalunya)
     Membership.find_or_create_by!(user: @me, hub: elsewhere) { |m| m.role = "member" }
     other_hub = { "X-Hub-Id" => elsewhere.id.to_s, **ORIGIN }
@@ -294,7 +294,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     outside = Current.set(user: @me, hub: @hub) { @channel.recordable.lines.new(creator: @me, body: "Intrus", reply_to: elsewhere) }
     assert_not outside.valid?
 
-    mine = say("Avant la borne", auteur: @me)
+    mine = say("Avant la borne", author: @me)
     mine.update_columns(reply_to_id: elsewhere.id)
     assert_nil in_thread(mine)["reponse_a"]
     assert_not_includes response.body, "secrète"
@@ -303,7 +303,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
   test "la citation nomme l'auteur par son prénom, comme la v1" do
     own = say("On plante samedi ?")
     post "/api/v1/my/messaging/channels/#{@channel.id}/messages", params: { body: "Oui", reply_to_id: own.id }, headers: ORIGIN, as: :json
-    assert_equal @other_one.display_name, json.dig("message", "reponse_a", "auteur")
+    assert_equal @other_one.display_name, json.dig("message", "reponse_a", "author")
   end
 
   test "un ping dont je ne suis pas : 404 pour chaque geste" do

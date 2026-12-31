@@ -23,7 +23,7 @@ export type ProgramDay = {
   date: string;
   // False when the dates of the session moved and left moments behind.
   in_session: boolean;
-  seances: { id: number; title: string; url: string; day_program_html: string | null }[];
+  class_sessions: { id: number; title: string; url: string; day_program_html: string | null }[];
   items: ProgramItem[];
 };
 

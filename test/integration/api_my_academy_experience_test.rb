@@ -44,13 +44,13 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
     e = JSON.parse(response.body)["academy_experience"]
     assert_equal 2026, e["annee"], "l'année de la prochaine date ouverte"
     assert_equal [ 2026, 2027 ], e["annees"]
-    assert e["deuxiemes_samedis"]
+    assert e["second_saturdays"]
     nov = e["dates"].sole
-    assert_equal({ "date" => "2026-11-14", "etat" => "closed", "etat_libelle" => "Fermée", "lieu" => "Jardins d'ici", "date_limite" => nil },
-                 nov.slice("date", "etat", "etat_libelle", "lieu", "date_limite"))
+    assert_equal({ "date" => "2026-11-14", "etat" => "closed", "state_label" => "Fermée", "lieu" => "Jardins d'ici", "limit_date" => nil },
+                 nov.slice("date", "etat", "state_label", "lieu", "limit_date"))
     assert_equal "/app/academy/experience/#{@nov.id}", nov["url"]
     assert_equal [ { "id" => @type.id, "nom" => "Semisto Experience" } ], e["types"]
-    assert_equal({ "date" => "2027-01-09", "debut" => "09:30", "fin" => "15:30", "type_id" => @type.id, "lieu_id" => @venue.id }, e["modele"],
+    assert_equal({ "date" => "2027-01-09", "debut" => "09:30", "fin" => "15:30", "type_id" => @type.id, "venue_id" => @venue.id }, e["modele"],
                  "le prochain deuxième samedi libre et encore ouvrable, les heures de la dernière date, le lieu d'office")
     assert_equal "/app/academy/experience", e["volets"].first["url"]
     assert_equal "/app/academy/experience/trainers", e["volets"].find { |v| v["cle"] == "trainers" }["url"]
@@ -61,8 +61,8 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
     e = JSON.parse(response.body)["academy_experience"]
     assert_equal [ "2027-03-13", "2027-04-10" ], e["dates"].map { |d| d["date"] }
     mars = e["dates"].first
-    assert_equal({ "etat" => "open", "theme" => "Greffe", "propositions" => 2, "date_limite" => "2026-12-13", "session" => nil },
-                 mars.slice("etat", "theme", "propositions", "date_limite", "session"))
+    assert_equal({ "etat" => "open", "theme" => "Greffe", "propositions" => 2, "limit_date" => "2026-12-13", "session" => nil },
+                 mars.slice("etat", "theme", "propositions", "limit_date", "session"))
     assert_nil e["dates"].last["theme"]
     assert_nil e["dates"].last["lieu"]
   end
@@ -78,21 +78,21 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/experience/#{@mars.id}"
     assert_response :success
     p = JSON.parse(response.body)["academy_experience_date"]
-    assert_equal({ "date" => "2027-03-13", "etat" => "open", "theme" => "Greffe", "lieu_id" => @venue.id, "type_id" => @type.id,
-                   "date_limite" => "2026-12-13", "statut" => "open", "fermable" => true },
-                 p["date"].slice("date", "etat", "theme", "lieu_id", "type_id", "date_limite", "statut", "fermable"))
-    assert_equal false, p["supprimable"]
+    assert_equal({ "date" => "2027-03-13", "etat" => "open", "theme" => "Greffe", "venue_id" => @venue.id, "type_id" => @type.id,
+                   "limit_date" => "2026-12-13", "statut" => "open", "closable" => true },
+                 p["date"].slice("date", "etat", "theme", "venue_id", "type_id", "limit_date", "statut", "closable"))
+    assert_equal false, p["deletable"]
     assert_nil p["session"]
     a = p["propositions"].first
     assert_equal julie.id, a["id"]
     assert_equal "Julie EXEMPLE", a["formateur"]
     assert_equal({ "cle" => "none", "libelle" => "Pas encore membre" }, a["adhesion"])
-    assert_equal "À examiner", a["statut_libelle"]
+    assert_equal "À examiner", a["status_label"]
     assert_equal "email masqué", a["contact"], "l'email ne sort que si le formateur le montre"
     assert_equal "hugo@exemple.org", p["propositions"].last["contact"]
-    assert_equal [ { "libelle" => "Porte-greffes", "montant_cents" => 4250 }, { "libelle" => "Frais", "montant_cents" => 300 } ], a["frais"]
-    assert_equal 4550, a["frais_cents"]
-    assert_equal 5000, a["prix_cents"]
+    assert_equal [ { "libelle" => "Porte-greffes", "amount_cents" => 4250 }, { "libelle" => "Frais", "amount_cents" => 300 } ], a["frais"]
+    assert_equal 4550, a["fees_cents"]
+    assert_equal 5000, a["price_cents"]
     assert_equal "Facture", a["remuneration"]
     assert_equal [ "10h théorie, 11h pratique" ], a["details"].map { |d| d["texte"] }
     assert_match(/\AConvention v1 acceptée le /, a["convention"])
@@ -105,18 +105,18 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/experience/#{@mars.id}"
     p = JSON.parse(response.body)["academy_experience_date"]
     assert_equal "assigned", p.dig("date", "etat")
-    assert_equal false, p.dig("date", "fermable")
+    assert_equal false, p.dig("date", "closable")
     assert_equal "Tailler en hiver", p.dig("session", "nom")
     assert_match %r{\A/app/academy/sessions/\d+/overview\z}, p.dig("session", "url")
-    assert_equal({ "proposition_id" => hugo.id, "annulable" => true, "inscrits" => 0, "minimum" => 6, "sous_minimum" => true, "annulee_le" => nil },
-                 p["session_retenue"].slice("proposition_id", "annulable", "inscrits", "minimum", "sous_minimum", "annulee_le"))
+    assert_equal({ "proposal_id" => hugo.id, "cancellable" => true, "inscrits" => 0, "minimum" => 6, "under_minimum" => true, "cancelled_on" => nil },
+                 p["session_retenue"].slice("proposal_id", "cancellable", "inscrits", "minimum", "under_minimum", "cancelled_on"))
     assert_equal [ [ "declined", false, false ], [ "selected", false, false ] ],
                  p["propositions"].map { |x| [ x["statut"], x["retenable"], x["declinable"] ] }
   end
 
   test "une date sans proposition se supprime" do
     get "/api/v1/my/academy/experience/#{@april.id}"
-    assert JSON.parse(response.body).dig("academy_experience_date", "supprimable")
+    assert JSON.parse(response.body).dig("academy_experience_date", "deletable")
   end
 
   test "sans le grant academio : 403 sur les deux lectures" do

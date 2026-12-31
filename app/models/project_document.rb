@@ -36,10 +36,10 @@ class ProjectDocument
         id: document.id,
         title: document.title,
         status: document.status,
-        auteur: personne(document.creator),
+        author: personne(document.creator),
         created_at: document.created_at.iso8601,
         body_html: html(doc.body, "h1" => "h2"),
-        note_vocale: RecordingThread.note_vocale(doc.voice_note)
+        voice_note: RecordingThread.voice_note(doc.voice_note)
       },
       versions: versions,
       **fil(document, user),
@@ -60,7 +60,7 @@ class ProjectDocument
     document.recordable.document_versions.includes(:author).order(created_at: :desc).map do |v|
       {
         id: v.id,
-        auteur: personne(v.author),
+        author: personne(v.author),
         created_at: v.created_at.iso8601,
         body_html: ActionController::Base.helpers.sanitize(v.body.to_s)
       }

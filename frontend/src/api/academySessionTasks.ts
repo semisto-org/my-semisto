@@ -15,7 +15,7 @@ export type SessionTasks = ProjectTasks & {
   can_write: boolean;
   can_enable: boolean;
   personnes: { id: number; nom: string }[];
-  outil_url: string | null;
+  tool_url: string | null;
 };
 
 const key = (id: string | number) => ["academy", "taches", "session", String(id)] as const;

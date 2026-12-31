@@ -22,7 +22,7 @@
       mois       — le Date du mois affiché (premier du mois)
       ancre      — l'année de gauche du panneau (Date, premier janvier)
       url_pour   — lambda(Date) → l'URL du calendrier pour ce mois %>
-<% ancre = local_assigns.fetch(:ancre) { Date.new(mois.year, 1, 1) } %>
+<% anchor = local_assigns.fetch(:anchor) { Date.new(mois.year, 1, 1) } %>
 <details class="relative" data-controller="popover" data-testid="cal-month-picker">
   <%# `calendar-title` reste sur le TEXTE seul, et pas sur le `<summary>` : le
       chevron est une affordance, pas une partie du titre — et les bancs qui
@@ -39,16 +39,16 @@
     <div class="mb-2 flex items-center justify-between">
       <%# Les flèches d'ANNÉE — distinctes des flèches de mois de la barre : elles
           déplacent la fenêtre de deux ans du panneau, elles ne naviguent pas. %>
-      <%= link_to "←", url_pour.call(Date.new(ancre.year - 1, mois.month, 1)),
+      <%= link_to "←", url_pour.call(Date.new(anchor.year - 1, mois.month, 1)),
             class: "rounded-lg px-2 py-1 text-loam-400 transition hover:bg-loam-50",
             aria: { label: t("ui.cal_year_prev") }, data: { testid: "cal-year-prev" } %>
       <span class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("ui.cal_month_picker") %></span>
-      <%= link_to "→", url_pour.call(Date.new(ancre.year + 1, mois.month, 1)),
+      <%= link_to "→", url_pour.call(Date.new(anchor.year + 1, mois.month, 1)),
             class: "rounded-lg px-2 py-1 text-loam-400 transition hover:bg-loam-50",
             aria: { label: t("ui.cal_year_next") }, data: { testid: "cal-year-next" } %>
     </div>
     <%# DEUX lignes : l'année de la fenêtre, et la suivante. %>
-    <% [ ancre.year, ancre.year + 1 ].each do |annee| %>
+    <% [ anchor.year, anchor.year + 1 ].each do |annee| %>
       <div class="mb-2 last:mb-0" data-testid="cal-year-row-<%= annee %>">
         <div class="mb-1 text-xs font-semibold text-loam-500"><%= annee %></div>
         <div class="grid grid-cols-6 gap-1">

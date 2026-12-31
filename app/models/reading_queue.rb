@@ -99,9 +99,9 @@ class ReadingQueue
       hub: hub && { id: hub.id, name: hub.name },
       total: count,
       conversations: pings.map { |l| conversation_row(l) },
-      conversations_autres: pings_extra,
+      other_conversations: pings_extra,
       salons: chats.map { |l| channel_row(l) },
-      salons_autres: chats_extra
+      other_channels: chats_extra
     }
   end
 
@@ -112,12 +112,12 @@ class ReadingQueue
     { id: conv.id, nom: conv.title_for(user), groupe: conv.group?,
       participants: (conv.participants - [ user ]).map { |u| { id: u.id, name: u.full_name } },
       couverture: couverture(conv), non_lus: row.count,
-      auteur: row.author&.display_name, extrait: row.excerpt, at: row.at.iso8601 }
+      author: row.author&.display_name, excerpt: row.excerpt, at: row.at.iso8601 }
   end
 
   def channel_row(row)
     { id: row.recording.id, projet: { id: row.project.id, name: row.project.name }, non_lus: row.count,
-      auteur: row.author&.display_name, extrait: row.excerpt, at: row.at.iso8601 }
+      author: row.author&.display_name, excerpt: row.excerpt, at: row.at.iso8601 }
   end
 
   # L'image d'un groupe, réduite comme le visage de la v1 (même règle que la Messagerie).
@@ -155,7 +155,7 @@ class ReadingQueue
       next unless conversation
 
       PingRow.new(conversation: conversation, count: ping_counts[conversation.id].to_i,
-                  author: message.creator, excerpt: extrait(message.body), at: message.created_at)
+                  author: message.creator, excerpt: excerpt(message.body), at: message.created_at)
     end
   end
 
@@ -190,14 +190,14 @@ class ReadingQueue
 
       ChatRow.new(campfire: channel, recording: recording, project: project,
                   count: chat_counts[channel.id].to_i, author: row.author,
-                  excerpt: extrait(row.body), at: row.created_at)
+                  excerpt: excerpt(row.body), at: row.created_at)
     end
   end
 
   # L'extrait, ou `nil` quand il n'y a pas de texte — et c'est la règle de
   # `push_excerpt` : le contenu d'une pièce jointe ou d'une note vocale ne fuit
   # JAMAIS dans un aperçu. La vue écrit alors « a partagé un fichier ».
-  def extrait(text)
+  def excerpt(text)
     own = text.to_s.squish
     own.presence&.truncate(EXCERPT)
   end

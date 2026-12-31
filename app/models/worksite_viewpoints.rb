@@ -89,7 +89,7 @@ class WorksiteViewpoints
     rows.map do |row|
       Viewpoint.new(key: "#{row['col']}.#{row['row']}",
                     x: row["cx"].to_f.round(4), y: row["cy"].to_f.round(4),
-                    size: row["medias"].to_i, dates: row["dates"].to_i,
+                    size: row["media"].to_i, dates: row["dates"].to_i,
                     first_on: to_date(row["first_on"]), last_on: to_date(row["last_on"]),
                     oldest: medias_by_id[row["oldest_asset"]],
                     newest: medias_by_id[row["newest_asset"]])
@@ -143,7 +143,7 @@ class WorksiteViewpoints
       SELECT col, row,
              avg(x) AS cx,
              avg(y) AS cy,
-             count(*) AS medias,
+             count(*) AS media,
              count(DISTINCT taken_on) AS dates,
              min(taken_on) AS first_on,
              max(taken_on) AS last_on,
@@ -151,7 +151,7 @@ class WorksiteViewpoints
              (array_agg(asset_id ORDER BY taken_at DESC, asset_id ASC))[1] AS newest_asset
       FROM cases
       GROUP BY col, row
-      ORDER BY dates DESC, medias DESC, col ASC, row ASC
+      ORDER BY dates DESC, media DESC, col ASC, row ASC
     SQL
   end
 

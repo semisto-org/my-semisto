@@ -210,7 +210,7 @@ module Api
           # diagnostiquer une transcription ratée en prod demandait un accès à la
           # base — c'est exactement ce que le mandat d'autonomie API interdit.
           # `nil` pour les autres : la clé existe toujours, sa valeur est gardée.
-          error_detail: (transcript.error_detail if admin_du_hub?),
+          error_detail: (transcript.error_detail if hub_admin?),
           audio_attached: transcript.audio.attached?,
           voices_total: transcript.voices_total,
           voices_attributed: transcript.voices_attributed,
@@ -241,7 +241,7 @@ module Api
 
       # Le même critère que `require_api_admin!`, en LECTURE : on ne refuse pas la
       # requête, on tait un champ.
-      def admin_du_hub?
+      def hub_admin?
         Current.user.memberships.find_by(hub_id: Current.hub&.id)&.admin?
       end
 

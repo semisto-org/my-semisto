@@ -134,7 +134,7 @@ type PropsPage = {
 
 function Page({ data, titre: title, announce, texte: text, setText }: PropsPage) {
   const { document: doc } = data;
-  const author = doc.auteur?.name ?? "Quelqu'un";
+  const author = doc.author?.name ?? "Quelqu'un";
   const target: Target = {
     ...data,
     genre: "document",
@@ -170,7 +170,7 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
         ) : (
           <p className="m-0 mt-4 italic text-texte-discret">Ce document n'a pas de texte.</p>
         )}
-        {doc.note_vocale && <VoiceNoteReader note={doc.note_vocale} />}
+        {doc.voice_note && <VoiceNoteReader note={doc.voice_note} />}
 
         <Subscribers cible={target} announce={announce} />
       </article>
@@ -200,7 +200,7 @@ function History({ versions }: { versions: ProjectDocument["versions"] }) {
             <details className="rounded-xl border border-encre/10 bg-white">
               <summary className={`flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 px-4 py-2 text-sm text-encre-douce ${focus}`}>
                 <span>
-                  Version de <span className="font-bold text-encre [overflow-wrap:anywhere]">{v.auteur?.name ?? "quelqu'un"}</span>, le{" "}
+                  Version de <span className="font-bold text-encre [overflow-wrap:anywhere]">{v.author?.name ?? "quelqu'un"}</span>, le{" "}
                   <time dateTime={v.created_at}>{dateAndHour(v.created_at)}</time>
                 </span>
               </summary>

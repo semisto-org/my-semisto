@@ -29,7 +29,7 @@ class PersonalProjects
   end
 
   def as_json(*)
-    { vue: vue, hubs: hubs.map { |h| { id: h.id, name: h.name } }, types: types, dossiers: dossiers, projets: projets, accueil: accueil }
+    { vue: vue, hubs: hubs.map { |h| { id: h.id, name: h.name } }, types: types, folders: folders, projets: projets, accueil: accueil }
   end
 
   # Les types de projet, dans l'ordre de `Project::KINDS` : l'annuaire range les projets sans
@@ -43,7 +43,7 @@ class PersonalProjects
   # Un nom de dossier ne fuit jamais : sur la règle de `ProjectFolders#rangee`, hub par hub, un
   # dossier qui porte des projets actifs dont AUCUN ne m'est lisible (`readable_in_hub`) n'est pas
   # envoyé ; un dossier vide reste envoyé. (La rangée « Dossiers » vient de `/my/folders`.)
-  def dossiers
+  def folders
     hubs.flat_map do |hub|
       readable = Project.readable_in_hub(user, hub).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
       populated = hub.projects.active.where(is_template: false).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
@@ -60,7 +60,7 @@ class PersonalProjects
   # appartenances.
   def accueil
     @home ||= begin
-      output = { qg: [], mis_en_avant: [], actifs: [], modeles: [], recents: [] }
+      output = { qg: [], featured: [], actifs: [], modeles: [], recents: [] }
       hubs.each do |hub|
         visible = Project.accessible_to(user, hub).active.where(is_template: false)
                           .with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a
@@ -70,7 +70,7 @@ class PersonalProjects
         qg = visible.find(&:hq?)
         featured = visible.select { |p| p.featured? && !p.hq? }.sort_by { |p| p.name.to_s.downcase }
         output[:qg].concat(build([ qg ].compact.map { |p| [ p, hub ] }))
-        output[:mis_en_avant].concat(build(featured.map { |p| [ p, hub ] }).sort_by { |l| featured.index { |p| p.id == l[:id] } })
+        output[:featured].concat(build(featured.map { |p| [ p, hub ] }).sort_by { |l| featured.index { |p| p.id == l[:id] } })
         active = Event.where(bucket_id: ids.to_a).where("created_at > ?", 24.hours.ago).distinct.pluck(:actor_id)
         if active.any?
           people = User.where(id: active).limit(MAX_ACTIVE).to_a
@@ -117,13 +117,13 @@ class PersonalProjects
   def build(rows)
     ids = rows.map { |p, _| p.id }
     @memberships_kept = ProjectMembership.where(user: user, project_id: ids).pluck(:project_id, :starred, :created_at)
-                                      .to_h { |id, star, from| [ id, { etoile: star, depuis: from } ] }
+                                      .to_h { |id, star, from| [ id, { star: star, depuis: from } ] }
     @activity = Event.where(bucket_id: ids).group(:bucket_id).maximum(:created_at)
     @other_activity = Event.where(bucket_id: ids).where.not(actor_id: user.id).group(:bucket_id).maximum(:created_at)
     @visits = last_visits(ids)
     # Comme l'annuaire v1 : mes projets d'abord, puis la dernière activité.
     rows.map { |p, hub| ligne(p, hub) }
-          .sort_by { |l| [ l[:member] ? 0 : 1, -Time.iso8601(l[:derniere_activite]).to_f, l[:name].downcase ] }
+          .sort_by { |l| [ l[:member] ? 0 : 1, -Time.iso8601(l[:last_activity]).to_f, l[:name].downcase ] }
   end
 
   def projects_of(hub)
@@ -161,11 +161,11 @@ class PersonalProjects
       archived: project.status == "archived",
       hq: project.hq?,
       member: belonging.present?,
-      starred: belonging.present? && belonging[:etoile],
+      starred: belonging.present? && belonging[:star],
       read_only: !@writable[hub.id].include?(project.id),
       membres: members.first(FACES).map { |u| { id: u.id, name: u.display_name } },
-      membres_total: members.size,
-      derniere_activite: last.iso8601,
+      members_total: members.size,
+      last_activity: last.iso8601,
       nouveau: nouveau?(project, belonging)
     }
   end

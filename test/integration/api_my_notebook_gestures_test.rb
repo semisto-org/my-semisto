@@ -162,7 +162,7 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Les mares", "Tailler un jeune fruitier" ], open.map { _1["titre"] }
     assert_equal [ 2, true, false ], open.first.values_at("votes", "vote", "retirer")
     assert_equal [ 1, false ], open.second.values_at("votes", "vote")
-    assert_match(/\ADemandé par Two le /, open.second["demandee"])
+    assert_match(/\ADemandé par Two le /, open.second["requested"])
     assert_includes open.second["description_html"], "Les trois premières années."
 
     get "/api/v1/my/notebooks/requests", headers: h2
@@ -200,7 +200,7 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     CarnetRequest.create!(hub: @hub, title: "Greffer").fulfill!(notebook)
     get "/api/v1/my/notebooks/requests", headers: jeton(@two)
     assert_equal [ { "id" => CarnetRequest.last.id, "titre" => "Greffer", "carnet" => { "id" => notebook.id, "titre" => "La greffe" } } ],
-                 body.dig("requests", "realisees")
+                 body.dig("requests", "done")
   end
 
   # ── L'atelier ─────────────────────────────────────────────────────────────
@@ -223,7 +223,7 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/notebooks/workshop", headers: jeton(@one)
     card = body.dig("workshop", "groupes", "review").sole
     assert_equal %w[approve_topic decline], card["gestes"]
-    assert_equal "two@example.com", card.dig("auteur", "email")
+    assert_equal "two@example.com", card.dig("author", "email")
     assert_match(/\AProposé par Two le /, card["propose"])
   end
 

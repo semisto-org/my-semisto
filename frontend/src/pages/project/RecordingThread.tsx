@@ -109,16 +109,16 @@ export function Subscribers({ cible: target, announce }: { cible: Target; announ
           </button>
         )}
         <p ref={sentence} tabIndex={-1} className="m-0 text-sm text-encre-douce focus:outline-none">
-          {notified(target.abonnes.length)}
+          {notified(target.subscribers.length)}
         </p>
       </div>
-      {target.abonnes.length > 0 && (
+      {target.subscribers.length > 0 && (
         <details className="text-sm">
           <summary className="inline-flex min-h-11 cursor-pointer items-center text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
             Voir les abonnés
           </summary>
           <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
-            {target.abonnes.map((a, i) => (
+            {target.subscribers.map((a, i) => (
               <li key={a.id ?? i} className="text-encre-douce [overflow-wrap:anywhere]">
                 {a.name}
               </li>
@@ -411,7 +411,7 @@ function Comment({
   announce: Announce;
   onTrashed: () => void;
 }) {
-  const author = c.auteur?.name ?? "Quelqu'un";
+  const author = c.author?.name ?? "Quelqu'un";
   const client = useQueryClient();
   return (
     <CommentCard
@@ -426,7 +426,7 @@ function Comment({
         notified: c.notified ?? [],
       }}
       author={author}
-      authorLink={c.auteur?.id ? <PersonName id={c.auteur.id} name={author} hubId={hubId} className="inline-flex min-h-11 items-center text-encre" /> : undefined}
+      authorLink={c.author?.id ? <PersonName id={c.author.id} name={author} hubId={hubId} className="inline-flex min-h-11 items-center text-encre" /> : undefined}
       meta={
         <>
           <time dateTime={c.created_at}>{dateAndHour(c.created_at)}</time>
@@ -435,7 +435,7 @@ function Comment({
         </>
       }
       body={c.body_html && <div className={richBody} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
-      extra={c.note_vocale && <VoiceNoteReader note={c.note_vocale} />}
+      extra={c.voice_note && <VoiceNoteReader note={c.voice_note} />}
       hubId={hubId}
       // Chaque geste relit la page, comme les autres gestes du fil.
       reread={() => Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })))}
@@ -455,8 +455,8 @@ const shortDay = (iso: string) =>
 // exclus, les membres du projet seulement pour « Pas encore vu ») vient du
 // serveur, la page ne la refait pas.
 export function Readers({ lecteurs: readers }: { lecteurs: RecordingReaders | undefined }) {
-  if (!readers || (readers.vus.length === 0 && readers.pas_vus.length === 0)) return null;
-  const { vus: seen, pas_vus: notSeen } = readers;
+  if (!readers || (readers.seen.length === 0 && readers.not_seen.length === 0)) return null;
+  const { seen: seen, not_seen: notSeen } = readers;
   const summary =
     seen.length > 0
       ? `Vu par ${seen.length}${notSeen.length > 0 ? ` · ${notSeen.length} pas encore vu${notSeen.length > 1 ? "s" : ""}` : ""}`

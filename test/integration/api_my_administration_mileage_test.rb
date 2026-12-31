@@ -32,7 +32,7 @@ class ApiMyAdministrationMileageTest < ActionDispatch::IntegrationTest
   def read(params = {})
     get URL, params: params
     assert_response :success
-    JSON.parse(response.body)["administratif_frais_km"]
+    JSON.parse(response.body)["administration_mileage"]
   end
 
   test "sans le grant administratio : 403" do
@@ -48,11 +48,11 @@ class ApiMyAdministrationMileageTest < ActionDispatch::IntegrationTest
     note(km: 10, created_at: Time.zone.local(2025, 12, 31, 12))
 
     l = read(exercice: 2026)
-    assert_equal [ 2, false ], l.values_at("total", "tronque")
+    assert_equal [ 2, false ], l.values_at("total", "truncated")
     assert_equal({ "amount" => 6_321, "kilometers" => 150.5 }, l["totaux"])
     assert_equal [ [ nil, 2 ], [ "submitted", 1 ], [ "approved", 1 ], [ "paid", 0 ], [ "rejected", 0 ] ], l["onglets"].map { _1.values_at("cle", "nombre") }
     assert_equal "mileage_claims", l.dig("colonnes", "table")
-    assert_equal "Tarif par km", l.dig("colonnes", "libelles", "rate")
+    assert_equal "Tarif par km", l.dig("colonnes", "labels", "rate")
     assert l["admin"]
     first = l["lignes"].find { _1["id"] == a.id }
     assert_equal [ "KM-#{a.sequence_number}", 100, 42, 4_200, "submitted", "À valider", %w[period journey kilometers] ],
@@ -96,7 +96,7 @@ class ApiMyAdministrationMileageTest < ActionDispatch::IntegrationTest
     3.times { note(km: 1) }
     Administratio::MileageView.plafond = 2
     l = read(exercice: 2026)
-    assert_equal [ 3, 2, true, 2, 3 ], [ l["total"], l["plafond"], l["tronque"], l["lignes"].size, l.dig("totaux", "kilometers") ]
+    assert_equal [ 3, 2, true, 2, 3 ], [ l["total"], l["plafond"], l["truncated"], l["lignes"].size, l.dig("totaux", "kilometers") ]
   end
 
   # Règle portée de la v1 (2026-11-01, Michael) : tableau « façon Airtable », plus de pagination, toutes les notes
@@ -106,7 +106,7 @@ class ApiMyAdministrationMileageTest < ActionDispatch::IntegrationTest
     former.update_columns(created_at: 2.years.ago)
     Administratio::BaseController::PER_PAGE.times { note(km: 1) }
     l = read(exercice: "tous")
-    assert_equal [ Administratio::BaseController::PER_PAGE + 1, false ], [ l["lignes"].size, l["tronque"] ]
+    assert_equal [ Administratio::BaseController::PER_PAGE + 1, false ], [ l["lignes"].size, l["truncated"] ]
     assert_includes l["lignes"].map { _1["id"] }, former.id
   end
 

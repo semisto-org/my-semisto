@@ -126,7 +126,7 @@ export function TypePage() {
   );
 }
 
-function Block({ titre: title, indice: index, children }: { titre: string; indice?: string; children: ReactNode }) {
+function Block({ titre: title, hint: index, children }: { titre: string; hint?: string; children: ReactNode }) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3 border-t border-encre/10 pt-5">
@@ -141,7 +141,7 @@ function Block({ titre: title, indice: index, children }: { titre: string; indic
   );
 }
 
-function Field({ label, indice: index, children, id }: { label: ReactNode; indice?: string; children: ReactNode; id: string }) {
+function Field({ label, hint: index, children, id }: { label: ReactNode; hint?: string; children: ReactNode; id: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={labelClass}>
@@ -157,7 +157,7 @@ function Field({ label, indice: index, children, id }: { label: ReactNode; indic
   );
 }
 
-function Checkbox({ label, indice: index, coche: checkmark, onChange, id }: { label: string; indice?: string; coche: boolean; onChange: (v: boolean) => void; id: string }) {
+function Checkbox({ label, hint: index, checkmark: checkmark, onChange, id }: { label: string; hint?: string; checkmark: boolean; onChange: (v: boolean) => void; id: string }) {
   return (
     <div className="flex flex-col gap-0.5">
       <label htmlFor={id} className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-encre">
@@ -191,26 +191,26 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
   const notes = useRef(record.notes_source_html ?? record.notes);
   const [siteWeb, setSiteWeb] = useState(record.site_web);
   const [question, setQuestion] = useState(record.question.texte);
-  const [required, setRequired] = useState(record.question.obligatoire);
+  const [required, setRequired] = useState(record.question.required);
   const [experience, setExperience] = useState(record.experience);
   const [color, setColor] = useState(record.couleur);
   const [basePrice, setBasePrice] = useState({
     libelle: base?.libelle || "Participation",
-    prix: toShortInput(base?.prix_cents),
-    acompte: toShortInput(base?.acompte_cents),
+    prix: toShortInput(base?.price_cents),
+    acompte: toShortInput(base?.deposit_cents),
     places: String(base?.places ?? ""),
   });
   const [other, setOther] = useState<RateRow[]>(() =>
     record.tarifs.slice(1).map((t) => ({
       cle: newKey(),
       libelle: t.libelle,
-      prix: toShortInput(t.prix_cents),
-      acompte: toShortInput(t.acompte_cents),
+      prix: toShortInput(t.price_cents),
+      acompte: toShortInput(t.deposit_cents),
       places: String(t.places ?? ""),
     })),
   );
   const [packs, setPacks] = useState<PackRow[]>(() =>
-    record.packs.map((p) => ({ cle: newKey(), nom: p.nom, prix: toShortInput(p.prix_cents), acompte: toShortInput(p.acompte_cents) })),
+    record.packs.map((p) => ({ cle: newKey(), nom: p.nom, prix: toShortInput(p.price_cents), acompte: toShortInput(p.deposit_cents) })),
   );
   const [trainers, setTrainers] = useState<number[]>(record.formateurs);
   const [filter, setFilter] = useState("");
@@ -236,8 +236,8 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
 
   const proposable = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    return q ? record.formateurs_proposables.filter((c) => c.nom.toLowerCase().includes(q) || guards.includes(c.id)) : record.formateurs_proposables;
-  }, [filter, record.formateurs_proposables, guards]);
+    return q ? record.offerable_trainers.filter((c) => c.nom.toLowerCase().includes(q) || guards.includes(c.id)) : record.offerable_trainers;
+  }, [filter, record.offerable_trainers, guards]);
 
   const colorName = record.couleurs.find((c) => c.hex === color)?.nom ?? color;
 
@@ -367,7 +367,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
       </Field>
 
       <div className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-4">
-        <Field label="Question libre à l'inscription" id="type-question" indice="Posée sur le formulaire d'inscription de toutes les sessions de ce type. Vide : pas de question.">
+        <Field label="Question libre à l'inscription" id="type-question" hint="Posée sur le formulaire d'inscription de toutes les sessions de ce type. Vide : pas de question.">
           <input
             id="type-question"
             maxLength={250}
@@ -378,14 +378,14 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
             className={fieldClass}
           />
         </Field>
-        <Checkbox id="type-question-obligatoire" label="Réponse obligatoire" coche={required} onChange={setRequired} />
+        <Checkbox id="type-question-obligatoire" label="Réponse obligatoire" checkmark={required} onChange={setRequired} />
       </div>
 
       <Checkbox
         id="type-experience"
         label="Semisto Experience : ses dates sont ouvertes aux propositions de formateur·rices"
-        indice="Les dates se gèrent dans Academy › Experience."
-        coche={experience}
+        hint="Les dates se gèrent dans Academy › Experience."
+        checkmark={experience}
         onChange={setExperience}
       />
 
@@ -414,7 +414,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
         <p className={helpClass}>Couleur choisie : {colorName}</p>
       </fieldset>
 
-      <Block titre="Prix de base" indice="Le prix de base de chaque session de ce type, repris à sa création.">
+      <Block titre="Prix de base" hint="Le prix de base de chaque session de ce type, repris à sa création.">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <Field label="Intitulé sur le formulaire d'inscription" id="base-libelle">
             <input id="base-libelle" value={basePrice.libelle} onChange={(e) => setBasePrice({ ...basePrice, libelle: e.target.value })} className={fieldClass} />
@@ -422,7 +422,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
           <Field label="Prix (€)" id="base-prix">
             <input id="base-prix" inputMode="decimal" value={basePrice.prix} onChange={(e) => setBasePrice({ ...basePrice, prix: e.target.value })} className={fieldClass} />
           </Field>
-          <Field label="Acompte (€)" id="base-acompte" indice="Vide : paiement intégral à l'inscription.">
+          <Field label="Acompte (€)" id="base-acompte" hint="Vide : paiement intégral à l'inscription.">
             <input
               id="base-acompte"
               inputMode="decimal"
@@ -432,7 +432,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
               className={fieldClass}
             />
           </Field>
-          <Field label="Places max." id="base-places" indice="Vide : illimité.">
+          <Field label="Places max." id="base-places" hint="Vide : illimité.">
             <input
               id="base-places"
               inputMode="numeric"
@@ -446,7 +446,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
         </div>
       </Block>
 
-      <Block titre="Autres tarifs" indice="Rarement utile : un tarif réduit, un tarif enfant, une bourse… Le quota limite les places à ce tarif.">
+      <Block titre="Autres tarifs" hint="Rarement utile : un tarif réduit, un tarif enfant, une bourse… Le quota limite les places à ce tarif.">
         <div ref={otherRef}>
           {other.length > 0 && (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -499,7 +499,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
         </button>
       </Block>
 
-      <Block titre="Packs" indice="Pour venir à plusieurs à prix réduit (un duo, une famille…), au choix de la personne qui s'inscrit.">
+      <Block titre="Packs" hint="Pour venir à plusieurs à prix réduit (un duo, une famille…), au choix de la personne qui s'inscrit.">
         <div ref={refPacks}>
           {packs.length > 0 && (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -559,7 +559,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
           <p className={helpClass} aria-live="polite">
             {trainers.length === 0 ? "Aucun formateur choisi." : `${trainers.length} choisi${trainers.length > 1 ? "s" : ""}.`}
           </p>
-          {record.formateurs_proposables.length > 8 && (
+          {record.offerable_trainers.length > 8 && (
             <Field label="Filtrer les formateur·rices" id="type-filtre-formateurs">
               <input
                 id="type-filtre-formateurs"
@@ -573,7 +573,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
               />
             </Field>
           )}
-          {record.formateurs_proposables.length === 0 ? (
+          {record.offerable_trainers.length === 0 ? (
             <p className={helpClass}>Personne dans l'annuaire Academy pour l'instant.</p>
           ) : (
             <ul className="m-0 grid max-h-72 list-none grid-cols-1 gap-x-4 overflow-y-auto p-0 sm:grid-cols-2">
@@ -582,7 +582,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
                   <Checkbox
                     id={`formateur-${c.id}`}
                     label={c.nom}
-                    coche={trainers.includes(c.id)}
+                    checkmark={trainers.includes(c.id)}
                     onChange={(v) => setTrainers(v ? [...trainers, c.id] : trainers.filter((x) => x !== c.id))}
                   />
                 </li>
@@ -592,10 +592,10 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
         </fieldset>
       </Block>
 
-      <Block titre="Emails automatiques" indice="Emails envoyés automatiquement aux participants des activités de ce type.">
+      <Block titre="Emails automatiques" hint="Emails envoyés automatiquement aux participants des activités de ce type.">
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           {record.emails.map((m) => (
-            <Checkbox key={m.cle} id={`email-${m.cle}`} label={m.libelle} coche={emails[m.cle] ?? true} onChange={(v) => setEmails({ ...emails, [m.cle]: v })} />
+            <Checkbox key={m.cle} id={`email-${m.cle}`} label={m.libelle} checkmark={emails[m.cle] ?? true} onChange={(v) => setEmails({ ...emails, [m.cle]: v })} />
           ))}
         </div>
       </Block>
@@ -629,17 +629,17 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
 function CostTemplateEditor({ modele: template, lien: link }: { modele: CostTemplate; lien: string }) {
   const rows: [string, string | null][] = [
     ["Participant·es visé·es", template.participants === null ? null : String(template.participants)],
-    ["Coût total", euros(template.cout_total_cents)],
-    ["Coût de revient d'une place", euros(template.cout_par_place_cents)],
-    ["Prix conseillé", template.prix_conseille_cents === null ? null : `${euros(template.prix_conseille_cents)} TVAC`],
-    ["Prix pratiqué", template.prix_pratique_cents === null ? null : `${euros(template.prix_pratique_cents)} TVAC`],
+    ["Coût total", euros(template.total_cost_cents)],
+    ["Coût de revient d'une place", euros(template.cost_per_seat_cents)],
+    ["Prix conseillé", template.advised_price_cents === null ? null : `${euros(template.advised_price_cents)} TVAC`],
+    ["Prix pratiqué", template.charged_price_cents === null ? null : `${euros(template.charged_price_cents)} TVAC`],
     [
       "Seuil de rentabilité",
-      template.seuil_participants === null
+      template.participant_threshold === null
         ? null
-        : template.seuil_participants === 0
+        : template.participant_threshold === 0
           ? "dès la première inscription"
-          : `${template.seuil_participants} inscrit·e${template.seuil_participants > 1 ? "s" : ""}`,
+          : `${template.participant_threshold} inscrit·e${template.participant_threshold > 1 ? "s" : ""}`,
     ],
   ];
   const filled = rows.filter((l): l is [string, string] => l[1] !== null);
@@ -649,7 +649,7 @@ function CostTemplateEditor({ modele: template, lien: link }: { modele: CostTemp
         Modèle de coûts
       </h2>
       <p className={helpClass}>Les coûts habituels d'une session de ce type. Chaque nouvelle session part de ce modèle dans son calcul du prix, puis s'ajuste.</p>
-      {template.renseigne && filled.length > 0 ? (
+      {template.filled && filled.length > 0 ? (
         <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[auto_1fr]">
           {filled.map(([term, value]) => (
             <div key={term} className="contents">

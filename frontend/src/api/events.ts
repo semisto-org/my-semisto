@@ -205,10 +205,10 @@ export function useMoveEvent() {
       await client.cancelQueries({ queryKey: ["agenda"] });
       const previous = client.getQueriesData<Agenda>({ queryKey: ["agenda"] });
       client.setQueriesData<Agenda>({ queryKey: ["agenda"] }, (agenda) => (agenda ? agendaAfterMove(agenda, h) : agenda));
-      return { precedent: previous };
+      return { previous: previous };
     },
     onError: (_err, _h, ctx) => {
-      for (const [key, data] of ctx?.precedent ?? []) client.setQueryData(key, data);
+      for (const [key, data] of ctx?.previous ?? []) client.setQueryData(key, data);
     },
     onSettled: () => refresh(),
   });

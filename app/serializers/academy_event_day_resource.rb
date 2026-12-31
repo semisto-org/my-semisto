@@ -11,17 +11,17 @@ class AcademyEventDayResource
   attribute(:session) { |page| AcademyAttendancesSupport.session(page, params[:lecture]) }
   attribute(:entete) { |page| AcademyAttendancesSupport.entete(page, params[:lecture]) }
   attribute(:seance) { |page| page.seance && AcademyAttendancesSupport.seance(page, page.seance) }
-  attribute(:seances) { |page| page.seances.map { |rec| AcademyAttendancesSupport.seance(page, rec) } }
+  attribute(:class_sessions) { |page| page.class_sessions.map { |rec| AcademyAttendancesSupport.seance(page, rec) } }
 
   attribute :personnes do |page|
     page.personnes.map do |rec|
-      { id: rec.id, nom: rec.recordable.contact.display_name, remarques: rec.recordable.remarks.presence, arrive: page.arrive?(rec) }
+      { id: rec.id, nom: rec.recordable.contact.display_name, remarks: rec.recordable.remarks.presence, arrived: page.arrived?(rec) }
     end
   end
 
-  attribute(:arrives) { |page| page.seance ? page.arrived_count : 0 }
+  attribute(:arrived) { |page| page.seance ? page.arrived_count : 0 }
 
-  attribute :ecrire_au_groupe do |page|
+  attribute :write_to_group do |page|
     page.personnes.map { |rec| rec.recordable.contact.email }.compact_blank.uniq
   end
 

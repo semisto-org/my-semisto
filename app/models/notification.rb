@@ -124,7 +124,7 @@ class Notification < ApplicationRecord
     file = ReadingQueue.for(recipient, hub)
     Turbo::StreamsChannel.broadcast_render_to recipient, hub, :notifications,
                                               partial: "shared/unread_broadcast",
-                                              locals: file.tally.to_locals.merge(a_lire: file, viewer: recipient)
+                                              locals: file.tally.to_locals.merge(to_read: file, viewer: recipient)
   ensure
     # v2 : la colonne de la Messagerie relit ses non-lus (signal JSON, après la v1).
     MessagingHub::Diffusion.colonne!(recipient, hub)

@@ -28,7 +28,7 @@ const plural = (n: number, a: string, several: string) => `${n} ${n > 1 ? severa
 // l'heure. Une étape « à la création » ou « à la publication » passe d'abord.
 const stepRank = (e: StepType) => {
   const [h, m] = e.heure.split(":").map(Number);
-  return e.decalage * 1440 + (h ?? 0) * 60 + (m ?? 0);
+  return e.offset * 1440 + (h ?? 0) * 60 + (m ?? 0);
 };
 // Un email déjà en place n'a que son moment en clair (« J-7 · chaque séance »,
 // « À l'inscription ») : on lit les jours quand il y en a.
@@ -59,7 +59,7 @@ function rowsFor(role: string, e: StepType): RoleRow[] {
       if (reread && role === "coordination") rows.push({ ...base, genre: "task", cle: `r-${a.id}`, texte: `Relire et envoyer « ${a.titre} »` });
       else if (a.destinataires.includes(role)) rows.push({ ...base, cle: `a-${a.id}`, texte: `Reçoit « ${a.titre} »` });
     } else if (a.genre === "event" && (role === "coordination" || role === "trainers")) {
-      rows.push({ ...base, cle: `a-${a.id}`, texte: `Rendez-vous : ${a.titre}${duration(a.duree_minutes)}` });
+      rows.push({ ...base, cle: `a-${a.id}`, texte: `Rendez-vous : ${a.titre}${duration(a.duration_minutes)}` });
     }
   }
   return rows;
@@ -87,8 +87,8 @@ export function journeyByRole(w: WorkflowOfType): RoleJourney[] {
     ...w.roles.map((r) => ({
       cle: r.cle,
       libelle: r.libelle,
-      qui: name(r.choisi) ?? r.vide,
-      retombe: r.cle !== "coordination" && r.choisi === null,
+      qui: name(r.chosen) ?? r.vide,
+      retombe: r.cle !== "coordination" && r.chosen === null,
     })),
   ];
   return roles.map((r) => {
@@ -96,8 +96,8 @@ export function journeyByRole(w: WorkflowOfType): RoleJourney[] {
       .map((p) => {
         const rows = p.etapes.flatMap((e) => rowsFor(r.cle, e));
         if (r.cle === PARTICIPANTS) {
-          for (const d of p.deja_en_place) {
-            if (d.actif && !d.remplace)
+          for (const d of p.already_in_place) {
+            if (d.actif && !d.replaced)
               rows.push({ cle: `d-${d.cle}`, moment: d.moment, texte: `Reçoit « ${d.libelle} »`, genre: "email", tri: textRank(d.moment) });
           }
         }

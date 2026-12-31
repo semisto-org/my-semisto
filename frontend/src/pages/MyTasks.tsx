@@ -111,7 +111,7 @@ export function MyTasks() {
   const openRows: Row[] = useMemo(
     () => [
       ...(open.data?.taches ?? []).map((t) => ({ kind: "tache" as const, t })),
-      ...(open.data?.rappels ?? []).map((r) => ({ kind: "rappel" as const, r })),
+      ...(open.data?.reminders ?? []).map((r) => ({ kind: "rappel" as const, r })),
     ],
     [open.data],
   );
@@ -261,7 +261,7 @@ export function MyTasks() {
             {/* Un filtre qui n'en garde aucun cache la rangée ; sans filtre, elle invite à en créer un. */}
             {(filterReminders.length > 0 || !(text.trim() || hub || project.trim())) && (
             <PostReminderIts
-              rappels={filterReminders}
+              reminders={filterReminders}
               date={date}
               hubName={hubName}
               onOpen={setOpenReminder}
@@ -334,7 +334,7 @@ export function MyTasks() {
       ) : (
         <Finished
           taches={finished.data.taches.filter((t) => textGuard({ kind: "tache", t }))}
-          rappels={finished.data.rappels.filter((r) => textGuard({ kind: "rappel", r }))}
+          reminders={finished.data.reminders.filter((r) => textGuard({ kind: "rappel", r }))}
           hubName={hubName}
           filtre={text.trim() !== ""}
         />
@@ -423,7 +423,7 @@ const flat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").to
 function dayIs(l: Row, date: string) {
   const due = dueDateOf(l);
   if (due && gapInDays(due, date) <= 0) return true;
-  return l.kind === "tache" && l.t.prioritaire;
+  return l.kind === "tache" && l.t.priority;
 }
 
 type HubName = (id: number | null) => string | null;
@@ -473,7 +473,7 @@ function All({ lignes: rows, date, hubName }: { lignes: Row[]; date: string; hub
   );
 }
 
-function Finished({ taches: tasks, rappels: reminders, hubName, filtre: filter }: { taches: Task[]; rappels: Reminder[]; hubName: HubName; filtre: boolean }) {
+function Finished({ taches: tasks, reminders: reminders, hubName, filtre: filter }: { taches: Task[]; reminders: Reminder[]; hubName: HubName; filtre: boolean }) {
   const rows: Row[] = [...tasks.map((t) => ({ kind: "tache" as const, t })), ...reminders.map((r) => ({ kind: "rappel" as const, r }))].sort((a, b) =>
     String((b.kind === "tache" ? b.t.completed_at : b.r.completed_at) ?? "").localeCompare(String((a.kind === "tache" ? a.t.completed_at : a.r.completed_at) ?? "")),
   );
@@ -689,14 +689,14 @@ function TaskRow({
       {t && !singleReading && (
         <button
           type="button"
-          onClick={() => day.mutate({ id: t.id, hubId: t.hub_id, dedans: !t.prioritaire })}
+          onClick={() => day.mutate({ id: t.id, hubId: t.hub_id, dedans: !t.priority })}
           disabled={day.isPending}
-          aria-pressed={t.prioritaire}
-          aria-label={t.prioritaire ? `Retirer « ${title} » de ma journée` : `Ajouter « ${title} » à ma journée`}
-          title={t.prioritaire ? "Retirer de ma journée" : "Ajouter à ma journée"}
-          className={`-m-2 flex h-11 w-11 flex-none items-center justify-center text-lg ${t.prioritaire ? "text-point-miel [-webkit-text-stroke:1px_var(--color-encre)]" : "text-filet-champ hover:text-encre"}`}
+          aria-pressed={t.priority}
+          aria-label={t.priority ? `Retirer « ${title} » de ma journée` : `Ajouter « ${title} » à ma journée`}
+          title={t.priority ? "Retirer de ma journée" : "Ajouter à ma journée"}
+          className={`-m-2 flex h-11 w-11 flex-none items-center justify-center text-lg ${t.priority ? "text-point-miel [-webkit-text-stroke:1px_var(--color-encre)]" : "text-filet-champ hover:text-encre"}`}
         >
-          <span aria-hidden="true">{t.prioritaire ? "★" : "☆"}</span>
+          <span aria-hidden="true">{t.priority ? "★" : "☆"}</span>
         </button>
       )}
       {withActions && (row.kind === "rappel" || t) && (
@@ -720,7 +720,7 @@ function TaskRow({
         cible={
           row.kind === "rappel"
             ? { kind: "rappel", id: row.r.id, hubId: row.r.hub_id, titre: title }
-            : { kind: "tache", id: row.t.id, hubId: row.t.hub_id, titre: title, deplacable: !!row.t.deplacable, place: row.t.place ?? null }
+            : { kind: "tache", id: row.t.id, hubId: row.t.hub_id, titre: title, movable: !!row.t.movable, place: row.t.place ?? null }
         }
         announce={announce}
         afterDisappearance={focusAfterDisappearance}
@@ -768,8 +768,8 @@ function PersonHeader({ nom: name, n, fait: done = false }: { nom: string; n: nu
 // Les rappels n'y passent pas : ils ont leurs post-it au-dessus.
 function ByProject({ lignes: rows, date, hubName }: { lignes: Row[]; date: string; hubName: HubName }) {
   const tasks = rows.filter((l): l is Extract<Row, { kind: "tache" }> => l.kind === "tache");
-  const priority = tasks.filter((l) => l.t.prioritaire);
-  const remainder = tasks.filter((l) => !l.t.prioritaire);
+  const priority = tasks.filter((l) => l.t.priority);
+  const remainder = tasks.filter((l) => !l.t.priority);
   if (rows.length === 0) return <EmptyState>Aucune tâche ouverte ne correspond.</EmptyState>;
   return (
     <>

@@ -32,7 +32,7 @@ class AcademioFinancesTest < ActionDispatch::IntegrationTest
   test "le service calcule les bons montants" do
     report = Academio::FinancialReport.new(@hub)
     row = report.rows.find { |r| r[:activity] == @activity }
-    assert_equal 10_000, row[:inscriptions_cents]
+    assert_equal 10_000, row[:registrations_cents]
     assert_equal 2_000, row[:pending_cents]
     assert_equal 3_000, row[:other_revenue_cents]
     assert_equal 4_000, row[:expenses_cents]
@@ -45,7 +45,7 @@ class AcademioFinancesTest < ActionDispatch::IntegrationTest
     @hub.revenues.create!(name: "Inscriptions Punchpass", amount_excl_vat_euros: "100", vat_rate: "0",
       payment_method: "bank_transfer", status: "received", project: @activity, registration_income: true)
     row = Academio::FinancialReport.new(@hub).rows.find { |r| r[:activity] == @activity }
-    assert_equal 10_000, row[:inscriptions_cents]
+    assert_equal 10_000, row[:registrations_cents]
     assert_equal 3_000, row[:other_revenue_cents]
     assert_equal 9_000, row[:net_cents]
     assert_equal 2, RevenueAllocation.where(project_id: @activity.id).count

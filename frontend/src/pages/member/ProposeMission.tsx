@@ -84,7 +84,7 @@ function Form({ d }: { d: IdeaForm }) {
   const [title, setTitle] = useState("");
   const [hub, setHub] = useState(d.hubs[0]?.id ?? 0);
   const [worksite, setWorksite] = useState("");
-  const [duration, setDuration] = useState(d.durees[0]?.cle ?? "one_off");
+  const [duration, setDuration] = useState(d.durations[0]?.cle ?? "one_off");
   const [error, setError] = useState<{ champ: Field; texte: string; n: number } | null>(null);
   const [alert, setAlert, nAlert] = useAlertText();
   const alertRef = useRef<HTMLParagraphElement>(null);
@@ -141,7 +141,7 @@ function Form({ d }: { d: IdeaForm }) {
       )}
       {d.hubs.length > 1 && (
         <SearchableList
-          etiquette="Hub"
+          label="Hub"
           visibleLabel={labelClass}
           options={d.hubs.map((h) => ({ valeur: String(h.id), libelle: h.nom }))}
           valeur={String(hub)}
@@ -208,7 +208,7 @@ function Form({ d }: { d: IdeaForm }) {
             aria-describedby={described("duration_kind")}
             className={fieldClass}
           >
-            {d.durees.map((c) => (
+            {d.durations.map((c) => (
               <option key={c.cle} value={c.cle}>
                 {c.libelle}
               </option>

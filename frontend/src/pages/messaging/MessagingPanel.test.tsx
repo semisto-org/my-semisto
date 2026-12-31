@@ -27,23 +27,23 @@ const TABLE_OF_CONTENTS: TableOfContents = {
   qg: { titre: "Semisto HQ", canaux: [{ lieu: "canal", id: 42, nom: "général", projet_id: 6, non_lus: 0, sourdine: false }] },
   sections: [{ cle: "sans_dossier", titre: null, couleur: null, canaux: [{ lieu: "canal", id: 43, nom: "Compta", projet_id: 7, non_lus: 5, sourdine: true }] }],
   directs: [{ ...JULIE }],
-  aucun_canal: false,
-  aucun_direct: false,
-  gardes_a_traiter: 0,
-  fils_non_lus: null,
+  no_channel: false,
+  no_direct_message: false,
+  guards_to_process: 0,
+  unread_threads: null,
 };
 
 const msg = (id: number, body: string): Message => ({
-  id, corps: body, corps_html: `<p>${body}</p>`, corps_edition: null, auteur: { id: 2, name: "Julie Exemple" }, mien: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
-  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, fichiers: [], note_vocale: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false,
+  id, corps: body, body_html: `<p>${body}</p>`, edit_body: null, author: { id: 2, name: "Julie Exemple" }, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
+  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
+  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false,
 });
 
 const THREAD: Pane = {
-  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false },
+  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, sourdine: false },
   messages: [msg(11, "On plante samedi ?")],
-  plus_anciens: false,
-  frontiere_id: null,
+  older: false,
+  boundary_id: null,
 };
 
 function stub(tableOfContents: TableOfContents = TABLE_OF_CONTENTS) {
@@ -88,7 +88,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     cleanup();
     vi.unstubAllGlobals();
     forgetWritings();
-    replaceConsumer({ subscribe: () => ({ fermer: () => {} }) });
+    replaceConsumer({ subscribe: () => ({ close: () => {} }) });
   });
 
   it("le compte : chaque conversation une fois, sans celles en sourdine", () => {
@@ -218,7 +218,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     replaceConsumer({
       subscribe: (_id, r) => {
         reminders = r;
-        return { fermer: () => {} };
+        return { close: () => {} };
       },
     });
     stub();

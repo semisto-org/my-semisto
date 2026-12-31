@@ -82,7 +82,7 @@ function Content({ page, chargement: loading }: { page: FinancesRecords; chargem
         </nav>
         <div className="w-full min-w-0 sm:w-56">
           <SearchableList
-            etiquette={filters.category.label}
+            label={filters.category.label}
             visibleLabel={labelClass}
             options={categories}
             valeur={filters.category.current}
@@ -92,7 +92,7 @@ function Content({ page, chargement: loading }: { page: FinancesRecords; chargem
         </div>
         <div className="w-full min-w-0 sm:w-56">
           <SearchableList
-            etiquette={filters.pole.label}
+            label={filters.pole.label}
             visibleLabel={labelClass}
             options={poles}
             valeur={filters.pole.current}

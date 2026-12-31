@@ -62,9 +62,9 @@
                     <p class="mt-0.5 break-words text-sm font-semibold text-loam-500" data-testid="boost-card-title"><%= boostable_title(cible) %></p>
                     <p class="text-xs text-loam-400" data-testid="boost-unreachable"><%= t("ui.boost_unreachable") %></p>
                   <% end %>
-                  <% extrait = boostable_excerpt(cible) %>
-                  <% if extrait.present? %>
-                    <p class="mt-1 break-words text-sm text-loam-500" data-testid="boost-excerpt"><%= extrait %></p>
+                  <% excerpt = boostable_excerpt(cible) %>
+                  <% if excerpt.present? %>
+                    <p class="mt-1 break-words text-sm text-loam-500" data-testid="boost-excerpt"><%= excerpt %></p>
                   <% end %>
                 </div>
                 <%# LES PASTILLES — le registre de `shared/_boost_bar` : avatar du

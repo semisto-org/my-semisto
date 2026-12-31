@@ -22,12 +22,12 @@ const LABELS: Record<string, string> = {
 };
 
 const rowOf = (id: number, name: string, extra: Partial<ExpenseRow> = {}): ExpenseRow => ({
-  id, date: "2026-11-20", number: `D-2026-${id}`, allocation: false, supplier: { nom: "Pépinière Exemple", url: "/app/administration/suppliers?contact=3" }, especes: false,
-  name, category: "Plants", poles: [], project: [], amount_excl_vat: 10_000, vat_rate: "6 %", multi_taux: false, cloture: null,
+  id, date: "2026-11-20", number: `D-2026-${id}`, allocation: false, supplier: { nom: "Pépinière Exemple", url: "/app/administration/suppliers?contact=3" }, species: false,
+  name, category: "Plants", poles: [], project: [], amount_excl_vat: 10_000, vat_rate: "6 %", multi_rate: false, cloture: null,
   status: { cle: "ready_for_payment", libelle: "À payer" }, payment_date: null, payment_type: "Virement",
-  piece: { etat: "manquant", nombre: 0, url: null }, rapprochements: 0, comptes: [], total_incl_vat: 10_600,
+  piece: { etat: "manquant", nombre: 0, url: null }, reconciliations: 0, comptes: [], total_incl_vat: 10_600,
   valeurs: {
-    name, category: "Plants", invoice_date: "2026-11-20", payment_date: null, supplier_contact_id: "3", pole_ids: [], project_id: null, plusieurs_projets: false,
+    name, category: "Plants", invoice_date: "2026-11-20", payment_date: null, supplier_contact_id: "3", pole_ids: [], project_id: null, several_projects: false,
     amount_excl_vat: "100,00", total_incl_vat: "106,00", vat_rate: "6", status: "ready_for_payment", payment_type: "bank_transfer",
   },
   ...extra,
@@ -42,7 +42,7 @@ const LIST: ExpenseList = {
   },
   filtres: {
     status: null, q: null, quarter: null, pole_id: null, project_id: null, projet: null, montant_min: null, montant_max: null, justificatif: null, sans_justificatif: 1, actifs: false,
-    options: { trimestres: [{ cle: "2026-T4", libelle: "T4 2026" }], poles: [{ cle: "aucun", libelle: "Sans pôle" }], projets_ventiles: false },
+    options: { quarters: [{ cle: "2026-T4", libelle: "T4 2026" }], poles: [{ cle: "aucun", libelle: "Sans pôle" }], allocated_projects: false },
   },
   onglets: [
     { cle: null, libelle: "Tous", nombre: 2 },
@@ -53,19 +53,19 @@ const LIST: ExpenseList = {
   ],
   colonnes: {
     table: "expenses",
-    ordre: ["date", "number", "allocation", "supplier", "name", "category", "poles", "project", "amount_excl_vat", "vat_rate", "status", "payment_date", "payment_type", "piece", "total_incl_vat"],
-    masquees: ["allocation", "amount_excl_vat", "payment_type"],
-    requises: ["name"],
+    order: ["date", "number", "allocation", "supplier", "name", "category", "poles", "project", "amount_excl_vat", "vat_rate", "status", "payment_date", "payment_type", "piece", "total_incl_vat"],
+    hidden: ["allocation", "amount_excl_vat", "payment_type"],
+    required: ["name"],
     defaut: true,
-    libelles: LABELS,
+    labels: LABELS,
   },
   lignes: [
     rowOf(1, "Plants de haie"),
-    rowOf(2, "Papeterie", { status: { cle: "paid", libelle: "Payée" }, piece: { etat: "present", nombre: 2, url: "/rails/active_storage/blobs/x/f.pdf" }, rapprochements: 1, supplier: null, especes: true }),
+    rowOf(2, "Papeterie", { status: { cle: "paid", libelle: "Payée" }, piece: { etat: "present", nombre: 2, url: "/rails/active_storage/blobs/x/f.pdf" }, reconciliations: 1, supplier: null, species: true }),
   ],
   total: 2,
   plafond: 5000,
-  tronque: false,
+  truncated: false,
   totaux: { amount_excl_vat: 20_000, total_incl_vat: 21_200 },
   aucune: false,
   peppol_a_traiter: 0,
@@ -75,13 +75,13 @@ import { findDialog } from "../../test/waitFor";
 
 const RECORD: ExpenseRecord = {
   id: 1, numero: "D-2026-1", statut: { cle: "ready_for_payment", libelle: "À payer" }, fournisseur: { nom: "Pépinière Exemple", url: "/app/administration/suppliers?contact=3" },
-  especes: false, libelle: "Plants de haie", ttc_cents: 10_600, ht_cents: 10_000, tva_cents: 600, taux: "6 %", lignes: [], date_facture: "2026-11-20", date_paiement: null,
-  categorie: "Plants", poles: [], structure: null, ventilation: [{ projet: "Forêt comestible d'Erpent", montant_cents: 10_000 }], justificatifs: [], justificatif_requis: true,
-  mouvements: [], soldee: false, comptes: [], verrouillee: false, suppression: { possible: true, motif_requis: true, refus: null },
+  species: false, libelle: "Plants de haie", ttc_cents: 10_600, ht_cents: 10_000, vat_cents: 600, rate: "6 %", lignes: [], invoice_date: "2026-11-20", payment_date: null,
+  categorie: "Plants", poles: [], structure: null, ventilation: [{ projet: "Forêt comestible d'Erpent", amount_cents: 10_000 }], justificatifs: [], receipt_required: true,
+  mouvements: [], settled: false, comptes: [], locked: false, suppression: { possible: true, reason_required: true, refus: null },
   journal: [
-    { id: 7, action: "updated", libelle: "Modifiée", quand: "2026-11-21T10:15:00Z", qui: "Léa Martin", source: "Écran", changements: [{ champ: "Montant HT", avant: "90,00 €", apres: "100,00 €" }], motif: null, documents: [] },
+    { id: 7, action: "updated", libelle: "Modifiée", at_time: "2026-11-21T10:15:00Z", qui: "Léa Martin", source: "Écran", changes: [{ champ: "Montant HT", avant: "90,00 €", apres: "100,00 €" }], motif: null, documents: [] },
   ],
-  liens: { page: "/administratio/expenses/1", modifier: "/administratio/expenses/1/edit", dupliquer: "/administratio/expenses/new?duplicate=1" },
+  liens: { page: "/administratio/expenses/1", modifier: "/administratio/expenses/1/edit", duplicate: "/administratio/expenses/new?duplicate=1" },
 };
 
 const CONTACTS = [
@@ -99,22 +99,22 @@ const FORM: ExpenseForm = {
   valeurs: {
     id: null, name: "", structure_id: "1", status: "processing", supplier: "", supplier_contact_id: "", supplier_contact: null, vat_included: false, amount_euros: "", vat_rate: "21",
     billing_zone: "belgium", eu_vat_rate: "", supply_nature: "goods", expense_type: "services_and_goods", category: "", pole_ids: [], payment_type: "bank_transfer",
-    invoice_date: "2026-12-02", payment_date: null, reimbursed: false, notes: "", notes_html: "", lines: [], allocations: [], justificatifs: [], verrouillee: false,
+    invoice_date: "2026-12-02", payment_date: null, reimbursed: false, notes: "", notes_html: "", lines: [], allocations: [], justificatifs: [], locked: false,
   },
   options: {
     structures: [{ cle: "1", libelle: "Semisto ASBL" }],
-    statuts: [
+    statuses: [
       { cle: "processing", libelle: "En traitement" },
       { cle: "ready_for_payment", libelle: "À payer" },
       { cle: "paid", libelle: "Payée" },
     ],
-    taux: [
+    rate: [
       { cle: "6", libelle: "6 %" },
       { cle: "21", libelle: "21 %" },
     ],
     zones: [{ cle: "belgium", libelle: "Belgique" }],
-    taux_autoliquidation: [{ cle: "", libelle: "Aucun" }],
-    natures: [{ cle: "goods", libelle: "Biens" }],
+    reverse_charge_rate: [{ cle: "", libelle: "Aucun" }],
+    kinds: [{ cle: "goods", libelle: "Biens" }],
     types: [{ cle: "services_and_goods", libelle: "Services et biens" }],
     paiements: [{ cle: "bank_transfer", libelle: "Virement" }],
     categories: ["Plants", "Outils"],
@@ -129,12 +129,12 @@ function stub({
   liste: list = LIST,
   pendingRecord = false,
   fiche: record = RECORD,
-  ecrire: write,
+  write: write,
   listAfter,
   retained = {},
   formValues = {},
   fiches: records,
-}: { formValues?: Partial<ExpenseForm["valeurs"]>; fiches?: Record<number, ExpenseRecord>; retained?: Record<string, string>; grants?: string[]; liste?: ExpenseList; pendingRecord?: boolean; fiche?: ExpenseRecord; ecrire?: Writing; listAfter?: ExpenseList } = {}) {
+}: { formValues?: Partial<ExpenseForm["valeurs"]>; fiches?: Record<number, ExpenseRecord>; retained?: Record<string, string>; grants?: string[]; liste?: ExpenseList; pendingRecord?: boolean; fiche?: ExpenseRecord; write?: Writing; listAfter?: ExpenseList } = {}) {
   const calls: Call[] = [];
   // Après une écriture, la liste relue peut changer (une pièce quitte le filtre).
   let written = false;
@@ -163,7 +163,7 @@ function stub({
       }
       if (url.includes("/my/administration/columns/")) {
         const body = init?.body ? JSON.parse(init.body as string) : null;
-        return ok({ colonnes: body ? { ...list.colonnes, ordre: body.order, masquees: body.hidden, defaut: false } : list.colonnes });
+        return ok({ colonnes: body ? { ...list.colonnes, order: body.order, hidden: body.hidden, defaut: false } : list.colonnes });
       }
       if (/\/my\/administration\/expenses\/\d+/.test(url)) return pendingRecord ? new Promise(() => {}) : ok({ depense: records?.[Number(url.match(/expenses\/(\d+)/)![1])] ?? record });
       if (url.includes("/my/administration/expenses")) return ok({ administratif_depenses: written && listAfter ? listAfter : list });
@@ -269,7 +269,7 @@ describe("Administratif, Dépenses", () => {
   it("la fiche montre les justificatifs en grand (image, PDF), avec des onglets de pièce à partir de deux", async () => {
     const record = {
       ...RECORD,
-      justificatif_requis: false,
+      receipt_required: false,
       justificatifs: [
         { id: 5, nom: "facture.pdf", url: "/rails/active_storage/blobs/a/facture.pdf", type: "application/pdf" },
         { id: 6, nom: "photo.png", url: "/rails/active_storage/blobs/b/photo.png", type: "image/png" },
@@ -348,7 +348,7 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("le pied nomme sa rangée sans effacer le total de la première colonne", async () => {
-    const columns = { ...LIST.colonnes, ordre: ["total_incl_vat", ...LIST.colonnes.ordre.filter((c) => c !== "total_incl_vat")] };
+    const columns = { ...LIST.colonnes, order: ["total_incl_vat", ...LIST.colonnes.order.filter((c) => c !== "total_incl_vat")] };
     stub({ liste: { ...LIST, colonnes: columns } });
     renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
@@ -371,9 +371,9 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("chaque rangée s'ouvre par l'icône en tête ; les comptes rapprochés se lisent par leur logo et leur nom", async () => {
-    const stripe = { id: 5, nom: "Stripe", logo: "stripe", fond: "#635bff", lettres: null };
-    const cashRegister = { id: 6, nom: "Caisse", logo: "caisse", fond: null, lettres: null };
-    stub({ liste: { ...LIST, lignes: [rowOf(1, "Plants de haie", { rapprochements: 2, comptes: [stripe, cashRegister] })] } });
+    const stripe = { id: 5, nom: "Stripe", logo: "stripe", background: "#635bff", letters: null };
+    const cashRegister = { id: 6, nom: "Caisse", logo: "caisse", background: null, letters: null };
+    stub({ liste: { ...LIST, lignes: [rowOf(1, "Plants de haie", { reconciliations: 2, comptes: [stripe, cashRegister] })] } });
     renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("link", { name: "Ouvrir le détail de « Plants de haie »" })).toHaveAttribute("href", "/administration/expenses?record=1");
@@ -385,7 +385,7 @@ describe("Administratif, Dépenses", () => {
 
   it("une dépense d'un exercice clôturé : ses cellules figées le disent (infobulle), seules les libres s'ouvrent", async () => {
     const free = ["status", "payment_date", "payment_type", "project_id", "pole_id"];
-    stub({ liste: { ...LIST, lignes: [rowOf(1, "Plants de haie", { cloture: { exercice: "2025", libres: free } })] } });
+    stub({ liste: { ...LIST, lignes: [rowOf(1, "Plants de haie", { cloture: { exercice: "2025", free: free } })] } });
     renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const row = screen.getAllByTestId("rangee")[0]!;
@@ -399,7 +399,7 @@ describe("Administratif, Dépenses", () => {
   it("une cellule se modifie sur place : rien ne part avant Enregistrer, le focus revient, c'est annoncé", async () => {
     const fields: { field: string; value: unknown }[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!url.endsWith("/field")) return undefined;
         const body = JSON.parse(init.body as string);
         fields.push(body);
@@ -436,7 +436,7 @@ describe("Administratif, Dépenses", () => {
   it("une cellule refusée garde la saisie et dit pourquoi ; un montant se tape en texte", async () => {
     let answer: (r: Response) => void = () => {};
     stub({
-      ecrire: (url) =>
+      write: (url) =>
         url.endsWith("/field")
           ? new Promise<Response>((ok) => {
               answer = ok;
@@ -462,7 +462,7 @@ describe("Administratif, Dépenses", () => {
   it("Nouvelle dépense : le formulaire dans le tiroir, le montant avec ses milliers, puis la fiche", async () => {
     const sendings: { url: string; corps: Record<string, unknown> }[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!/\/my\/administration\/expenses$/.test(url)) return undefined;
         sendings.push({ url, corps: JSON.parse(init.body as string) });
         return Promise.resolve(new Response(JSON.stringify({ depense: { ...RECORD, id: 42, libelle: "Godets" } }), { status: 201 }));
@@ -489,7 +489,7 @@ describe("Administratif, Dépenses", () => {
 
   it("Créer la dépense depuis un mouvement : le formulaire est lu avec le mouvement, la dépense est créée puis rapprochée, et on revient au rapprochement", async () => {
     const calls = stub({
-      ecrire: (url, init) =>
+      write: (url, init) =>
         init.method === "POST" && /\/my\/administration\/expenses$/.test(url)
           ? Promise.resolve(new Response(JSON.stringify({ depense: { ...RECORD, id: 42, libelle: "Godets" } }), { status: 201 }))
           : undefined,
@@ -513,7 +513,7 @@ describe("Administratif, Dépenses", () => {
   it("Créer la dépense depuis un mouvement : le retour reprend les filtres du Rapprochement (retour=), jamais une adresse externe", async () => {
     const create = async (back: string) => {
       const calls = stub({
-        ecrire: (url, init) =>
+        write: (url, init) =>
           init.method === "POST" && /\/my\/administration\/expenses$/.test(url)
             ? Promise.resolve(new Response(JSON.stringify({ depense: { ...RECORD, id: 42, libelle: "Godets" } }), { status: 201 }))
             : undefined,
@@ -534,7 +534,7 @@ describe("Administratif, Dépenses", () => {
 
   it("Créer la dépense depuis un mouvement : si le rapprochement est refusé, la dépense existe et on l'ouvre avec le message", async () => {
     const calls = stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (init.method === "POST" && /\/my\/administration\/expenses$/.test(url)) return Promise.resolve(new Response(JSON.stringify({ depense: { ...RECORD, id: 42, libelle: "Godets" } }), { status: 201 }));
         if (init.method === "POST" && url.endsWith("/reconcile")) return Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["Ce mouvement est déjà rapproché."] } }), { status: 422 }));
         return undefined;
@@ -553,9 +553,9 @@ describe("Administratif, Dépenses", () => {
 
   it("Modifier : le formulaire s'ouvre sur la pièce ; un refus s'affiche et prend le focus", async () => {
     stub({
-      ecrire: (url, init) =>
+      write: (url, init) =>
         init.method === "PATCH" && /expenses\/1$/.test(url)
-          ? Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["Montant ne se lit pas comme un montant (par exemple 1 234,56)."], champs: { amount_euros: ["x"] } } }), { status: 422 }))
+          ? Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["Montant ne se lit pas comme un montant (par exemple 1 234,56)."], fields: { amount_euros: ["x"] } } }), { status: 422 }))
           : undefined,
     });
     const router = renderPage("/administration/expenses?record=1");
@@ -579,7 +579,7 @@ describe("Administratif, Dépenses", () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
       formValues: { notes_html: "<p>Avant</p>", notes_editable: false },
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (init.method !== "PATCH" || !/expenses\/1$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ depense: RECORD })));
@@ -600,7 +600,7 @@ describe("Administratif, Dépenses", () => {
   it("Supprimer : le motif d'une pièce numérotée est exigé, puis le tiroir se ferme", async () => {
     const deletions: string[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (init.method !== "DELETE" || !/expenses\/1$/.test(url)) return undefined;
         deletions.push(init.body as string);
         return Promise.resolve(new Response(null, { status: 204 }));
@@ -624,7 +624,7 @@ describe("Administratif, Dépenses", () => {
   it("le panneau d'une cellule se ferme sans rien enregistrer quand le focus le quitte ; Entrée enregistre une liste", async () => {
     const fields: unknown[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!url.endsWith("/field")) return undefined;
         fields.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ ligne: rowOf(1, "Plants de haie", { status: { cle: "paid", libelle: "Payée" } }) })));
@@ -660,7 +660,7 @@ describe("Administratif, Dépenses", () => {
     stub({
       liste: filter,
       listAfter: { ...filter, lignes: [rowOf(3, "Graines")], total: 1 },
-      ecrire: (url) =>
+      write: (url) =>
         url.endsWith("/field") ? Promise.resolve(new Response(JSON.stringify({ ligne: rowOf(1, "Plants de haie", { status: { cle: "paid", libelle: "Payée" } }) }))) : undefined,
     });
     renderPage("/administration/expenses?status=ready_for_payment");
@@ -676,9 +676,9 @@ describe("Administratif, Dépenses", () => {
 
   it("Supprimer : le focus va à la rangée voisine ; sans motif à donner, à « Supprimer définitivement »", async () => {
     stub({
-      fiche: { ...RECORD, suppression: { possible: true, motif_requis: false, refus: null } },
+      fiche: { ...RECORD, suppression: { possible: true, reason_required: false, refus: null } },
       listAfter: { ...LIST, lignes: [LIST.lignes[1]!], total: 1 },
-      ecrire: (url, init) => (init.method === "DELETE" && /expenses\/1$/.test(url) ? Promise.resolve(new Response(null, { status: 204 })) : undefined),
+      write: (url, init) => (init.method === "DELETE" && /expenses\/1$/.test(url) ? Promise.resolve(new Response(null, { status: 204 })) : undefined),
     });
     renderPage("/administration/expenses?record=1");
     const record = await screen.findByTestId("fiche-depense");
@@ -711,7 +711,7 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("une pièce rapprochée ne se supprime pas, et la fiche le dit", async () => {
-    stub({ fiche: { ...RECORD, suppression: { possible: false, motif_requis: true, refus: "rapprochee" } } });
+    stub({ fiche: { ...RECORD, suppression: { possible: false, reason_required: true, refus: "rapprochee" } } });
     renderPage("/administration/expenses?record=1");
     const record = await screen.findByTestId("fiche-depense");
     expect(within(record).queryByRole("button", { name: "Supprimer la dépense" })).toBeNull();
@@ -719,7 +719,7 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("au-delà du plafond, la liste le dit ; une liste vide le dit aussi", async () => {
-    stub({ liste: { ...LIST, tronque: true, total: 6200 } });
+    stub({ liste: { ...LIST, truncated: true, total: 6200 } });
     renderPage("/administration/expenses");
     expect(await screen.findByTestId("plafond")).toHaveTextContent(/5\s000 dépenses les plus récentes sont affichées, sur 6\s200/);
     cleanup();
@@ -865,7 +865,7 @@ describe("Administratif, Dépenses", () => {
       const memory: Record<string, string> = { q: "terreau" };
       stub({
         retained: memory,
-        ecrire: (url, init) => {
+        write: (url, init) => {
           if (url.includes("/filters/") && init.method === "PUT") {
             for (const c of Object.keys(memory)) delete memory[c];
             Object.assign(memory, JSON.parse(init.body as string).filtres);

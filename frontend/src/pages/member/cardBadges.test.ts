@@ -17,11 +17,11 @@ describe("placerPastilles : des positions arrondies à la commune qui s'empilent
 
   it("au même point, aucun zoom ne les séparerait : chaque commune garde sa pastille, en éventail", () => {
     const badges = placeBadges(samePoint, project(8), 8);
-    expect(badges.map((p) => p.communes.map((c) => c.cle))).toEqual([["namur"], ["jambes"], ["salzinnes"]]);
+    expect(badges.map((p) => p.municipalities.map((c) => c.cle))).toEqual([["namur"], ["jambes"], ["salzinnes"]]);
     // Toutes posées sur le même point de la carte…
-    expect(new Set(badges.map((p) => p.ancre.cle))).toEqual(new Set(["namur"]));
+    expect(new Set(badges.map((p) => p.anchor.cle))).toEqual(new Set(["namur"]));
     // …et décalées à l'écran assez pour ne plus se chevaucher.
-    const offsets = badges.map((p) => p.decalage);
+    const offsets = badges.map((p) => p.offset);
     expect(new Set(offsets.map((d) => d.join(","))).size).toBe(3);
     offsets.forEach((a, i) =>
       offsets.slice(i + 1).forEach((b) => {
@@ -31,8 +31,8 @@ describe("placerPastilles : des positions arrondies à la commune qui s'empilent
   });
 
   it("le décalage est déterministe : la même carte donne toujours le même dessin, à tout zoom", () => {
-    const a = placeBadges(samePoint, project(8), 8).map((p) => p.decalage);
-    const b = placeBadges(samePoint, project(15), 15).map((p) => p.decalage);
+    const a = placeBadges(samePoint, project(8), 8).map((p) => p.offset);
+    const b = placeBadges(samePoint, project(15), 15).map((p) => p.offset);
     expect(a).toEqual(b);
     expect(a).toEqual(fan(3));
   });
@@ -41,17 +41,17 @@ describe("placerPastilles : des positions arrondies à la commune qui s'empilent
     const near = [municipality("namur", 50.47, 4.87), municipality("jambes", 50.46, 4.88)];
     const far = placeBadges(near, project(8), 8);
     expect(far).toHaveLength(1);
-    expect(far[0]!.communes.map((c) => c.cle)).toEqual(["namur", "jambes"]);
-    expect(far[0]!.decalage).toEqual([0, 0]);
+    expect(far[0]!.municipalities.map((c) => c.cle)).toEqual(["namur", "jambes"]);
+    expect(far[0]!.offset).toEqual([0, 0]);
 
     const nearby = placeBadges(near, project(ZOOM_SEPARATION), ZOOM_SEPARATION);
-    expect(nearby.every((p) => p.communes.length === 1)).toBe(true);
+    expect(nearby.every((p) => p.municipalities.length === 1)).toBe(true);
     expect(nearby).toHaveLength(2);
   });
 
   it("une commune seule n'est jamais décalée", () => {
     const only = placeBadges([municipality("namur", 50.47, 4.87), municipality("liege", 50.63, 5.57)], project(8), 8);
-    expect(only.map((p) => [p.communes.length, p.decalage])).toEqual([
+    expect(only.map((p) => [p.municipalities.length, p.offset])).toEqual([
       [1, [0, 0]],
       [1, [0, 0]],
     ]);
@@ -69,7 +69,7 @@ describe("placerPastilles : des positions arrondies à la commune qui s'empilent
       10,
       columnsFor(288),
     );
-    expect(narrow.map((p) => p.decalage)).toEqual(fan(5, 2));
+    expect(narrow.map((p) => p.offset)).toEqual(fan(5, 2));
   });
 
   it("l'éventail est une grille centrée sur le point", () => {

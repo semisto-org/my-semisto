@@ -135,7 +135,7 @@ function Page({ d, h1, announce }: { d: Data; h1: React.RefObject<HTMLHeadingEle
   const togglePinned = (p: Project) => {
     if (pin.isPending) return;
     pin.mutate(
-      { id: p.id, hubId: p.hub_id, epingle: !p.starred },
+      { id: p.id, hubId: p.hub_id, pinned: !p.starred },
       {
         onSuccess: () => announce(p.starred ? `${p.name} désépinglé.` : `${p.name} épinglé.`),
         onError: () => announce(`Impossible de modifier l'épingle de ${p.name}.`),
@@ -382,10 +382,10 @@ function Activity({ lignes: rows }: { lignes: FolderActivity[] }) {
 function Row({ l }: { l: FolderActivity }) {
   const content = (
     <>
-      <Avatar name={l.acteur ?? "?"} size={28} />
+      <Avatar name={l.actor ?? "?"} size={28} />
       <span className="min-w-0 flex-1">
         <span className="block text-xs leading-snug text-encre-douce">
-          <span className="font-bold">{l.acteur ?? "Quelqu'un"}</span> {l.texte}
+          <span className="font-bold">{l.actor ?? "Quelqu'un"}</span> {l.texte}
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 text-xs text-texte-discret">
           <span className="min-w-0 truncate">{l.contexte}</span>

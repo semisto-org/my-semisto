@@ -63,7 +63,7 @@
               class: "link-plain inline-flex h-9 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-800 transition hover:bg-loam-50",
               data: { turbo_frame: "_top", testid: "revenue-detail-duplicate-invoice" } %>
       <% else %>
-        <%= link_to t("administratio.duplication.bouton"), new_administratio_revenue_path(dupliquer: revenue.id), target: "_top",
+        <%= link_to t("administratio.duplication.bouton"), new_administratio_revenue_path(duplicate: revenue.id), target: "_top",
               title: t("administratio.duplication.titre_bouton"),
               class: "link-plain inline-flex h-9 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-800 transition hover:bg-loam-50",
               data: { turbo_frame: "_top", testid: "revenue-detail-duplicate" } %>

@@ -14,38 +14,38 @@ export type MergeRecord = {
   email: string | null;
   telephone: string | null;
   tva: string | null;
-  cree_le: string;
+  created_on: string;
   url: string;
   // Ce que la fiche porte et que la fusion déplacera (« 2 inscriptions »).
-  porte: string[];
-  poids: number;
+  gate: string[];
+  weight: number;
 };
 
 export type DuplicateGroup = {
   cle: string;
   type: "person" | "organisation";
-  raisons: { cle: string; libelle: string }[];
-  proposee_id: number;
+  reasons: { cle: string; libelle: string }[];
+  proposed_id: number;
   fiches: MergeRecord[];
 };
 
 export type Duplicates = { total: number; groupes: DuplicateGroup[] };
 
 export type Comparison = {
-  groupes_doublons: number;
+  duplicate_groups: number;
   q: string;
-  perdant: (MergeRecord & { transfert: { inscriptions: number; etiquettes: number; liens: number } }) | null;
+  losing: (MergeRecord & { transfer: { inscriptions: number; labels: number; liens: number } }) | null;
   suggestions: MergeRecord[];
-  candidats: MergeRecord[];
+  candidates: MergeRecord[];
   total: number;
 };
 
-export type MergeResult = { message: string; absorbees: string[]; gardee: MergeRecord };
+export type MergeResult = { message: string; absorbed: string[]; kept: MergeRecord };
 
 export function useDuplicates(enabled = true) {
   return useQuery<Duplicates>({
     queryKey: ["contacts", "doublons"],
-    queryFn: ({ signal }) => api<{ contacts_doublons: Duplicates }>("/my/contacts/duplicates", { signal }).then((r) => r.contacts_doublons),
+    queryFn: ({ signal }) => api<{ contacts_duplicates: Duplicates }>("/my/contacts/duplicates", { signal }).then((r) => r.contacts_duplicates),
     enabled,
   });
 }
@@ -57,7 +57,7 @@ export function useComparison(contactId: string | null, q: string, enabled = tru
   const query = p.toString();
   return useQuery<Comparison>({
     queryKey: ["contacts", "fusion", query],
-    queryFn: ({ signal }) => api<{ contacts_fusion: Comparison }>(`/my/contacts/merge${query ? `?${query}` : ""}`, { signal }).then((r) => r.contacts_fusion),
+    queryFn: ({ signal }) => api<{ contacts_merge: Comparison }>(`/my/contacts/merge${query ? `?${query}` : ""}`, { signal }).then((r) => r.contacts_merge),
     placeholderData: keepPreviousData,
     enabled,
   });

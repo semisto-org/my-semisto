@@ -27,10 +27,10 @@ class Administratio::RevenueForm
   def self.options(hub, revenue = hub.revenues.new)
     {
       structures: hub.structures.ordered.map { |s| { cle: s.id.to_s, libelle: s.name } },
-      statuts: Revenue::STATUSES.map { |s| { cle: s, libelle: I18n.t("administratio.revenues.status_label.#{s}") } },
-      taux: H.vat_rate_options_for(revenue).map { |label, key| { cle: key.to_s, libelle: label } },
-      rubriques: Revenue::LEGAL_RUBRICS.map { |r| { cle: r, libelle: I18n.t("administratio.fiscal_years.pdf.rubrics.#{r}") } },
-      encaissements: Revenue::PAYMENT_METHODS.map { |p| { cle: p, libelle: I18n.t("administratio.revenues.payment_label.#{p}") } },
+      statuses: Revenue::STATUSES.map { |s| { cle: s, libelle: I18n.t("administratio.revenues.status_label.#{s}") } },
+      rate: H.vat_rate_options_for(revenue).map { |label, key| { cle: key.to_s, libelle: label } },
+      sections: Revenue::LEGAL_RUBRICS.map { |r| { cle: r, libelle: I18n.t("administratio.fiscal_years.pdf.rubrics.#{r}") } },
+      collections: Revenue::PAYMENT_METHODS.map { |p| { cle: p, libelle: I18n.t("administratio.revenues.payment_label.#{p}") } },
       categories: FinanceCategory.labels_for(hub, "revenue"),
       poles: hub.poles.where(enabled: true).order(:position).map { |p| { cle: p.id.to_s, libelle: p.label, couleur: H.pole_color_of(p) } }
     }
@@ -77,7 +77,7 @@ class Administratio::RevenueForm
       lines: r.lines.map { |l| { id: l.id, label: l.label.to_s, amount_euros: D.saisie(l.amount_excl_vat_cents), vat_rate: l.vat_rate.to_s } },
       allocations: r.allocations.map { |a| { id: a.id, project_id: a.project_id.to_s, projet: a.project&.name, amount_euros: D.saisie(a.amount_cents), note: a.note.to_s } },
       justificatifs: @persisted ? r.documents.attachments.map { |a| { id: a.id, nom: a.filename.to_s } } : [],
-      verrouillee: @persisted && r.fiscal_locked?,
+      locked: @persisted && r.fiscal_locked?,
       peppol: @persisted && r.billit_order_id.present?
     }
   end

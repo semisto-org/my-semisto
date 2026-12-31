@@ -24,7 +24,7 @@ export function InBrief() {
   const [params] = useSearchParams();
   const query = useFinancesOverview(params.get("structure_id"), params.get("year"), lens === true);
   // Without the finance right, « Chiffres » opens on what every member can read.
-  if (lens === false && me.data?.apercu_rapports) return <Navigate to="/finances/timesheets" replace />;
+  if (lens === false && me.data?.reports_preview) return <Navigate to="/finances/timesheets" replace />;
   return (
     <FinanceFrame
       titre="Chiffres"

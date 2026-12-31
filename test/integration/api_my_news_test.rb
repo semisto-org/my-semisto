@@ -29,7 +29,7 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
     assert_response :success
     news = body["my_news"]
     assert_equal [ long.id, "Octobre en forêt", long.created_at.to_date.iso8601 ], news.values_at("id", "title", "published_on")
-    assert_equal I18n.t("accueils.membre.nouvelles.par", date: I18n.l(long.created_at.to_date, format: "%-d %B %Y"), auteur: @me.display_name), news["byline"]
+    assert_equal I18n.t("accueils.membre.nouvelles.par", date: I18n.l(long.created_at.to_date, format: "%-d %B %Y"), author: @me.display_name), news["byline"]
     assert_match "Fin du message.", news["body_html"]
 
     get "/api/v1/my/member_home"

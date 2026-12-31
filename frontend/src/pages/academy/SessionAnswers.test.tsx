@@ -15,25 +15,25 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
 
 const WITH: SessionAnswers = {
   id: 4,
   entete: {
     session: {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
+      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: null,
     },
     onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("answers", "Réponses", "/app/academy/sessions/4/answers")],
     reglages: "/app/academy/sessions/4/settings",
   },
   question: "Quel est ton profil professionnel ?",
   referral_question: "Comment as-tu connu cette formation ?",
-  modifier_question: "/app/academy/types/7",
+  edit_question: "/app/academy/types/7",
   export_url: "/participant_lists/4/answers.csv",
   reponses: [
-    { id: 51, nom: "Nina Exemple", fiche: "/app/academy/sessions/4/registrations/51", date_label: "2 décembre 2026", reponse: "Maraîchère.", question_posee: null, referral: ["Newsletter Semisto", "Autre : Foire de Libramont"] },
-    { id: 52, nom: "Tom Exemple", fiche: "/app/academy/sessions/4/registrations/52", date_label: "3 décembre 2026", reponse: null, question_posee: "Ton terrain ?", referral: null },
+    { id: 51, nom: "Nina Exemple", fiche: "/app/academy/sessions/4/registrations/51", date_label: "2 décembre 2026", reponse: "Maraîchère.", question_asked: null, referral: ["Newsletter Semisto", "Autre : Foire de Libramont"] },
+    { id: 52, nom: "Tom Exemple", fiche: "/app/academy/sessions/4/registrations/52", date_label: "3 décembre 2026", reponse: null, question_asked: "Ton terrain ?", referral: null },
   ],
 };
 
@@ -96,7 +96,7 @@ describe("Academy, les réponses à la question d'une session", () => {
   });
 
   it("no question and nobody: says where the question is set, without the edit link", async () => {
-    stub({ ...WITH, question: null, modifier_question: null, reponses: [] });
+    stub({ ...WITH, question: null, edit_question: null, reponses: [] });
     renderPage();
     expect(await screen.findByText(/Aucune question libre n'est posée pour cette activité/)).toBeInTheDocument();
     expect(screen.getByText("Personne n'a encore répondu.")).toBeInTheDocument();

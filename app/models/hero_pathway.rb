@@ -24,17 +24,17 @@ class HeroPathway
   def as_json(*)
     {
       niveau: niveau,
-      niveaux: niveaux,
-      prochain: prochain,
+      levels: levels,
+      upcoming: upcoming,
       compteur: {
         nombre: @journey.sown_months,
         libelle: I18n.t("missions.journey.sown_months", count: @journey.sown_months),
-        aide: I18n.t("missions.journey.counter_hint")
+        help: I18n.t("missions.journey.counter_hint")
       },
       semaine: semaine,
       mercis: mercis,
       badges: badges,
-      ecussons: ecussons,
+      crests: crests,
       missions: missions,
       prive: I18n.t("missions.journey.private")
     }
@@ -50,12 +50,12 @@ class HeroPathway
     { cle: level.key, nom: nom(level), texte: I18n.t("missions.journey.levels.#{level.key}.text") }
   end
 
-  def niveaux
+  def levels
     reached = @journey.level && HeroJourney::LEVELS.index(@journey.level)
-    HeroJourney::LEVELS.each_with_index.map { |l, i| { cle: l.key, nom: nom(l), atteint: !reached.nil? && i <= reached } }
+    HeroJourney::LEVELS.each_with_index.map { |l, i| { cle: l.key, nom: nom(l), reached: !reached.nil? && i <= reached } }
   end
 
-  def prochain
+  def upcoming
     following = @journey.next_level
     missing = @journey.missing_for_next
     return nil unless following && missing
@@ -67,7 +67,7 @@ class HeroPathway
   # L'intention de la semaine ne vaut que pour la semaine en cours (vue v1).
   def semaine
     current = member.week_intention_on && member.week_intention_on >= Date.current.beginning_of_week
-    { intention: current ? member.week_intention : nil, email_du_lundi: member.heroes_weekly_email? }
+    { intent: current ? member.week_intention : nil, monday_email: member.heroes_weekly_email? }
   end
 
   def mercis
@@ -85,17 +85,17 @@ class HeroPathway
         cle: key,
         nom: I18n.t("missions.journey.badge_names.#{key}"),
         comment: I18n.t("missions.journey.badge_how.#{key}"),
-        gagne: badge.present?,
+        won: badge.present?,
         le: badge && I18n.t("missions.journey.earned_on", date: I18n.l(badge.awarded_at.to_date, format: :long))
       }
     end
-    { gagnes: won.size, total: MemberBadge::KEYS.size, liste: list }
+    { won: won.size, total: MemberBadge::KEYS.size, liste: list }
   end
 
   def lived = @lived ||= @journey.lived_assignments.sort_by(&:engagement_accepted_at).reverse
 
   # Étape 7 : les écussons des missions vécues, à collectionner.
-  def ecussons
+  def crests
     Mission.where(id: lived.map(&:mission_id)).with_attached_crest.select { _1.crest.attached? }.map do |mission|
       { mission_id: mission.id, titre: mission.title, alt: I18n.t("missions.crest.alt", title: mission.title),
         image: URLS.rails_representation_path(mission.crest.variant(resize_to_limit: [ 224, 224 ]), only_path: true) }

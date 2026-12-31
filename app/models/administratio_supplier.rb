@@ -18,8 +18,8 @@ class AdministratioSupplier
   EXPENSES_TO_PAY   = %w[planned processing ready_for_payment].freeze
   REVENUES_TO_COLLECT = %w[draft confirmed].freeze
 
-  YearView = Struct.new(:annee, :depenses_ht, :depenses_tva, :depenses_ttc, :depenses_nb,
-                     :recettes_ht, :recettes_tva, :recettes_ttc, :recettes_nb, keyword_init: true)
+  YearView = Struct.new(:annee, :depenses_ht, :depenses_tva, :expenses_incl_vat, :expenses_count,
+                     :recettes_ht, :revenues_vat, :revenues_incl_vat, :revenues_count, keyword_init: true)
   Part = Struct.new(:libelle, :cents, :nb, :couleur, keyword_init: true)
 
   attr_reader :hub, :contact, :structure, :annee
@@ -51,14 +51,14 @@ class AdministratioSupplier
   # The column each sort reads (its label, and the header of the v1 table).
   SORTED_COLUMNS = { "expenses" => "depenses", "revenues" => "recettes", "to_pay" => "a_payer", "latest" => "derniere" }.freeze
 
-  Row = Struct.new(:contact, :nom, :depenses_ttc, :depenses_ht, :depenses_nb, :recettes_ttc, :recettes_ht, :recettes_nb,
-                     :a_payer, :derniere, :membre, :cotisation_jusquau, :semos_cents, keyword_init: true) do
+  Row = Struct.new(:contact, :nom, :expenses_incl_vat, :depenses_ht, :expenses_count, :revenues_incl_vat, :recettes_ht, :revenues_count,
+                     :a_payer, :derniere, :membre, :membership_fee_until, :semos_cents, keyword_init: true) do
     def total = depenses_ht + recettes_ht
-    def nb = depenses_nb + recettes_nb
+    def nb = expenses_count + revenues_count
 
     def role
-      if depenses_nb.positive? && recettes_nb.positive? then "both"
-      elsif recettes_nb.positive? then "client"
+      if expenses_count.positive? && revenues_count.positive? then "both"
+      elsif revenues_count.positive? then "client"
       else "supplier"
       end
     end
@@ -67,15 +67,15 @@ class AdministratioSupplier
     # offerte, comme partout ailleurs : `MemberEnrollment#in_good_standing?`)
     # court encore aujourd'hui. « echue » = membre connu, cotisation passée.
     def cotisation
-      return nil unless cotisation_jusquau || membre
-      cotisation_jusquau && cotisation_jusquau >= Date.current ? "en_ordre" : "echue"
+      return nil unless membership_fee_until || membre
+      membership_fee_until && membership_fee_until >= Date.current ? "en_ordre" : "echue"
     end
   end
 
   # Regroupe en mémoire (quelques milliers de pièces au plus par hub) : un nom
   # tapé qui désigne un seul contact rejoint la ligne de ce contact, comme sur
   # la page. Les pièces sans contrepartie n'entrent pas au répertoire.
-  def self.directory(hub, structure: nil, periode: nil, q: nil, roles: nil, tri: nil, sens: nil)
+  def self.directory(hub, structure: nil, periode: nil, q: nil, roles: nil, tri: nil, direction: nil)
     dep = hub.expenses.for_period(periode)
     rec = hub.revenues.where.not(contact_id: nil).for_period(periode)
     if structure
@@ -91,8 +91,8 @@ class AdministratioSupplier
     by_name = contacts_by_name(hub, names)
     rows = {}
     row = lambda do |key, name|
-      rows[key] ||= Row.new(nom: name, depenses_ttc: 0, depenses_ht: 0, depenses_nb: 0,
-                                recettes_ttc: 0, recettes_ht: 0, recettes_nb: 0, a_payer: 0)
+      rows[key] ||= Row.new(nom: name, expenses_incl_vat: 0, depenses_ht: 0, expenses_count: 0,
+                                revenues_incl_vat: 0, recettes_ht: 0, revenues_count: 0, a_payer: 0)
     end
 
     d_rows.each do |cid, s, ttc, ht, status, date|
@@ -100,17 +100,17 @@ class AdministratioSupplier
       cid ||= by_name[n]
       next if cid.nil? && n.nil?
       l = row.call(cid ? [ :c, cid ] : [ :n, n ], s.to_s.squish)
-      l.depenses_ttc += ttc.to_i
+      l.expenses_incl_vat += ttc.to_i
       l.depenses_ht += ht.to_i
-      l.depenses_nb += 1
+      l.expenses_count += 1
       l.a_payer += ttc.to_i if EXPENSES_TO_PAY.include?(status)
       l.derniere = [ l.derniere, date ].compact.max
     end
     r_rows.each do |cid, ttc, ht, date|
       l = row.call([ :c, cid ], nil)
-      l.recettes_ttc += ttc.to_i
+      l.revenues_incl_vat += ttc.to_i
       l.recettes_ht += ht.to_i
-      l.recettes_nb += 1
+      l.revenues_count += 1
       l.derniere = [ l.derniere, date ].compact.max
     end
 
@@ -123,7 +123,7 @@ class AdministratioSupplier
     roles = Array(roles).map(&:to_s) & ROLES
     result = result.select { |l| roles.include?(l.role) } if roles.any?
     enrich_members(hub, result, structure: structure)
-    sort_rows(result, tri, sens)
+    sort_rows(result, tri, direction)
   end
 
   # Le tri d'une colonne ; sans tri demandé, le plus lourd (HTVA) en tête. Une
@@ -174,7 +174,7 @@ class AdministratioSupplier
     member_of.each do |l, mid|
       next unless mid
       l.membre = members.include?(mid)
-      l.cotisation_jusquau = up_to[mid]
+      l.membership_fee_until = up_to[mid]
       l.semos_cents = balances[wallets[mid]] if wallets[mid]
     end
   end
@@ -245,32 +245,32 @@ class AdministratioSupplier
   def vide? = !fournisseur? && !client?
 
   # ── Indicateurs de la période ─────────────────────────────────────────────
-  def depenses_ttc = @expenses_incl_vat ||= depenses.sum(:total_incl_vat_cents)
+  def expenses_incl_vat = @expenses_incl_vat ||= depenses.sum(:total_incl_vat_cents)
   def depenses_ht  = @expenses_excl_vat ||= depenses.sum(:amount_excl_vat_cents)
-  def depenses_nb  = @expenses_count ||= depenses.count
-  def recettes_ttc = @revenues_incl_vat ||= recettes.sum(:total_incl_vat_cents)
+  def expenses_count  = @expenses_count ||= depenses.count
+  def revenues_incl_vat = @revenues_incl_vat ||= recettes.sum(:total_incl_vat_cents)
   def recettes_ht  = @revenues_excl_vat ||= recettes.sum(:amount_excl_vat_cents)
-  def recettes_nb  = @revenues_count ||= recettes.count
+  def revenues_count  = @revenues_count ||= recettes.count
 
   # Ce qui reste dû, toutes périodes confondues : une facture de l'an passé
   # encore à payer compte AUJOURD'HUI.
   def a_payer = all_expenses.where(status: EXPENSES_TO_PAY)
   def to_pay_cents = @to_pay_cents ||= a_payer.sum(:total_incl_vat_cents)
-  def a_encaisser = all_revenues.where(status: REVENUES_TO_COLLECT)
-  def to_collect_cents = @to_collect_cents ||= a_encaisser.sum(:total_incl_vat_cents)
+  def to_collect = all_revenues.where(status: REVENUES_TO_COLLECT)
+  def to_collect_cents = @to_collect_cents ||= to_collect.sum(:total_incl_vat_cents)
 
   def without_receipt_count
     @without_receipt_count ||= all_expenses.sans_justificatif.count + all_revenues.sans_justificatif.count
   end
 
-  def premiere_piece
+  def first_record
     @first_record ||= [
       all_expenses.minimum(Arel.sql("COALESCE(expenses.invoice_date, expenses.created_at::date)")),
       all_revenues.minimum(Arel.sql("COALESCE(revenues.date, revenues.created_at::date)"))
     ].compact.min
   end
 
-  def derniere_piece
+  def last_record
     @last_record ||= [
       all_expenses.maximum(Arel.sql("COALESCE(expenses.invoice_date, expenses.created_at::date)")),
       all_revenues.maximum(Arel.sql("COALESCE(revenues.date, revenues.created_at::date)"))
@@ -280,7 +280,7 @@ class AdministratioSupplier
   # ── Par année (ou par trimestre quand une année est choisie) ──────────────
   # Un tableau de lignes, la plus récente d'abord ; la clé est l'année (Integer)
   # ou le trimestre (« T1 »…).
-  def par_periode
+  def by_period
     @by_period ||= begin
       d_key = annee ? "EXTRACT(QUARTER FROM COALESCE(expenses.invoice_date, expenses.created_at::date))::int" :
                       "EXTRACT(YEAR FROM COALESCE(expenses.invoice_date, expenses.created_at::date))::int"
@@ -293,8 +293,8 @@ class AdministratioSupplier
       (d.keys | r.keys).compact.sort.reverse.map do |k|
         dh, dt, dc, dn = d[k] || [ 0, 0, 0, 0 ]
         rh, rt, rc, rn = r[k] || [ 0, 0, 0, 0 ]
-        YearView.new(annee: (annee ? "T#{k}" : k), depenses_ht: dh.to_i, depenses_tva: dt.to_i, depenses_ttc: dc.to_i, depenses_nb: dn.to_i,
-                  recettes_ht: rh.to_i, recettes_tva: rt.to_i, recettes_ttc: rc.to_i, recettes_nb: rn.to_i)
+        YearView.new(annee: (annee ? "T#{k}" : k), depenses_ht: dh.to_i, depenses_tva: dt.to_i, expenses_incl_vat: dc.to_i, expenses_count: dn.to_i,
+                  recettes_ht: rh.to_i, revenues_vat: rt.to_i, revenues_incl_vat: rc.to_i, revenues_count: rn.to_i)
       end
     end
   end

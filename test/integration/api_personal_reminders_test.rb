@@ -80,7 +80,7 @@ class ApiPersonalRemindersTest < ActionDispatch::IntegrationTest
 
     # La liste de « Mes tâches » montre le début des détails.
     get "/api/v1/my/tasks", headers: @auth
-    row = json.dig("my_tasks", "rappels").find { |r| r["id"] == reminder.id }
+    row = json.dig("my_tasks", "reminders").find { |r| r["id"] == reminder.id }
     assert_match(/\ADemander les tarifs/, row["notes_excerpt"])
 
     patch "/api/v1/my/reminders/#{reminder.id}", params: { personal_reminder: { notes: "" } }, headers: @auth, as: :json

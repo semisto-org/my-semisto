@@ -5,16 +5,16 @@ import { api } from "./client";
 //   GET /api/v1/my/projects/:id/trash et /archived (app/models/project_trash.rb).
 // Restaurer : POST /recordings/:id/restore, avec le hub du projet en X-Hub-Id.
 // La v1 n'a pas de suppression définitive ici : la purge est automatique, après
-// `retention_jours`.
+// `retention_days`.
 // « Projets archivés » du hub : GET /api/v1/my/project_archives
 // (app/models/project_archives.rb). Désarchiver : PATCH /projects/:id.
 
 export type DiscardedItem = { id: number; title: string; kind: string; trashed_at: string | null; kept: string | null };
-export type ArchiveItem = { id: number; title: string; kind: string; archived_at: string | null; avec_parent: string | null };
+export type ArchiveItem = { id: number; title: string; kind: string; archived_at: string | null; with_parent: string | null };
 type Project = { id: number; name: string; hub_id: number };
 
-export type ProjectTrash = { projet: Project; retention_jours: number; tronque: boolean; elements: DiscardedItem[] };
-export type ProjectArchives = { projet: Project; tronque: boolean; elements: ArchiveItem[] };
+export type ProjectTrash = { projet: Project; retention_days: number; truncated: boolean; elements: DiscardedItem[] };
+export type ProjectArchives = { projet: Project; truncated: boolean; elements: ArchiveItem[] };
 
 export function useProjectTrash(id: number) {
   return useQuery<ProjectTrash>({
@@ -47,12 +47,12 @@ export function useRestore(id: number, hubId: number) {
   });
 }
 
-export type ProjectRow = { id: number; name: string; dossier: string | null; pole_color: string; peut_desarchiver: boolean };
+export type ProjectRow = { id: number; name: string; dossier: string | null; pole_color: string; can_unarchive: boolean };
 export type ArchivedProjects = {
   hub: { id: number; name: string };
   dossier: { id: number; name: string } | null;
-  admin_du_hub: boolean;
-  corbeille_jours: number;
+  hub_admin: boolean;
+  trash_days: number;
   archives: ProjectRow[];
   corbeille: (ProjectRow & { trashed_at: string | null })[];
 };

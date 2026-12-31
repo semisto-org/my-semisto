@@ -126,7 +126,7 @@ function useEngine(options: Choice[], empty?: string) {
       }
     }
   };
-  return { engine, setQuery: (v: string) => (setQuery(v), setActive(0), setOpen(true)), ouvrir: open, fermer: close, keyboard };
+  return { engine, setQuery: (v: string) => (setQuery(v), setActive(0), setOpen(true)), ouvrir: open, close: close, keyboard };
 }
 
 function Announcement({ engine, aucun: no }: { engine: Engine; aucun: string }) {
@@ -140,7 +140,7 @@ function Announcement({ engine, aucun: no }: { engine: Engine; aucun: string }) 
 
 export function SearchField({
   libelle: label,
-  aide: help,
+  help: help,
   options,
   valeur: value,
   onChange,
@@ -149,7 +149,7 @@ export function SearchField({
   testid,
 }: {
   libelle: string;
-  aide?: ReactNode;
+  help?: ReactNode;
   options: Choice[];
   valeur: number | null;
   onChange: (id: number | null) => void;
@@ -158,7 +158,7 @@ export function SearchField({
   testid?: string;
 }) {
   const id = useId();
-  const { engine, setQuery, ouvrir: open, fermer: close, keyboard } = useEngine(options, empty);
+  const { engine, setQuery, ouvrir: open, close: close, keyboard } = useEngine(options, empty);
   const chosen = options.find((o) => o.id === value) ?? null;
   const choose = (o: Choice | null) => {
     onChange(o ? o.id : null);
@@ -215,7 +215,7 @@ export function SearchField({
 
 export function MultipleSearchField({
   libelle: label,
-  aide: help,
+  help: help,
   options,
   valeurs: values,
   onChange,
@@ -224,7 +224,7 @@ export function MultipleSearchField({
   placeholder = "Chercher dans l'annuaire Academy…",
 }: {
   libelle: string;
-  aide?: ReactNode;
+  help?: ReactNode;
   options: Choice[];
   valeurs: number[];
   onChange: (ids: number[]) => void;
@@ -233,7 +233,7 @@ export function MultipleSearchField({
   placeholder?: string;
 }) {
   const id = useId();
-  const { engine, setQuery, ouvrir: open, fermer: close, keyboard } = useEngine(options);
+  const { engine, setQuery, ouvrir: open, close: close, keyboard } = useEngine(options);
   const fieldRef = useRef<HTMLInputElement>(null);
   const badges = useRef<(HTMLButtonElement | null)[]>([]);
   const chosenItems = values.map((v) => options.find((o) => o.id === v)).filter((o): o is Choice => Boolean(o));

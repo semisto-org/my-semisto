@@ -14,7 +14,7 @@ export type Point = { x: number; y: number };
 export type Placeable = { cle: string; lat: number; lng: number };
 // `ancre` : le point de la carte où la pastille est posée ; `decalage` : en
 // pixels écran, à partir de ce point ([0, 0] hors éventail).
-export type Badge<T extends Placeable> = { communes: T[]; ancre: T; decalage: [number, number] };
+export type Badge<T extends Placeable> = { municipalities: T[]; anchor: T; offset: [number, number] };
 
 // Le zoom maximal où une pastille groupée se laisse encore ouvrir en zoomant
 // (c'est le maxZoom du recadrage) ; au-delà, elle s'ouvre en éventail.
@@ -34,20 +34,20 @@ export function placeBadges<T extends Placeable>(
   zoom: number,
   maxColumns = 3,
 ): Badge<T>[] {
-  const cluster: { pt: Point; communes: T[] }[] = [];
+  const cluster: { pt: Point; municipalities: T[] }[] = [];
   municipalities.forEach((g) => {
     const pt = project(g.lat, g.lng);
     const near = cluster.find((c) => Math.abs(c.pt.x - pt.x) < OVERLAP.x && Math.abs(c.pt.y - pt.y) < OVERLAP.y);
-    if (near) near.communes.push(g);
-    else cluster.push({ pt, communes: [g] });
+    if (near) near.municipalities.push(g);
+    else cluster.push({ pt, municipalities: [g] });
   });
 
-  return cluster.flatMap(({ communes: group }) => {
+  return cluster.flatMap(({ municipalities: group }) => {
     const anchor = group[0]!;
-    if (group.length === 1) return [{ communes: group, ancre: anchor, decalage: [0, 0] as [number, number] }];
+    if (group.length === 1) return [{ municipalities: group, anchor: anchor, offset: [0, 0] as [number, number] }];
     const samePoint = group.every((g) => g.lat === anchor.lat && g.lng === anchor.lng);
-    if (zoom < ZOOM_SEPARATION && !samePoint) return [{ communes: group, ancre: anchor, decalage: [0, 0] as [number, number] }];
-    return fan(group.length, maxColumns).map((offset, i) => ({ communes: [group[i]!], ancre: anchor, decalage: offset }));
+    if (zoom < ZOOM_SEPARATION && !samePoint) return [{ municipalities: group, anchor: anchor, offset: [0, 0] as [number, number] }];
+    return fan(group.length, maxColumns).map((offset, i) => ({ municipalities: [group[i]!], anchor: anchor, offset: offset }));
   });
 }
 

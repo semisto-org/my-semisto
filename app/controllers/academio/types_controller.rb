@@ -29,7 +29,7 @@ module Academio
       redirect_to academio_activity_path(type), notice: t("flash.training_types.created")
     rescue ActiveRecord::RecordInvalid => e
       @type = e.record
-      @trainer_candidates = Contact.animateurs_proposables(current_hub, @type.trainer_ids)
+      @trainer_candidates = Contact.offerable_facilitators(current_hub, @type.trainer_ids)
       flash.now[:alert] = e.record.errors.full_messages.to_sentence
       render :new, status: :unprocessable_entity
     end
@@ -43,7 +43,7 @@ module Academio
       # fiche React les montre en lecture seule et ne les réécrit pas, la v1 est alors la seule à les éditer.
       return if RichEditor.readable_back_with_attachments?(@type.notes) && redirects_to_react(id: @type.id)
 
-      @trainer_candidates = Contact.animateurs_proposables(current_hub, @type.trainer_ids)
+      @trainer_candidates = Contact.offerable_facilitators(current_hub, @type.trainer_ids)
       # Le COÛT de la suppression : supprimer un type DÉTACHE les activités qui le portent
       # (`dependent: :nullify`) — elles perdent leur type et leur couleur de repérage dans
       # le planning. La confirmation annonce ce prix, elle ne pose pas une question vide.

@@ -25,7 +25,7 @@ const ev = (id: number, title: string, extra: Partial<Event> = {}): Event => ({
 });
 
 const WEEK: Agenda = {
-  debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-12-01", personne_id: null, q: null, favoris: false,
+  debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-12-01", person_id: null, q: null, favoris: false,
   hubs: [{ id: 1, name: "Semisto Wallonie" }],
   poles: [
     { key: "academy", label: "Academy", color: "#b01a19" },
@@ -41,7 +41,7 @@ const WEEK: Agenda = {
   ],
   taches: [],
   conges: [{ hub_id: 1, du: "2026-12-04", au: "2026-12-06", label: "Congé de Saint-Nicolas" }],
-  anniversaires: [],
+  birthdays: [],
   total: 6,
   a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] },
   abonnements: [],
@@ -209,7 +209,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
       ...WEEK,
       evenements: [
         ...WEEK.evenements,
-        ev(8, "Test", { all_day: true, en_cours: false, reunion_en_cours: true, starts_at: "2026-12-04T00:00:00Z", ends_at: "2026-12-06T00:00:00Z" }),
+        ev(8, "Test", { all_day: true, en_cours: false, in_progress_meeting: true, starts_at: "2026-12-04T00:00:00Z", ends_at: "2026-12-06T00:00:00Z" }),
       ],
     });
     renderPage("/agenda?view=week&date=2026-12-02");

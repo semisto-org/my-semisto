@@ -193,7 +193,7 @@ class TodosTurboFramesTest < ActionDispatch::IntegrationTest
   # ── Le formulaire partagé garde ses deux vies ───────────────────────────────
 
   test "le même partiel : l'édition soumet dans le cadre, l'insertion en sort — par le local form_target" do
-    get todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@set, new_task: @selected_list.id, ancienne: 1)
     form = css_select("[data-testid=todo-add-form]").first
     assert_nil form["data-turbo-frame"], "l'ajout au pied vit HORS des cadres de ligne : rien à cibler"
   end

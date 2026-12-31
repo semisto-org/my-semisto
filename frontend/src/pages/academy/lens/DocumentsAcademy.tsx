@@ -19,13 +19,13 @@ export function DocumentsAcademy() {
   const { folderId } = useParams();
   return (
     <ChromeLens<Data>
-      onglet="documents"
+      tab="documents"
       fil={[{ libelle: "Documents" }]}
       query={useDocumentsAcademy}
       load="Chargement des documents…"
       echec="Impossible de charger les documents."
       actions={(d) =>
-        d.projet && d.racine_id ? (
+        d.projet && d.root_id ? (
           <AppLink url={`/app/projects/${d.projet.id}/documents${folderId ? `/${folderId}` : ""}`} className={`${buttonClass} border border-encre/20 text-encre`}>
             Ouvrir dans le projet
           </AppLink>
@@ -49,7 +49,7 @@ export function DocumentsAcademy() {
 function PoleVault({ d, projetId: projectId }: { d: Data; projetId: number }) {
   const create = useTrainerFolder();
   const launched = useRef(false);
-  const toCreate = d.peut_ecrire && d.racine_id !== null && d.dossier_formateurs_id === null;
+  const toCreate = d.can_write && d.root_id !== null && d.trainers_folder_id === null;
   useEffect(() => {
     if (!toCreate || launched.current) return;
     launched.current = true;
@@ -68,9 +68,9 @@ function PoleVault({ d, projetId: projectId }: { d: Data; projetId: number }) {
       projetId={projectId}
       base="/academy/documents"
       enTete={null}
-      avis={(id) =>
-        id === d.dossier_formateurs_id ? (
-          <p className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">{d.avis_formateurs}</p>
+      review={(id) =>
+        id === d.trainers_folder_id ? (
+          <p className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">{d.trainers_review}</p>
         ) : null
       }
     />

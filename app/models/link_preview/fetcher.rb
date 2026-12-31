@@ -14,7 +14,7 @@ require "resolv"
 #     seconde résolution : un nom qui changerait de réponse entre les deux
 #     (« DNS rebinding ») ne passe pas ;
 #   · chaque redirection repasse par les mêmes gardes, trois au plus ;
-#   · délais courts, corps borné : on lit au plus `max_octets`, puis on coupe ;
+#   · délais courts, corps borné : on lit au plus `max_bytes`, puis on coupe ;
 #   · un nom hors des limites DNS (253 caractères, 63 par label) est refusé
 #     avant toute résolution (CVE-2026-80213, gem resolv : le nom vérifié et
 #     celui qui part sur le réseau pouvaient différer au-delà de ces limites).
@@ -56,11 +56,11 @@ class LinkPreview::Fetcher
     @transport = transport || method(:request_query)
   end
 
-  def get(url, accepte:, max_octets:)
+  def get(url, accepte:, max_bytes:)
     uri = URI.parse(url.to_s)
     (REDIRECTS + 1).times do
       ip = verifier!(uri)
-      status, headers, body = @transport.call(uri, ip, max_octets)
+      status, headers, body = @transport.call(uri, ip, max_bytes)
       case status
       when 300..399
         raise Refusal, "redirection sans destination" if headers["location"].blank?
@@ -71,7 +71,7 @@ class LinkPreview::Fetcher
         raise Refusal, "type #{type}" unless accepte.call(type)
 
         charset = headers["content-type"].to_s[/charset\s*=\s*["']?([\w.:-]+)/i, 1]
-        return AnswerItem.new(url: uri.to_s, content_type: type, corps: body.to_s.byteslice(0, max_octets), charset: charset)
+        return AnswerItem.new(url: uri.to_s, content_type: type, corps: body.to_s.byteslice(0, max_bytes), charset: charset)
       else
         raise Refusal, "HTTP #{status}"
       end

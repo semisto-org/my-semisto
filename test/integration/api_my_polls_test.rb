@@ -17,9 +17,9 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def sondage!(kind: "dates", auteur: @admin, hub: @hub, titre: "Journée de greffe", closes_on: nil)
+  def sondage!(kind: "dates", author: @admin, hub: @hub, titre: "Journée de greffe", closes_on: nil)
     rows = kind == "dates" ? [ { date: "2026-11-14", start_time: "09:00", end_time: "12:00" }, { date: "2026-11-15" } ] : [ { label: "Quel thème ?" }, { label: "Une remarque ?" } ]
-    poll = hub.polls.new(created_by: auteur)
+    poll = hub.polls.new(created_by: author)
     assert poll.apply({ kind: kind, title: titre, description: "Au verger", closes_on: closes_on }, rows: rows,
                       member_ids: (hub == @hub ? [ members(:two_member).id ] : []))
     poll
@@ -31,7 +31,7 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)
   end
 
-  def ecrire(verb, path, params = nil)
+  def write(verb, path, params = nil)
     send(verb, "/api/v1/my/#{path}", params: params, as: (params ? :json : nil), headers: { "Origin" => "http://www.example.com" })
   end
 
@@ -50,14 +50,14 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
     l = read("polls")["sondages"]
     assert_equal "2 sondages", l["compte"]
     assert_equal({ "nouveau" => "/app/tools/polls/new", "outils" => "/app/tools" }, l["actions"])
-    assert_equal I18n.t("polls.subtitle"), l["sous_titre"]
+    assert_equal I18n.t("polls.subtitle"), l["subtitle"]
     assert_equal [ new.id, old.id ], l["sondages"].map { |s| s["id"] }
     s = l["sondages"].first
     assert_equal [ "dates", "Trouver une date", true, "Ouvert", "2 dates", 1, "1 réponse", "/app/tools/polls/#{new.id}" ],
-                 s.values_at("sorte", "sorte_libelle", "ouvert", "etat_libelle", "lignes_libelle", "reponses", "reponses_libelle", "url")
-    assert_match(/\Ajusqu'au /, s["jusqu_au"])
+                 s.values_at("sorte", "kind_label", "ouvert", "state_label", "rows_label", "reponses", "answers_label", "url")
+    assert_match(/\Ajusqu'au /, s["until_date"])
     q = l["sondages"].last
-    assert_equal [ "Réponses libres", "2 questions", "Aucune réponse", nil ], q.values_at("sorte_libelle", "lignes_libelle", "reponses_libelle", "jusqu_au")
+    assert_equal [ "Réponses libres", "2 questions", "Aucune réponse", nil ], q.values_at("kind_label", "rows_label", "answers_label", "until_date")
   end
 
   test "la fiche d'un sondage de dates : tableau Doodle, en tête, totaux, invités, lien public" do
@@ -68,17 +68,17 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
     sign_in(@member)
 
     f = read("polls/#{poll.id}")["sondage"]
-    assert_equal [ "Journée de greffe", "Au verger", 2, "2 réponses", false ], f.values_at("titre", "description", "reponses", "reponses_libelle", "gerable")
-    assert_equal "http://www.example.com/poll/#{poll.token}", f["lien_public"]
-    assert_equal true, f["j_ai_repondu"], "Two a répondu : le bouton devient « Modifier ma réponse »"
+    assert_equal [ "Journée de greffe", "Au verger", 2, "2 réponses", false ], f.values_at("titre", "description", "reponses", "answers_label", "manageable")
+    assert_equal "http://www.example.com/poll/#{poll.token}", f["public_link"]
+    assert_equal true, f["i_answered"], "Two a répondu : le bouton devient « Modifier ma réponse »"
     assert_equal "/app/tools/polls/#{poll.id}/edit", f["liens"]["modifier"]
     c1, c2 = f["dates"]["colonnes"]
-    assert_equal [ saturday.id, "14 nov.", "09:00–12:00", true, 2, 0 ], c1.values_at("id", "date", "heures", "en_tete", "oui", "peut_etre")
-    assert_equal [ nil, false, 0, 1 ], c2.values_at("heures", "en_tete", "oui", "peut_etre")
+    assert_equal [ saturday.id, "14 nov.", "09:00–12:00", true, 2, 0 ], c1.values_at("id", "date", "heures", "en_tete", "oui", "maybe")
+    assert_equal [ nil, false, 0, 1 ], c2.values_at("heures", "en_tete", "oui", "maybe")
     assert c1["jour"].present?
     assert_equal [ [ "Alice", %w[yes maybe] ], [ "Two", %w[yes no] ] ], f["dates"]["lignes"].map { |r| [ r["nom"], r["choix"] ] }
     assert_nil f["questions"]
-    assert_equal [ { "id" => members(:two_member).id, "nom" => "Two", "a_repondu" => true } ], f["invites"]
+    assert_equal [ { "id" => members(:two_member).id, "nom" => "Two", "has_answered" => true } ], f["invites"]
     assert_equal "Supprimer « Journée de greffe » ?", f["suppression"]["titre"]
     assert_match(/Les 2 réponses reçues seront effacées/, f["suppression"]["impact"])
   end
@@ -87,7 +87,7 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
     poll = sondage!
     poll.responses.new(member: members(:two_member)).record!(name: "Two", values: { poll.items.first.id => "yes" })
     sign_in(@admin)
-    assert_equal false, read("polls/#{poll.id}")["sondage"]["j_ai_repondu"]
+    assert_equal false, read("polls/#{poll.id}")["sondage"]["i_answered"]
   end
 
   test "la fiche d'un sondage de questions : les réponses écrites, question par question" do
@@ -106,54 +106,54 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
   test "un simple membre lit mais ne clôture, ne rouvre ni ne supprime le sondage d'un autre" do
     poll = sondage!
     sign_in(@member)
-    ecrire(:post, "polls/#{poll.id}/close")
+    write(:post, "polls/#{poll.id}/close")
     assert_response :forbidden
     assert_equal "poll_managers_only", JSON.parse(response.body)["error"]["code"]
-    ecrire(:post, "polls/#{poll.id}/reopen")
+    write(:post, "polls/#{poll.id}/reopen")
     assert_response :forbidden
     assert_no_difference -> { Poll.count } do
-      ecrire(:delete, "polls/#{poll.id}")
+      write(:delete, "polls/#{poll.id}")
     end
     assert_response :forbidden
     assert poll.reload.open?
   end
 
   test "l'auteur gère son sondage : clôturer, rouvrir (la date limite passée s'efface), supprimer" do
-    poll = sondage!(auteur: @member)
+    poll = sondage!(author: @member)
     sign_in(@member)
-    assert read("polls/#{poll.id}")["sondage"]["gerable"]
+    assert read("polls/#{poll.id}")["sondage"]["manageable"]
 
-    ecrire(:post, "polls/#{poll.id}/close")
+    write(:post, "polls/#{poll.id}/close")
     assert_response :success
     body = JSON.parse(response.body)
-    assert_equal [ false, "Clôturé" ], body["sondage"].values_at("ouvert", "etat_libelle")
+    assert_equal [ false, "Clôturé" ], body["sondage"].values_at("ouvert", "state_label")
     assert_equal "Sondage clôturé : il ne prend plus de réponses.", body["message"]
 
     poll.update_column(:closes_on, Date.current - 3)
-    ecrire(:post, "polls/#{poll.id}/reopen")
+    write(:post, "polls/#{poll.id}/reopen")
     assert_response :success
     assert JSON.parse(response.body)["sondage"]["ouvert"]
     assert_nil poll.reload.closes_on
 
     assert_difference -> { Poll.count }, -1 do
-      ecrire(:delete, "polls/#{poll.id}")
+      write(:delete, "polls/#{poll.id}")
     end
     assert_response :success
     assert_equal "Sondage « Journée de greffe » supprimé.", JSON.parse(response.body)["message"]
   end
 
   test "un admin du hub et la coordination Academy gèrent tous les sondages" do
-    poll = sondage!(auteur: @member)
+    poll = sondage!(author: @member)
     sign_in(@admin)
-    assert read("polls/#{poll.id}")["sondage"]["gerable"]
-    ecrire(:post, "polls/#{poll.id}/close")
+    assert read("polls/#{poll.id}")["sondage"]["manageable"]
+    write(:post, "polls/#{poll.id}/close")
     assert_response :success
 
     other = sondage!
     InterfaceGrant.create!(user: @member, hub: @hub, interface: "academio", granted_by: @admin)
     sign_in(@member)
-    assert read("polls/#{other.id}")["sondage"]["gerable"]
-    ecrire(:post, "polls/#{other.id}/close")
+    assert read("polls/#{other.id}")["sondage"]["manageable"]
+    write(:post, "polls/#{other.id}/close")
     assert_response :success
   end
 
@@ -163,10 +163,10 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
     assert_empty read("polls")["sondages"]["sondages"]
     get "/api/v1/my/polls/#{elsewhere.id}"
     assert_response :not_found
-    ecrire(:post, "polls/#{elsewhere.id}/close")
+    write(:post, "polls/#{elsewhere.id}/close")
     assert_response :not_found
     assert_no_difference -> { Poll.count } do
-      ecrire(:delete, "polls/#{elsewhere.id}")
+      write(:delete, "polls/#{elsewhere.id}")
     end
     assert_response :not_found
   end
@@ -196,9 +196,9 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
 
     d = read("polls/new?kind=dates")["formulaire"]
     assert_equal [ "dates", 2, nil ], [ d["sorte"], d["lignes"].size, d["id"] ]
-    assert_equal "Les dates proposées", d["textes"]["lignes"]
-    assert_equal "Ajouter une date", d["textes"]["ajouter"]
-    assert_includes d["candidats"].map { |c| c["id"] }, members(:two_member).id
+    assert_equal "Les dates proposées", d["texts"]["lignes"]
+    assert_equal "Ajouter une date", d["texts"]["ajouter"]
+    assert_includes d["candidates"].map { |c| c["id"] }, members(:two_member).id
     assert_nil d["avertissement"]
     q = read("polls/new?kind=questions")["formulaire"]
     assert_equal [ "questions", 1 ], [ q["sorte"], q["lignes"].size ]
@@ -207,26 +207,26 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
   test "tout membre crée un sondage : il en est l'auteur, ses dates et ses invités sont posés" do
     sign_in(@member)
     assert_difference -> { @hub.polls.count }, 1 do
-      ecrire(:post, "polls", nouveau)
+      write(:post, "polls", nouveau)
     end
     assert_response :created
     body = JSON.parse(response.body)
     poll = @hub.polls.find(body["sondage"]["id"])
     assert_equal [ @member, "dates", 2, [ members(:two_member) ] ], [ poll.created_by, poll.kind, poll.items.count, poll.invited_members.to_a ]
     assert_equal "Sondage créé. Partage son lien !", body["message"]
-    assert body["sondage"]["gerable"], "l'auteur gère son sondage"
+    assert body["sondage"]["manageable"], "l'auteur gère son sondage"
   end
 
   test "sans date, rien n'est créé et l'erreur est dite ; un invité d'un autre hub est ignoré" do
     sign_in(@member)
     assert_no_difference -> { Poll.count } do
-      ecrire(:post, "polls", nouveau(items: [ { date: "" } ]))
+      write(:post, "polls", nouveau(items: [ { date: "" } ]))
     end
     assert_response :unprocessable_content
     assert_includes JSON.parse(response.body)["error"]["messages"].join, "au moins une date"
 
     foreign = Member.create!(email: "etranger@exemple.org", name: "Étranger")
-    ecrire(:post, "polls", nouveau(member_ids: [ foreign.id ]))
+    write(:post, "polls", nouveau(member_ids: [ foreign.id ]))
     assert_response :created
     assert_empty @hub.polls.find(JSON.parse(response.body)["sondage"]["id"]).invited_members
   end
@@ -235,20 +235,20 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
     sign_in(@member)
     assert_no_difference -> { Poll.count } do
       [ "texte", [ "2026-11-14" ], [ 1, 2 ] ].each do |items|
-        ecrire(:post, "polls", nouveau(items: items))
+        write(:post, "polls", nouveau(items: items))
         assert_response :unprocessable_content, items.inspect
         assert_equal "items_invalid", JSON.parse(response.body).dig("error", "code")
       end
     end
-    poll = sondage!(auteur: @member)
-    ecrire(:patch, "polls/#{poll.id}", { title: "Piraté", items: "texte" })
+    poll = sondage!(author: @member)
+    write(:patch, "polls/#{poll.id}", { title: "Piraté", items: "texte" })
     assert_response :unprocessable_content
     assert_equal "items_invalid", JSON.parse(response.body).dig("error", "code")
     assert_equal [ "Journée de greffe", 2 ], [ poll.reload.title, poll.items.count ]
   end
 
   test "modifier : le formulaire rempli, l'avertissement quand des réponses existent, la sorte ne change pas" do
-    poll = sondage!(auteur: @member)
+    poll = sondage!(author: @member)
     saturday = poll.items.first
     poll.responses.new.record!(name: "Alice", values: { saturday.id => "yes" })
     sign_in(@member)
@@ -259,7 +259,7 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
     assert_equal [ members(:two_member).id ], f["invites"]
     assert_equal I18n.t("polls.form.answered_warning"), f["avertissement"]
 
-    ecrire(:patch, "polls/#{poll.id}", { title: "Greffe d'hiver", kind: "questions", items: [ { id: saturday.id, date: "2026-11-14" } ], member_ids: [] })
+    write(:patch, "polls/#{poll.id}", { title: "Greffe d'hiver", kind: "questions", items: [ { id: saturday.id, date: "2026-11-14" } ], member_ids: [] })
     assert_response :success
     assert_equal "Sondage enregistré.", JSON.parse(response.body)["message"]
     poll.reload
@@ -273,12 +273,12 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
     sign_in(@member)
     get "/api/v1/my/polls/#{poll.id}/edit"
     assert_response :forbidden
-    ecrire(:patch, "polls/#{poll.id}", { title: "Piraté" })
+    write(:patch, "polls/#{poll.id}", { title: "Piraté" })
     assert_response :forbidden
     assert_equal "Journée de greffe", poll.reload.title
 
     InterfaceGrant.create!(user: @member, hub: @hub, interface: "academio", granted_by: @admin)
-    ecrire(:patch, "polls/#{poll.id}", { title: "Greffe" })
+    write(:patch, "polls/#{poll.id}", { title: "Greffe" })
     assert_response :success
     assert_equal "Greffe", poll.reload.title
   end
@@ -288,7 +288,7 @@ class ApiMyPollsTest < ActionDispatch::IntegrationTest
     sign_in(@admin)
     get "/api/v1/my/polls/#{elsewhere.id}/edit"
     assert_response :not_found
-    ecrire(:patch, "polls/#{elsewhere.id}", { title: "Piraté" })
+    write(:patch, "polls/#{elsewhere.id}", { title: "Piraté" })
     assert_response :not_found
     assert_equal "Ailleurs", elsewhere.reload.title
   end

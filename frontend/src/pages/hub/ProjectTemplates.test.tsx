@@ -36,12 +36,12 @@ const FRAME = {
 };
 
 const project = (id: number, name: string, access: "all_access" | "invite_only", extra = {}) => ({
-  id, nom: name, page: `/app/projects/${id}`, reglages_url: `/app/projects/${id}/settings`, pole: null, acces: access,
-  membres: [{ id: 1, nom: "Léa Martin", role: "admin" as const }, { id: 2, nom: "Tom Dupont", role: "member" as const }], nova_watch: false, suivi_temps: true, mis_en_avant: false, archivable: true, ...extra,
+  id, nom: name, page: `/app/projects/${id}`, settings_url: `/app/projects/${id}/settings`, pole: null, acces: access,
+  membres: [{ id: 1, nom: "Léa Martin", role: "admin" as const }, { id: 2, nom: "Tom Dupont", role: "member" as const }], nova_watch: false, time_tracking: true, featured: false, archivable: true, ...extra,
 });
 const PROJECTS: ProjectSettings = {
   ...FRAME,
-  ouverts: [project(10, "Verger partagé", "all_access", { pole: "Design" }), project(11, "QG", "all_access", { mis_en_avant: null, archivable: false })],
+  ouverts: [project(10, "Verger partagé", "all_access", { pole: "Design" }), project(11, "QG", "all_access", { featured: null, archivable: false })],
   invitation: [project(12, "Haie nourricière", "invite_only")],
   archives: [{ id: 13, nom: "Ancien chantier", page: "/app/projects/13", pole: null }],
 };

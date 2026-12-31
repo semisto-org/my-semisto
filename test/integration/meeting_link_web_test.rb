@@ -12,11 +12,11 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
 
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer,
                                access: "all_access")
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
     @entry = edit!("Semisto Day — automne", 2.days.from_now)
   end
@@ -27,7 +27,7 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
                                    title: title)
     entry = recording.recordable
     entry.designate_organizers!([ @organizer.id ])
-    entry.designate_participants!([ @organizer.id, @lecteur.id ])
+    entry.designate_participants!([ @organizer.id, @reader.id ])
     entry
   end
 
@@ -105,7 +105,7 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
   test "un non-organisateur qui clique obtient le lien (2026-11-03)" do
     with_google_configured do
       with_google do
-        sign_in @lecteur
+        sign_in @reader
         post schedule_entry_meeting_link_path(@entry.recording)
       end
       assert_redirected_to schedule_entry_path(@entry.recording)
@@ -145,7 +145,7 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
     @entry.update!(location: MEET)
     @entry.start_meeting!(@organizer)
     with_google_configured do
-      sign_in @lecteur
+      sign_in @reader
       assert fiche["meet_presence"], "la pastille vit à côté de « Rejoindre la visio »"
 
       stub_singleton(GoogleMeet, :presents, ->(url) { url == MEET ? 3 : nil }) do

@@ -21,15 +21,15 @@ export type ProjectMessage = {
     title: string;
     status: string;
     category: MessageCategory | null;
-    auteur: Person | null;
+    author: Person | null;
     created_at: string;
     body_html: string | null;
-    epingle: boolean;
-    note_vocale: VoiceNote | null;
+    pinned: boolean;
+    voice_note: VoiceNote | null;
   };
   commentaires: MessageComment[];
-  boosts: { id: number; content: string; auteur: Person | null }[];
-  abonnes: Person[];
+  boosts: { id: number; content: string; author: Person | null }[];
+  subscribers: Person[];
   abonne: boolean;
   // « Vu par » et « Pas encore vu » (v1 `shared/_readers`).
   lecteurs?: RecordingReaders;

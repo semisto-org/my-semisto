@@ -27,11 +27,11 @@ class Administratio::VolunteersView
     rows = liste.rows
     {
       annee: annee,
-      sous_titre: t("subtitle", year: annee),
+      subtitle: t("subtitle", year: annee),
       bareme: bareme,
       obligations: %i[list proof inform no_slip].map { |key| t("obligations.#{key}") },
       totaux: {
-        personnes: rows.size, km: nombre(liste.total_kilometers), montant_cents: liste.total_cents,
+        personnes: rows.size, km: nombre(liste.total_kilometers), amount_cents: liste.total_cents,
         forfait_cents: rows.sum(&:forfait_cents), paiements: rows.sum { |r| r.payments.size }
       },
       colonnes: Administratio::ExpensesView.columns_json(Administratio::TableColumns.for(user, TABLE), TABLE),
@@ -49,7 +49,7 @@ class Administratio::VolunteersView
     row = liste.rows.find { |r| r.key == key.to_s } or return nil
     {
       cle: row.key, nom: row.name, email: row.email.presence, annee: annee,
-      faits: { km: nombre(row.kilometers), montant_cents: row.amount_cents, forfait_cents: row.forfait? ? row.forfait_cents : nil, paiements: row.payments.size },
+      faits: { km: nombre(row.kilometers), amount_cents: row.amount_cents, forfait_cents: row.forfait? ? row.forfait_cents : nil, paiements: row.payments.size },
       controles: controles(row),
       paiements: row.payments.map { |p| paiement(p) }
     }
@@ -61,16 +61,16 @@ class Administratio::VolunteersView
     flat_rate = VolunteeringScale.forfait(annee)
     period = VolunteeringScale.car_km_period
     {
-      km_voiture: VolunteeringScale.km_voiture&.to_s("F"),
-      km_voiture_du: period&.first&.iso8601, km_voiture_au: period&.last&.iso8601,
-      taux_hub_cents: hub.mileage_rate_cents,
-      taux_hub_au_dessus: VolunteeringScale.rate_above?(hub.mileage_rate_cents),
+      car_km: VolunteeringScale.car_km&.to_s("F"),
+      car_km_from: period&.first&.iso8601, car_km_to: period&.last&.iso8601,
+      hub_rate_cents: hub.mileage_rate_cents,
+      hub_rate_above: VolunteeringScale.rate_above?(hub.mileage_rate_cents),
       forfait: flat_rate && {
-        jour_cents: (flat_rate[:jour] * 100).to_i, an_cents: (flat_rate[:an] * 100).to_i,
-        an_majore_cents: (flat_rate[:an_majore] * 100).to_i, velo: flat_rate[:velo]&.to_s("F")
+        day_cents: (flat_rate[:jour] * 100).to_i, an_cents: (flat_rate[:an] * 100).to_i,
+        an_majore_cents: (flat_rate[:an_majore] * 100).to_i, bike: flat_rate[:bike]&.to_s("F")
       },
-      forfait_inconnu: flat_rate ? nil : t("bareme.forfait_unknown", year: annee),
-      km_cumul_max: VolunteeringScale::MAX_RUNNING_KM,
+      unknown_flat_rate: flat_rate ? nil : t("bareme.forfait_unknown", year: annee),
+      max_cumulated_km: VolunteeringScale::MAX_RUNNING_KM,
       cumul: t("bareme.cumul", km: ActiveSupport::NumberHelper.number_to_delimited(VolunteeringScale::MAX_RUNNING_KM, delimiter: " "))
     }
   end
@@ -83,14 +83,14 @@ class Administratio::VolunteersView
       membres: hub.users.order(:first_name, :last_name).map { |u| { id: u.id, nom: u.full_name } },
       structures: structures.map { |s| { id: s.id, nom: s.name } },
       structure_id: (structure || Structure.default_for(hub))&.id,
-      jour_cents: VolunteeringScale.forfait(annee) && (VolunteeringScale.forfait(annee)[:jour] * 100).to_i
+      day_cents: VolunteeringScale.forfait(annee) && (VolunteeringScale.forfait(annee)[:jour] * 100).to_i
     }
   end
 
   def ligne(row)
     {
       cle: row.key, nom: row.name, email: row.email.presence, paiements: row.payments.size,
-      forfait_cents: row.forfait? ? row.forfait_cents : nil, km: nombre(row.kilometers), montant_cents: row.amount_cents,
+      forfait_cents: row.forfait? ? row.forfait_cents : nil, km: nombre(row.kilometers), amount_cents: row.amount_cents,
       controles: controles(row)
     }
   end
@@ -114,9 +114,9 @@ class Administratio::VolunteersView
     a = p.allowance
     {
       date: p.date.iso8601, reference: p.reference, regime: p.regime,
-      jours: p.days, km: p.kilometers && nombre(p.kilometers), taux_cents: p.rate_cents, montant_cents: p.amount_cents,
-      au_dessus: p.over_rate, objet: a&.purpose.presence, categorie_speciale: a ? a.special_category : nil,
-      forfait_id: a&.id,
+      jours: p.days, km: p.kilometers && nombre(p.kilometers), rate_cents: p.rate_cents, amount_cents: p.amount_cents,
+      above: p.over_rate, objet: a&.purpose.presence, special_category: a ? a.special_category : nil,
+      flat_rate_id: a&.id,
       retirable: a ? (admin && !a.paid_or_reconciled?) : false
     }
   end

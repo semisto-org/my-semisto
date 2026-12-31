@@ -29,7 +29,7 @@ class ApiFiscalYearsTest < ActionDispatch::IntegrationTest
     get "/api/v1/administratio/fiscal-years/#{row["id"]}", headers: @auth
     assert_response :success
     body = response.parsed_body["fiscal_year"]
-    assert_equal 12_100, body.dig("bilan", "debts", "total_cents")
+    assert_equal 12_100, body.dig("summary", "debts", "total_cents")
     assert_equal [ "missing_documents_expenses" ], body["checks"].map { |c| c["key"] }
     assert body["closable"]
   end

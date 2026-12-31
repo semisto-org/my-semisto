@@ -4,7 +4,7 @@
     traité, l'écran passe tout seul au suivant. locals : tx, suivant, selected, pret, garder. %>
 <% libelle, ton = reconciliation_index(@engine, tx) %>
 <li>
-  <%= link_to administratio_reconciliation_path(garder.merge(tx: tx.id, suivant: suivant&.id, page: (@page if @page > 1)).compact),
+  <%= link_to administratio_reconciliation_path(garder.merge(tx: tx.id, following: following&.id, page: (@page if @page > 1)).compact),
         class: "flex min-h-[60px] w-full items-center gap-3 border-b border-loam-100/80 px-4 py-2 text-loam-900 transition hover:bg-loam-50 aria-[current=true]:bg-adm/10 aria-[current=true]:shadow-[inset_3px_0_0_var(--color-adm)]",
         aria: { current: (selected ? "true" : nil) },
         data: { turbo_frame: "reconcile_detail", turbo_action: "advance", rapprochement_target: "item",

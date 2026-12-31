@@ -12,7 +12,7 @@ require "tmpdir"
 # travail.
 #
 # Les deux sondes non déterministes — les processus (`lsof`) et l'horloge — sont
-# INJECTÉES : `cwds:` et `maintenant:`. Un banc qui dépendrait de ce qui tourne
+# INJECTÉES : `cwds:` et `now:`. Un banc qui dépendrait de ce qui tourne
 # sur la machine à l'instant du run mentirait un jour sur deux.
 class TestDatabasesWorktreesTest < ActiveSupport::TestCase
   W = BasesOfTest::Worktrees
@@ -210,11 +210,11 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     wt = add_worktree(upload, "agent-de-cette-nuit", "claude/issue-11-cette-nuit")
 
     # L'horloge de la passe est celle de MAINTENANT : le worktree vient de naître.
-    report = W.ramasser(depot: upload, maintenant: Time.now, heures: 12, cwds: [])
+    report = W.ramasser(depot: upload, now: Time.now, heures: 12, cwds: [])
 
     assert_empty report.supprimes
     assert Dir.exist?(wt)
-    assert_match(/actif il y a moins de 12 h/, motif(upload, wt, maintenant: Time.now))
+    assert_match(/actif il y a moins de 12 h/, motif(upload, wt, now: Time.now))
   end
 
   # ── La sonde aveugle abandonne, elle ne conclut pas ───────────────────────
@@ -222,7 +222,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     upload = build_repository
     wt = add_worktree(upload, "agent-fini", "claude/issue-12-fini")
 
-    report = W.ramasser(depot: upload, maintenant: Time.now + 48 * 3600, heures: 12, cwds: nil)
+    report = W.ramasser(depot: upload, now: Time.now + 48 * 3600, heures: 12, cwds: nil)
 
     assert_empty report.supprimes
     assert_match(/sonde des processus indisponible/, report.abandon.to_s)
@@ -247,7 +247,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     upload = build_repository
     wt = add_worktree(upload, "agent-fini", "claude/issue-13-fini")
 
-    report = W.ramasser(depot: upload, maintenant: Time.now + 48 * 3600, cwds: [])
+    report = W.ramasser(depot: upload, now: Time.now + 48 * 3600, cwds: [])
 
     assert_empty report.supprimes
     assert Dir.exist?(wt)
@@ -256,7 +256,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
 
   test "un dépôt illisible ne lève pas et ne ramasse rien" do
     assert_nothing_raised do
-      report = W.ramasser(depot: "/chemin/qui/n/existe/pas", maintenant: Time.now, cwds: [])
+      report = W.ramasser(depot: "/chemin/qui/n/existe/pas", now: Time.now, cwds: [])
       assert_empty report.supprimes
       assert_equal 0, report.examines
     end
@@ -306,28 +306,28 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     })
 
     report = BasesOfTest::PastView.new(
-      racine: Rails.root.to_s, maintenant: Time.now, connexion: connection,
+      racine: Rails.root.to_s, now: Time.now, connexion: connection,
       motif: "terranova_2026_test_tn1236%", racines: [], jours: 7,
       worktrees: BasesOfTest::Worktrees::ReportView.new(
-        examines: 1, candidats: [], supprimes: [ gone ], echecs: [], abandon: nil
+        examines: 1, candidates: [], supprimes: [ gone ], echecs: [], abandon: nil
       )
     ).run_code
 
-    assert_equal [ base, "#{base}_queue" ].sort, report.supprimees.sort,
+    assert_equal [ base, "#{base}_queue" ].sort, report.deleted.sort,
       "les bases d'un worktree retiré à l'instant attendent encore sept jours"
-    refute_includes report.supprimees, "terranova_2026_test_tn1236_temoin"
+    refute_includes report.deleted, "terranova_2026_test_tn1236_temoin"
   end
 
   test "sans worktree retiré, la fenêtre d'âge garde toute son autorité" do
     connection = FakeConnection.new(bases: { "terranova_2026_test_tn1236_jeune" => Time.now })
 
     report = BasesOfTest::PastView.new(
-      racine: Rails.root.to_s, maintenant: Time.now, connexion: connection,
+      racine: Rails.root.to_s, now: Time.now, connexion: connection,
       motif: "terranova_2026_test_tn1236%", racines: [], jours: 7
     ).run_code
 
-    assert_empty report.supprimees
-    assert_equal 1, report.trop_jeunes
+    assert_empty report.deleted
+    assert_equal 1, report.too_young
   end
 
   test "construire une Passe ne peut pas retirer un worktree par inadvertance" do
@@ -336,7 +336,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     report = nil
     stub_singleton(BasesOfTest::Worktrees, :ramasser, ->(**_options) { flunk "la passe a touché aux worktrees sans qu'on le demande" }) do
       report = BasesOfTest::PastView.new(
-        racine: Rails.root.to_s, maintenant: Time.now,
+        racine: Rails.root.to_s, now: Time.now,
         connexion: FakeConnection.new(bases: {}), motif: "terranova_2026_test_tn1236%", racines: []
       ).run_code
     end
@@ -350,7 +350,7 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     stub_singleton(BasesOfTest::Worktrees, :ramasser, ->(**_options) { raise Errno::ENOENT, "git" }) do
       assert_nothing_raised do
         BasesOfTest::PastView.new(
-          racine: Rails.root.to_s, maintenant: Time.now, connexion: connection,
+          racine: Rails.root.to_s, now: Time.now, connexion: connection,
           motif: "terranova_2026_test_tn1236%", racines: [], worktrees: :auto
         ).run_code
       end
@@ -369,16 +369,16 @@ class TestDatabasesWorktreesTest < ActiveSupport::TestCase
     end
     def run_code(_sql) = nil
     def escape(value) = "'#{value}'"
-    def fermer = nil
+    def close = nil
   end
 
   private
-    def ramasser(upload, cwds:, maintenant: Time.now + 48 * 3600, heures: 12)
-      W.ramasser(depot: upload, maintenant: maintenant, heures: heures, cwds: cwds)
+    def ramasser(upload, cwds:, now: Time.now + 48 * 3600, heures: 12)
+      W.ramasser(depot: upload, now: now, heures: heures, cwds: cwds)
     end
 
-    def motif(upload, path, cwds: [], maintenant: Time.now + 48 * 3600)
-      verdict = W.juger(depot: upload, maintenant: maintenant, cwds: cwds, heures: 12)
+    def motif(upload, path, cwds: [], now: Time.now + 48 * 3600)
+      verdict = W.juger(depot: upload, now: now, cwds: cwds, heures: 12)
         .find { |v| v.chemin == path }
       assert verdict, "aucun verdict pour #{path}"
       verdict.motif

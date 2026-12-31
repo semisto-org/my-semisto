@@ -1,5 +1,5 @@
 <%# #1204 — la sélection n'ouvre que des gestes groupés d'écriture. %>
-<% return if lecture_seule?(recording) %>
+<% return if read_only?(recording) %>
 <%# Case de sélection d'un élément du coffre (reliée nativement au form #vault-bulk). %>
 <input type="checkbox" name="ids[]" value="<%= recording.id %>" form="vault-bulk"
        data-bulk-select-target="checkbox" data-action="change->bulk-select#toggle"

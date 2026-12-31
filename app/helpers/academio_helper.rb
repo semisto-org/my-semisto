@@ -162,7 +162,7 @@ module AcademioHelper
   end
 
   # v2 : l'adresse d'un écran React d'une session (`/app/academy/sessions/:id/…`,
-  # `:id` = le recording de la ParticipantList). `onglet` nil = « Inscrit·es ».
+  # `:id` = le recording de la ParticipantList). `tab` nil = « Inscrit·es ».
   # Ces écrans portent la même garde que leurs pages v1 (l'outil Formation).
   def academy_session_v2_path(list, tab = nil, **query)
     path = +"/app/academy/sessions/#{list.id}"

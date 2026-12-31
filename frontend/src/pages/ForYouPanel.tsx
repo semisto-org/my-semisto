@@ -74,7 +74,7 @@ export function useForYouBar(active = true) {
     if (!wide) setOpen(false);
   }, [path, wide]);
 
-  return { ouvert: isOpen, ouvrir: open, fermer: close, total, wide };
+  return { ouvert: isOpen, ouvrir: open, close: close, total, wide };
 }
 
 export type ForYouBar = ReturnType<typeof useForYouBar>;
@@ -104,7 +104,7 @@ export function ForYouEntry({
   const badgePlace = pinnedToEntry ? "right-px top-px" : dense ? "-right-2.5 -top-1" : "-right-2.5 -top-2";
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    if (bar.ouvert) bar.fermer();
+    if (bar.ouvert) bar.close();
     else bar.ouvrir();
   };
   return (
@@ -146,7 +146,7 @@ function Panel({ barre: bar }: { barre: ForYouBar }) {
   const box = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const modal = !bar.wide;
-  const { fermer: close } = bar;
+  const { close: close } = bar;
 
   useEffect(() => {
     title.current?.focus({ preventScroll: true });

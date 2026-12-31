@@ -50,7 +50,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
                    content_type: content_type, purpose: purpose }.compact
   end
 
-  def envoyer(bytes = PNG, **options)
+  def send_out(bytes = PNG, **options)
     book(bytes, **options)
     assert_response :created, response.body
     r = json
@@ -62,7 +62,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
   test "réserver, envoyer les octets et rattacher l'avatar : une session du portail sans User y arrive" do
     assert_nil @member.user
     enter
-    signed_id = envoyer
+    signed_id = send_out
     blob = ActiveStorage::Blob.find_signed(signed_id)
     owner = blob.metadata["api_upload"]
     assert_equal({ "member_id" => @member.id, "hub_id" => @hub.id, "purpose" => "member_avatar" }, owner)
@@ -74,7 +74,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
 
   test "la photo d'une annonce se réserve et se rattache de même, pour son usage" do
     enter
-    signed_id = envoyer(purpose: "marketplace_photo")
+    signed_id = send_out(purpose: "marketplace_photo")
     post "/api/v1/my/marketplace/listings", as: :json, headers: ORIGIN,
          params: { kind: "product", title: "Greffons de pommier", price_semos: "2", unit: "le greffon", stock: "10",
                    location_kind: "pickup", location: "Namur", forest_garden_pledge: true, photos: [ signed_id ] }
@@ -84,7 +84,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
 
   test "le signed_id d'un autre membre ne se rattache pas" do
     enter(@other_one)
-    signed_id = envoyer
+    signed_id = send_out
     enter(@member)
     patch "/api/v1/my/profile", params: { avatar: signed_id }, as: :json, headers: ORIGIN
     assert_response :unprocessable_content
@@ -94,7 +94,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
 
   test "un blob réservé pour un usage ne se rattache pas à un autre" do
     enter
-    signed_id = envoyer(purpose: "expense_receipt")
+    signed_id = send_out(purpose: "expense_receipt")
     patch "/api/v1/my/profile", params: { avatar: signed_id }, as: :json, headers: ORIGIN
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", code
@@ -150,7 +150,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
     activity = activity_he_trains
     enter
     text = "Programme fictif de la journée"
-    signed_id = envoyer(text, purpose: "training_document", filename: "programme.txt")
+    signed_id = send_out(text, purpose: "training_document", filename: "programme.txt")
     assert_equal({ "member_id" => @member.id, "hub_id" => @hub.id, "purpose" => "training_document" },
                  ActiveStorage::Blob.find_signed(signed_id).metadata["api_upload"])
 
@@ -167,7 +167,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
     activity = activity_he_trains
     other_activity = Project.create!(hub: @hub, name: "Pas la sienne", kind: "academy", creator: users(:one), academy_status: "confirmed")
     enter
-    signed_id = envoyer("Fichier fictif", purpose: "training_document", filename: "a.txt")
+    signed_id = send_out("Fichier fictif", purpose: "training_document", filename: "a.txt")
 
     post "/api/v1/my/activities/#{other_activity.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGIN
     assert_response :not_found, "il ne forme pas cette activité"
@@ -188,7 +188,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
   test "un document de formation réservé pour un autre usage ne se rattache pas, et la borne est celle de la v1 (200 Mo)" do
     activity = activity_he_trains
     enter
-    signed_id = envoyer(purpose: "expense_receipt")
+    signed_id = send_out(purpose: "expense_receipt")
     post "/api/v1/my/activities/#{activity.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGIN
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", code
@@ -232,7 +232,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
   end
 
   def send_pdf
-    envoyer(File.binread(file_fixture("document.pdf")), purpose: "notebook_pdf", filename: "document.pdf", content_type: "application/pdf")
+    send_out(File.binread(file_fixture("document.pdf")), purpose: "notebook_pdf", filename: "document.pdf", content_type: "application/pdf")
   end
 
   test "un graphiste sans compte d'équipe publie le PDF d'un carnet : réserver notebook_pdf, puis publier" do

@@ -24,11 +24,11 @@ class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def projet(name, membres: [ @me ], hub: @hub, createur: @other_one, outils: %w[message_board todoset vault], **attrs)
-    Current.set(user: createur, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: "circle", creator: createur, access: "invite_only", **attrs)
-      ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      outils.each { |k| p.install_tool!(kind: k, creator: createur) unless p.tools.exists?(kind: k) }
+  def projet(name, membres: [ @me ], hub: @hub, creator: @other_one, outils: %w[message_board todoset vault], **attrs)
+    Current.set(user: creator, hub: hub) do
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: creator, access: "invite_only", **attrs)
+      ([ creator ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      outils.each { |k| p.install_tool!(kind: k, creator: creator) unless p.tools.exists?(kind: k) }
       p
     end
   end
@@ -37,17 +37,17 @@ class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
 
   # Un élément et SON événement, à la date voulue. Les événements que la
   # création a pu poser d'elle-même sont retirés : le banc décide du fil.
-  def element(project, parent, recordable, title, il_y_a:, action: "created", acteur: @other_one)
-    Current.set(user: acteur, hub: project.hub) do
-      r = Recording.compose!(bucket: project, creator: acteur, parent: parent, recordable: recordable, title: title)
+  def element(project, parent, recordable, title, il_y_a:, action: "created", actor: @other_one)
+    Current.set(user: actor, hub: project.hub) do
+      r = Recording.compose!(bucket: project, creator: actor, parent: parent, recordable: recordable, title: title)
       Event.where(target: r).delete_all
-      evenement(r, il_y_a: il_y_a, action: action, acteur: acteur)
+      evenement(r, il_y_a: il_y_a, action: action, actor: actor)
       r
     end
   end
 
-  def evenement(recording, il_y_a:, action: "updated", acteur: @other_one)
-    Event.create!(bucket: recording.bucket, target: recording, actor: acteur, action: action).tap do |e|
+  def evenement(recording, il_y_a:, action: "updated", actor: @other_one)
+    Event.create!(bucket: recording.bucket, target: recording, actor: actor, action: action).tap do |e|
       e.update_columns(created_at: il_y_a.ago)
     end
   end
@@ -65,7 +65,7 @@ class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
     clear(p)
     table = racine(p, "MessageBoard")
     message = element(p, table, Message.new, "Plan de plantation", il_y_a: 1.hour)
-    evenement(message, il_y_a: 50.minutes, action: "commented", acteur: @me)
+    evenement(message, il_y_a: 50.minutes, action: "commented", actor: @me)
     list = element(p, racine(p, "Todoset"), Todolist.new, "Chantier d'automne", il_y_a: 4.days)
 
     body = read(p)
@@ -81,8 +81,8 @@ class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
     assert_equal "objet", row["genre"]
     assert_equal "Plan de plantation", row["titre"]
     assert_equal({ "app" => "/projects/#{p.id}/messages/#{message.id}" }, row["lien"])
-    assert_includes row["acteurs"], @me.display_name
-    assert_includes row["acteurs"], @other_one.display_name
+    assert_includes row["actors"], @me.display_name
+    assert_includes row["actors"], @other_one.display_name
     assert row["resume"].present?
 
     task = days.second["lignes"].find { _1["recording_id"] == list.id }
@@ -96,7 +96,7 @@ class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
     Event.create!(bucket: p, target: p, actor: @other_one, action: "project_renamed")
     row = read(p)["jours"].first["lignes"].sole
     assert_equal "geste", row["genre"]
-    assert_equal @other_one.display_name, row["acteur"]
+    assert_equal @other_one.display_name, row["actor"]
     assert_includes row["texte"], "«\u00A0Verger\u00A0»", "des espaces insécables dans les guillemets"
     assert_not_includes row["texte"], "« "
     assert_not_includes row["texte"], "<span"
@@ -176,7 +176,7 @@ class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
     assert_equal all.map(&:id).sort, (a + b).sort, "aucun trou"
     if second["jours"].first["date"] == first["jours"].last["date"]
       assert second["jours"].first["suite"], "la journée coupée s'annonce comme une suite"
-      assert_nil second["jours"].first["pointage"]
+      assert_nil second["jours"].first["clocking"]
     end
   end
 

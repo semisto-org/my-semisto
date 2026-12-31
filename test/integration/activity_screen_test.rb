@@ -125,7 +125,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   # champ n'aurait cherché que dans les 100 dernières lignes et se serait tu sur
   # tout le reste — et la première page aurait eu l'air juste.
   test "les filtres portent sur TOUT le fil, pas sur les cent dernières lignes" do
-    former = evenement(@cursus, "Aiguille dans la botte", quand: 3.days.ago)
+    former = evenement(@cursus, "Aiguille dans la botte", at_time: 3.days.ago)
     board = @without_pole.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     Event.insert_all(
       Array.new(ActivityController::PAGE_LIMIT + 20) do |i|
@@ -168,7 +168,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
     Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @cursus.project_memberships.find_or_create_by!(user: @other_one)
     evenement(@cursus, "Par moi")
-    evenement(@cursus, "Par elle", acteur: @other_one)
+    evenement(@cursus, "Par elle", actor: @other_one)
 
     get activity_feed_path
     assert_select "[data-testid=activity-actors]", text: I18n.t("ui.activity_actors", count: 2)
@@ -255,13 +255,13 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
     p
   end
 
-  def evenement(project, title, acteur: @user, quand: nil, recordable: nil)
+  def evenement(project, title, actor: @user, at_time: nil, recordable: nil)
     board = (@boards ||= {})[project.id] ||=
       project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    recording = Recording.compose!(bucket: project, creator: acteur, parent: board,
+    recording = Recording.compose!(bucket: project, creator: actor, parent: board,
                                    recordable: recordable || Message.new, title: title)
-    event = recording.record_event!(actor: acteur, action: "created")
-    Event.where(id: event.id).update_all(created_at: quand) if quand
+    event = recording.record_event!(actor: actor, action: "created")
+    Event.where(id: event.id).update_all(created_at: at_time) if at_time
     event.reload
   end
 end

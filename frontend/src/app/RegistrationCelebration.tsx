@@ -52,7 +52,7 @@ export function RegistrationCelebration({ userId, actif: active }: { userId: num
   const [rain, setRain] = useState(false);
 
   const registrations = useMemo(
-    () => [...(forYou.data?.a_toi ?? []), ...(forYou.data?.du_nouveau ?? [])].filter((l) => l.kind === "registration"),
+    () => [...(forYou.data?.is_yours ?? []), ...(forYou.data?.has_news ?? [])].filter((l) => l.kind === "registration"),
     [forYou.data],
   );
 

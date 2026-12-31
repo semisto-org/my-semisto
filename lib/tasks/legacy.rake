@@ -364,8 +364,8 @@ namespace :legacy do
     puts "  lignes marquées examinées : #{result.examinees}"
     puts "  ré-attribuées (#{result.reattribuees.values.sum}) :"
     result.reattribuees.sort_by { |_, n| -n }.each { |id, n| puts "    #{n.to_s.rjust(4)}  #{id}" }
-    puts "  NON résolues (#{result.non_resolues.values.sum}) :"
-    result.non_resolues.sort_by { |_, n| -n }.each { |id, n| puts "    #{n.to_s.rjust(4)}  #{id}" }
+    puts "  NON résolues (#{result.unresolved.values.sum}) :"
+    result.unresolved.sort_by { |_, n| -n }.each { |id, n| puts "    #{n.to_s.rjust(4)}  #{id}" }
   end
 
 

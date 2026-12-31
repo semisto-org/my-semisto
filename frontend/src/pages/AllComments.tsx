@@ -30,7 +30,7 @@ export function CommentRow({
 }) {
   const c = item.commentaire;
   if (!c) return null;
-  const author = c.auteur?.name ?? "Quelqu'un";
+  const author = c.author?.name ?? "Quelqu'un";
   const target = item.holder ?? item.type_label;
   // Le lien copié mène au fil du commentaire, pas à « Tout » : l'ancre du fil React
   // est `#comment-<id>`, celle de la v1 `#comment_<id>` (`comment_anchor`).
@@ -40,7 +40,7 @@ export function CommentRow({
     <CommentCard
       c={c}
       author={author}
-      authorLink={c.auteur?.id ? <PersonName id={c.auteur.id} name={author} hubId={hubId} className="inline-flex min-h-11 items-center text-encre" /> : undefined}
+      authorLink={c.author?.id ? <PersonName id={c.author.id} name={author} hubId={hubId} className="inline-flex min-h-11 items-center text-encre" /> : undefined}
       meta={
         <>
           <time dateTime={c.created_at}>{dateAndHour(c.created_at)}</time>
@@ -57,7 +57,7 @@ export function CommentRow({
       body={c.body_html && <div className={richBodyClass} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
       extra={
         <>
-          {c.note_vocale && <VoiceNoteReader note={c.note_vocale} />}
+          {c.voice_note && <VoiceNoteReader note={c.voice_note} />}
           {c.pieces.length > 0 && (
             <ul aria-label="Fichiers joints" className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0" data-testid="comment-attachments">
               {c.pieces.map((p) => (

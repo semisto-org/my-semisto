@@ -1,6 +1,6 @@
 <%# #1063 (ISC-968 b) — un e-mail porte le NOM COMPLET %><%= t("mailers.invitation.greeting", name: @user.full_name) %>
 
-<%= t("mailers.invitation.intro", inviter: @invite.full_name, hub: @hub.name) %>
+<%= t("mailers.invitation.intro", invite: @invite.full_name, hub: @hub.name) %>
 <% if @note.present? %>
 « <%= @note %> »
 <% end %>

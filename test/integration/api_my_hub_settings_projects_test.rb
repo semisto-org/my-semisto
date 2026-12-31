@@ -61,7 +61,7 @@ class ApiMyHubSettingsProjectsTest < ActionDispatch::IntegrationTest
     row = p["ouverts"].find { |x| x["id"] == @open.id }
     assert_equal [ @admin.display_name ], row["membres"].map { |m| m["nom"] }
     assert row["archivable"]
-    assert_equal "/app/projects/#{@open.id}/settings", row["reglages_url"]
+    assert_equal "/app/projects/#{@open.id}/settings", row["settings_url"]
   end
 
   test "Projets : un réglage en un geste, l'accès, archiver puis désarchiver" do
@@ -146,7 +146,7 @@ class ApiMyHubSettingsProjectsTest < ActionDispatch::IntegrationTest
     get "#{BASE}/projects"
     assert_response :success
     rows = corps.dig("hub_reglages_projets", "ouverts") + corps.dig("hub_reglages_projets", "invitation")
-    assert_equal "/app/projects/#{@open.id}/settings", rows.find { |x| x["id"] == @open.id }["reglages_url"]
+    assert_equal "/app/projects/#{@open.id}/settings", rows.find { |x| x["id"] == @open.id }["settings_url"]
     assert_equal "/app/projects/#{@guest.id}", rows.find { |x| x["id"] == @guest.id }["page"]
 
     get "#{BASE}/meeting-types"

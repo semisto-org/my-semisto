@@ -94,14 +94,14 @@ module Api
       end
 
       def proposal_form
-        render json: { member_mission_proposal: ecrire.idea_form }
+        render json: { member_mission_proposal: write.idea_form }
       end
 
       def propose
         attrs = params.permit(*Mission::PROPOSAL_ATTRIBUTES).to_h
         return render_error("invalid", :unprocessable_content) unless attrs.values.all? { _1.nil? || _1.is_a?(String) }
 
-        mission = ecrire.propose(attrs, hub_id: params[:hub_id])
+        mission = write.propose(attrs, hub_id: params[:hub_id])
         if mission.errors.any?
           field = mission.errors.attribute_names.first
           return render_error("invalid", :unprocessable_content, field: field.to_s, message: mission.errors.full_messages.uniq.to_sentence)
@@ -110,7 +110,7 @@ module Api
       end
 
       def positioning
-        render json: { member_positioning: ecrire.positionnement(lecture_seule: impersonation?) }
+        render json: { member_positioning: write.positionnement(read_only: impersonation?) }
       end
 
       # Comme la v1 : tous les champs du questionnaire sont repris de ce qui est
@@ -122,7 +122,7 @@ module Api
           return render_error("invalid", :unprocessable_content)
         end
         alerts = params.key?(:hero_alerts) ? ActiveModel::Type::Boolean.new.cast(params[:hero_alerts]) == true : nil
-        unless ecrire.position!(fields.with_indifferent_access, hero_alerts: alerts)
+        unless write.position!(fields.with_indifferent_access, hero_alerts: alerts)
           return render_error("too_many_chantiers", :unprocessable_content, field: "chantiers",
                               message: I18n.t("missions.positioning.too_many", max: HeroProfile::MAX_WORKSITES))
         end
@@ -133,12 +133,12 @@ module Api
       private
 
       def impersonation? = impersonating?
-      def ecrire = @write ||= MissionWriting.new(@missions.member)
+      def write = @write ||= MissionWriting.new(@missions.member)
 
       # `MissionProposalsController#set_hub_ids` : sans hub où proposer, 404.
       def require_hubs!
         return if performed?
-        render_not_found if ecrire.hub_ids.empty?
+        render_not_found if write.hub_ids.empty?
       end
 
       def load_missions

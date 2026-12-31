@@ -49,7 +49,7 @@ afterEach(() => {
 
 describe("BlocsRole", () => {
   it("un formateur voit « Tu animes bientôt » avec ses prochaines activités", async () => {
-    vi.stubGlobal("fetch", answer({ ...PORTAL, asbl_member: true, espace_formateur: true }));
+    vi.stubGlobal("fetch", answer({ ...PORTAL, asbl_member: true, trainer_space: true }));
     renderView();
     expect(await screen.findByRole("heading", { name: "Tu animes bientôt" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Taille des fruitiers/ })).toHaveAttribute("href", "/member/trainer/12");
@@ -60,7 +60,7 @@ describe("BlocsRole", () => {
 
   it("une personne qui n'est pas membre de l'association est invitée à rejoindre l'aventure, sans appel à l'espace formateur", async () => {
     const calls: string[] = [];
-    vi.stubGlobal("fetch", answer({ ...PORTAL, asbl_member: false, espace_formateur: false }, calls));
+    vi.stubGlobal("fetch", answer({ ...PORTAL, asbl_member: false, trainer_space: false }, calls));
     renderView();
     expect(await screen.findByRole("heading", { name: "Rejoins l'aventure" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Deviens membre de l'association/ })).toHaveAttribute("href", "https://www.semisto.org/fr/contribuer");
@@ -70,7 +70,7 @@ describe("BlocsRole", () => {
 
   it("un membre de l'association qui n'anime rien ne voit aucun bloc", async () => {
     const calls: string[] = [];
-    vi.stubGlobal("fetch", answer({ ...PORTAL, asbl_member: true, espace_formateur: false }, calls));
+    vi.stubGlobal("fetch", answer({ ...PORTAL, asbl_member: true, trainer_space: false }, calls));
     const { container } = renderView();
     await vi.waitFor(() => expect(calls.some((u) => u.endsWith("/me"))).toBe(true));
     await new Promise((r) => setTimeout(r, 20));

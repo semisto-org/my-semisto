@@ -154,7 +154,7 @@ class ApiParitySettingsTest < ActionDispatch::IntegrationTest
       assert_enqueued_emails 1 do
         assert_difference -> { User.count }, 1 do
           post "/api/v1/hub_settings/people", headers: @auth, as: :json, params: {
-            invitees: [ { first_name: "Anne", last_name: "Dubois", email_address: "Anne@Example.com" } ],
+            invited: [ { first_name: "Anne", last_name: "Dubois", email_address: "Anne@Example.com" } ],
             role: "member", note: "Bienvenue"
           }
         end
@@ -166,12 +166,12 @@ class ApiParitySettingsTest < ActionDispatch::IntegrationTest
     assert_equal "member", @hub.memberships.find_by!(user: anne).role
     assert_equal [ anne.id ], json["invited"].map { |u| u["id"] }
 
-    post "/api/v1/hub_settings/people", headers: @auth, as: :json, params: { invitees: [ { email_address: "" } ] }
+    post "/api/v1/hub_settings/people", headers: @auth, as: :json, params: { invited: [ { email_address: "" } ] }
     assert_response :unprocessable_content
     assert_equal "none_invited", error_code
 
     post "/api/v1/hub_settings/people", headers: @auth_member, as: :json,
-         params: { invitees: [ { email_address: "pirate@example.com" } ] }
+         params: { invited: [ { email_address: "pirate@example.com" } ] }
     assert_response :forbidden
     assert_nil User.find_by(email_address: "pirate@example.com")
   end

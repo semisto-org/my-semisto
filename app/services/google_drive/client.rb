@@ -14,7 +14,7 @@ module GoogleDrive
     THUMBNAIL_HOSTS = /(\A|\.)(googleusercontent\.com|google\.com)\z/
     TYPES_IMAGE = %w[image/jpeg image/png image/gif image/webp].freeze
 
-    FileItem = Data.define(:nom, :mime_type, :modifie_le, :modifie_par, :vignette)
+    FileItem = Data.define(:nom, :mime_type, :edited_on, :edited_by, :thumb)
 
     def initialize(transport: Transport.new)
       @transport = transport
@@ -27,9 +27,9 @@ module GoogleDrive
                                     bearer: access_token)
       FileItem.new(nom: data["name"].to_s.squish.truncate(200).presence,
                   mime_type: data["mimeType"],
-                  modifie_le: (Time.zone.parse(data["modifiedTime"].to_s) rescue nil),
-                  modifie_par: data.dig("lastModifyingUser", "displayName").presence,
-                  vignette: vignette(data["thumbnailLink"]))
+                  edited_on: (Time.zone.parse(data["modifiedTime"].to_s) rescue nil),
+                  edited_by: data.dig("lastModifyingUser", "displayName").presence,
+                  thumb: thumb(data["thumbnailLink"]))
     rescue ApiError => e
       # Un jeton d'accès peut avoir été révoqué entre-temps : le prochain essai
       # repart d'un échange neuf (même geste que Meet et Agenda).
@@ -42,13 +42,13 @@ module GoogleDrive
     # La vignette n'existe qu'avec un droit sur le CONTENU (`drive.readonly`) ;
     # avec le seul droit sur les métadonnées, Google n'en donne pas, et la carte
     # vit sans image. Un échec ici n'empêche jamais la carte.
-    def vignette(address)
+    def thumb(address)
       return nil if address.blank?
 
       uri = URI.parse(address)
       return nil unless uri.is_a?(URI::HTTPS) && uri.host.to_s.downcase.match?(THUMBNAIL_HOSTS)
 
-      image = @transport.get_binary(address, bearer: access_token, max_octets: MAX_THUMBNAIL)
+      image = @transport.get_binary(address, bearer: access_token, max_bytes: MAX_THUMBNAIL)
       return nil unless image.content_type.in?(TYPES_IMAGE) && image.corps.bytesize < MAX_THUMBNAIL
 
       image

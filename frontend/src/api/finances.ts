@@ -241,8 +241,8 @@ export type FinancesLedger = {
     key: "revenues" | "expenses";
     title: string;
     previous: string;
-    all_pieces: string;
-    all_pieces_url: string;
+    all_records: string;
+    all_records_url: string;
     coverage: string | null;
     items: {
       label: string;
@@ -262,7 +262,7 @@ export type FinancesLedger = {
     empty: string;
     columns: Record<"person" | "paid" | "billable" | "semos", string>;
     not_member: string;
-    rows: { name: string; member: boolean; paid: string; paid_calcul: Calculation | null; billable: string; semos: string }[];
+    rows: { name: string; member: boolean; paid: string; paid_calculation: Calculation | null; billable: string; semos: string }[];
   };
 };
 
@@ -318,7 +318,7 @@ export function useFinancesRecords(search: URLSearchParams, enabled: boolean) {
   const q = chosen(search, PARAMS_RECORDS);
   return useQuery<FinancesRecords>({
     queryKey: ["finances", "pieces", q],
-    queryFn: ({ signal }) => api<{ finances_pieces: FinancesRecords }>(`/my/finances/records${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_pieces),
+    queryFn: ({ signal }) => api<{ finances_records: FinancesRecords }>(`/my/finances/records${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_records),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -368,7 +368,7 @@ export type FinancesPoles = {
       semos_bar: number;
       per_hour_label: string;
       per_hour: string;
-      per_hour_calcul: Calculation | null;
+      per_hour_calculation: Calculation | null;
     } | null;
   }[];
   common?: { title: string; hint: string; total: string; items: { label: string; value: string; share: string; url: string }[] };
@@ -592,7 +592,7 @@ export type FinancesMethod = {
     columns: Record<"step" | "revenues" | "expenses", string>;
     rows: { key: string; label: string; total: boolean; revenues: string; expenses: string }[];
   } | null;
-  conventions: { title: string; items: { title: string; body: string }[] };
+  agreements: { title: string; items: { title: string; body: string }[] };
   shows: { title: string; items: string[] };
   accounts: { title: string; body: string };
   glossary: { title: string; items: { term: string; definition: string }[] };

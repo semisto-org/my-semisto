@@ -24,7 +24,7 @@ namespace :hub_messages do
       end
 
       the_move = MySemisto::NewsMove.new(hub, actor: actor)
-      list = the_move.a_deplacer.to_a
+      list = the_move.to_move.to_a
       puts "[nouvelles] hub #{hub.id} : #{list.size} nouvelle(s) à déplacer (acteur ##{actor.id})"
       list.each { |r| puts "  ##{r.id} #{r.created_at.to_date} #{r.recordable.title}" }
       next unless move && list.any?

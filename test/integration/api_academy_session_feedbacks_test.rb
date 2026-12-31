@@ -41,13 +41,13 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
     f = read
     assert f["can_write"]
     assert_equal [ 1, 2, 3, 4, 5 ], f["notes"].map { |n| n["value"] }
-    assert_equal [ @first_one.id, @second_one.id ], f["seances"].map { |s| s["id"] }
-    assert_equal "Week-end 1 · 3 oct. 2026", f["seances"].first["label"]
-    one = f["seances"].first
+    assert_equal [ @first_one.id, @second_one.id ], f["class_sessions"].map { |s| s["id"] }
+    assert_equal "Week-end 1 · 3 oct. 2026", f["class_sessions"].first["label"]
+    one = f["class_sessions"].first
     assert_equal "2 retours", one["count_label"]
     assert_equal [ [ 2, false, "Ne recommande pas", nil ], [ 4, true, "Recommande", "Très concret." ] ],
                  one["retours"].map { |r| r.values_at("rating", "recommend", "recommend_label", "comment") }
-    assert_equal "Aucun retour", f["seances"].second["count_label"]
+    assert_equal "Aucun retour", f["class_sessions"].second["count_label"]
     assert_equal "/app/academy/sessions/#{@list.id}/feedback", f.dig("entete", "onglets").find { |o| o["cle"] == "feedbacks" }["url"]
 
     rec = SessionFeedback.last.recording
@@ -86,7 +86,7 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
       stub_singleton(Project, :readable_in_hub, ->(*_a, **_k) { Project.where(id: activity.id) }) do
         f = read
         assert_not f["can_write"]
-        assert_equal 1, f["seances"].first["retours"].size
+        assert_equal 1, f["class_sessions"].first["retours"].size
         assert_no_difference -> { SessionFeedback.count } do
           record_note(seance_id: @first_one.id, rating: 4)
         end
@@ -97,7 +97,7 @@ class ApiAcademySessionFeedbacksTest < ActionDispatch::IntegrationTest
 
     [ @first_one, @second_one ].each { |s| s.recordable.update!(starts_at: nil, ends_at: nil) }
     f = read
-    assert_empty f["seances"]
+    assert_empty f["class_sessions"]
     assert_not f["can_write"]
   end
 

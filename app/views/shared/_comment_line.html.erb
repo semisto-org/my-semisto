@@ -80,7 +80,7 @@
       <div class="relative flex-none print:hidden print-hide sm:opacity-0 sm:transition sm:group-hover:opacity-100" data-testid="comment-gestures">
         <%# ISC-1071 (#1170) — rien à faire sur un commentaire d'un projet
             qu'on ne fait que lire : le ··· ne se rend pas. %>
-        <%= render "shared/comment_menu", comment: comment, modifiable: modifiable, jetable: jetable unless lecture_seule?(comment) %>
+        <%= render "shared/comment_menu", comment: comment, modifiable: modifiable, jetable: jetable unless read_only?(comment) %>
       </div>
     </div>
     <div class="prose mt-1 max-w-none" data-testid="comment-body"><%= comment.recordable.body %></div>

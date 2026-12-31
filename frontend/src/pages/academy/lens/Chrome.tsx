@@ -36,7 +36,7 @@ type State<T> = { data: T | undefined; isError: boolean; error: unknown; refetch
 type Thread = { libelle: string; to?: string };
 
 export function ChromeLens<T extends { onglets: Tab[]; sous_onglets?: Tab[] }>({
-  onglet: tab,
+  tab: tab,
   subtab,
   fil: thread,
   query,
@@ -47,7 +47,7 @@ export function ChromeLens<T extends { onglets: Tab[]; sous_onglets?: Tab[] }>({
   notFound,
   children,
 }: {
-  onglet: string;
+  tab: string;
   subtab?: string;
   /** Crumbs after « Academy ». A single current crumb is the section root and is omitted. */
   fil: Thread[];
@@ -93,7 +93,7 @@ export function ChromeLens<T extends { onglets: Tab[]; sous_onglets?: Tab[] }>({
         </div>
       ) : state.data ? (
         <>
-          <Tabs onglets={state.data.onglets} onglet={tab} under={state.data.sous_onglets} subtab={subtab} />
+          <Tabs onglets={state.data.onglets} tab={tab} under={state.data.sous_onglets} subtab={subtab} />
           {children(state.data)}
         </>
       ) : state.isError ? (
@@ -118,7 +118,7 @@ export function ChromeLens<T extends { onglets: Tab[]; sous_onglets?: Tab[] }>({
   );
 }
 
-function Tabs({ onglets: tabs, onglet: tab, under, subtab }: { onglets: Tab[]; onglet: string; under?: Tab[]; subtab?: string }) {
+function Tabs({ onglets: tabs, tab: tab, under, subtab }: { onglets: Tab[]; tab: string; under?: Tab[]; subtab?: string }) {
   const to = (list: Tab[], key: string | undefined) =>
     list.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === key }));
   const sectionName = tabs.find((o) => o.cle === tab)?.libelle ?? "";

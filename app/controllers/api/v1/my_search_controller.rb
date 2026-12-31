@@ -5,7 +5,7 @@ module Api
     # par hub ; `q` vide rend une liste vide (l'écran affiche alors un conseil).
     #
     # Les filtres de la page v1 : `outil`, `tri`, `periode`, `personne`,
-    # `sans_chats`, `archives`, `projets` (ou `portee=current&projet=`), plus
+    # `without_chats`, `archives`, `projets` (ou `portee=current&projet=`), plus
     # `hub_id` pour la ramener à un seul de mes hubs. Les sections projets,
     # conversations et contacts suivent la même règle d'accès que la v1.
     class MySearchController < BaseController
@@ -14,7 +14,7 @@ module Api
       def index
         search = PersonalSearch.new(Current.user, q: params[:q], outil: params[:tool],
                                                            tri: params[:sort], periode: params[:period],
-                                                           personne: params[:person], sans_chats: params[:without_chats],
+                                                           personne: params[:person], without_chats: params[:without_chats],
                                                            archives: params[:archived], projets: projets,
                                                            portee: params[:portee], projet: params[:project],
                                                            hub_id: params[:hub_id], contacts: allowed_contacts?)

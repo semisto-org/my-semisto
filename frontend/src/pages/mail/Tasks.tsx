@@ -88,11 +88,11 @@ function TaskForm({ conversation, me, places: seats, onChanged, onCancel, onCrea
     <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 md:px-7 md:py-6">
         <TextField label="Tâche" value={title} autoComplete="off" onChange={(e) => { setTitle(e.target.value); onChanged(); }} erreur={tried && !title.trim() ? "Écris ce qu'il y a à faire." : undefined} />
-        <SearchableList etiquette="Où" visibleLabel={LABEL} compact options={placeOptions(seats, "Mes tâches")} valeur={place} onChoose={(v) => { setPlace(v); onChanged(); }} />
+        <SearchableList label="Où" visibleLabel={LABEL} compact options={placeOptions(seats, "Mes tâches")} valeur={place} onChoose={(v) => { setPlace(v); onChanged(); }} />
         {place !== MINE && (
           initialFailure(people) ? <Failure quoi="les personnes" query={people} />
           : !people.data ? <Skeleton lignes={1} label="Chargement des personnes" />
-          : <SearchableList etiquette="Pour qui" visibleLabel={LABEL} compact options={[{ valeur: NOBODY, libelle: "Personne pour l'instant" }, ...people.data.map((p) => ({ valeur: String(p.id), libelle: p.name }))]} valeur={given} onChoose={(v) => { setAssigned(v); onChanged(); }} />
+          : <SearchableList label="Pour qui" visibleLabel={LABEL} compact options={[{ valeur: NOBODY, libelle: "Personne pour l'instant" }, ...people.data.map((p) => ({ valeur: String(p.id), libelle: p.name }))]} valeur={given} onChoose={(v) => { setAssigned(v); onChanged(); }} />
         )}
         <TextField label="Échéance" type="date" className="max-w-52" value={dueOn} onChange={(e) => { setDueOn(e.target.value); onChanged(); }} />
         {error && <p role="alert" className="m-0 text-secondaire font-bold text-alerte">{error}</p>}

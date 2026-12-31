@@ -16,7 +16,7 @@ class AcademyPromoCodeResource
   attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets(:settings) }
   attribute(:retour) { |_| Academio::ReactLinks.promo_codes }
   attribute(:utilisations, &:utilisations)
-  attribute(:activites_proposables) { |p| p.activites.map { |a| { id: a.id, nom: a.name } } }
+  attribute(:offerable_activities) { |p| p.activites.map { |a| { id: a.id, nom: a.name } } }
 
   attribute :code do |p|
     code = p.code
@@ -28,15 +28,15 @@ class AcademyPromoCodeResource
       libelle: code.label.to_s,
       genre: code.discount_kind,
       pourcentage: code.percent_off.to_s,
-      montant_retire: (AcademyPromoCodeResource.euros(code) if code.discount_kind == "amount").to_s,
-      prix_cible: (AcademyPromoCodeResource.euros(code) if code.discount_kind == "price").to_s,
+      removed_amount: (AcademyPromoCodeResource.euros(code) if code.discount_kind == "amount").to_s,
+      target_price: (AcademyPromoCodeResource.euros(code) if code.discount_kind == "price").to_s,
       du: code.starts_on.to_s,
       au: code.ends_on.to_s,
-      max_utilisations: code.max_uses.to_s,
+      max_uses: code.max_uses.to_s,
       actif: code.active ? true : false,
       activites: code.promo_code_activities.map(&:project_id),
       # Un code déjà servi ne se supprime pas (les inscriptions le citent) : on le désactive.
-      supprimable: code.participants.none?
+      deletable: code.participants.none?
     }
   end
 

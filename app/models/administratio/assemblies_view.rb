@@ -24,7 +24,7 @@ class Administratio::AssembliesView
       aucune: !hub.general_assemblies.exists?,
       # Le formulaire ne propose la structure que si le hub en tient plusieurs.
       structures: structures,
-      structure_defaut: Structure.default_for(hub)&.id
+      default_structure: Structure.default_for(hub)&.id
     }
   end
 

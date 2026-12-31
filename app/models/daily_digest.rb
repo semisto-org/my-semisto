@@ -178,16 +178,16 @@ class DailyDigest
 
     rows = objects.map do |target|
       evs = by_object[[ "Recording", target.id ]] || []
-      Row.new(recording: target, actors: acteurs(evs), action: action_dominante(evs), count: 1)
+      Row.new(recording: target, actors: actors(evs), action: action_dominante(evs), count: 1)
     end
     batches.group_by(&:recordable_type).each do |type, targets|
       evs = targets.flat_map { |c| by_object[[ "Recording", c.id ]] || [] }
-      rows << Row.new(recording: targets.first.parent || targets.first, actors: acteurs(evs),
+      rows << Row.new(recording: targets.first.parent || targets.first, actors: actors(evs),
                           action: evs.all? { |e| e.action == "created" } ? "#{type.underscore}_added" : "#{type.underscore}_changed",
                           count: targets.size)
     end
     project[:folds].each do |fallback|
-      rows << Row.new(recording: fallback[:recording], actors: acteurs(fallback[:events]),
+      rows << Row.new(recording: fallback[:recording], actors: actors(fallback[:events]),
                           action: "#{fallback[:kind]}_changed", count: fallback[:events].map(&:target_id).uniq.size)
     end
 
@@ -195,7 +195,7 @@ class DailyDigest
       extra: [ rows.size - ROWS_PER_PROJECT, 0 ].max, total: rows.size }
   end
 
-  def acteurs(events) = events.map(&:actor).compact.uniq
+  def actors(events) = events.map(&:actor).compact.uniq
 
   def action_dominante(events)
     actions = events.map(&:action)

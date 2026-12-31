@@ -30,7 +30,7 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
   def read(params = {})
     get URL, params: params
     assert_response :success
-    JSON.parse(response.body)["administratif_fournisseurs"]
+    JSON.parse(response.body)["administration_suppliers"]
   end
 
   test "sans le grant administratio : 403 sur la liste et la fiche" do
@@ -51,7 +51,7 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
 
     l = read
     assert_equal 2, l["total"]
-    assert_not l["tronque"]
+    assert_not l["truncated"]
     assert_equal({ "depenses" => 11_500, "recettes" => 0, "a_payer" => 12_100 }, l["totaux"])
     brico = l["lignes"].find { _1["contact_id"] == @brico.id }
     assert_equal [ "c#{@brico.id}", "Brico Exemple", "supplier", 2, 10_500, 12_100, "BE0123456749", "compta@brico.exemple.org", "Liège" ],
@@ -60,8 +60,8 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     stationery = l["lignes"].find { _1["name"] == "Papeterie Exemple" }
     assert_equal [ "n:Papeterie Exemple", nil ], stationery.values_at("cle", "contact_id")
     assert_equal "suppliers", l.dig("colonnes", "table")
-    assert_includes l.dig("colonnes", "ordre"), "vat_number"
-    assert_equal "N° de TVA", l.dig("colonnes", "libelles", "vat_number")
+    assert_includes l.dig("colonnes", "order"), "vat_number"
+    assert_equal "N° de TVA", l.dig("colonnes", "labels", "vat_number")
     # La coquille : l'entrée Fournisseurs mène à l'écran v2.
     entry = l.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "suppliers" }
     assert_match %r{\A/app/administration/suppliers\?}, entry["url"]
@@ -77,7 +77,7 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     assert_equal 2, read(exercice: "tous")["total"]
     assert_equal [ "Papeterie Exemple" ], read(exercice: "tous", q: "papet")["lignes"].map { _1["name"] }
     assert_equal [ "Brico Exemple" ], read(exercice: "tous", roles: [ "les_deux" ])["lignes"].map { _1["name"] }
-    assert_equal [ "Papeterie Exemple", "Brico Exemple" ], read(exercice: "tous", tri: "depenses", sens: "asc")["lignes"].map { _1["name"] }
+    assert_equal [ "Papeterie Exemple", "Brico Exemple" ], read(exercice: "tous", tri: "depenses", direction: "asc")["lignes"].map { _1["name"] }
     filters = read(exercice: "tous", q: "papet", roles: %w[client inconnu])["filtres"]
     assert_equal [ "papet", [ "client" ], true ], filters.values_at("q", "roles", "actifs")
 
@@ -94,14 +94,14 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     assert_equal 10_000, l["lignes"].sole["depenses"], "mars 2026 est dans l'exercice 2025-2026, mars 2025 n'y est pas"
 
     get "#{URL}/#{@brico.id}", params: { fiscal_year: 2025, structure_id: @asbl.id }
-    assert_equal [ 12_100, 1 ], JSON.parse(response.body)["fournisseur"]["chiffres"].values_at("depenses_ttc", "depenses_nb")
+    assert_equal [ 12_100, 1 ], JSON.parse(response.body)["fournisseur"]["chiffres"].values_at("expenses_incl_vat", "expenses_count")
   end
 
   test "au-delà du plafond, la liste s'arrête et le dit ; les totaux portent sur tout le filtre" do
     3.times { |i| depense(supplier: "Fournisseur #{i}", euros: 1) }
     Administratio::SuppliersView.plafond = 2
     l = read
-    assert_equal [ 3, 2, true, 2 ], [ l["total"], l["plafond"], l["tronque"], l["lignes"].size ]
+    assert_equal [ 3, 2, true, 2 ], [ l["total"], l["plafond"], l["truncated"], l["lignes"].size ]
     assert_equal 300, l.dig("totaux", "depenses")
   end
 
@@ -131,8 +131,8 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     assert_response :success
     f = JSON.parse(response.body)["fournisseur"]
     assert_equal [ @brico.id, "Brico Exemple", "both" ], [ f["contact_id"], f["nom"], f.dig("role", "cle") ]
-    assert_equal [ 12_100, 1, 5_000, 1, 12_100 ], f["chiffres"].values_at("depenses_ttc", "depenses_nb", "recettes_ttc", "recettes_nb", "a_payer")
-    assert_equal({ "vat_number" => "BE0123456749", "email" => "compta@brico.exemple.org", "phone" => "+32 4 000 00 00", "adresse" => "Rue des Saules 4, 4000 Liège, BE" }, f["facturation"])
+    assert_equal [ 12_100, 1, 5_000, 1, 12_100 ], f["chiffres"].values_at("expenses_incl_vat", "expenses_count", "revenues_incl_vat", "revenues_count", "a_payer")
+    assert_equal({ "vat_number" => "BE0123456749", "email" => "compta@brico.exemple.org", "phone" => "+32 4 000 00 00", "adresse" => "Rue des Saules 4, 4000 Liège, BE" }, f["billing"])
     assert_equal %w[recette depense], f["pieces"].map { _1["type"] }
     assert_match %r{\A/app/administration/expenses\?record=\d+\z}, f["pieces"].last["url"]
     assert_match %r{\A/app/administration/revenues\?record=\d+\z}, f["pieces"].first["url"], "une recette s'ouvre dans le tiroir des Recettes v2"
@@ -146,7 +146,7 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     depense(supplier: "Papeterie Exemple", euros: 10)
     get "#{URL}/by-name", params: { name: "  Papeterie Exemple " }
     f = JSON.parse(response.body)["fournisseur"]
-    assert_equal [ nil, "Papeterie Exemple", nil, 1 ], [ f["contact_id"], f["nom"], f["facturation"], f.dig("chiffres", "depenses_nb") ]
+    assert_equal [ nil, "Papeterie Exemple", nil, 1 ], [ f["contact_id"], f["nom"], f["billing"], f.dig("chiffres", "expenses_count") ]
 
     get "#{URL}/by-name", params: { name: "brico exemple" }
     assert_equal @brico.id, JSON.parse(response.body).dig("fournisseur", "contact_id")
@@ -175,16 +175,16 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
 
     f = fiche(@brico.id, exercice: "tous")
     assert_equal "both", f.dig("role", "cle")
-    assert_equal [ 24_200, 2, 5_000, 1 ], f["chiffres"].values_at("depenses_ttc", "depenses_nb", "recettes_ttc", "recettes_nb")
-    assert_equal({ "depenses" => 2, "recettes" => 1 }, f["pieces_total"])
+    assert_equal [ 24_200, 2, 5_000, 1 ], f["chiffres"].values_at("expenses_incl_vat", "expenses_count", "revenues_incl_vat", "revenues_count")
+    assert_equal({ "depenses" => 2, "recettes" => 1 }, f["records_total"])
     assert_equal %w[depense depense recette].sort, f["pieces"].map { _1["type"] }.sort
     assert_equal 3, f["pieces"].size, "la pièce d'un autre fournisseur n'entre pas"
-    p = f["par_periode"]
+    p = f["by_period"]
     assert_equal [ "annee", nil, %w[2026 2025] ], [ p["mode"], p["annee"], p["lignes"].map { _1["periode"] } ]
     assert_equal [ 2026, 2025 ], f["annees"]
     row2026 = p["lignes"].first
-    assert_equal [ 10_000, 2_100, 12_100, 1, 5_000 ], row2026.values_at("depenses_ht", "depenses_tva", "depenses_ttc", "depenses_nb", "recettes_ttc")
-    assert_equal [ 20_000, 4_200, 24_200, 5_000, 3 ], p["total"].values_at("depenses_ht", "depenses_tva", "depenses_ttc", "recettes_ttc", "pieces")
+    assert_equal [ 10_000, 2_100, 12_100, 1, 5_000 ], row2026.values_at("depenses_ht", "depenses_tva", "expenses_incl_vat", "expenses_count", "revenues_incl_vat")
+    assert_equal [ 20_000, 4_200, 24_200, 5_000, 3 ], p["total"].values_at("depenses_ht", "depenses_tva", "expenses_incl_vat", "revenues_incl_vat", "pieces")
   end
 
   test "un exercice choisi restreint les chiffres et passe au détail par trimestre" do
@@ -194,7 +194,7 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
 
     f = fiche(@brico.id, exercice: 2026)
     assert_equal 2, f["pieces"].size
-    assert_equal [ "trimestre", 2026, %w[T3 T1] ], [ f.dig("par_periode", "mode"), f.dig("par_periode", "annee"), f.dig("par_periode", "lignes").map { _1["periode"] } ]
+    assert_equal [ "trimestre", 2026, %w[T3 T1] ], [ f.dig("by_period", "mode"), f.dig("by_period", "annee"), f.dig("by_period", "lignes").map { _1["periode"] } ]
     assert_equal [ 2026, 2025 ], f["annees"], "les années du fournisseur restent toutes proposées"
   end
 
@@ -202,7 +202,7 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     depense(contact: @brico, euros: 100, status: "ready_for_payment", date: Date.new(2024, 1, 5))
     f = fiche(@brico.id, exercice: 2026)
     assert_equal [ 12_100, 1 ], f["chiffres"].values_at("a_payer", "sans_justificatif")
-    assert_equal 0, f["chiffres"]["depenses_nb"], "la période choisie ne porte aucune pièce"
+    assert_equal 0, f["chiffres"]["expenses_count"], "la période choisie ne porte aucune pièce"
     assert_empty f["pieces"]
   end
 
@@ -210,7 +210,7 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     depense(contact: @brico, euros: 100, status: "ready_for_payment", date: Date.new(2024, 1, 5))
     depense(contact: @brico, euros: 50, status: "paid", date: Date.new(2026, 2, 5))
     f = fiche(@brico.id, exercice: 2026)
-    assert_equal 1, f["chiffres"]["a_payer_nb"]
+    assert_equal 1, f["chiffres"]["to_pay_count"]
     to_pay = URI.parse(f.dig("liens", "a_payer"))
     assert_equal "/app/administration/expenses", to_pay.path
     q = Rack::Utils.parse_query(to_pay.query)
@@ -224,13 +224,13 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     recette(contact: @brico, euros: 50, date: Date.new(2026, 4, 2))
     f = fiche(@brico.id, exercice: 2026)
     assert_equal 10_000, f["chiffres"]["depenses_ht"]
-    assert_equal [ 5_000, 5_000 ], f["chiffres"].values_at("recettes_ht", "recettes_ttc")
-    assert_equal 2_100, f["chiffres"]["depenses_ttc"] - f["chiffres"]["depenses_ht"], "« dont TVA » se déduit du TTC et du HT"
+    assert_equal [ 5_000, 5_000 ], f["chiffres"].values_at("recettes_ht", "revenues_incl_vat")
+    assert_equal 2_100, f["chiffres"]["expenses_incl_vat"] - f["chiffres"]["depenses_ht"], "« dont TVA » se déduit du TTC et du HT"
   end
 
   test "un contact sans téléphone : la facturation le rend nul" do
     @brico.update!(phone: "")
-    assert_nil fiche(@brico.id).dig("facturation", "phone")
+    assert_nil fiche(@brico.id).dig("billing", "phone")
   end
 
   test "la répartition HTVA : par pôle (une dépense sur deux pôles se partage), par catégorie" do
@@ -261,7 +261,7 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     9.times { |i| depense(contact: @brico, euros: 1 + i, date: Date.new(2026, 1, 1) + i) }
     f = fiche(@brico.id, exercice: "tous")
     assert_equal 9, f["pieces"].size, "plus seulement les 8 dernières"
-    assert_equal 9, f.dig("pieces_total", "depenses")
+    assert_equal 9, f.dig("records_total", "depenses")
     assert_match %r{\A/app/administration/expenses\?.*q=Brico\+Exemple}, f.dig("liens", "depenses")
     assert_match(/fiscal_year=all/, f.dig("liens", "depenses"))
   end
@@ -276,7 +276,7 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     assert_equal 1, m.dig("a_rapprocher", "total")
     row = m.dig("a_rapprocher", "lignes").sole
     assert_equal [ a.id, "2026-03-11", "BRICO EXEMPLE, SPRL", "Facture 12", "Triodos", -12_100 ],
-                 row.values_at("id", "date", "contrepartie", "libelle", "compte", "montant_cents")
+                 row.values_at("id", "date", "contrepartie", "libelle", "compte", "amount_cents")
     assert_match %r{\A/app/administration/reconciliation\?.*record=#{a.id}}, row["url"]
     assert_equal 0, m.dig("rapproches", "total")
 
@@ -298,8 +298,8 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
   test "un nom tapé sans contact : fiche sans facturation, répartition et mouvements portés aussi" do
     depense(supplier: "SNCB", euros: 20)
     f = fiche("by-name", nom: "sncb", exercice: "tous")
-    assert_nil f["facturation"]
-    assert_equal [ 1, 1 ], [ f["pieces"].size, f.dig("par_periode", "lignes").size ]
+    assert_nil f["billing"]
+    assert_equal [ 1, 1 ], [ f["pieces"].size, f.dig("by_period", "lignes").size ]
     assert_equal 2_000, f.dig("repartition", "par_pole").sole["cents"]
   end
 
@@ -314,14 +314,14 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     assert_equal [ "factures@brico.exemple.org", "Namur", "", @hub.id, "organisation" ], [ @brico.email, @brico.city, @brico.street.to_s, @brico.hub_id, @brico.kind ]
     f = response.parsed_body["fournisseur"]
     assert_equal "factures@brico.exemple.org", f.dig("contact", "email")
-    assert_equal @brico.vat_number, f.dig("facturation", "vat_number")
+    assert_equal @brico.vat_number, f.dig("billing", "vat_number")
 
     # Un n° de TVA invalide est refusé comme en v1, avec le message du champ.
     vat = @brico.reload.vat_number
     patch "#{URL}/#{@brico.id}", params: { contact: { vat_number: "BE0123456700" } }, as: :json, headers: SAME_ORIGIN
     assert_response :unprocessable_content
     assert_equal "invalid", response.parsed_body.dig("error", "code")
-    assert response.parsed_body.dig("error", "champs", "vat_number").present?
+    assert response.parsed_body.dig("error", "fields", "vat_number").present?
     assert_equal vat, @brico.reload.vat_number
 
     other = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
@@ -390,12 +390,12 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     assert_equal 10_000, l["lignes"].first["depenses"], "HTVA, jamais le TTC"
     assert_equal({ "depenses" => 13_000, "recettes" => 6_000, "a_payer" => 3_630 }, l["totaux"])
     names = ->(**filters) { read(exercice: "tous", **filters)["lignes"].map { _1["name"] } }
-    assert_equal [ "Ana Client", "Google", "Notion Labs" ], names.call(tri: "depenses", sens: "asc")
+    assert_equal [ "Ana Client", "Google", "Notion Labs" ], names.call(tri: "depenses", direction: "asc")
     assert_equal "Ana Client", names.call(tri: "recettes").first
     assert_equal "Google", names.call(tri: "a_payer").first
     assert_equal [ "Ana Client", "Google", "Notion Labs" ], names.call(tri: "derniere")
-    assert_equal [ "Notion Labs", "Google", "Ana Client" ], names.call(tri: "derniere", sens: "asc")
-    assert_equal [ "latest", "desc" ], read(exercice: "tous", tri: "derniere")["filtres"].values_at("tri", "sens")
+    assert_equal [ "Notion Labs", "Google", "Ana Client" ], names.call(tri: "derniere", direction: "asc")
+    assert_equal [ "latest", "desc" ], read(exercice: "tous", tri: "derniere")["filtres"].values_at("tri", "direction")
   end
 
   test "le filtre rôles accepte plusieurs rôles à la fois, un rôle inconnu ne filtre rien" do
@@ -426,7 +426,7 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     Semos::Ledger.post!(debit: SemosAccount.system!(@hub, :emission), credit: wallet, amount_cents: 750, kind: "volunteer_grant")
 
     rows = -> { read(exercice: "tous")["lignes"].index_by { _1["name"] } }
-    assert_equal [ { "etat" => "en_ordre", "jusquau" => finish.iso8601 }, 750 ], rows.call["Ana Membre"].values_at("membre", "semos")
+    assert_equal [ { "etat" => "en_ordre", "until_date" => finish.iso8601 }, 750 ], rows.call["Ana Membre"].values_at("membre", "semos")
     assert_equal [ nil, nil ], rows.call["Notion Labs"].values_at("membre", "semos")
 
     membership.membership_fees.update_all(ends_on: Date.current - 1)
@@ -437,15 +437,15 @@ class ApiMyAdministrationSuppliersTest < ActionDispatch::IntegrationTest
     depense(contact: @brico, euros: 100, status: "ready_for_payment")
     105.times { |i| depense(supplier: "Fournisseur #{i}", euros: 1) }
     l = read(exercice: "tous")
-    assert_equal [ 106, 106, false ], [ l["total"], l["lignes"].size, l["tronque"] ]
+    assert_equal [ 106, 106, false ], [ l["total"], l["lignes"].size, l["truncated"] ]
     assert_equal({ "depenses" => 20_500, "recettes" => 0, "a_payer" => 12_100 }, l["totaux"])
 
     order = %w[vat_number name] + (Administratio::TableColumns::TABLES["suppliers"][:columns] - %w[vat_number name])
     patch "/api/v1/my/administration/columns/suppliers", params: { order: order, hidden: %w[name semos] }, as: :json, headers: { "Origin" => "http://www.example.com" }
     assert_response :success
     c = read(exercice: "tous")["colonnes"]
-    assert_equal order, c["ordre"]
-    assert_equal [ "semos" ], c["masquees"], "le libellé ne se masque pas"
+    assert_equal order, c["order"]
+    assert_equal [ "semos" ], c["hidden"], "le libellé ne se masque pas"
   end
 
   test "l'OpenAPI décrit le répertoire et la fiche" do

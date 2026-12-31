@@ -15,24 +15,24 @@ class AdministrationVatResource
   PREVIEW_CHECK = 20
 
   # `filtres` : { structures:, structure:, exercice:, exercices:, trimestres:, trimestre: }
-  def initialize(vat:, filtres:, onglet:, a_corriger:, admin:, colonnes: nil)
-    @vat, @filters, @tab, @to_correct, @admin, @columns = vat, filtres, onglet, a_corriger, admin, colonnes
+  def initialize(vat:, filtres:, tab:, to_fix:, admin:, colonnes: nil)
+    @vat, @filters, @tab, @to_correct, @admin, @columns = vat, filtres, tab, to_fix, admin, colonnes
   end
 
   def serialize
     {
-      sous_titre: I18n.t("administratio.tva.subtitle"),
+      subtitle: I18n.t("administratio.tva.subtitle"),
       filtres: filters_json,
       franchise: (franchise_json if @vat.franchise?),
       verrou: lock_json,
       synthese: summary_json,
-      completude: completeness_json,
-      grilles: (grids_json unless @vat.franchise?),
+      completeness: completeness_json,
+      grids: (grids_json unless @vat.franchise?),
       ventilation: allocation_json,
       depot: (upload_json unless @vat.franchise?),
       pieces: records_json,
       options: options_json,
-      gestes: { corriger_pieces: true, deposer: @admin },
+      gestes: { correct_records: true, submit: @admin },
       liens: {
         # Tout est en React : les listes du trimestre, le listing annuel des clients et la
         # structure. Le fichier Intervat est un fichier, rendu par Rails (`/api/v1/administratio/vat/intervat`).
@@ -42,7 +42,7 @@ class AdministrationVatResource
         # Retélécharger reprend la restitution demandée au dépôt ; avant le dépôt,
         # un crédit (solde en faveur du hub) peut la demander, comme la case v1.
         intervat: intervat_url(restitution: @vat.declaration&.restitution_requested?),
-        intervat_restitution: (intervat_url(restitution: true) if @vat.declaration.nil? && @vat.balance.negative?),
+        intervat_refund: (intervat_url(restitution: true) if @vat.declaration.nil? && @vat.balance.negative?),
         structures: "/app/administration/structures"
       }
     }
@@ -69,14 +69,14 @@ class AdministrationVatResource
       structure_id: structure&.id,
       exercice: f[:exercice],
       exercices: f[:exercices],
-      trimestres: f[:trimestres].map { |q| { cle: q.key, libelle: q.label } },
+      quarters: f[:quarters].map { |q| { cle: q.key, libelle: q.label } },
       trimestre: { cle: quarter.key, libelle: quarter.label, debut: quarter.range.first.iso8601,
                    fin: quarter.range.last.iso8601, echeance: quarter.due_on.iso8601 }
     }
   end
 
   def franchise_json
-    { titre: tr("administratio.tva.franchise_title", structure: structure.name), aide: tr("administratif.tva.franchise_aide") }
+    { titre: tr("administratio.tva.franchise_title", structure: structure.name), help: tr("administratif.tva.franchise_aide") }
   end
 
   # L'exercice clôturé qui couvre le trimestre : ses pièces ne se corrigent plus.
@@ -91,11 +91,11 @@ class AdministrationVatResource
   def summary_json
     balance = @vat.balance
     {
-      recettes_ht: @vat.revenues_ht_total, recettes_ttc: @vat.revenues_ttc_total,
-      depenses_ht: @vat.expenses_ht_total, depenses_ttc: @vat.expenses_ttc_total,
-      resultat_ht: @vat.revenues_ht_total - @vat.expenses_ht_total,
-      solde: balance, sens: balance.positive? ? "a_payer" : "a_recuperer",
-      solde_libelle: tr(balance.positive? ? "administratio.tva.kpi_balance_due" : "administratio.tva.kpi_balance_credit"),
+      recettes_ht: @vat.revenues_ht_total, revenues_incl_vat: @vat.revenues_ttc_total,
+      depenses_ht: @vat.expenses_ht_total, expenses_incl_vat: @vat.expenses_ttc_total,
+      result_excl_vat: @vat.revenues_ht_total - @vat.expenses_ht_total,
+      solde: balance, direction: balance.positive? ? "a_payer" : "a_recuperer",
+      balance_label: tr(balance.positive? ? "administratio.tva.kpi_balance_due" : "administratio.tva.kpi_balance_credit"),
       verdict: (unless @vat.franchise?
                   amount = h.eur_cents(balance.abs)
                   { texte: tr(balance.positive? ? "administratio.tva.callout_pay" : "administratio.tva.callout_refund", amount: amount, quarter: quarter.label),
@@ -142,8 +142,8 @@ class AdministrationVatResource
               (%w[55 56] + (nonnul.("63") ? %w[63] : []) + %w[59] + (nonnul.("62") ? %w[62] : [])).map { |c| grid.(c, total: true) }
     {
       sorties: outputs, entrees: entries,
-      hors_champ: { libelle: tr("administratio.tva.out_of_scope"), montant: @vat.out_of_scope_total },
-      soldes: %w[71 72].map { |c| grid.(c, total: true) },
+      out_of_scope: { libelle: tr("administratio.tva.out_of_scope"), montant: @vat.out_of_scope_total },
+      balances: %w[71 72].map { |c| grid.(c, total: true) },
       note: tr("administratio.tva.intracom_note")
     }
   end
@@ -154,11 +154,11 @@ class AdministrationVatResource
   def allocation_json
     {
       lignes: @vat.rate_breakdown.map do |r|
-        { taux: r[:rate], libelle: tr("administratio.tva.rates.#{r[:rate]}", default: "#{r[:rate]} %"),
-          depenses_ht: r[:expenses_ht], depenses_tva: r[:expenses_vat], recettes_ht: r[:revenues_ht], recettes_tva: r[:revenues_vat] }
+        { rate: r[:rate], libelle: tr("administratio.tva.rates.#{r[:rate]}", default: "#{r[:rate]} %"),
+          depenses_ht: r[:expenses_ht], depenses_tva: r[:expenses_vat], recettes_ht: r[:revenues_ht], revenues_vat: r[:revenues_vat] }
       end,
       total: { depenses_ht: @vat.expenses_ht_total, depenses_tva: @vat.expenses.sum(&:vat_cents),
-               recettes_ht: @vat.revenues_ht_total, recettes_tva: @vat.grid_54 },
+               recettes_ht: @vat.revenues_ht_total, revenues_vat: @vat.grid_54 },
       vide: (tr("administratio.tva.empty_body") if @vat.rate_breakdown.empty?)
     }
   end
@@ -168,12 +168,12 @@ class AdministrationVatResource
     export = VatReturnIntervat.new(@vat)
     {
       echeance: quarter.due_on.iso8601,
-      echeance_passee: quarter.due_on < Date.current,
+      past_due_date: quarter.due_on < Date.current,
       regularisations: adjustments_json,
       declaration: (if declaration
                       VatDeclarationResource.new(declaration).serializable_hash.merge(
-                        "en_retard" => declaration.late?, "a_payer" => declaration.to_pay?, "payee" => declaration.paid?,
-                        "ecarts" => declaration.drift(@vat).map { |g, (before, after)| { code: g, libelle: tr("administratio.tva.grids.g#{g}"), depose: before, calcule: after } }
+                        "en_retard" => declaration.late?, "a_payer" => declaration.to_pay?, "paid" => declaration.paid?,
+                        "ecarts" => declaration.drift(@vat).map { |g, (before, after)| { code: g, libelle: tr("administratio.tva.grids.g#{g}"), depose: before, computed: after } }
                       )
                     end),
       intervat: { pret: export.ready?,
@@ -190,9 +190,9 @@ class AdministrationVatResource
       lignes: @vat.adjustments.map do |a|
         { id: a.id, grille: a.grid, libelle: tr("administratio.tva.grids.g#{a.grid}"), montant: a.amount_cents, motif: a.reason }
       end,
-      grilles: VatAdjustment::GRIDS.map { |g| { code: g, libelle: tr("administratio.tva.grids.g#{g}") } },
+      grids: VatAdjustment::GRIDS.map { |g| { code: g, libelle: tr("administratio.tva.grids.g#{g}") } },
       # Comme les pièces : un trimestre d'un exercice clôturé ne se régularise plus.
-      modifiables: @admin && lock_json.nil?
+      editable: @admin && lock_json.nil?
     }
   end
 
@@ -201,9 +201,9 @@ class AdministrationVatResource
     rows = lists.fetch(@tab)
     rows = rows.select { |p| @vat.record_issue?(p) } if @to_correct
     {
-      onglet: @tab, a_corriger: @to_correct, colonnes: @columns,
+      tab: @tab, to_fix: @to_correct, colonnes: @columns,
       onglets: lists.map do |key, list|
-        { cle: key, libelle: tr("administratio.tva.pieces.onglets.#{LABEL_KEYS.fetch(key)}"), nombre: list.size, a_corriger: list.count { |p| @vat.record_issue?(p) } }
+        { cle: key, libelle: tr("administratio.tva.pieces.onglets.#{LABEL_KEYS.fetch(key)}"), nombre: list.size, to_fix: list.count { |p| @vat.record_issue?(p) } }
       end,
       lignes: rows.map { |p| piece(p) },
       vide: (@to_correct ? tr("administratio.tva.pieces.vide_a_corriger") : tr("administratio.tva.pieces.vide.#{LABEL_KEYS.fetch(@tab)}") if rows.empty?)
@@ -213,8 +213,8 @@ class AdministrationVatResource
   def manques(p)
     @vat.record_issues(p).map do |i|
       { cle: i[:key].to_s, niveau: i[:level].to_s, libelle: tr("administratio.tva.pieces.manques.#{i[:key]}"),
-        aide: tr("administratio.tva.pieces.manques_titre.#{i[:key]}"),
-        champs: AdministratioVatHelper::VAT_MISSING_FIELD.fetch(i[:key], []) }
+        help: tr("administratio.tva.pieces.manques_titre.#{i[:key]}"),
+        fields: AdministratioVatHelper::VAT_MISSING_FIELD.fetch(i[:key], []) }
     end
   end
 
@@ -223,7 +223,7 @@ class AdministrationVatResource
   # Dans un exercice clôturé, seuls restent ceux que le verrou laisse libres
   # (`FiscalYearGuarded`) : le statut, l'affectation analytique (pôles) et le
   # n° TVA, qui s'écrit sur le contact et non sur la pièce.
-  def champs(p, kind)
+  def fields(p, kind)
     list = Administratio::VatRecordsWriting::FIELDS.fetch(kind)
     list &= p.fiscal_free_attributes + %w[pole_ids vat_number] if p.fiscal_locked?
     list -= %w[vat_rate] if p.multi_rate?
@@ -231,23 +231,23 @@ class AdministrationVatResource
     list
   end
 
-  def taux(p) = { valeur: p.vat_rate, libelle: h.vat_rate_cell(p), multi: p.multi_rate? }
+  def rate(p) = { valeur: p.vat_rate, libelle: h.vat_rate_cell(p), multi: p.multi_rate? }
 
   def expense_json(e)
     number = e.supplier_contact&.vat_number
     {
       sorte: "depense", id: e.id, date: e.invoice_date&.iso8601, libelle: e.name.to_s,
-      contrepartie: e.supplier.presence || e.supplier_contact&.display_name, numero_tva: number.presence,
-      taux: taux(e), zone: e.billing_zone, zone_libelle: tr("administratio.expenses.zone_label.#{e.billing_zone}"),
+      contrepartie: e.supplier.presence || e.supplier_contact&.display_name, vat_number: number.presence,
+      rate: rate(e), zone: e.billing_zone, zone_label: tr("administratio.expenses.zone_label.#{e.billing_zone}"),
       nature: (e.supply_nature if e.billing_zone != "belgium"),
-      nature_libelle: (tr("administratio.expenses.supply_nature_label.#{e.supply_nature}") if e.billing_zone != "belgium" && e.supply_nature.present?),
-      autoliquidation: e.eu_vat_rate.presence, type: e.expense_type, type_libelle: tr("administratio.expenses.type_label.#{e.expense_type}"),
+      kind_label: (tr("administratio.expenses.supply_nature_label.#{e.supply_nature}") if e.billing_zone != "belgium" && e.supply_nature.present?),
+      autoliquidation: e.eu_vat_rate.presence, type: e.expense_type, type_label: tr("administratio.expenses.type_label.#{e.expense_type}"),
       categorie: e.category.presence, poles: e.poles.map { |p| { id: p.id, libelle: p.label } },
-      statut: e.status, statut_libelle: h.expense_status_badge(e.status).last,
+      statut: e.status, status_label: h.expense_status_badge(e.status).last,
       **justificatif(e),
-      ht: e.amount_excl_vat_cents, tva: e.vat_cents, tva_autoliquidee: e.eu_vat_cents.to_i, ttc: e.total_incl_vat_cents,
+      ht: e.amount_excl_vat_cents, tva: e.vat_cents, vat_reverse_charged: e.eu_vat_cents.to_i, ttc: e.total_incl_vat_cents,
       numero: (e.piece_reference if e.numbered?),
-      manques: manques(e), verrouillee: e.fiscal_locked?, champs: champs(e, "expense"),
+      manques: manques(e), locked: e.fiscal_locked?, fields: fields(e, "expense"),
       url: Administratio::ReactLinks.depense(e.id)
     }
   end
@@ -255,15 +255,15 @@ class AdministrationVatResource
   def revenue_json(r)
     {
       sorte: @vat.shop_revenue?(r) ? "shop" : "recette", id: r.id, date: r.date&.iso8601, libelle: r.name.to_s,
-      contrepartie: r.contact&.display_name, numero_tva: r.contact&.vat_number.presence,
-      taux: taux(r), rubrique: r.legal_rubric,
-      rubrique_libelle: tr("administratio.fiscal_years.pdf.rubrics.#{r.legal_rubric}", default: r.legal_rubric.to_s.humanize),
+      contrepartie: r.contact&.display_name, vat_number: r.contact&.vat_number.presence,
+      rate: rate(r), section: r.legal_rubric,
+      section_label: tr("administratio.fiscal_years.pdf.rubrics.#{r.legal_rubric}", default: r.legal_rubric.to_s.humanize),
       categorie: r.category.presence, pole: (r.pole && { id: r.pole.id, libelle: r.pole.label }),
-      statut: r.status, statut_libelle: h.revenue_status_badge(r.status).last,
+      statut: r.status, status_label: h.revenue_status_badge(r.status).last,
       **justificatif(r),
       ht: r.amount_excl_vat_cents, tva: r.vat_cents, ttc: r.total_incl_vat_cents,
       numero: (r.piece_reference if r.numbered?),
-      manques: manques(r), verrouillee: r.fiscal_locked?, champs: champs(r, "revenue"),
+      manques: manques(r), locked: r.fiscal_locked?, fields: fields(r, "revenue"),
       url: Administratio::ReactLinks.recette(r.id)
     }
   end
@@ -278,9 +278,9 @@ class AdministrationVatResource
       documents: p.documents.attachments.map do |a|
         { id: a.id, nom: a.filename.to_s, url: PATHS.rails_blob_path(a, disposition: "inline", only_path: true) }
       end,
-      justificatif_requis: p.justificatif_requis?,
+      receipt_required: p.receipt_required?,
       origine_interne: origin,
-      origine_interne_libelle: (tr("administratio.liste.justificatif.interne_titre.#{origin}") if origin)
+      internal_origin_label: (tr("administratio.liste.justificatif.interne_titre.#{origin}") if origin)
     }
   end
 
@@ -291,22 +291,22 @@ class AdministrationVatResource
     hub = @vat.hub
     option = ->(value, label) { { valeur: value, libelle: label } }
     {
-      taux_depense: hub.expense_vat_rate_options.map { |r| option.(r, h.vat_rate_label(r)) },
-      taux_recette: hub.vat_rate_options.map { |r| option.(r, h.vat_rate_label(r)) },
+      expense_rate: hub.expense_vat_rate_options.map { |r| option.(r, h.vat_rate_label(r)) },
+      revenue_rate: hub.vat_rate_options.map { |r| option.(r, h.vat_rate_label(r)) },
       zones: Expense::BILLING_ZONES.map { |z| option.(z, tr("administratio.expenses.zone_label.#{z}")) },
-      natures: Expense::SUPPLY_NATURES.map { |n| option.(n, tr("administratio.expenses.supply_nature_label.#{n}")) },
+      kinds: Expense::SUPPLY_NATURES.map { |n| option.(n, tr("administratio.expenses.supply_nature_label.#{n}")) },
       # Hors Belgique, l'autoliquidation vide est un manque ; en Belgique (le
       # cocontractant), elle est simplement « aucune », comme la cellule v1
       # (dont le libellé, `administratio.expenses.none`, est « Aucun »).
       autoliquidation: [ option.("", tr("administratio.tva.pieces.autoliquidation_vide")) ] + hub.vat_rates.map { |r| option.(r, "#{r} %") },
       autoliquidation_belgique: [ option.("", tr("administratif.tva.autoliquidation_aucune")) ] + hub.vat_rates.map { |r| option.(r, "#{r} %") },
       types: Expense::EXPENSE_TYPES.map { |k| option.(k, tr("administratio.expenses.type_label.#{k}")) },
-      statuts_depense: Expense::STATUSES.map { |s| option.(s, h.expense_status_badge(s).last) },
-      statuts_recette: Revenue::STATUSES.map { |s| option.(s, h.revenue_status_badge(s).last) },
-      rubriques: Revenue::LEGAL_RUBRICS.map { |k| option.(k, tr("administratio.fiscal_years.pdf.rubrics.#{k}", default: k.humanize)) },
+      expense_statuses: Expense::STATUSES.map { |s| option.(s, h.expense_status_badge(s).last) },
+      revenue_statuses: Revenue::STATUSES.map { |s| option.(s, h.revenue_status_badge(s).last) },
+      sections: Revenue::LEGAL_RUBRICS.map { |k| option.(k, tr("administratio.fiscal_years.pdf.rubrics.#{k}", default: k.humanize)) },
       poles: hub.poles.where(enabled: true).order(:position).map { |p| { id: p.id, libelle: p.label } },
-      categories_depense: FinanceCategory.labels_for(hub, "expense"),
-      categories_recette: FinanceCategory.labels_for(hub, "revenue"),
+      expense_categories: FinanceCategory.labels_for(hub, "expense"),
+      revenue_categories: FinanceCategory.labels_for(hub, "revenue"),
       contacts: h.vat_proposed_contacts(hub)
     }
   end

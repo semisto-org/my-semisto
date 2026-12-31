@@ -22,7 +22,7 @@ class HeroProfileImport
     chantiers: { "communication" => "communication", "semisto experience" => "experience", "mise en oeuvre" => "implementation",
                  "aide logistique" => "academy_logistics", "semisto kids" => "kids", "pepiniere" => "nursery_school",
                  "nourrir la base" => "plant_database", "organisation de conferences" => "conferences",
-                 "transversaux" => "transversal", "autre" => "other" },
+                 "cross_cutting" => "transversal", "autre" => "other" },
     time: { "quelques heures" => "few_hours_month", "2-4h" => "two_four_week", "un demi-jour" => "half_day_week",
             "je ne sais pas" => "unknown" },
     duration: { "ponctuel" => "one_off", "3-6 mois" => "three_six_months", "6 mois" => "six_twelve_months",

@@ -20,7 +20,7 @@
     `meeting-action-description`) : pas de bouton « Enregistrer » — la sortie
     du champ suffit. %>
 <% todo_rec = @action.todo_recording %>
-<% sous_taches = todo_rec ? todo_rec.children.where(recordable_type: "Todo").active.order(:position, :id).includes(:recordable).to_a : [] %>
+<% subtasks = todo_rec ? todo_rec.children.where(recordable_type: "Todo").active.order(:position, :id).includes(:recordable).to_a : [] %>
 <%= turbo_frame_tag dom_id(@entry, :meeting_actions_promote) do %>
   <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true">
     <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
@@ -67,7 +67,7 @@
           <div class="mt-5">
             <h4 class="mb-2 text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("meeting_actions.sous_taches") %></h4>
             <ul class="flex list-none flex-col gap-1" data-testid="meeting-action-subtasks">
-              <% sous_taches.each do |sous| %>
+              <% subtasks.each do |sous| %>
                 <li class="flex items-center gap-2">
                   <%= button_to subtask_schedule_entry_meeting_action_path(@recording, @action, subtask_id: sous.id),
                         method: :patch, class: "flex-none text-loam-300 transition hover:text-feuille-600",
@@ -83,7 +83,7 @@
                   <span class="text-sm <%= sous.recordable.completed? ? "text-loam-400 line-through decoration-loam-300" : "text-loam-700" %>" data-testid="meeting-action-subtask"><%= sous.title %></span>
                 </li>
               <% end %>
-              <% if sous_taches.empty? %>
+              <% if subtasks.empty? %>
                 <li class="text-sm text-loam-400" data-testid="meeting-action-subtasks-empty"><%= t("meeting_actions.sous_taches_vide") %></li>
               <% end %>
             </ul>

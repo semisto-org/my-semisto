@@ -2,7 +2,7 @@
     to-do ET la fiche carte : cocher, éditer, réordonner et ajouter sont des
     écritures sur le projet. La LISTE, elle, se lit — c'est la variable `lecture`
     qui circule dans le partial, pas un `return` sec. %>
-<% lecture = lecture_seule?(parent) %>
+<% lecture = read_only?(parent) %>
 <%# ISC-126 — liste de sous-tâches d'un recording (carte ou to-do : dans les deux
     cas des `Todo` enfants, un seul modèle, un seul `SubtasksController`).
 

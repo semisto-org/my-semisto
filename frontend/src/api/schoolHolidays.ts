@@ -6,16 +6,16 @@ import { api } from "./client";
 // l'écran v1 des Paramètres du hub : admins du hub seulement. Les types suivent
 // les entrées OpenAPI.
 
-export type Period = { id: number; du: string; au: string; libelle: string | null; jours: number; jours_libelle: string };
+export type Period = { id: number; du: string; au: string; libelle: string | null; jours: number; days_label: string };
 
-export type SchoolHolidays = { a_venir: Period[]; passees: Period[]; resume: string | null; liens: { parametres: string } };
+export type SchoolHolidays = { a_venir: Period[]; passees: Period[]; resume: string | null; liens: { parameters: string } };
 
 const KEY = ["conges-scolaires"] as const;
 
 export function useSchoolHolidays(enabled = true) {
   return useQuery({
     queryKey: [...KEY],
-    queryFn: () => api<{ conges_scolaires: SchoolHolidays }>("/hub_settings/school_holidays").then((r) => r.conges_scolaires),
+    queryFn: () => api<{ school_holidays: SchoolHolidays }>("/hub_settings/school_holidays").then((r) => r.school_holidays),
     enabled,
   });
 }

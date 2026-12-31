@@ -16,7 +16,7 @@ const ME = {
 
 const task = (id: number, title: string): ProjectTask => ({
   id, title, completed: false, due_on: null, completable: true, recurrence: null,
-  assignees: [], sous_taches: null, commentaires: 0, notes: false,
+  assignees: [], subtasks: null, commentaires: 0, notes: false,
 });
 
 const base = (extra: Partial<NonNullable<ProjectTasks["todoset"]>> = {}, singleReading = false): ProjectTasks => ({
@@ -24,14 +24,14 @@ const base = (extra: Partial<NonNullable<ProjectTasks["todoset"]>> = {}, singleR
   projet: { id: 7, name: "Verger d'Erpent", hub_id: 2, archived: false, read_only: singleReading, outils: { messages: 70, documents: 71 } },
   todoset: {
     id: 100, title: "Tâches", listes_terminees_affichees: false,
-    libres: { list_id: 101, taches: [], terminees: [] },
-    listes: [
-      { id: 200, title: "Printemps", description: null, terminee: false, taches: [task(21, "Tailler les pommiers"), task(22, "Pailler les buttes")], groupes: [], terminees: [] },
+    free: { list_id: 101, taches: [], terminees: [] },
+    lists: [
+      { id: 200, title: "Printemps", description: null, finished: false, taches: [task(21, "Tailler les pommiers"), task(22, "Pailler les buttes")], groupes: [], terminees: [] },
     ],
     filtre: null,
     abonne: false,
     personnes: singleReading ? [] : [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Exemple" }],
-    cibles: singleReading ? [] : [{ id: 200, title: "Printemps", liste: null }, { id: 210, title: "Semis", liste: "Printemps" }],
+    targets: singleReading ? [] : [{ id: 200, title: "Printemps", liste: null }, { id: 210, title: "Semis", liste: "Printemps" }],
     ...extra,
   },
 });
@@ -84,7 +84,7 @@ describe("Tâches : filtre, notification, lien, gestes groupés", () => {
   });
 
   it("le filtre ?q= part au serveur, et « Effacer le filtre » le retire et rend le focus au champ", async () => {
-    const calls = stub(base({ filtre: "xyz", listes: [] }));
+    const calls = stub(base({ filtre: "xyz", lists: [] }));
     const router = renderPage("/projects/7/tasks?q=xyz");
     expect(await screen.findByText("Aucune tâche ne correspond à « xyz ».")).toBeInTheDocument();
     expect(calls.some((a) => a.url.includes("/todoset?q=xyz"))).toBe(true);

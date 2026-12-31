@@ -206,7 +206,7 @@ function Team({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inProgr
           }}
         >
           <SearchableList
-            etiquette="Confier la mission à"
+            label="Confier la mission à"
             visibleLabel="text-sm font-semibold text-encre"
             options={candidates}
             valeur={chosen}
@@ -278,7 +278,7 @@ function Project({ e, perform, inProgress }: { e: MissionTeam; perform: Do; inPr
             }}
           >
             <SearchableList
-              etiquette="Ou relier un projet existant"
+              label="Ou relier un projet existant"
               visibleLabel="text-sm font-semibold text-encre"
               options={projects}
               valeur={chosen}

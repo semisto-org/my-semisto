@@ -37,7 +37,7 @@ function refusalOf(err: unknown, fallback: string) {
   const e = err instanceof ApiError ? (err.details.error as { message?: unknown; fields?: unknown } | undefined) : undefined;
   return {
     texte: typeof e?.message === "string" ? e.message : fallback,
-    champs: Array.isArray(e?.fields) ? (e.fields as string[]) : [],
+    fields: Array.isArray(e?.fields) ? (e.fields as string[]) : [],
   };
 }
 
@@ -272,7 +272,7 @@ function Encoder({ f, announce }: { f: ExperienceExpenses; announce: (t: string)
       sendButton.current?.focus();
     } catch (err) {
       setFileSending(false);
-      const { texte: text, champs: names } = refusalOf(err, "Le frais n'est pas encodé : réessaie dans un instant.");
+      const { texte: text, fields: names } = refusalOf(err, "Le frais n'est pas encodé : réessaie dans un instant.");
       refuse(text, names);
     }
   };

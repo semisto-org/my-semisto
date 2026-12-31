@@ -79,8 +79,8 @@ class RecordingResource
   attribute :readers, if: proc { |recording| params[:detail] && recording.recordable_type == "Message" } do |recording|
     readers = RecordingReaders.new(recording)
     {
-      seen: readers.vus.map { |l| PERSON.call(l.user).merge(first_seen_at: l.first_seen_at, last_seen_at: l.last_seen_at) },
-      not_seen: readers.pas_vus.map { |user| PERSON.call(user) }
+      seen: readers.seen.map { |l| PERSON.call(l.user).merge(first_seen_at: l.first_seen_at, last_seen_at: l.last_seen_at) },
+      not_seen: readers.not_seen.map { |user| PERSON.call(user) }
     }
   end
 

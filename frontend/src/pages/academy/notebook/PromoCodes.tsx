@@ -12,8 +12,8 @@ export function PromoCodes() {
 
   return (
     <AcademyFrame
-      rubrique="Réglages"
-      onglet="settings"
+      section="Réglages"
+      tab="settings"
       subtab="promo_codes"
       lentille={lens}
       query={query}
@@ -47,7 +47,7 @@ export function PromoCodes() {
                             className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${valid ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-encre/7 text-encre-douce ring-encre/10"}`}
                             data-testid="code-etat"
                           >
-                            {c.etat_libelle}
+                            {c.state_label}
                           </span>
                         </span>
                         <span className="mt-0.5 block break-words text-sm text-encre-douce">
@@ -61,7 +61,7 @@ export function PromoCodes() {
                       </span>
                       <span className="flex flex-none flex-wrap items-center gap-3 text-xs tabular-nums text-encre-douce">
                         {c.validite && <span data-testid="code-validite">{c.validite}</span>}
-                        <span data-testid="code-utilisations">{c.utilisations_libelle}</span>
+                        <span data-testid="code-utilisations">{c.uses_label}</span>
                         <span aria-hidden="true" className="text-texte-discret">
                           ›
                         </span>

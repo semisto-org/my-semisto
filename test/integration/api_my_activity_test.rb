@@ -33,17 +33,17 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
 
   def racine(project, type) = Recording.find_by!(bucket: project, recordable_type: type)
 
-  def element(project, parent, recordable, title, il_y_a:, action: "created", acteur: @me, details: nil)
-    Current.set(user: acteur, hub: project.hub) do
-      r = Recording.compose!(bucket: project, creator: acteur, parent: parent, recordable: recordable, title: title)
+  def element(project, parent, recordable, title, il_y_a:, action: "created", actor: @me, details: nil)
+    Current.set(user: actor, hub: project.hub) do
+      r = Recording.compose!(bucket: project, creator: actor, parent: parent, recordable: recordable, title: title)
       Event.where(target: r).delete_all
-      evenement(r, il_y_a: il_y_a, action: action, acteur: acteur, details: details)
+      evenement(r, il_y_a: il_y_a, action: action, actor: actor, details: details)
       r
     end
   end
 
-  def evenement(recording, il_y_a:, action: "updated", acteur: @me, details: nil)
-    Event.create!(bucket: recording.bucket, target: recording, actor: acteur, action: action, details: details || {}).tap do |e|
+  def evenement(recording, il_y_a:, action: "updated", actor: @me, details: nil)
+    Event.create!(bucket: recording.bucket, target: recording, actor: actor, action: action, details: details || {}).tap do |e|
       e.update_columns(created_at: il_y_a.ago)
     end
   end
@@ -54,20 +54,20 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["my_activity"]
   end
 
-  def sentences(thread) = thread["jours"].flat_map { |j| j["entrees"].map { |e| e["phrase"] } }
+  def sentences(thread) = thread["jours"].flat_map { |j| j["entrees"].map { |e| e["sentence"] } }
 
   test "mes événements seulement, du plus récent au plus ancien, avec le silence, le contexte et le lien" do
     p = projet("Verger des Sources")
     message = element(p, racine(p, "MessageBoard"), Message.new, "Plan de plantation", il_y_a: 1.hour)
-    element(p, racine(p, "MessageBoard"), Message.new, "Écrit par une autre", il_y_a: 2.hours, acteur: @other_one)
+    element(p, racine(p, "MessageBoard"), Message.new, "Écrit par une autre", il_y_a: 2.hours, actor: @other_one)
     list = element(p, racine(p, "Todoset"), Todolist.new, "Chantier d'automne", il_y_a: 4.days)
 
     thread = read
     assert_equal [ Date.current.iso8601, 4.days.ago.to_date.iso8601 ], thread["jours"].map { |j| j["date"] }
-    assert thread["jours"].first["aujourdhui"]
+    assert thread["jours"].first["today"]
     assert_equal 3, thread["jours"].last["silence"]
     entry = thread["jours"].first["entrees"].sole
-    assert_match "Plan de plantation", entry["phrase"]
+    assert_match "Plan de plantation", entry["sentence"]
     assert_equal "Verger des Sources", entry["contexte"]
     assert_equal({ "app" => "/projects/#{p.id}/messages/#{message.id}" }, entry["lien"])
     assert_equal({ "app" => "/projects/#{p.id}/todolists/#{list.id}" }, thread["jours"].last["entrees"].sole["lien"])
@@ -108,9 +108,9 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     assert_nil batch["lien"]
     expected = [ [ "Repiquer les choux", { "app" => "/projects/#{p.id}/todos/#{t2.id}" } ], [ "Semer les fèves", { "app" => "/projects/#{p.id}/todos/#{t1.id}" } ] ]
     assert_equal expected.sort_by(&:first), batch["elements"].map { |e| [ e["titre"], e["lien"] ] }.sort_by(&:first)
-    assert(batch["elements"].none? { |e| e["coche"] })
-    commented = entries.find { |e| e["extrait"].present? }
-    assert_equal "On prend trois mètres cubes.", commented["extrait"]
+    assert(batch["elements"].none? { |e| e["checkmark"] })
+    commented = entries.find { |e| e["excerpt"].present? }
+    assert_equal "On prend trois mètres cubes.", commented["excerpt"]
   end
 
   test "q filtre sur le titre ou le projet ; un élément à la corbeille ne remonte pas" do
@@ -163,7 +163,7 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     Current.set(user: @me, hub: @hub) { contact.reload.recording.record_event!(actor: @me, action: "my_semisto.portal_enabled") }
 
     entries = read["jours"].flat_map { |j| j["entrees"] }
-    assert_equal({ "app" => "/projects/#{p.id}/todolists/#{list.id}" }, entries.find { |e| e["phrase"].include?("Vieille liste") }["lien"])
+    assert_equal({ "app" => "/projects/#{p.id}/todolists/#{list.id}" }, entries.find { |e| e["sentence"].include?("Vieille liste") }["lien"])
     record = entries.find { |e| e["contexte"] == "Annuaire" }
     assert_equal({ "app" => "/contacts/#{contact.id}" }, record["lien"])
   end
@@ -177,7 +177,7 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     evenement(message, il_y_a: 1.hour, action: "commented", details: { "comment_id" => comment.id })
     comment.update_column(:status, "trashed")
 
-    assert(read["jours"].flat_map { |j| j["entrees"] }.none? { |e| e["extrait"].to_s.include?("Texte retiré") })
+    assert(read["jours"].flat_map { |j| j["entrees"] }.none? { |e| e["excerpt"].to_s.include?("Texte retiré") })
   end
 
   test "un after_day démesuré ne fait pas tomber la tranche" do

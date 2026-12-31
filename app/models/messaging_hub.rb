@@ -40,8 +40,8 @@ class MessagingHub
   # `sourdine` (#1447) : la personne a mis ce canal en sourdine — grisé, sans
   # pastille, en bas de son groupe, jamais remonté dans « Non lus ».
   # `favori` (2026-12-23) : la personne l'a mis dans ses favoris.
-  Channel = Data.define(:recording, :project, :unread, :plusieurs, :activite, :sourdine, :favori) do
-    def nom = plusieurs ? "#{project.name} · #{recording.title}" : project.name
+  Channel = Data.define(:recording, :project, :unread, :several, :activite, :sourdine, :favori) do
+    def nom = several ? "#{project.name} · #{recording.title}" : project.name
   end
   Section = Data.define(:cle, :titre, :icone, :canaux, :dossier)
   Direct = Data.define(:conversation, :unread, :sourdine, :favori) do
@@ -113,7 +113,7 @@ class MessagingHub
         by_project = channels.group_by(&:bucket_id).transform_values(&:size)
         muted = ChannelMute.ids_for(user, "Campfire")
         favorites = ChannelFavorite.ids_for(user, "Campfire")
-        channels.map { |r| Channel.new(recording: r, project: r.bucket, unread: unread[r.recordable_id].to_i, plusieurs: by_project[r.bucket_id] > 1, activite: activity[r.recordable_id], sourdine: muted.include?(r.recordable_id), favori: favorites.include?(r.recordable_id)) }
+        channels.map { |r| Channel.new(recording: r, project: r.bucket, unread: unread[r.recordable_id].to_i, several: by_project[r.bucket_id] > 1, activite: activity[r.recordable_id], sourdine: muted.include?(r.recordable_id), favori: favorites.include?(r.recordable_id)) }
                  .sort_by { |c| I18n.transliterate(c.nom.to_s).downcase }
       end
     end
@@ -128,7 +128,7 @@ class MessagingHub
       ids = Campfire.ids_for_member(user, hub, statut: "archived")
       channels = ids.empty? ? [] : Recording.where(recordable_type: "Campfire", recordable_id: ids).includes(:bucket).to_a
       by_project = channels.group_by(&:bucket_id).transform_values(&:size)
-      channels.map { |r| Channel.new(recording: r, project: r.bucket, unread: 0, plusieurs: by_project[r.bucket_id] > 1, activite: nil, sourdine: false, favori: false) }
+      channels.map { |r| Channel.new(recording: r, project: r.bucket, unread: 0, several: by_project[r.bucket_id] > 1, activite: nil, sourdine: false, favori: false) }
             .sort_by { |c| I18n.transliterate(c.nom.to_s).downcase }
     end
   end
@@ -164,12 +164,12 @@ class MessagingHub
 
   # « Gardés de côté » (2026-11-04) : combien de messages gardés attendent
   # d'être traités — la pastille de l'entrée de la colonne.
-  def gardes_a_traiter
+  def guards_to_process
     @guards_to_process ||= SavedMessage.for_owner(user, hub).open.count
   end
 
   # Le nom d'un canal ou d'une conversation, pour la vue « Fils ».
-  def nom_du_canal(campfire_id) = canaux.find { |c| c.recording.recordable_id == campfire_id }&.nom
+  def channel_name(campfire_id) = canaux.find { |c| c.recording.recordable_id == campfire_id }&.nom
 
   def conversation(id) = directs.find { |d| d.conversation.id == id }&.conversation
 

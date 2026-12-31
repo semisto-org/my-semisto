@@ -55,7 +55,7 @@ module Financio
       max = [ lines.map { [ _1.cents, _1.previous_cents ].max }.max.to_i, 1 ].max
       uncovered = kind == :revenues ? @coverage.revenues_without_category_ratio : @coverage.expenses_without_category_ratio
       { key: kind.to_s, title: t("#{L}.lines.#{kind}"), previous: t("#{L}.lines.previous"),
-        all_pieces: t("#{L}.lines.all_pieces").delete_suffix(" →"), all_pieces_url: records_url(kind),
+        all_records: t("#{L}.lines.all_pieces").delete_suffix(" →"), all_records_url: records_url(kind),
         coverage: (t("financio.coverage.#{kind}_without_category", percent: financio_percent(uncovered)) if uncovered && uncovered >= 0.01),
         items: lines.first(TOP_LINES).map { |line| category_json(kind, line, max) } }
     end
@@ -76,7 +76,7 @@ module Financio
         rows: @ledger.team.map do |person|
           { name: person.name, member: person.user.present?,
             paid: person.paid_cents.positive? ? eur(person.paid_cents) : "–",
-            paid_calcul: (calculation_json(calculations.calcul_personne(person)) if person.paid_cents.positive?),
+            paid_calculation: (calculation_json(calculations.calcul_personne(person)) if person.paid_cents.positive?),
             billable: person.billable_hours ? financio_hours(person.billable_hours) : "–",
             semos: person.semos_hours ? financio_hours(person.semos_hours) : "–" }
         end }

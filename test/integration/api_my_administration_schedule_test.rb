@@ -32,7 +32,7 @@ class ApiMyAdministrationScheduleTest < ActionDispatch::IntegrationTest
   def echeances(e) = e["mois"].flat_map { |m| m["echeances"] }
   def ligne(e, key, period = "") = echeances(e).find { |x| x["cle"] == key && x["periode"] == period }
 
-  def ecrire(verb, path, body)
+  def write(verb, path, body)
     send(verb, "/api/v1/my/administration/deadlines#{path}", params: body, as: :json, headers: ORIGIN)
     JSON.parse(response.body) if response.body.present?
   end
@@ -43,7 +43,7 @@ class ApiMyAdministrationScheduleTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/administration/deadlines"
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
-    ecrire(:post, "", { structure_id: @semisto.id, key: "client_listing", year: @annee, status: "done" })
+    write(:post, "", { structure_id: @semisto.id, key: "client_listing", year: @annee, status: "done" })
     assert_response :forbidden
     assert_not AdministrativeDeadline.exists?
   end
@@ -64,7 +64,7 @@ class ApiMyAdministrationScheduleTest < ActionDispatch::IntegrationTest
     assert_nil e["franchise"]
     c = calendar.counts
     assert_equal [ c[:done], c[:open], c[:late], c[:not_applicable], calendar.progress ],
-                 e["compteurs"].values_at("faites", "a_faire", "en_retard", "sans_objet", "progression")
+                 e["compteurs"].values_at("faites", "a_faire", "en_retard", "without_object", "progression")
     t3 = ligne(e, "vat_return", "T3")
     assert_equal "Déclaration TVA #{VatReturn::Quarter.new(@annee, 3).label}", t3["titre"]
     assert_match %r{\A/app/administration/vat\?}, t3["lien"], "la TVA du trimestre s'ouvre dans l'écran v2"
@@ -86,35 +86,35 @@ class ApiMyAdministrationScheduleTest < ActionDispatch::IntegrationTest
     e = read(structure_id: other.id)
     assert_equal @semisto.id, e["structure"]["id"], "la structure par défaut du hub"
 
-    ecrire(:post, "", { structure_id: other.id, key: "client_listing", year: @annee, status: "done" })
+    write(:post, "", { structure_id: other.id, key: "client_listing", year: @annee, status: "done" })
     assert_response :not_found
-    ecrire(:patch, "/#{other_row.id}", { status: "done" })
+    write(:patch, "/#{other_row.id}", { status: "done" })
     assert_response :not_found
-    ecrire(:delete, "/#{other_row.id}", {})
+    write(:delete, "/#{other_row.id}", {})
     assert_response :not_found
     assert_equal "todo", other_row.reload.status
   end
 
   test "fait, sans objet, remettre à faire : la même ligne, l'échéancier recalculé et le message de la v1" do
     sign_in(@member)
-    r = ecrire(:post, "", { structure_id: @semisto.id, key: "client_listing", year: @annee, period: "", status: "done", done_on: "#{@annee + 1}-03-02", notes: "  Déposé sur Intervat  " })
+    r = write(:post, "", { structure_id: @semisto.id, key: "client_listing", year: @annee, period: "", status: "done", done_on: "#{@annee + 1}-03-02", notes: "  Déposé sur Intervat  " })
     assert_response :created
     assert_equal "Échéance marquée faite.", r["message"]
     row = AdministrativeDeadline.find_by!(structure: @semisto, key: "client_listing", year: @annee)
     assert_equal [ "done", Date.new(@annee + 1, 3, 2), @member, "Déposé sur Intervat" ], [ row.status, row.done_on, row.done_by, row.notes ]
     l = ligne(r["echeancier"], "client_listing")
-    assert_equal [ "done", "manual", row.id, "Déposé sur Intervat" ], l.values_at("etat", "source", "ligne_id", "note")
+    assert_equal [ "done", "manual", row.id, "Déposé sur Intervat" ], l.values_at("etat", "source", "row_id", "note")
     assert_match(/Coché le 02\/03\/#{@annee + 1} par/, l["provenance"])
     assert l["gestes"]["rouvrir"]
     assert_not l["gestes"]["fait"]
 
-    r = ecrire(:post, "", { structure_id: @semisto.id, key: "client_listing", year: @annee, period: "", status: "not_applicable" })
+    r = write(:post, "", { structure_id: @semisto.id, key: "client_listing", year: @annee, period: "", status: "not_applicable" })
     assert_response :success
     assert_equal 1, AdministrativeDeadline.where(structure: @semisto, key: "client_listing").count
     assert_equal [ "not_applicable", nil ], [ row.reload.status, row.done_on ]
     assert_equal "Déclaré sans objet", ligne(r["echeancier"], "client_listing")["provenance"]
 
-    r = ecrire(:delete, "/#{row.id}", {})
+    r = write(:delete, "/#{row.id}", {})
     assert_response :success
     assert_equal "Échéance remise à faire.", r["message"]
     assert_not AdministrativeDeadline.exists?(row.id)
@@ -123,59 +123,59 @@ class ApiMyAdministrationScheduleTest < ActionDispatch::IntegrationTest
 
   test "écarter pour la structure : tous les exercices, et réactiver" do
     sign_in(@admin)
-    r = ecrire(:post, "", { structure_id: @semisto.id, key: "patrimony_tax", year: 0, period: "", status: "not_applicable", exercice: @annee })
+    r = write(:post, "", { structure_id: @semisto.id, key: "patrimony_tax", year: 0, period: "", status: "not_applicable", exercice: @annee })
     assert_response :created
     assert_equal "Cette obligation ne s'affichera plus pour la structure.", r["message"]
     assert_equal @annee, r["echeancier"]["exercice"]["annee"]
     assert_nil ligne(r["echeancier"], "patrimony_tax")
     exclusion = AdministrativeDeadline.find_by!(structure: @semisto, key: "patrimony_tax", year: 0)
-    assert_equal [ { "cle" => "patrimony_tax", "libelle" => "Taxe sur le patrimoine", "ligne_id" => exclusion.id } ], r["echeancier"]["ecartees"]
+    assert_equal [ { "cle" => "patrimony_tax", "libelle" => "Taxe sur le patrimoine", "row_id" => exclusion.id } ], r["echeancier"]["ecartees"]
     assert_nil ligne(read(exercice: @annee - 1), "patrimony_tax")
 
-    ecrire(:delete, "/#{exclusion.id}?exercice=#{@annee}", {})
+    write(:delete, "/#{exclusion.id}?exercice=#{@annee}", {})
     assert_response :success
     assert ligne(read, "patrimony_tax")
   end
 
   test "une échéance propre : ajoutée, cochée, remise à faire, modifiée, supprimée ; refusée sans titre" do
     sign_in(@member)
-    r = ecrire(:post, "", { structure_id: @semisto.id, key: "custom", year: @annee, title: "", due_on: "" })
+    r = write(:post, "", { structure_id: @semisto.id, key: "custom", year: @annee, title: "", due_on: "" })
     assert_response :unprocessable_content
     assert_equal "invalid", r.dig("error", "code")
-    assert r.dig("error", "champs", "title").present?
-    assert r.dig("error", "champs", "due_on").present?
+    assert r.dig("error", "fields", "title").present?
+    assert r.dig("error", "fields", "due_on").present?
 
-    r = ecrire(:post, "", { structure_id: @semisto.id, key: "custom", year: @annee, title: "Déposer les statuts modifiés", due_on: "#{@annee}-05-15", notes: "Au greffe" })
+    r = write(:post, "", { structure_id: @semisto.id, key: "custom", year: @annee, title: "Déposer les statuts modifiés", due_on: "#{@annee}-05-15", notes: "Au greffe" })
     assert_response :created
     assert_equal "Échéance ajoutée.", r["message"]
     own = AdministrativeDeadline.find_by!(structure: @semisto, key: "custom")
     l = echeances(r["echeancier"]).find { |x| x["id"] == "custom-#{own.id}" }
-    assert_equal [ "Déposer les statuts modifiés", "Au greffe", true, "#{@annee}-05-15" ], l.values_at("titre", "detail", "propre", "echeance")
+    assert_equal [ "Déposer les statuts modifiés", "Au greffe", true, "#{@annee}-05-15" ], l.values_at("titre", "detail", "own", "echeance")
     assert l["gestes"].values_at("fait", "modifier", "supprimer").all?
 
-    r = ecrire(:patch, "/#{own.id}", { status: "done", done_on: "#{@annee}-05-10" })
+    r = write(:patch, "/#{own.id}", { status: "done", done_on: "#{@annee}-05-10" })
     assert_response :success
     assert_equal [ "done", @member ], [ own.reload.status, own.done_by ]
     assert echeances(r["echeancier"]).find { |x| x["id"] == "custom-#{own.id}" }["gestes"]["rouvrir"]
 
-    ecrire(:patch, "/#{own.id}", { status: "todo" })
+    write(:patch, "/#{own.id}", { status: "todo" })
     assert_equal [ "todo", nil ], [ own.reload.status, own.done_on ]
 
-    ecrire(:patch, "/#{own.id}", { title: "Statuts au greffe", due_on: "#{@annee}-06-01", key: "vat_return", year: 1999 })
+    write(:patch, "/#{own.id}", { title: "Statuts au greffe", due_on: "#{@annee}-06-01", key: "vat_return", year: 1999 })
     own.reload
     assert_equal [ "Statuts au greffe", Date.new(@annee, 6, 1), "custom", @annee ], [ own.title, own.due_on, own.key, own.year ]
 
-    r = ecrire(:delete, "/#{own.id}", {})
+    r = write(:delete, "/#{own.id}", {})
     assert_equal "Échéance supprimée.", r["message"]
     assert_not AdministrativeDeadline.exists?(own.id)
   end
 
   test "un état refusé par le modèle se dit en 422, rien n'est écrit" do
     sign_in(@admin)
-    r = ecrire(:post, "", { structure_id: @semisto.id, key: "client_listing", year: @annee, status: "todo" })
+    r = write(:post, "", { structure_id: @semisto.id, key: "client_listing", year: @annee, status: "todo" })
     assert_response :unprocessable_content
     assert r.dig("error", "messages").any?
-    ecrire(:post, "", { structure_id: @semisto.id, key: "inventee", year: @annee, status: "done" })
+    write(:post, "", { structure_id: @semisto.id, key: "inventee", year: @annee, status: "done" })
     assert_response :unprocessable_content
     assert_not AdministrativeDeadline.exists?
   end

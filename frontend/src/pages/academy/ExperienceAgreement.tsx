@@ -47,7 +47,7 @@ export function ExperienceAgreement() {
 function Agreement({ p, published }: { p: AgreementPage; published: (version: number) => void }) {
   const publish = usePublishAgreement();
   const editor = useRef<EditorHandle>(null);
-  const body = useRef(p.en_vigueur?.corps_html ?? "");
+  const body = useRef(p.in_force?.body_html ?? "");
   const question = useRef<HTMLParagraphElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [confirm, setConfirm] = useState(false);
@@ -82,9 +82,9 @@ function Agreement({ p, published }: { p: AgreementPage; published: (version: nu
         <h2 id="convention-texte" className="sr-only">
           Texte de la convention
         </h2>
-        <p id="convention-en-vigueur" tabIndex={-1} className={`m-0 text-sm focus:outline-none ${p.en_vigueur ? "text-texte-discret" : "font-bold text-ton-attention"}`}>
-          {p.en_vigueur
-            ? `Version ${p.en_vigueur.version} en vigueur depuis le ${longDay(p.en_vigueur.depuis)}`
+        <p id="convention-en-vigueur" tabIndex={-1} className={`m-0 text-sm focus:outline-none ${p.in_force ? "text-texte-discret" : "font-bold text-ton-attention"}`}>
+          {p.in_force
+            ? `Version ${p.in_force.version} en vigueur depuis le ${longDay(p.in_force.depuis)}`
             : "Aucune convention publiée : les formateur·rices ne peuvent pas encore proposer."}
         </p>
         <div className="flex flex-col gap-1">

@@ -45,7 +45,7 @@ module Api
           # comme la description d'une liste.
           if attrs[:notes].present?
             attrs[:notes] = RichBodyWithAttachments.resolve(attrs[:notes].to_s, user: Current.user, hub: Current.hub,
-                                                          existants: RichBodyWithAttachments.sgids_of(recording.recordable.notes))
+                                                          existing: RichBodyWithAttachments.sgids_of(recording.recordable.notes))
           end
           todo = TodoComposer.revised!(recording, attrs, actor: Current.user)
           render_with_warning(recording.reload, attrs.key?(:assignee_ids) ? TodoComposer.absent_assignees(todo) : [])

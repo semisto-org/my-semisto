@@ -50,15 +50,15 @@ module Api
           groups = ContactDuplicates.of_the_hub(Current.hub)
           render json: {
             groupes: groups.map { |g|
-              { kind: g.kind, raisons: g.raisons, a_garder: g.a_garder.contact.id,
+              { kind: g.kind, reasons: g.reasons, to_keep: g.to_keep.contact.id,
                 fiches: g.fiches.map { |f|
                   c = f.contact
                   { id: c.id, recording_id: c.recording&.id, nom: c.display_name, email: c.email, phone: c.phone,
                     vat_number: c.vat_number, member_id: c.member_id, created_at: c.created_at, liens: f.liens }
                 } }
             },
-            total_groupes: groups.size,
-            total_fiches_en_trop: groups.sum { |g| g.fiches.size - 1 }
+            groups_total: groups.size,
+            extra_records_total: groups.sum { |g| g.fiches.size - 1 }
           }
         end
 

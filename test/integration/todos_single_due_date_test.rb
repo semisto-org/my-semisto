@@ -31,7 +31,7 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire n'a qu'UN champ de date sous « Échéance »" do
-    get todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@set, new_task: @selected_list.id, ancienne: 1)
     form = css_select("[data-testid=todo-add-form]").first
     assert form.css("input[name='todo[due_on]']").one?
     assert_empty form.css("input[name='todo[starts_on]']"), "plus de champ « Du (facultatif) »"

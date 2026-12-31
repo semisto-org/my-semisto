@@ -42,7 +42,7 @@ class MyBar
 
   def task_counts
     open = MyTasks.new(user).ouvertes
-    lines = open[:taches].map { |t| [ t[:due_on], t[:prioritaire] ] } + open[:rappels].map { |r| [ r[:due_on], false ] }
+    lines = open[:taches].map { |t| [ t[:due_on], t[:priority] ] } + open[:reminders].map { |r| [ r[:due_on], false ] }
     {
       today: lines.count { |due, starred| starred || (due && due <= today) },
       overdue: lines.count { |due, _| due && due < today },

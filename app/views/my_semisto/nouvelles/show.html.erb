@@ -9,7 +9,7 @@
     <p class="text-xs font-semibold uppercase tracking-[0.13em] text-feuille-700"><%= t("accueils.membre.nouvelles.titre") %></p>
     <h1 class="my-serif mt-1 text-3xl text-loam-900"><%= @new.title %></h1>
     <p class="mt-1 text-sm text-loam-500">
-      <%= t("accueils.membre.nouvelles.par", date: l(@new.created_at.to_date, format: "%-d %B %Y"), auteur: @new.creator&.display_name) %>
+      <%= t("accueils.membre.nouvelles.par", date: l(@new.created_at.to_date, format: "%-d %B %Y"), author: @new.creator&.display_name) %>
     </p>
     <div class="prose mt-6 max-w-none text-loam-700"><%= @new.recordable.body %></div>
   </article>

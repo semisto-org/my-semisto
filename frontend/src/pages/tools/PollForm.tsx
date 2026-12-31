@@ -101,7 +101,7 @@ function KindChoice({ d }: { d: Form }) {
             >
               {s.libelle}
             </Link>
-            <p className={helpClass}>{s.aide}</p>
+            <p className={helpClass}>{s.help}</p>
           </li>
         ))}
       </ul>
@@ -123,7 +123,7 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
   const navigate = useNavigate();
   const save = useSavePoll(d.id);
   const dates = kind === "dates";
-  const t = d.textes!;
+  const t = d.texts!;
   const counter = useRef(0);
   const fresh = (l?: Partial<LineRow>): LineRow => ({ cle: ++counter.current, id: null, date: "", debut: "", fin: "", libelle: "", ...l });
   const [title, setTitle] = useState(d.titre);
@@ -131,7 +131,7 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
   const [rows, setRows] = useState<LineRow[]>(() =>
     d.lignes.map((l) => fresh({ id: l.id, date: l.date ?? "", debut: l.debut, fin: l.fin, libelle: l.libelle })),
   );
-  const [limitedDate, setLimitedDate] = useState(d.date_limite ?? "");
+  const [limitedDate, setLimitedDate] = useState(d.limit_date ?? "");
   const [guests, setGuests] = useState<number[]>(d.invites);
   const [errors, setErrors] = useState<string[]>([]);
   const alert = useRef<HTMLDivElement>(null);
@@ -202,7 +202,7 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
 
   return (
     <form noValidate onSubmit={send} className={`${cardClass} flex max-w-3xl flex-col gap-6 p-5 sm:p-6`} data-testid="formulaire-sondage">
-      <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">{d.sorte_libelle}</p>
+      <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">{d.kind_label}</p>
       {d.avertissement && (
         <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="avertissement">
           {d.avertissement}
@@ -235,7 +235,7 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
           aria-required="true"
           aria-invalid={emptyTitle || undefined}
           aria-describedby={emptyTitle ? "sondage-titre-erreur" : undefined}
-          placeholder={t.titre_exemple}
+          placeholder={t.example_title}
           className={fieldClass}
           data-testid="champ-titre"
         />
@@ -266,7 +266,7 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
       <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" aria-describedby="sondage-lignes-aide">
         <legend className={`${labelClass} p-0`}>{t.lignes}</legend>
         <p id="sondage-lignes-aide" className={helpClass}>
-          {t.lignes_aide}
+          {t.rows_help}
         </p>
         <ol className="m-0 flex list-none flex-col gap-3 p-0" data-testid="lignes">
           {rows.map((l, i) => (
@@ -358,10 +358,10 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
 
       <MultipleSearchField
         libelle="Membres invités"
-        options={d.candidats}
+        options={d.candidates}
         valeurs={guests}
         onChange={setGuests}
-        aide="Facultatif : ils verront un rappel sur leur accueil My Semisto tant qu'ils n'ont pas répondu. Le lien reste ouvert à tout le monde."
+        help="Facultatif : ils verront un rappel sur leur accueil My Semisto tant qu'ils n'ont pas répondu. Le lien reste ouvert à tout le monde."
         testid="invites"
         placeholder="Chercher un membre…"
       />

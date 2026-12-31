@@ -4,7 +4,7 @@
 <%# #1204 — LA PORTE DE LA VUE de la page d'une tâche. Tout ce qui suit se LIT
     en lecture seule — titre, assigné·e·s, dates, notes, sous-tâches — mais
     aucun des formulaires en ligne qui les modifient ne se rend. %>
-<% lecture = lecture_seule?(@todo) %>
+<% lecture = read_only?(@todo) %>
 <%# ISC-172 — remonter, copier le lien, journal, archiver, corbeille : ces gestes
     reviennent à la tâche par la spine, et vivent désormais dans la barre. %>
 <% perma_toolbar crumbs: recording_crumbs(@todo),
@@ -51,10 +51,10 @@
 
 <%# #601 — une OCCURRENCE dit d'où elle vient. Sans ce renvoi, on ne saurait pas
     que la cocher ne change rien au planning. %>
-<% if todo.instance? && (serie = todo.series_parent&.recording) %>
+<% if todo.instance? && (series = todo.series_parent&.recording) %>
   <p class="mt-2 text-sm text-loam-500" data-testid="todo-instance-series-link">
     <%= t("ui.occurrence_de") %>
-    <%= link_to serie.title, todo_path(serie), class: "font-semibold text-brand-700 hover:underline" %>
+    <%= link_to series.title, todo_path(series), class: "font-semibold text-brand-700 hover:underline" %>
     <% if todo.series_parent.recurring? %><span class="text-loam-400">· <%= todo.series_parent.recurrence_label %></span><% end %>
   </p>
 <% end %>

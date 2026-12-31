@@ -161,12 +161,12 @@ function Rules({ pole, announce }: { pole: Pole; announce: (t: string) => void }
       <h4 id={`${id}-titre`} tabIndex={-1} className="m-0 text-sm font-bold text-encre-douce focus:outline-none">
         Contribution au pot commun
       </h4>
-      {pole.regles.length === 0 ? (
+      {pole.rules.length === 0 ? (
         <p className="m-0 text-sm text-texte-discret">Pas de règle : ce pôle ne verse rien au pot commun.</p>
       ) : (
         <ul aria-labelledby={`${id}-titre`} className="m-0 flex list-none flex-col gap-2 p-0">
-          {pole.regles.map((r) => (
-            <RuleRow key={r.id} pole={pole} regle={r} announce={announce} />
+          {pole.rules.map((r) => (
+            <RuleRow key={r.id} pole={pole} rule={r} announce={announce} />
           ))}
         </ul>
       )}
@@ -212,13 +212,13 @@ function Rules({ pole, announce }: { pole: Pole; announce: (t: string) => void }
   );
 }
 
-function RuleRow({ pole, regle: rule, announce }: { pole: Pole; regle: Rule; announce: (t: string) => void }) {
+function RuleRow({ pole, rule: rule, announce }: { pole: Pole; rule: Rule; announce: (t: string) => void }) {
   const remove = useRemoveRule();
   const [confirm, setConfirm] = useState(false);
   const { set: setError, message } = useRefusal(`regle-${rule.id}-erreur`);
   const question = useRef<HTMLParagraphElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const text = `${rule.taux} % au pot commun, ${rule.taux_pole} % au pot ${pole.libelle}, à partir du ${longDay(rule.a_partir_du)}`;
+  const text = `${rule.rate} % au pot commun, ${rule.pole_rate} % au pot ${pole.libelle}, à partir du ${longDay(rule.starting_on)}`;
   useEffect(() => {
     if (confirm) question.current?.focus();
   }, [confirm]);

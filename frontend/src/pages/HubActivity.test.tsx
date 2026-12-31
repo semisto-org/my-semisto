@@ -35,15 +35,15 @@ const PAGE_1: Data = {
     {
       date: "2026-12-02", suite: false, silence: 0, actifs: 2,
       personnes: [{ id: 2, name: "Julie Dupont" }, { id: 3, name: "Tom Lambert" }],
-      pointage: { total: 5.5, total_label: "5,5 h", lignes: [{ id: 2, name: "Julie Dupont", first_name: "Julie", heures: 5.5, heures_label: "5,5 h" }] },
+      clocking: { total: 5.5, total_label: "5,5 h", lignes: [{ id: 2, name: "Julie Dupont", first_name: "Julie", heures: 5.5, heures_label: "5,5 h" }] },
       projets: [
         {
           id: 7, name: "Forêt comestible d'Erpent", pole: POLE, starred: true,
-          lignes: [{ genre: "objet", id: "o10", recording_id: 10, titre: "Plantation samedi", type: "Message", resume: "1 ajout", acteurs: "Julie Dupont", lien: { app: "/projects/7/messages/10" } }],
+          lignes: [{ genre: "objet", id: "o10", recording_id: 10, titre: "Plantation samedi", type: "Message", resume: "1 ajout", actors: "Julie Dupont", lien: { app: "/projects/7/messages/10" } }],
         },
         {
           id: 8, name: "Haie vive", pole: null, starred: false,
-          lignes: [{ genre: "objet", id: "o11", recording_id: 11, titre: "Choix des essences", type: "Tâche", resume: "1 tâche terminée", acteurs: "Tom Lambert", lien: { v1: "/open/recording/11" } }],
+          lignes: [{ genre: "objet", id: "o11", recording_id: 11, titre: "Choix des essences", type: "Tâche", resume: "1 tâche terminée", actors: "Tom Lambert", lien: { v1: "/open/recording/11" } }],
         },
       ],
     },
@@ -56,12 +56,12 @@ const PAGE_2: Data = {
   filtres: WITHOUT_FILTER,
   jours: [
     {
-      date: "2026-12-02", suite: true, silence: 0, actifs: 1, personnes: [], pointage: null,
-      projets: [{ id: 8, name: "Haie vive", pole: null, starred: false, lignes: [{ genre: "objet", id: "o12", recording_id: 12, titre: "Achat des plants", type: "Tâche", resume: "1 ajout", acteurs: "Tom Lambert", lien: { v1: "/open/recording/12" } }] }],
+      date: "2026-12-02", suite: true, silence: 0, actifs: 1, personnes: [], clocking: null,
+      projets: [{ id: 8, name: "Haie vive", pole: null, starred: false, lignes: [{ genre: "objet", id: "o12", recording_id: 12, titre: "Achat des plants", type: "Tâche", resume: "1 ajout", actors: "Tom Lambert", lien: { v1: "/open/recording/12" } }] }],
     },
     {
-      date: "2026-11-20", suite: false, silence: 11, actifs: 1, personnes: [{ id: 3, name: "Tom Lambert" }], pointage: null,
-      projets: [{ id: 8, name: "Haie vive", pole: null, starred: false, lignes: [{ genre: "geste", id: "e5", acteur: "Tom Lambert", texte: "a renommé le projet" }] }],
+      date: "2026-11-20", suite: false, silence: 11, actifs: 1, personnes: [{ id: 3, name: "Tom Lambert" }], clocking: null,
+      projets: [{ id: 8, name: "Haie vive", pole: null, starred: false, lignes: [{ genre: "geste", id: "e5", actor: "Tom Lambert", texte: "a renommé le projet" }] }],
     },
   ],
   suite: null,

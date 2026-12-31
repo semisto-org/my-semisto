@@ -100,9 +100,9 @@ class Library < ApplicationRecord
   # Qui peut-on assigner, prévenir, mentionner : tous les membres actifs du
   # hub, sans restriction (Michael, 2026-12-15). Même rôle que
   # `Project#assignable_users`, la borne de `TodoComposer`.
-  def assignable_users = LibraryAccess.membres_actifs(hub).par_nom
+  def assignable_users = LibraryAccess.active_members(hub).par_nom
 
-  def mentionable_users = LibraryAccess.membres_actifs(hub)
+  def mentionable_users = LibraryAccess.active_members(hub)
 
   def people_candidates = assignable_users.to_a
 

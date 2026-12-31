@@ -238,7 +238,7 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
   # ── Les écrans ─────────────────────────────────────────────────────────────
 
   test "la rangée « Répéter » est masquée sans échéance et révélée avec" do
-    get todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@set, new_task: @selected_list.id, ancienne: 1)
     row = css_select("[data-testid=todo-add-repeat-row]").first
     assert row, "la rangée existe au formulaire de création"
     assert row.attributes.key?("hidden"), "sans échéance, elle est masquée — comme chez eux"

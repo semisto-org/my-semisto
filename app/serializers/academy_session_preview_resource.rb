@@ -30,7 +30,7 @@ class AcademySessionPreviewResource
 
   attribute :emails_auto do |p|
     {
-      prevus: p.header.upcoming_emails.map do |e|
+      planned: p.header.upcoming_emails.map do |e|
         { genre: e.kind.to_s, libelle: I18n.t("academio.session.auto_emails.kinds.#{e.kind}"), date: e.date.iso8601 }
       end,
       url: "/app/academy/sessions/#{p.list.id}/emails"
@@ -54,20 +54,20 @@ class AcademySessionPreviewResource
     base && { cents: base.price_cents, deposit_cents: base.deposit_cents.to_i.positive? ? base.deposit_cents : nil }
   end
 
-  def remaining(page) = @remaining ||= Academio::SessionRemaining.new(page.header, seances: page.seances)
+  def remaining(page) = @remaining ||= Academio::SessionRemaining.new(page.header, class_sessions: page.class_sessions)
 
   attribute(:note) { |p| p.activity.coordinator_note.to_s }
 
-  attribute :seances do |p|
-    p.seances.map do |rec|
+  attribute :class_sessions do |p|
+    p.class_sessions.map do |rec|
       s = rec.recordable
       {
         id: rec.id,
         titre: rec.title,
         lieu: s.location.presence,
-        point_rdv: s.meeting_point.presence,
+        meeting_point: s.meeting_point.presence,
         annulee: s.cancelled? ? true : false,
-        logistique: !s.cancelled? && s.logistics? ? true : false,
+        logistics: !s.cancelled? && s.logistics? ? true : false,
         debut: s.starts_at.iso8601,
         fin: s.ends_at&.iso8601,
         journee: s.all_day ? true : false,
@@ -76,7 +76,7 @@ class AcademySessionPreviewResource
     end
   end
 
-  attribute(:ajouter_seance) { |p| p.calendrier && !p.lecture ? Academio::ReactLinks.new_class_session(p.list.id) : nil }
+  attribute(:add_class_session) { |p| p.calendrier && !p.lecture ? Academio::ReactLinks.new_class_session(p.list.id) : nil }
 
   attribute :fiche do |p|
     a = p.activity
@@ -89,9 +89,9 @@ class AcademySessionPreviewResource
       lieu: a.training_location && { id: a.training_location.id, nom: a.training_location.name },
       places: a.max_participants.to_i,
       mode: a.registration_mode.to_s,
-      mode_libelle: I18n.t("academio.registration_mode.#{a.registration_mode}", default: a.registration_mode.to_s),
+      mode_label: I18n.t("academio.registration_mode.#{a.registration_mode}", default: a.registration_mode.to_s),
       statut: a.academy_status.to_s,
-      statut_libelle: I18n.t("academio.status.#{a.academy_status}", default: a.academy_status.to_s),
+      status_label: I18n.t("academio.status.#{a.academy_status}", default: a.academy_status.to_s),
       formateurs: p.header.facilitators.map { |c| { id: c.id, nom: c.display_name } }
     }
   end
@@ -105,9 +105,9 @@ class AcademySessionPreviewResource
     {
       types: hub.training_types.order(:name).map { |t| { id: t.id, nom: t.name } },
       lieux: hub.training_locations.order(:name).map { |l| { id: l.id, nom: l.name } },
-      statuts: Project::ACADEMY_STATUSES.map { |s| { cle: s, libelle: I18n.t("academio.status.#{s}", default: s.humanize) } },
+      statuses: Project::ACADEMY_STATUSES.map { |s| { cle: s, libelle: I18n.t("academio.status.#{s}", default: s.humanize) } },
       modes: Project::REGISTRATION_MODES.map { |m| { cle: m, libelle: I18n.t("academio.registration_mode.#{m}", default: m.humanize) } },
-      formateurs_proposables: Contact.animateurs_proposables(hub, p.activity.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
+      offerable_trainers: Contact.offerable_facilitators(hub, p.activity.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
     }
   end
 end

@@ -18,7 +18,7 @@ type Drag = {
   dragged: Dragged | null;
   cible: Target | null;
   // L'ordre tenu à l'écran après un dépôt, par conteneur, jusqu'au rechargement.
-  ordre: Record<number, number[]> | null;
+  order: Record<number, number[]> | null;
   byId: Map<number, ProjectTask>;
   // Appelé au pointerdown sur la poignée ; rend vrai si le geste a vraiment glissé
   // (le clic qui suit n'ouvre alors pas le menu).
@@ -30,7 +30,7 @@ const DragCtx = createContext<Drag>({
   actif: false,
   dragged: null,
   cible: null,
-  ordre: null,
+  order: null,
   byId: new Map(),
   start: () => {},
   hasDragged: () => false,
@@ -45,8 +45,8 @@ function containersOf(data: ProjectTasks): Map<number, ProjectTask[]> {
   const m = new Map<number, ProjectTask[]>();
   const t = data.todoset;
   if (!t) return m;
-  if (t.libres.list_id) m.set(t.libres.list_id, t.libres.taches);
-  for (const l of t.listes) {
+  if (t.free.list_id) m.set(t.free.list_id, t.free.taches);
+  for (const l of t.lists) {
     m.set(l.id, l.taches);
     for (const g of l.groupes) m.set(g.id, g.taches);
   }
@@ -215,7 +215,7 @@ export function DragAndDrop({
   }, [dragged]);
 
   const value = useMemo<Drag>(
-    () => ({ actif: active, dragged, cible: target, ordre: ordering, byId, start, hasDragged: () => hasDraggedRef.current }),
+    () => ({ actif: active, dragged, cible: target, order: ordering, byId, start, hasDragged: () => hasDraggedRef.current }),
     [active, dragged, target, ordering, byId, start],
   );
 

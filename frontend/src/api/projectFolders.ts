@@ -15,11 +15,11 @@ import type { Project } from "./myProjects";
 //     réservé aux admins.
 // Les dossiers s'affichent alphabétiquement côté client (locale fr) ; pas de réordonnancement manuel.
 
-export type RowFolder = { id: number; hub_id: number; name: string; icon: string | null; color: string; projets_total: number };
+export type RowFolder = { id: number; hub_id: number; name: string; icon: string | null; color: string; projects_total: number };
 
 export type FolderActivity = {
   id: number;
-  acteur: string | null;
+  actor: string | null;
   texte: string;
   contexte: string | null;
   le: string;
@@ -39,7 +39,7 @@ const base = ["project-folders"] as const;
 export function useMyFolders() {
   return useQuery<RowFolder[]>({
     queryKey: [...base, "rangee"],
-    queryFn: ({ signal }) => api<{ my_folders: { dossiers: RowFolder[] } }>("/my/folders", { signal }).then((r) => r.my_folders.dossiers),
+    queryFn: ({ signal }) => api<{ my_folders: { folders: RowFolder[] } }>("/my/folders", { signal }).then((r) => r.my_folders.folders),
     retry: false,
   });
 }

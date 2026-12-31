@@ -18,7 +18,7 @@ const me = (grants: string[]) => ({
 const LABELS = { name: "Nom", sku: "Référence", vat_rate: "TVA", price: "Prix TTC", stock: "Stock", value: "Valeur du stock", stock_kind: "Type de stock", active: "État", description: "Description" };
 
 const product = (id: number, name: string, extra: Partial<ProductRow> = {}): ProductRow => ({
-  id, name, sku: null, vat_rate: "6 %", price: 1250, stock: 4, en_stock: true, value: 5000, stock_kind: "En propre", active: true, description: null,
+  id, name, sku: null, vat_rate: "6 %", price: 1250, stock: 4, in_stock: true, value: 5000, stock_kind: "En propre", active: true, description: null,
   valeurs: { name, sku: "", price_euros: "12,50", vat_rate: "6", stock_quantity: "4", stock_kind: "owned", active: "true", description: "" },
   ...extra,
 });
@@ -26,22 +26,22 @@ const product = (id: number, name: string, extra: Partial<ProductRow> = {}): Pro
 const LIST: ProductList = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
   barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
-  colonnes: { table: "products", ordre: Object.keys(LABELS), masquees: ["value", "stock_kind", "description"], requises: ["name"], defaut: true, libelles: LABELS },
-  lignes: [product(1, "Pommier Reinette"), product(2, "Terreau 40 L", { stock: 0, en_stock: false, value: 0, vat_rate: "21 %" })],
+  colonnes: { table: "products", order: Object.keys(LABELS), hidden: ["value", "stock_kind", "description"], required: ["name"], defaut: true, labels: LABELS },
+  lignes: [product(1, "Pommier Reinette"), product(2, "Terreau 40 L", { stock: 0, in_stock: false, value: 0, vat_rate: "21 %" })],
   total: 2,
   totaux: { stock: 4, value: 5000 },
   options: {
-    taux: [{ cle: "6", libelle: "6 %" }, { cle: "21", libelle: "21 %" }],
+    rate: [{ cle: "6", libelle: "6 %" }, { cle: "21", libelle: "21 %" }],
     types_stock: [{ cle: "owned", libelle: "En propre" }, { cle: "consignment", libelle: "Dépôt-vente" }],
-    etats: [{ cle: "true", libelle: "Actif" }, { cle: "false", libelle: "Inactif" }],
-    taux_defaut: "21",
+    states: [{ cle: "true", libelle: "Actif" }, { cle: "false", libelle: "Inactif" }],
+    default_rate: "21",
   },
 } as unknown as ProductList;
 
 type Call = { url: string; method: string; body?: string };
 type Writing = (url: string, init: RequestInit) => Promise<Response> | undefined;
 
-function stub({ grants = ["administratio"], liste: list = LIST, ecrire: write }: { grants?: string[]; liste?: ProductList; ecrire?: Writing } = {}) {
+function stub({ grants = ["administratio"], liste: list = LIST, write: write }: { grants?: string[]; liste?: ProductList; write?: Writing } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -55,7 +55,7 @@ function stub({ grants = ["administratio"], liste: list = LIST, ecrire: write }:
         const r = write(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administration/products")) return ok({ administratif_produits: list });
+      if (url.includes("/my/administration/products")) return ok({ administration_products: list });
       return ok({});
     }),
   );
@@ -73,7 +73,7 @@ function renderPage(entry: string) {
 }
 
 const refusal = (fields: Record<string, string[]>, messages: string[]) =>
-  Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages, champs: fields } }), { status: 422 }));
+  Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages, fields: fields } }), { status: 422 }));
 
 describe("Administratif, Produits", () => {
   afterEach(() => {
@@ -97,7 +97,7 @@ describe("Administratif, Produits", () => {
   it("une cellule : le prix part en texte tel que tapé, l'enregistrement est annoncé", async () => {
     const fields: unknown[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!url.endsWith("/my/administration/products/1/field")) return undefined;
         fields.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ ligne: product(1, "Pommier Reinette", { price: 123450 }) })));
@@ -119,7 +119,7 @@ describe("Administratif, Produits", () => {
     const sendings: Record<string, unknown>[] = [];
     let first = true;
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!/\/my\/administration\/products$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
         if (first) {
@@ -157,7 +157,7 @@ describe("Administratif, Produits", () => {
   it("Supprimer un produit : sans motif, le focus va à la rangée voisine", async () => {
     const deletions: string[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (init.method !== "DELETE" || !/products\/1$/.test(url)) return undefined;
         deletions.push(url);
         return Promise.resolve(new Response(null, { status: 204 }));

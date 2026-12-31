@@ -11,9 +11,9 @@ module RecordingThread
     {
       commentaires: comments_of(recording, user),
       boosts: recording.boosts.includes(:booster).order(:created_at).map do |b|
-        { id: b.id, content: b.content, auteur: personne(b.booster), mine: b.removable_by?(user) }
+        { id: b.id, content: b.content, author: personne(b.booster), mine: b.removable_by?(user) }
       end,
-      abonnes: recording.subscriptions.includes(:user).order(:created_at).filter_map { |s| personne(s.user) },
+      subscribers: recording.subscriptions.includes(:user).order(:created_at).filter_map { |s| personne(s.user) },
       abonne: recording.subscribed?(user),
       references: references_of(recording, user)
     }
@@ -21,8 +21,8 @@ module RecordingThread
 
   # La note vocale d'un commentaire, d'un message ou d'un document : de quoi la
   # lire (l'adresse signée, le type, la taille), comme la Messagerie
-  # (`MessagingHub::ForApi#note_vocale`) ; nul sans note.
-  def self.note_vocale(record)
+  # (`MessagingHub::ForApi#voice_note`) ; nul sans note.
+  def self.voice_note(record)
     return nil unless record&.attached?
 
     { url: Rails.application.routes.url_helpers.rails_blob_path(record, disposition: "inline", only_path: true),
@@ -55,12 +55,12 @@ module RecordingThread
     sources.zip(targets).filter_map do |ref, target|
       next unless working.include?(target.id)
 
-      { id: target.id, titre: target.title.presence || type_libelle(target.recordable_type),
-        genre: type_libelle(ref.recordable_type), projet: ref.bucket.name }
+      { id: target.id, titre: target.title.presence || type_label(target.recordable_type),
+        genre: type_label(ref.recordable_type), projet: ref.bucket.name }
     end
   end
 
-  def self.type_libelle(type) = I18n.t("search.types.#{type.to_s.underscore}", default: type.to_s.titleize)
+  def self.type_label(type) = I18n.t("search.types.#{type.to_s.underscore}", default: type.to_s.titleize)
 
   private
 
@@ -79,18 +79,18 @@ module RecordingThread
 
   # Un commentaire tel que le disent les écrans React : son auteur (le courrier
   # pour une réponse entrante), son corps, sa nature, sa note vocale, son texte
-  # source quand il est corrigeable, et les champs de son menu (`champs`, de
+  # source quand il est corrigeable, et les champs de son menu (`fields`, de
   # `CommentMenuFields`). Écrit une fois pour le fil d'une page et pour « Tout »
   # > Commentaires, où les commentaires de plusieurs projets se côtoient.
   def comment_as_hash(c, fields)
     comment = c.recordable
     {
       id: c.id,
-      auteur: comment.inbound? ? { id: nil, name: comment.author_label } : personne(c.creator),
+      author: comment.inbound? ? { id: nil, name: comment.author_label } : personne(c.creator),
       created_at: c.created_at.iso8601,
       body_html: html(comment.body, "h1" => "h3", "h2" => "h3"),
       nature: comment.kind,
-      note_vocale: RecordingThread.note_vocale(comment.voice_note),
+      voice_note: RecordingThread.voice_note(comment.voice_note),
       source_html: (html_source_with_attachments(comment.body) if fields[:can_edit] && editable_source_with_attachments?(comment.body))
     }.merge(fields)
   end

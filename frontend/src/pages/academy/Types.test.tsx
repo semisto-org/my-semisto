@@ -21,36 +21,36 @@ const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: l
 const CATALOGUE: Catalogue = {
   onglets: [tab("activities", "Activités", "/app/academy"), tab("tasks", "Tâches", "/academio/tasks")],
   sous_onglets: [tab("activities", "Prochainement", "/app/academy"), tab("types", "Types d'activité", "/app/academy/types"), tab("experience", "Experience", "/academio/experience")],
-  actions: { ajouter_type: "/app/academy/types/new" },
+  actions: { add_type: "/app/academy/types/new" },
   types: [
     {
-      id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", couleur_nom: "Vert", description: "Formation longue", resume: "2 tarifs · 1 pack",
-      prix_base: { libelle: "Participation", prix_cents: 145000, acompte_cents: 72500 }, etapes: 9, a_venir: 1,
-      url: "/app/academy/types/4", url_workflow: "/app/academy/types/4/workflow", url_activite: "/app/academy/types/4/sessions",
+      id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", name_color: "Vert", description: "Formation longue", resume: "2 tarifs · 1 pack",
+      base_price: { libelle: "Participation", price_cents: 145000, deposit_cents: 72500 }, etapes: 9, a_venir: 1,
+      url: "/app/academy/types/4", url_workflow: "/app/academy/types/4/workflow", activity_url: "/app/academy/types/4/sessions",
     },
     {
-      id: 5, nom: "Greffe de fruitiers", couleur: "#EF4444", couleur_nom: "Rouge", description: "", resume: "Gabarit vide",
-      prix_base: null, etapes: 0, a_venir: 0,
-      url: "/app/academy/types/5", url_workflow: "/app/academy/types/5/workflow", url_activite: "/app/academy/types/5/sessions",
+      id: 5, nom: "Greffe de fruitiers", couleur: "#EF4444", name_color: "Rouge", description: "", resume: "Gabarit vide",
+      base_price: null, etapes: 0, a_venir: 0,
+      url: "/app/academy/types/5", url_workflow: "/app/academy/types/5/workflow", activity_url: "/app/academy/types/5/sessions",
     },
   ],
 };
 
 const RECORD: TypeRecord = {
   id: 4, nom: "Concevoir sa forêt comestible", description: "Formation longue", notes: "<p>Prévoir des bottes</p>", site_web: "",
-  question: { texte: "", obligatoire: false }, experience: false, couleur: "#22C55E",
+  question: { texte: "", required: false }, experience: false, couleur: "#22C55E",
   couleurs: [{ hex: "#EF4444", nom: "Rouge" }, { hex: "#22C55E", nom: "Vert" }, { hex: "#3B82F6", nom: "Bleu" }],
   tarifs: [
-    { libelle: "Participation", prix_cents: 145000, acompte_cents: 72500, places: null },
-    { libelle: "Tarif réduit", prix_cents: 95050, acompte_cents: null, places: 4 },
+    { libelle: "Participation", price_cents: 145000, deposit_cents: 72500, places: null },
+    { libelle: "Tarif réduit", price_cents: 95050, deposit_cents: null, places: 4 },
   ],
-  packs: [{ nom: "Duo", prix_cents: 270000, acompte_cents: 100000 }],
+  packs: [{ nom: "Duo", price_cents: 270000, deposit_cents: 100000 }],
   formateurs: [7],
-  formateurs_proposables: [{ id: 7, nom: "Fanny Exemple" }, { id: 8, nom: "Hugo Exemple" }],
+  offerable_trainers: [{ id: 7, nom: "Fanny Exemple" }, { id: 8, nom: "Hugo Exemple" }],
   emails: [{ cle: "confirmation", libelle: "Confirmation d'inscription", actif: true }, { cle: "feedback", libelle: "Demande de retour après la séance", actif: false }],
   modele_couts: {
-    renseigne: true, participants: 20, marge_pourcent: 20, cout_total_cents: 412000, cout_par_place_cents: 20600,
-    prix_conseille_cents: 31000, prix_pratique_cents: null, seuil_participants: 12,
+    filled: true, participants: 20, margin_percent: 20, total_cost_cents: 412000, cost_per_seat_cents: 20600,
+    advised_price_cents: 31000, charged_price_cents: null, participant_threshold: 12,
   },
   sessions_rattachees: 2,
   etapes: 9,
@@ -58,8 +58,8 @@ const RECORD: TypeRecord = {
 };
 
 const NEW: NewType = {
-  nom: "", description: "", notes: "", site_web: "", question: { texte: "", obligatoire: false }, experience: false, couleur: "#3B82F6",
-  couleurs: RECORD.couleurs, tarifs: [], packs: [], formateurs: [], formateurs_proposables: RECORD.formateurs_proposables,
+  nom: "", description: "", notes: "", site_web: "", question: { texte: "", required: false }, experience: false, couleur: "#3B82F6",
+  couleurs: RECORD.couleurs, tarifs: [], packs: [], formateurs: [], offerable_trainers: RECORD.offerable_trainers,
   emails: [{ cle: "confirmation", libelle: "Confirmation d'inscription", actif: true }, { cle: "feedback", libelle: "Demande de retour après la séance", actif: true }],
   liens: { catalogue: "/app/academy/types", activite: "/app/academy/types/:id/sessions" },
 };
@@ -68,9 +68,9 @@ const NEW: NewType = {
 const PAGE: PageType = {
   onglets: CATALOGUE.onglets, sous_onglets: CATALOGUE.sous_onglets,
   type: { id: 4, nom: "Taille douce", couleur: "#EF4444", description: "", site_web: null, notes_html: null, etapes: 0 },
-  modele_couts: { prix_cents: null },
-  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/4", workflow: "/app/academy/types/4/workflow", modele_couts: "/app/academy/types/4/costs", organiser: "/app/academy/sessions/new?type=4" },
-  a_venir: [], passees: [], prochaines_seances: [],
+  modele_couts: { price_cents: null },
+  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/4", workflow: "/app/academy/types/4/workflow", modele_couts: "/app/academy/types/4/costs", organize: "/app/academy/sessions/new?type=4" },
+  a_venir: [], passees: [], next_class_sessions: [],
 };
 
 type Call = { url: string; method: string; body?: unknown };
@@ -276,7 +276,7 @@ describe("Academy, Types d'activité", () => {
   });
 
   it("la fiche : les places du prix de base partent dans sa ligne, et 0 place se relit 0", async () => {
-    const calls = stub({ fiche: { ...RECORD, tarifs: [{ libelle: "Participation", prix_cents: 2000, acompte_cents: null, places: 0 }], packs: [] } });
+    const calls = stub({ fiche: { ...RECORD, tarifs: [{ libelle: "Participation", price_cents: 2000, deposit_cents: null, places: 0 }], packs: [] } });
     renderPage("/academy/types/4");
     const seats = await screen.findByLabelText("Places max.", { selector: "#base-places" });
     expect(seats).toHaveValue("0");
@@ -346,7 +346,7 @@ describe("Academy, Types d'activité", () => {
     const proposable_trainers = ["Fanny Exemple", "Hugo Exemple", "Inès Alpha", "Jules Alpha", "Karim Alpha", "Lina Alpha", "Marc Alpha", "Nora Alpha", "Oscar Alpha"].map(
       (name, i) => ({ id: 7 + i, nom: name }),
     );
-    stub({ fiche: { ...RECORD, formateurs: [7], formateurs_proposables: proposable_trainers } });
+    stub({ fiche: { ...RECORD, formateurs: [7], offerable_trainers: proposable_trainers } });
     renderPage("/academy/types/4");
     const filter = await screen.findByLabelText("Filtrer les formateur·rices");
     fireEvent.change(filter, { target: { value: "alpha" } });

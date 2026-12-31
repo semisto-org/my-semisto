@@ -32,7 +32,7 @@ module Api
                                     limit: PAGE_LIMIT)
         rest = next_event_cursor(events, PAGE_LIMIT)
         days = build_days(events, fold_ancestors: true,
-                           pointages: activity_clockings(events, rest, hub: project.hub, project: project.id))
+                           clockings: activity_clockings(events, rest, hub: project.hub, project: project.id))
         view = ProjectActivity.new(Current.user, project, jours: days, suite: rest, continuation: continuation_of?(days))
         render json: { project_activity: view.as_json }
       end

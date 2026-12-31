@@ -19,7 +19,7 @@
 #     to-dos, documents edited (and by whom). At most two items;
 #   · hub: `welcome` (the directory's newcomers, `HubPage.newcomer_members`),
 #     `thanks` (the latest mission thank addressed to me, in the window of the
-#     member home), `playbook` (a key page I have not read, `PlaybookView#a_lire`,
+#     member home), `playbook` (a key page I have not read, `PlaybookView#to_read`,
 #     projecto only), `upcoming` (what is coming at my hubs, `HubPage` /
 #     `PersonalAgenda#upcoming_for`, with hub_id), `admins` (admins of each of
 #     my hubs with projecto, to write to them — replaces the per-hub page);
@@ -123,23 +123,23 @@ module HomePage
       tallies = hubs.map { |h| UnreadTally.for(user, h) }
       messages = tallies.sum { |t| t.pings + t.chats }
       directs = tallies.sum(&:pings)
-      tasks = taches_ouvertes
+      tasks = open_tasks
       of_the_day = tasks.select { |t| t[:due_on] && t[:due_on] <= today }
       priority = priority_tasks.reject { |t| of_the_day.any? { |d| d[:id] == t[:id] } }
       shown = (of_the_day + priority).first(TASKS_MAX)
-      mentions = mentions_non_lues
+      mentions = unread_mentions
       waiting = waiting_on_me(shown: shown.map { _1[:id] })
 
       block = {
-        messages_non_lus: messages,
+        unread_messages: messages,
         messages_directs: directs,
-        taches_du_jour: shown,
-        taches_pour_aujourdhui: of_the_day.size,
-        taches_en_retard: of_the_day.count { |t| t[:due_on] < today },
-        taches_ouvertes: tasks.size,
-        autres_taches: (tasks.map { _1[:id] } - shown.map { _1[:id] }).size,
+        day_tasks: shown,
+        tasks_for_today: of_the_day.size,
+        overdue_tasks: of_the_day.count { |t| t[:due_on] < today },
+        open_tasks: tasks.size,
+        other_tasks: (tasks.map { _1[:id] } - shown.map { _1[:id] }).size,
         mentions: mentions,
-        mentions_non_lues: mentions_to_read.count,
+        unread_mentions: mentions_to_read.count,
         waiting: waiting.first(WAITING_MAX),
         waiting_others: [ waiting.size - WAITING_MAX, 0 ].max
       }
@@ -192,8 +192,8 @@ module HomePage
                      .sort_by { |p| -last[p.id].to_i }
                      .first(MAX_PROJECTS)
       moves = details(shown, from)
-      list = shown.map { |p| { id: p.id, name: p.name, hub_id: p.hub_id, evenements: account[p.id], dernier: last[p.id]&.iso8601, detail: moves[p.id] || [] } }
-      { a_bouge: list, total: projects.size }
+      list = shown.map { |p| { id: p.id, name: p.name, hub_id: p.hub_id, evenements: account[p.id], latest: last[p.id]&.iso8601, detail: moves[p.id] || [] } }
+      { has_moved: list, total: projects.size }
     end
 
     # ── 4. La vie du hub ─────────────────────────────────────────────────────
@@ -245,7 +245,7 @@ module HomePage
     # User for team sessions; Member for the portal (Annuaire, etc.).
     def directory_actor = user || member
 
-    def taches_ouvertes
+    def open_tasks
       @open_tasks ||= hubs.flat_map do |hub|
         MyTasksQuery.new(user, hub).open_recordings.map { |r| tache(r) }
       end.uniq { _1[:id] }.sort_by { |t| [ t[:due_on] || Date.new(9999), t[:id] ] }
@@ -255,7 +255,7 @@ module HomePage
     # bornée par `UpNextItem.recordings_for` (visibilité, tâches cochées).
     def priority_tasks
       hubs.flat_map do |hub|
-        UpNextItem.recordings_for(user, hub).map { |r| tache(r).merge(prioritaire: true) }
+        UpNextItem.recordings_for(user, hub).map { |r| tache(r).merge(priority: true) }
       end.uniq { _1[:id] }
     end
 
@@ -310,7 +310,7 @@ module HomePage
       notification.recording&.recordable_type == "ScheduleEntry" ? "event" : "task"
     end
 
-    def mentions_non_lues
+    def unread_mentions
       mentions_to_read.order(created_at: :desc).limit(MENTIONS_MAX)
                   .preload(:actor, :recording, :mail_conversation, :mail_review)
                   .map do |n|
@@ -423,8 +423,8 @@ module HomePage
       recording = member && MySemisto::MonthlyNews.pour(member)
       return nil unless recording && projecto?(recording.bucket&.hub_id)
 
-      { recording_id: recording.id, titre: recording.title, auteur: recording.creator&.full_name,
-        publie_le: recording.created_at.iso8601, hub_id: recording.bucket&.hub_id }
+      { recording_id: recording.id, titre: recording.title, author: recording.creator&.full_name,
+        published_on: recording.created_at.iso8601, hub_id: recording.bucket&.hub_id }
     end
 
     # « Nouveaux membres »: at most three newcomers of my hubs, same shape as
@@ -462,7 +462,7 @@ module HomePage
 
       pages = hubs_projecto.flat_map do |hub|
         view = PlaybookView.new(user, hub)
-        view.lecteur? ? view.a_lire.map { |r| [ r, hub ] } : []
+        view.reader? ? view.to_read.map { |r| [ r, hub ] } : []
       end
       recording, hub = pages.max_by { |r, _| [ r.updated_at, r.id ] }
       recording && { recording_id: recording.id, title: recording.title, hub_id: hub.id }

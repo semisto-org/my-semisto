@@ -21,7 +21,7 @@ class HubDataView
     @reader = reader
   end
 
-  def frame = HubSettingsView.new(hub: hub, lecteur: reader).cadre
+  def frame = HubSettingsView.new(hub: hub, reader: reader).cadre
 
   # ── Exports ─────────────────────────────────────────────────────────────────
 

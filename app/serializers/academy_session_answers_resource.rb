@@ -22,7 +22,7 @@ class AcademySessionAnswersResource
           question: question,
           referral_question: ReferralChannel.question,
           # Comme `@can_open_type` v1 : le gabarit du type ne s'ouvre qu'avec le grant.
-          modifier_question: (type && user&.granted?("academio") ? "/app/academy/types/#{type.id}" : nil),
+          edit_question: (type && user&.granted?("academio") ? "/app/academy/types/#{type.id}" : nil),
           export_url: PATHS.participant_list_answers_path(list, format: :csv),
           reponses: recs.map { |rec| ligne(rec, list, question) }
         }
@@ -43,7 +43,7 @@ class AcademySessionAnswersResource
         # null = question pas posée ; [] = posée, sans réponse.
         referral: pa.referral_labels,
         # La question a changé depuis cette inscription : on dit ce qui a été demandé.
-        question_posee: (set if set && set != question)
+        question_asked: (set if set && set != question)
       }
     end
   end

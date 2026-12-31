@@ -1,5 +1,5 @@
 <%# #1204 — importer un document dans la note de reunion est une ecriture. %>
-<% return if lecture_seule?(recording) %>
+<% return if read_only?(recording) %>
 <%# ISC-1047 (#1162) — LA MODALE D'IMPORT WORD (D14 : on ne quitte jamais la
     page). Elle vit DANS le wrapper « meeting-note-mine » — donc rendue PAR
     UTILISATEUR (elle porte un jeton CSRF, elle n'est jamais diffusée), et

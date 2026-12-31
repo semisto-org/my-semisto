@@ -211,7 +211,7 @@ class DeepLinksTest < ActionDispatch::IntegrationTest
     end
     # Le contexte est déjà là : plus aucune requête sur les outils, malgré cinq lignes.
     assert_empty sql.grep(/FROM "tools"/)
-    assert_equal 1, Current.liens_v2.size
+    assert_equal 1, Current.v2_links.size
   end
 
   test "l'ancienne vue d'ensemble Administratif v1 mène à l'accueil React, structure et exercice gardés" do

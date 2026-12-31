@@ -219,8 +219,8 @@ module ApplicationHelper
     "expand"     => %(<path d="M9 4H4v5M15 4h5v5M15 20h5v-5M9 20H4v-5"/>),
     # La Messagerie flottante sur le côté (2026-10-27) : une fenêtre et sa
     # colonne de droite ; la croix qui referme le panneau.
-    "cote_droit" => %(<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/>),
-    "fermer"     => %(<path d="M6 6l12 12M18 6 6 18"/>),
+    "right_side" => %(<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/>),
+    "close"     => %(<path d="M6 6l12 12M18 6 6 18"/>),
     # La loupe de « Rechercher dans le canal » (Messagerie, #1446).
     "search"     => %(<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>),
     # 2026-10-21 — « Copier le lien » de la visio : deux feuilles décalées, et la

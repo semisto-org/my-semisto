@@ -156,7 +156,7 @@ class TranscriptionChainTest < ActiveSupport::TestCase
 
       whisper = report.find { |e| e[:cle] == :whisper_cli }
       assert whisper[:present], "il EST là — c'est tout le sujet"
-      assert_not whisper[:demarre]
+      assert_not whisper[:started]
       assert_includes whisper[:message], "libwhisper.so.1"
     end
   end

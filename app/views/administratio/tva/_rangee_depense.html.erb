@@ -73,7 +73,7 @@
   <%= cellule.("status", :select, "whitespace-nowrap", valeur: ex.status,
         options: Expense::STATUSES.map { |st| [ expense_status_badge(st).last, st ] }, affichage: list_badge(badge_cls, status_label)) %>
   <td class="<%= td %> text-center<%= " bg-danger-50 ring-1 ring-inset ring-danger-500/30" if issues.any? { |i| i[:key] == :missing_document } %>" data-testid="tva-depense-piece">
-    <% if issues.any? { |i| i[:key] == :missing_document } && !ex.justificatif_requis? %>
+    <% if issues.any? { |i| i[:key] == :missing_document } && !ex.receipt_required? %>
       <%= link_to administratio_expense_path(ex), class: "link-plain inline-flex items-center gap-1 text-xs font-medium text-danger-700 hover:underline",
             title: t("administratio.liste.justificatif.manquant_titre"), data: { turbo_frame: "document_modal" } do %>
         <%= dash_icon("paperclip", size: 12) %><%= t("administratio.liste.justificatif.manquant") %>

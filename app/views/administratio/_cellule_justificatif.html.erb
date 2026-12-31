@@ -11,7 +11,7 @@
     <%= dash_icon("file-text", size: 15) %>
     <% if piece.documents.attachments.size > 1 %><span class="ml-0.5 text-xs font-semibold" data-testid="<%= prefix %>-document-count"><%= piece.documents.attachments.size %></span><% end %>
   <% end %>
-<% elsif piece.justificatif_requis? %><%# numérotée, rien de joint %>
+<% elsif piece.receipt_required? %><%# numérotée, rien de joint %>
   <%= link_to path, class: "link-plain inline-flex items-center gap-1 rounded-md bg-danger-50 px-1.5 text-xs font-medium leading-5 text-danger-700 ring-1 ring-inset ring-danger-500/30 hover:bg-danger-100",
         title: t("administratio.liste.justificatif.manquant_titre"), data: { turbo_frame: "document_modal", testid: "#{prefix}-document-no" } do %>
     <%= dash_icon("paperclip", size: 12) %><%= t("administratio.liste.justificatif.manquant") %>

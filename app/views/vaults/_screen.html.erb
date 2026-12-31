@@ -6,7 +6,7 @@
     locals : titre (défaut vrai — le h1 du coffre ; faux dans la lentille). %>
 <%# #1204 — LA PORTE DE LA VUE pour tout l'écran du coffre : dépôt, menu
     « + Nouveau », gestes groupés et cases de sélection. %>
-<% lecture = lecture_seule?(@vault) %>
+<% lecture = read_only?(@vault) %>
 
 <%# #815 — LA ZONE DE DÉPÔT enveloppe tout l'écran du coffre : on lâche ses
     fichiers n'importe où sur la page, comme chez Basecamp, et non sur une cible

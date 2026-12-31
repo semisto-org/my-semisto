@@ -19,7 +19,7 @@ module Api
           id: recording.id,
           title: recording.title,
           published_on: recording.created_at.to_date,
-          byline: I18n.t("accueils.membre.nouvelles.par", date: I18n.l(recording.created_at.to_date, format: "%-d %B %Y"), auteur: recording.creator&.display_name),
+          byline: I18n.t("accueils.membre.nouvelles.par", date: I18n.l(recording.created_at.to_date, format: "%-d %B %Y"), author: recording.creator&.display_name),
           body_html: recording.recordable.body.to_s
         } }
       end

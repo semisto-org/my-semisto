@@ -36,8 +36,8 @@ function Content({ r }: { r: AcademyFill }) {
         <dl className="m-0 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="totaux">
           <Tile libelle="Activités actives" valeur={String(t.activites)} tint="text-prune" />
           <Tile libelle="Total inscrits" valeur={String(t.inscrits)} tint="text-prune" />
-          <Tile libelle="Remplissage moyen" valeur={t.remplissage === null ? <span aria-hidden="true">–</span> : rate(t.remplissage)} tint="text-prune" aide={t.remplissage === null ? "Non calculable." : undefined} />
-          <Tile libelle="Présence moyenne" valeur={t.presence === null ? <span aria-hidden="true">–</span> : rate(t.presence)} tint="text-prune" aide={t.presence === null ? "Non calculable." : undefined} />
+          <Tile libelle="Remplissage moyen" valeur={t.remplissage === null ? <span aria-hidden="true">–</span> : rate(t.remplissage)} tint="text-prune" help={t.remplissage === null ? "Non calculable." : undefined} />
+          <Tile libelle="Présence moyenne" valeur={t.presence === null ? <span aria-hidden="true">–</span> : rate(t.presence)} tint="text-prune" help={t.presence === null ? "Non calculable." : undefined} />
         </dl>
       </section>
 
@@ -178,9 +178,9 @@ function Row({ l }: { l: FillRow }) {
         </Cell>
         <Cell libelle="Inscrits" right>
           <RegistrantsOnSeats inscrits={l.inscrits} places={l.places} />
-          {l.en_attente_acompte > 0 && (
+          {l.awaiting_deposit > 0 && (
             <span className="block text-sm text-ton-attention">
-              +{l.en_attente_acompte} en attente d'acompte
+              +{l.awaiting_deposit} en attente d'acompte
             </span>
           )}
         </Cell>
@@ -188,7 +188,7 @@ function Row({ l }: { l: FillRow }) {
           <Rate valeur={l.remplissage} bound />
         </Cell>
         <Cell libelle="Séances" right>
-          {l.seances}
+          {l.class_sessions}
         </Cell>
         <Cell libelle="Présence" right>
           <Rate valeur={l.presence} bound={false} />

@@ -16,7 +16,7 @@
     clôturé, lui, garde son cadenas (`cellule_editable`). %>
 <% cellule = ->(col, td_class:, affichage:, testid:, **reste) {
      if fige && %w[date account credit debit].include?(col)
-       tag.td(affichage, class: td_class, title: fige, data: { col: col, figee: "true", testid: testid })
+       tag.td(affichage, class: td_class, title: fige, data: { col: col, frozen: "true", testid: testid })
      else
        render("administratio/cellule_editable", **edition, col: col, td_class: td_class, affichage: affichage, testid: testid, **reste)
      end

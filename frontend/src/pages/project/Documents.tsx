@@ -128,10 +128,10 @@ export type DocumentsProps = {
   projetId?: number;
   base?: string;
   enTete?: ReactNode;
-  avis?: (folderId: number) => ReactNode;
+  review?: (folderId: number) => ReactNode;
 };
 
-export function Documents({ projetId: imposedProject, base, enTete: header, avis: review }: DocumentsProps = {}) {
+export function Documents({ projetId: imposedProject, base, enTete: header, review: review }: DocumentsProps = {}) {
   const { id, folderId } = useParams();
   const projectId = imposedProject ?? Number(id);
   const request = folderId ? Number(folderId) : null;
@@ -307,7 +307,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, avis
             if (v !== null) move(id, v, `${id}-descendre`);
           },
           premier: neighbour(id, -1) === null,
-          dernier: neighbour(id, 1) === null,
+          latest: neighbour(id, 1) === null,
           dragged: {
             debut: () => {
               dragged.current = id;
@@ -628,7 +628,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, avis
                 fileLink={(f) => linkOfFile(projectId, f)}
                 link={(x) => cloudLink(projectId, x)}
                 openFolder={emptyFilter}
-                coche={selection === null ? null : selection.includes(l.r.id)}
+                checkmark={selection === null ? null : selection.includes(l.r.id)}
                 onCheck={(v) => setSelection((cur) => (cur ?? []).filter((x) => x !== l.r.id).concat(v ? [l.r.id] : []))}
                 ouvert={l.type === "dossier" ? openIds.includes(l.r.id) : null}
                 onToggle={(o) => toggle(l.r as Folder, o)}
@@ -647,7 +647,7 @@ export function Documents({ projetId: imposedProject, base, enTete: header, avis
                           fileLink={(f) => linkOfFile(projectId, f)}
                           link={(y) => cloudLink(projectId, y)}
                           openFolder={emptyFilter}
-                          coche={null}
+                          checkmark={null}
                           onCheck={() => undefined}
                           ouvert={null}
                           onToggle={() => undefined}
@@ -802,7 +802,7 @@ type RowProps = {
   link: (id: number) => string;
   openFolder: () => void;
   // En mode « Sélectionner » : la case de la ligne (null hors du mode).
-  coche: boolean | null;
+  checkmark: boolean | null;
   onCheck: (v: boolean) => void;
   // Un dossier se déplie en place : null pour tout autre élément.
   ouvert: boolean | null;
@@ -816,11 +816,11 @@ type Rank = {
   moveUp: () => void;
   moveDown: () => void;
   premier: boolean;
-  dernier: boolean;
+  latest: boolean;
   dragged: { debut: () => void; fin: () => void; survole: () => boolean; depose: () => void };
 };
 
-function VaultRow({ ligne: row, folderLink, documentLink, fileLink, link, openFolder, coche: checkmark, onCheck, ouvert: open, onToggle, rang: rank, apercu: preview }: RowProps) {
+function VaultRow({ ligne: row, folderLink, documentLink, fileLink, link, openFolder, checkmark: checkmark, onCheck, ouvert: open, onToggle, rang: rank, apercu: preview }: RowProps) {
   const r = row.r;
   let kind: string;
   let detail: string | null = null;
@@ -936,7 +936,7 @@ function VaultRow({ ligne: row, folderLink, documentLink, fileLink, link, openFo
             type="button"
             data-rank={`${r.id}-descendre`}
             aria-label={`Descendre ${r.title}`}
-            aria-disabled={rank.dernier || undefined}
+            aria-disabled={rank.latest || undefined}
             onClick={rank.moveDown}
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-encre/14 bg-white text-encre hover:bg-survol-liste aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-prune"
           >

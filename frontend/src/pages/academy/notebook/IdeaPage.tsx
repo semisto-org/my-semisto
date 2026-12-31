@@ -24,7 +24,7 @@ export function IdeaPage() {
 
   return (
     <ChromeLens<IdeaRecord>
-      onglet="ideas"
+      tab="ideas"
       fil={[
         { libelle: "Idées", to: "/academy/ideas" },
         { libelle: id === null ? "Noter une idée" : "Modifier l'idée" },

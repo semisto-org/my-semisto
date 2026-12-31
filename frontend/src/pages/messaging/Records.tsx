@@ -569,7 +569,7 @@ export function ComposerTools({
 // `aide`: the keyboard help, shown in the send button's tooltip (the field
 // keeps it as its accessible description). `to`: someone outside the team
 // receives it, so the button names them.
-export function SendButton({ inactive, envoi: sending, aide: help, to }: { inactive: boolean; envoi: boolean; aide?: string; to?: string }) {
+export function SendButton({ inactive, envoi: sending, help: help, to }: { inactive: boolean; envoi: boolean; help?: string; to?: string }) {
   if (to)
     return (
       <button
@@ -658,7 +658,7 @@ function EmojiChoice({ editor }: { editor: RefObject<EditorHandle | null> }) {
   };
   const choose = (e: string) => {
     setOpen(false);
-    editor.current?.inserer(e);
+    editor.current?.insert(e);
   };
   return (
     <>
@@ -821,7 +821,7 @@ export function MessageFiles({ fichiers: files }: { fichiers: FileItem[] }) {
             <audio controls preload="metadata" src={f.url} aria-label={f.nom} className="h-11 w-full max-w-xs" />
           ) : null}
           <a
-            href={f.telechargement}
+            href={f.download}
             download={f.nom}
             className={`inline-flex min-h-11 max-w-full items-center gap-1.5 self-start rounded-lg border border-encre/10 px-2.5 text-sm font-bold text-encre-douce no-underline hover:border-prune/40 hover:text-encre ${focus}`}
           >
@@ -841,13 +841,13 @@ export function MessageFiles({ fichiers: files }: { fichiers: FileItem[] }) {
 // Infinity). Chercher loin après la fin fait lire le fichier jusqu'au bout ; le
 // navigateur apprend la vraie durée, et le curseur revient à 0 sans un son.
 export function sonderDuration(audio: HTMLAudioElement) {
-  if (Number.isFinite(audio.duration) || audio.dataset.sonde) return;
-  audio.dataset.sonde = "1";
+  if (Number.isFinite(audio.duration) || audio.dataset.probe) return;
+  audio.dataset.probe = "1";
   const after = () => {
     if (!Number.isFinite(audio.duration)) return;
     audio.removeEventListener("durationchange", after);
     audio.currentTime = 0;
-    delete audio.dataset.sonde;
+    delete audio.dataset.probe;
   };
   audio.addEventListener("durationchange", after);
   audio.currentTime = Number.MAX_SAFE_INTEGER;
@@ -893,7 +893,7 @@ export function ViewerSupplier({ fichiers: files, children }: { fichiers: FileIt
           elements={isOpen.courant.genre === "image" ? images : [isOpen.courant]}
           courant={isOpen.courant}
           change={(current) => setOpen((o) => (o ? { ...o, courant: current } : o))}
-          fermer={() => {
+          close={() => {
             const d = isOpen.trigger;
             setOpen(null);
             if (d.isConnected) d.focus({ preventScroll: true });
@@ -904,7 +904,7 @@ export function ViewerSupplier({ fichiers: files, children }: { fichiers: FileIt
   );
 }
 
-export function Viewer({ elements, courant: current, change, fermer: close }: { elements: FileItem[]; courant: FileItem; change: (f: FileItem) => void; fermer: () => void }) {
+export function Viewer({ elements, courant: current, change, close: close }: { elements: FileItem[]; courant: FileItem; change: (f: FileItem) => void; close: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const i = elements.findIndex((f) => f.id === current.id);
@@ -982,7 +982,7 @@ export function Viewer({ elements, courant: current, change, fermer: close }: { 
               {i + 1} / {elements.length}
             </span>
           )}
-          <a href={current.telechargement} download={current.nom} className={`inline-flex min-h-11 flex-none items-center px-2 text-sm ${linkClass}`}>
+          <a href={current.download} download={current.nom} className={`inline-flex min-h-11 flex-none items-center px-2 text-sm ${linkClass}`}>
             Télécharger
           </a>
           <button ref={closeButton} type="button" onClick={close} aria-label="Fermer" title="Fermer" className={`${toolClass} flex-none`}>

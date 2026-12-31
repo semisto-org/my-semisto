@@ -41,11 +41,11 @@ class Administratio::MileageView
       lignes: rows.map { |c| ligne(c, admin) },
       total: total,
       plafond: plafond,
-      tronque: total > plafond,
+      truncated: total > plafond,
       totaux: { amount: scope.sum(:amount_cents), kilometers: nombre(scope.sum(:kilometers)) },
       admin: admin,
       aucune: accounts.empty? && !MileageClaim.visible_to(user, hub).exists?,
-      avis: I18n.t("administratio.mileage_claims.auto_notice")
+      review: I18n.t("administratio.mileage_claims.auto_notice")
     }
   end
 

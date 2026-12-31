@@ -53,11 +53,11 @@ export function MyCard() {
   );
 }
 
-type Settings = { plant: string; fruit: string; phrase: string; show_stamps: boolean; show_semos: boolean };
+type Settings = { plant: string; fruit: string; sentence: string; show_stamps: boolean; show_semos: boolean };
 const settingsOf = (c: MemberCard): Settings => ({
   plant: c.plant,
   fruit: c.fruit,
-  phrase: c.phrase ?? "",
+  sentence: c.sentence ?? "",
   show_stamps: c.show_stamps,
   show_semos: c.show_semos,
 });
@@ -85,7 +85,7 @@ function Card({ c }: { c: MemberCard }) {
   const sentenceRef = useRef<HTMLSpanElement>(null);
   const request = useRef(false);
   const id = useId();
-  const sentence = r.phrase.trim();
+  const sentence = r.sentence.trim();
 
   // Le relief suit le téléphone qu'on penche (pointeur grossier), sauf si l'on
   // a demandé moins d'animations ; iOS ne le donne qu'après un geste.
@@ -147,7 +147,7 @@ function Card({ c }: { c: MemberCard }) {
     if (save.isPending || !c.can_edit) return;
     setRefusal(null);
     save.mutate(
-      { card_plant: r.plant, card_fruit: r.fruit, card_phrase: r.phrase, card_show_stamps: r.show_stamps, card_show_semos: r.show_semos },
+      { card_plant: r.plant, card_fruit: r.fruit, card_phrase: r.sentence, card_show_stamps: r.show_stamps, card_show_semos: r.show_semos },
       {
         onSuccess: (x) => {
           setSentenceError(null);
@@ -175,7 +175,7 @@ function Card({ c }: { c: MemberCard }) {
     setOffer(true);
     try {
       const done = await offrirCard(
-        { face: face.current, flip: flip.current, plant: plant.current, name: name.current, phrase: sentenceRef.current },
+        { face: face.current, flip: flip.current, plant: plant.current, name: name.current, sentence: sentenceRef.current },
         FILE,
         "Ma carte de membre Semisto",
       );
@@ -332,9 +332,9 @@ function Card({ c }: { c: MemberCard }) {
             ref={sentenceField}
             id={`${id}-phrase`}
             type="text"
-            value={r.phrase}
-            maxLength={c.choices.phrase_max}
-            onChange={(e) => settle({ phrase: e.target.value })}
+            value={r.sentence}
+            maxLength={c.choices.max_sentence}
+            onChange={(e) => settle({ sentence: e.target.value })}
             placeholder="Je plante pour mes petits-enfants."
             aria-describedby={sentenceError ? `${id}-phrase-compte ${id}-phrase-erreur` : `${id}-phrase-compte`}
             aria-invalid={sentenceError ? true : undefined}
@@ -342,7 +342,7 @@ function Card({ c }: { c: MemberCard }) {
             data-testid="carte-phrase-champ"
           />
           <p id={`${id}-phrase-compte`} className="m-0 mt-1.5 text-xs text-texte-discret">
-            {r.phrase.length} / {c.choices.phrase_max} caractères
+            {r.sentence.length} / {c.choices.max_sentence} caractères
           </p>
           {sentenceError && (
             <p id={`${id}-phrase-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-alerte" data-testid="carte-phrase-erreur">

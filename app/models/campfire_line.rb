@@ -115,7 +115,7 @@ class CampfireLine < ApplicationRecord
   # ne suit pas le salon ne reçoit rien, exactement comme chez eux.
   after_create_commit :fan_out_notifications
   # Une ligne qui ne porte que l'un des fichiers suivants d'un envoi (API v2).
-  attr_accessor :suite_d_envoi
+  attr_accessor :sending_follow_up
   after_update_commit :sync_mentions
 
   # #1262 (ISC-1324) — LE COMPTEUR DES MEMBRES DU PROJET, EN DIRECT.
@@ -330,7 +330,7 @@ class CampfireLine < ApplicationRecord
 def fan_out_notifications
   # Les fichiers de plus d'un même envoi (un par ligne, comme en v1) suivent
   # la première ligne, qui a déjà prévenu : ils ne notifient pas une 2e fois.
-  return campfire.update_column(:last_activity_at, created_at) if suite_d_envoi
+  return campfire.update_column(:last_activity_at, created_at) if sending_follow_up
 
   sync_mentions unless chatbot.present?
   # #795 — l'état d'endormissement se lit AVANT de le remettre à zéro : c'est
@@ -338,7 +338,7 @@ def fan_out_notifications
   alarm = dormant_channel? && channel_wakes_project?
   notify_mentioned
   notify_replied_to
-  notify_room_subscribers(reveil: alarm)
+  notify_room_subscribers(alarm: alarm)
   campfire.update_column(:last_activity_at, created_at)
 end
 
@@ -400,7 +400,7 @@ def notify_mentioned
   recording.notify!(kind: "mention", actor: creator, recipients: targets)
 end
 
-def notify_room_subscribers(reveil: false)
+def notify_room_subscribers(alarm: false)
     # Une ligne de chatbot n'a pas d'auteur User, et toute la chaîne de
     # notification (sourdine, poussée, « qui a agi ») est clée sur un User. Les
     # chatbots ne notifient donc pas encore — c'est écrit, pas oublié.
@@ -422,7 +422,7 @@ def notify_room_subscribers(reveil: false)
     # Hors réveil, seuls les abonnés, coalescés — un bavardage continu ne doit
     # pas devenir une pluie de notifications.
     subscribers = recording.subscriptions.includes(:user).map(&:user).compact
-    audience = reveil ? subscribers + recording.bucket.members.to_a : subscribers
+    audience = alarm ? subscribers + recording.bucket.members.to_a : subscribers
     # #1444 — une réponse de fil prévient ceux qui suivent le fil ; restée dans
     # le fil (« Envoyer aussi dans le canal » décoché), elle ne prévient qu'eux.
     if thread_answer?

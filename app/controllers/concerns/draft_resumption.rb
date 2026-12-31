@@ -69,7 +69,7 @@ module DraftResumption
 
     draft.title = params[:title]
     # Fichiers gardés, neufs (envoi direct à moi dans ce hub) ou retirés.
-    draft.body = RichBodyWithAttachments.resolve(params[:body].to_s, user: Current.user, hub: hub, existants: RichBodyWithAttachments.sgids_of(draft.body))
+    draft.body = RichBodyWithAttachments.resolve(params[:body].to_s, user: Current.user, hub: hub, existing: RichBodyWithAttachments.sgids_of(draft.body))
     adopt_destination(draft, destination)
     category = params.key?(:category_id) ? params[:category_id] : draft.message_category_id
     category = nil unless category.nil? || category.is_a?(String) || category.is_a?(Integer)

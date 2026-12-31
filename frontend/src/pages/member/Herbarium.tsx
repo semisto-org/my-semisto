@@ -38,18 +38,18 @@ export function EmptyHerbarium({ activites: activities }: { activites: boolean }
 export const POLES: Record<string, string> = { academy: "Semisto Academy", heroes: "Food Forest Heroes" };
 
 export function HerbariumStamp({ t, i }: { t: Stamp; i: number }) {
-  const classes = `hb-stamp hb-stamp--${t.pole}${t.a_cueillir ? " hb-stamp--empty" : ""} hb-press link-plain`;
+  const classes = `hb-stamp hb-stamp--${t.pole}${t.to_pick ? " hb-stamp--empty" : ""} hb-press link-plain`;
   const style = { ["--hb-tilt" as string]: `${t.inclinaison}deg`, ["--i" as string]: i };
-  const testid = t.a_cueillir ? "herbier-a-cueillir" : "herbier-tampon";
+  const testid = t.to_pick ? "herbier-a-cueillir" : "herbier-tampon";
   const content = (
     <>
       <span className="hb-stamp__disc" aria-hidden="true">
-        {t.a_cueillir ? (
+        {t.to_pick ? (
           "?"
         ) : (
           <>
             <span className="hb-stamp__year">{t.annee}</span>
-            <img src={PLANTS[t.plante]} alt="" loading="lazy" className={`hb-stamp__plant hb-stamp__plant--${t.plante}`} />
+            <img src={PLANTS[t.plant]} alt="" loading="lazy" className={`hb-stamp__plant hb-stamp__plant--${t.plant}`} />
           </>
         )}
       </span>

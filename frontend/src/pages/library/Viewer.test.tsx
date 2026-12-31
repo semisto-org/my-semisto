@@ -16,7 +16,7 @@ const ME = {
 };
 
 const comment = (id: number, body_html: string) => ({
-  id, body_html, auteur: { id: 2, name: "Noé Petit" }, created_at: "2026-12-01T10:00:00Z", nature: "internal", note_vocale: null,
+  id, body_html, author: { id: 2, name: "Noé Petit" }, created_at: "2026-12-01T10:00:00Z", nature: "internal", voice_note: null,
 });
 
 function renderPage() {
@@ -33,7 +33,7 @@ function renderPage() {
       const file = {
         id: 80, title: "plan.zip", caption: null, parent_id: 71, writable: true,
         file: { url: "/plan.zip", content_type: "application/zip" },
-        commentaires: comments, boosts: [], abonnes: [], abonne: false, references: [],
+        commentaires: comments, boosts: [], subscribers: [], abonne: false, references: [],
       };
       const body = url.endsWith("/me") ? ME : /library\/uploads\/80$/.test(url) ? { upload: file } : null;
       return Promise.resolve(new Response(JSON.stringify(body ?? {}), { status: body ? 200 : 404 }));

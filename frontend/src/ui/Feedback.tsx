@@ -106,7 +106,7 @@ const SPROUT = (
 );
 
 // Ton « Viens, on te montre » : un titre, une phrase qui invite, l'action principale.
-export function EmptyState({ titre: title, phrase: sentence, action, icon = SPROUT }: { titre: string; phrase: ReactNode; action?: { libelle: string; onClick: () => void }; icon?: ReactNode }) {
+export function EmptyState({ titre: title, sentence: sentence, action, icon = SPROUT }: { titre: string; sentence: ReactNode; action?: { libelle: string; onClick: () => void }; icon?: ReactNode }) {
   return (
     <div className="rounded-vide bg-fond-vide p-[22px] text-center">
       <span className="inline-flex h-[46px] w-[46px] items-center justify-center rounded-full bg-tuile-lavande text-prune">{icon}</span>

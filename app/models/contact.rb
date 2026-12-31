@@ -320,7 +320,7 @@ class Contact < ApplicationRecord
   # formateur extérieur n'a pas de compte Terranova. On propose l'annuaire
   # Academy — les personnes étiquetées « academy » — plus ceux déjà choisis, pour
   # ne jamais masquer un animateur posé avant qu'on l'étiquette.
-  def self.animateurs_proposables(hub, already_chosen = [])
+  def self.offerable_facilitators(hub, already_chosen = [])
     hub.contacts.where(id: hub.contacts.people.labelled(ACADEMY_TAG).select(:id))
        .or(hub.contacts.where(id: Array(already_chosen)))
        .sorted_by_poster_name

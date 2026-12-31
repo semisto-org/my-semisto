@@ -23,7 +23,7 @@ const TEMPLATE: TemplatePage = {
   tools: [{ kind: "todoset", name: "Tâches" }],
   description_html: "<p>Les étapes d'une plantation.</p>", description_editable: false, description_source_html: null,
   todoset_id: 500,
-  listes: [{ id: 600, title: "Avant", todos: [{ id: 700, title: "Commander les plants" }] }],
+  lists: [{ id: 600, title: "Avant", todos: [{ id: 700, title: "Commander les plants" }] }],
 };
 
 function stub(role = "admin", template: unknown = TEMPLATE, status = 200) {

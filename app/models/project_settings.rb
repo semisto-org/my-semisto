@@ -45,14 +45,14 @@ class ProjectSettings
         folder_id: projet.folder_id,
         image_url: image_url
       },
-      dossiers: hub.folders.ordered.map { |f| { id: f.id, name: f.name } },
+      folders: hub.folders.ordered.map { |f| { id: f.id, name: f.name } },
       poles: hub.poles.where(enabled: true).order(:position).map { |po| { id: po.id, label: po.label } },
       outils: outils,
-      outils_hors_onglets: outils_hors_onglets,
-      ajoutables: ajoutables(outils),
-      peut_archiver: !projet.hq?,
-      peut_jeter: admin_du_hub? && !projet.hq?,
-      corbeille_jours: TrashPurgeJob::RETENTION.in_days.to_i
+      tools_outside_tabs: tools_outside_tabs,
+      addable: addable(outils),
+      can_archive: !projet.hq?,
+      can_trash: hub_admin? && !projet.hq?,
+      trash_days: TrashPurgeJob::RETENTION.in_days.to_i
     }
   end
 
@@ -82,7 +82,7 @@ class ProjectSettings
   # Le Chat (ses salons) et le Calendrier : hors des onglets, donc hors de la
   # liste ci-dessus, mais leurs réglages (`tools#edit` en v1 : nom, case propre
   # au type, retrait d'une instance vide) sont ceux de n'importe quel outil.
-  def outils_hors_onglets
+  def tools_outside_tabs
     @tools_outside_tabs ||= projet.tools.where(kind: OUTSIDE_TABS).ordered.map { |t| tool_json(t) }
   end
 
@@ -98,7 +98,7 @@ class ProjectSettings
       description: (t.description.to_s if t.kind == "external_link"),
       reglages: t.setting_keys.map do |key|
         { cle: key, actif: t.setting(key) != false,
-          libelle: I18n.t("tool_settings.#{key}.label"), aide: I18n.t("tool_settings.#{key}.hint") }
+          libelle: I18n.t("tool_settings.#{key}.label"), help: I18n.t("tool_settings.#{key}.hint") }
       end }
   end
 
@@ -113,7 +113,7 @@ class ProjectSettings
 
   # Un outil unique ne s'ajoute qu'une fois ; les liens externes et les cartes
   # du Designer (`Tool::URL_KINDS`), à volonté.
-  def ajoutables(set)
+  def addable(set)
     allowed = projet.dock_installable_kinds(hub) & ADDABLE_TOOLS
     allowed.reject { |k| Tool::URL_KINDS.exclude?(k) && set.any? { |o| o[:kind] == k } }
           .map { |k| { kind: k, label: I18n.t("ui.tool_#{k}", default: k.titleize), url_required: Tool::URL_KINDS.include?(k) } }
@@ -128,5 +128,5 @@ class ProjectSettings
 
   def description_html = ActionController::Base.helpers.sanitize(projet.description&.body&.to_html.to_s)
 
-  def admin_du_hub? = Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
+  def hub_admin? = Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
 end

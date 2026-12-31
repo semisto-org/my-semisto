@@ -28,10 +28,10 @@ const TABLE_OF_CONTENTS: TableOfContents = {
     { lieu: "direct", id: 9, nom: "Julie Exemple", groupe: false, participants: [JULIE], non_lus: 0, sourdine: false },
     { lieu: "direct", id: 10, nom: "Équipe verger", groupe: true, participants: [JULIE, { id: 3, name: "Marc Exemple" }], non_lus: 0, sourdine: true },
   ],
-  aucun_canal: false,
-  aucun_direct: false,
-  gardes_a_traiter: 0,
-  fils_non_lus: null,
+  no_channel: false,
+  no_direct_message: false,
+  guards_to_process: 0,
+  unread_threads: null,
 };
 const PEOPLE = [
   { id: 2, name: "Julie Exemple", en_ligne: true },
@@ -41,11 +41,11 @@ const PEOPLE = [
 const conversation = (venue: "canal" | "direct", id: number, extra: Partial<Pane["conversation"]> = {}): Pane => ({
   conversation: {
     lieu: venue, id, nom: venue === "canal" ? "Verger d'Erpent" : "Équipe verger", projet: venue === "canal" ? { id: 4, name: "Verger d'Erpent" } : null,
-    archive: false, lecture_seule: false, sourdine: false, ...extra,
+    archive: false, read_only: false, sourdine: false, ...extra,
   },
   messages: [],
-  plus_anciens: false,
-  frontiere_id: null,
+  older: false,
+  boundary_id: null,
 });
 
 const flat = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -74,9 +74,9 @@ function stub({ enLigne: online = [] as number[], refus: refusal = false, person
       if (url.endsWith("/my/messaging/pings") && method === "POST")
         return refusal ? ok({ error: { code: "users_not_pingable" } }, 403) : ok({ conversation: { lieu: "direct", id: 9 } }, 201);
       if (url.endsWith("/name") || url.endsWith("/members")) return ok({ ping: {} });
-      if (url.includes("/my/messaging/pings/10")) return ok(conversation("direct", 10, { groupe: true, nom_du_groupe: "Équipe verger", participants: TABLE_OF_CONTENTS.directs[1]!.participants, sourdine: true }));
-      if (url.includes("/my/messaging/pings/9")) return ok(conversation("direct", 9, { nom: "Julie Exemple", groupe: false, nom_du_groupe: "", participants: [{ ...JULIE, en_ligne: false }] }));
-      if (url.includes("/my/messaging/channels/41")) return ok(conversation("canal", 41, { archive: true, lecture_seule: true }));
+      if (url.includes("/my/messaging/pings/10")) return ok(conversation("direct", 10, { groupe: true, group_name: "Équipe verger", participants: TABLE_OF_CONTENTS.directs[1]!.participants, sourdine: true }));
+      if (url.includes("/my/messaging/pings/9")) return ok(conversation("direct", 9, { nom: "Julie Exemple", groupe: false, group_name: "", participants: [{ ...JULIE, en_ligne: false }] }));
+      if (url.includes("/my/messaging/channels/41")) return ok(conversation("canal", 41, { archive: true, read_only: true }));
       return ok(conversation("canal", 40));
     }),
   );

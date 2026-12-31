@@ -16,10 +16,10 @@
 class ProjectInvitation
   Result = Struct.new(:added, :failed, keyword_init: true)
 
-  def initialize(project:, hub:, inviter:, role: "member")
+  def initialize(project:, hub:, invite:, role: "member")
     @project = project
     @hub = hub
-    @invite = inviter
+    @invite = invite
     @role = Membership::ROLES.include?(role.to_s) ? role.to_s : "member"
   end
 

@@ -22,7 +22,7 @@ class ApiMyContactsRecordTest < ActionDispatch::IntegrationTest
   def fiche(contact)
     get "/api/v1/my/contacts/#{contact.id}"
     assert_response :success
-    JSON.parse(response.body).fetch("contacts_fiche")
+    JSON.parse(response.body).fetch("contacts_record")
   end
 
   test "sans le grant contacto : 403 partout" do
@@ -63,17 +63,17 @@ class ApiMyContactsRecordTest < ActionDispatch::IntegrationTest
     assert_equal "lea@exemple.org", c["email"]
     assert_equal "0470 00 00 00", c["telephone"]
     assert_equal "Namur", c["region"]
-    assert_equal [ "Botanique" ], c["etiquettes"]
+    assert_equal [ "Botanique" ], c["labels"]
     assert_equal [ { "id" => org.id, "nom" => "Ferme Exemple", "url" => "/app/contacts/#{org.id}", "logo_url" => nil } ], c["liees"]["contacts"]
     assert_includes c["notes_html"], "<strong>matin</strong>"
     assert_not_includes response.body, "Tilleuls"
     assert_equal "/app/contacts/#{@lea.id}/edit", f["liens"]["modifier"]
-    assert f["onglet_acces"], "users(:one) est admin du hub : l'onglet Accès est le sien"
+    assert f["access_tab"], "users(:one) est admin du hub : l'onglet Accès est le sien"
     assert_nil f["academy"]
 
     o = fiche(org)
     assert_equal [ "Léa EXEMPLE" ], o["contact"]["liees"]["contacts"].map { |l| l["nom"] }
-    assert_equal false, o["onglet_acces"], "jamais pour une organisation"
+    assert_equal false, o["access_tab"], "jamais pour une organisation"
   end
 
   test "la fiche : un LinkedIn javascript: déjà en base n'est jamais servi comme lien, un https l'est" do
@@ -96,14 +96,14 @@ class ApiMyContactsRecordTest < ActionDispatch::IntegrationTest
     assert_nil fiche(@lea)["academy"]
     InterfaceGrant.create!(user: @me, hub: @hub, interface: "academio", granted_by: @me)
     academy = fiche(@lea)["academy"]
-    assert_equal [ "Concevoir sa forêt comestible" ], academy["suivies"].map { |s| s.dig("session", "nom") }
+    assert_equal [ "Concevoir sa forêt comestible" ], academy["followed"].map { |s| s.dig("session", "nom") }
   end
 
   test "créer : la liste blanche, les étiquettes alignées sur la casse du hub, les notes" do
     @hub.tags.find_or_create_by!(name: "Bénévole")
     get "/api/v1/my/contacts/new", params: { kind: "organisation" }
     assert_response :success
-    assert_equal "organisation", JSON.parse(response.body).dig("contacts_formulaire", "valeurs", "kind")
+    assert_equal "organisation", JSON.parse(response.body).dig("contacts_form", "valeurs", "kind")
 
     assert_difference -> { @hub.contacts.count }, 1 do
       post "/api/v1/my/contacts", params: { contact: { kind: "person", first_name: "Zoé", last_name: "Exemple", email: "zoe@exemple.org",
@@ -123,14 +123,14 @@ class ApiMyContactsRecordTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/contacts", params: { contact: { kind: "person", first_name: "Léa", email: "LEA@exemple.org" } },
                                 as: :json, headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert JSON.parse(response.body).dig("error", "champs", "email").present?
+    assert JSON.parse(response.body).dig("error", "fields", "email").present?
   end
 
   test "modifier : le formulaire pré-rempli, puis les organisations liées et créées à la volée" do
     org = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme Exemple")
     get "/api/v1/my/contacts/#{@lea.id}/edit"
     assert_response :success
-    f = JSON.parse(response.body).fetch("contacts_formulaire")
+    f = JSON.parse(response.body).fetch("contacts_form")
     assert_equal @lea.id, f["contact_id"]
     assert_equal "Rue des Tilleuls 1", f.dig("valeurs", "street")
     assert_includes f["organisations"].map { |o| o["nom"] }, "Ferme Exemple"
@@ -182,21 +182,21 @@ class ApiMyContactsRecordTest < ActionDispatch::IntegrationTest
   test "la fiche dit le déclin d'adhésion, sauf encodage admin, opt-in plus récent ou adhésion entre-temps" do
     declined = @hub.contacts.create!(kind: "person", first_name: "Non", last_name: "Merci", email: "nonmerci@exemple.org")
     Participant.create!(contact: declined, status: "registered", source: "form", membership_opt_in: false)
-    assert fiche(declined)["contact"]["adhesion_declinee"].present?
+    assert fiche(declined)["contact"]["membership_declined"].present?
 
     never_view = @hub.contacts.create!(kind: "person", first_name: "Oui", last_name: "Merci", email: "ouimerci@exemple.org")
-    assert_nil fiche(never_view)["contact"]["adhesion_declinee"]
+    assert_nil fiche(never_view)["contact"]["membership_declined"]
 
     # Un encodage admin ou import (source manual) n'est pas un déclin : la personne n'a jamais vu la case.
     encoded = @hub.contacts.create!(kind: "person", first_name: "Enco", last_name: "Dée", email: "encodee@exemple.org")
     Participant.create!(contact: encoded, status: "registered", source: "manual")
-    assert_nil fiche(encoded)["contact"]["adhesion_declinee"]
+    assert_nil fiche(encoded)["contact"]["membership_declined"]
 
     # Une inscription plus récente avec opt-in efface la mention.
     income = @hub.contacts.create!(kind: "person", first_name: "Revenu", last_name: "Membre", email: "revenu@exemple.org")
     Participant.create!(contact: income, status: "registered", source: "form", membership_opt_in: false, created_at: 1.year.ago)
     Participant.create!(contact: income, status: "registered", source: "form", membership_opt_in: true)
-    assert_nil fiche(income)["contact"]["adhesion_declinee"]
+    assert_nil fiche(income)["contact"]["membership_declined"]
 
     # Devenu membre du hub entre-temps : la mention disparaît.
     linked = @hub.contacts.create!(kind: "person", first_name: "Ral", last_name: "Liée", email: "ralliee@exemple.org")
@@ -204,6 +204,6 @@ class ApiMyContactsRecordTest < ActionDispatch::IntegrationTest
     member = Member.for_email!(linked.email, name: linked.display_name)
     MemberEnrollment.create!(member: member, hub: @hub, status: "active", joined_on: Date.current)
     linked.update!(member: member)
-    assert_nil fiche(linked)["contact"]["adhesion_declinee"]
+    assert_nil fiche(linked)["contact"]["membership_declined"]
   end
 end

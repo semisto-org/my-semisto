@@ -19,14 +19,14 @@ export type ProjectCloudLink = RecordingThread & {
     id: number;
     title: string;
     status: string;
-    auteur: Person | null;
+    author: Person | null;
     created_at: string;
     url: string;
     // L'adresse quand elle est web (http, https) : sinon, elle s'écrit sans lien.
     url_sure: string | null;
     service: string | null;
-    service_effectif: string | null;
-    service_libelle: string | null;
+    effective_service: string | null;
+    service_label: string | null;
     notes_html: string | null;
   };
   edit: { notes_editable: boolean; notes_source_html: string | null; services: Service[] } | null;

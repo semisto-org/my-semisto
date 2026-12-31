@@ -125,7 +125,7 @@ export function SemosGuide() {
                 ? `Un chapitre parle de « ${d.query} ».`
                 : `${d.results.length} chapitres parlent de « ${d.query} ».`}
           </p>
-          {d.results.length > 0 && <TableOfContents chapitres={d.results} ordered={false} />}
+          {d.results.length > 0 && <TableOfContents chapters={d.results} ordered={false} />}
           <p className="m-0 px-3 pb-2 text-sm">
             <Link to="/semos/guide" className={linkClass}>
               Revenir au sommaire
@@ -137,14 +137,14 @@ export function SemosGuide() {
           <h2 id="t-sommaire" className={`${sectionTitleClass} px-3 pt-2`}>
             Sommaire
           </h2>
-          <TableOfContents chapitres={d.chapters} ordered />
+          <TableOfContents chapters={d.chapters} ordered />
         </section>
       )}
     </div>
   );
 }
 
-function TableOfContents({ chapitres: chapters, ordered }: { chapitres: GuideChapterLink[]; ordered: boolean }) {
+function TableOfContents({ chapters: chapters, ordered }: { chapters: GuideChapterLink[]; ordered: boolean }) {
   const items = chapters.map((c) => (
     <li key={c.key}>
       <Link

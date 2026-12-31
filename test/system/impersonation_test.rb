@@ -260,10 +260,10 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
         })()
       JS
       assert_nil measure["erreur"], "#{context} : #{measure['erreur']}"
-      assert_operator measure["bas"], :<=, measure["fenetre"],
+      assert_operator measure["bas"], :<=, measure["pane"],
         "#{context} : le bas de la bande basse est à #{measure['bas']} px pour une fenêtre de " \
-        "#{measure['fenetre']} px — il est coupé, exactement le défaut d'ISC-1363"
-      assert measure["atteint"],
+        "#{measure['pane']} px — il est coupé, exactement le défaut d'ISC-1363"
+      assert measure["reached"],
         "#{context} : aucun clic n'atteint le bas de la bande basse de l'éditeur"
     end
 

@@ -38,7 +38,7 @@ module Api
 
         def add_members
           batch = @group.add_members!(params.require(:user_ids))
-          render json: { group: group_json(@group.reload), added: batch.trouves.map(&:id), unknown: batch.inconnus }
+          render json: { group: group_json(@group.reload), added: batch.found.map(&:id), unknown: batch.unknown }
         end
 
         def remove_member

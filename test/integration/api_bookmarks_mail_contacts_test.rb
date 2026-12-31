@@ -109,7 +109,7 @@ class ApiBookmarksMailContactsTest < ActionDispatch::IntegrationTest
   test "a contact: set from the Contacts lens, listed with its card, unseen without the lens" do
     2.times { write(:post, "/my/contacts/#{@lea.id}/bookmark"); assert_response :created }
     get "/api/v1/my/contacts/#{@lea.id}"
-    assert json["contacts_fiche"]["bookmarked"]
+    assert json["contacts_record"]["bookmarked"]
     assert_equal [ "Contact", "Contact", @lea.reload.display_name, "/contacts/#{@lea.id}" ], listed.sole.values_at("type", "type_label", "title", "lien")
 
     revoke @me, "contacto"

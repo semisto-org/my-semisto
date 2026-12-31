@@ -99,7 +99,7 @@ class SchemaGuardTest < ActiveSupport::TestCase
   # ── L'analyseur ───────────────────────────────────────────────────────────
 
   test "le schéma du dépôt se lit entièrement" do
-    objects = SchemaGuard.objets(@schema_main)
+    objects = SchemaGuard.objects(@schema_main)
 
     tables = objects.values.select { |o| o.sorte == :table }
     columns = objects.values.select { |o| o.sorte == :colonne }
@@ -124,7 +124,7 @@ class SchemaGuardTest < ActiveSupport::TestCase
       end
     RUBY
 
-    objects = SchemaGuard.objets(source)
+    objects = SchemaGuard.objects(source)
 
     assert_equal %w[colonne index table].sort, objects.values.map { |o| o.sorte.to_s }.sort
     assert_equal [ "hub_id" ], objects.values.select { |o| o.sorte == :index }.first.colonnes

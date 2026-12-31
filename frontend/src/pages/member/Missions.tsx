@@ -393,7 +393,7 @@ function SowerQuest({ quest, journey }: { quest: Quest; journey: string }) {
                 {not.titre}
                 <span className="sr-only">{not.fait ? " (fait)" : " (à faire)"}</span>
               </p>
-              <p className="m-0 text-xs text-texte-discret">{not.aide}</p>
+              <p className="m-0 text-xs text-texte-discret">{not.help}</p>
             </div>
             {!not.fait && not.action && (
               <a href={not.action.lien} className={`inline-flex min-h-11 flex-none items-center text-sm font-bold text-prune hover:underline ${focus}`}>

@@ -61,7 +61,7 @@ class ApiMyAcademyDirectoryTest < ActionDispatch::IntegrationTest
   def read(view, params = {})
     get "/api/v1/my/academy/directory/#{view}", params: params
     assert_response :success
-    JSON.parse(response.body).fetch("academy_annuaire")
+    JSON.parse(response.body).fetch("academy_directory")
   end
 
   test "participant·es : une ligne par personne, activités, solde dû, et les seuls champs de la v1" do
@@ -160,19 +160,19 @@ class ApiMyAcademyDirectoryTest < ActionDispatch::IntegrationTest
     a = read(:network)
     assert_equal [ "Ferme du Bois", "Léa EXEMPLE" ], a["contacts"].map { |c| c["contact"]["nom"] }
     lea = a["contacts"].find { |c| c["contact"]["id"] == @lea.id }
-    assert_equal [ "lieu de formation" ], lea["etiquettes"], "academy n'est pas une étiquette affichée"
+    assert_equal [ "lieu de formation" ], lea["labels"], "academy n'est pas une étiquette affichée"
     assert_equal 1, lea["commentaires"]
-    assert_equal [ "lieu de formation" ], a["filtres"]["etiquettes"].map { |t| t["nom"] }
-    assert_nil a["hors_annuaire"]
+    assert_equal [ "lieu de formation" ], a["filtres"]["labels"].map { |t| t["nom"] }
+    assert_nil a["outside_directory"]
 
     assert_equal [ "Léa EXEMPLE" ], read(:network, tag_id: @venue_tag.id)["contacts"].map { |c| c["contact"]["nom"] }
 
     searched = read(:network, q: "Christophe")
     assert_empty searched["contacts"]
-    other = searched["hors_annuaire"]
+    other = searched["outside_directory"]
     assert_equal 1, other["total"]
     assert_equal "Christophe EXEMPLE", other["contacts"].sole["nom"]
-    assert_equal "/app/academy/contacts/new?q=Christophe", other["creer_url"]
+    assert_equal "/app/academy/contacts/new?q=Christophe", other["create_url"]
   end
 
   # `Contact.complete_search` : la même recherche que la v1 (notes, étiquettes, sans accents,
@@ -186,12 +186,12 @@ class ApiMyAcademyDirectoryTest < ActionDispatch::IntegrationTest
     assert_equal [ "Ferme du Bois" ], read(:network, q: "lieu de formation")["contacts"].map { |c| c["contact"]["nom"] }, "étiquettes"
 
     [ "+32 475 12 34 56", "0475 123 456", "12 34 56", "christophe@ailleurs" ].each do |keystroke|
-      found = read(:network, q: keystroke)["hors_annuaire"]["contacts"].map { |c| c["nom"] }
+      found = read(:network, q: keystroke)["outside_directory"]["contacts"].map { |c| c["nom"] }
       assert_includes found, "Christophe EXEMPLE", "« #{keystroke} » devrait trouver Christophe"
     end
 
     hubs(:catalunya).contacts.create!(kind: "person", first_name: "Christophe", last_name: "Lointain")
-    names = read(:network, q: "christophe")["hors_annuaire"]["contacts"].map { |c| c["nom"] }
+    names = read(:network, q: "christophe")["outside_directory"]["contacts"].map { |c| c["nom"] }
     assert_equal [ "Christophe EXEMPLE" ], names, "un contact d'un autre hub n'est jamais trouvé"
   end
 
@@ -251,6 +251,6 @@ class ApiMyAcademyDirectoryTest < ActionDispatch::IntegrationTest
     assert_empty read(:participants)["personnes"]
     assert_empty read(:trainers)["personnes"]
     assert_empty read(:network)["contacts"]
-    assert_equal 0, read(:network, q: "Jordi")["hors_annuaire"]["total"]
+    assert_equal 0, read(:network, q: "Jordi")["outside_directory"]["total"]
   end
 end

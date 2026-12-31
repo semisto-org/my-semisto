@@ -23,7 +23,7 @@ class ApiMyAdministrationReconciliationTest < ActionDispatch::IntegrationTest
   test "la coquille : l'exercice demandé, et la barre mène au Rapprochement v2" do
     get URL, params: { fiscal_year: "2026" }
     assert_response :success
-    body = response.parsed_body["administratif_rapprochement"]
+    body = response.parsed_body["administration_reconciliation"]
     assert_equal 2026, body.dig("contexte", "exercice")
     entry = body.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "reconciliation" }
     assert_match %r{\A/app/administration/reconciliation\?}, entry["url"]

@@ -67,11 +67,11 @@ type Call = { url: string; method: string; body: unknown };
 function stub({
   me = self(),
   liste: list = (q: string) => ({ status: 200, json: { impersonations: q ? { ...EMPTY, query: q, results: [CAMILLE] } : EMPTY } as unknown }),
-  ecrire: write = { status: 201, json: { redirect: "/app", message: "Tu agis maintenant en tant que Camille." } as unknown },
+  write: write = { status: 201, json: { redirect: "/app", message: "Tu agis maintenant en tant que Camille." } as unknown },
 }: {
   me?: unknown;
   liste?: (q: string) => { status: number; json: unknown };
-  ecrire?: { status: number; json: unknown };
+  write?: { status: number; json: unknown };
 } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
@@ -144,7 +144,7 @@ describe("Prendre l'identité d'un utilisateur", () => {
   });
 
   it("un refus du serveur se dit près des résultats, et le focus revient au bouton", async () => {
-    const { assign } = stub({ ecrire: { status: 422, json: { error: { code: "not_member", message: "Cette personne n'a pas d'adhésion dans ce hub." } } } });
+    const { assign } = stub({ write: { status: 422, json: { error: { code: "not_member", message: "Cette personne n'a pas d'adhésion dans ce hub." } } } });
     renderPage("/network/impersonations?q=delv");
     const row = await screen.findByTestId("prise-identite-candidat");
     const enter = within(row).getByRole("button", { name: /^Entrer en tant que Camille/ });
@@ -158,7 +158,7 @@ describe("Prendre l'identité d'un utilisateur", () => {
   it("un membre non actif (juste l'Espace Membre) est trouvé, et « Ouvrir son Espace Membre » suit l'adresse du portail", async () => {
     const { calls, assign } = stub({
       liste: (q) => ({ status: 200, json: { impersonations: { ...EMPTY, query: q, results: [CAMILLE], portal_results: [NOAH] } } }),
-      ecrire: { status: 201, json: { redirect: "/my/auth/verify?token=abc" } },
+      write: { status: 201, json: { redirect: "/my/auth/verify?token=abc" } },
     });
     renderPage("/network/impersonations?q=a");
     const block = await screen.findByTestId("prises-identite-espace-membre");
@@ -243,7 +243,7 @@ describe("Le bandeau de prise d'identité", () => {
   it("dit pour qui l'on agit sur chaque écran ; « Quitter » rend la session et recharge", async () => {
     const { calls, assign } = stub({
       me: self({ superadmin: false, impersonation: { target_name: "Camille", hub_name: "Semisto Wallonie", collapsed: false } }),
-      ecrire: { status: 200, json: { redirect: "/app/network/impersonations", message: "Fin." } },
+      write: { status: 200, json: { redirect: "/app/network/impersonations", message: "Fin." } },
     });
     renderPage("/nulle-part");
     const banner = await screen.findByTestId("prise-identite-bandeau");
@@ -258,7 +258,7 @@ describe("Le bandeau de prise d'identité", () => {
     let folded = false;
     const { calls } = stub({
       me: () => self({ superadmin: false, impersonation: { target_name: "Camille", hub_name: "Semisto Wallonie", collapsed: folded } }),
-      ecrire: { status: 200, json: { collapsed: true } },
+      write: { status: 200, json: { collapsed: true } },
     });
     renderPage("/nulle-part");
     const banner = await screen.findByTestId("prise-identite-bandeau");

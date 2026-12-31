@@ -25,7 +25,7 @@ import { SideDrawer } from "../../ui/Drawer";
 // AG qui a approuvé des comptes ne se supprime pas : le tiroir dit pourquoi.
 
 const BASE = "/administration/assemblies";
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(BASE, params, changements);
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(BASE, params, changes);
 
 // French: weekdays and months stay lowercase.
 const long = (iso: string) => {
@@ -201,11 +201,11 @@ function AssemblyDrawer({
     held_on: ag?.held_on ?? today(),
     title: ag?.title ?? "",
     notes: ag?.notes ?? "",
-    structure_id: String(ag?.structure?.id ?? list.structure_defaut ?? ""),
+    structure_id: String(ag?.structure?.id ?? list.default_structure ?? ""),
   });
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<{ texte: string; champs: Record<string, string[]> } | null>(null);
+  const [error, setError] = useState<{ texte: string; fields: Record<string, string[]> } | null>(null);
   const [state, setState] = useState("");
   const [confirm, setConfirm] = useState<null | "supprimer" | number>(null);
   const alert = useRef<HTMLParagraphElement>(null);
@@ -232,7 +232,7 @@ function AssemblyDrawer({
   const refusal = (e: unknown, defaultValue: string) => {
     const r = refusalOf(e);
     setState("");
-    setError({ texte: refusalMessage(r, defaultValue), champs: r.champs ?? {} });
+    setError({ texte: refusalMessage(r, defaultValue), fields: r.fields ?? {} });
     setNbRefusal((n) => n + 1);
   };
 
@@ -299,7 +299,7 @@ function AssemblyDrawer({
     }
   };
 
-  const invalid = (c: string) => (error?.champs[c]?.length ? { "aria-invalid": true as const, "aria-describedby": `${titleId}-erreur` } : {});
+  const invalid = (c: string) => (error?.fields[c]?.length ? { "aria-invalid": true as const, "aria-describedby": `${titleId}-erreur` } : {});
   const openConfirmation = (c: "supprimer" | number, b: HTMLElement) => {
     trigger.current = b;
     setError(null);

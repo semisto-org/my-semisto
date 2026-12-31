@@ -42,7 +42,7 @@ class HubLibrary
 
     Recording.where(bucket: library, id: ids, recordable_type: TYPES_RANGES, status: statut)
              .where.not(id: library.root_recording_id).includes(:creator).to_a
-             .select { |r| LibraryAccess.in_folders?(r) && LibraryAccess.peut_ecrire?(user, r) }
+             .select { |r| LibraryAccess.in_folders?(r) && LibraryAccess.can_write?(user, r) }
   end
 
   def children(folder)
@@ -92,7 +92,7 @@ class HubLibrary
       id: folder.id,
       title: folder.title,
       root: folder.id == library.root_recording_id,
-      writable: LibraryAccess.peut_ecrire?(user, folder),
+      writable: LibraryAccess.can_write?(user, folder),
       groups: VaultGroupGrant.where(recording_id: folder.id).includes(:group).map { |g|
         { id: g.group_id, name: g.group.name }
       },
@@ -157,7 +157,7 @@ class HubLibrary
       title: recording.title,
       body_html: doc.body&.body&.to_s,
       updated_at: recording.updated_at.iso8601,
-      writable: LibraryAccess.peut_ecrire?(user, recording),
+      writable: LibraryAccess.can_write?(user, recording),
       parent_id: recording.parent_id,
       **fiche(recording),
       **fil(recording, user)
@@ -177,7 +177,7 @@ class HubLibrary
       title: recording.title,
       caption: upload.caption,
       file: file_json(upload),
-      writable: LibraryAccess.peut_ecrire?(user, recording),
+      writable: LibraryAccess.can_write?(user, recording),
       parent_id: recording.parent_id,
       **fiche(recording),
       **fil(recording, user)
@@ -192,7 +192,7 @@ class HubLibrary
       url: link.url,
       service: link.service.presence || CloudLink.detect_service(link.url),
       notes_html: link.notes&.body&.to_s,
-      writable: LibraryAccess.peut_ecrire?(user, recording),
+      writable: LibraryAccess.can_write?(user, recording),
       parent_id: recording.parent_id,
       **fiche(recording),
       **fil(recording, user)
@@ -269,7 +269,7 @@ class HubLibrary
 
   # Les groupes du hub, pour restreindre un dossier ; `member` dit si la
   # personne en fait partie (elle ne peut pas se fermer la porte à elle-même).
-  def groupes_du_hub
+  def hub_groups
     my_groups = GroupMembership.where(user_id: user.id).pluck(:group_id).to_set
     accounts = GroupMembership.joins(:group).where(groups: { hub_id: hub.id }).group(:group_id).count
     hub.groups.order(:name).map do |g|

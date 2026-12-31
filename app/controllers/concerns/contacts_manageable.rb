@@ -184,7 +184,7 @@ module ContactsManageable
   # Clause de tri du tableau (colonne cliquable). Sans paramètre, tri par DÉFAUT =
   # Mise à jour décroissante (fraîcheur). NULLS LAST pour ne pas remonter les vides.
   def contacts_order_clause
-    ContactsList.ordre(params[:sort].presence, params[:dir]) # la v2 (C1) trie par le même code
+    ContactsList.order(params[:sort].presence, params[:dir]) # la v2 (C1) trie par le même code
   end
 
   # Recherche dans TOUS les champs texte du contact (2026-10-06) — la même que

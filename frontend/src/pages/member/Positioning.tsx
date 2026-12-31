@@ -33,7 +33,7 @@ export function Positioning() {
         <h1 ref={h1} tabIndex={-1} className={h1TitleClass}>
           Mon positionnement
         </h1>
-        {d && <p className="m-0 text-encre-douce">{d.textes.intro}</p>}
+        {d && <p className="m-0 text-encre-douce">{d.texts.intro}</p>}
       </header>
       {d ? (
         <Questionnaire d={d} />
@@ -52,7 +52,7 @@ function Questionnaire({ d }: { d: Data }) {
   const ids = useId();
   const navigate = useNavigate();
   const save = useSavePositioning();
-  const t = d.textes;
+  const t = d.texts;
   const [path, setPath] = useState(d.path);
   const [worksites, setWorksites] = useState(d.chantiers);
   const [time, setTime] = useState(d.time);
@@ -75,9 +75,9 @@ function Questionnaire({ d }: { d: Data }) {
 
   const send = (e: React.FormEvent) => {
     e.preventDefault();
-    if (d.lecture_seule || save.isPending) return;
+    if (d.read_only || save.isPending) return;
     setAlert(null);
-    if (worksites.length > d.max_chantiers) return refuseWorksites(`Choisis ${d.max_chantiers} chantiers au plus.`);
+    if (worksites.length > d.max_worksites) return refuseWorksites(`Choisis ${d.max_worksites} chantiers au plus.`);
     setWorksiteError(null);
     save.mutate(
       { path, chantiers: worksites, time, duration, ...texts, hero_alerts: alerts },
@@ -85,7 +85,7 @@ function Questionnaire({ d }: { d: Data }) {
         onSuccess: (r) => void navigate(r.lien.replace(/^\/app/, ""), { state: { message: r.notice } }),
         onError: (err) => {
           const refusal = err instanceof ApiError ? (err.details as { error?: { field?: string; message?: string } }).error : undefined;
-          if (refusal?.field === "chantiers") return refuseWorksites(refusal.message ?? `Choisis ${d.max_chantiers} chantiers au plus.`);
+          if (refusal?.field === "chantiers") return refuseWorksites(refusal.message ?? `Choisis ${d.max_worksites} chantiers au plus.`);
           setAlert(refusal?.message ?? "Ton positionnement n'a pas pu être enregistré. Tes réponses sont gardées : réessaie.");
         },
       },
@@ -133,7 +133,7 @@ function Questionnaire({ d }: { d: Data }) {
 
   return (
     <form noValidate onSubmit={send} className={`${memberCardClass} flex flex-col gap-7`} data-testid="positioning-form">
-      {d.lecture_seule && (
+      {d.read_only && (
         <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre" data-testid="positioning-prise">
           Tu regardes My Semisto à la place d'un membre : son positionnement se lit, il ne s'écrit qu'en son nom propre.
         </p>
@@ -143,7 +143,7 @@ function Questionnaire({ d }: { d: Data }) {
           {alert}
         </p>
       )}
-      <fieldset disabled={d.lecture_seule} className="m-0 flex min-w-0 flex-col gap-7 border-0 p-0">
+      <fieldset disabled={d.read_only} className="m-0 flex min-w-0 flex-col gap-7 border-0 p-0">
         <fieldset className="m-0 min-w-0 border-0 p-0">
           <legend className={captionClass}>{t.path_label}</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">{radios("path", d.choix.paths, path, setPath)}</div>
@@ -202,7 +202,7 @@ function Questionnaire({ d }: { d: Data }) {
             <input type="checkbox" checked={alerts} onChange={(e) => setAlerts(e.target.checked)} className="size-4 flex-none accent-prune" data-testid="positioning-alerts" />
             {t.alerts}
           </label>
-          {!d.lecture_seule && (
+          {!d.read_only && (
             <button type="submit" aria-disabled={save.isPending || undefined} className={`${fullButtonClass} ml-auto`} data-testid="positioning-submit">
               {save.isPending ? "Enregistrement…" : t.submit}
             </button>

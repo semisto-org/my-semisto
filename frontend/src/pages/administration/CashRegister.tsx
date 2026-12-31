@@ -67,9 +67,9 @@ const FROZEN: Record<NonNullable<TransactionRow["frozen"]>, string> = {
   reconciled: "Ce mouvement est rapproché : défais le rapprochement avant de changer sa date ou son montant.",
 };
 
-function withIt(params: URLSearchParams, changements: Record<string, string | null>) {
+function withIt(params: URLSearchParams, changes: Record<string, string | null>) {
   const p = new URLSearchParams(params);
-  for (const [key, value] of Object.entries(changements)) {
+  for (const [key, value] of Object.entries(changes)) {
     if (value === null || value === "") p.delete(key);
     else p.set(key, value);
   }
@@ -101,7 +101,7 @@ export function CashRegister() {
   const cell: Cells = {
     edition: editing,
     ouvrir: (id, c) => setEditing({ id, champ: c }),
-    fermer: () => setEditing(null),
+    close: () => setEditing(null),
     enregistrer: async (m, c, column, value) => {
       setAnnouncement("");
       await transactionField(m.id, c, String(value));
@@ -122,7 +122,7 @@ export function CashRegister() {
       query={query}
       subtitle={(c) => [c.caisse.nom, c.contexte.exercice ? `Exercice ${c.contexte.exercice}` : "Tous les exercices"].join(" · ")}
       actions={(c) => (
-        <AppLink url={c.grand_livre_url} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
+        <AppLink url={c.ledger_url} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
           Voir dans le grand livre
         </AppLink>
       )}
@@ -160,7 +160,7 @@ export function CashRegister() {
               </div>
             ) : (
               <>
-                {c.tronque && (
+                {c.truncated && (
                   <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                     Les {c.plafond.toLocaleString("fr-BE")} mouvements les plus récents sont affichés, sur {c.totaux.nombre.toLocaleString("fr-BE")}. Les totaux
                     portent sur tout l'exercice.
@@ -317,7 +317,7 @@ function Input({ caisse: cashRegister, onSaved }: { caisse: CashRegisterData; on
     if (cents === null || cents <= 0) e2.amount_euros = "Indique un montant en euros, deux décimales au plus, par exemple 12,50.";
     if (!v.date) e2.date = "Indique la date du mouvement.";
     else {
-      const c = closingOf(cashRegister.clotures, v.date);
+      const c = closingOf(cashRegister.closings, v.date);
       if (c) e2.date = closingMessage(c);
     }
     setErrors(e2);
@@ -333,10 +333,10 @@ function Input({ caisse: cashRegister, onSaved }: { caisse: CashRegisterData; on
     } catch (err) {
       const r = refusalOf(err);
       const message = refusal(err, "Le mouvement n'a pas pu être enregistré. Réessaie.");
-      if (r.champs?.amount_euros || r.champs?.amount_cents) {
+      if (r.fields?.amount_euros || r.fields?.amount_cents) {
         setErrors({ amount_euros: message });
         target(amount, message);
-      } else if (r.code === "fiscal_year_closed" || r.champs?.date) {
+      } else if (r.code === "fiscal_year_closed" || r.fields?.date) {
         setErrors({ date: message });
         target(date, message);
       } else {
@@ -437,7 +437,7 @@ function Input({ caisse: cashRegister, onSaved }: { caisse: CashRegisterData; on
 type Cells = {
   edition: { id: number; champ: string } | null;
   ouvrir: (id: number, field: string) => void;
-  fermer: () => void;
+  close: () => void;
   enregistrer: (m: TransactionRow, field: string, column: string, value: Value) => Promise<unknown>;
 };
 
@@ -485,7 +485,7 @@ function definitions(c: CashRegisterData, params: URLSearchParams, cell: Cells):
     (key: string, display: (m: TransactionRow) => ReactNode, value: (m: TransactionRow) => string, editor: Editor, trigger?: "cellule" | "crayon") =>
     (m: TransactionRow) => {
       if (!m.edit_fields.includes(key)) return display(m);
-      const column = c.colonnes.libelles[key] ?? key;
+      const column = c.colonnes.labels[key] ?? key;
       return (
         <EditableCell
           colonne={column}
@@ -495,7 +495,7 @@ function definitions(c: CashRegisterData, params: URLSearchParams, cell: Cells):
           trigger={trigger}
           ouvert={cell.edition?.id === m.id && cell.edition.champ === key}
           onOpen={() => cell.ouvrir(m.id, key)}
-          onClose={cell.fermer}
+          onClose={cell.close}
           onSave={(v) => cell.enregistrer(m, key, column, v)}
         />
       );
@@ -797,7 +797,7 @@ function ChangeForm({
       if (cents === null || cents <= 0) e2.amount_euros = "Indique un montant en euros, deux décimales au plus, par exemple 12,50.";
     }
     if (open("date") && v.date !== initial.date) {
-      const c = v.date ? closingOf(cashRegister.clotures, v.date) : null;
+      const c = v.date ? closingOf(cashRegister.closings, v.date) : null;
       if (!v.date) e2.date = "Indique la date du mouvement.";
       else if (c) e2.date = closingMessage(c);
     }
@@ -821,10 +821,10 @@ function ChangeForm({
     } catch (err) {
       const r = refusalOf(err);
       const message = refusal(err, "La modification n'a pas pu être enregistrée. Réessaie.");
-      if (r.champs?.amount_euros || r.champs?.amount_cents) {
+      if (r.fields?.amount_euros || r.fields?.amount_cents) {
         setErrors({ amount_euros: message });
         target(amount, message);
-      } else if (r.code === "fiscal_year_closed" || r.champs?.date) {
+      } else if (r.code === "fiscal_year_closed" || r.fields?.date) {
         setErrors({ date: message });
         target(date, message);
       } else {

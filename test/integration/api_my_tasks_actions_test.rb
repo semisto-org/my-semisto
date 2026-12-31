@@ -115,7 +115,7 @@ class ApiMyTasksActionsTest < ActionDispatch::IntegrationTest
   test "déplacer une to-do vers une autre liste, puis vers les Tâches libres" do
     r = tache("Greffer")
     row = MyTasks.ligne(r)
-    assert row[:deplacable]
+    assert row[:movable]
     assert_equal "list:#{@selected_list.id}", row[:place]
 
     patch "/api/v1/my/tasks/#{r.id}/move", params: { destination: "list:#{@other_list.id}" }.to_json, headers: request_headers
@@ -149,7 +149,7 @@ class ApiMyTasksActionsTest < ActionDispatch::IntegrationTest
   test "une sous-tâche de carte ne se déplace pas d'ici" do
     card = Recording.compose!(bucket: @projet, creator: @me, recordable: Card.new, title: "Carte")
     r = tache("Sur la carte", liste: card)
-    assert_not MyTasks.ligne(r)[:deplacable]
+    assert_not MyTasks.ligne(r)[:movable]
     patch "/api/v1/my/tasks/#{r.id}/move", params: { destination: "list:#{@other_list.id}" }.to_json, headers: request_headers
     assert_response :unprocessable_content
   end

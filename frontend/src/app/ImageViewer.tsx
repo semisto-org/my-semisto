@@ -29,11 +29,11 @@ function describe(el: HTMLElement, i: number): Image | null {
     const figure = el.closest("figure");
     const caption = (figure?.querySelector(".attachment__name") ?? figure?.querySelector("figcaption"))?.textContent?.trim();
     const name = img.getAttribute("alt")?.trim() || caption || `Image ${i + 1}`;
-    return { trigger: el, fichier: { id: i, nom: name, type: "image", taille: 0, genre: "image", url, telechargement: url } };
+    return { trigger: el, fichier: { id: i, nom: name, type: "image", taille: 0, genre: "image", url, download: url } };
   }
   const url = el.getAttribute("src") ?? "";
   if (!url) return null;
-  return { trigger: el, fichier: { id: i, nom: el.getAttribute("alt")?.trim() || `Image ${i + 1}`, type: "image", taille: 0, genre: "image", url, telechargement: url } };
+  return { trigger: el, fichier: { id: i, nom: el.getAttribute("alt")?.trim() || `Image ${i + 1}`, type: "image", taille: 0, genre: "image", url, download: url } };
 }
 
 // Les images « sœurs » : celles du même texte, c'est-à-dire du plus proche ancêtre qui
@@ -81,7 +81,7 @@ export function ImageViewer() {
       elements={view.images.map((x) => x.fichier)}
       courant={view.courant}
       change={(current) => setView((v) => (v ? { ...v, courant: current } : v))}
-      fermer={() => {
+      close={() => {
         const d = view.trigger;
         setView(null);
         if (d.isConnected) d.focus({ preventScroll: true });

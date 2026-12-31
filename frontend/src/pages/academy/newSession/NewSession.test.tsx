@@ -21,13 +21,13 @@ const TYPES: NewActivity["types"] = [
   { id: 2, nom: "Taille d'été", couleur: "#EF4444", description: null, etapes: 0 },
 ];
 const MODES = [{ cle: "open", libelle: "Ouverte" }, { cle: "invite", libelle: "Sur invitation" }, { cle: "closed", libelle: "Fermée" }];
-const WITHOUT_TYPE: NewActivity = { types: TYPES, formulaire: null, lieux: [], animateurs: [], modes_inscription: MODES, liens: { nouveau_type: "/academio/types/new" } };
+const WITHOUT_TYPE: NewActivity = { types: TYPES, formulaire: null, lieux: [], animateurs: [], registration_modes: MODES, liens: { new_type: "/academio/types/new" } };
 const withType = (id: number): NewActivity => ({
   ...WITHOUT_TYPE,
   formulaire: {
     type_id: id, nom: TYPES.find((t) => t.id === id)!.nom, journees: [{ date: null, debut: "09:00", fin: "17:00" }],
-    lieu_id: null, animateur_ids: [5], prix: id === 1 ? "1450" : null, acompte: id === 1 ? "725" : null, tva: "21",
-    places: id === 1 ? 20 : null, inscription: "open", hebergement: false, lancer_workflow: true, etapes_workflow: TYPES.find((t) => t.id === id)!.etapes,
+    venue_id: null, facilitator_ids: [5], prix: id === 1 ? "1450" : null, acompte: id === 1 ? "725" : null, tva: "21",
+    places: id === 1 ? 20 : null, inscription: "open", accommodation: false, launch_workflow: true, workflow_steps: TYPES.find((t) => t.id === id)!.etapes,
   },
   lieux: [{ id: 30, nom: "Les 4 Sources, Yvoir", compatible: true }, { id: 31, nom: "Verger d'Erpent", compatible: false }],
   animateurs: [{ id: 5, nom: "Iris Exemple" }, { id: 6, nom: "Théo Exemple" }, { id: 7, nom: "Zoé Démo" }],

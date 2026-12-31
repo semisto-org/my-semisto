@@ -45,12 +45,12 @@ const TASKS = {
     date: "2026-12-01",
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
     taches: [
-      { id: 101, title: "Confirmer les outils", type: "Todo", due_on: "2026-11-30", project: "Chantier fictif", project_id: 3, hub_id: 1, list: null, prioritaire: false, completable: true, in_todoset: true, lien: "/projects/3/todos/101" },
-      { id: 102, title: "Vérifier le budget", type: "Todo", due_on: "2026-12-01", project: "Verger", project_id: 3, hub_id: 1, list: null, prioritaire: false, completable: true, in_todoset: true, lien: "/projects/3/todos/102" },
-      { id: 103, title: "Relire la lettre", type: "Todo", due_on: null, project: "Verger", project_id: 3, hub_id: 1, list: null, prioritaire: true, completable: true, in_todoset: true, lien: "/projects/3/todos/103" },
-      { id: 104, title: "Préparer samedi", type: "Todo", due_on: "2026-12-04", project: "Verger", project_id: 3, hub_id: 1, list: null, prioritaire: false, completable: true, in_todoset: true, lien: "/projects/3/todos/104" },
+      { id: 101, title: "Confirmer les outils", type: "Todo", due_on: "2026-11-30", project: "Chantier fictif", project_id: 3, hub_id: 1, list: null, priority: false, completable: true, in_todoset: true, lien: "/projects/3/todos/101" },
+      { id: 102, title: "Vérifier le budget", type: "Todo", due_on: "2026-12-01", project: "Verger", project_id: 3, hub_id: 1, list: null, priority: false, completable: true, in_todoset: true, lien: "/projects/3/todos/102" },
+      { id: 103, title: "Relire la lettre", type: "Todo", due_on: null, project: "Verger", project_id: 3, hub_id: 1, list: null, priority: true, completable: true, in_todoset: true, lien: "/projects/3/todos/103" },
+      { id: 104, title: "Préparer samedi", type: "Todo", due_on: "2026-12-04", project: "Verger", project_id: 3, hub_id: 1, list: null, priority: false, completable: true, in_todoset: true, lien: "/projects/3/todos/104" },
     ],
-    rappels: [],
+    reminders: [],
   },
 };
 
@@ -91,7 +91,7 @@ function stubFetch() {
 }
 
 function forYouBar(total: number): ForYouBar {
-  return { ouvert: false, ouvrir: () => {}, fermer: () => {}, total, wide: true };
+  return { ouvert: false, ouvrir: () => {}, close: () => {}, total, wide: true };
 }
 
 function renderBar({ docked = false, notifications }: { docked?: boolean; notifications?: number } = {}) {
@@ -216,7 +216,7 @@ describe("the My Bar", () => {
 
   it("shows the Semos balance, which opens the wallet", async () => {
     window.localStorage.setItem(EXPANDED_KEY, "1");
-    const semos = { my_semos: { etat: "portefeuille", aujourdhui: "2026-12-01", portefeuille: { balance_cents: 1250 }, activation: null } };
+    const semos = { my_semos: { etat: "portefeuille", today: "2026-12-01", portefeuille: { balance_cents: 1250 }, activation: null } };
     const rest = globalThis.fetch;
     vi.stubGlobal(
       "fetch",

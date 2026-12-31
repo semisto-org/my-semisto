@@ -60,7 +60,7 @@ class MyDrafts
     v2 = address.present?
     {
       id: draft.id, kind: draft.kind, title: draft.title.presence, hub_id: draft.hub_id,
-      extrait: draft.body.to_plain_text.to_s.squish.truncate(MAX_EXCERPT).presence,
+      excerpt: draft.body.to_plain_text.to_s.squish.truncate(MAX_EXCERPT).presence,
       publish_at: draft.publish_at&.iso8601, scheduled: draft.scheduled?, updated_at: draft.updated_at&.iso8601,
       shared: draft.shared?, share_url: draft.share_path,
       destination: target && { project_id: project&.id, project: project&.name, place: target.title },

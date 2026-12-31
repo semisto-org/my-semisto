@@ -40,13 +40,13 @@ export function ProjectTrashPage() {
         <List
           projet={d.projet}
           elements={d.elements}
-          intro={`Ce qui est jeté reste ici ${d.retention_jours} jours, puis il est supprimé pour de bon${d.elements.some((e) => e.kept) ? ", sauf ce qui est marqué «\u00a0conservé\u00a0»" : ""}. D'ici là, tout se restaure.`}
+          intro={`Ce qui est jeté reste ici ${d.retention_days} jours, puis il est supprimé pour de bon${d.elements.some((e) => e.kept) ? ", sauf ce qui est marqué «\u00a0conservé\u00a0»" : ""}. D'ici là, tout se restaure.`}
           vide="La corbeille est vide."
           emptyHelp="Ce que tu mets à la corbeille depuis ce projet apparaît ici."
-          tronque={d.tronque}
+          truncated={d.truncated}
           ligne={(e) => {
             const j = e as DiscardedItem;
-            return { under: j.kind, date: j.trashed_at ? { prefix: "jeté le", iso: j.trashed_at } : null, decale: false, garde: j.kept };
+            return { under: j.kind, date: j.trashed_at ? { prefix: "jeté le", iso: j.trashed_at } : null, shifted: false, garde: j.kept };
           }}
           testId="trash"
         />
@@ -75,13 +75,13 @@ export function ProjectArchivedItemsPage() {
           intro="Ce qui est rangé hors de la vue quotidienne du projet. Rien n'est perdu : tout se restaure."
           vide="Aucun élément archivé."
           emptyHelp="Ce que tu archives depuis ce projet apparaît ici."
-          tronque={d.tronque}
+          truncated={d.truncated}
           ligne={(e) => {
             const a = e as ArchiveItem;
             return {
-              under: a.avec_parent ? `${a.kind}, archivé avec « ${a.avec_parent} »` : a.kind,
+              under: a.with_parent ? `${a.kind}, archivé avec « ${a.with_parent} »` : a.kind,
               date: a.archived_at ? { prefix: "archivé le", iso: a.archived_at } : null,
-              decale: !!a.avec_parent,
+              shifted: !!a.with_parent,
               garde: null,
             };
           }}
@@ -153,7 +153,7 @@ function Frame({
   );
 }
 
-type Row = { under: string; date: { prefix: string; iso: string } | null; decale: boolean; garde: string | null };
+type Row = { under: string; date: { prefix: string; iso: string } | null; shifted: boolean; garde: string | null };
 
 function List({
   projet: project,
@@ -161,7 +161,7 @@ function List({
   intro,
   vide: empty,
   emptyHelp,
-  tronque: truncated,
+  truncated: truncated,
   ligne: row,
   testId,
 }: {
@@ -170,7 +170,7 @@ function List({
   intro: string;
   vide: string;
   emptyHelp: string;
-  tronque: boolean;
+  truncated: boolean;
   ligne: (e: DiscardedItem | ArchiveItem) => Row;
   testId: string;
 }) {
@@ -230,8 +230,8 @@ function List({
             return (
               <li
                 key={e.id}
-                data-testid={l.decale ? `${testId}-child` : `${testId}-item`}
-                className={`flex items-center justify-between gap-x-3 py-3 pr-4 ${l.decale ? "pl-10" : "pl-4"}`}
+                data-testid={l.shifted ? `${testId}-child` : `${testId}-item`}
+                className={`flex items-center justify-between gap-x-3 py-3 pr-4 ${l.shifted ? "pl-10" : "pl-4"}`}
               >
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="font-bold text-encre [overflow-wrap:anywhere]">{e.title}</span>
@@ -246,7 +246,7 @@ function List({
                   </span>
                   {l.garde && <span className="text-sm font-bold text-ton-attention [overflow-wrap:anywhere]">{l.garde}</span>}
                 </div>
-                {l.decale ? (
+                {l.shifted ? (
                   <span className="max-w-32 shrink-0 text-right text-sm text-texte-discret">Revient avec son parent</span>
                 ) : (
                   <button

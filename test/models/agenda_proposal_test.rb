@@ -10,11 +10,11 @@ class AgendaProposalTest < ActiveSupport::TestCase
     @hub = hubs(:wallonie)
     @creator = User.create!(email_address: "createur-prop@example.com", password: "password", full_name: "Camille Créatrice")
     Membership.create!(user: @creator, hub: @hub, role: "member")
-    @lecteur = User.create!(email_address: "lecteur-prop@example.com", password: "password", full_name: "Lou Lecteur")
-    Membership.create!(user: @lecteur, hub: @hub, role: "member")
+    @reader = User.create!(email_address: "lecteur-prop@example.com", password: "password", full_name: "Lou Lecteur")
+    Membership.create!(user: @reader, hub: @hub, role: "member")
 
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @creator)
-    [ @organizer, @participant, @creator, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @participant, @creator, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @creator).root_recording
     @type = @hub.meeting_types.create!(name: "Semisto Day")
     @entry = reunion!("Semisto Day — automne", 3.days.from_now)
@@ -25,8 +25,8 @@ class AgendaProposalTest < ActiveSupport::TestCase
 
   teardown { Current.user = nil }
 
-  def reunion!(title, at_time, type: @type, projet: @project, schedule: @schedule, createur: @creator)
-    Recording.compose!(bucket: projet, creator: createur, parent: schedule,
+  def reunion!(title, at_time, type: @type, projet: @project, schedule: @schedule, creator: @creator)
+    Recording.compose!(bucket: projet, creator: creator, parent: schedule,
       recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 3.hours, meeting_type: type),
       title: title).recordable
   end
@@ -44,9 +44,9 @@ class AgendaProposalTest < ActiveSupport::TestCase
     assert propose!(par: @participant).persisted?
     assert propose!(par: @organizer, titre: "Tour météo").persisted?
 
-    Current.user = @lecteur
+    Current.user = @reader
     assert_raises(AgendaProposal::NotProposer) do
-      @entry.agenda_proposals.create!(author: @lecteur, title: "Intrusion")
+      @entry.agenda_proposals.create!(author: @reader, title: "Intrusion")
     end
     assert_equal 2, @entry.agenda_proposals.count
   end
@@ -170,7 +170,7 @@ class AgendaProposalTest < ActiveSupport::TestCase
     cat_project.project_memberships.create!(user: @organizer)
     agenda_cat = cat_project.install_tool!(kind: "schedule", name: "Calendari", creator: @organizer).root_recording
     type_cat = catalunya.meeting_types.create!(name: "Semisto Day")
-    reunion!("Semisto Day — Catalunya", 10.days.from_now, type: type_cat, projet: cat_project, schedule: agenda_cat, createur: @organizer)
+    reunion!("Semisto Day — Catalunya", 10.days.from_now, type: type_cat, projet: cat_project, schedule: agenda_cat, creator: @organizer)
     prop = propose!
 
     Current.user = @organizer
@@ -194,11 +194,11 @@ class AgendaProposalTest < ActiveSupport::TestCase
 
   test "hors requête (console, import), les gardes d'acteur s'effacent — pas celle du mode réunion" do
     Current.user = nil
-    p = @entry.agenda_proposals.create!(author: @lecteur, title: "Importé")
+    p = @entry.agenda_proposals.create!(author: @reader, title: "Importé")
     assert p.persisted?
     p.destroy!
     @entry.update!(meeting_mode: false)
-    assert_raises(ScheduleEntry::NotAMeeting) { @entry.agenda_proposals.create!(author: @lecteur, title: "Non") }
+    assert_raises(ScheduleEntry::NotAMeeting) { @entry.agenda_proposals.create!(author: @reader, title: "Non") }
   end
 
   # ── ISC-1583 — les organisateurs sont prévenus ─────────────────────────────
@@ -389,8 +389,8 @@ class AgendaProposalTest < ActiveSupport::TestCase
 
     Current.user = @participant
     assert_raises(AgendaProposal::NotSupporter) { prop.support!(@participant) }
-    Current.user = @lecteur
-    assert_raises(AgendaProposal::NotSupporter) { prop.support!(@lecteur) }
+    Current.user = @reader
+    assert_raises(AgendaProposal::NotSupporter) { prop.support!(@reader) }
 
     Current.user = @organizer
     prop.unsupport!(@organizer)

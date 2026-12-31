@@ -31,7 +31,7 @@ module Api
       def index
         structure = requested_structure || Structure.default_for(current_hub)
         view = ::Administratio::SubsidiesView.new(hub: current_hub, user: Current.user, structure: structure)
-        render json: { administratif_subsides: cadre(structure, requested_fiscal_year).merge(view.as_json) }
+        render json: { administration_subsidies: cadre(structure, requested_fiscal_year).merge(view.as_json) }
       end
 
       def show
@@ -109,7 +109,7 @@ module Api
 
       def refus(subsidy, field: nil)
         render_error("invalid", :unprocessable_content, messages: subsidy.errors.full_messages, field: field,
-                                                        champs: subsidy.errors.to_hash(true).transform_keys(&:to_s))
+                                                        fields: subsidy.errors.to_hash(true).transform_keys(&:to_s))
       end
 
       # Les champs du formulaire v1 (`subsidy_params`), le montant en euros lu

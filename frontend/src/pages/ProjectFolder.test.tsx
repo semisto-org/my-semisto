@@ -20,17 +20,17 @@ const currentNow = new Date().toISOString();
 
 const project = (id: number, name: string, extra: Partial<Project> = {}): Project => ({
   id, name, hub_id: 2, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null, archived: false, hq: false,
-  member: true, starred: false, read_only: false, membres: [{ id: 2, name: "Julie" }], membres_total: 1,
-  derniere_activite: currentNow, nouveau: false, ...extra,
+  member: true, starred: false, read_only: false, membres: [{ id: 2, name: "Julie" }], members_total: 1,
+  last_activity: currentNow, nouveau: false, ...extra,
 });
 
 const PAGE: FolderPage = {
-  dossier: { id: 12, hub_id: 2, name: "Vergers", icon: "🍎", color: "#6d7a00", projets_total: 2 },
+  dossier: { id: 12, hub_id: 2, name: "Vergers", icon: "🍎", color: "#6d7a00", projects_total: 2 },
   hub: { id: 2, name: "Semisto Catalunya" },
   projets: [project(1, "Verger des Sources"), project(2, "Haie fruitière", { member: false, read_only: true })],
   activite: [
-    { id: 90, acteur: "Julie Exemple", texte: "a mis à jour le document « Plan de plantation »", contexte: "Verger des Sources", le: currentNow, lien: { app: "/projects/1/documents/document/5" } },
-    { id: 91, acteur: "Tom Exemple", texte: "a modifié le projet", contexte: "Haie fruitière", le: currentNow, lien: { v1: "/open/recording/9" } },
+    { id: 90, actor: "Julie Exemple", texte: "a mis à jour le document « Plan de plantation »", contexte: "Verger des Sources", le: currentNow, lien: { app: "/projects/1/documents/document/5" } },
+    { id: 91, actor: "Tom Exemple", texte: "a modifié le projet", contexte: "Haie fruitière", le: currentNow, lien: { v1: "/open/recording/9" } },
   ],
   archives_total: 3,
 };
@@ -56,7 +56,7 @@ function stub({ page = PAGE, statut: status = 200, ecriture: writing = 200 }: { 
       }
       if (url.includes("/star")) return ok({});
       if (url.includes("/my/projects")) return ok({ my_projects: { vue: "mine", hubs: [], projets: [] } });
-      if (url.endsWith("/my/folders")) return ok({ my_folders: { dossiers: [] } });
+      if (url.endsWith("/my/folders")) return ok({ my_folders: { folders: [] } });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );

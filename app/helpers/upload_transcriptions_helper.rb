@@ -10,12 +10,12 @@ module UploadTranscriptionsHelper
   def upload_transcription_status_label(transcription)
     if (progress = transcription.slice_progress)
       return t("upload_transcription.statut.processing_tranche",
-               tranche: progress[:current], total: progress[:total])
+               chunk: progress[:current], total: progress[:total])
     end
 
     if transcription.ready?
       duration = transcript_duration(transcription.processing_seconds)
-      return duration ? t("upload_transcription.statut.ready_duree", duree: duration)
+      return duration ? t("upload_transcription.statut.ready_duree", duration: duration)
                    : t("upload_transcription.statut.ready")
     end
 

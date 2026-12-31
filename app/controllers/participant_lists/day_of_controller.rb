@@ -25,7 +25,7 @@ module ParticipantLists
     # Une arrivée : pas encore pointé·e → présent·e ; sinon bascule. On ne
     # re-rend que la ligne et le compteur (Turbo Stream).
     def toggle
-      return head :forbidden if lecture_seule?(@list)
+      return head :forbidden if read_only?(@list)
 
       @class_session = class_session_recordings.find(params[:seance])
       participant = participant_recordings.find(params[:participant]).recordable
@@ -46,7 +46,7 @@ module ParticipantLists
       @activity = @list.bucket
       raise ActiveRecord::RecordNotFound unless @activity.academy?
 
-      @reading = lecture_seule?(@list)
+      @reading = read_only?(@list)
     end
 
     def class_session_recordings

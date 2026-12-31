@@ -6,18 +6,18 @@ module Academio
     # A séance entered with a wrong end date must not draw a year of empty days.
     MAX_DAYS = 62
 
-    Day = Data.define(:date, :in_session, :seances, :items)
+    Day = Data.define(:date, :in_session, :class_sessions, :items)
 
     attr_reader :activity
 
-    # `seances`: the ScheduleEntry recordings the reader may see.
-    def initialize(activity, seances: MySemisto::AcademySessions.for(activity))
+    # `class_sessions`: the ScheduleEntry recordings the reader may see.
+    def initialize(activity, class_sessions: MySemisto::AcademySessions.for(activity))
       @activity = activity
-      @class_sessions = seances.reject { |r| r.recordable.starts_at.nil? || r.recordable.cancelled? }
+      @class_sessions = class_sessions.reject { |r| r.recordable.starts_at.nil? || r.recordable.cancelled? }
     end
 
     def days
-      @days ||= (by_day.keys | items.keys).sort.map { |d| Day.new(date: d, in_session: by_day.key?(d), seances: by_day[d] || [], items: items[d] || []) }
+      @days ||= (by_day.keys | items.keys).sort.map { |d| Day.new(date: d, in_session: by_day.key?(d), class_sessions: by_day[d] || [], items: items[d] || []) }
     end
 
     def facilitators

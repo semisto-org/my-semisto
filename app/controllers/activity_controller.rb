@@ -80,7 +80,7 @@ class ActivityController < ApplicationController
     # « Mon activité » GARDE sa frise — c'est un autre écran, servi par le même
     # moteur (`ActivityDays`) mais par sa propre vue (`my_activity/_timeline`).
     @next_cursor = next_event_cursor(@events, PAGE_LIMIT)
-    @days = build_days(@events, fold_ancestors: true, pointages: slice_clockings)
+    @days = build_days(@events, fold_ancestors: true, clockings: slice_clockings)
     # #1030 — la PERSONNE choisie, en objet : le sélecteur de personnes rend un
     # jeton (avatar, nom, e-mail), pas un identifiant. `filtered_scope` a déjà
     # validé `@person_id` contre les membres du hub — on ne le revalide pas ici.
@@ -96,7 +96,7 @@ class ActivityController < ApplicationController
   def page
     @events = slice_of(after_event_cursor(filtered_scope))
     @next_cursor = next_event_cursor(@events, PAGE_LIMIT)
-    @days = build_days(@events, fold_ancestors: true, pointages: slice_clockings)
+    @days = build_days(@events, fold_ancestors: true, clockings: slice_clockings)
     # `continuation` : la première journée de cette tranche est-elle la MÊME que
     # la dernière de la précédente ? Si oui, son étiquette est omise — « 12 août »
     # deux fois de suite se lirait comme deux journées (AC 4).

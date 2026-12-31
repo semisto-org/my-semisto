@@ -126,7 +126,7 @@ function Page({ d, chargement: loading, chooseType }: { d: NewActivity; chargeme
       <p className="m-0 text-encre-douce">Aucun type d'activité pour l'instant.</p>
     );
   const linkType = (
-    <AppLink url={d.liens.nouveau_type} className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline underline-offset-2 ${focus}`}>
+    <AppLink url={d.liens.new_type} className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline underline-offset-2 ${focus}`}>
       Ajouter un type d'activité
     </AppLink>
   );
@@ -217,15 +217,15 @@ function Form({
   // « Choisir ce lieu » in the directory comes with the venue.
   const [params] = useSearchParams();
   const asked = d.lieux.find((l) => String(l.id) === params.get("venue"));
-  const [venue, setVenue] = useState<number | null>(asked?.id ?? f.lieu_id);
-  const [facilitators, setFacilitators] = useState<number[]>(f.animateur_ids);
+  const [venue, setVenue] = useState<number | null>(asked?.id ?? f.venue_id);
+  const [facilitators, setFacilitators] = useState<number[]>(f.facilitator_ids);
   const [price, setPrice] = useState(f.prix ?? "");
   const [deposit, setDeposit] = useState(f.acompte ?? "");
   const [vat, setVat] = useState(f.tva ?? "");
   const [seats, setSeats] = useState(f.places === null ? "" : String(f.places));
   const [registration, setRegistration] = useState(f.inscription);
-  const [accommodation, setAccommodation] = useState(f.hebergement);
-  const [workflow, setWorkflow] = useState(f.lancer_workflow && f.etapes_workflow > 0);
+  const [accommodation, setAccommodation] = useState(f.accommodation);
+  const [workflow, setWorkflow] = useState(f.launch_workflow && f.workflow_steps > 0);
   const [errors, setErrors] = useState<string[]>([]);
   const alert = useRef<HTMLDivElement>(null);
   const dates = useRef(new Map<number, HTMLInputElement>());
@@ -363,24 +363,24 @@ function Form({
       </Section>
 
       <Section numero={3} titre="Animateur·rices">
-        <MultipleSearchField libelle="Animateur·rices" options={people} valeurs={facilitators} onChange={setFacilitators} aide="Repris du type d'activité ; modifiable." testid="animateurs" />
+        <MultipleSearchField libelle="Animateur·rices" options={people} valeurs={facilitators} onChange={setFacilitators} help="Repris du type d'activité ; modifiable." testid="animateurs" />
       </Section>
 
       <Section numero={4} titre="Prix et places">
         <div className="grid gap-4 sm:grid-cols-3">
           <NumberField id="nouvelle-prix" libelle="Prix (€)" valeur={price} onChange={setPrice} pas="0.01" />
-          <NumberField id="nouvelle-acompte" libelle="Acompte (€)" valeur={deposit} onChange={setDeposit} pas="0.01" aide="Vide = paiement intégral à l'inscription." />
+          <NumberField id="nouvelle-acompte" libelle="Acompte (€)" valeur={deposit} onChange={setDeposit} pas="0.01" help="Vide = paiement intégral à l'inscription." />
           <NumberField id="nouvelle-tva" libelle="Taux de TVA (%)" valeur={vat} onChange={setVat} pas="0.01" />
         </div>
         <p className={clHelpClass}>Le prix de base de la session. Les autres tarifs et les packs se règlent ensuite dans ses réglages.</p>
         <div className="grid gap-4 sm:grid-cols-3">
-          <NumberField id="nouvelle-places" libelle="Places" valeur={seats} onChange={setSeats} pas="1" aide="0 = illimité" />
+          <NumberField id="nouvelle-places" libelle="Places" valeur={seats} onChange={setSeats} pas="1" help="0 = illimité" />
           <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
             <label htmlFor="nouvelle-inscription" className={labelClass}>
               Inscription
             </label>
             <select id="nouvelle-inscription" value={registration} onChange={(e) => setRegistration(e.target.value)} className={fieldClass}>
-              {d.modes_inscription.map((m) => (
+              {d.registration_modes.map((m) => (
                 <option key={m.cle} value={m.cle}>
                   {m.libelle}
                 </option>
@@ -395,14 +395,14 @@ function Form({
       </Section>
 
       <Section numero={5} titre="Workflow" testid="workflow">
-        {f.etapes_workflow > 0 ? (
+        {f.workflow_steps > 0 ? (
           <label className="flex min-h-11 items-start gap-3 text-encre">
             <input type="checkbox" checked={workflow} onChange={(e) => setWorkflow(e.target.checked)} className="mt-1 size-5 flex-none accent-prune" />
             <span>
               <span className="block font-bold">Lancer le workflow dès la création</span>
               <span className="block text-encre-douce">
-                {f.etapes_workflow > 1
-                  ? `Les ${f.etapes_workflow} étapes prévues pour « ${nameType} » seront datées d'après les journées de la session : tâches, emails et événements partiront à leur date.`
+                {f.workflow_steps > 1
+                  ? `Les ${f.workflow_steps} étapes prévues pour « ${nameType} » seront datées d'après les journées de la session : tâches, emails et événements partiront à leur date.`
                   : `La seule étape prévue pour « ${nameType} » sera datée d'après les journées de la session.`}
               </span>
             </span>
@@ -427,7 +427,7 @@ function Form({
   );
 }
 
-function NumberField({ id, libelle: label, valeur: value, onChange, pas: not, aide: help }: { id: string; libelle: string; valeur: string; onChange: (v: string) => void; pas: string; aide?: string }) {
+function NumberField({ id, libelle: label, valeur: value, onChange, pas: not, help: help }: { id: string; libelle: string; valeur: string; onChange: (v: string) => void; pas: string; help?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={labelClass}>

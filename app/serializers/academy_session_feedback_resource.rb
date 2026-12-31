@@ -7,7 +7,7 @@ class AcademySessionFeedbackResource
     def call(page, scope:, lecture:)
       activity = page.activity
       list = page.list
-      class_sessions = seances(activity, scope).to_a
+      class_sessions = class_sessions(activity, scope).to_a
       feedback = scope.active.where(recordable_type: "SessionFeedback", bucket_id: activity.id)
                      .includes(:recordable).order(created_at: :desc).to_a
                      .group_by { |rec| rec.recordable.schedule_entry_id }
@@ -18,7 +18,7 @@ class AcademySessionFeedbackResource
                     reglages: "/app/academy/sessions/#{list.id}/settings" },
           can_write: !lecture && class_sessions.any?,
           notes: SessionFeedback::RATING_RANGE.map { |n| { value: n, label: I18n.t("training.feedbacks.rating_option", count: n) } },
-          seances: class_sessions.map do |rec|
+          class_sessions: class_sessions.map do |rec|
             the_list = feedback[rec.recordable_id] || []
             { id: rec.id, label: label(rec), count_label: I18n.t("training.feedbacks.count", count: the_list.size),
               retours: the_list.map { |r| retour(r) } }
@@ -28,7 +28,7 @@ class AcademySessionFeedbackResource
     end
 
     # Les séances datées de la formation, dans l'ordre chronologique (v1).
-    def seances(activity, scope)
+    def class_sessions(activity, scope)
       scope.active.where(recordable_type: "ScheduleEntry", bucket_id: activity.id)
            .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
            .where("se.starts_at IS NOT NULL")

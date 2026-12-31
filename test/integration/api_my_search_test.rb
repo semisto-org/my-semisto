@@ -29,7 +29,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
 
   # Le tableau d'annonces du projet, installé une fois. L'auteur est @autre,
   # membre partout : la garde d'écriture du modèle le laisse poster.
-  def annonces(project)
+  def announcements(project)
     @tables ||= {}
     @tables[project.id] ||= Current.set(user: @other_one, hub: project.hub) do
       project.install_tool!(kind: "message_board", name: "Annonces", creator: @other_one).root_recording
@@ -38,7 +38,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
 
   # `message` est déjà un nom de Minitest : on poste.
   def poster(project, title, corps: nil)
-    table = annonces(project)
+    table = announcements(project)
     Current.set(user: @other_one, hub: project.hub) do
       m = Message.new
       m.body = corps if corps
@@ -71,8 +71,8 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     assert_equal "Message", row["type_label"]
     assert_equal({ "id" => @orchard.id, "name" => "Verger" }, row["projet"])
     assert row["date"].present?
-    assert_equal @other_one.display_name, row["auteur"]
-    found = row["extrait"].select { _1["trouve"] }.map { _1["texte"] }
+    assert_equal @other_one.display_name, row["author"]
+    found = row["excerpt"].select { _1["found"] }.map { _1["texte"] }
     assert_equal [ "pommiers" ], found
   end
 
@@ -150,8 +150,8 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     body = chercher(q: "pommiers")
     assert_equal "Pommiers d'automne", body["resultats"].first["title"]
     assert_equal 100, body["resultats"].size
-    assert body["tronque"], "plus de cent résultats : l'écran invite à préciser"
-    assert_not chercher(q: "automne")["tronque"]
+    assert body["truncated"], "plus de cent résultats : l'écran invite à préciser"
+    assert_not chercher(q: "automne")["truncated"]
   end
 
   test "les extras par type : l'heure d'un événement, l'état et les assignés d'une tâche" do
@@ -167,10 +167,10 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
 
     body = chercher(q: "pommiers")
     task = body["resultats"].find { _1["title"] == "Tailler les pommiers" }
-    assert_equal({ "faite" => false, "assignes" => [ @me.display_name ] }, task["tache"])
+    assert_equal({ "faite" => false, "assigned" => [ @me.display_name ] }, task["tache"])
     assert_nil task["evenement"]
     event = body["resultats"].find { _1["title"] == "Visite des pommiers" }
-    assert_equal false, event["evenement"]["toute_la_journee"]
+    assert_equal false, event["evenement"]["all_day"]
     assert_equal Time.zone.parse("2026-12-03 14:30").iso8601, event["evenement"]["debut"]
   end
 
@@ -196,33 +196,33 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     @channels[project.id] ||= Current.set(user: @other_one, hub: project.hub) { project.install_tool!(kind: "campfire", name: nom, creator: @other_one).root_recording }
   end
 
-  def chat_row(project, text, auteur: @other_one)
+  def chat_row(project, text, author: @other_one)
     chat = salon(project)
-    Current.set(user: auteur, hub: project.hub) { chat.recordable.lines.create!(creator: auteur, body: text) }
+    Current.set(user: author, hub: project.hub) { chat.recordable.lines.create!(creator: author, body: text) }
   end
 
-  def conversations(body) = body["conversations"].map { _1["extrait"].map { |m| m["texte"] }.join }
+  def conversations(body) = body["conversations"].map { _1["excerpt"].map { |m| m["texte"] }.join }
 
   test "personne : seuls les contenus et les lignes de cet auteur ; un auteur hors de mes hubs est ignoré et dit" do
     poster(@orchard, "Pommiers de l'autre")
     Current.set(user: @me, hub: @hub) do
-      Recording.compose!(bucket: @orchard, creator: @me, parent: annonces(@orchard), recordable: Message.new, title: "Pommiers de moi")
+      Recording.compose!(bucket: @orchard, creator: @me, parent: announcements(@orchard), recordable: Message.new, title: "Pommiers de moi")
     end
-    chat_row(@orchard, "Les pommiers chez moi", auteur: @me)
+    chat_row(@orchard, "Les pommiers chez moi", author: @me)
     chat_row(@orchard, "Les pommiers chez l'autre")
 
     body = chercher(q: "pommiers", personne: @other_one.id)
     assert_equal [ "Pommiers de l'autre" ], titres(body)
     assert_equal [ "Les pommiers chez l'autre" ], conversations(body)
     assert_equal @other_one.id, body["personne"]
-    assert_equal false, body["personne_ignoree"]
+    assert_equal false, body["ignored_person"]
 
     foreign = User.create!(email_address: "ailleurs-recherche@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
     ignored = chercher(q: "pommiers", personne: foreign.id)
     assert_nil ignored["personne"]
-    assert ignored["personne_ignoree"]
+    assert ignored["ignored_person"]
     assert_equal 2, titres(ignored).size, "le filtre ignoré ne restreint rien"
-    assert_not_includes ignored["facettes"]["personnes"].map { _1["id"] }, foreign.id
+    assert_not_includes ignored["facets"]["personnes"].map { _1["id"] }, foreign.id
   end
 
   test "sans_chats : ni le salon, ni les lignes de chat, ni les messages directs" do
@@ -236,10 +236,10 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     assert_includes titres(body), "Salon des pommiers"
     assert_equal 2, body["conversations"].size
 
-    body = chercher(q: "pommiers", sans_chats: "1")
+    body = chercher(q: "pommiers", without_chats: "1")
     assert_not_includes titres(body), "Salon des pommiers"
     assert_equal [], body["conversations"]
-    assert body["sans_chats"]
+    assert body["without_chats"]
   end
 
   test "archives : l'archivé revient quand on le demande, jamais la corbeille" do
@@ -311,8 +311,8 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     body = chercher(q: "pommiers", projets: archive.id.to_s, archives: "1")
     assert_equal [ archive.id ], body["projets"].map { _1["id"] }
     assert_equal [ "Pommiers anciens" ], titres(body)
-    assert_equal [ active.id ], body["projets_trouves"].map { _1["id"] }
-    assert_not_includes body["facettes"]["projets"].map { _1["id"] }, template.id
+    assert_equal [ active.id ], body["found_projects"].map { _1["id"] }
+    assert_not_includes body["facets"]["projets"].map { _1["id"] }, template.id
   end
 
   test "projets trouvés : par le nom, avec la visibilité de la v1 (admin du hub : tout ; membre : ouverts et les siens)" do
@@ -320,20 +320,20 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     mine = projet("Pommiers à moi", membre: true)
     closed = projet("Pommiers fermés", access: "invite_only")
     body = chercher(q: "pommiers")
-    assert_equal [ "Pommiers ouverts", "Pommiers à moi" ], body["projets_trouves"].map { _1["name"] }.sort
-    assert_equal [ @hub.id ], body["projets_trouves"].map { _1["hub_id"] }.uniq
-    assert_not_includes body["facettes"]["projets"].map { _1["name"] }, "Pommiers fermés", "la liste des puces suit la même règle"
+    assert_equal [ "Pommiers ouverts", "Pommiers à moi" ], body["found_projects"].map { _1["name"] }.sort
+    assert_equal [ @hub.id ], body["found_projects"].map { _1["hub_id"] }.uniq
+    assert_not_includes body["facets"]["projets"].map { _1["name"] }, "Pommiers fermés", "la liste des puces suit la même règle"
 
     memberships(:one_wallonie).update_column(:role, "admin")
-    assert_includes chercher(q: "pommiers")["projets_trouves"].map { _1["name"] }, "Pommiers fermés"
+    assert_includes chercher(q: "pommiers")["found_projects"].map { _1["name"] }, "Pommiers fermés"
     assert open && mine && closed
   end
 
   test "projets et contacts ignorent les autres filtres, comme en v1" do
     projet("Pommiers du coin", membre: true)
     @hub.contacts.create!(kind: "person", first_name: "Pomme", last_name: "Exemple", email: "pomme@exemple.org")
-    body = chercher(q: "pomm", outil: "todos", sans_chats: "1", periode: "last_12_months", personne: @other_one.id)
-    assert_equal [ "Pommiers du coin" ], body["projets_trouves"].map { _1["name"] }
+    body = chercher(q: "pomm", outil: "todos", without_chats: "1", periode: "last_12_months", personne: @other_one.id)
+    assert_equal [ "Pommiers du coin" ], body["found_projects"].map { _1["name"] }
     assert_equal [ "pomme@exemple.org" ], body["contacts"].map { _1["email"] }
   end
 
@@ -381,8 +381,8 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     assert_equal "Message direct", ping_hit["label"]
     assert_equal "Verger", chat_hit["lieu"].split(" · ").last
     assert_equal @other_one.display_name, ping_hit["lieu"]
-    assert_equal @other_one.display_name, chat_hit["auteur"]
-    assert_equal [ "sarrasin" ], chat_hit["extrait"].select { _1["trouve"] }.map { _1["texte"] }
+    assert_equal @other_one.display_name, chat_hit["author"]
+    assert_equal [ "sarrasin" ], chat_hit["excerpt"].select { _1["found"] }.map { _1["texte"] }
     assert ping_hit["date"].present?
     assert_equal @hub.id, chat_hit["hub_id"]
   end
@@ -435,18 +435,18 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     catalunya.memberships.create!(user: elsewhere, role: "member")
     projet("Bosc", membre: true, hub: catalunya)
 
-    assert_equal({ "personnes" => [], "projets" => [] }, chercher["facettes"])
-    all = chercher(q: "x")["facettes"]
+    assert_equal({ "personnes" => [], "projets" => [] }, chercher["facets"])
+    all = chercher(q: "x")["facets"]
     assert_includes all["personnes"].map { _1["id"] }, elsewhere.id
     assert_equal %w[id name], all["personnes"].first.keys.sort, "ni e-mail ni rien d'autre"
-    wallon = chercher(q: "x", hub_id: @hub.id)["facettes"]
+    wallon = chercher(q: "x", hub_id: @hub.id)["facets"]
     assert_not_includes wallon["personnes"].map { _1["id"] }, elsewhere.id
     assert_includes wallon["projets"].map { _1["name"] }, "Verger"
     assert_not_includes wallon["projets"].map { _1["name"] }, "Bosc"
   end
 
   test "des paramètres forgés (tableaux, objets, ids absurdes) ne cassent rien" do
-    get "/api/v1/my/search", params: { q: "pommiers", person: [ "x" ], projects: { a: 1 }, hub_id: "1; DROP", portee: "current", projet: "zéro", sans_chats: "peut-être" }
+    get "/api/v1/my/search", params: { q: "pommiers", person: [ "x" ], projects: { a: 1 }, hub_id: "1; DROP", portee: "current", projet: "zéro", without_chats: "peut-être" }
     assert_response :success
     get "/api/v1/my/search", params: { q: "pommiers", projects: [ "1", "x", "-2", "99999999999999999999" ] }
     assert_response :success

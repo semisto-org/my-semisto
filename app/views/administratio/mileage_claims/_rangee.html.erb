@@ -4,9 +4,9 @@
     est modifiable ; liée à sa dépense, elle garde ses kilomètres.
     Locals : claim, courante, enregistre / erreur (retour de `champ`). %>
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
-<% figee = (t("administratio.mileage_claims.tableau.figee") unless claim.editable_by?(Current.user)) %>
-<% km_figee = figee || (t("administratio.mileage_claims.amount_locked_hint") if claim.amount_locked?) %>
-<% edition = { piece: claim, url: champ_administratio_mileage_claim_path(claim), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
+<% frozen = (t("administratio.mileage_claims.tableau.figee") unless claim.editable_by?(Current.user)) %>
+<% km_figee = frozen || (t("administratio.mileage_claims.amount_locked_hint") if claim.amount_locked?) %>
+<% edition = { piece: claim, url: champ_administratio_mileage_claim_path(claim), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], frozen: nil } %>
 <% empty = empty_cell %>
 <% cells = {} %>
 <% reference = capture do %>
@@ -27,10 +27,10 @@
               valeur: valeur, testid: "mileage-claim-cell-#{field}", affichage: affichage)
      end
    end %>
-<% cells["period"] = editable.call("period", :texte, "#{td} whitespace-nowrap text-loam-700", claim.period, (claim.period.presence || empty), figee) %>
+<% cells["period"] = editable.call("period", :texte, "#{td} whitespace-nowrap text-loam-700", claim.period, (claim.period.presence || empty), frozen) %>
 <% cells["journey"] = editable.call("journey", :texte, "#{td} max-w-72 text-loam-600", claim.journey.to_s,
      (claim.journey.present? ? tag.span(claim.journey.squish, class: "block truncate", title: claim.journey) : empty),
-     figee || (t("administratio.mileage_claims.tableau.trajet_fiche") if claim.journey.to_s.include?("\n"))) %>
+     frozen || (t("administratio.mileage_claims.tableau.trajet_fiche") if claim.journey.to_s.include?("\n"))) %>
 <% cells["kilometers"] = editable.call("kilometers", :montant, "#{td} whitespace-nowrap text-right tabular-nums text-loam-700",
      claim.kilometers_label.delete(" "), "#{claim.kilometers_label} km", km_figee) %>
 <% cells["rate"] = tag.td(eur_cents(claim.rate_cents), class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-600", data: { col: "rate" }) %>

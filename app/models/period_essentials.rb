@@ -21,9 +21,9 @@ class PeriodEssentials
       vide: d.empty?,
       compteurs: {
         messages: d.messages.size, evenements: d.events.size, taches: d.completed_todos.size,
-        heures: d.total_hours.to_f, heures_label: helps.hours_label(d.total_hours), personnes_heures: d.hours.size
+        heures: d.total_hours.to_f, heures_label: helps.hours_label(d.total_hours), people_hours: d.hours.size
       },
-      taches_par_projet_max: Reports::ActivityDigest::TODOS_PER_PROJECT,
+      max_tasks_per_project: Reports::ActivityDigest::TODOS_PER_PROJECT,
       messages: d.messages.map { |m| message(m) },
       evenements: d.events.map { |held| evenement(held) },
       taches: d.completed_todos_by_project.map { |project, tasks| { projet: pastille(project), taches: tasks.map { |t| tache(t) } } },
@@ -46,9 +46,9 @@ class PeriodEssentials
     {
       recording_id: m.id,
       titre: m.title.presence || helps.recordable_label("Message"),
-      auteur: personne(m.creator),
+      author: personne(m.creator),
       date: m.created_at.to_date.iso8601,
-      extrait: excerpt.presence&.truncate(260),
+      excerpt: excerpt.presence&.truncate(260),
       commentaires: @digest.comment_counts[m.id].to_i,
       projet: pastille(m.bucket),
       lien: ProjectActivity.lien(m)
@@ -61,7 +61,7 @@ class PeriodEssentials
       recording_id: held.recording.id,
       titre: held.recording.title,
       date: entry.starts_at.to_date.iso8601,
-      toute_la_journee: entry.all_day?,
+      all_day: entry.all_day?,
       debut: (I18n.l(entry.starts_at, format: :heure) unless entry.all_day?),
       fin: (I18n.l(entry.ends_at, format: :heure) if entry.ends_at && !entry.all_day?),
       lieu: entry.location.presence,
@@ -75,7 +75,7 @@ class PeriodEssentials
   def tache(t)
     todo = t.recordable
     {
-      recording_id: t.id, titre: t.title, terminee_le: todo.completed_at.to_date.iso8601,
+      recording_id: t.id, titre: t.title, finished_on: todo.completed_at.to_date.iso8601,
       par: personne(todo.completer), lien: ProjectActivity.lien(t)
     }
   end

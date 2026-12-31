@@ -48,7 +48,7 @@ const RECORD: ActivityRecord = {
     countdown: "Dans 2 jours",
     heading: "#2 Tailler les groseilliers",
     dates: "vendredi 6 novembre 2026",
-    rdv: "RDV 10h · Parking de la gare",
+    appointment: "RDV 10h · Parking de la gare",
     notes_html: "<h1>Le plan</h1><p>On taille <strong>ensemble</strong>.</p>",
     practical: {
       locations: [{ name: "Ferme du Bois", address: "Rue des Vergers 1, Namur" }],

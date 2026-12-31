@@ -27,13 +27,13 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
   class ProbeClient < ImmichClient
     def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @medias = media
+      @media = media
     end
 
     def configured? = true
-    def albums = [ { id: "album-123", name: "Chantier 2026", count: @medias.size } ]
+    def albums = [ { id: "album-123", name: "Chantier 2026", count: @media.size } ]
     def album(id) = albums.find { |a| a[:id] == id }
-    def album_media(_album_id) = [ @medias, false ]
+    def album_media(_album_id) = [ @media, false ]
     # Un VRAI PNG 1×1 : une fixture bricolée fait une image cassée, dont la
     # hauteur dépend du navigateur — et c'est la GÉOMÉTRIE qu'on mesure ici.
     def thumbnail(_asset_id)
@@ -98,7 +98,7 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
     nil
   end
 
-  def medias
+  def media
     [ ImmichClient::Media.new(id: "asset-1", kind: "IMAGE", duration: nil, caption: "Le talus, mai",
                               taken_at: Time.zone.parse("2026-05-01 10:00"), latitude: 50.3281, longitude: 4.8801),
       ImmichClient::Media.new(id: "asset-2", kind: "VIDEO", duration: "00:00:12.500000", caption: nil,
@@ -106,7 +106,7 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
   end
 
   def with_immich(&block)
-    client = ProbeClient.new(medias)
+    client = ProbeClient.new(media)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }, &block)
   end
 

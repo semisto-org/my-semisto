@@ -126,7 +126,7 @@ function Content({ page }: { page: SettingsPage }) {
       onSuccess: (answer) => {
         if (g.geste === "supprimer") {
           // Le message de la v1 (`flash.projects.trashed`), annoncé à l'arrivée par le Shell.
-          const message = `« ${page.champs.nom} » est à la corbeille du hub. Un admin peut l'en ressortir depuis l'Adminland.`;
+          const message = `« ${page.fields.nom} » est à la corbeille du hub. Un admin peut l'en ressortir depuis l'Adminland.`;
           navigate(me.data?.grants.includes("academio") ? "/academy" : "/", { state: { message } });
           return;
         }
@@ -185,12 +185,12 @@ function Block({ id, titre: title, enTete: header, children }: { id: string; tit
 }
 
 function SessionBlock({ page, busy, agir: act, refus: refusal }: { page: SettingsPage; busy: boolean; agir: Act; refus: string | null }) {
-  const [name, setName] = useState(page.champs.nom);
-  const [du, setFrom] = useState(page.champs.du ?? "");
-  const [to, setTo] = useState(page.champs.au ?? "");
+  const [name, setName] = useState(page.fields.nom);
+  const [du, setFrom] = useState(page.fields.du ?? "");
+  const [to, setTo] = useState(page.fields.au ?? "");
   const send = (e: FormEvent) => {
     e.preventDefault();
-    if (!busy) act({ geste: "session", champs: { name: name.trim(), starts_on: du, ends_on: to } }, UPDATED, "reglages-session");
+    if (!busy) act({ geste: "session", fields: { name: name.trim(), starts_on: du, ends_on: to } }, UPDATED, "reglages-session");
   };
   return (
     <Block id="reglages-session" titre="La session">
@@ -211,7 +211,7 @@ function SessionBlock({ page, busy, agir: act, refus: refusal }: { page: Setting
           <button type="submit" aria-disabled={busy} className={mainClass}>
             Enregistrer
           </button>
-          <AppLink url={page.seances_url} className={linkClass}>
+          <AppLink url={page.class_sessions_url} className={linkClass}>
             Gérer les séances
           </AppLink>
         </div>
@@ -222,11 +222,11 @@ function SessionBlock({ page, busy, agir: act, refus: refusal }: { page: Setting
 }
 
 function VenueTypeBlock({ page, busy, agir: act, refus: refusal }: { page: SettingsPage; busy: boolean; agir: Act; refus: string | null }) {
-  const [type, setType] = useState(page.champs.training_type_id ? String(page.champs.training_type_id) : "");
-  const [venue, setVenue] = useState(page.champs.training_location_id ? String(page.champs.training_location_id) : "");
+  const [type, setType] = useState(page.fields.training_type_id ? String(page.fields.training_type_id) : "");
+  const [venue, setVenue] = useState(page.fields.training_location_id ? String(page.fields.training_location_id) : "");
   const send = (e: FormEvent) => {
     e.preventDefault();
-    if (!busy) act({ geste: "formation", champs: { training_type_id: type, training_location_id: venue } }, UPDATED, "reglages-type");
+    if (!busy) act({ geste: "formation", fields: { training_type_id: type, training_location_id: venue } }, UPDATED, "reglages-type");
   };
   return (
     <Block id="reglages-type" titre="Type et lieu">
@@ -271,9 +271,9 @@ function PriceBlock({ page }: { page: SettingsPage }) {
   const p = page.prix;
   const done: [string, string][] = [
     ["Prix", p.base_cents !== null ? euros(p.base_cents) : "Pas encore de prix"],
-    ["Acompte", p.acompte_cents !== null ? euros(p.acompte_cents) : "Aucun"],
+    ["Acompte", p.deposit_cents !== null ? euros(p.deposit_cents) : "Aucun"],
     ["TVA", p.tva !== null ? `${String(p.tva).replace(".", ",")} %` : "Aucune"],
-    ["Autres tarifs", String(p.autres_tarifs)],
+    ["Autres tarifs", String(p.other_rates)],
     ["Packs", String(p.packs)],
   ];
   return (
@@ -308,7 +308,7 @@ function DetailBlock({
   refus: string | null;
   templateRefusal: string | null;
 }) {
-  const c = page.champs;
+  const c = page.fields;
   const [status, setStatus] = useState(c.academy_status);
   const [mode, setMode] = useState(c.registration_mode);
   const [seats, setSeats] = useState(String(c.max_participants));
@@ -324,8 +324,8 @@ function DetailBlock({
   const [note, setNote] = useState(c.coordinator_note);
   const [album, setAlbum] = useState(c.photo_album_url);
   const [summary, setSummary] = useState(c.activity_feedback);
-  const currentStatus = page.statuts.find((s) => s.cle === c.academy_status)?.libelle ?? c.academy_status;
-  const { faits: done, total } = page.checklist_progression;
+  const currentStatus = page.statuses.find((s) => s.cle === c.academy_status)?.libelle ?? c.academy_status;
+  const { faits: done, total } = page.checklist_progress;
 
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -333,7 +333,7 @@ function DetailBlock({
     act(
       {
         geste: "formation",
-        champs: {
+        fields: {
           academy_status: status,
           registration_mode: mode,
           max_participants: seats === "" ? 0 : Number(seats),
@@ -392,7 +392,7 @@ function DetailBlock({
           <label className={labelClass}>
             Statut
             <select value={status} onChange={(e) => setStatus(e.target.value)} className={fieldClass}>
-              {page.statuts.map((s) => (
+              {page.statuses.map((s) => (
                 <option key={s.cle} value={s.cle}>
                   {s.libelle}
                 </option>
@@ -444,14 +444,14 @@ function DetailBlock({
         <PeopleChoice
           titre="Animateurs"
           textHelp="Les contacts du Réseau Academy. Un animateur qui a un compte My Semisto y voit l'activité et peut y déposer des documents."
-          proposable={page.animateurs_proposables}
+          proposable={page.offerable_facilitators}
           chosen={facilitators}
           onChange={setFacilitators}
         />
         <PeopleChoice
           titre="Accès My Semisto"
           textHelp="Ces personnes voient l'activité dans My Semisto comme un participant (en plus des inscrits) : l'organisateur, le formateur…"
-          proposable={page.acces_proposables}
+          proposable={page.offerable_access}
           chosen={access}
           onChange={setAccess}
         />
@@ -621,7 +621,7 @@ export function PeopleChoice({
 
 function DeletionBlock({ page, busy, agir: act, refus: refusal }: { page: SettingsPage; busy: boolean; agir: Act; refus: string | null }) {
   const s = page.suppression;
-  const name = page.champs.nom;
+  const name = page.fields.nom;
   const [confirm, setConfirm] = useState(false);
   const question = useRef<HTMLParagraphElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);

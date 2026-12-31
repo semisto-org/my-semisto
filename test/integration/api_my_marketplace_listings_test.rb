@@ -384,7 +384,7 @@ class ApiMyMarketplaceListingsTest < ActionDispatch::IntegrationTest
     sign_in_as @me
     get "/api/v1/my/marketplace", params: { filter: "mine" }
     assert_response :success
-    cards = body.dig("my_marketplace", "annonces")
+    cards = body.dig("my_marketplace", "announcements")
     assert_equal [ "Confiture de cornouilles", "Cours de djembé" ].sort, cards.map { _1["title"] }.sort
     assert_equal %w[archived withdrawn], cards.sort_by { _1["title"] }.map { _1["status"] }
     assert_empty body.dig("my_marketplace", "debouches").to_a

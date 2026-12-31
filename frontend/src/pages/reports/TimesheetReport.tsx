@@ -52,7 +52,7 @@ export function TimesheetReport() {
               <input type="date" value={form.to} onChange={(e) => set({ to: e.target.value })} className={inputClass} />
             </label>
             <SearchableList
-              etiquette="Personne"
+              label="Personne"
               visibleLabel="text-sm font-bold text-encre"
               options={[{ valeur: "", libelle: "Toutes les personnes" }, ...d.people.map((p) => ({ valeur: String(p.id), libelle: p.display_name }))]}
               valeur={form.person}
@@ -60,7 +60,7 @@ export function TimesheetReport() {
               testId="timesheets-personne"
             />
             <SearchableList
-              etiquette="Projet"
+              label="Projet"
               visibleLabel="text-sm font-bold text-encre"
               options={[{ valeur: "", libelle: "Tous les projets" }, ...d.projects.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
               valeur={form.project}

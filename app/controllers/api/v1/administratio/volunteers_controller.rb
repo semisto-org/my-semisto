@@ -22,13 +22,13 @@ module Api
         def bareme(year)
           flat_rate = VolunteeringScale.forfait(year)
           {
-            km_voiture_eur: VolunteeringScale.km_voiture&.to_f,
-            km_voiture_period: VolunteeringScale.car_km_period,
+            car_km_eur: VolunteeringScale.car_km&.to_f,
+            car_km_period: VolunteeringScale.car_km_period,
             hub_rate_cents: current_hub.mileage_rate_cents,
             hub_rate_over_ceiling: VolunteeringScale.rate_above?(current_hub.mileage_rate_cents),
-            forfait_day_eur: flat_rate&.dig(:jour)&.to_f, forfait_year_eur: flat_rate&.dig(:an)&.to_f,
-            forfait_year_special_eur: flat_rate&.dig(:an_majore)&.to_f, velo_eur: flat_rate&.dig(:velo)&.to_f,
-            km_cumul_max: VolunteeringScale::MAX_RUNNING_KM
+            flat_rate_day_eur: flat_rate&.dig(:jour)&.to_f, flat_rate_year_eur: flat_rate&.dig(:an)&.to_f,
+            flat_rate_year_special_eur: flat_rate&.dig(:an_majore)&.to_f, bike_eur: flat_rate&.dig(:bike)&.to_f,
+            max_cumulated_km: VolunteeringScale::MAX_RUNNING_KM
           }
         end
 

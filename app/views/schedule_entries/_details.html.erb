@@ -80,9 +80,9 @@
         « Rejoindre » sur une réunion close invite à cliquer dans une salle
         vide. La valeur RESTE en base — elle sert à Google Agenda et à
         l'historique du lieu — seul son rendu se retire. %>
-    <% terminee = entry.meeting_ended? %>
-    <% rejoindre = join.present? && !terminee %>
-    <% offrir_visio = local_assigns[:meeting_link] && join.blank? && !terminee %>
+    <% finished = entry.meeting_ended? %>
+    <% rejoindre = join.present? && !finished %>
+    <% offrir_visio = local_assigns[:meeting_link] && join.blank? && !finished %>
     <% if place.present? || rejoindre || offrir_visio %>
       <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_location") } do %>
         <% if place.present? %>

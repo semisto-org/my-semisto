@@ -30,7 +30,7 @@ namespace :calendar do
       next unless gather && total.positive?
 
       r = service.deplacer!
-      puts "[calendrier] hub #{hub.id} : #{r.deplaces} déplacé(s) seuls, QG #{r.avant_qg} → #{r.apres_qg} événements"
+      puts "[calendrier] hub #{hub.id} : #{r.moved} déplacé(s) seuls, QG #{r.before_qg} → #{r.after_qg} événements"
     end
   end
 end

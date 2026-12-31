@@ -19,8 +19,8 @@
     `subscriptions`, et rien d'autre.
 
     locals : recording %>
-<% abonnes = recording.comment_audience.sort_by(&:display_name) %>
-<% moi = abonnes.include?(Current.user) %>
+<% subscribers = recording.comment_audience.sort_by(&:display_name) %>
+<% moi = subscribers.include?(Current.user) %>
 <% peut_se_retirer = !recording.always_notified?(Current.user) %>
 <%# Réunion / événement : les prévenus SONT les participants, on ne gère pas
     le cercle ici (changement via la liste des participants). %>
@@ -29,20 +29,20 @@
     sur un projet `all_access`, ses membres sur un `invite_only`). C'est la même
     que celle des @mentions, lue à la source — un panneau qui proposerait
     quelqu'un du dehors promettrait un geste que le serveur refuse. %>
-<% candidats = recording.bucket.mentionable_users.par_nom.to_a.reject(&:ai?) %>
+<% candidates = recording.bucket.mentionable_users.par_nom.to_a.reject(&:ai?) %>
 <section class="mt-8 max-w-2xl border-t border-loam-200/70 pt-5 print:hidden print-hide" data-testid="subscription-block" data-preserve-scroll>
   <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-500">
     <%# Les avatars d'abord, comme chez eux : on voit QUI avant de lire combien. %>
-    <% if abonnes.any? %>
+    <% if subscribers.any? %>
       <div class="flex flex-none -space-x-1.5" data-testid="subscription-avatars">
-        <% abonnes.each do |u| %>
+        <% subscribers.each do |u| %>
           <span title="<%= u.display_name %>" data-testid="subscription-avatar">
             <%= render "shared/avatar", user: u, size: "h-6 w-6 text-glyph ring-2 ring-white" %>
           </span>
         <% end %>
       </div>
     <% end %>
-    <span data-testid="subscription-sentence"><%= t(subscription_sentence_key(recording), count: abonnes.size) %></span>
+    <span data-testid="subscription-sentence"><%= t(subscription_sentence_key(recording), count: subscribers.size) %></span>
   </div>
 
   <% if peut_gerer_personnes || peut_se_retirer %>
@@ -59,8 +59,8 @@
           <div data-overflow-menu-target="panel" hidden role="menu" data-testid="subscription-people-panel"
                data-origin="top-left"
                class="tn-menu absolute left-0 top-full z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-loam-200 bg-white py-1 shadow-lg ring-1 ring-black/5">
-            <% candidats.each do |u| %>
-              <% inscrit = abonnes.include?(u) %>
+            <% candidates.each do |u| %>
+              <% inscrit = subscribers.include?(u) %>
               <%# Abonner et désabonner sont deux VERBES distincts côté serveur
                   (`create` bascule, `destroy` retire) : on envoie celui qui décrit
                   l'état visé, plutôt qu'un unique toggle dont le résultat dépendrait
@@ -74,7 +74,7 @@
                 <span class="truncate"><%= u.display_name %></span>
               <% end %>
             <% end %>
-            <% if candidats.empty? %>
+            <% if candidates.empty? %>
               <div class="px-3 py-2 text-sm text-loam-400"><%= t("ui.no_subscribers") %></div>
             <% end %>
           </div>

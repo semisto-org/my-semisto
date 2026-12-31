@@ -23,11 +23,11 @@ const LABELS: Record<string, string> = {
 
 const rowOf = (id: number, name: string, extra: Partial<RevenueRow> = {}): RevenueRow => ({
   id, date: "2026-11-20", number: `R-2026-${id}`, allocation: false, pole: null, amount_excl_vat: 10_000, category: "Ventes", name,
-  client: { nom: "Ferme Exemple", url: "/app/administration/suppliers?contact=3" }, especes: false, project: [], vat_rate: "6 %", multi_taux: false, cloture: null,
+  client: { nom: "Ferme Exemple", url: "/app/administration/suppliers?contact=3" }, species: false, project: [], vat_rate: "6 %", multi_rate: false, cloture: null,
   status: { cle: "confirmed", libelle: "À encaisser" }, received_at: null, payment_method: "Virement", total_incl_vat: 10_600, contribution: null,
-  piece: { etat: "manquant", nombre: 0, url: null }, rapprochements: 0, comptes: [],
+  piece: { etat: "manquant", nombre: 0, url: null }, reconciliations: 0, comptes: [],
   valeurs: {
-    name, category: "Ventes", date: "2026-11-20", received_at: null, contact_id: "3", pole_id: null, project_id: null, plusieurs_projets: false,
+    name, category: "Ventes", date: "2026-11-20", received_at: null, contact_id: "3", pole_id: null, project_id: null, several_projects: false,
     amount_excl_vat: "100,00", total_incl_vat: "106,00", vat_rate: "6", status: "confirmed", payment_method: "bank_transfer",
   },
   ...extra,
@@ -52,7 +52,7 @@ const LIST: RevenueList = {
   },
   filtres: {
     status: null, q: null, quarter: null, pole_id: null, project_id: null, projet: null, montant_min: null, montant_max: null, justificatif: null, sans_justificatif: 1, actifs: false,
-    options: { trimestres: [{ cle: "2026-T4", libelle: "T4 2026" }], poles: [{ cle: "aucun", libelle: "Sans pôle" }], projets_ventiles: false },
+    options: { quarters: [{ cle: "2026-T4", libelle: "T4 2026" }], poles: [{ cle: "aucun", libelle: "Sans pôle" }], allocated_projects: false },
   },
   onglets: [
     { cle: null, libelle: "Toutes", nombre: 2 },
@@ -62,11 +62,11 @@ const LIST: RevenueList = {
   ],
   colonnes: {
     table: "revenues",
-    ordre: ["date", "number", "allocation", "pole", "amount_excl_vat", "category", "name", "client", "project", "vat_rate", "status", "received_at", "payment_method", "piece", "total_incl_vat"],
-    masquees: ["allocation", "payment_method"],
-    requises: ["name"],
+    order: ["date", "number", "allocation", "pole", "amount_excl_vat", "category", "name", "client", "project", "vat_rate", "status", "received_at", "payment_method", "piece", "total_incl_vat"],
+    hidden: ["allocation", "payment_method"],
+    required: ["name"],
     defaut: true,
-    libelles: LABELS,
+    labels: LABELS,
   },
   lignes: [
     rowOf(1, "Vente de plants", { contribution: 1_000 }),
@@ -74,12 +74,12 @@ const LIST: RevenueList = {
       status: { cle: "received", libelle: "Encaissée" },
       piece: { etat: "interne", nombre: 0, url: null, titre: "Pièce interne : vente du comptoir" },
       client: null,
-      especes: true,
+      species: true,
     }),
   ],
   total: 2,
   plafond: 5000,
-  tronque: false,
+  truncated: false,
   totaux: { amount_excl_vat: 20_000, total_incl_vat: 21_200 },
   aucune: false,
   liens: { nouvelle: "/app/administration/revenues?record=new" },
@@ -87,36 +87,36 @@ const LIST: RevenueList = {
 
 const RECORD: RevenueRecord = {
   id: 1, numero: "R-2026-1", statut: { cle: "confirmed", libelle: "À encaisser" }, client: { nom: "Ferme Exemple", url: "/app/administration/suppliers?contact=3" },
-  especes: false, libelle: "Vente de plants", ttc_cents: 10_600, ht_cents: 10_000, tva_cents: 600, taux: "6 %", contribution_cents: 1_000,
+  species: false, libelle: "Vente de plants", ttc_cents: 10_600, ht_cents: 10_000, vat_cents: 600, rate: "6 %", contribution_cents: 1_000,
   facture: { libelle: "Facture F-2026-7", url: "/app/administration/invoices?record=7", avoir: false, envoi: { canal: "Peppol", statut: { cle: "delivered", libelle: "Livrée" } } },
-  emettre_facture: null, peppol: false, lignes: [], date: "2026-11-20", date_encaissement: null, mode_encaissement: "Virement", categorie: "Ventes",
-  rubrique: null, pole: { id: 4, nom: "Pépinière", couleur: "#88aa44" }, structure: null, inscriptions: false,
-  ventilation: [{ projet: "Forêt comestible d'Erpent", montant_cents: 10_000 }], justificatifs: [], justificatif_requis: true, origine_interne: null,
-  mouvements: [], soldee: false, comptes: [], verrouillee: false, suppression: { possible: false, motif_requis: true, refus: "facturee" },
+  issue_invoice: null, peppol: false, lignes: [], date: "2026-11-20", collection_date: null, collection_mode: "Virement", categorie: "Ventes",
+  section: null, pole: { id: 4, nom: "Pépinière", couleur: "#88aa44" }, structure: null, inscriptions: false,
+  ventilation: [{ projet: "Forêt comestible d'Erpent", amount_cents: 10_000 }], justificatifs: [], receipt_required: true, origine_interne: null,
+  mouvements: [], settled: false, comptes: [], locked: false, suppression: { possible: false, reason_required: true, refus: "facturee" },
   journal: [],
-  liens: { page: "/app/administration/revenues?record=1", dupliquer_facture: "/app/administration/invoices?record=new&duplicate=7" },
+  liens: { page: "/app/administration/revenues?record=1", duplicate_invoice: "/app/administration/invoices?record=new&duplicate=7" },
 };
 
 const FORM: RevenueForm = {
   valeurs: {
     id: null, name: "", structure_id: "1", status: "draft", contact_id: "", contact: null, category: "", legal_rubric: "", vat_included: false, amount_euros: "", vat_rate: "0",
     pole_id: "", contribution_euros: "", registration_income: false, payment_method: "bank_transfer", date: "2026-12-02", received_at: null, notes: "", notes_html: "",
-    lines: [], allocations: [], justificatifs: [], verrouillee: false, peppol: false,
+    lines: [], allocations: [], justificatifs: [], locked: false, peppol: false,
   },
   options: {
     structures: [{ cle: "1", libelle: "Semisto ASBL" }],
-    statuts: [
+    statuses: [
       { cle: "draft", libelle: "Brouillon" },
       { cle: "confirmed", libelle: "À encaisser" },
       { cle: "received", libelle: "Encaissée" },
     ],
-    taux: [
+    rate: [
       { cle: "0", libelle: "0 %" },
       { cle: "6", libelle: "6 %" },
       { cle: "21", libelle: "21 %" },
     ],
-    rubriques: [{ cle: "sales", libelle: "Ventes et prestations" }],
-    encaissements: [
+    sections: [{ cle: "sales", libelle: "Ventes et prestations" }],
+    collections: [
       { cle: "bank_transfer", libelle: "Virement" },
       { cle: "cash", libelle: "Espèces" },
     ],
@@ -142,11 +142,11 @@ function stub({
   liste: list = LIST,
   fiche: record = RECORD,
   formulaire: form = FORM,
-  ecrire: write,
+  write: write,
   listAfter,
   listFor,
   retained = {},
-}: { retained?: Record<string, string>; grants?: string[]; liste?: RevenueList; fiche?: RevenueRecord; formulaire?: RevenueForm; ecrire?: Writing; listAfter?: RevenueList; listFor?: (url: string) => RevenueList } = {}) {
+}: { retained?: Record<string, string>; grants?: string[]; liste?: RevenueList; fiche?: RevenueRecord; formulaire?: RevenueForm; write?: Writing; listAfter?: RevenueList; listFor?: (url: string) => RevenueList } = {}) {
   const calls: Call[] = [];
   let written = false;
   vi.stubGlobal(
@@ -248,7 +248,7 @@ describe("Administratif, Recettes", () => {
 
   it("sans facture : Émettre une facture, et Dupliquer ouvre une copie dans le tiroir ; une pièce interne n'attend pas de justificatif", async () => {
     stub({
-      fiche: { ...RECORD, facture: null, emettre_facture: "/app/administration/invoices?record=new&revenue=1", origine_interne: "Pièce interne : vente du comptoir", justificatif_requis: false, liens: { ...RECORD.liens, dupliquer_facture: null } },
+      fiche: { ...RECORD, facture: null, issue_invoice: "/app/administration/invoices?record=new&revenue=1", origine_interne: "Pièce interne : vente du comptoir", receipt_required: false, liens: { ...RECORD.liens, duplicate_invoice: null } },
     });
     const router = renderPage("/administration/revenues?record=1");
     const record = await screen.findByTestId("fiche-recette");
@@ -262,7 +262,7 @@ describe("Administratif, Recettes", () => {
   it("une cellule se modifie sur place : le pôle part par la liste blanche des recettes", async () => {
     const fields: { url: string; corps: unknown }[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!url.endsWith("/field")) return undefined;
         fields.push({ url, corps: JSON.parse(init.body as string) });
         return Promise.resolve(new Response(JSON.stringify({ ligne: rowOf(1, "Vente de plants", { pole: { id: 4, nom: "Pépinière", couleur: "#88aa44" } }) })));
@@ -284,7 +284,7 @@ describe("Administratif, Recettes", () => {
 
   it("une recette d'un exercice clôturé : ses cellules figées le disent (infobulle), seules les libres s'ouvrent", async () => {
     const free = ["status", "received_at", "payment_method", "project_id", "pole_id"];
-    stub({ liste: { ...LIST, lignes: [rowOf(1, "Vente de plants", { cloture: { exercice: "2025", libres: free } })] } });
+    stub({ liste: { ...LIST, lignes: [rowOf(1, "Vente de plants", { cloture: { exercice: "2025", free: free } })] } });
     renderPage("/administration/revenues");
     await screen.findByTestId("tableau");
     const row = screen.getAllByTestId("rangee")[0]!;
@@ -298,7 +298,7 @@ describe("Administratif, Recettes", () => {
   it("le client d'une cellule se cherche : flèches, Entrée choisit, Échap rend le choix, Entrée enregistre", async () => {
     const fields: unknown[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!url.endsWith("/field")) return undefined;
         fields.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ ligne: rowOf(1, "Vente de plants") })));
@@ -336,7 +336,7 @@ describe("Administratif, Recettes", () => {
   });
 
   it("le filtre « Projet ventilé » se cherche, groupé par type de projet", async () => {
-    stub({ liste: { ...LIST, filtres: { ...LIST.filtres, options: { ...LIST.filtres.options, projets_ventiles: true } } } });
+    stub({ liste: { ...LIST, filtres: { ...LIST.filtres, options: { ...LIST.filtres.options, allocated_projects: true } } } });
     const router = renderPage("/administration/revenues");
     await screen.findByTestId("tableau");
     const field = screen.getByRole("combobox", { name: "Projet ventilé" });
@@ -368,7 +368,7 @@ describe("Administratif, Recettes", () => {
   it("Nouvelle recette : client, montant TVA comprise avec ses milliers, contribution, puis la fiche", async () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!/\/my\/administration\/revenues$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ recette: { ...RECORD, id: 42, libelle: "Subside 2026" } }), { status: 201 }));
@@ -411,7 +411,7 @@ describe("Administratif, Recettes", () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
       formulaire: { ...FORM, valeurs: { ...FORM.valeurs, notes_html: "<p>Avant</p>", notes_editable: false } },
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (init.method !== "PATCH" || !/revenues\/1$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ recette: RECORD })));
@@ -432,8 +432,8 @@ describe("Administratif, Recettes", () => {
   it("une recette d'un exercice clôturé : seuls l'encaissement et l'affectation partent", async () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
-      formulaire: { ...FORM, valeurs: { ...FORM.valeurs, verrouillee: true } },
-      ecrire: (url, init) => {
+      formulaire: { ...FORM, valeurs: { ...FORM.valeurs, locked: true } },
+      write: (url, init) => {
         if (init.method !== "PATCH" || !/revenues\/1$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ recette: RECORD })));
@@ -456,9 +456,9 @@ describe("Administratif, Recettes", () => {
   it("Supprimer une recette : le motif part, le focus va à la rangée voisine", async () => {
     const deletions: string[] = [];
     stub({
-      fiche: { ...RECORD, facture: null, suppression: { possible: true, motif_requis: true, refus: null } },
+      fiche: { ...RECORD, facture: null, suppression: { possible: true, reason_required: true, refus: null } },
       listAfter: { ...LIST, lignes: [LIST.lignes[1]!], total: 1 },
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (init.method !== "DELETE" || !/revenues\/1$/.test(url)) return undefined;
         deletions.push(init.body as string);
         return Promise.resolve(new Response(null, { status: 204 }));

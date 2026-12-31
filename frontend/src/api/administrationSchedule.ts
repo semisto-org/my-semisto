@@ -15,31 +15,31 @@ export type DueDate = {
   periode: string;
   titre: string;
   detail: string | null;
-  aide: string | null;
+  help: string | null;
   echeance: string | null;
   etat: DueDateState;
-  etat_libelle: string;
+  state_label: string;
   source: "data" | "manual" | null;
   provenance: string | null;
-  fait_le: string | null;
-  fait_par: string | null;
+  done_on: string | null;
+  done_by: string | null;
   note: string | null;
-  propre: boolean;
-  ligne_id: number | null;
+  own: boolean;
+  row_id: number | null;
   lien: string | null;
-  gestes: { fait: boolean; sans_objet: boolean; ecarter: boolean; rouvrir: boolean; supprimer: boolean; modifier: boolean };
+  gestes: { fait: boolean; without_object: boolean; ecarter: boolean; rouvrir: boolean; supprimer: boolean; modifier: boolean };
 };
 
 export type ScheduleContent = {
   structure: { id: number; nom: string } | null;
   exercice: { annee: number; libelle: string; du: string | null; au: string | null };
-  sous_titre: string;
-  aucune_structure: string | null;
+  subtitle: string;
+  no_structure: string | null;
   franchise: string | null;
-  compteurs: { faites: number; a_faire: number; en_retard: number; sans_objet: number; progression: number };
+  compteurs: { faites: number; a_faire: number; en_retard: number; without_object: number; progression: number };
   prochaine: { id: string; titre: string; echeance: string | null } | null;
   mois: { cle: string; libelle: string; echeances: DueDate[] }[];
-  ecartees: { cle: string; libelle: string; ligne_id: number | null }[];
+  ecartees: { cle: string; libelle: string; row_id: number | null }[];
 };
 
 export type Schedule = Pick<AdministrationHome, "contexte" | "barre"> & ScheduleContent;
@@ -76,7 +76,7 @@ type State = { status: "done" | "not_applicable" | "todo"; done_on?: string; not
 // ligne) ; une obligation du catalogue reçoit son état pour l'exercice (POST,
 // qui reprend la ligne si elle existe), comme les gestes de la v1.
 export function setState(structureId: number, year: number, e: DueDate, state: State) {
-  if (e.propre && e.ligne_id) return editRow(e.ligne_id, state);
+  if (e.own && e.row_id) return editRow(e.row_id, state);
   return api<WritingAnswer>("/my/administration/deadlines", {
     method: "POST",
     body: { structure_id: structureId, key: e.cle, year: year, period: e.periode, ...state },

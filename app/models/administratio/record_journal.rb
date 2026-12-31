@@ -15,10 +15,10 @@ module Administratio::RecordJournal
         id: ev.id,
         action: ev.action,
         libelle: H.journal_action_label(ev),
-        quand: ev.created_at.iso8601,
+        at_time: ev.created_at.iso8601,
         qui: H.journal_actor(ev),
         source: H.journal_source_label(ev),
-        changements: changes.map { |label, before, after| { champ: court(label), avant: court(before), apres: court(after) } },
+        changes: changes.map { |label, before, after| { champ: court(label), avant: court(before), apres: court(after) } },
         motif: ev.reason.presence,
         documents: H.journal_documents(ev).map do |name, blob|
           { nom: court(name), url: blob && PATHS.rails_blob_path(blob, disposition: "inline", only_path: true) }

@@ -23,12 +23,12 @@ class ProjectDesignReport
     Project.readable_in_hub(user, project.hub).find_by(id: project.id)
   end
 
-  attr_reader :projet, :rapport
+  attr_reader :projet, :report
 
   def initialize(user, project)
     @user = user
     @projet = project
-    @rapport = Financio::ProjectReport.new(project)
+    @report = Financio::ProjectReport.new(project)
   end
 
   def as_json(*)
@@ -36,8 +36,8 @@ class ProjectDesignReport
       projet: {
         id: projet.id, name: projet.name, hub_id: projet.hub_id,
         interne: projet.design_internal?,
-        peut_ecrire: Project.accessible_to(@user, projet.hub).exists?(id: projet.id),
-        devis_saisi_cents: projet.design_quote_cents
+        can_write: Project.accessible_to(@user, projet.hub).exists?(id: projet.id),
+        entered_quote_cents: projet.design_quote_cents
       },
       argent: argent,
       temps: temps
@@ -47,22 +47,22 @@ class ProjectDesignReport
   private
 
   def argent
-    r = rapport
+    r = report
     {
       offre: offre(r.budget),
-      devis_cents: r.quote_cents,
-      facture_cents: r.invoiced_cents,
-      encaisse_cents: r.received_cents,
-      recettes_rattachees: r.revenues_linked?,
-      nombre_recettes: r.revenues_linked? ? r.revenues.count : 0,
+      quote_cents: r.quote_cents,
+      invoice_cents: r.invoiced_cents,
+      collected_cents: r.received_cents,
+      attached_revenues: r.revenues_linked?,
+      revenues_count: r.revenues_linked? ? r.revenues.count : 0,
       contribution_cents: r.contribution_cents,
-      contribution_taux: r.contribution_rate&.round(1),
+      contribution_rate: r.contribution_rate&.round(1),
       prestations_cents: r.services_cents,
       alerte: alerte(r.loss_alert),
-      depenses_cents: r.expenses_cents,
+      expenses_cents: r.expenses_cents,
       depenses: r.allocations.map { |a| depense(a) },
-      marge_base_cents: r.margin_base_cents,
-      marge_cents: r.margin_cents
+      base_margin_cents: r.margin_base_cents,
+      margin_cents: r.margin_cents
     }
   end
 
@@ -75,17 +75,17 @@ class ProjectDesignReport
       source: budget.source.to_s,
       cents: budget.cents,
       version: budget.version,
-      acceptee_le: budget.accepted_on&.iso8601,
+      accepted_on: budget.accepted_on&.iso8601,
       url: budget.designer? && budget.url.to_s.match?(%r{\Ahttps?://}) ? budget.url : nil,
-      heures_min: budget.hours_min&.to_f,
-      heures_max: budget.hours_max&.to_f
+      min_hours: budget.hours_min&.to_f,
+      max_hours: budget.hours_max&.to_f
     }
   end
 
   def alerte(status)
     return nil unless status
 
-    { niveau: status.level, pourcentage: status.percent, depenses_cents: status.expenses_cents, devis_cents: status.quote_cents }
+    { niveau: status.level, pourcentage: status.percent, expenses_cents: status.expenses_cents, quote_cents: status.quote_cents }
   end
 
   def depense(allocation)
@@ -96,21 +96,21 @@ class ProjectDesignReport
       fournisseur: e.supplier_contact&.display_name || e.supplier.presence,
       date: e.invoice_date&.iso8601,
       note: allocation.note.presence,
-      montant_cents: allocation.amount_cents
+      amount_cents: allocation.amount_cents
     }
   end
 
   def temps
-    r = rapport
+    r = report
     {
       heures: repartition(r.split),
-      part_prevue: r.planned_share&.round,
-      par_heure_cents: r.per_hour_cents,
-      taux_reference_cents: r.reference_rate_cents,
-      valeur_hors_forfait_cents: r.beyond_value_cents,
-      par_personne: r.by_person.map { repartition(_1) },
-      par_phase: r.by_phase.map { repartition(_1) },
-      par_mois: r.by_month.map { |s| repartition(s).merge(label: s.label.strftime("%Y-%m")) }
+      planned_share: r.planned_share&.round,
+      per_hour_cents: r.per_hour_cents,
+      reference_rate_cents: r.reference_rate_cents,
+      beyond_package_value_cents: r.beyond_value_cents,
+      by_person: r.by_person.map { repartition(_1) },
+      by_phase: r.by_phase.map { repartition(_1) },
+      by_month: r.by_month.map { |s| repartition(s).merge(label: s.label.strftime("%Y-%m")) }
     }
   end
 

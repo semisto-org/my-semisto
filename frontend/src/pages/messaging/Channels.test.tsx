@@ -28,24 +28,24 @@ const TABLE_OF_CONTENTS: TableOfContents = {
     { lieu: "canal", id: 41, nom: "Ancienne pépinière", projet_id: 5, non_lus: 0, sourdine: false },
     { lieu: "canal", id: 42, nom: "Vieux potager", projet_id: 7, non_lus: 0, sourdine: false },
   ],
-  aucun_canal: false,
-  aucun_direct: false,
-  gardes_a_traiter: 0,
-  fils_non_lus: null,
+  no_channel: false,
+  no_direct_message: false,
+  guards_to_process: 0,
+  unread_threads: null,
 };
 const msg = (id: number, body: string): Message => ({
-  id, corps: body, corps_html: `<p>${body}</p>`, corps_edition: null, auteur: { id: 2, name: "Julie Exemple" }, mien: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
-  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, fichiers: [], note_vocale: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false,
+  id, corps: body, body_html: `<p>${body}</p>`, edit_body: null, author: { id: 2, name: "Julie Exemple" }, mine: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
+  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
+  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false,
 });
 const channel = (id: number, extra: Partial<Pane["conversation"]> = {}): Pane => ({
   conversation: {
     lieu: "canal", id, nom: id === 41 ? "Ancienne pépinière" : "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" },
-    archive: id === 41, lecture_seule: id === 41, sourdine: false, nom_du_canal: "Chat", renommable: id !== 41, supprimable: id === 40, ...extra,
+    archive: id === 41, read_only: id === 41, sourdine: false, channel_name: "Chat", renamable: id !== 41, deletable: id === 40, ...extra,
   },
   messages: [msg(11, "On plante samedi ?"), msg(12, "La récolte des pommes est prévue samedi"), msg(13, "Rien à voir")],
-  plus_anciens: false,
-  frontiere_id: null,
+  older: false,
+  boundary_id: null,
 });
 import { findDialog } from "../../test/waitFor";
 
@@ -73,22 +73,22 @@ function stub({ projets: projects = [{ id: 4, name: "Verger d'Erpent" }, { id: 6
             { id: 3, name: "Marc Exemple", en_ligne: true, moi: false },
           ],
         });
-      if (url.endsWith("/channel_projects")) return ok({ offert: true, projets: projects });
+      if (url.endsWith("/channel_projects")) return ok({ offered: true, projets: projects });
       if (url.endsWith("/my/messaging/channels") && method === "POST") return ok({ conversation: { lieu: "canal", id: 40 } }, 201);
       if (url.includes("/search")) {
         const p = new URL(url, "http://exemple.org").searchParams;
         const q = p.get("q") ?? "";
         const results = q.includes("pommes")
           ? [
-              { id: 12, extrait: "…la récolte des Pommes est prévue samedi…", created_at: "2026-12-01T10:12:00Z", fil_racine_id: null, dans_le_flux: true, auteur: { id: 2, name: "Julie Exemple" } },
-              { id: 99, extrait: "Des pommes dans le fil", created_at: "2026-12-01T10:30:00Z", fil_racine_id: 11, dans_le_flux: false, auteur: { id: 3, name: "Marc Exemple" } },
-              { id: 13, extrait: "Des pommes aussi au canal", created_at: "2026-12-01T10:31:00Z", fil_racine_id: 11, dans_le_flux: true, auteur: { id: 2, name: "Julie Exemple" } },
-            ].filter((r) => !p.get("author") || String(r.auteur.id) === p.get("author"))
+              { id: 12, excerpt: "…la récolte des Pommes est prévue samedi…", created_at: "2026-12-01T10:12:00Z", root_thread_id: null, dans_le_flux: true, author: { id: 2, name: "Julie Exemple" } },
+              { id: 99, excerpt: "Des pommes dans le fil", created_at: "2026-12-01T10:30:00Z", root_thread_id: 11, dans_le_flux: false, author: { id: 3, name: "Marc Exemple" } },
+              { id: 13, excerpt: "Des pommes aussi au canal", created_at: "2026-12-01T10:31:00Z", root_thread_id: 11, dans_le_flux: true, author: { id: 2, name: "Julie Exemple" } },
+            ].filter((r) => !p.get("author") || String(r.author.id) === p.get("author"))
           : [];
-        return ok({ auteurs: [{ id: 2, name: "Julie Exemple" }, { id: 3, name: "Marc Exemple" }], mots: q.split(" "), resultats: results, plafond: false });
+        return ok({ authors: [{ id: 2, name: "Julie Exemple" }, { id: 3, name: "Marc Exemple" }], mots: q.split(" "), resultats: results, plafond: false });
       }
       if (url.includes("/threads/11"))
-        return ok({ conversation: channel(40).conversation, racine: msg(11, "On plante samedi ?"), reponses: [msg(99, "Des pommes dans le fil")], suivi: true, concerne: true });
+        return ok({ conversation: channel(40).conversation, racine: msg(11, "On plante samedi ?"), reponses: [msg(99, "Des pommes dans le fil")], suivi: true, concerned: true });
       if (url.includes("/my/messaging/channels/41")) return ok(channel(41));
       return ok(channel(40));
     }),

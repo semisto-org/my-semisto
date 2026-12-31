@@ -29,9 +29,9 @@ class GiftVoucherPdf
 
   # Les couleurs du texte, accordées à l'illustration : encre du code, accent.
   PALETTES = {
-    "fete" => { fond: "5b5781", accent: "e0a83a" },
-    "anniversaire" => { fond: "b01a19", accent: "e0a83a" },
-    "printemps" => { fond: "2f6334", accent: "e0a83a" }
+    "fete" => { background: "5b5781", accent: "e0a83a" },
+    "anniversaire" => { background: "b01a19", accent: "e0a83a" },
+    "printemps" => { background: "2f6334", accent: "e0a83a" }
   }.freeze
 
   def initialize(voucher)
@@ -76,7 +76,7 @@ class GiftVoucherPdf
 
   def content(canvas)
     top = PAGE_H - 40
-    top = place(canvas, caps(t("eyebrow")), top, font: [ "Lato", :bold ], size: 7.5, color: @palette[:fond], spacing: 1.6)
+    top = place(canvas, caps(t("eyebrow")), top, font: [ "Lato", :bold ], size: 7.5, color: @palette[:background], spacing: 1.6)
     canvas.fill_color(@palette[:accent]).rectangle(TEXT_X, top - 8, 28, 1.6).fill
     top -= 20
     name = clean(@voucher.kind.name)
@@ -114,7 +114,7 @@ class GiftVoucherPdf
     y = TICKET_Y
     canvas.fill_color("ffffff").rectangle(x, y, w, TICKET_H, radius: 8).fill
     canvas.save_graphics_state do
-      canvas.stroke_color(@palette[:fond]).line_width(0.9).line_dash_pattern([ 3, 2.5 ])
+      canvas.stroke_color(@palette[:background]).line_width(0.9).line_dash_pattern([ 3, 2.5 ])
       canvas.rectangle(x, y, w, TICKET_H, radius: 8).stroke
     end
     # Les encoches : un demi-cercle découpé dans chaque bord, cerné comme le cadre.
@@ -122,7 +122,7 @@ class GiftVoucherPdf
     [ [ x, -90, 90 ], [ x + w, 90, 270 ] ].each do |cx, from, to|
       canvas.fill_color(PAPER).circle(cx, cy, 10).fill
       canvas.save_graphics_state do
-        canvas.stroke_color(@palette[:fond]).line_width(0.9).line_dash_pattern([ 3, 2.5 ])
+        canvas.stroke_color(@palette[:background]).line_width(0.9).line_dash_pattern([ 3, 2.5 ])
         canvas.arc(cx, cy, a: 10, start_angle: from, end_angle: to).stroke
       end
     end
@@ -131,7 +131,7 @@ class GiftVoucherPdf
     top = y + TICKET_H - 16
     top = place(canvas, caps(t("code_label")), top, x: inner, width: w - 44, font: [ "Lato", :bold ], size: 7, color: MUTED, spacing: 1.4)
     top -= 4
-    top = place(canvas, @voucher.code, top, x: inner, width: w - 44, font: [ "Lato", :bold ], size: 21, color: @palette[:fond], spacing: 2.4)
+    top = place(canvas, @voucher.code, top, x: inner, width: w - 44, font: [ "Lato", :bold ], size: 21, color: @palette[:background], spacing: 2.4)
     top -= 4
     validity = @voucher.expires_on ? t("validity", date: I18n.l(@voucher.expires_on, format: :long)) : t("validity_pending")
     place(canvas, "#{validity} #{t("how")}", top, x: inner, width: w - 44, font: "Lato", size: 7.5, color: MUTED, line: 1.35)

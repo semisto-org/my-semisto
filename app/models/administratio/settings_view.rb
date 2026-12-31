@@ -40,7 +40,7 @@ module Administratio::SettingsView
     {
       structures: hub.structures.ordered.map { |s| structure(s, expenses[s.id].to_i, revenues[s.id].to_i) },
       regimes: Structure::VAT_REGIMES.map { |r| { cle: r, libelle: I18n.t("administratio.structures.regime.#{r}") } },
-      liens: { messages_factures: "/app/administration/invoice-templates" }
+      liens: { invoice_messages: "/app/administration/invoice-templates" }
     }
   end
 
@@ -55,7 +55,7 @@ module Administratio::SettingsView
       # Le modèle refuse la suppression tant qu'une pièce, un compte ou un
       # registre légal y est rattaché (`Structure::REGISTERS`) : l'écran ne
       # l'offre pas.
-      supprimable: s.deletable?
+      deletable: s.deletable?
     }
   end
 
@@ -68,20 +68,20 @@ module Administratio::SettingsView
     known = all.map { |c| c.label.downcase }
     outside_list = usage.reject { |key, _| known.include?(key) }.values.sort_by { |u| -(u[:expenses] + u[:revenues]) }
     {
-      actives: active.each_with_index.map { |c, i| categorie(c, usage, premier: i.zero?, dernier: i == active.size - 1) },
-      archivees: archived.each_with_index.map { |c, i| categorie(c, usage, premier: i.zero?, dernier: i == archived.size - 1) },
-      hors_liste: outside_list.map do |u|
+      actives: active.each_with_index.map { |c, i| categorie(c, usage, premier: i.zero?, latest: i == active.size - 1) },
+      archivees: archived.each_with_index.map { |c, i| categorie(c, usage, premier: i.zero?, latest: i == archived.size - 1) },
+      outside_list: outside_list.map do |u|
         side = if u[:expenses].positive? && u[:revenues].positive? then "both" elsif u[:expenses].positive? then "expense" else "revenue" end
         { libelle: u[:label], depenses: u[:expenses], recettes: u[:revenues], cote: side }
       end,
-      cotes: FinanceCategory::KINDS.map { |k| { cle: k, libelle: I18n.t("administratio.finance_categories.kinds.#{k}") } }
+      sides: FinanceCategory::KINDS.map { |k| { cle: k, libelle: I18n.t("administratio.finance_categories.kinds.#{k}") } }
     }
   end
 
-  def categorie(c, usage, premier:, dernier:)
+  def categorie(c, usage, premier:, latest:)
     u = usage.fetch(c.label.downcase, { expenses: 0, revenues: 0 })
     { id: c.id, label: c.label, kind: { cle: c.kind, libelle: I18n.t("administratio.finance_categories.kinds.#{c.kind}") },
-      enabled: c.enabled, system: c.system?, depenses: u[:expenses], recettes: u[:revenues], premier: premier, dernier: dernier }
+      enabled: c.enabled, system: c.system?, depenses: u[:expenses], recettes: u[:revenues], premier: premier, latest: latest }
   end
 
   # « Catégorie renommée. 12 pièces ont suivi. 3 pièces gardent l'ancien libellé… »
@@ -104,7 +104,7 @@ module Administratio::SettingsView
   end
 
   def import_row(i)
-    { id: i.id, quand: i.created_at.iso8601, compte: i.cash_account.name, fichier: i.filename.presence,
+    { id: i.id, at_time: i.created_at.iso8601, compte: i.cash_account.name, fichier: i.filename.presence,
       periode: { du: i.old_balance_on, au: i.new_balance_on }, resultat: H.coda_import_result(i),
       controle: i.undone? ? nil : controle(i), par: i.imported_by&.display_name, defait: i.undone? }
   end
@@ -112,20 +112,20 @@ module Administratio::SettingsView
   def controle(i)
     gap = i.balance_gap_cents
     state = if gap.nil? then "inconnu" elsif gap.zero? then "ok" else "ecart" end
-    { etat: state, ecart_cents: gap&.abs, grand_livre_cents: i.ledger_balance_cents }
+    { etat: state, gap_cents: gap&.abs, ledger_cents: i.ledger_balance_cents }
   end
 
   def import_record(i)
     account = i.cash_account
     transactions = account.transactions.where(coda_import_id: i.id).or(account.transactions.where(id: i.adopted_transaction_ids)).order(:date, :id)
     import_row(i).merge(
-      soldes: { ancien_le: i.old_balance_on, ancien_cents: i.old_balance_cents, nouveau_le: i.new_balance_on, nouveau_cents: i.new_balance_cents },
+      balances: { former_on: i.old_balance_on, former_cents: i.old_balance_cents, new_on: i.new_balance_on, new_cents: i.new_balance_cents },
       cree: i.created_count,
       bloquants: i.undone? ? 0 : i.blocking_transactions.count,
-      fichier_url: i.file.attached? ? PATHS.rails_blob_path(i.file, disposition: "attachment", only_path: true) : nil,
+      file_url: i.file.attached? ? PATHS.rails_blob_path(i.file, disposition: "attachment", only_path: true) : nil,
       mouvements: transactions.map do |tx|
-        { id: tx.id, date: tx.date, montant_cents: tx.amount_cents, contrepartie: tx.counterpart.presence, memo: tx.memo.presence,
-          cree: tx.coda_import_id == i.id, rapproche: tx.reconciled_document_id.present?, ecarte: tx.status == "ignored",
+        { id: tx.id, date: tx.date, amount_cents: tx.amount_cents, contrepartie: tx.counterpart.presence, memo: tx.memo.presence,
+          cree: tx.coda_import_id == i.id, reconciled: tx.reconciled_document_id.present?, dismissed: tx.status == "ignored",
           url: format(RECORDS["Transaction"][1], tx.id) }
       end
     )
@@ -136,14 +136,14 @@ module Administratio::SettingsView
     {
       compte: { id: account.id, nom: account.name },
       iban: st.iban.presence,
-      iban_pose: account.iban.blank? && st.iban.present?,
+      iban_set: account.iban.blank? && st.iban.present?,
       periode: { du: st.old_balance_on, au: st.new_balance_on },
-      soldes: { ancien_cents: st.old_balance_cents, nouveau_cents: st.new_balance_cents },
+      balances: { former_cents: st.old_balance_cents, new_cents: st.new_balance_cents },
       comptes: { create: plan.count(:create), adopt: plan.count(:adopt), skip: plan.count(:skip), ignored: plan.ignored_count },
       mouvements: plan.steps.map do |step|
         m = step.movement
         action = step.ignored ? :ignored : step.action
-        { date: m.entry_date, montant_cents: m.amount_cents, contrepartie: m.counterparty_name.to_s.squish.presence,
+        { date: m.entry_date, amount_cents: m.amount_cents, contrepartie: m.counterparty_name.to_s.squish.presence,
           memo: m.memo.to_s.squish.presence, action: action.to_s, libelle: I18n.t("administratio.coda_imports.actions.#{action}") }
       end
     }
@@ -161,7 +161,7 @@ module Administratio::SettingsView
     offset = [ params[:offset].to_i, 0 ].max
     total = scope.count
     events = scope.includes(:structure).order(sequence: :desc).offset(offset).limit(PER_PAGE).to_a
-    existing = existants(hub, events)
+    existing = existing(hub, events)
     broken = FinanceAuditEvent.verify_chain(hub)
     {
       filtres: filters.transform_values { |v| v&.to_s },
@@ -169,10 +169,10 @@ module Administratio::SettingsView
         types: RECORD_TYPES.map { |key, label| { cle: key, libelle: label } },
         gestes: FinanceAuditEvent::ACTIONS.map { |a| { cle: a, libelle: I18n.t("finance_audit.actions.#{a}") } }
       },
-      chaine: { intacte: broken.nil?, premiere_rompue: broken&.sequence },
+      chaine: { intacte: broken.nil?, first_broken: broken&.sequence },
       total: total,
-      page: { offset: offset, par_page: PER_PAGE, precedent: offset.positive? ? [ offset - PER_PAGE, 0 ].max : nil,
-              suivant: offset + PER_PAGE < total ? offset + PER_PAGE : nil },
+      page: { offset: offset, per_page: PER_PAGE, previous: offset.positive? ? [ offset - PER_PAGE, 0 ].max : nil,
+              following: offset + PER_PAGE < total ? offset + PER_PAGE : nil },
       evenements: events.map { |ev| evenement(ev, existing) }
     }
   end
@@ -185,7 +185,7 @@ module Administratio::SettingsView
   end
 
   # Les pièces encore là (une pièce supprimée garde ses lignes, sans lien).
-  def existants(hub, events)
+  def existing(hub, events)
     events.group_by(&:auditable_type).to_h do |type, evs|
       assoc = RECORDS.dig(type, 0)
       ids = assoc ? hub.public_send(assoc).where(id: evs.map(&:auditable_id).uniq).pluck(:id).to_set : Set.new
@@ -199,12 +199,12 @@ module Administratio::SettingsView
     present = existing.fetch(ev.auditable_type, Set.new).include?(ev.auditable_id)
     {
       id: ev.id, sequence: ev.sequence, action: ev.action, libelle: H.journal_action_label(ev),
-      quand: ev.created_at.iso8601, qui: court(H.journal_actor(ev)), source: H.journal_source_label(ev),
-      piece: { type: ev.auditable_type, type_libelle: RECORD_TYPES.fetch(ev.auditable_type, ev.auditable_type),
+      at_time: ev.created_at.iso8601, qui: court(H.journal_actor(ev)), source: H.journal_source_label(ev),
+      piece: { type: ev.auditable_type, type_label: RECORD_TYPES.fetch(ev.auditable_type, ev.auditable_type),
                reference: ev.piece_reference.presence && court(ev.piece_reference), id: ev.auditable_id,
                url: present && template ? format(template, ev.auditable_id) : nil },
       structure: ev.structure&.name,
-      changements: changes.map { |label, before, after| { champ: court(label), avant: court(before), apres: court(after) } },
+      changes: changes.map { |label, before, after| { champ: court(label), avant: court(before), apres: court(after) } },
       motif: ev.reason.presence && court(ev.reason),
       documents: H.journal_documents(ev).map do |name, blob|
         { nom: court(name), url: blob && PATHS.rails_blob_path(blob, disposition: "inline", only_path: true) }

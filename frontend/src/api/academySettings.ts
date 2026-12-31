@@ -36,17 +36,17 @@ export type SettingsPage = {
   id: number;
   projet_id: number;
   entete: ApiSessionHeader;
-  champs: SettingsFields;
+  fields: SettingsFields;
   types: Person[];
   lieux: Person[];
-  statuts: Choice[];
+  statuses: Choice[];
   modes: Choice[];
-  animateurs_proposables: Person[];
-  acces_proposables: Person[];
+  offerable_facilitators: Person[];
+  offerable_access: Person[];
   gabarit: boolean;
-  checklist_progression: { faits: number; total: number };
-  prix: { base_cents: number | null; acompte_cents: number | null; tva: number | null; autres_tarifs: number; packs: number; modifier: string };
-  seances_url: string;
+  checklist_progress: { faits: number; total: number };
+  prix: { base_cents: number | null; deposit_cents: number | null; tva: number | null; other_rates: number; packs: number; modifier: string };
+  class_sessions_url: string;
   suppression: { admin: boolean; inscrits: number; possible: boolean; jours: number };
 };
 
@@ -66,17 +66,17 @@ export function useSettings(id: string | undefined) {
 }
 
 export type SettingsAction =
-  | { geste: "session"; champs: { name?: string; starts_on?: string; ends_on?: string } }
-  | { geste: "formation"; champs: Record<string, unknown> }
+  | { geste: "session"; fields: { name?: string; starts_on?: string; ends_on?: string } }
+  | { geste: "formation"; fields: Record<string, unknown> }
   | { geste: "gabarit" }
   | { geste: "supprimer" };
 
 function call(projectId: number, g: SettingsAction) {
   switch (g.geste) {
     case "session":
-      return api(`/projects/${projectId}`, { method: "PATCH", body: g.champs });
+      return api(`/projects/${projectId}`, { method: "PATCH", body: g.fields });
     case "formation":
-      return api(`/projects/${projectId}/training`, { method: "PATCH", body: g.champs });
+      return api(`/projects/${projectId}/training`, { method: "PATCH", body: g.fields });
     case "gabarit":
       return api<{ applied: boolean }>(`/projects/${projectId}/training/apply_template`, { method: "POST" });
     case "supprimer":

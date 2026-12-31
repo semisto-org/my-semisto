@@ -38,7 +38,7 @@
     le projet, et `Bookmark` n'est pas gardé au modèle non plus.
 
     La page du projet n'a pas de `recording` : elle passe `project:`. %>
-<% lecture = lecture_seule?(local_assigns[:project] || recording) %>
+<% lecture = read_only?(local_assigns[:project] || recording) %>
 <%# Géométrie relevée sur le vrai Basecamp le 2026-08-02 (VISUAL-SPEC §1) : la
     barre vit DANS le panneau et s'en tire hors du padding (`margin: -40px -40px
     0`) pour en occuper toute la largeur ; hauteur 40 px exactement ; même fond

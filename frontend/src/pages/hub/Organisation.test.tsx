@@ -38,17 +38,17 @@ const FRAME = {
 const POLES: PoleSettings = {
   ...FRAME,
   poles: [
-    { id: 1, cle: "design", libelle: "Design", actif: true, regles: [{ id: 9, taux: 30, taux_pole: 70, a_partir_du: "2026-01-01", retirable: true }] },
-    { id: 2, cle: "academy", libelle: "Academy", actif: false, regles: [] },
+    { id: 1, cle: "design", libelle: "Design", actif: true, rules: [{ id: 9, rate: 30, pole_rate: 70, starting_on: "2026-01-01", retirable: true }] },
+    { id: 2, cle: "academy", libelle: "Academy", actif: false, rules: [] },
   ],
 };
 
 const TOOLS: ToolSettings = {
   ...FRAME,
   outils: [
-    { cle: "message_board", nom: "Annonces", nom_defaut: "Messages", nom_personnalise: "Annonces", basculable: true, actif: true, projets: 3, consequence: null },
-    { cle: "campfire", nom: "Salon", nom_defaut: "Salon", nom_personnalise: null, basculable: true, actif: false, projets: 0, consequence: "Déborde du projet : les salons quittent les projets." },
-    { cle: "palette", nom: "Palette", nom_defaut: "Palette", nom_personnalise: null, basculable: false, actif: true, projets: null, consequence: null },
+    { cle: "message_board", nom: "Annonces", default_name: "Messages", custom_name: "Annonces", togglable: true, actif: true, projets: 3, consequence: null },
+    { cle: "campfire", nom: "Salon", default_name: "Salon", custom_name: null, togglable: true, actif: false, projets: 0, consequence: "Déborde du projet : les salons quittent les projets." },
+    { cle: "palette", nom: "Palette", default_name: "Palette", custom_name: null, togglable: false, actif: true, projets: null, consequence: null },
   ],
 };
 
@@ -59,19 +59,19 @@ const ORIGIN = [
   { emoji: "📌", name: "Info" },
   { emoji: "🎉", name: "Bonne nouvelle" },
 ];
-const CATEGORIES: CategorySettings = { ...FRAME, categories: ORIGIN, personnalisees: false, origine: ORIGIN };
+const CATEGORIES: CategorySettings = { ...FRAME, categories: ORIGIN, personnalisees: false, origin: ORIGIN };
 
 const TYPES: MeetingTypeSettings = {
   ...FRAME,
   types: [
     {
-      id: 4, nom: "Semisto Day", description: "La réunion mensuelle", appel_sujets: true, rappel_organisateurs: false, rappel_taches: false, reunions: 2, page: "/app/meetings/types/4",
+      id: 4, nom: "Semisto Day", description: "La réunion mensuelle", topics_call: true, organizers_reminder: false, tasks_reminder: false, meetings: 2, page: "/app/meetings/types/4",
       liens: [
         { id: 11, libelle: "Dossier", url: "/projects", interne: true },
         { id: 12, libelle: "Visio", url: "https://visio.exemple.org/semisto", interne: false },
       ],
     },
-    { id: 5, nom: "Pépinière", description: "", appel_sujets: false, rappel_organisateurs: false, rappel_taches: false, reunions: 0, page: "/app/meetings/types/5", liens: [] },
+    { id: 5, nom: "Pépinière", description: "", topics_call: false, organizers_reminder: false, tasks_reminder: false, meetings: 0, page: "/app/meetings/types/5", liens: [] },
   ],
 };
 
@@ -140,7 +140,7 @@ describe("Réglages du hub : Pôles", () => {
 
   it("une règle : le taux se vérifie avant l'envoi, le champ fautif prend le focus à chaque refus", async () => {
     const calls = stub("poles", "hub_reglages_poles", structuredClone(POLES), {
-      reponses: { "POST /api/v1/hub_settings/poles/2/contribution_rules": [{}, 201, (e) => e.poles[1]!.regles.push({ id: 10, taux: 25, taux_pole: 75, a_partir_du: "2026-07-01", retirable: true })] },
+      reponses: { "POST /api/v1/hub_settings/poles/2/contribution_rules": [{}, 201, (e) => e.poles[1]!.rules.push({ id: 10, rate: 25, pole_rate: 75, starting_on: "2026-07-01", retirable: true })] },
     });
     renderPage("/hub/settings/poles");
     await screen.findByRole("heading", { level: 3, name: "Academy" });
@@ -211,7 +211,7 @@ describe("Réglages du hub : Outils", () => {
     const calls = stub("tools", "hub_reglages_outils", structuredClone(TOOLS), {
       reponses: {
         "PATCH /api/v1/hub_settings/tools/message_board/toggle": [{}, 200, (e) => (e.outils[0]!.actif = false)],
-        "PATCH /api/v1/hub_settings/tools/message_board": [{}, 200, (e) => ((e.outils[0]!.nom = "Messages"), (e.outils[0]!.nom_personnalise = null))],
+        "PATCH /api/v1/hub_settings/tools/message_board": [{}, 200, (e) => ((e.outils[0]!.nom = "Messages"), (e.outils[0]!.custom_name = null))],
       },
     });
     renderPage("/hub/settings/tools");
@@ -360,7 +360,7 @@ describe("Réglages du hub : Types de réunion", () => {
         "POST /api/v1/meeting_types": [
           { meeting_type: { id: 6 } },
           201,
-          (e) => e.types.push({ id: 6, nom: "Conseil", description: "", appel_sujets: false, rappel_organisateurs: true, rappel_taches: false, reunions: 0, page: "/app/meetings/types/6", liens: [] }),
+          (e) => e.types.push({ id: 6, nom: "Conseil", description: "", topics_call: false, organizers_reminder: true, tasks_reminder: false, meetings: 0, page: "/app/meetings/types/6", liens: [] }),
         ],
         "DELETE /api/v1/meeting_types/4": [{}, 204, (e) => e.types.splice(0, 1)],
       },

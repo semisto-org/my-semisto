@@ -24,7 +24,7 @@ class ContactRecordResource
       a = AcademyContactResource
 
       {
-        contacts_fiche: {
+        contacts_record: {
           contact: {
             id: contact.id,
             nom: contact.display_name,
@@ -38,12 +38,12 @@ class ContactRecordResource
             site: person ? nil : UrlWeb.sure(contact.website_url),
             # The logo, and whether there is a place to look for one.
             logo_url: OrganisationLogo.url(contact),
-            logo_cherchable: OrganisationLogo.site_for(contact).present?,
+            searchable_logo: OrganisationLogo.site_for(contact).present?,
             region: person ? contact.region.presence : nil,
             derniere_visite: person ? a.derniere_visite(contact) : nil,
             stage: a.stage(contact),
-            adhesion_declinee: a.adhesion_declinee(contact),
-            etiquettes: contact.tags.map(&:name).sort_by(&:downcase),
+            membership_declined: a.membership_declined(contact),
+            labels: contact.tags.map(&:name).sort_by(&:downcase),
             liees: {
               titre: I18n.t(person ? "ui.organisations_liees" : "ui.personnes_liees"),
               contacts: linked.map { |c| { id: c.id, nom: c.display_name, url: "/app/contacts/#{c.id}", logo_url: OrganisationLogo.url(c) } }
@@ -55,7 +55,7 @@ class ContactRecordResource
             fusion: "/app/contacts/merge?contact_id=#{contact.id}"
           },
           # L'onglet Accès (C4) : admins du hub, personnes seulement, comme en v1.
-          onglet_acces: person && admin,
+          access_tab: person && admin,
           academy: academy && historique(academy),
           bookmarked: recording ? recording.bookmarked?(Current.user) : false,
           commentable: recording.present?,
@@ -68,7 +68,7 @@ class ContactRecordResource
     # `contacts/_form` : les champs de la v1 (`ContactAttributesWritable`), pré-remplis
     # à la modification ; les organisations liées d'une personne à la modification
     # seulement, comme en v1.
-    def formulaire(contact, organisations:, etiquettes_du_hub:)
+    def formulaire(contact, organisations:, hub_labels:)
       edition = contact.persisted?
       person = contact.person?
       values = {
@@ -90,10 +90,10 @@ class ContactRecordResource
         onglets: [],
         titre: I18n.t(edition ? "ui.modifier_le_contact" : "ui.nouveau_contact"),
         role: nil,
-        aide: "",
+        help: "",
         retour: edition ? { libelle: contact.display_name, url: "/app/contacts/#{contact.id}" } : { libelle: "Contacts", url: "/app/contacts" },
         valeurs: values,
-        etiquettes_du_hub: etiquettes_du_hub,
+        hub_labels: hub_labels,
         notes_html: edition ? contact.notes&.body&.to_html.to_s : "",
         # L'éditeur garde les fichiers joints (voir `AcademyContactResource`).
         notes_editable: !edition || RichEditor.readable_back_with_attachments?(contact.notes),
@@ -102,10 +102,10 @@ class ContactRecordResource
       if edition
         form.merge!(contact_id: contact.id,
                           organisations: person ? organisations.map { |o| { id: o.id, nom: o.display_name } } : [],
-                          organisations_liees: person ? contact.linked_organisations.pluck(:id) : [],
+                          linked_organisations: person ? contact.linked_organisations.pluck(:id) : [],
                           edition_v1: PATHS.edit_contacto_contact_path(contact))
       end
-      { contacts_formulaire: form }
+      { contacts_form: form }
     end
 
     private
@@ -119,7 +119,7 @@ class ContactRecordResource
       end
       return nil if followed.empty? && led.empty?
 
-      { suivies: followed, animees: led }
+      { followed: followed, led: led }
     end
   end
 end

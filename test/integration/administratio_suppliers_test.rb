@@ -44,7 +44,7 @@ class AdministratioSuppliersTest < ActionDispatch::IntegrationTest
   #   · pas de pagination, colonnes choisies par personne → « sans pagination : tout le répertoire… »
   # La redirection (filtres, rôles, structure et contact du hub seulement) l'est par `react_redirects_test.rb`.
   test "la liste des fournisseurs mène à l'écran React avec ses filtres" do
-    get administratio_fournisseurs_path(annee: "", q: "goog", roles: %w[client les_deux], tri: "derniere", sens: "asc", piece: @notion.id)
+    get administratio_fournisseurs_path(annee: "", q: "goog", roles: %w[client les_deux], tri: "derniere", direction: "asc", piece: @notion.id)
     assert_redirected_to "/app/administration/suppliers?contact=#{@notion.id}&direction=asc&fiscal_year=all&q=goog&sort=latest&roles%5B%5D=client&roles%5B%5D=both"
   end
 

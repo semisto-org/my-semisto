@@ -11,10 +11,10 @@ class MeetingActionTest < ActiveSupport::TestCase
 
   setup do
     @organizer = users(:one)      # admin du hub — voit tout
-    @lecteur = users(:two)   # membre simple — c'est LUI qui borne les tests d'accès
+    @reader = users(:two)   # membre simple — c'est LUI qui borne les tests d'accès
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
@@ -37,13 +37,13 @@ class MeetingActionTest < ActiveSupport::TestCase
   end
 
   def creer!(attrs = {})
-    @entry.meeting_actions.create!({ body: "Demander un second devis d'irrigation", created_by: @lecteur }.merge(attrs))
+    @entry.meeting_actions.create!({ body: "Demander un second devis d'irrigation", created_by: @reader }.merge(attrs))
   end
 
   # ── Validations ─────────────────────────────────────────────────────────────
 
   test "le texte est requis" do
-    action = @entry.meeting_actions.new(created_by: @lecteur)
+    action = @entry.meeting_actions.new(created_by: @reader)
     assert_not action.valid?
     assert action.errors[:body].any?
   end
@@ -52,17 +52,17 @@ class MeetingActionTest < ActiveSupport::TestCase
     foreign = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
     Membership.create!(user: foreign, hub: hubs(:catalunya), role: "member")
 
-    action = @entry.meeting_actions.new(body: "Action forgée", created_by: @lecteur, owner_id: foreign.id)
+    action = @entry.meeting_actions.new(body: "Action forgée", created_by: @reader, owner_id: foreign.id)
     assert_not action.valid?
     assert action.errors[:owner].any?
 
-    action.owner_id = @lecteur.id
+    action.owner_id = @reader.id
     assert action.valid?, "un humain du hub est recevable comme porteur"
   end
 
   test "créateur et porteur sont deux références distinctes (ISC-813)" do
     action = creer!(owner: @organizer)
-    assert_equal @lecteur, action.created_by
+    assert_equal @reader, action.created_by
     assert_equal @organizer, action.owner
   end
 
@@ -110,7 +110,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     project, list = target_project
     action = creer!(owner: @organizer)
 
-    recording = action.promote!(by: @lecteur, todolist_recording_id: list.id, assignee_id: @organizer.id)
+    recording = action.promote!(by: @reader, todolist_recording_id: list.id, assignee_id: @organizer.id)
 
     assert_equal "Todo", recording.recordable_type
     assert_equal project, recording.bucket
@@ -129,14 +129,14 @@ class MeetingActionTest < ActiveSupport::TestCase
     project, list = target_project
     action = creer!
 
-    recording = action.promote!(by: @lecteur, project_id: project.id)
+    recording = action.promote!(by: @reader, project_id: project.id)
     assert_equal list, recording.parent
   end
 
   test "promote! avec une date la pose — mais ne l'invente jamais" do
     _project, list = target_project
     action = creer!
-    recording = action.promote!(by: @lecteur, todolist_recording_id: list.id, due_on: "2026-10-15")
+    recording = action.promote!(by: @reader, todolist_recording_id: list.id, due_on: "2026-10-15")
     assert_equal Date.new(2026, 10, 15), recording.recordable.due_on
   end
 
@@ -145,10 +145,10 @@ class MeetingActionTest < ActiveSupport::TestCase
     action = creer!
 
     assert_raises(MeetingAction::ProjectOffLimits) do
-      action.promote!(by: @lecteur, todolist_recording_id: closed_list.id)
+      action.promote!(by: @reader, todolist_recording_id: closed_list.id)
     end
     assert_raises(MeetingAction::ProjectOffLimits) do
-      action.promote!(by: @lecteur, project_id: closed_list.bucket_id)
+      action.promote!(by: @reader, project_id: closed_list.bucket_id)
     end
     assert_nil action.reload.todo_recording_id, "rien n'est né"
   end
@@ -156,10 +156,10 @@ class MeetingActionTest < ActiveSupport::TestCase
   test "une action promue ne se re-promeut pas" do
     _project, list = target_project
     action = creer!
-    action.promote!(by: @lecteur, todolist_recording_id: list.id)
+    action.promote!(by: @reader, todolist_recording_id: list.id)
 
     assert_raises(MeetingAction::AlreadyPromoted) do
-      action.promote!(by: @lecteur, todolist_recording_id: list.id)
+      action.promote!(by: @reader, todolist_recording_id: list.id)
     end
   end
 
@@ -167,7 +167,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     without = Project.create!(hub: @hub, name: "Sans to-dos", kind: "circle", creator: @organizer, access: "all_access")
     action = creer!
     assert_raises(MeetingAction::NoTodolist) do
-      action.promote!(by: @lecteur, project_id: without.id)
+      action.promote!(by: @reader, project_id: without.id)
     end
   end
 
@@ -177,7 +177,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     Membership.create!(user: foreign, hub: hubs(:catalunya), role: "member")
     action = creer!
 
-    recording = action.promote!(by: @lecteur, todolist_recording_id: list.id, assignee_id: foreign.id)
+    recording = action.promote!(by: @reader, todolist_recording_id: list.id, assignee_id: foreign.id)
     assert_empty recording.recordable.assignee_ids
   end
 
@@ -189,10 +189,10 @@ class MeetingActionTest < ActiveSupport::TestCase
     action = creer!
     assert action.promoted?
 
-    action.assign!([ @lecteur.id, foreign.id, @organizer.id ])
-    assert_equal [ @lecteur.id, @organizer.id ].sort, action.todo_recording.recordable.assignee_ids.sort
-    assert_equal @lecteur, action.reload.owner
-    assert_equal [ @lecteur.id, @organizer.id ].sort, action.assignee_ids.sort
+    action.assign!([ @reader.id, foreign.id, @organizer.id ])
+    assert_equal [ @reader.id, @organizer.id ].sort, action.todo_recording.recordable.assignee_ids.sort
+    assert_equal @reader, action.reload.owner
+    assert_equal [ @reader.id, @organizer.id ].sort, action.assignee_ids.sort
 
     action.assign!([])
     assert_empty action.todo_recording.recordable.reload.assignee_ids
@@ -202,25 +202,25 @@ class MeetingActionTest < ActiveSupport::TestCase
   test "assign! sans tâche née ne garde que le porteur ; il diffuse même si seul le to-do bouge" do
     action = creer!
     assert_not action.promoted?
-    action.assign!([ @organizer.id, @lecteur.id ])
+    action.assign!([ @organizer.id, @reader.id ])
     assert_equal [ @organizer ], action.reload.assignees
 
     @project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
     promoted = creer!(owner: @organizer)
     assert_broadcasts action_stream, 1 do
-      promoted.assign!([ @organizer.id, @lecteur.id ])
+      promoted.assign!([ @organizer.id, @reader.id ])
     end
   end
 
   test "l'avertissement d'accès regarde TOUS les assignés, et nomme celui qui ne verra pas la tâche" do
-    _project, list = target_project(access: "invite_only", membres: [ @lecteur ])
+    _project, list = target_project(access: "invite_only", membres: [ @reader ])
     without_access = User.create!(email_address: "sansacces@example.com", password: "password", full_name: "Zoé Sansaccès")
     Membership.create!(user: without_access, hub: @hub, role: "member")
     action = creer!
-    action.promote!(by: @lecteur, todolist_recording_id: list.id, assignee_id: @lecteur.id)
+    action.promote!(by: @reader, todolist_recording_id: list.id, assignee_id: @reader.id)
     assert action.assignee_has_project_access?
 
-    action.assign!([ @lecteur.id, without_access.id ])
+    action.assign!([ @reader.id, without_access.id ])
     assert_not action.assignee_has_project_access?
     assert_equal without_access, action.todo_assignee
   end
@@ -229,7 +229,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     _open, open_list = target_project
     _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
 
-    targets = MeetingAction.promotion_targets(@lecteur, @hub)
+    targets = MeetingAction.promotion_targets(@reader, @hub)
     ids = targets.map(&:last)
     assert_includes ids, open_list.id
     assert_not_includes ids, closed_list.id, "un projet invite_only hors adhésion ne s'offre pas"
@@ -246,13 +246,13 @@ class MeetingActionTest < ActiveSupport::TestCase
                                title: "Administratif", position: 5)
     _closed, _closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
 
-    groups = MeetingAction.promotion_groups(@lecteur, @hub)
+    groups = MeetingAction.promotion_groups(@reader, @hub)
     assert_equal [ academy, nursery ], groups.map(&:first), "projets par nom, le fermé absent"
     assert_equal [ cursus.id, admin.id ], groups.first.last.map(&:id), "listes dans l'ordre du todoset"
     assert_equal [ layouts.id ], groups.last.last.map(&:id)
     # La forme à plat en dérive, dans le même ordre.
     assert_equal [ "Academy · Aménagements", "Academy · Administratif", "Pépinière-école · Aménagements" ],
-                 MeetingAction.promotion_targets(@lecteur, @hub).map(&:first)
+                 MeetingAction.promotion_targets(@reader, @hub).map(&:first)
   end
 
   test "promotion_projects ne propose que les projets où l'on ÉCRIT et qui ont l'outil To-dos" do
@@ -262,7 +262,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     empty.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
     without_todos = Project.create!(hub: @hub, name: "Sans outil", kind: "circle", creator: @organizer, access: "all_access")
 
-    projects = MeetingAction.promotion_projects(@lecteur, @hub)
+    projects = MeetingAction.promotion_projects(@reader, @hub)
     assert_includes projects, nursery
     assert_includes projects, empty, "un projet outillé mais sans aucune liste est exactement le cas du geste"
     assert_not_includes projects, without_todos
@@ -278,15 +278,15 @@ class MeetingActionTest < ActiveSupport::TestCase
     todo_recording = action.todo_recording
 
     assert_difference -> { Todolist.count } => 1, -> { Todo.count } => 0 do
-      action.promote_into_new_list!(by: @lecteur, project_id: target.id, name: " Rentrée  2026 ")
+      action.promote_into_new_list!(by: @reader, project_id: target.id, name: " Rentrée  2026 ")
     end
     list = todo_recording.reload.parent
     assert_equal "Rentrée 2026", list.title
     assert_equal target.id, list.bucket_id
     assert_equal target.tools.find_by(kind: "todoset").root_recording, list.parent, "une liste ORDINAIRE du todoset"
-    assert_equal @lecteur, list.creator
+    assert_equal @reader, list.creator
     assert_equal target.id, todo_recording.bucket_id
-    assert_includes MeetingAction.promotion_targets(@lecteur, @hub).map(&:last), list.id
+    assert_includes MeetingAction.promotion_targets(@reader, @hub).map(&:last), list.id
   end
 
   test "promote_into_new_list! compose la tâche quand elle n'est pas née (projet de réunion sans To-dos)" do
@@ -295,7 +295,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     assert_not action.promoted?
 
     assert_difference -> { Todolist.count } => 1, -> { Todo.count } => 1 do
-      action.promote_into_new_list!(by: @lecteur, project_id: target.id, name: "Après le CA", assignee_id: @organizer.id)
+      action.promote_into_new_list!(by: @reader, project_id: target.id, name: "Après le CA", assignee_id: @organizer.id)
     end
     assert_equal "Après le CA", action.reload.todo_recording.parent.title
     assert_equal [ @organizer.id ], action.todo_recording.recordable.assignee_ids
@@ -311,16 +311,16 @@ class MeetingActionTest < ActiveSupport::TestCase
 
     assert_no_difference -> { Todolist.count } do
       assert_raises(MeetingAction::ProjectOffLimits) do
-        action.promote_into_new_list!(by: @lecteur, project_id: closed.id, name: "Forgée")
+        action.promote_into_new_list!(by: @reader, project_id: closed.id, name: "Forgée")
       end
       assert_raises(MeetingAction::ProjectOffLimits) do
-        action.promote_into_new_list!(by: @lecteur, project_id: nil, name: "Forgée")
+        action.promote_into_new_list!(by: @reader, project_id: nil, name: "Forgée")
       end
       assert_raises(MeetingAction::NoTodolist) do
-        action.promote_into_new_list!(by: @lecteur, project_id: without_todos.id, name: "Forgée")
+        action.promote_into_new_list!(by: @reader, project_id: without_todos.id, name: "Forgée")
       end
       assert_raises(ArgumentError) do
-        action.promote_into_new_list!(by: @lecteur, project_id: target.id, name: "   ")
+        action.promote_into_new_list!(by: @reader, project_id: target.id, name: "   ")
       end
     end
     assert_equal origin, action.todo_recording.reload.parent_id, "la tâche n'a pas bougé"
@@ -344,13 +344,13 @@ class MeetingActionTest < ActiveSupport::TestCase
     following = two_editions!
     source = creer!(owner: @organizer)
 
-    resumption = source.carry_forward!(to: following, by: @lecteur)
+    resumption = source.carry_forward!(to: following, by: @reader)
 
     assert_equal following.id, resumption.schedule_entry_id
     assert_equal source.body, resumption.body
     assert_equal @organizer.id, resumption.owner_id, "le porteur voyage"
     assert_equal source.id, resumption.carried_from_id, "la provenance est gardée"
-    assert_equal @lecteur, resumption.created_by, "c'est celui qui reprend qui crée la ligne"
+    assert_equal @reader, resumption.created_by, "c'est celui qui reprend qui crée la ligne"
     assert_equal [ resumption.id ], source.reload.carried_to.map(&:id)
   end
 
@@ -358,7 +358,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     following = two_editions!
     source = creer!
 
-    first = source.carry_forward!(to: following, by: @lecteur)
+    first = source.carry_forward!(to: following, by: @reader)
     second = source.carry_forward!(to: following, by: @organizer)
 
     assert_equal first.id, second.id
@@ -370,7 +370,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     source = creer!
     source.settle!
 
-    assert_raises(MeetingAction::AlreadySettled) { source.carry_forward!(to: following, by: @lecteur) }
+    assert_raises(MeetingAction::AlreadySettled) { source.carry_forward!(to: following, by: @reader) }
   end
 
   test "on ne reprend QUE depuis l'édition précédente telle que CE lecteur la voit" do
@@ -386,7 +386,7 @@ class MeetingActionTest < ActiveSupport::TestCase
       title: "Semisto Day — huis clos").recordable
     hidden = secret.meeting_actions.create!(body: "Ce que le lecteur ne voit pas", created_by: @organizer)
 
-    assert_raises(MeetingAction::NotPreviousEdition) { hidden.carry_forward!(to: following, by: @lecteur) }
+    assert_raises(MeetingAction::NotPreviousEdition) { hidden.carry_forward!(to: following, by: @reader) }
     assert_nothing_raised { hidden.carry_forward!(to: following, by: @organizer) }
   end
 
@@ -397,7 +397,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     source = creer!(owner: leaver)
     leaver.memberships.find_by(hub: @hub).destroy!
 
-    resumption = source.carry_forward!(to: following, by: @lecteur)
+    resumption = source.carry_forward!(to: following, by: @reader)
     assert_nil resumption.owner_id
   end
 
@@ -405,7 +405,7 @@ class MeetingActionTest < ActiveSupport::TestCase
     following = two_editions!
     source_resumption = creer!
     other = creer!(body: "Pas encore reprise")
-    source_resumption.carry_forward!(to: following, by: @lecteur)
+    source_resumption.carry_forward!(to: following, by: @reader)
 
     ids = MeetingAction.carried_source_ids(following)
     assert_includes ids, source_resumption.id
@@ -419,11 +419,11 @@ class MeetingActionTest < ActiveSupport::TestCase
     Membership.create!(user: duplicate, hub: @hub, role: "member")
     action = creer!(created_by: duplicate, owner: duplicate)
 
-    @lecteur.merge_into!(duplicate, actor: @organizer)
+    @reader.merge_into!(duplicate, actor: @organizer)
 
     action.reload
-    assert_equal @lecteur.id, action.owner_id
-    assert_equal @lecteur.id, action.created_by_id
+    assert_equal @reader.id, action.owner_id
+    assert_equal @reader.id, action.created_by_id
   end
 
   private

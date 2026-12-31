@@ -18,26 +18,26 @@ const ME = {
 };
 const TABLE_OF_CONTENTS = {
   hub: { id: 1, name: "Semisto Wallonie" }, non_lus: [], favoris: [], qg: null, sections: [], directs: [],
-  aucun_canal: false, aucun_direct: false, gardes_a_traiter: 0, fils_non_lus: null,
+  no_channel: false, no_direct_message: false, guards_to_process: 0, unread_threads: null,
 };
 const JULIE = { id: 2, name: "Julie Exemple" };
 const LEA = { id: 1, name: "Léa Martin" };
 
 const msg = (id: number, body: string, extra: Partial<Message> = {}): Message => ({
-  id, corps: body, corps_html: body ? `<p>${body.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, corps_edition: null, auteur: JULIE, mien: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
-  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, fichiers: [], note_vocale: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false, ...extra,
+  id, corps: body, body_html: body ? `<p>${body.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, edit_body: null, author: JULIE, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
+  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
+  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false, ...extra,
 });
 
 const CHANNEL: Pane = {
-  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false},
+  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, sourdine: false},
   messages: [
-    msg(11, "On plante samedi ?", { boosts: [{ id: 70, contenu: "👍", auteur: JULIE, mien: false }] }),
-    msg(12, "Oui, à 9 h.", { auteur: LEA, mien: true, editable: true, destroyable: true }),
-    msg(13, "J'apporte les tuteurs.", { reponse_a: { id: 11, auteur: "Julie Exemple", extrait: "On plante samedi ?" } }),
+    msg(11, "On plante samedi ?", { boosts: [{ id: 70, contenu: "👍", author: JULIE, mine: false }] }),
+    msg(12, "Oui, à 9 h.", { author: LEA, mine: true, editable: true, destroyable: true }),
+    msg(13, "J'apporte les tuteurs.", { reponse_a: { id: 11, author: "Julie Exemple", excerpt: "On plante samedi ?" } }),
   ],
-  plus_anciens: false,
-  frontiere_id: null,
+  older: false,
+  boundary_id: null,
 };
 
 type Call = { url: string; method: string; body: unknown };
@@ -61,19 +61,19 @@ function stub(thread: Pane = CHANNEL, { echec: failure = false } = {}) {
       if (action && method !== "GET") {
         if (failure) return ok({ error: { code: "read_only_project" } }, 403);
         const m = find(Number(action[1]));
-        if (action[2] === "/boost" && method === "POST") m.boosts.push({ id: 99, contenu: body.content, auteur: LEA, mien: true });
+        if (action[2] === "/boost" && method === "POST") m.boosts.push({ id: 99, contenu: body.content, author: LEA, mine: true });
         else if (action[2] === "/boost") m.boosts = m.boosts.filter((b) => b.id !== body.boost_id);
         else if (action[2] === "/preview") m.apercus = [];
         else if (method === "PATCH") {
           m.corps = body.rich_body.replace(/<[^>]+>/g, "");
-          m.corps_html = body.rich_body;
-          m.corps_edition = body.rich_body;
+          m.body_html = body.rich_body;
+          m.edit_body = body.rich_body;
         }
         else state.data.messages = state.data.messages.filter((x) => x.id !== m.id);
         return method === "DELETE" && action[2] !== "/boost" ? empty() : ok({}, method === "POST" ? 201 : 200);
       }
       if (url.endsWith("/messages") && method === "POST") {
-        const fresh = msg(20, body.rich_body.replace(/<[^>]+>/g, ""), { mien: true, auteur: LEA, reponse_a: body.reply_to_id ? { id: body.reply_to_id, auteur: "Julie Exemple", extrait: "…" } : null });
+        const fresh = msg(20, body.rich_body.replace(/<[^>]+>/g, ""), { mine: true, author: LEA, reponse_a: body.reply_to_id ? { id: body.reply_to_id, author: "Julie Exemple", excerpt: "…" } : null });
         state.data.messages.push(fresh);
         return ok({ message: fresh }, 201);
       }
@@ -156,7 +156,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("les pastilles regroupent par emoji, disent qui ; un clic ajoute la sienne ou la retire", async () => {
     const thread = structuredClone(CHANNEL);
-    thread.messages[0]!.boosts.push({ id: 71, contenu: "👍", auteur: LEA, mien: true }, { id: 72, contenu: "🌱", auteur: JULIE, mien: false });
+    thread.messages[0]!.boosts.push({ id: 71, contenu: "👍", author: LEA, mine: true }, { id: 72, contenu: "🌱", author: JULIE, mine: false });
     const { calls } = stub(thread);
     renderPage("/messaging/channel/40");
     const li = await row("On plante samedi ?");
@@ -236,8 +236,8 @@ describe("Messagerie : agir sur un message", () => {
     const rich = structuredClone(CHANNEL);
     Object.assign(rich.messages[1]!, {
       corps: "Rendez-vous 9 h ici",
-      corps_html: '<div class="trix-content"><p>Rendez-vous <strong>9 h</strong> <a href="https://exemple.org" target="_blank" rel="noopener noreferrer">ici</a></p></div>',
-      corps_edition: '<p>Rendez-vous <strong>9 h</strong> <a href="https://exemple.org">ici</a></p>',
+      body_html: '<div class="trix-content"><p>Rendez-vous <strong>9 h</strong> <a href="https://exemple.org" target="_blank" rel="noopener noreferrer">ici</a></p></div>',
+      edit_body: '<p>Rendez-vous <strong>9 h</strong> <a href="https://exemple.org">ici</a></p>',
     });
     const { calls } = stub(rich);
     renderPage("/messaging/channel/40");
@@ -315,7 +315,7 @@ describe("Messagerie : agir sur un message", () => {
   it("supprimer le dernier message : l'annonce, et le focus au message d'avant", async () => {
     vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
     const thread = structuredClone(CHANNEL);
-    Object.assign(thread.messages[2]!, { auteur: LEA, mien: true, destroyable: true });
+    Object.assign(thread.messages[2]!, { author: LEA, mine: true, destroyable: true });
     stub(thread);
     renderPage("/messaging/channel/40");
     const { menu } = await openMenu("J'apporte les tuteurs.");
@@ -390,7 +390,7 @@ describe("Messagerie : agir sur un message", () => {
     Object.assign(thread.messages[1]!, {
       corps: "Regarde https://exemple.org/verger",
       apercus: [{ url: "https://exemple.org/verger", titre: "Le verger", site: "Exemple", description: "Un verger.", image: null }],
-      apercu_masquable: true,
+      preview_hideable: true,
     });
     const { calls } = stub(thread);
     renderPage("/messaging/channel/40");
@@ -405,9 +405,9 @@ describe("Messagerie : agir sur un message", () => {
 
   it("un message direct passe par /pings/:id/messages/:id", async () => {
     const thread = structuredClone(CHANNEL);
-    thread.conversation = { lieu: "direct", id: 9, nom: "Julie", projet: null, archive: false, lecture_seule: false, sourdine: false};
+    thread.conversation = { lieu: "direct", id: 9, nom: "Julie", projet: null, archive: false, read_only: false, sourdine: false};
     thread.messages[0]!.editable = true;
-    thread.messages[0]!.mien = true;
+    thread.messages[0]!.mine = true;
     const { calls } = stub(thread);
     renderPage("/messaging/direct/9");
     const { menu } = await openMenu("On plante samedi ?");
@@ -422,7 +422,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("en lecture seule : ni réponse ; garder de côté et supprimer le sien restent offerts, comme en v1", async () => {
     const thread = structuredClone(CHANNEL);
-    thread.conversation = { ...thread.conversation, archive: true, lecture_seule: true };
+    thread.conversation = { ...thread.conversation, archive: true, read_only: true };
     thread.messages[1]!.editable = false;
     stub(thread);
     renderPage("/messaging/channel/40");
@@ -442,7 +442,7 @@ describe("Messagerie : agir sur un message", () => {
   it("un geste refusé le dit, sans rien changer", async () => {
     const thread = structuredClone(CHANNEL);
     thread.messages[0]!.apercus = [{ url: "https://exemple.org", site: "exemple.org", titre: "Le verger", description: null, image: null }];
-    thread.messages[0]!.apercu_masquable = true;
+    thread.messages[0]!.preview_hideable = true;
     vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
     stub(thread, { echec: true });
     renderPage("/messaging/channel/40");

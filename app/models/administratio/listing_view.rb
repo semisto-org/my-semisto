@@ -31,7 +31,7 @@ class Administratio::ListingView
       years: ClientListing.years_for(@hub),
       structure: (@listing.structure && { id: @listing.structure.id, nom: @listing.structure.name }),
       # Pourquoi le fichier n'est pas prêt, en français (« néant » n'est pas une panne).
-      blocages: @listing.blockers.map { |k| I18n.t("administratio.tva.listing.blockers.#{k}", structure: @listing.structure&.name) },
+      locks: @listing.blockers.map { |k| I18n.t("administratio.tva.listing.blockers.#{k}", structure: @listing.structure&.name) },
       fichier: (Administratio::ReactLinks.listing_file(year: @listing.year, structure_id: @listing.structure&.id) if @listing.ready?)
     )
   end

@@ -280,7 +280,7 @@ type Person = { id: number; name: string };
 // et leurs noms), des personnes précises, ou personne. Le même bloc qu'en v1.
 export function NotificationChoice({
   ids,
-  abonnes: subscribers,
+  subscribers: subscribers,
   personnes: people,
   mode,
   setMode,
@@ -288,7 +288,7 @@ export function NotificationChoice({
   setChosen,
 }: {
   ids: string;
-  abonnes: Person[];
+  subscribers: Person[];
   personnes: Person[];
   mode: ModeNotification;
   setMode: (m: ModeNotification) => void;

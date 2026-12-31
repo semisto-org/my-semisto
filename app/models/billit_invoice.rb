@@ -307,7 +307,7 @@ class BillitInvoice < ApplicationRecord
     expense.lines.each(&:mark_for_destruction)
     if vat_groups.size >= 2 && rates.all? && !credit_note?
       vat_groups.zip(rates).each do |group, rate|
-        expense.lines.build(label: I18n.t("administratio.peppol_invoices.ligne_tva", taux: group["rate"]),
+        expense.lines.build(label: I18n.t("administratio.peppol_invoices.ligne_tva", rate: group["rate"]),
                             amount_excl_vat_cents: group["excl_cents"], vat_rate: rate)
       end
       expense.vat_rate = Expense::MULTI_RATE

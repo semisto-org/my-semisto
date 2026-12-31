@@ -30,7 +30,7 @@ class ApiMyAdministrationHomeTest < ActionDispatch::IntegrationTest
   def read(params = {})
     get URL, params: params
     assert_response :success
-    JSON.parse(response.body)["administratif_accueil"]
+    JSON.parse(response.body)["administration_home"]
   end
 
   test "sans le grant administratio : 403, comme l'écran v1" do
@@ -43,7 +43,7 @@ class ApiMyAdministrationHomeTest < ActionDispatch::IntegrationTest
   test "un hub sans pièce : vide, avec la barre, les structures et l'exercice en cours" do
     a = read
     assert a["vide"]
-    assert_nil a["en_suspens"]
+    assert_nil a["on_hold"]
     assert_equal [ "argent", "pieces", "comptoir", "association", "rapports" ], a.dig("barre", "groupes").map { |g| g["cle"] }
     assert_equal "Argent", a.dig("barre", "groupes", 0, "libelle")
     assert_equal({ "cle" => "overview", "libelle" => "Accueil", "url" => "/app/administration" }, a.dig("barre", "accueil"))
@@ -71,20 +71,20 @@ class ApiMyAdministrationHomeTest < ActionDispatch::IntegrationTest
     assert_equal expected_expenses, i.dig("depenses", "cents")
     assert_equal 50_000, i.dig("recettes", "cents")
     assert_equal 50_000 - expected_expenses, i.dig("resultat", "cents")
-    assert_equal Date.current.year - 1, i["annee_comparee"]
+    assert_equal Date.current.year - 1, i["compared_year"]
     assert_nil i.dig("recettes", "ecart"), "sans base l'an passé, pas d'écart"
 
-    pay = a.dig("en_suspens", "a_payer")
-    assert_equal [ 16_000, 3, 1, 1, 3_000 ], pay.values_at("total_cents", "nombre", "en_traitement", "en_retard", "en_retard_cents")
+    pay = a.dig("on_hold", "a_payer")
+    assert_equal [ 16_000, 3, 1, 1, 3_000 ], pay.values_at("total_cents", "nombre", "being_processed", "en_retard", "overdue_cents")
     first = pay["pieces"].first
     assert_equal "Facture ancienne", first["libelle"]
-    assert_equal 10, first["jours_de_retard"]
+    assert_equal 10, first["days_overdue"]
     # Les dépenses ont leur écran v2 : la pièce s'ouvre dans son tiroir.
     assert_equal "/app/administration/expenses?fiscal_year=#{Date.current.year}&record=#{@hub.expenses.find_by!(name: "Facture ancienne").id}", first["url"]
     assert_match %r{\A/app/administration/expenses\?}, a.dig("barre", "groupes", 1, "entrees").find { |e| e["cle"] == "expenses" }["url"]
     assert_equal "Paiements à faire", pay["titre"]
     assert_match "status=ready_for_payment", pay["url"]
-    assert_equal 50_000, a.dig("en_suspens", "a_encaisser", "total_cents")
+    assert_equal 50_000, a.dig("on_hold", "to_collect", "total_cents")
 
     assert_equal [ "Atelier" ], a.dig("recentes", "recettes", "pieces").map { |p| p["libelle"] }
     assert_equal 3, a.dig("recentes", "depenses", "pieces").size
@@ -96,9 +96,9 @@ class ApiMyAdministrationHomeTest < ActionDispatch::IntegrationTest
     depense("Sans justificatif", 40, status: "paid")
     a = read
     row = a.dig("a_traiter", "lignes").find { |l| l["cle"] == "depenses_sans_justificatif" }
-    assert_equal [ "Dépenses sans justificatif", "a_faire", 1, 4_000 ], row.values_at("libelle", "ton", "nombre", "montant_cents")
+    assert_equal [ "Dépenses sans justificatif", "a_faire", 1, 4_000 ], row.values_at("libelle", "ton", "nombre", "amount_cents")
     # Les montants sortent en cents entiers, jamais en chaîne décimale.
-    a.dig("a_traiter", "lignes").each { |l| assert_kind_of Integer, l["montant_cents"] if l["montant_cents"] }
+    a.dig("a_traiter", "lignes").each { |l| assert_kind_of Integer, l["amount_cents"] if l["amount_cents"] }
     assert_match %r{\A/app/administration/expenses\?}, row["url"]
     assert_match "justificatif=manquant", row["url"]
     vat = a["echeances"].find { |e| e["cle"] == "tva" }
@@ -115,7 +115,7 @@ class ApiMyAdministrationHomeTest < ActionDispatch::IntegrationTest
     closing = a.dig("a_traiter", "lignes").find { |l| l["cle"] == "exercices_a_cloturer" }
     assert_match %r{\A/app/administration/fiscal-years\?}, closing["url"]
     assert_match "record=#{former.id}", closing["url"]
-    record = a.dig("en_suspens", "a_encaisser", "pieces").find { |p| p["id"] == collect.id }
+    record = a.dig("on_hold", "to_collect", "pieces").find { |p| p["id"] == collect.id }
     assert_match %r{\A/app/administration/revenues\?}, record["url"]
     assert_match "record=#{collect.id}", record["url"]
     urls = []
@@ -132,7 +132,7 @@ class ApiMyAdministrationHomeTest < ActionDispatch::IntegrationTest
     assert_equal({ "id" => @yggdrasil.id, "nom" => @yggdrasil.name }, a.dig("contexte", "structure"))
     assert_equal "/app/administration?structure_id=#{@yggdrasil.id}", a.dig("barre", "accueil", "url")
     assert_equal 30_000, a.dig("indicateurs", "recettes", "cents")
-    assert_equal 30_000, a.dig("en_suspens", "a_encaisser", "total_cents")
+    assert_equal 30_000, a.dig("on_hold", "to_collect", "total_cents")
     assert_match "structure_id=#{@yggdrasil.id}", a.dig("barre", "groupes", 0, "entrees", 0, "url")
 
     elsewhere = hubs(:catalunya).structures.create!(name: "Ailleurs ASBL")
@@ -180,6 +180,6 @@ class ApiMyAdministrationHomeTest < ActionDispatch::IntegrationTest
     with = ApiToken.create!(user: @user, hub: @hub, name: "t", scopes: [ "administratio" ])
     get URL, params: { fiscal_year: 2020 }, headers: { "Authorization" => "Bearer #{with.raw_token}" }
     assert_response :success
-    assert_equal 2020, JSON.parse(response.body).dig("administratif_accueil", "contexte", "exercice")
+    assert_equal 2020, JSON.parse(response.body).dig("administration_home", "contexte", "exercice")
   end
 end

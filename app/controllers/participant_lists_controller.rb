@@ -22,14 +22,14 @@ class ParticipantListsController < ApplicationController
     # (`Tool::UNINSTALLABLE_KINDS`, `Project#participant_list_root` ne sert que les sessions Academy). Une liste VIDE
     # n'a rien à montrer ni à perdre : on mène à l'accueil React du projet. Une liste qui porte des inscriptions, des
     # tarifs ou des packs (données d'avant) mène à `/app/projects/:projet/participants/:liste`, l'écran React qui en
-    # porte tous les gestes (`donnees` le dit à la table `ReactRedirect`). Restent servis : `?ancienne=1`, la prise
+    # porte tous les gestes (`data` le dit à la table `ReactRedirect`). Restent servis : `?ancienne=1`, la prise
     # d'identité, un cadre Turbo, un gabarit, le projet du Builder et un outil éteint ou masqué par le hub (l'écran
     # React y répondrait 404).
     if !@activity.is_template? && !turbo_frame_request?
       empty = @list.children.active.none?
       if empty || LinkV2.participants_page(@list)
         # `collect` (le lien « Encaisser » d'une ligne) ne voyage que s'il est un identifiant.
-        return if redirects_hub_screen_to_react(id: @list.id, projet: @activity.id, donnees: (empty ? nil : 1),
+        return if redirects_hub_screen_to_react(id: @list.id, projet: @activity.id, data: (empty ? nil : 1),
                                                    collect: params[:collect].to_s[/\A\d+\z/])
       end
     end

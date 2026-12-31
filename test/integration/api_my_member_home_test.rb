@@ -212,7 +212,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     buffer = herbarium["stamps"].sole
     assert_equal "Greffe de printemps", buffer["titre"]
     assert_equal 2026, buffer["annee"]
-    assert_not buffer["a_cueillir"]
+    assert_not buffer["to_pick"]
     assert_equal "/app/member/activities/#{past.id}", buffer["lien"]
   end
 

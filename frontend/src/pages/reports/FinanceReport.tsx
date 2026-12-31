@@ -34,7 +34,7 @@ export function FinanceReport() {
   return (
     <ReportFrame section="figures" titre="Par projet" intro="Recettes, dépenses et solde de l'exercice, projet par projet, hors TVA." pret={!!d} cle="finances" busy={query.isPlaceholderData}>
       <SearchableList
-        etiquette="Exercice"
+        label="Exercice"
         visibleLabel="text-sm font-bold text-encre"
         options={years.map((a) => ({ valeur: String(a), libelle: String(a) }))}
         valeur={currentYear}

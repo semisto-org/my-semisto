@@ -46,14 +46,14 @@ class ApiMyAcademyClassSessionTest < ActionDispatch::IntegrationTest
     travel_to Time.zone.local(2027, 3, 15, 10, 20) do
       s = read("new")
       assert_nil s["id"]
-      assert_equal [ @selected_list.id, @session.id, cal.id, false ], s.values_at("session_id", "projet_id", "calendrier_id", "lecture")
+      assert_equal [ @selected_list.id, @session.id, cal.id, false ], s.values_at("session_id", "projet_id", "calendar_id", "lecture")
       assert_equal [ "", "2027-03-15", "11:00", "2027-03-15", "12:00", false ],
-                   s["champs"].values_at("titre", "debut_date", "debut_heure", "fin_date", "fin_heure", "journee")
-      assert_equal [ "", "", "", "", [] ], s["champs"].values_at("point_rdv", "hebergement", "repas", "a_emporter", "animateurs")
-      assert_equal [ "", true ], s["champs"].values_at("deroule", "deroule_editable")
-      assert_nil s["annulation"]
+                   s["fields"].values_at("titre", "start_date", "start_time", "end_date", "end_time", "journee")
+      assert_equal [ "", "", "", "", [] ], s["fields"].values_at("meeting_point", "accommodation", "repas", "to_take", "animateurs")
+      assert_equal [ "", true ], s["fields"].values_at("unrolled", "unrolled_editable")
+      assert_nil s["cancellation"]
       assert_equal "/app/academy/sessions/#{@selected_list.id}/overview", s["retour"]
-      assert_equal "/app/events/new?target_project_id=#{@session.id}", s.dig("liens", "plus_options")
+      assert_equal "/app/events/new?target_project_id=#{@session.id}", s.dig("liens", "more_options")
       assert_not s["liens"].key?("ancienne"), "plus de détour par la page v1"
       assert_equal "Taille d'hiver", s.dig("entete", "session", "nom")
     end
@@ -72,15 +72,15 @@ class ApiMyAcademyClassSessionTest < ActionDispatch::IntegrationTest
     s = read(rec.id)
     assert_equal rec.id, s["id"]
     assert_equal [ "Jour 1", "2027-03-15", "09:00", "2027-03-15", "11:00", false ],
-                 s["champs"].values_at("titre", "debut_date", "debut_heure", "fin_date", "fin_heure", "journee")
-    assert_equal [ "8h30 au parking", "Sécateur\nGants", [ contact.id ] ], s["champs"].values_at("point_rdv", "a_emporter", "animateurs")
-    assert_includes s.dig("champs", "hebergement"), "<strong>sur place</strong>"
-    assert_includes s["animateurs_proposables"], { "id" => contact.id, "nom" => contact.display_name }
-    assert_equal({ "annulee" => false, "motif" => nil, "possible" => true, "retablir" => false }, s["annulation"])
-    assert_equal [ false, false ], s.values_at("serie", "regle")
-    assert_equal [ "/app/events/#{rec.id}/edit", "/app/events/#{rec.id}" ], s["liens"].values_at("plus_options", "fiche")
+                 s["fields"].values_at("titre", "start_date", "start_time", "end_date", "end_time", "journee")
+    assert_equal [ "8h30 au parking", "Sécateur\nGants", [ contact.id ] ], s["fields"].values_at("meeting_point", "to_take", "animateurs")
+    assert_includes s.dig("fields", "accommodation"), "<strong>sur place</strong>"
+    assert_includes s["offerable_facilitators"], { "id" => contact.id, "nom" => contact.display_name }
+    assert_equal({ "annulee" => false, "motif" => nil, "possible" => true, "retablir" => false }, s["cancellation"])
+    assert_equal [ false, false ], s.values_at("series", "rule")
+    assert_equal [ "/app/events/#{rec.id}/edit", "/app/events/#{rec.id}" ], s["liens"].values_at("more_options", "fiche")
     assert_not s["liens"].key?("ancienne"), "plus de détour par la page v1"
-    assert_equal [ true, true ], s["champs"].values_at("hebergement_editable", "repas_editable")
+    assert_equal [ true, true ], s["fields"].values_at("accommodation_editable", "meal_editable")
   end
 
   test "un hébergement et des repas avec une vidéo ou un cadre intégré s'éditent : bloc gardé intact, balise brute du client retirée" do
@@ -91,15 +91,15 @@ class ApiMyAcademyClassSessionTest < ActionDispatch::IntegrationTest
     ActionText::RichText.where(record: rec.recordable, name: "accommodation_info").update_all(body: %(<p>Gîte</p>#{video}))
     ActionText::RichText.where(record: rec.recordable, name: "meals_info").update_all(body: %(<p>Buffet</p>#{frame}))
 
-    fields = read(rec.id)["champs"]
-    assert_equal [ true, true ], fields.values_at("hebergement_editable", "repas_editable")
-    assert_includes fields["hebergement"], "<bloc-garde"
-    assert_not_includes fields["hebergement"], "<video"
+    fields = read(rec.id)["fields"]
+    assert_equal [ true, true ], fields.values_at("accommodation_editable", "meal_editable")
+    assert_includes fields["accommodation"], "<bloc-garde"
+    assert_not_includes fields["accommodation"], "<video"
     assert_includes fields["repas"], %(genre="cadre")
     assert_not_includes fields["repas"], "<iframe"
 
     patch "/api/v1/recordings/#{rec.id}/schedule_entry", headers: ORIGIN, as: :json,
-          params: { schedule_entry: { accommodation_info: fields["hebergement"].sub("Gîte", "Gîte revu"), meals_info: %(<p>Neuf</p>#{frame}#{frame}<iframe src="https://exemple.org/etranger"></iframe>) } }
+          params: { schedule_entry: { accommodation_info: fields["accommodation"].sub("Gîte", "Gîte revu"), meals_info: %(<p>Neuf</p>#{frame}#{frame}<iframe src="https://exemple.org/etranger"></iframe>) } }
     assert_response :success
     entry = rec.recordable.reload
     assert_includes entry.accommodation_info.body.to_html, "Gîte revu"
@@ -121,12 +121,12 @@ class ApiMyAcademyClassSessionTest < ActionDispatch::IntegrationTest
     ActionText::RichText.where(record: series.recordable, name: "accommodation_info").update_all(body: %(<p>Gîte série</p>#{frame}))
     ActionText::RichText.where(record: occ.recordable, name: "accommodation_info").update_all(body: %(<p>Gîte lundi</p>#{video}))
 
-    fields = read(occ.id)["champs"]
-    assert_includes fields["hebergement"], %(genre="video"), "l'écran sert le texte de l'occurrence"
-    assert_not_includes fields["hebergement"], %(genre="cadre")
+    fields = read(occ.id)["fields"]
+    assert_includes fields["accommodation"], %(genre="video"), "l'écran sert le texte de l'occurrence"
+    assert_not_includes fields["accommodation"], %(genre="cadre")
 
     patch "/api/v1/recordings/#{occ.id}/schedule_entry", headers: ORIGIN, as: :json,
-          params: { recurring_scope: "all", schedule_entry: { accommodation_info: fields["hebergement"].sub("Gîte lundi", "Gîte revu") + fields["hebergement"].scan(/<bloc-garde[^>]*><\/bloc-garde>/).first + foreign } }
+          params: { recurring_scope: "all", schedule_entry: { accommodation_info: fields["accommodation"].sub("Gîte lundi", "Gîte revu") + fields["accommodation"].scan(/<bloc-garde[^>]*><\/bloc-garde>/).first + foreign } }
     assert_response :success
     text = series.recordable.reload.accommodation_info.body.to_html
     assert_includes text, "Gîte revu"
@@ -140,7 +140,7 @@ class ApiMyAcademyClassSessionTest < ActionDispatch::IntegrationTest
     [ series, occ ].each { |r| r.recordable.update!(accommodation_info: "<p>Avant</p>") }
     ActionText::RichText.where(record: series.recordable, name: "accommodation_info").update_all(body: %(<p>Série propre</p>))
     ActionText::RichText.where(record: occ.recordable, name: "accommodation_info").update_all(body: %(<p>Avant</p><img src="pomme.png">))
-    assert_equal false, read(occ.id).dig("champs", "hebergement_editable")
+    assert_equal false, read(occ.id).dig("fields", "accommodation_editable")
 
     patch "/api/v1/recordings/#{occ.id}/schedule_entry", headers: ORIGIN, as: :json,
           params: { recurring_scope: "all", schedule_entry: { accommodation_info: "<p>Écrasé</p>" } }
@@ -153,7 +153,7 @@ class ApiMyAcademyClassSessionTest < ActionDispatch::IntegrationTest
     rec = seance!("Jour 1", Time.zone.local(2027, 3, 15, 9, 0))
     rec.recordable.update!(accommodation_info: "<p>Avant</p>")
     ActionText::RichText.where(record: rec.recordable, name: "accommodation_info").update_all(body: %(<p>Avant</p><img src="pomme.png">))
-    assert_equal false, read(rec.id).dig("champs", "hebergement_editable")
+    assert_equal false, read(rec.id).dig("fields", "accommodation_editable")
 
     patch "/api/v1/recordings/#{rec.id}/schedule_entry", headers: ORIGIN, as: :json, params: { schedule_entry: { accommodation_info: "<p>Écrasé</p>" } }
     assert_response :unprocessable_content
@@ -164,8 +164,8 @@ class ApiMyAcademyClassSessionTest < ActionDispatch::IntegrationTest
   test "la règle d'une série ne s'annule pas ; la portée s'offre" do
     rec = seance!("Chaque lundi", Time.zone.local(2027, 3, 15, 9, 0), recurrence: "weekly", recurrence_role: "series")
     s = read(rec.id)
-    assert_equal [ true, true ], s.values_at("serie", "regle")
-    assert_equal false, s.dig("annulation", "possible")
+    assert_equal [ true, true ], s.values_at("series", "rule")
+    assert_equal false, s.dig("cancellation", "possible")
   end
 
   test "une séance d'une autre session, à la corbeille, ou d'un autre hub : 404" do
@@ -211,19 +211,19 @@ class ApiMyAcademyClassSessionTest < ActionDispatch::IntegrationTest
     id = JSON.parse(response.body).fetch("recording").fetch("id")
     s = read(id)
     assert_equal [ "Jour 1", "2027-03-15", "09:00", "17:00", "Gare", "Bottes\nGants" ],
-                 s["champs"].values_at("titre", "debut_date", "debut_heure", "fin_heure", "point_rdv", "a_emporter")
+                 s["fields"].values_at("titre", "start_date", "start_time", "end_time", "meeting_point", "to_take")
 
     patch "/api/v1/recordings/#{id}/schedule_entry", headers: ORIGIN, as: :json,
                                                      params: { schedule_entry: { title: "Jour un", starts_at: "2027-03-16T00:00", ends_at: "", all_day: true } }
     assert_response :success
-    assert_equal [ "Jour un", "2027-03-16", true, "Gare" ], read(id)["champs"].values_at("titre", "debut_date", "journee", "point_rdv")
+    assert_equal [ "Jour un", "2027-03-16", true, "Gare" ], read(id)["fields"].values_at("titre", "start_date", "journee", "meeting_point")
 
     post "/api/v1/recordings/#{id}/cancel", params: { reason: "Météo" }, headers: ORIGIN, as: :json
     assert_response :success
-    assert_equal({ "annulee" => true, "motif" => "Météo", "possible" => false, "retablir" => true }, read(id)["annulation"])
+    assert_equal({ "annulee" => true, "motif" => "Météo", "possible" => false, "retablir" => true }, read(id)["cancellation"])
     delete "/api/v1/recordings/#{id}/cancel", headers: ORIGIN
     assert_response :success
-    assert_equal false, read(id).dig("annulation", "annulee")
+    assert_equal false, read(id).dig("cancellation", "annulee")
 
     delete "/api/v1/recordings/#{id}/schedule_entry", headers: ORIGIN
     assert_response :no_content

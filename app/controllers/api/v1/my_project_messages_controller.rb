@@ -15,7 +15,7 @@ module Api
 
       def index
         in_project_hub do |project, hub|
-          view = ProjectMessages.new(Current.user, project, hub, tableau_id: params[:board], q: params[:q], tri: params[:sort])
+          view = ProjectMessages.new(Current.user, project, hub, board_id: params[:board], q: params[:q], tri: params[:sort])
           render json: { project_messages: view.as_json }
         rescue ProjectMessages::UnknownTable
           render_not_found
@@ -115,7 +115,7 @@ module Api
           if attrs.key?("body")
             # Les fichiers joints : gardés, neufs (envoi direct) ou retirés.
             attrs["body"] = RichBodyWithAttachments.resolve(attrs["body"], user: Current.user, hub: hub,
-                                                          existants: RichBodyWithAttachments.sgids_of(message.recordable.body))
+                                                          existing: RichBodyWithAttachments.sgids_of(message.recordable.body))
           end
           attrs[:message_category_id] = attrs.delete(:category_id) if attrs.key?(:category_id)
           # Comme la v1 : une nouvelle note remplace l'ancienne (has_one) et gagne sur

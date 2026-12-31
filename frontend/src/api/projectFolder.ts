@@ -10,7 +10,7 @@ import { DOCUMENTS_LISTS } from "./projectDocument";
 // La racine d'un coffre (l'outil lui-même) ne se renomme ni ne se déplace.
 
 export type Folder = { id: number; title: string; parent_id: number | null };
-export type Destinations = { folder: Folder; destinations: { id: number; title: string; plus_haut: boolean }[] };
+export type Destinations = { folder: Folder; destinations: { id: number; title: string; higher: boolean }[] };
 
 export const newFolderLink = (projectId: number, folderId: number) => `/projects/${projectId}/documents/folders/new?folder=${folderId}`;
 export const folderEditLink = (projectId: number, folderId: number) => `/projects/${projectId}/documents/folder/${folderId}/edit`;

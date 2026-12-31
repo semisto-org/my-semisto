@@ -21,7 +21,7 @@ class Administratio::SubsidiesView
   def as_json(*)
     granted = subsides.select(&:granted?)
     {
-      sous_titre: I18n.t("administratio.subsidies.subtitle", structure: structure.name),
+      subtitle: I18n.t("administratio.subsidies.subtitle", structure: structure.name),
       en_cours: {
         granted_cents: granted.sum(&:granted_cents), received_cents: granted.sum(&:received_cents), to_receive_cents: granted.sum(&:to_receive_cents)
       },
@@ -30,7 +30,7 @@ class Administratio::SubsidiesView
       totaux: AMOUNTS.to_h { |m| [ "#{m}_cents", subsides.sum(&:"#{m}_cents") ] }.merge("nombre" => subsides.size),
       options: options,
       vide: subsides.empty? ? t("empty") : nil,
-      aide: t("kpi_hint")
+      help: t("kpi_hint")
     }
   end
 
@@ -42,7 +42,7 @@ class Administratio::SubsidiesView
       status: { cle: s.status, libelle: statut(s.status) },
       granted_cents: s.granted_cents, received_cents: s.received_cents, to_receive_cents: s.to_receive_cents,
       justified_cents: s.justified_cents, to_justify_cents: s.to_justify_cents,
-      decided_on: s.decided_on&.iso8601, report_due_on: s.report_due_on&.iso8601, report: rapport(s)
+      decided_on: s.decided_on&.iso8601, report_due_on: s.report_due_on&.iso8601, report: report(s)
     }
   end
 
@@ -57,24 +57,24 @@ class Administratio::SubsidiesView
       announced_cents: s.announced_cents,
       period_starts_on: s.period_starts_on&.iso8601, period_ends_on: s.period_ends_on&.iso8601, reported_on: s.reported_on&.iso8601,
       notes: s.notes.presence,
-      installments: tranches.map { |r| tranche(r) },
+      installments: tranches.map { |r| chunk(r) },
       expenses: expenses.map { |e| depense(e) },
-      candidats: { installments: s.candidate_revenues.map { |r| tranche(r) }, expenses: s.candidate_expenses.map { |e| depense(e) } }
+      candidates: { installments: s.candidate_revenues.map { |r| chunk(r) }, expenses: s.candidate_expenses.map { |e| depense(e) } }
     )
   end
 
-  def self.tranche(r)
+  def self.chunk(r)
     { id: r.id, nom: r.name.presence || r.piece_reference, reference: r.piece_reference, date: (r.date || r.created_at.to_date).iso8601,
-      montant_cents: r.total_incl_vat_cents.to_i, recue: r.received?, rubrique_subsides: r.legal_rubric == "subsides", categorie: r.category.presence }
+      amount_cents: r.total_incl_vat_cents.to_i, received: r.received?, subsidies_section: r.legal_rubric == "subsides", categorie: r.category.presence }
   end
 
   def self.depense(e)
     { id: e.id, nom: e.name.presence || e.piece_reference, reference: e.piece_reference, date: (e.invoice_date || e.created_at.to_date).iso8601,
-      montant_cents: e.amount_excl_vat_cents.to_i, categorie: e.category.presence }
+      amount_cents: e.amount_excl_vat_cents.to_i, categorie: e.category.presence }
   end
 
   # L'échéance du rapport de justification (v1 `_report`) : done, late, soon, later, ou nil.
-  def self.rapport(s)
+  def self.report(s)
     state = s.report_state or return nil
     { etat: state.to_s, libelle: I18n.t("administratio.subsidies.report.#{state}",
                                       due: (I18n.l(s.report_due_on) if s.report_due_on), done: (I18n.l(s.reported_on) if s.reported_on)) }
@@ -89,7 +89,7 @@ class Administratio::SubsidiesView
   def options
     {
       structures: hub.structures.ordered.map { |s| { id: s.id, nom: s.name } },
-      statuts: Subsidy::STATUSES.map { |c| { cle: c, libelle: self.class.statut(c) } },
+      statuses: Subsidy::STATUSES.map { |c| { cle: c, libelle: self.class.statut(c) } },
       poles: hub.poles.order(:position, :label).map { |p| { cle: p.id.to_s, libelle: p.label } }
     }
   end

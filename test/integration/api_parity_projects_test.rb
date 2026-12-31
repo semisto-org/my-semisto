@@ -664,7 +664,7 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
     assert_response :success
     group = json["groupes"].find { |g| g["fiches"].any? { |f| f["id"] == former.id } }
     assert_equal [ former.id, stripe.id ], group["fiches"].map { |f| f["id"] }
-    assert_equal [ "nom" ], group["raisons"]
+    assert_equal [ "nom" ], group["reasons"]
 
     get "/api/v1/contacto/contacts/duplicates", headers: @auth_member
     assert_response :forbidden

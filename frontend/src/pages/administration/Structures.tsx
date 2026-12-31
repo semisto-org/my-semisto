@@ -62,7 +62,7 @@ export function Structures() {
                     vue={v}
                     open={open === s.id}
                     toggle={() => setOpen(open === s.id ? null : s.id)}
-                    fermer={(message) => {
+                    close={(message) => {
                       setOpen(null);
                       if (message) announce(message);
                       back(`modifier-structure-${s.id}`);
@@ -90,14 +90,14 @@ function StructureCard({
   vue: view,
   open,
   toggle,
-  fermer: close,
+  close: close,
   deleted,
 }: {
   s: Structure;
   vue: StructureView;
   open: boolean;
   toggle: () => void;
-  fermer: (message: string | null) => void;
+  close: (message: string | null) => void;
   deleted: (message: string) => void;
 }) {
   const form = useId();
@@ -137,10 +137,10 @@ function StructureCard({
       </div>
       {open && (
         <div id={form}>
-          <StructureForm s={s} vue={view} fermer={close} />
+          <StructureForm s={s} vue={view} close={close} />
         </div>
       )}
-      {s.supprimable && <StructureDeletion s={s} deleted={deleted} />}
+      {s.deletable && <StructureDeletion s={s} deleted={deleted} />}
     </article>
   );
 }
@@ -160,7 +160,7 @@ const values = (s: Structure) => ({
   recommand_company_id: s.recommand_company_id ?? "",
 });
 
-function StructureForm({ s, vue: view, fermer: close }: { s: Structure; vue: StructureView; fermer: (message: string | null) => void }) {
+function StructureForm({ s, vue: view, close: close }: { s: Structure; vue: StructureView; close: (message: string | null) => void }) {
   const client = useQueryClient();
   const [v, setV] = useState(values(s));
   const [sending, setSending] = useState(false);
@@ -197,7 +197,7 @@ function StructureForm({ s, vue: view, fermer: close }: { s: Structure; vue: Str
       (err) => {
         setSending(false);
         const refusal = refusalOf(err);
-        e.set(refusalMessage(refusal), refusal.champs);
+        e.set(refusalMessage(refusal), refusal.fields);
       },
     );
   };
@@ -297,7 +297,7 @@ function StructureForm({ s, vue: view, fermer: close }: { s: Structure; vue: Str
         <button type="button" onClick={() => close(null)} className={secondaryButtonClass}>
           Annuler
         </button>
-        <AppLink url={view.liens.messages_factures} className={`${linkClass} inline-flex min-h-11 items-center text-sm`}>
+        <AppLink url={view.liens.invoice_messages} className={`${linkClass} inline-flex min-h-11 items-center text-sm`}>
           Le message des factures envoyées par courriel
         </AppLink>
       </div>
@@ -390,7 +390,7 @@ function Addition({ vue: view, announce }: { vue: StructureView; announce: (t: s
       (err) => {
         setSending(false);
         const refusal = refusalOf(err);
-        e.set(refusalMessage(refusal), refusal.champs);
+        e.set(refusalMessage(refusal), refusal.fields);
       },
     );
   };

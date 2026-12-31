@@ -52,7 +52,7 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
     answer = CampfireLine.find(json.dig("message", "id"))
     assert_equal @root.id, answer.thread_parent_id
     assert answer.also_in_channel
-    assert_equal @root.id, json.dig("message", "fil_racine_id")
+    assert_equal @root.id, json.dig("message", "root_thread_id")
 
     answer(rich_body: "<p>Seulement dans le fil</p>", thread_parent_id: @root.id, also_in_channel: false)
     assert_not CampfireLine.find(json.dig("message", "id")).also_in_channel
@@ -63,8 +63,8 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
     assert_not_includes stream, "Seulement dans le fil"
     root = json["messages"].find { _1["id"] == @root.id }
     assert_equal 2, root["reponses"]
-    assert_equal [ "Léa Martin" ].size, root["derniers_repondants"].size
-    assert root["derniere_reponse_at"]
+    assert_equal [ "Léa Martin" ].size, root["last_responders"].size
+    assert root["last_answer_at"]
   end
 
   test "une réponse à une réponse se rattache à la racine ; une racine d'ailleurs est un 404" do
@@ -93,14 +93,14 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
     assert_equal @root.id, json.dig("racine", "id")
     assert_equal [ "Oui" ], json["reponses"].map { _1["corps"] }
     assert json["suivi"]
-    assert json["concerne"]
+    assert json["concerned"]
     assert_equal "canal", json.dig("conversation", "lieu")
 
     post "/api/v1/thread_unfollows", params: { kind: "campfire", id: @channel.id, message_id: @root.id }, headers: ORIGIN, as: :json
     assert_response :created
     get "/api/v1/my/messaging/channels/#{@channel.id}/threads/#{@root.id}"
     assert_not json["suivi"]
-    assert json["concerne"]
+    assert json["concerned"]
   end
 
   # Pas de projet secret (#1170) : un salon se lit sans en être membre. Ce qui
@@ -134,7 +134,7 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/messaging/threads"
     assert_response :success
-    thread = json["fils"].find { _1["racine_id"] == root.id }
+    thread = json["fils"].find { _1["root_id"] == root.id }
     assert_equal "direct", thread["lieu"]
     assert_equal conv.id, thread["conversation_id"]
     assert_equal 1, thread["non_lus"]
@@ -142,7 +142,7 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/messaging/pings/#{conv.id}/threads/#{root.id}/read", headers: ORIGIN
     assert_response :no_content
     get "/api/v1/my/messaging/threads"
-    assert_equal 0, json["fils"].find { _1["racine_id"] == root.id }["non_lus"]
+    assert_equal 0, json["fils"].find { _1["root_id"] == root.id }["non_lus"]
 
     post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { rich_body: "<p>Super</p>", thread_parent_id: root.id, also_in_channel: false }, headers: ORIGIN, as: :json
     assert_response :created
@@ -157,9 +157,9 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
     assert_equal "Verger", json.dig("saved_message", "channel_name")
 
     get "/api/v1/my/messaging/channels/#{@channel.id}"
-    assert_equal guard, json["messages"].find { _1["id"] == @root.id }["garde_id"]
+    assert_equal guard, json["messages"].find { _1["id"] == @root.id }["guard_id"]
     get "/api/v1/my/messaging"
-    assert_equal 1, json.dig("messagerie", "gardes_a_traiter")
+    assert_equal 1, json.dig("messagerie", "guards_to_process")
 
     get "/api/v1/my/saved_messages"
     assert_equal [ guard ], json["saved_messages"].map { _1["id"] }
@@ -215,7 +215,7 @@ class ApiMyMessagingThreadsTest < ActionDispatch::IntegrationTest
 
     SavedMessage.where(user: @me).update_all(hub_id: Hub.where.not(id: @hub.id).first!.id)
     get "/api/v1/my/messaging/channels/#{@channel.id}"
-    assert_nil json["messages"].find { _1["id"] == @root.id }["garde_id"]
+    assert_nil json["messages"].find { _1["id"] == @root.id }["guard_id"]
   end
 
   test "also_in_channel « 0 » vaut non, comme le formulaire v1" do

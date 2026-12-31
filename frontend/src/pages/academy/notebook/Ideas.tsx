@@ -19,8 +19,8 @@ export function Ideas() {
 
   return (
     <AcademyFrame
-      rubrique="Idées"
-      onglet="ideas"
+      section="Idées"
+      tab="ideas"
       lentille={lens}
       query={query}
       actions={(d) => (
@@ -114,7 +114,7 @@ function Notebook({ d, chargement: loading }: { d: IdeaData; chargement: boolean
           <Search onSearch={(q) => set("q", q)} />
           {f.categories.length > 0 && (
             <SearchableList
-              etiquette="Filtrer par catégorie"
+              label="Filtrer par catégorie"
               testId="idees-categorie"
               className="w-full sm:w-60"
               valeur={f.categorie ?? ""}
@@ -124,7 +124,7 @@ function Notebook({ d, chargement: loading }: { d: IdeaData; chargement: boolean
           )}
           {f.tags.length > 0 && (
             <SearchableList
-              etiquette="Filtrer par tag"
+              label="Filtrer par tag"
               testId="idees-tag"
               className="w-full sm:w-60"
               valeur={f.tag ?? ""}

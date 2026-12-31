@@ -15,14 +15,14 @@ export type Task = {
   project_id: number | null;
   hub_id: number | null;
   list: string | null;
-  prioritaire: boolean;
+  priority: boolean;
   completable: boolean;
   // Under a project's To-dos tool: opens on the React page.
   in_todoset?: boolean;
   completed_at?: string | null;
   // « Déplacer » (TaskMove) : seule une to-do de liste se déplace d'ici ;
   // `place` est la destination où elle est déjà.
-  deplacable?: boolean;
+  movable?: boolean;
   place?: string | null;
   // Les pastilles de la v1 : les personnes assignées (le prénom en `short`).
   assignees?: RowPerson[];
@@ -66,8 +66,8 @@ export type DetailedReminder = {
 
 export type HubRef = { id: number; name: string };
 
-export type Open = { date: string; hubs: HubRef[]; taches: Task[]; rappels: Reminder[] };
-export type Finished = { hubs: HubRef[]; taches: Task[]; rappels: Reminder[] };
+export type Open = { date: string; hubs: HubRef[]; taches: Task[]; reminders: Reminder[] };
+export type Finished = { hubs: HubRef[]; taches: Task[]; reminders: Reminder[] };
 export type EntrustedGroup = { person: { id: number; name: string }; taches: Task[] };
 export type Entrusted = { date: string; hubs: HubRef[]; groupes: EntrustedGroup[]; terminees: EntrustedGroup[] };
 

@@ -61,7 +61,7 @@ const SCREEN: Screen = {
   recherche: "Rechercher un client, un objet, un numéro",
   vide: "Une facture se prépare en brouillon, puis s'émet : elle reçoit alors son numéro, son PDF et sa recette.",
 };
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(SCREEN.base, params, changements);
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
 const account = (n: number) => (n === 1 ? "1 facture" : `${n.toLocaleString("fr-BE")} factures`);
 
 const badgeClass = "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset";
@@ -115,7 +115,7 @@ export function Invoices() {
               {t.annonce}
             </p>
             <Tabs screen={SCREEN} liste={l} />
-            <Search valeur={l.filtres.q ?? ""} issued={l.totaux.emis_ttc_cents} />
+            <Search valeur={l.filtres.q ?? ""} issued={l.totaux.issued_ttc_cents} />
             {l.lignes.length === 0 ? (
               <div className={`${cardClass} p-6`} data-testid="liste-vide">
                 <h2 className="m-0 text-lg font-black text-encre">Aucune facture</h2>
@@ -123,7 +123,7 @@ export function Invoices() {
               </div>
             ) : (
               <>
-                {l.tronque && (
+                {l.truncated && (
                   <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                     Les {l.plafond.toLocaleString("fr-BE")} factures les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Les totaux portent sur tout le filtre.
                   </p>
@@ -147,9 +147,9 @@ export function Invoices() {
                 id={record}
                 modifier={edit}
                 recette={params.get("revenue")}
-                dupliquer={params.get("duplicate")}
+                duplicate={params.get("duplicate")}
                 titre={l.lignes.find((d) => d.id === record)?.label ?? null}
-                go={(changements) => navigate(withIt(params, { mode: null, revenue: null, duplicate: null, ...changements }), { replace: true })}
+                go={(changes) => navigate(withIt(params, { mode: null, revenue: null, duplicate: null, ...changes }), { replace: true })}
                 announce={t.setAnnouncement}
                 onClose={t.closeDrawer}
                 onDeleted={t.deleted}
@@ -208,7 +208,7 @@ function Search({ valeur: value, issued }: { valeur: string; issued: number }) {
 const FROZEN = "facture émise : elle ne se corrige que par une note de crédit";
 
 function definitions(list: InvoiceList, params: URLSearchParams, cell: Cells<InvoiceRow, null>): Record<string, DefinitionColumn<InvoiceRow>> {
-  const editable = editableFields<InvoiceRow>(list.colonnes.libelles, cell);
+  const editable = editableFields<InvoiceRow>(list.colonnes.labels, cell);
   const record = (d: InvoiceRow) => withIt(params, { record: String(d.id), mode: null });
   const frozen = (d: InvoiceRow) => (d.status === "draft" ? null : FROZEN);
   const object = (d: InvoiceRow) => (
@@ -227,7 +227,7 @@ function definitions(list: InvoiceList, params: URLSearchParams, cell: Cells<Inv
     pole: { render: (d) => d.pole?.name },
     status: { render: (d) => <Status f={d} /> },
     delivery: { render: (d) => <Delivery f={d} /> },
-    due_date: { render: editable("due_date", "due_date", (d) => <span className="tabular-nums">{day(d.due_date)}</span>, (d) => d.due_date ?? "", { type: "date" }, { figee: frozen }) },
+    due_date: { render: editable("due_date", "due_date", (d) => <span className="tabular-nums">{day(d.due_date)}</span>, (d) => d.due_date ?? "", { type: "date" }, { frozen: frozen }) },
     amount_excl_vat: {
       right: true,
       render: (d) => <span className="tabular-nums">{euros(d.kind === "credit_note" ? -d.amount_excl_vat_cents : d.amount_excl_vat_cents)}</span>,
@@ -256,7 +256,7 @@ function InvoiceDrawer({
   id,
   modifier: edit,
   recette: revenue,
-  dupliquer: duplicate,
+  duplicate: duplicate,
   titre: title,
   go,
   announce,
@@ -267,7 +267,7 @@ function InvoiceDrawer({
   id: number | null;
   modifier: boolean;
   recette: string | null;
-  dupliquer: string | null;
+  duplicate: string | null;
   titre: string | null;
   go: Go;
   announce: (text: string) => void;
@@ -283,7 +283,7 @@ function InvoiceDrawer({
       {form ? (
         <InvoiceForm
           fiche={id === null ? null : query.data!}
-          source={{ recette: revenue, dupliquer: duplicate }}
+          source={{ recette: revenue, duplicate: duplicate }}
           titleId={titleId}
           entete={<Close onClose={onClose} />}
           onSaved={(fresh, created) => {
@@ -427,7 +427,7 @@ function RecordView({
                 <li key={b}>{b}</li>
               ))}
             </ul>
-            {record.contact && !record.acheteur?.adresse_complete && (
+            {record.contact && !record.purchaser?.complete_address && (
               <button type="button" onClick={() => go({ record: String(record.id), mode: "edit" })} className={`mt-2 inline-flex min-h-11 items-center ${linkClass}`}>
                 Compléter la fiche du client
               </button>

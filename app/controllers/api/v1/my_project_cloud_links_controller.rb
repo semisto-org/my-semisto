@@ -75,7 +75,7 @@ module Api
                        service: params.key?(:service) ? service_param : link.service,
                        title: params.key?(:title) ? params[:title] : page.lien.title }
           if params.key?(:notes)
-            revision[:notes] = RichBodyWithAttachments.resolve(params[:notes].to_s, user: Current.user, hub: hub, existants: RichBodyWithAttachments.sgids_of(link.notes))
+            revision[:notes] = RichBodyWithAttachments.resolve(params[:notes].to_s, user: Current.user, hub: hub, existing: RichBodyWithAttachments.sgids_of(link.notes))
           end
           link.revised!(actor: Current.user, **revision)
           render json: { project_cloud_link: ProjectCloudLink.new(Current.user, project, hub, page.lien.id).as_json }

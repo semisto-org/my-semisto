@@ -132,7 +132,7 @@ class ApiMyAdministrationExpensesEditingTest < ActionDispatch::IntegrationTest
     assert_equal "fiscal_year_closed", response.parsed_body.dig("error", "code")
 
     get "#{URL}/#{record.id}"
-    assert response.parsed_body.dig("depense", "verrouillee")
+    assert response.parsed_body.dig("depense", "locked")
     assert_not response.parsed_body.dig("depense", "suppression", "possible")
   end
 
@@ -143,7 +143,7 @@ class ApiMyAdministrationExpensesEditingTest < ActionDispatch::IntegrationTest
     assert_nil f.dig("valeurs", "id")
     assert_equal "processing", f.dig("valeurs", "status")
     assert_equal Date.current.iso8601, f.dig("valeurs", "invoice_date")
-    assert_includes f.dig("options", "statuts").map { |o| o["cle"] }, "paid"
+    assert_includes f.dig("options", "statuses").map { |o| o["cle"] }, "paid"
 
     # Les contacts et les projets se cherchent (`/my/administration/contacts`, `/projects`) : le formulaire ne les liste plus.
     assert_nil f.dig("options", "contacts")
@@ -187,7 +187,7 @@ class ApiMyAdministrationExpensesEditingTest < ActionDispatch::IntegrationTest
     patch "#{URL}/#{record.id}", params: { amount_euros: "12,3,4" }, as: :json, headers: SAME_ORIGIN
     assert_response :unprocessable_content
     assert_equal "invalid", response.parsed_body.dig("error", "code")
-    assert response.parsed_body.dig("error", "champs", "amount_euros").present?
+    assert response.parsed_body.dig("error", "fields", "amount_euros").present?
     assert_equal 10_000, record.reload.amount_excl_vat_cents
 
     elsewhere = hubs(:catalunya).contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
@@ -226,7 +226,7 @@ class ApiMyAdministrationExpensesEditingTest < ActionDispatch::IntegrationTest
 
     numbered = depense("Numérotée", status: "paid")
     get "#{URL}/#{numbered.id}"
-    assert response.parsed_body.dig("depense", "suppression", "motif_requis")
+    assert response.parsed_body.dig("depense", "suppression", "reason_required")
     delete "#{URL}/#{numbered.id}", headers: SAME_ORIGIN
     assert_response :unprocessable_content
     assert_equal "undeletable", response.parsed_body.dig("error", "code")
@@ -249,7 +249,7 @@ class ApiMyAdministrationExpensesEditingTest < ActionDispatch::IntegrationTest
     get "#{URL}/#{record.id}"
     journal = response.parsed_body.dig("depense", "journal")
     assert_equal %w[created updated], journal.map { |e| e["action"] }
-    assert_includes journal.last["changements"].map { |c| c["apres"] }, "Godets"
+    assert_includes journal.last["changes"].map { |c| c["apres"] }, "Godets"
     assert_not_includes response.body, "—"
 
     stripe = @hub.cash_accounts.create!(name: "Stripe", kind: "bank")
@@ -259,7 +259,7 @@ class ApiMyAdministrationExpensesEditingTest < ActionDispatch::IntegrationTest
     assert_equal [ { "nom" => "Stripe", "logo" => "stripe" } ], response.parsed_body.dig("depense", "comptes").map { |c| c.slice("nom", "logo") }
     get URL
     row = response.parsed_body.dig("administratif_depenses", "lignes").find { |r| r["id"] == record.id }
-    assert_equal 1, row["rapprochements"]
+    assert_equal 1, row["reconciliations"]
     assert_equal "stripe", row.dig("comptes", 0, "logo")
   end
 end

@@ -20,13 +20,13 @@ const cardClass = "rounded-2xl border border-encre/10 bg-white shadow-sm";
 
 // « Julie », « Julie et Tom », « Julie, Tom et 2 autres ».
 function who(l: HistoryRow) {
-  if (l.acteurs.length === 0) return "";
-  const remainder = l.acteurs_total - l.acteurs.length;
-  if (remainder > 0) return `${l.acteurs.join(", ")} et ${remainder} autre${remainder > 1 ? "s" : ""}`;
-  if (l.acteurs.length === 1) return l.acteurs[0]!;
-  return `${l.acteurs.slice(0, -1).join(", ")} et ${l.acteurs[l.acteurs.length - 1]}`;
+  if (l.actors.length === 0) return "";
+  const remainder = l.actors_total - l.actors.length;
+  if (remainder > 0) return `${l.actors.join(", ")} et ${remainder} autre${remainder > 1 ? "s" : ""}`;
+  if (l.actors.length === 1) return l.actors[0]!;
+  return `${l.actors.slice(0, -1).join(", ")} et ${l.actors[l.actors.length - 1]}`;
 }
-const completeSentence = (l: HistoryRow) => [who(l), l.phrase].filter(Boolean).join(" ");
+const completeSentence = (l: HistoryRow) => [who(l), l.sentence].filter(Boolean).join(" ");
 
 // Outside a project, a line says where it comes from: a mailbox, for an email.
 const inProject = (l: HistoryRow) => /^\d+$/.test(l.groupe);
@@ -54,7 +54,7 @@ export function NotificationHistory() {
   };
 
   const groups = new Map<string, { nom: string | null; lignes: HistoryRow[] }>();
-  for (const l of d?.nouveautes ?? []) {
+  for (const l of d?.news ?? []) {
     const g = groups.get(l.groupe) ?? { nom: inProject(l) ? l.project : null, lignes: [] };
     g.lignes.push(l);
     groups.set(l.groupe, g);
@@ -98,7 +98,7 @@ export function NotificationHistory() {
               <h2 id="h-nouveautes" ref={newsTitle} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
                 Nouveautés pour toi
               </h2>
-              {d.nouveautes.length > 0 && (
+              {d.news.length > 0 && (
                 <button
                   type="button"
                   aria-disabled={action.isPending}
@@ -110,7 +110,7 @@ export function NotificationHistory() {
                 </button>
               )}
             </div>
-            {d.nouveautes.length === 0 ? (
+            {d.news.length === 0 ? (
               <p className="m-0 text-encre-douce">Tu es à jour.</p>
             ) : (
               [...groups.entries()].map(([key, g]) => (
@@ -157,11 +157,11 @@ export function NotificationHistory() {
             <h2 id="h-precedentes" ref={previousTitle} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
               Précédentes
             </h2>
-            {d.precedentes.length === 0 ? (
+            {d.previous.length === 0 ? (
               <p className="m-0 text-encre-douce">Rien de plus ancien.</p>
             ) : (
               <ul className={`${cardClass} m-0 list-none p-0`}>
-                {d.precedentes.map((l) => (
+                {d.previous.map((l) => (
                   <Row key={l.id} l={l} inGroup={false}>
                     <Actions l={l} perform={perform} retour={previousTitle} busy={action.isPending} />
                   </Row>
@@ -196,9 +196,9 @@ function Row({ l, inGroup, children }: { l: HistoryRow; inGroup: boolean; childr
             text
           )}
         </p>
-        {l.indice && (
+        {l.hint && (
           <p className="m-0 text-sm text-texte-discret" data-testid="historique-indice">
-            {l.indice}
+            {l.hint}
           </p>
         )}
         <p className="m-0 flex flex-wrap items-center gap-x-2 text-sm text-texte-discret">
@@ -209,7 +209,7 @@ function Row({ l, inGroup, children }: { l: HistoryRow; inGroup: boolean; childr
         {l.brief && (
           // Hors du lien de la ligne : un lien dans un lien n'est pas du HTML.
           <div className="text-sm text-texte-discret" data-testid="historique-brief">
-            <p className="m-0">{l.brief.phrase}</p>
+            <p className="m-0">{l.brief.sentence}</p>
             <a href={l.brief.url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Préparer l'ordre du jour
             </a>

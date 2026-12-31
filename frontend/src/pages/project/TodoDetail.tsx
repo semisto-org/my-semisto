@@ -1484,7 +1484,7 @@ function File({ ctx, onClose, onDone }: { ctx: Ctx; onClose: () => void; onDone:
         Elle deviendra une sous-tâche de la tâche choisie, dans la même liste.
       </p>
       <SearchableList
-        etiquette="Ranger sous"
+        label="Ranger sous"
         visibleLabel={label}
         options={[{ valeur: "", libelle: "Choisis une tâche" }, ...data.todo.nest_hosts.map((h) => ({ valeur: String(h.id), libelle: h.title }))]}
         valeur={host}

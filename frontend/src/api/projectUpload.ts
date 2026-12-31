@@ -30,15 +30,15 @@ export type ProjectFile = RecordingThread & {
     id: number;
     title: string;
     status: string;
-    auteur: Person | null;
+    author: Person | null;
     created_at: string;
     caption: string | null;
     notes_html: string | null;
     file: SignFile | null;
     transcribable: boolean;
   };
-  versions: { id: number; filename: string | null; auteur: Person | null; created_at: string; file: SignFile | null }[];
-  voisins: { precedent: { id: number; title: string } | null; suivant: { id: number; title: string } | null };
+  versions: { id: number; filename: string | null; author: Person | null; created_at: string; file: SignFile | null }[];
+  neighbours: { previous: { id: number; title: string } | null; following: { id: number; title: string } | null };
   edit: { notes_editable: boolean; notes_source_html: string | null } | null;
 };
 

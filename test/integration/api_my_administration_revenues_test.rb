@@ -75,7 +75,7 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
     assert_equal [ nil, "confirmed", "draft", "received" ], l["onglets"].map { |o| o["cle"] }
     assert_equal [ 3, 1, 1, 1 ], l["onglets"].map { |o| o["nombre"] }
     assert_equal "revenues", l.dig("colonnes", "table")
-    assert_includes l.dig("colonnes", "ordre"), "client"
+    assert_includes l.dig("colonnes", "order"), "client"
     assert_equal 45_000, l.dig("totaux", "total_incl_vat")
     assert l["barre"].present?
 
@@ -84,7 +84,7 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
     assert_equal "/app/administration/suppliers?contact=#{client.id}", workshop.dig("client", "url")
     assert_equal 1_000, workshop["contribution"]
     assert_equal client.id.to_s, workshop.dig("valeurs", "contact_id")
-    assert read.dig("lignes").find { |r| r["name"] == "Subside" }["especes"]
+    assert read.dig("lignes").find { |r| r["name"] == "Subside" }["species"]
 
     collected = read(status: "received")
     assert_equal [ "Subside" ], collected["lignes"].map { |r| r["name"] }
@@ -122,7 +122,7 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
 
     get "#{URL}/#{@hub.revenues.find_by!(name: "Vente du comptoir").id}"
     f = response.parsed_body["recette"]
-    assert_not f["justificatif_requis"]
+    assert_not f["receipt_required"]
     assert_match "comptoir", f["origine_interne"]
   end
 
@@ -134,7 +134,7 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
     f = response.parsed_body["recette"]
     assert_equal [ "Design jardin", 100_000, "Atelier Vert", 10_000 ], [ f["libelle"], f["ttc_cents"], f.dig("client", "nom"), f["contribution_cents"] ]
     assert_nil f["facture"]
-    assert_equal "/app/administration/invoices?record=new&revenue=#{record.id}", f["emettre_facture"]
+    assert_equal "/app/administration/invoices?record=new&revenue=#{record.id}", f["issue_invoice"]
     assert_not f["peppol"]
 
     invoice = @hub.sales_invoices.create!(structure: @asbl, title: "Design jardin", revenue: record, contact: client)
@@ -145,9 +145,9 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
     assert_equal invoice.label, f.dig("facture", "libelle")
     assert_equal "/app/administration/invoices?record=#{invoice.id}", f.dig("facture", "url")
     assert_equal [ "Peppol", "Livrée" ], [ f.dig("facture", "envoi", "canal"), f.dig("facture", "envoi", "statut", "libelle") ]
-    assert_nil f["emettre_facture"]
+    assert_nil f["issue_invoice"]
     assert f["peppol"]
-    assert_equal "/app/administration/invoices?record=new&duplicate=#{invoice.id}", f.dig("liens", "dupliquer_facture")
+    assert_equal "/app/administration/invoices?record=new&duplicate=#{invoice.id}", f.dig("liens", "duplicate_invoice")
     # Facturée, elle ne se supprime pas (la facture ne s'efface jamais).
     assert_equal [ false, "facturee" ], f["suppression"].values_at("possible", "refus")
 
@@ -162,8 +162,8 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
     f = response.parsed_body["formulaire"]
     v = f["valeurs"]
     assert_equal [ nil, "draft", "0", Date.current.iso8601, "" ], v.values_at("id", "status", "vat_rate", "date", "legal_rubric")
-    assert_equal Revenue::PAYMENT_METHODS, f.dig("options", "encaissements").map { |o| o["cle"] }
-    assert_equal Revenue::LEGAL_RUBRICS, f.dig("options", "rubriques").map { |o| o["cle"] }
+    assert_equal Revenue::PAYMENT_METHODS, f.dig("options", "collections").map { |o| o["cle"] }
+    assert_equal Revenue::LEGAL_RUBRICS, f.dig("options", "sections").map { |o| o["cle"] }
     assert_nil f.dig("options", "contacts")
 
     record = recette("Cotisation 2026", 1234.5, category: "Cotisations", contribution_euros: "12,5")
@@ -202,7 +202,7 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
       patch "#{URL}/#{record.id}", params: body, as: :json, headers: SAME_ORIGIN
       assert_response :unprocessable_content
       assert_equal "invalid", response.parsed_body.dig("error", "code")
-      assert response.parsed_body.dig("error", "champs", body.keys.first.to_s).present?, body
+      assert response.parsed_body.dig("error", "fields", body.keys.first.to_s).present?, body
     end
     assert_equal [ 1_000_000, 1_000 ], [ record.reload.amount_excl_vat_cents, record.contribution_cents ]
 
@@ -229,7 +229,7 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
     champ(record, "received_at", "2026-03-04")
     assert_equal Date.new(2026, 3, 4), record.reload.received_at
     body = champ(record, "payment_method", "cash")
-    assert body.dig("ligne", "especes")
+    assert body.dig("ligne", "species")
     body = champ(record, "status", "received")
     assert_equal "Encaissée", body.dig("ligne", "status", "libelle")
     pole = @hub.poles.create!(label: "Design Lab", canonical_key: "design_lab_t")
@@ -262,7 +262,7 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "fiscal_year_closed", response.parsed_body.dig("error", "code")
     get "#{URL}/#{record.id}"
-    assert response.parsed_body.dig("recette", "verrouillee")
+    assert response.parsed_body.dig("recette", "locked")
     assert_equal "exercice_cloture", response.parsed_body.dig("recette", "suppression", "refus")
     assert_equal "Atelier greffe", record.reload.name
   end
@@ -274,7 +274,7 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
 
     numbered = recette("Numérotée", status: "received")
     get "#{URL}/#{numbered.id}"
-    assert response.parsed_body.dig("recette", "suppression", "motif_requis")
+    assert response.parsed_body.dig("recette", "suppression", "reason_required")
     delete "#{URL}/#{numbered.id}", headers: SAME_ORIGIN
     assert_equal "undeletable", response.parsed_body.dig("error", "code")
     delete "#{URL}/#{numbered.id}", params: { reason: "Doublon" }, as: :json, headers: SAME_ORIGIN
@@ -286,8 +286,8 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
     get "#{URL}/#{reconciled.id}"
     f = response.parsed_body["recette"]
     assert_equal [ false, "rapprochee" ], f["suppression"].values_at("possible", "refus")
-    assert f["soldee"]
-    assert_equal 1, read["lignes"].find { |r| r["id"] == reconciled.id }["rapprochements"]
+    assert f["settled"]
+    assert_equal 1, read["lignes"].find { |r| r["id"] == reconciled.id }["reconciliations"]
 
     reconciled.documents.attach(fixture_file_upload("facture.png", "image/png"))
     delete "#{URL}/#{reconciled.id}/receipts/#{reconciled.documents.attachments.first.id}", headers: SAME_ORIGIN
@@ -300,6 +300,6 @@ class ApiMyAdministrationRevenuesTest < ActionDispatch::IntegrationTest
     3.times { |i| recette("Pièce #{i}", 10) }
     Administratio::RevenuesView.plafond = 2
     l = read
-    assert_equal [ 2, 3, true, 3_000 ], [ l["lignes"].size, l["total"], l["tronque"], l.dig("totaux", "total_incl_vat") ]
+    assert_equal [ 2, 3, true, 3_000 ], [ l["lignes"].size, l["total"], l["truncated"], l.dig("totaux", "total_incl_vat") ]
   end
 end

@@ -59,7 +59,7 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
     sign_in @admin
     get "/api/v1/my/hub/settings/meeting-types"
     row = JSON.parse(response.body)["hub_reglages_types_reunion"]["types"].find { |t| t["id"] == type.id }
-    assert_equal 1, row["reunions"], "l'écran dit combien de réunions portent le type"
+    assert_equal 1, row["meetings"], "l'écran dit combien de réunions portent le type"
 
     delete hub_settings_meeting_type_path(type)
     assert_redirected_to hub_settings_meeting_types_path

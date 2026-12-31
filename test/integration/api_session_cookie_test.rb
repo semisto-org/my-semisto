@@ -16,7 +16,7 @@ class ApiSessionCookieTest < ActionDispatch::IntegrationTest
   end
 
   def corps = JSON.parse(response.body)
-  def origine = "http://www.example.com"
+  def origin = "http://www.example.com"
 
   test "le cookie de session ouvre la lecture de l'API" do
     sign_in_as @me
@@ -53,7 +53,7 @@ class ApiSessionCookieTest < ActionDispatch::IntegrationTest
 
   test "une écriture par cookie depuis la même origine passe la porte d'authentification" do
     sign_in_as @me
-    post "/api/v1/recordings", params: {}, as: :json, headers: { "Origin" => origine }
+    post "/api/v1/recordings", params: {}, as: :json, headers: { "Origin" => origin }
     assert_not_includes response.body, "cross_origin"
     assert_not_equal 401, response.status
   end
@@ -101,7 +101,7 @@ class ApiSessionCookieTest < ActionDispatch::IntegrationTest
 
     assert_difference -> { Recording.count }, 1 do
       post "/api/v1/recordings", params: { type: "Todoset", project_id: project.id, title: "Liste" },
-           headers: { "X-Hub-Id" => @hub.id.to_s, "Origin" => origine }
+           headers: { "X-Hub-Id" => @hub.id.to_s, "Origin" => origin }
     end
     assert_response :created
     event = Event.where(action: "created").order(:id).last

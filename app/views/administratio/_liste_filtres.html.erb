@@ -16,8 +16,8 @@
   </label>
   <button type="submit" class="sr-only" <%= tag.attributes(data: { testid: recherche[:submit_testid] }) %>><%= t("administratio.filters.apply") %></button>
   <% selects.each do |s| %>
-    <% choisi = s[:selected].present? %>
-    <label class="relative inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition <%= choisi ? "border-adm/30 bg-adm/5 text-adm-ink" : "border-dashed border-loam-300 text-loam-600 hover:border-loam-400 hover:text-loam-900" %>">
+    <% chosen = s[:selected].present? %>
+    <label class="relative inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition <%= chosen ? "border-adm/30 bg-adm/5 text-adm-ink" : "border-dashed border-loam-300 text-loam-600 hover:border-loam-400 hover:text-loam-900" %>">
       <span class="sr-only"><%= s[:label] %></span>
       <%= select_tag s[:name], options_for_select(s[:options], s[:selected]),
             id: s[:name], class: "max-w-48 cursor-pointer appearance-none truncate bg-transparent pr-4 focus:outline-none",

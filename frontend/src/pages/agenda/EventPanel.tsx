@@ -88,14 +88,14 @@ function Person({ nom: name }: { nom: string }) {
 
 export function EventPanel({
   e,
-  origine: origin,
+  origin: origin,
   hubName,
   poleLabel,
   onClose,
   onDeleted,
 }: {
   e: Event;
-  origine: HTMLElement | null;
+  origin: HTMLElement | null;
   hubName: (id: number) => string | null;
   poleLabel: (key: string) => string | undefined;
   onClose: () => void;
@@ -127,7 +127,7 @@ export function EventPanel({
               {e.cancelled && <span className="sr-only">Annulé : </span>}
               <span className={e.cancelled ? "line-through" : undefined}>{e.title}</span>
             </h2>
-            {(e.en_cours || e.reunion_en_cours) && !e.cancelled && (
+            {(e.en_cours || e.in_progress_meeting) && !e.cancelled && (
               <p className="m-0 flex items-center gap-2 text-sm font-semibold text-ton-succes" data-testid="panneau-en-cours">
                 <span className="agenda-en-cours-point" aria-hidden="true" />
                 En cours

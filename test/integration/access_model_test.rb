@@ -197,7 +197,7 @@ class AccessModelTest < ActionDispatch::IntegrationTest
     assert_equal "all", memberships(:one_catalunya).reload.projects_access
 
     get "#{BASE}/people"
-    row = json["hub_reglages_personnes"]["personnes"].find { |p| p["membership_id"] == @membership.id }
+    row = json["hub_settings_people"]["personnes"].find { |p| p["membership_id"] == @membership.id }
     assert_equal "own", row["projects_access"]
 
     sign_in_as @member

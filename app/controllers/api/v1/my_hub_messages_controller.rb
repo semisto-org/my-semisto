@@ -41,8 +41,8 @@ module Api
           projet: CollectiveMessages.project_json(library, Current.user),
           board: { id: board.id, title: board.title },
           categories: categories.map { |c| { id: c.id, label: c.label, news: MySemisto::MonthlyNews.categorie?(c) } },
-          groupes: CollectiveMessages.groupes_du_hub(current_hub, Current.user),
-          membres_actifs: LibraryAccess.membres_actifs(current_hub).count
+          groupes: CollectiveMessages.hub_groups(current_hub, Current.user),
+          active_members: LibraryAccess.active_members(current_hub).count
         } }
       end
 
@@ -56,7 +56,7 @@ module Api
         return render_news_must_be_public if groups.any? && MySemisto::MonthlyNews.categorie?(category)
 
         body = RichBodyWithAttachments.resolve(params[:body].to_s, user: Current.user, hub: current_hub)
-        audience = MessageAudience.destinataires(current_hub, groups, auteur: Current.user).pluck(:id)
+        audience = MessageAudience.destinataires(current_hub, groups, author: Current.user).pluck(:id)
         recording = ApplicationRecord.transaction do
           Message.post!(board, creator: Current.user, title: params[:title], body: body,
                                category_id: category&.id, notify: "selected", notify_user_ids: audience) do |rec|
@@ -90,7 +90,7 @@ module Api
         attrs = params.permit(:title, :body, :category_id).to_h
         if attrs.key?("body")
           attrs["body"] = RichBodyWithAttachments.resolve(attrs["body"], user: Current.user, hub: current_hub,
-                                                        existants: RichBodyWithAttachments.sgids_of(message.recordable.body))
+                                                        existing: RichBodyWithAttachments.sgids_of(message.recordable.body))
         end
         attrs[:message_category_id] = attrs.delete(:category_id) if attrs.key?(:category_id)
         groups = params.key?(:group_ids) ? MessageAudience.groupes(current_hub, params[:group_ids]) : nil

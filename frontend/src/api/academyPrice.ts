@@ -11,21 +11,21 @@ import { api } from "./client";
 // /participant_lists/:id/training_packs (créer, corriger, supprimer, sélections),
 // et le calcul sous /projects/:id/training/price_estimate.
 
-export type Rate = { id: number; libelle: string; prix_cents: number; acompte_cents: number };
+export type Rate = { id: number; libelle: string; price_cents: number; deposit_cents: number };
 export type OtherRate = Rate & { quota: number | null; suppression: string | null };
 
-export type PackRate = { categorie_id: number; libelle: string; prix_cents: number };
+export type PackRate = { category_id: number; libelle: string; price_cents: number };
 export type Pack = {
   id: number;
   nom: string;
-  prix_cents: number;
-  acompte_cents: number;
+  price_cents: number;
+  deposit_cents: number;
   economie_cents: number;
-  au_lieu_de_cents: number;
+  instead_of_cents: number;
   places: number;
-  composition: { categorie_id: number; libelle: string; quantite: number }[];
+  composition: { category_id: number; libelle: string; quantite: number }[];
   ventes: number;
-  recette_cents: number;
+  revenue_cents: number;
   selections: { id: number; nom: string }[];
 };
 
@@ -44,9 +44,9 @@ export type Calculation = {
   estimation: Estimation;
   // Nul sur l'écran du type (la v1 n'y met pas de bandeau) ; la phrase de la session ailleurs.
   source: string | null;
-  repartir: boolean;
-  taux_pot_commun: number | null;
-  genres: Record<string, { libelle: string; unite: string }>;
+  distribute: boolean;
+  shared_pot_rate: number | null;
+  kinds: Record<string, { libelle: string; unit: string }>;
 };
 
 export type PricePage = {
@@ -56,10 +56,10 @@ export type PricePage = {
   base: Rate | null;
   tva: number | null;
   // Paiement en plusieurs fois autorisé au formulaire d'inscription (2026-12-16).
-  etalement: boolean;
-  libelle_defaut: string;
-  autres_tarifs: OtherRate[];
-  tarifs_pack: PackRate[];
+  spread: boolean;
+  default_label: string;
+  other_rates: OtherRate[];
+  pack_rates: PackRate[];
   packs: Pack[];
   participants: { id: number; nom: string }[];
   calcul: Calculation;
@@ -82,18 +82,18 @@ export function usePrice(id: string | undefined) {
 export type RateFields = { label: string; price_euros: string; deposit_euros: string; quota: string };
 
 export type PriceAction =
-  | { geste: "prix"; champs: { price_euros: string; deposit_euros: string; vat_rate: string; price_label: string; installments_allowed: boolean } }
-  | { geste: "ajouter"; champs: RateFields }
-  | { geste: "tarif"; id: number; champs: RateFields }
+  | { geste: "prix"; fields: { price_euros: string; deposit_euros: string; vat_rate: string; price_label: string; installments_allowed: boolean } }
+  | { geste: "ajouter"; fields: RateFields }
+  | { geste: "tarif"; id: number; fields: RateFields }
   | { geste: "supprimer"; id: number }
   // `items` : { id du tarif (categorie_id) : quantité }, 0 retire le tarif du pack.
-  | { geste: "pack"; champs: PackFields }
-  | { geste: "pack_modifier"; id: number; champs: PackFields }
+  | { geste: "pack"; fields: PackFields }
+  | { geste: "pack_modifier"; id: number; fields: PackFields }
   | { geste: "pack_supprimer"; id: number }
   | { geste: "selection"; id: number; participant_id: number }
   | { geste: "selection_retirer"; id: number; selection: number }
   // « Appliquer ce prix » enregistre d'abord le calcul, puis l'applique (la v1).
-  | { geste: "calcul"; champs: CalculationFields; appliquer: boolean }
+  | { geste: "calcul"; fields: CalculationFields; appliquer: boolean }
   | { geste: "calcul_repartir" };
 
 // Ce que le formulaire du calcul envoie : des euros en texte, comme la v1.
@@ -110,17 +110,17 @@ export type PackFields = { name: string; price_euros: string; deposit_euros: str
 function call(page: Pick<PricePage, "id" | "projet_id">, g: PriceAction) {
   switch (g.geste) {
     case "prix":
-      return api(`/projects/${page.projet_id}/training`, { method: "PATCH", body: g.champs });
+      return api(`/projects/${page.projet_id}/training`, { method: "PATCH", body: g.fields });
     case "ajouter":
-      return api(`/participant_lists/${page.id}/participant_categories`, { method: "POST", body: g.champs });
+      return api(`/participant_lists/${page.id}/participant_categories`, { method: "POST", body: g.fields });
     case "tarif":
-      return api(`/participant_categories/${g.id}`, { method: "PATCH", body: g.champs });
+      return api(`/participant_categories/${g.id}`, { method: "PATCH", body: g.fields });
     case "supprimer":
       return api<{ message: string }>(`/participant_categories/${g.id}`, { method: "DELETE" });
     case "pack":
-      return api(`/participant_lists/${page.id}/training_packs`, { method: "POST", body: g.champs });
+      return api(`/participant_lists/${page.id}/training_packs`, { method: "POST", body: g.fields });
     case "pack_modifier":
-      return api(`/participant_lists/${page.id}/training_packs/${g.id}`, { method: "PATCH", body: g.champs });
+      return api(`/participant_lists/${page.id}/training_packs/${g.id}`, { method: "PATCH", body: g.fields });
     case "pack_supprimer":
       return api(`/participant_lists/${page.id}/training_packs/${g.id}`, { method: "DELETE" });
     case "selection":
@@ -128,7 +128,7 @@ function call(page: Pick<PricePage, "id" | "projet_id">, g: PriceAction) {
     case "selection_retirer":
       return api(`/participant_lists/${page.id}/training_packs/${g.id}/selections/${g.selection}`, { method: "DELETE" });
     case "calcul":
-      return api(`/projects/${page.projet_id}/training/price_estimate`, { method: "PATCH", body: g.champs }).then((r) =>
+      return api(`/projects/${page.projet_id}/training/price_estimate`, { method: "PATCH", body: g.fields }).then((r) =>
         g.appliquer ? api(`/projects/${page.projet_id}/training/price_estimate/apply`, { method: "POST" }) : r,
       );
     case "calcul_repartir":

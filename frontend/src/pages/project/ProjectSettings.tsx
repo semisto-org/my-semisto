@@ -128,7 +128,7 @@ function Settings({ r }: { r: Data }) {
       <ProjectImage r={r} announce={announce} />
       <Access r={r} announce={announce} />
       <Tabs r={r} announce={announce} />
-      {(r.peut_archiver || r.peut_jeter) && <EndOfLife r={r} announce={announce} />}
+      {(r.can_archive || r.can_trash) && <EndOfLife r={r} announce={announce} />}
     </>
   );
 }
@@ -362,18 +362,18 @@ function NameAndDescription({ r, announce }: Section) {
         )}
         {r.poles.length > 0 && (
           <SearchableList
-            etiquette="Pôle"
+            label="Pôle"
             visibleLabel={labelClass}
             options={[{ valeur: "", libelle: "Aucun pôle" }, ...r.poles.map((p) => ({ valeur: String(p.id), libelle: p.label }))]}
             valeur={pole}
             onChoose={setPole}
           />
         )}
-        {r.dossiers.length > 0 && (
+        {r.folders.length > 0 && (
           <SearchableList
-            etiquette="Dossier"
+            label="Dossier"
             visibleLabel={labelClass}
-            options={[{ valeur: "", libelle: "Aucun dossier" }, ...r.dossiers.map((f) => ({ valeur: String(f.id), libelle: f.name }))]}
+            options={[{ valeur: "", libelle: "Aucun dossier" }, ...r.folders.map((f) => ({ valeur: String(f.id), libelle: f.name }))]}
             valeur={folder}
             onChoose={setFolder}
           />
@@ -537,7 +537,7 @@ function EndOfLife({ r, announce }: Section) {
       <h2 id={`${ids}-titre`} className={cardTitleClass}>
         Archiver ou jeter
       </h2>
-      {r.peut_archiver && (
+      {r.can_archive && (
         <div className="flex flex-col gap-2">
           <p className="m-0 text-sm text-encre-douce">
             {r.projet.archived
@@ -574,11 +574,11 @@ function EndOfLife({ r, announce }: Section) {
           )}
         </div>
       )}
-      {r.peut_jeter && (
+      {r.can_trash && (
         <div className="flex flex-col gap-2 border-t border-encre/10 pt-4">
           {confirm === "jeter" ? (
             <ConfirmationOnline
-              texte={`Tout ce que contient ce projet quitte l'application pour toute l'équipe. Un admin pourra le restaurer depuis l'Adminland pendant ${r.corbeille_jours} jours ; après quoi il sera supprimé pour de bon.`}
+              texte={`Tout ce que contient ce projet quitte l'application pour toute l'équipe. Un admin pourra le restaurer depuis l'Adminland pendant ${r.trash_days} jours ; après quoi il sera supprimé pour de bon.`}
               libelle="Mettre à la corbeille"
               danger
               envoi={discard.isPending}

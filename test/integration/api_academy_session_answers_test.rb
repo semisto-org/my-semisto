@@ -39,18 +39,18 @@ class ApiAcademySessionAnswersTest < ActionDispatch::IntegrationTest
 
     a = read
     assert_equal QUESTION, a["question"]
-    assert_nil a["modifier_question"], "without the academio grant, no link to the type"
+    assert_nil a["edit_question"], "without the academio grant, no link to the type"
     assert_equal "/participant_lists/#{@list.id}/answers.csv", a["export_url"]
     assert_equal [ nina.id, tom.id, lea.id ], a["reponses"].map { |r| r["id"] }
     assert_equal "Maraîchère.\nJe plante une forêt comestible.", a["reponses"][0]["reponse"]
     assert_equal "/app/academy/sessions/#{@list.id}/registrations/#{nina.id}", a["reponses"][0]["fiche"]
-    assert_nil a["reponses"][0]["question_posee"]
+    assert_nil a["reponses"][0]["question_asked"]
     assert_nil a["reponses"][1]["reponse"]
-    assert_equal "Ton terrain ?", a["reponses"][2]["question_posee"], "the question changed since: say what was asked"
+    assert_equal "Ton terrain ?", a["reponses"][2]["question_asked"], "the question changed since: say what was asked"
     assert_equal "/app/academy/sessions/#{@list.id}/answers", a.dig("entete", "onglets").find { |o| o["cle"] == "answers" }["url"]
 
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
-    assert_equal "/app/academy/types/#{@type.id}", read["modifier_question"]
+    assert_equal "/app/academy/types/#{@type.id}", read["edit_question"]
   end
 
   test "no question on the type: null, and nobody yet" do

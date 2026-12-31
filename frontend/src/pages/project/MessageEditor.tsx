@@ -91,7 +91,7 @@ export function TitleAndCategory({
       <div className="flex flex-col gap-1">
 {searchable ? (
           <SearchSelect
-            etiquette="Catégorie"
+            label="Catégorie"
             visibleLabel={labelClass}
             inputId={`${ids}-categorie`}
             describedBy={news ? `${ids}-news` : undefined}
@@ -313,7 +313,7 @@ function NewForm({
 
       <NotificationChoice
         ids={ids}
-        abonnes={composer.subscribers}
+        subscribers={composer.subscribers}
         personnes={composer.people}
         mode={mode}
         setMode={setMode}
@@ -495,7 +495,7 @@ function EditForm({
           <p className="m-0">Ce message porte un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : son texte reste tel quel, le titre se modifie quand même.</p>
         </div>
       )}
-      <VoiceNoteField etat={voiceNote} existing={data.message.note_vocale} genre="message" />
+      <VoiceNoteField etat={voiceNote} existing={data.message.voice_note} genre="message" />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={busy || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
           {busy ? "Enregistrement…" : "Enregistrer"}

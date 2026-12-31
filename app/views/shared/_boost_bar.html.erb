@@ -8,7 +8,7 @@
     les boosts DÉJÀ POSÉS restent lisibles (c'est de la lecture) ; le composeur
     et le ✕ de retrait, eux, ne se rendent pas. La frontière, elle, est au
     modèle (`Boost` inclut `ProjectWriteGuarded`). %>
-<% lecture = lecture_seule?(recording) %>
+<% lecture = read_only?(recording) %>
 <div class="flex flex-wrap items-center gap-1.5" data-testid="boost-bar" data-preserve-scroll>
   <% recording.boosts.includes(:booster).each do |b| %>
     <%# ISC-887 (#1034) — L'INFOBULLE DIT « Boost de X », pas « X ». Les deux

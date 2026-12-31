@@ -112,7 +112,7 @@ export function MenuChoice({ icon, onClick, danger = false, children }: { icon: 
 }
 
 // Une case à cocher ronde, posée sur une ligne.
-export function ChoiceCheckbox({ item, choisi: chosen, onToggle }: { item: LibraryItem; choisi: boolean; onToggle: (id: number) => void }) {
+export function ChoiceCheckbox({ item, chosen: chosen, onToggle }: { item: LibraryItem; chosen: boolean; onToggle: (id: number) => void }) {
   return (
     <input
       type="checkbox"
@@ -284,7 +284,7 @@ export function MovePanel({
         <p className="m-0 text-sm text-texte-discret">Chargement des dossiers…</p>
       ) : (
         <SearchableList
-          etiquette="Dossier d'arrivée"
+          label="Dossier d'arrivée"
           visibleLabel="text-sm font-bold text-encre"
           options={options}
           valeur={choice}

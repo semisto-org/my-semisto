@@ -92,9 +92,9 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     assert v["starred"]
     assert_equal "academy", v["pole"]["key"]
     assert_equal "Academy", v["pole"]["label"]
-    assert_equal 2, v["membres_total"]
+    assert_equal 2, v["members_total"]
     assert_includes v["membres"].map { _1["name"] }, @other_one.display_name
-    assert v["derniere_activite"].present?
+    assert v["last_activity"].present?
   end
 
   test "le dossier où le projet est rangé (le geste « Ranger dans… » part de là)" do
@@ -159,9 +159,9 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     body = read(vue: "tous")
     order = Folder.where(hub: @hub).ordered.pluck(:id)
     assert_operator order.index(first.id), :<, order.index(second.id), "l'ordre posé à la main"
-    assert_equal order, body["dossiers"].select { _1["hub_id"] == @hub.id }.map { _1["id"] }, "l'ordre de Folder.ordered, tous les dossiers"
-    assert_includes body["dossiers"].map { _1["id"] }, empty.id
-    assert_equal({ "id" => second.id, "hub_id" => @hub.id, "name" => "Second", "icon" => "🌳" }, body["dossiers"].find { _1["id"] == second.id })
+    assert_equal order, body["folders"].select { _1["hub_id"] == @hub.id }.map { _1["id"] }, "l'ordre de Folder.ordered, tous les dossiers"
+    assert_includes body["folders"].map { _1["id"] }, empty.id
+    assert_equal({ "id" => second.id, "hub_id" => @hub.id, "name" => "Second", "icon" => "🌳" }, body["folders"].find { _1["id"] == second.id })
     assert_equal Project::KINDS, body["types"].map { _1["key"] }
     assert_equal "Standard", body["types"].find { _1["key"] == "circle" }["label"]
     rows = body["projets"].to_h { [ _1["name"], _1 ] }
@@ -175,7 +175,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     elsewhere = hubs(:catalunya)
     elsewhere.folders.create!(name: "Dossier catalan")
     memberships(:one_catalunya).delete
-    folder_names = read(vue: "tous")["dossiers"].map { _1["name"] }
+    folder_names = read(vue: "tous")["folders"].map { _1["name"] }
     assert_not_includes folder_names, "Dossier catalan"
   end
 
@@ -186,7 +186,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     mixed = @hub.folders.create!(name: "Dossier mixte")
     projet("Fermé mixte", access: "invite_only").update!(folder: mixed)
     projet("Ouvert mixte", access: "all_access").update!(folder: mixed)
-    folder_names = read(vue: "tous")["dossiers"].map { _1["name"] }
+    folder_names = read(vue: "tous")["folders"].map { _1["name"] }
     assert_not_includes folder_names, "Dossier des sessions fermées"
     assert_includes folder_names, empty.name
     assert_includes folder_names, mixed.name
@@ -194,7 +194,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:projects_access, "own")
     private = @hub.folders.create!(name: "Dossier réservé")
     projet("Réservé aux autres", access: "invite_only").update!(folder: private)
-    own_names = read(vue: "tous")["dossiers"].map { _1["name"] }
+    own_names = read(vue: "tous")["folders"].map { _1["name"] }
     assert_not_includes own_names, "Dossier réservé"
     assert_includes own_names, empty.name
   end
@@ -231,7 +231,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     projet("Ordinaire", access: "all_access")
     hq = @hub.ensure_hq!(@other_one)
     hq.update_columns(featured: true)
-    put = accueil["mis_en_avant"]
+    put = accueil["featured"]
     assert_equal [ visible.id ], put.map { _1["id"] }
     assert put.first["featured"]
     assert_not_includes put.map { _1["id"] }, hq.id
@@ -297,7 +297,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
       Project.create!(hub: elsewhere, name: "Pôle étranger", kind: "circle", creator: @other_one, access: "all_access", featured: true)
     end
     projet("Modèle en avant", is_template: true, featured: true)
-    ids_names = accueil["mis_en_avant"].map { _1["name"] }
+    ids_names = accueil["featured"].map { _1["name"] }
     assert_not_includes ids_names, "Pôle étranger"
     assert_not_includes ids_names, "Modèle en avant"
   end
@@ -324,8 +324,8 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     assert_equal Project::FORM_KINDS, f["types"].map { _1["value"] }
     assert_equal "Standard", f["types"].find { _1["value"] == "circle" }["label"]
     assert_not_includes f["types"].map { _1["value"] }, "academy"
-    assert_equal "circle", f["type_par_defaut"]
-    assert_equal %w[design], f["types_avec_timesheets"]
+    assert_equal "circle", f["default_type"]
+    assert_equal %w[design], f["types_with_timesheets"]
   end
 
   test "nouveau projet : le picker du hub, le calendrier toujours installé sans se choisir" do
@@ -333,7 +333,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     kinds = f["outils"].map { _1["kind"] }
     assert_equal Project.pickable_tools(@hub).keys - Tool::OFF_TAB_KINDS, kinds
     assert_not_includes kinds, "schedule"
-    assert_equal %w[schedule], f["outils_toujours"]
+    assert_equal %w[schedule], f["always_tools"]
     assert_equal "Tableau de messages", f["outils"].find { _1["kind"] == "message_board" }["label"]
 
     @hub.update!(disabled_tools: %w[message_board])

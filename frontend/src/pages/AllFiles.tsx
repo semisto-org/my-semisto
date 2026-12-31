@@ -43,15 +43,15 @@ export function FileRow({ item }: { item: EverythingItem }) {
   }, [isOpen]);
 
   if (!f) return null;
-  const preview = f.apercu && f.url_apercu && open ? f.apercu : null;
-  const thumbnailContent = f.vignette ? (
-    <img src={f.vignette} alt="" loading="lazy" className="h-full w-full object-cover" data-testid="tout-vignette" />
+  const preview = f.apercu && f.preview_url && open ? f.apercu : null;
+  const thumbnailContent = f.thumb ? (
+    <img src={f.thumb} alt="" loading="lazy" className="h-full w-full object-cover" data-testid="tout-vignette" />
   ) : (
     <span aria-hidden="true" data-testid="tout-vignette-repli">
       {f.genre === "document" ? "📄" : f.genre === "lien" ? "↗" : "📎"}
     </span>
   );
-  const edit = f.peut_ecrire && "app" in item.lien && f.genre !== "upload" ? (f.genre === "document" ? `${item.lien.app}/edit` : item.lien.app) : null;
+  const edit = f.can_write && "app" in item.lien && f.genre !== "upload" ? (f.genre === "document" ? `${item.lien.app}/edit` : item.lien.app) : null;
 
   const close = () => {
     setOpen(false);
@@ -87,7 +87,7 @@ export function FileRow({ item }: { item: EverythingItem }) {
               .join(" · ")}
           </span>
         </div>
-        {f.peut_ecrire && (
+        {f.can_write && (
           <div
             ref={box}
             className="relative flex-none"
@@ -123,8 +123,8 @@ export function FileRow({ item }: { item: EverythingItem }) {
                   Modifier
                 </Link>
               )}
-              {f.url_telechargement && (
-                <a href={f.url_telechargement} download={f.nom} className={menuItem} data-testid="tout-telecharger">
+              {f.download_url && (
+                <a href={f.download_url} download={f.nom} className={menuItem} data-testid="tout-telecharger">
                   Télécharger
                 </a>
               )}

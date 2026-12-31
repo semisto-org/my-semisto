@@ -42,7 +42,7 @@ export type ProductRow = {
   vat_rate: string;
   price: number;
   stock: number;
-  en_stock: boolean;
+  in_stock: boolean;
   value: number;
   stock_kind: string;
   active: boolean;
@@ -50,7 +50,7 @@ export type ProductRow = {
   valeurs: ProductValues;
 };
 
-export type ProductOptions = { taux: Option[]; types_stock: Option[]; etats: Option[]; taux_defaut: string };
+export type ProductOptions = { rate: Option[]; types_stock: Option[]; states: Option[]; default_rate: string };
 
 export type ProductList = Shell & {
   colonnes: Columns;
@@ -64,7 +64,7 @@ export function useProducts(params: URLSearchParams, active: boolean) {
   const path = frame("/my/administration/products", params);
   return useQuery<ProductList>({
     queryKey: ["administratif", "produits", path],
-    queryFn: ({ signal }) => api<{ administratif_produits: ProductList }>(path, { signal }).then((r) => r.administratif_produits),
+    queryFn: ({ signal }) => api<{ administration_products: ProductList }>(path, { signal }).then((r) => r.administration_products),
     enabled: active,
     placeholderData: keepPreviousData,
   });
@@ -98,7 +98,7 @@ export type SaleRow = {
   note: string | null;
   total: number;
   // Le message de l'exercice clôturé qui fige la vente, ou null.
-  figee: string | null;
+  frozen: string | null;
   note_multiligne: boolean;
   valeurs: { sold_at: string | null; payment_method: string; note: string };
 };
@@ -108,7 +108,7 @@ export type SaleList = Shell & {
   lignes: SaleRow[];
   total: number;
   plafond: number;
-  tronque: boolean;
+  truncated: boolean;
   totaux: { total: number };
   aucune: boolean;
   options: { paiements: Option[] };
@@ -129,15 +129,15 @@ export type SaleRecord = {
   date: string | null;
   articles: string;
   paiement: Option;
-  acheteur: Buyer;
+  purchaser: Buyer;
   note: string | null;
   total_cents: number;
-  lignes: { id: number; produit: string; prix_cents: number; quantite: number; taux: string; total_cents: number }[];
-  ventilation: { taux: string; ht_cents: number; tva_cents: number; ttc_cents: number }[];
-  recettes: { id: number; numero: string | null; taux: string; total_cents: number; rapprochee: boolean }[];
+  lignes: { id: number; produit: string; price_cents: number; quantite: number; rate: string; total_cents: number }[];
+  ventilation: { rate: string; ht_cents: number; vat_cents: number; ttc_cents: number }[];
+  recettes: { id: number; numero: string | null; rate: string; total_cents: number; rapprochee: boolean }[];
   exercice_cloture: string | null;
   rapprochee: boolean;
-  suppression: { possible: boolean; motif_requis: boolean; refus: string | null };
+  suppression: { possible: boolean; reason_required: boolean; refus: string | null };
   formulaire: {
     sold_at: string | null;
     payment_method: string;
@@ -149,15 +149,15 @@ export type SaleRecord = {
   };
 };
 
-export type ProductInSale = { id: number; nom: string; prix_cents: number; prix: string; taux: string; taux_libelle: string; stock: number };
+export type ProductInSale = { id: number; nom: string; price_cents: number; prix: string; rate: string; rate_label: string; stock: number };
 
-export type SaleForm = { produits: ProductInSale[]; taux: Option[]; taux_defaut: string; paiements: Option[]; date: string };
+export type SaleForm = { produits: ProductInSale[]; rate: Option[]; default_rate: string; paiements: Option[]; date: string };
 
 export function useSales(params: URLSearchParams, active: boolean) {
   const path = frame("/my/administration/sales", params);
   return useQuery<SaleList>({
     queryKey: ["administratif", "ventes", path],
-    queryFn: ({ signal }) => api<{ administratif_ventes: SaleList }>(path, { signal }).then((r) => r.administratif_ventes),
+    queryFn: ({ signal }) => api<{ administration_sales: SaleList }>(path, { signal }).then((r) => r.administration_sales),
     enabled: active,
     placeholderData: keepPreviousData,
   });

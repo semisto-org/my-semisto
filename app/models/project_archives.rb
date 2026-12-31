@@ -9,10 +9,10 @@
 class ProjectArchives
   attr_reader :user, :hub, :dossier
 
-  def initialize(user, hub, dossier_id: nil)
+  def initialize(user, hub, folder_id: nil)
     @user = user
     @hub = hub
-    @dossier = dossier_id.present? ? hub.folders.find(dossier_id) : nil
+    @dossier = folder_id.present? ? hub.folders.find(folder_id) : nil
     @admin = Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
   end
 
@@ -20,8 +20,8 @@ class ProjectArchives
     {
       hub: { id: hub.id, name: hub.name },
       dossier: dossier && { id: dossier.id, name: dossier.name },
-      admin_du_hub: @admin,
-      corbeille_jours: TrashPurgeJob::RETENTION.in_days.to_i,
+      hub_admin: @admin,
+      trash_days: TrashPurgeJob::RETENTION.in_days.to_i,
       archives: archives.map { |p| ligne(p) },
       corbeille: corbeille.map { |p| ligne(p).merge(trashed_at: p.trashed_at&.iso8601) }
     }
@@ -52,7 +52,7 @@ class ProjectArchives
       name: project.name,
       dossier: project.folder&.name,
       pole_color: ApplicationController.helpers.pole_color_of(project.pole),
-      peut_desarchiver: @admin || @managed.include?(project.id)
+      can_unarchive: @admin || @managed.include?(project.id)
     }
   end
 end

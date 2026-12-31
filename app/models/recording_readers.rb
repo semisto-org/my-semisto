@@ -16,9 +16,9 @@
 #
 # DEUX LISTES, et l'auteur n'est dans aucune : il n'a pas à « voir » ce qu'il a
 # écrit, et le compter gonflerait « Vu par » d'une personne qui n'apprend rien.
-#   • `vus` — toute personne qui a ouvert la page, membre du projet ou non (un
+#   • `seen` — toute personne qui a ouvert la page, membre du projet ou non (un
 #     projet `all_access` se lit par tout le hub) ;
-#   • `pas_vus` — les MEMBRES du projet qui ne l'ont pas encore ouverte (le hub
+#   • `not_seen` — les MEMBRES du projet qui ne l'ont pas encore ouverte (le hub
 #     entier pour le QG, voir `audience`). Pas le hub entier ailleurs : sur un
 #     projet ouvert, quarante noms « pas encore vu » ne diraient rien d'utile. Seulement des humains — Nova est membre de chaque
 #     projet (voir `Project#people_candidates`) et ne lit pas.
@@ -29,7 +29,7 @@ class RecordingReaders
     @recording = recording
   end
 
-  def vus
+  def seen
     @seen ||= @recording.reads.includes(user: { avatar_attachment: :blob })
                        .where.not(user_id: @recording.creator_id)
                        .order(:created_at, :id)
@@ -49,9 +49,9 @@ class RecordingReaders
     project.hq? ? project.hub.users : project.members
   end
 
-  def pas_vus
+  def not_seen
     @not_seen ||= begin
-      already = vus.map { |reader| reader.user.id } << @recording.creator_id
+      already = seen.map { |reader| reader.user.id } << @recording.creator_id
       audience.where(kind: "human").where.not(id: already)
               .includes(avatar_attachment: :blob).par_nom.to_a
     end

@@ -49,9 +49,9 @@ function ideas(params: URLSearchParams, deleted: Set<number>): Ideas {
 const REGISTRY_PAGE: PageType = {
   onglets: [], sous_onglets: [],
   type: { id: 77, nom: "Greffe", couleur: "#EF4444", description: "", site_web: null, notes_html: null, etapes: 0 },
-  modele_couts: { prix_cents: null },
-  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/77", workflow: "/app/academy/types/77/workflow", modele_couts: "/app/academy/types/77/costs", organiser: "/app/academy/sessions/new?type=77" },
-  a_venir: [], passees: [], prochaines_seances: [],
+  modele_couts: { price_cents: null },
+  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/77", workflow: "/app/academy/types/77/workflow", modele_couts: "/app/academy/types/77/costs", organize: "/app/academy/sessions/new?type=77" },
+  a_venir: [], passees: [], next_class_sessions: [],
 };
 
 const CODES: PromoCodes = {
@@ -59,10 +59,10 @@ const CODES: PromoCodes = {
   sous_onglets: [tab("promo_codes", "Codes promo", "/app/academy/settings/promo-codes"), tab("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
   actions: { nouveau: "/app/academy/settings/promo-codes/new" },
   codes: [
-    { id: 4, code: "FOCUS790", reduction: "Prix 790,00 €", etat: "valid", etat_libelle: "Actif", activites: ["Focus forêt comestible", "Greffe"], libelle: "Anciens",
-      validite: "jusqu'au 31 mars", utilisations: 1, utilisations_libelle: "1 / 10 utilisations", modifier: "/app/academy/settings/promo-codes/4" },
-    { id: 5, code: "VIEUX", reduction: "−10 %", etat: "inactive", etat_libelle: "Désactivé", activites: [], libelle: null,
-      validite: null, utilisations: 0, utilisations_libelle: "Jamais utilisé", modifier: "/app/academy/settings/promo-codes/5" },
+    { id: 4, code: "FOCUS790", reduction: "Prix 790,00 €", etat: "valid", state_label: "Actif", activites: ["Focus forêt comestible", "Greffe"], libelle: "Anciens",
+      validite: "jusqu'au 31 mars", utilisations: 1, uses_label: "1 / 10 utilisations", modifier: "/app/academy/settings/promo-codes/4" },
+    { id: 5, code: "VIEUX", reduction: "−10 %", etat: "inactive", state_label: "Désactivé", activites: [], libelle: null,
+      validite: null, utilisations: 0, uses_label: "Jamais utilisé", modifier: "/app/academy/settings/promo-codes/5" },
   ],
 };
 

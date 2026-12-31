@@ -24,13 +24,13 @@
                 plusieurs projets), la cellule le dit au survol. %>
 <% libre_attr = field == "pole_ids" ? "pole_id" : field %>
 <%# Un enregistrement sans exercice (un contact, 2026-11-01) n'est jamais verrouillé. %>
-<% verrouillee = piece.respond_to?(:fiscal_locked?) && piece.fiscal_locked? && !piece.class::FISCAL_FREE_ATTRIBUTES.include?(libre_attr) %>
-<% figee = local_assigns[:figee].presence %>
+<% locked = piece.respond_to?(:fiscal_locked?) && piece.fiscal_locked? && !piece.class::FISCAL_FREE_ATTRIBUTES.include?(libre_attr) %>
+<% frozen = local_assigns[:frozen].presence %>
 <% col = local_assigns[:col] %>
 <% mon_erreur = (erreur if erreur && erreur[:field] == field) %>
 <% vient_detre_enregistre = enregistre == field %>
-<% if verrouillee || figee %>
-  <td class="<%= td_class %> group/cellule" title="<%= verrouillee ? t("administratio.liste.en_ligne.verrouillee", label: piece.closed_fiscal_year.label) : figee %>" data-testid="<%= testid %>" <%= tag.attributes(data: { col: col, verrouillee: (verrouillee ? "true" : nil), figee: (figee ? "true" : nil) }) %>>
+<% if locked || frozen %>
+  <td class="<%= td_class %> group/cellule" title="<%= locked ? t("administratio.liste.en_ligne.verrouillee", label: piece.closed_fiscal_year.label) : frozen %>" data-testid="<%= testid %>" <%= tag.attributes(data: { col: col, locked: (locked ? "true" : nil), frozen: (frozen ? "true" : nil) }) %>>
     <span class="flex items-center gap-1"><%= affichage %><span class="text-loam-300 transition group-hover/cellule:text-loam-500" aria-hidden="true"><%= dash_icon("lock", size: 11) %></span></span>
   </td>
 <% else %>

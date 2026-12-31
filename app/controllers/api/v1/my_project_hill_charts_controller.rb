@@ -19,7 +19,7 @@ module Api
       end
 
       def create
-        list_ids = hill.listes.map { |l| l.id.to_s }
+        list_ids = hill.lists.map { |l| l.id.to_s }
         positions = positions_params.slice(*list_ids)
         HillChartSnapshot.record!(hill.todoset, actor: Current.user, dragged: positions, note: params[:note],
                                                    notify: params[:notify], notify_user_ids: notify_user_ids)
@@ -64,7 +64,7 @@ module Api
       def hill = (@hill ||= ProjectHill.new(Current.user, @projet))
       def new_hill = (@hill = ProjectHill.new(Current.user, @projet))
 
-      # { "<liste_id>" => 0..100 }, que les listes de CE projet (le reste est écarté).
+      # { "<list_id>" => 0..100 }, que les listes de CE projet (le reste est écarté).
       def positions_params
         raw = params[:positions]
         return {} if raw.blank?

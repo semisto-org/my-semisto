@@ -37,16 +37,16 @@ export type TableOfContents = {
   directs: DirectRow[];
   // Les canaux des projets archivés (montrés pendant une recherche, ou ouverts).
   archives?: ChannelRow[];
-  aucun_canal: boolean;
-  aucun_direct: boolean;
-  gardes_a_traiter: number;
-  fils_non_lus: number | null;
+  no_channel: boolean;
+  no_direct_message: boolean;
+  guards_to_process: number;
+  unread_threads: number | null;
 };
 
 // Une réaction (un « boost » de la v1) : l'emoji, qui l'a posée, et si c'est la
 // mienne (je peux la retirer).
-export type Reaction = { id: number; contenu: string; auteur: Person; mien: boolean };
-export type Quote = { id: number; auteur: string | null; extrait: string };
+export type Reaction = { id: number; contenu: string; author: Person; mine: boolean };
+export type Quote = { id: number; author: string | null; excerpt: string };
 export type Preview = { url: string; titre: string | null; site: string; description: string | null; image: string | null };
 
 // Un fichier joint, comme `shared/chat_file` : `url` (inline) et
@@ -59,7 +59,7 @@ export type FileItem = {
   taille: number;
   genre: "image" | "pdf" | "video" | "audio" | "fichier";
   url: string;
-  telechargement: string;
+  download: string;
 };
 export type VoiceNote = { url: string; type: string; taille: number };
 
@@ -68,29 +68,29 @@ export type Message = {
   // Le texte (miroir du riche) : extraits, comparaisons. L'écran affiche corps_html.
   corps: string;
   // Le corps rendu par le serveur comme en v1, HTML assaini : le seul HTML injecté.
-  corps_html: string | null;
+  body_html: string | null;
   // Le HTML stocké, assaini, que l'éditeur recharge (seulement si on peut modifier).
-  corps_edition: string | null;
-  auteur: Person | null;
-  mien: boolean;
+  edit_body: string | null;
+  author: Person | null;
+  mine: boolean;
   created_at: string;
   reponses: number;
-  fil_de: string | null;
-  fil_racine_id: number | null;
+  thread_of: string | null;
+  root_thread_id: number | null;
   // Sous une racine de fil : les derniers répondants et l'heure de la dernière réponse.
-  derniers_repondants: Person[];
-  derniere_reponse_at: string | null;
+  last_responders: Person[];
+  last_answer_at: string | null;
   // Ma marque « Gardé de côté » à traiter sur ce message (pour moi seul).
-  garde_id: number | null;
+  guard_id: number | null;
   fichiers: FileItem[];
-  note_vocale: VoiceNote | null;
+  voice_note: VoiceNote | null;
   boosts: Reaction[];
   reponse_a: Quote | null;
   // Les droits viennent du serveur (les prédicats de la v1), jamais d'ici.
   editable: boolean;
   destroyable: boolean;
   apercus: Preview[];
-  apercu_masquable: boolean;
+  preview_hideable: boolean;
 };
 
 export type Conversation = {
@@ -99,7 +99,7 @@ export type Conversation = {
   nom: string;
   projet: { id: number; name: string } | null;
   archive: boolean;
-  lecture_seule: boolean;
+  read_only: boolean;
   // Ma sourdine (#1447) sur cette conversation.
   sourdine: boolean;
   // Mon favori (2026-12-23) : la conversation est en haut de ma colonne.
@@ -107,16 +107,16 @@ export type Conversation = {
   participants?: Person[];
   // Un message direct : un groupe (nommé ou à plus de deux), et son nom posé.
   groupe?: boolean;
-  nom_du_groupe?: string;
+  group_name?: string;
   // Un canal : son nom seul, et ce que j'en peux faire (droits du serveur).
-  nom_du_canal?: string;
-  renommable?: boolean;
-  supprimable?: boolean;
+  channel_name?: string;
+  renamable?: boolean;
+  deletable?: boolean;
   // Un groupe : son image de couverture (96 px), ou rien.
   couverture?: string | null;
 };
 
-export type Pane = { conversation: Conversation; messages: Message[]; plus_anciens: boolean; frontiere_id: number | null };
+export type Pane = { conversation: Conversation; messages: Message[]; older: boolean; boundary_id: number | null };
 
 // Le temps réel de la v1 passe par des flux Turbo (du HTML) : l'app React relit
 // toutes les 10 s, et TanStack Query s'arrête tout seul quand l'onglet est caché.
@@ -236,7 +236,7 @@ export function useWrite(hubId: number | null) {
 }
 
 // ── Les fils de discussion (#1444) ─────────────────────────────────────────
-export type DiscussionThread = { conversation: Conversation; racine: Message; reponses: Message[]; suivi: boolean; concerne: boolean };
+export type DiscussionThread = { conversation: Conversation; racine: Message; reponses: Message[]; suivi: boolean; concerned: boolean };
 
 export function useDiscussionThread(hubId: number | null, venue: Venue, id: number, root: number) {
   const direct = useInDirect();
@@ -282,10 +282,10 @@ export type FollowedThread = {
   lieu: Venue;
   conversation_id: number;
   nom: string;
-  racine_id: number;
-  auteur: Person | null;
-  auteur_court: string | null;
-  extrait: string;
+  root_id: number;
+  author: Person | null;
+  short_author: string | null;
+  excerpt: string;
   reponses: number;
   derniere: string;
   non_lus: number;
@@ -399,10 +399,10 @@ export function useAction(hubId: number | null) {
 // chargé au premier « @ », gardé le temps de la conversation.
 export type Mentionable = {
   nom: string;
-  inserer: string;
+  insert: string;
   cherche: string;
   nombre: number | null;
-  etiquette: string | null;
+  label: string | null;
   genre: "personne" | "groupe" | "canal";
 };
 
@@ -510,9 +510,9 @@ export function useCover(hubId: number | null, id: number) {
 export type ConversationFile = FileItem & {
   created_at: string;
   message_id: number;
-  fil_racine_id: number | null;
+  root_thread_id: number | null;
   dans_le_flux: boolean;
-  auteur: { id: number; name: string } | null;
+  author: { id: number; name: string } | null;
 };
 export function useDirectFiles(hubId: number | null, id: number) {
   return useQuery<{ conversation: Conversation; fichiers: ConversationFile[] }>({
@@ -541,7 +541,7 @@ export function useFavorite(hubId: number | null) {
 // Créer un canal : les projets dont je suis membre (`MessagingChannelsController`).
 export type ProjectForChannel = { id: number; name: string };
 export function useProjectsForChannel(hubId: number | null, enabled: boolean) {
-  return useQuery<{ offert: boolean; projets: ProjectForChannel[] }>({
+  return useQuery<{ offered: boolean; projets: ProjectForChannel[] }>({
     queryKey: [...base(hubId), "projets-pour-canal"],
     queryFn: ({ signal }) => api("/my/messaging/channel_projects", { signal, hubId }),
     enabled,
@@ -580,14 +580,14 @@ export function useManageChannel(hubId: number | null, id: number) {
 // (`MessagingHub::Excerpt`, comme la v1) ; `mots` : ce que l'écran y surligne.
 export type Result = {
   id: number;
-  extrait: string;
+  excerpt: string;
   created_at: string;
-  fil_racine_id: number | null;
+  root_thread_id: number | null;
   // Une racine, ou une réponse envoyée aussi dans le canal : elle s'ouvre dans le canal.
   dans_le_flux: boolean;
-  auteur: { id: number; name: string } | null;
+  author: { id: number; name: string } | null;
 };
-export type Search = { auteurs: { id: number; name: string }[]; mots: string[]; resultats: Result[]; plafond: boolean };
+export type Search = { authors: { id: number; name: string }[]; mots: string[]; resultats: Result[]; plafond: boolean };
 export function useSearch(hubId: number | null, venue: Venue, id: number, q: string, de: number | null) {
   const words = q.trim();
   return useQuery<Search>({

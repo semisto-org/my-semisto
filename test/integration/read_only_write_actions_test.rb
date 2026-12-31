@@ -109,8 +109,8 @@ class ReadOnlyWriteActionsTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
     @owner = users(:one)   # admin du hub, membre du projet
-    @lecteur = users(:two)   # membre du hub, PAS du projet
-    Membership.find_or_create_by!(user: @lecteur, hub: @hub) { |m| m.role = "member" }
+    @reader = users(:two)   # membre du hub, PAS du projet
+    Membership.find_or_create_by!(user: @reader, hub: @hub) { |m| m.role = "member" }
 
     @projet = Project.create!(hub: @hub, name: "Cursus 2026-2027", kind: "circle",
                               creator: @owner, access: "invite_only")
@@ -136,17 +136,17 @@ class ReadOnlyWriteActionsTest < ActionDispatch::IntegrationTest
   # ── LES ÉCRANS D'OUTIL ──────────────────────────────────────────────────────
 
   test "aucun geste d'écriture sur les écrans d'outil d'un projet lu sans en être membre" do
-    sign_in(@lecteur)
+    sign_in(@reader)
     tool_screens.each { |name, path| assert_screen_without_action(name, path) }
   end
 
   test "aucun geste d'écriture sur les écrans d'ÉLÉMENT d'un projet lu sans en être membre" do
-    sign_in(@lecteur)
+    sign_in(@reader)
     item_screens.each { |name, path| assert_screen_without_action(name, path) }
   end
 
   test "aucun geste d'écriture sur la page du projet lui-même" do
-    sign_in(@lecteur)
+    sign_in(@reader)
     # La page v1 reste servie en `?ancienne=1` ; la page ordinaire est l'accueil React (la même règle y est
     # prouvée par `ProjectHome.test.tsx` : lecture seule, rien qui écrive).
     assert_screen_without_action("page du projet", project_path(@projet, ancienne: 1))
@@ -180,7 +180,7 @@ class ReadOnlyWriteActionsTest < ActionDispatch::IntegrationTest
   # ── LE BOOKMARK RESTE OFFERT ────────────────────────────────────────────────
 
   test "le bookmark est rendu au lecteur non membre, sur chaque écran d'élément" do
-    sign_in(@lecteur)
+    sign_in(@reader)
     item_screens.each do |name, path|
       get path
       assert_select "[data-testid=#{BOOKMARK}]", 1,
@@ -191,7 +191,7 @@ class ReadOnlyWriteActionsTest < ActionDispatch::IntegrationTest
   # ── LA PORTE DE SORTIE, À LA PLACE DU GESTE MASQUÉ ─────────────────────────
 
   test "la barre d'un écran d'outil offre « Demander l'accès » là où vivaient ses actions" do
-    sign_in(@lecteur)
+    sign_in(@reader)
     get message_board_path(@roots["message_board"], ancienne: 1)
     assert_response :success
     assert_select "[data-testid=pt-lecture-seule]", 1
@@ -207,7 +207,7 @@ class ReadOnlyWriteActionsTest < ActionDispatch::IntegrationTest
   # ── LE CONSTAT MESURÉ SUR LA CONCEPTION, TENU PAR UN TEST ───────────────────
 
   test "la Conception reste fermée au lecteur non membre — constat de #1204, décision de #1170" do
-    sign_in(@lecteur)
+    sign_in(@reader)
     READ_NOT_OPEN.each do |kind|
       get send(SCREENS_BY_KIND.fetch(kind), @roots.fetch(kind))
       assert_response :not_found,
@@ -231,7 +231,7 @@ class ReadOnlyWriteActionsTest < ActionDispatch::IntegrationTest
   # banc en retirant la garde du modèle, ce test-ci rougirait.
 
   test "forcer la route d'écriture répond 403 même sans bouton à l'écran" do
-    sign_in(@lecteur)
+    sign_in(@reader)
     assert_no_difference -> { Recording.where(recordable_type: "Comment").count } do
       post message_comments_path(@message), params: { comment: { body: "forgé à la main" } }
     end

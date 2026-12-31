@@ -127,7 +127,7 @@ module Api
           return action unless action[:body].present?
 
           action[:body] = RichBodyWithAttachments.resolve(action[:body].to_s, user: Current.user, hub: Current.hub,
-                                                        existants: RichBodyWithAttachments.sgids_of(kept&.body))
+                                                        existing: RichBodyWithAttachments.sgids_of(kept&.body))
           action
         end
 

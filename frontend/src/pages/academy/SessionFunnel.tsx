@@ -78,7 +78,7 @@ function Content({ p }: { p: RegistrationJourney }) {
           numero={1}
           titre="Page sur semisto.org"
           valeur={page}
-          unite="visiteurs"
+          unit="visiteurs"
           scale={moreLarge}
           detail={
             !visits ? null : p.page ? (
@@ -94,7 +94,7 @@ function Content({ p }: { p: RegistrationJourney }) {
           numero={2}
           titre="Formulaire d'inscription"
           valeur={form}
-          unite="visiteurs"
+          unit="visiteurs"
           scale={moreLarge}
           detail={form == null ? null : part(form, page) ? `${part(form, page)} des visiteurs de la page` : null}
         />
@@ -102,7 +102,7 @@ function Content({ p }: { p: RegistrationJourney }) {
           numero={3}
           titre="Inscriptions"
           valeur={p.registrations.total}
-          unite={p.registrations.total > 1 ? "personnes" : "personne"}
+          unit={p.registrations.total > 1 ? "personnes" : "personne"}
           scale={moreLarge}
           strong
           detail={
@@ -127,7 +127,7 @@ function Step({
   numero: number,
   titre: title,
   valeur: value,
-  unite: unit,
+  unit: unit,
   scale,
   detail,
   strong = false,
@@ -135,7 +135,7 @@ function Step({
   numero: number;
   titre: string;
   valeur: number | null;
-  unite: string;
+  unit: string;
   scale: number;
   detail: ReactNode;
   strong?: boolean;

@@ -110,7 +110,7 @@ export function Experience() {
               {open && (
                 <Open
                   calendrier={c}
-                  fermer={(created) => {
+                  close={(created) => {
                     setOpen(false);
                     if (!created) {
                       trigger.current?.focus();
@@ -124,7 +124,7 @@ export function Experience() {
                 />
               )}
               <Years calendrier={c} />
-              {c.deuxiemes_samedis && <SecondSaturdays calendrier={c} announce={setAnnouncement} focusTitle={() => title.current?.focus()} />}
+              {c.second_saturdays && <SecondSaturdays calendrier={c} announce={setAnnouncement} focusTitle={() => title.current?.focus()} />}
               {c.dates.length > 0 ? (
                 <Dates dates={c.dates} lignes={rows.current} />
               ) : (
@@ -148,7 +148,7 @@ export function Experience() {
   );
 }
 
-function Open({ calendrier: c, fermer: close }: { calendrier: Calendar; fermer: (created?: { id: number; date: string }) => void }) {
+function Open({ calendrier: c, close: close }: { calendrier: Calendar; close: (created?: { id: number; date: string }) => void }) {
   const open = useOpenDate();
   const [errors, setErrors] = useState<string[]>([]);
   const title = useRef<HTMLHeadingElement>(null);
@@ -160,15 +160,15 @@ function Open({ calendrier: c, fermer: close }: { calendrier: Calendar; fermer: 
         Ouvrir une date
       </h2>
       <DateForm
-        depart={{ date: m.date ?? "", debut: m.debut, fin: m.fin, type_id: m.type_id, lieu_id: m.lieu_id, theme: "", date_limite: "", notes: "", fermee: false }}
+        departure={{ date: m.date ?? "", debut: m.debut, fin: m.fin, type_id: m.type_id, venue_id: m.venue_id, theme: "", limit_date: "", notes: "", fermee: false }}
         types={c.types}
         lieux={c.lieux}
-        fermable={false}
+        closable={false}
         libelle="Ouvrir une date"
         enregistrer="Ouvrir la date"
         inProgress={open.isPending}
         erreurs={errors}
-        envoyer={(d) => {
+        send_out={(d) => {
           setErrors([]);
           open.mutate(d, {
             onSuccess: (r) => close({ id: r.experience_slot.id, date: String(r.experience_slot.date) }),
@@ -220,7 +220,7 @@ function SecondSaturdays({ calendrier: c, announce, focusTitle }: { calendrier: 
     setErrors([]);
     const m = c.modele;
     open.mutate(
-      { annee: c.annee, modele: { training_type_id: m.type_id, training_location_id: m.lieu_id, start_time: m.debut, end_time: m.fin } },
+      { annee: c.annee, modele: { training_type_id: m.type_id, training_location_id: m.venue_id, start_time: m.debut, end_time: m.fin } },
       {
         onSuccess: (r) => {
           const n = r.experience_slots.length;
@@ -322,7 +322,7 @@ function Row({ d, linkRef }: { d: CalendarDate; linkRef: (el: HTMLAnchorElement 
       to={d.url.slice(4)}
       data-testid="date"
       aria-labelledby={`date-${d.id}-jour date-${d.id}-etat`}
-      aria-describedby={[`date-${d.id}-heures`, d.propositions > 0 && `date-${d.id}-propositions`, `date-${d.id}-theme`, (d.session || d.date_limite) && `date-${d.id}-suite`]
+      aria-describedby={[`date-${d.id}-heures`, d.propositions > 0 && `date-${d.id}-propositions`, `date-${d.id}-theme`, (d.session || d.limit_date) && `date-${d.id}-suite`]
         .filter(Boolean)
         .join(" ")}
       className={`flex min-h-11 items-center gap-x-4 px-4 py-3 text-encre no-underline sm:px-5 ${focus} ${
@@ -341,7 +341,7 @@ function Row({ d, linkRef }: { d: CalendarDate; linkRef: (el: HTMLAnchorElement 
               assigned ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-encre/7 text-encre-douce ring-encre/10"
             }`}
           >
-            {d.etat_libelle}
+            {d.state_label}
           </span>
           {d.propositions > 0 && (
             <span id={`date-${d.id}-propositions`} className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune ring-1 ring-inset ring-prune/15">
@@ -355,8 +355,8 @@ function Row({ d, linkRef }: { d: CalendarDate; linkRef: (el: HTMLAnchorElement 
         </p>
         {d.session ? (
           <p id={`date-${d.id}-suite`} className="m-0 mt-0.5 break-words text-xs text-texte-discret">{d.session.nom}</p>
-        ) : d.date_limite ? (
-          <p id={`date-${d.id}-suite`} className="m-0 mt-0.5 text-xs tabular-nums text-texte-discret">propositions jusqu'au {shortDay(d.date_limite)}</p>
+        ) : d.limit_date ? (
+          <p id={`date-${d.id}-suite`} className="m-0 mt-0.5 text-xs tabular-nums text-texte-discret">propositions jusqu'au {shortDay(d.limit_date)}</p>
         ) : null}
       </div>
       <span aria-hidden="true" className="flex-none text-texte-discret">

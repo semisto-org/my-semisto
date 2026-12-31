@@ -10,7 +10,7 @@ require "test_helper"
 class ApiLastTimeTest < ActionDispatch::IntegrationTest
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @type = @hub.meeting_types.create!(name: "Semisto Day")
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer,
@@ -19,7 +19,7 @@ class ApiLastTimeTest < ActionDispatch::IntegrationTest
     @june = edit!("Semisto Day — été", 90.days.ago)
     @recording = recording_of("Semisto Day — automne", 7.days.from_now)
     @september = @recording.recordable
-    @token = ApiToken.create!(user: @lecteur, hub: @hub, name: "cli-lecteur")
+    @token = ApiToken.create!(user: @reader, hub: @hub, name: "cli-lecteur")
   end
 
   def recording_of(title, at_time, projet: @project, calendrier: @schedule)
@@ -39,8 +39,8 @@ class ApiLastTimeTest < ActionDispatch::IntegrationTest
   def request_headers = { "Authorization" => "Bearer #{@token.raw_token}" }
 
   test "GET last_time sert le bilan par personne et les seules actions ouvertes" do
-    2.times { |i| action!(@june, "Soldée #{i}", owner: @lecteur).settle! }
-    open = action!(@june, "Écrire le protocole d'accueil", owner: @lecteur)
+    2.times { |i| action!(@june, "Soldée #{i}", owner: @reader).settle! }
+    open = action!(@june, "Écrire le protocole d'accueil", owner: @reader)
     action!(@june, "Sans porteur, encore ouverte")
     @june.update!(minutes: "<ul><li>Le cursus est lancé</li></ul>")
 
@@ -59,7 +59,7 @@ class ApiLastTimeTest < ActionDispatch::IntegrationTest
     assert_equal [ 4, 2, 2 ], [ body["total"], body["settled"], body["outstanding"] ]
 
     reader, orphaned = body["tallies"]
-    assert_equal @lecteur.id, reader["owner_id"]
+    assert_equal @reader.id, reader["owner_id"]
     assert_equal [ 3, 2, 1, 67 ], [ reader["total"], reader["settled"], reader["outstanding"], reader["percent"] ]
     assert_nil orphaned["owner_id"]
 

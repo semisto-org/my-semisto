@@ -28,8 +28,8 @@
 <% end %>
 <% cells["role"] = tag.td(t("administratio.fournisseurs.role.#{l.role}"), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "role" }) %>
 <% cells["pieces"] = tag.td(l.nb, class: "#{td} text-right tabular-nums text-loam-600", data: { col: "pieces" }) %>
-<% cells["depenses"] = montant.(l.depenses_ht, l.depenses_nb, "depenses", "fournisseur-depenses-ht") %>
-<% cells["recettes"] = montant.(l.recettes_ht, l.recettes_nb, "recettes", "fournisseur-recettes-ht") %>
+<% cells["depenses"] = montant.(l.depenses_ht, l.expenses_count, "depenses", "fournisseur-depenses-ht") %>
+<% cells["recettes"] = montant.(l.recettes_ht, l.revenues_count, "recettes", "fournisseur-recettes-ht") %>
 <% cells["a_payer"] = tag.td((l.a_payer.zero? ? "–" : eur_cents(l.a_payer)), class: "#{td} whitespace-nowrap text-right tabular-nums #{l.a_payer.zero? ? "text-loam-300" : "text-brand-700"}", data: { col: "a_payer" }) %>
 <% cells["derniere"] = tag.td((l.derniere ? l(l.derniere, format: "%d/%m/%Y") : "–"), class: "#{td} whitespace-nowrap text-right tabular-nums text-xs text-loam-600", data: { col: "derniere" }) %>
 <%# 2026-11-01 — membre cotisant de l'ASBL, et portefeuille Semos (lecture seule). %>
@@ -37,9 +37,9 @@
   <td class="<%= td %> whitespace-nowrap text-xs" data-col="membre" data-testid="fournisseur-membre">
     <% case l.cotisation %>
     <% when "en_ordre" %>
-      <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700" title="<%= t("administratio.fournisseurs.membre.en_ordre_titre", date: l(l.cotisation_jusquau, format: "%d/%m/%Y")) %>"><%= t("administratio.fournisseurs.membre.en_ordre") %></span>
+      <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700" title="<%= t("administratio.fournisseurs.membre.en_ordre_titre", date: l(l.membership_fee_until, format: "%d/%m/%Y")) %>"><%= t("administratio.fournisseurs.membre.en_ordre") %></span>
     <% when "echue" %>
-      <span class="inline-flex items-center rounded-full bg-loam-100 px-2 py-0.5 font-medium text-loam-600" title="<%= l.cotisation_jusquau ? t("administratio.fournisseurs.membre.echue_titre", date: l(l.cotisation_jusquau, format: "%d/%m/%Y")) : t("administratio.fournisseurs.membre.jamais_titre") %>"><%= t("administratio.fournisseurs.membre.echue") %></span>
+      <span class="inline-flex items-center rounded-full bg-loam-100 px-2 py-0.5 font-medium text-loam-600" title="<%= l.membership_fee_until ? t("administratio.fournisseurs.membre.echue_titre", date: l(l.membership_fee_until, format: "%d/%m/%Y")) : t("administratio.fournisseurs.membre.jamais_titre") %>"><%= t("administratio.fournisseurs.membre.echue") %></span>
     <% else %>
       <span class="text-loam-300">–</span>
     <% end %>

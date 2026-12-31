@@ -92,11 +92,11 @@
         </div>
       </div>
 
-      <% a_lire = reading_queue %>
+      <% to_read = reading_queue %>
       <%# Le QG — sa place à lui, avant les dossiers et avant les favoris. Collé
           aux projets de pôle quand rien ne s'intercale : ils en sont la suite. %>
       <% if @hq %>
-        <div class="<%= @featured.any? && !a_lire.any? ? "mb-3" : "mb-9" %>"><%= render "projects/hq_band", project: @hq %></div>
+        <div class="<%= @featured.any? && !to_read.any? ? "mb-3" : "mb-9" %>"><%= render "projects/hq_band", project: @hq %></div>
       <% end %>
 
       <%# #1263 — « À LIRE », juste sous le QG, avant les projets de pôle et les
@@ -105,7 +105,7 @@
           sont arrivés (« À lire » AVANT eux). Le bloc est rendu MÊME SANS QG
           (hub sans QG) — la place est logique, pas relative à un bandeau qui
           peut manquer. Il ne rend RIEN quand il n'y a rien à lire. %>
-      <%= render "projects/a_lire", a_lire: a_lire, viewer: Current.user %>
+      <%= render "projects/a_lire", to_read: to_read, viewer: Current.user %>
 
       <%# Les projets mis en avant (un par pôle, Michael 2026-09-30) — après le
           QG et « À lire », avant les dossiers. %>

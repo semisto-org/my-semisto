@@ -3914,9 +3914,9 @@ fr:
       attendees: "Présents"
       participants: "Participants"
       print: "Imprimer ou enregistrer en PDF"
-      nova: "Rédigé avec Nova %{quand}"
-      nova_retouche: "Rédigé avec Nova %{quand}, retouché par %{qui}"
-      by_hand: "Écrit par %{qui} %{quand}"
+      nova: "Rédigé avec Nova %{at_time}"
+      nova_retouche: "Rédigé avec Nova %{at_time}, retouché par %{qui}"
+      by_hand: "Écrit par %{qui} %{at_time}"
       cancelled: "Cette réunion a été annulée."
   # #840 — ce que Nova POSTE quand elle n'a pas pu répondre. Jamais une exception
   # Ruby (« Net::ReadTimeout with #<TCPSocket:(closed)> » ne renseigne personne et
@@ -4786,13 +4786,13 @@ fr:
     invitation:
       subject: "%{hub} t'ouvre ses portes sur My Semisto"
       greeting: "Bonjour %{name},"
-      intro: "%{inviter} t'a invité·e à rejoindre « %{hub} » sur My Semisto."
+      intro: "%{invite} t'a invité·e à rejoindre « %{hub} » sur My Semisto."
       what_it_is: "My Semisto, c'est là où l'équipe range son travail : ses projets, ses tâches, ses documents et ses échanges. Pour entrer, choisis ton mot de passe."
       link_label: "Activer mon compte"
       expiry: "Ce lien reste valable %{duration}. Passé ce délai, ouvre-le quand même : un bouton t'en envoie un nouveau."
     project_invitation:
       subject: "Tu rejoins « %{project} » sur My Semisto"
-      intro: "%{inviter} t'a invité·e à rejoindre le projet « %{project} » sur My Semisto."
+      intro: "%{invite} t'a invité·e à rejoindre le projet « %{project} » sur My Semisto."
       link_label: "Ouvrir le projet"
     # #803 — le résumé quotidien parle de CE QUI S'EST PASSÉ hier, plus des
     # notifications en attente : le sujet compte donc les objets qui ont bougé.
@@ -4817,7 +4817,7 @@ fr:
         other: "%{count} nouveaux messages"
       waiting_chat: "Chat"
       waiting_file: "a partagé un fichier"
-      waiting_since: "il y a %{duree}"
+      waiting_since: "il y a %{duration}"
       waiting_more_pings:
         one: "et 1 autre conversation"
         other: "et %{count} autres conversations"
@@ -4833,9 +4833,9 @@ fr:
         completed: { one: "a terminé", other: "ont terminé" }
         commented: { one: "a commenté", other: "ont commenté" }
         updated: { one: "a modifié", other: "ont modifié" }
-        palette_item_added: { one: "a ajouté %{objets} à", other: "ont ajouté %{objets} à" }
-        palette_item_changed: { one: "a modifié %{objets} de", other: "ont modifié %{objets} de" }
-        plan_changed: { one: "a modifié %{objets} du plan", other: "ont modifié %{objets} du plan" }
+        palette_item_added: { one: "a ajouté %{objects} à", other: "ont ajouté %{objects} à" }
+        palette_item_changed: { one: "a modifié %{objects} de", other: "ont modifié %{objects} de" }
+        plan_changed: { one: "a modifié %{objects} du plan", other: "ont modifié %{objects} du plan" }
         hill_chart_changed: { one: "a fait avancer la colline de", other: "ont fait avancer la colline de" }
       objets:
         palette_item: { one: "1 espèce", other: "%{count} espèces" }
@@ -5136,7 +5136,7 @@ fr:
     resume_erreur_organisateur: "Seuls les organisateurs peuvent regénérer le résumé."
     resume_erreur_sans_cr: "Il n'y a pas de compte rendu à résumer."
     voir_compte_rendu: "Voir le compte rendu"
-    par_personne: "Les tâches de %{quand}, par personne"
+    par_personne: "Les tâches de %{at_time}, par personne"
     sans_porteur: "Sans porteur"
     faites:
       # « 0 faite sur 1 » se lisait comme un chiffre qu'on a oublié d'écrire.
@@ -5163,7 +5163,7 @@ fr:
       outstanding: "Encore ouverte"
       abandoned: "Abandonnée"
     notee_le: "Notée le %{date}"
-    il_y_a: "il y a %{duree}"
+    il_y_a: "il y a %{duration}"
   # T8 Réunions (ISC-815/831/832) — le compte rendu rédigé par Nova, son badge,
   # le geste de rédaction et les actions oubliées qu'elle suggère. Libellés du
   # mockup Après, au TUTOIEMENT (voix établie de l'app).
@@ -5250,9 +5250,9 @@ fr:
     points:
       one: "%{count} point à l'ordre du jour"
       other: "%{count} points à l'ordre du jour"
-    prete: "%{restes} · %{odj}"
-    a_preparer_avec_restes: "%{restes} · l'ordre du jour est encore vide"
-    prete_sans_restes: "%{odj} · rien n'est resté ouvert la dernière fois"
+    prete: "%{leftovers} · %{agenda}"
+    a_preparer_avec_restes: "%{leftovers} · l'ordre du jour est encore vide"
+    prete_sans_restes: "%{agenda} · rien n'est resté ouvert la dernière fois"
     a_preparer: "L'ordre du jour est encore vide : c'est le moment de le poser."
     lien: "Préparer l'ordre du jour"
 
@@ -5586,9 +5586,9 @@ fr:
       # #1111 — la tranche EN COURS sur le total du plan de coupe, diffusée à
       # chaque tranche acquise : cinq heures sans rien afficher, c'est une
       # transcription indistinguable d'une transcription morte.
-      processing_tranche: "transcription en cours… · tranche %{tranche} sur %{total}"
+      processing_tranche: "transcription en cours… · tranche %{chunk} sur %{total}"
       ready_server: "transcrit sur le serveur"
-      ready_server_duree: "transcrit sur le serveur · %{duree}"
+      ready_server_duree: "transcrit sur le serveur · %{duration}"
       ready_uploaded: "transcript déposé"
       failed: "la transcription a échoué"
       unavailable: "transcription serveur indisponible"
@@ -5596,7 +5596,7 @@ fr:
     # #1092 — DEPUIS QUAND ça tourne. Une transcription de deux heures qui
     # n'affiche rien est indistinguable d'une transcription morte : c'est ce
     # qui a rendu le défaut du 03/09 invisible à l'écran.
-    processing_depuis: "En cours depuis %{duree}. La page se met à jour toute seule à mesure que le serveur avance."
+    processing_depuis: "En cours depuis %{duration}. La page se met à jour toute seule à mesure que le serveur avance."
     # #1075 — CE QUI a raté, une phrase par code du pipeline. Chacune dit ce qui
     # s'est passé ET ce que Michael peut en faire : relancer, reconvertir, ou
     # passer par le dépôt d'un transcript déjà fait. « inconnu » est le filet
@@ -5632,7 +5632,7 @@ fr:
       one: "%{count} voix"
       other: "%{count} voix"
     # Le libellé d'une voix diarisée : « Voix A », « Voix B »…
-    voix_label: "Voix %{lettre}"
+    voix_label: "Voix %{letter}"
     # Le DÉPÔT — les deux chemins, côte à côte (D8).
     depot_audio: "Déposer l'enregistrement"
     depot_audio_hint: "Le serveur le transcrit et sépare les voix. Une réunion de 3 h demande environ 3 h de traitement."
@@ -5716,12 +5716,12 @@ fr:
       # #1111 — la tranche EN COURS sur le total du plan de coupe, diffusée à
       # chaque tranche acquise : cinq heures sans rien afficher, c'est une
       # transcription indistinguable d'une transcription morte.
-      processing_tranche: "transcription en cours… · tranche %{tranche} sur %{total}"
+      processing_tranche: "transcription en cours… · tranche %{chunk} sur %{total}"
       ready: "transcrit sur le serveur"
-      ready_duree: "transcrit sur le serveur · %{duree}"
+      ready_duree: "transcrit sur le serveur · %{duration}"
       failed: "la transcription a échoué"
       unavailable: "transcription serveur indisponible"
-    processing_depuis: "En cours depuis %{duree}. La page se met à jour toute seule à mesure que le serveur avance."
+    processing_depuis: "En cours depuis %{duration}. La page se met à jour toute seule à mesure que le serveur avance."
     unavailable_hint: "La chaîne de transcription n'est pas installée sur ce serveur. Relance quand elle le sera : le fichier reste là."
     unavailable_manquants: "Ce qui manque : %{manquants}."
     # Le DOCUMENT produit (ISC-1296). La première ligne dit d'où il vient, et

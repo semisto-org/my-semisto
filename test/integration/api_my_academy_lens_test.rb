@@ -90,7 +90,7 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     winter = t["projets"].second
     assert_equal "Taille d'hiver", winter["nom"]
     assert_equal (Date.current + 10).iso8601, winter["du"]
-    assert_equal [ "Réserver la salle de Taille d'hiver" ], winter.dig("todoset", "libres", "taches").map { |x| x["title"] }
+    assert_equal [ "Réserver la salle de Taille d'hiver" ], winter.dig("todoset", "free", "taches").map { |x| x["title"] }
     assert_equal @hub.id, winter.dig("projet", "hub_id")
     assert_equal false, winter.dig("projet", "read_only")
     assert_nil t["projets"].first["ouvrir"], "le projet du pôle n'a plus de lien « Ouvrir le projet »"
@@ -132,12 +132,12 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     backstage { done.recordable.complete!(by: @other_one) }
 
     block = read("/api/v1/my/academy/tasks", session_id: early.id)["academy_tasks"]["projets"].sole
-    l = block.dig("todoset", "listes").sole
+    l = block.dig("todoset", "lists").sole
     assert_equal "Logistique", l["title"].squish
     assert_equal [ "Louer les sécateurs" ], l["taches"].map { |t| t["title"] }
     assert_equal [ @me.id ], l["taches"].first["assignees"].map { |a| a["id"] }, "les avatars des personnes assignées"
-    assert_equal [ "Envoyer le programme" ], block.dig("todoset", "libres", "terminees").map { |t| t["title"] }, "les accomplies libres, sous le pli"
-    assert_empty block.dig("todoset", "libres", "taches")
+    assert_equal [ "Envoyer le programme" ], block.dig("todoset", "free", "terminees").map { |t| t["title"] }, "les accomplies libres, sous le pli"
+    assert_empty block.dig("todoset", "free", "taches")
   end
 
   # La lentille n'offre ni abonnement à l'outil ni gestes groupés (la v1 non plus) : le serveur ne les calcule pas.
@@ -149,18 +149,18 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
 
     full = ProjectTasks.new(@me, early).as_json[:todoset]
     assert_not_empty full[:personnes], "par défaut (onglet du projet) : les personnes à assigner sont calculées"
-    assert_not_empty full[:cibles]
+    assert_not_empty full[:targets]
 
     retained = ProjectTasks.new(@me, early, gestes: false).as_json[:todoset]
     assert_empty retained[:personnes]
-    assert_empty retained[:cibles]
+    assert_empty retained[:targets]
     assert_equal false, retained[:abonne]
 
     block = read("/api/v1/my/academy/tasks", session_id: early.id)["academy_tasks"]["projets"].sole
     assert_empty block.dig("todoset", "personnes")
-    assert_empty block.dig("todoset", "cibles")
+    assert_empty block.dig("todoset", "targets")
     assert_equal false, block.dig("todoset", "abonne")
-    assert_equal [ "Louer les sécateurs" ], block.dig("todoset", "listes").sole["taches"].map { |t| t["title"] }, "le reste du tableau est intact"
+    assert_equal [ "Louer les sécateurs" ], block.dig("todoset", "lists").sole["taches"].map { |t| t["title"] }, "le reste du tableau est intact"
   end
 
   test "tâches : la session choisie se montre toujours, même sans outil Tâches" do
@@ -217,7 +217,7 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
 
     t = read("/api/v1/my/academy/tasks", filtre: "miennes")["academy_tasks"]
     assert_equal [ early.id ], t["projets"].map { |p| p["id"] }
-    assert_equal [ "Pour moi" ], t["projets"].first.dig("todoset", "libres", "taches").map { |x| x["title"] }
+    assert_equal [ "Pour moi" ], t["projets"].first.dig("todoset", "free", "taches").map { |x| x["title"] }
     assert t.dig("filtre", "miennes")
   end
 
@@ -273,7 +273,7 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     assert list.recordable.tracked_on_hill
 
     t = read("/api/v1/my/academy/tasks", session_id: empty.id)["academy_tasks"]
-    assert_equal [ "Avant la session" ], t["projets"].first.dig("todoset", "listes").map { |l| l["title"].squish }
+    assert_equal [ "Avant la session" ], t["projets"].first.dig("todoset", "lists").map { |l| l["title"].squish }
   end
 
   test "nouvelle liste : un outil Tâches déjà installé n'est pas dupliqué" do
@@ -322,22 +322,22 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     vault = backstage { house.install_tool!(kind: "vault", name: "Docs", creator: @other_one).root_recording }
     d = read("/api/v1/my/academy/documents")["academy_documents"]
     assert_equal({ "id" => house.id, "nom" => "Équipe Academy" }, d["projet"])
-    assert_equal vault.id, d["racine_id"]
+    assert_equal vault.id, d["root_id"]
     assert_nil d["absence"]
-    assert_nil d["dossier_formateurs_id"], "une lecture ne crée pas le dossier"
+    assert_nil d["trainers_folder_id"], "une lecture ne crée pas le dossier"
     assert_equal "/app/academy/documents", d["onglets"].find { |o| o["cle"] == "documents" }["url"]
 
     folder = Current.set(session: nil, user: @other_one) { MySemisto::TrainerResources.new(@hub).ensure!(creator: @other_one) }
     d = read("/api/v1/my/academy/documents")["academy_documents"]
-    assert_equal folder.id, d["dossier_formateurs_id"]
-    assert_match(/formateur/, d["avis_formateurs"])
+    assert_equal folder.id, d["trainers_folder_id"]
+    assert_match(/formateur/, d["trainers_review"])
   end
 
   test "documents : l'absence dit laquelle (pas de projet, pas de coffre)" do
     d = read("/api/v1/my/academy/documents")["academy_documents"]
     assert_equal "no_project", d.dig("absence", "cle")
     assert_equal "Aucun projet du pôle Academy", d.dig("absence", "titre")
-    assert_nil d["racine_id"]
+    assert_nil d["root_id"]
 
     house = house!(membre: false)
     d = read("/api/v1/my/academy/documents")["academy_documents"]
@@ -349,7 +349,7 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     vault = backstage { house.install_tool!(kind: "vault", name: "Docs", creator: @other_one).root_recording }
     d = read("/api/v1/my/academy/documents")["academy_documents"]
     assert_nil d["absence"]
-    assert_equal vault.id, d["racine_id"]
+    assert_equal vault.id, d["root_id"]
   end
 
   test "documents : 403 sans la lentille" do
@@ -365,7 +365,7 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
   test "documents : peut_ecrire dit si la personne écrit dans le projet du coffre" do
     house = house!
     backstage { house.install_tool!(kind: "vault", name: "Docs", creator: @other_one) }
-    assert_equal true, read("/api/v1/my/academy/documents").dig("academy_documents", "peut_ecrire")
+    assert_equal true, read("/api/v1/my/academy/documents").dig("academy_documents", "can_write")
 
     elsewhere = backstage do
       p = Project.create!(hub: @hub, name: "Autre équipe", kind: "circle", creator: @other_one, pole: @pole, featured: true, access: "invite_only")
@@ -376,7 +376,7 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     backstage { house.update!(featured: false) }
     d = read("/api/v1/my/academy/documents")["academy_documents"]
     assert_equal elsewhere.id, d.dig("projet", "id")
-    assert_equal false, d["peut_ecrire"], "tout projet se lit, seul·e un·e membre y écrit"
+    assert_equal false, d["can_write"], "tout projet se lit, seul·e un·e membre y écrit"
   end
 
   test "dossier des formateur·rices : une personne qui écrit le fait naître, une seule fois, dans le coffre du projet" do
@@ -389,7 +389,7 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     end
     assert_response :created
     folder = MySemisto::TrainerResources.folder_for(@hub)
-    assert_equal folder.id, JSON.parse(response.body)["dossier_formateurs_id"]
+    assert_equal folder.id, JSON.parse(response.body)["trainers_folder_id"]
     assert_equal vault.id, folder.parent_id
     assert folder.recordable.shared_with_trainers
     assert_equal @me.id, folder.creator_id
@@ -398,8 +398,8 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
       post "/api/v1/my/academy/documents/trainers_folder", headers: ORIGIN
     end
     assert_response :ok
-    assert_equal folder.id, JSON.parse(response.body)["dossier_formateurs_id"]
-    assert_equal folder.id, read("/api/v1/my/academy/documents").dig("academy_documents", "dossier_formateurs_id")
+    assert_equal folder.id, JSON.parse(response.body)["trainers_folder_id"]
+    assert_equal folder.id, read("/api/v1/my/academy/documents").dig("academy_documents", "trainers_folder_id")
   end
 
   test "dossier des formateur·rices : en lecture seule 403, sans coffre 404, en prise d'identité 403, et rien n'est créé" do
@@ -455,8 +455,8 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     assert_equal [ "Atelier", "Verger du Nord" ], l["lieux"].map { |x| x["nom"] }
     orchard = l["lieux"].last
     assert_equal "Accès PMR", orchard["description"]
-    assert_equal 24, orchard["capacite"]
-    assert orchard["hebergement"]
+    assert_equal 24, orchard["capacity"]
+    assert orchard["accommodation"]
     assert_equal "Ferme", orchard["type"]
     assert_equal "/app/academy/directory/venues/#{orchard["id"]}", orchard["url"]
     assert_nil l["lieux"].first["adresse"]
@@ -493,11 +493,11 @@ class ApiMyAcademyLensTest < ActionDispatch::IntegrationTest
     f = read("/api/v1/my/academy/settings/locations/#{venue.id}")["academy_location"]
     l = f["lieu"]
     assert_equal [ "Verger du Nord", "Ferme", "Rue des Pommiers 1", 24, "Belgique", true, "https://exemple.org", "Accès PMR" ],
-                 l.values_at("nom", "type", "adresse", "capacite", "pays", "hebergement", "site_web", "description")
+                 l.values_at("nom", "type", "adresse", "capacity", "pays", "accommodation", "site_web", "description")
     assert_equal "50.4669", l["latitude"].to_f.round(4).to_s
     assert_nil l["longitude"]
-    assert_equal [ "https://exemple.org/a.jpg", "https://exemple.org/b.jpg" ], l["galerie"]
-    assert_equal [ size.id ], l["types_compatibles"], "un type d'un autre hub ne revient pas"
+    assert_equal [ "https://exemple.org/a.jpg", "https://exemple.org/b.jpg" ], l["gallery"]
+    assert_equal [ size.id ], l["compatible_types"], "un type d'un autre hub ne revient pas"
     assert_equal [ "Greffe", "Taille" ], f["types"].map { |t| t["nom"] }
     assert_equal({ "id" => registry.id, "nom" => "Greffe", "couleur" => "#22C55E" }, f["types"].first)
     assert_equal 1, f["sessions_rattachees"]

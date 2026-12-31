@@ -16,7 +16,7 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
 
 const PAGE: SettingsPage = {
   id: 3,
@@ -24,12 +24,12 @@ const PAGE: SettingsPage = {
   entete: {
     session: {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "preparing", libelle: "En préparation" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: null, animateurs: [], annulee: false, jour_j: null,
+      du: "2027-01-09", au: "2027-01-10", lieu: null, animateurs: [], annulee: false, day_of: null,
     },
     onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/3")],
     reglages: "/app/academy/sessions/3/settings",
   },
-  champs: {
+  fields: {
     nom: "Concevoir sa forêt comestible", du: "2027-01-09", au: "2027-01-10", training_type_id: 5, training_location_id: null,
     academy_status: "planned", registration_mode: "closed", max_participants: 0,
     requires_accommodation: false, share_participant_directory: false, documents_sent: false, expenses_received: false,
@@ -37,17 +37,17 @@ const PAGE: SettingsPage = {
   },
   types: [{ id: 5, nom: "Concepteur·rice de forêts comestibles" }],
   lieux: [{ id: 7, nom: "Les 4 Sources" }],
-  statuts: [
+  statuses: [
     { cle: "planned", libelle: "Planifiée" }, { cle: "published", libelle: "Publiée" }, { cle: "confirmed", libelle: "Confirmée" },
     { cle: "done", libelle: "Terminée" }, { cle: "cancelled", libelle: "Annulée" },
   ],
   modes: [{ cle: "open", libelle: "Ouverte" }, { cle: "invite", libelle: "Sur invitation" }, { cle: "closed", libelle: "Fermée" }],
-  animateurs_proposables: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }],
-  acces_proposables: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }, { id: 23, nom: "Zoé EXEMPLE" }],
+  offerable_facilitators: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }],
+  offerable_access: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }, { id: 23, nom: "Zoé EXEMPLE" }],
   gabarit: true,
-  checklist_progression: { faits: 0, total: 1 },
-  prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 1, packs: 0, modifier: "/app/academy/sessions/3/pricing" },
-  seances_url: "/app/academy/sessions/3/overview",
+  checklist_progress: { faits: 0, total: 1 },
+  prix: { base_cents: 145000, deposit_cents: 30000, tva: null, other_rates: 1, packs: 0, modifier: "/app/academy/sessions/3/pricing" },
+  class_sessions_url: "/app/academy/sessions/3/overview",
   suppression: { admin: true, inscrits: 0, possible: true, jours: 30 },
 };
 

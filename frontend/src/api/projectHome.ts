@@ -52,25 +52,25 @@ export type ProjectHome = {
     archived: boolean;
     read_only: boolean;
     access: "invite_only" | "all_access";
-    demande_acces: string | null; // le mailto pré-rédigé du bandeau de lecture seule
-    gerer?: boolean; // « Réglages du projet » s'ouvre (admin du projet ou du hub)
+    access_request: string | null; // le mailto pré-rédigé du bandeau de lecture seule
+    manage?: boolean; // « Réglages du projet » s'ouvre (admin du projet ou du hub)
     // La barre permanente de la v1 : l'étoile du titre, les gestes du ··· (quitter, enregistrer comme modèle).
-    etoile: boolean;
+    star: boolean;
     membre: boolean;
     moi: number;
-    peut_quitter: boolean;
-    peut_modele: boolean;
+    can_leave: boolean;
+    can_make_template: boolean;
     hq: boolean;
     // Le ··· de la v1 : le partage au réseau Nova, et pour un projet design les liens vers les outils déplacés.
-    nova_partage?: boolean;
+    nova_sharing?: boolean;
     design?: boolean;
     conception_url?: string | null;
-    outils_anciens?: { nom: string; url: string }[];
+    former_tools?: { nom: string; url: string }[];
   };
   // Le bouton « Chat » : offert par le hub, allumé ou non, ses salons (id du RECORDING, ouvert dans la Messagerie).
-  chat: { offert: boolean; actif: boolean; peut_gerer: boolean; salons: { id: number; nom: string; non_lus: number }[] };
+  chat: { offered: boolean; actif: boolean; can_manage: boolean; salons: { id: number; nom: string; non_lus: number }[] };
   outils: HomeTool[];
-  mis_en_avant: { id: number; title: string | null; type: string }[];
+  featured: { id: number; title: string | null; type: string }[];
   membres: { id: number; name: string }[];
 };
 

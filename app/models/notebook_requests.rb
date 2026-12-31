@@ -28,7 +28,7 @@ class NotebookRequests
     {
       hubs: @notebooks.hubs_json,
       ouvertes: open.map { ouverte(_1, my_votes.include?(_1.id)) },
-      realisees: performed.map { performed(_1) }
+      done: performed.map { performed(_1) }
     }
   end
 
@@ -38,7 +38,7 @@ class NotebookRequests
     {
       id: request.id,
       titre: request.title,
-      demandee: I18n.t("carnets.requests.asked_by", name: request.member&.display_name || I18n.t("carnets.requests.former_member"),
+      requested: I18n.t("carnets.requests.asked_by", name: request.member&.display_name || I18n.t("carnets.requests.former_member"),
                                                     date: I18n.l(request.created_at.to_date, format: :long)),
       description_html: ActionController::Base.helpers.sanitize(request.description&.body&.to_html.to_s),
       votes: request.votes_count,

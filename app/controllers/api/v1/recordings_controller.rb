@@ -959,7 +959,7 @@ module Api
             # joints que l'éditeur de l'app renvoie sont résolus comme pour un
             # message : gardés, neufs (envoi direct) ou retirés.
             body = RichBodyWithAttachments.resolve(params[:body], user: Current.user, hub: Current.hub,
-                                                                 existants: RichBodyWithAttachments.sgids_of(recordable.body))
+                                                                 existing: RichBodyWithAttachments.sgids_of(recordable.body))
             CommentPosting.edit!(recording, actor: Current.user, body: body, hub: Current.hub)
           else
             # Parité interface ↔ API — un document garde sa version d'avant.

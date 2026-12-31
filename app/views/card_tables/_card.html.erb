@@ -5,7 +5,7 @@
 <% tint = local_assigns.fetch(:tint, nil) %>
 <%# #1204 — une carte se LIT toujours ; elle ne se saisit ni ne se déplace pour
     qui n'est pas membre du projet. %>
-<% lecture = lecture_seule?(card) %>
+<% lecture = read_only?(card) %>
 <%# Mesurée chez eux : `padding 8px 12px`, `border-radius 4px`, `border 1px`,
     **aucune ombre**, titre en 14 px poids 400. La nôtre était une tuile —
     rayon 12, `shadow-card`, titre en semibold, et un soulèvement au survol.

@@ -30,20 +30,20 @@ const tableOfContents = (cover: string | null): TableOfContents => ({
     { lieu: "direct", id: 9, nom: "Julie Exemple", groupe: false, participants: [JULIE], couverture: null, non_lus: 0, sourdine: false },
     { lieu: "direct", id: 10, nom: "Équipe verger", groupe: true, participants: [JULIE, MARC], couverture: cover, non_lus: 0, sourdine: false },
   ],
-  aucun_canal: false,
-  aucun_direct: false,
-  gardes_a_traiter: 0,
-  fils_non_lus: null,
+  no_channel: false,
+  no_direct_message: false,
+  guards_to_process: 0,
+  unread_threads: null,
 });
 
 const header = (cover: string | null): Conversation => ({
-  lieu: "direct", id: 10, nom: "Équipe verger", projet: null, archive: false, lecture_seule: false, sourdine: false,
-  groupe: true, nom_du_groupe: "Équipe verger", participants: [JULIE, MARC], couverture: cover,
+  lieu: "direct", id: 10, nom: "Équipe verger", projet: null, archive: false, read_only: false, sourdine: false,
+  groupe: true, group_name: "Équipe verger", participants: [JULIE, MARC], couverture: cover,
 });
 
 const file = (id: number, name: string, extra: Partial<ConversationFile> = {}): ConversationFile => ({
-  id, nom: name, type: "application/pdf", taille: 2048, genre: "pdf", url: `/f/${id}?disposition=inline`, telechargement: `/f/${id}?disposition=attachment`,
-  created_at: "2026-12-01T10:00:00Z", message_id: 50 + id, fil_racine_id: null, dans_le_flux: true, auteur: JULIE, ...extra,
+  id, nom: name, type: "application/pdf", taille: 2048, genre: "pdf", url: `/f/${id}?disposition=inline`, download: `/f/${id}?disposition=attachment`,
+  created_at: "2026-12-01T10:00:00Z", message_id: 50 + id, root_thread_id: null, dans_le_flux: true, author: JULIE, ...extra,
 });
 
 class FalseXHR {
@@ -94,12 +94,12 @@ function stub({ fichiers: files = [] as ConversationFile[], couverture: cover = 
       }
       if (url.endsWith("/archive")) return ok({ ping: { archived: true } });
       if (url.includes("/pings/10/threads/40")) {
-        const root = { id: 40, corps: "Racine", corps_html: "<p>Racine</p>", corps_edition: null, auteur: JULIE, mien: false, created_at: "2026-12-01T09:00:00Z", reponses: 1, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, fichiers: [], note_vocale: null, boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false };
-        return ok({ conversation: header(state.couverture), racine: root, reponses: [], suivi: true, concerne: true });
+        const root = { id: 40, corps: "Racine", body_html: "<p>Racine</p>", edit_body: null, author: JULIE, mine: false, created_at: "2026-12-01T09:00:00Z", reponses: 1, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null, boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false };
+        return ok({ conversation: header(state.couverture), racine: root, reponses: [], suivi: true, concerned: true });
       }
       if (url.endsWith("/pings/10/files")) return ok({ conversation: header(state.couverture), fichiers: files });
-      if (url.includes("/my/messaging/pings/10")) return ok({ conversation: header(state.couverture), messages: [], plus_anciens: false, frontiere_id: null });
-      return ok({ conversation: { ...header(null), id: 9, nom: "Julie Exemple", groupe: false, participants: [JULIE] }, messages: [], plus_anciens: false, frontiere_id: null });
+      if (url.includes("/my/messaging/pings/10")) return ok({ conversation: header(state.couverture), messages: [], older: false, boundary_id: null });
+      return ok({ conversation: { ...header(null), id: 9, nom: "Julie Exemple", groupe: false, participants: [JULIE] }, messages: [], older: false, boundary_id: null });
     }),
   );
   return calls;
@@ -210,7 +210,7 @@ describe("Messagerie : archiver, couverture, fichiers d'un message direct", () =
   it("voir tous les fichiers : le plus récent d'abord, à télécharger, et « Voir le message » mène au message ou à son fil", async () => {
     stub({
       fichiers: [
-        file(2, "photo.jpg", { genre: "image", type: "image/jpeg", auteur: MARC, fil_racine_id: 40, dans_le_flux: false }),
+        file(2, "photo.jpg", { genre: "image", type: "image/jpeg", author: MARC, root_thread_id: 40, dans_le_flux: false }),
         file(1, "plan.pdf"),
       ],
     });

@@ -20,7 +20,7 @@ module Api
         structures = current_hub.structures.ordered
         poles = current_hub.poles.where(enabled: true).order(:position)
         templates = current_hub.invoice_email_templates.includes(:rich_text_body).index_by { [ _1.structure_id, _1.pole_id ] }
-        render json: { administratif_modeles_factures: cadre(requested_structure, requested_fiscal_year).merge(
+        render json: { administration_invoice_templates: cadre(requested_structure, requested_fiscal_year).merge(
           structures: structures.map do |s|
             { id: s.id, nom: s.name, modele: template_json(templates[[ s.id, nil ]]),
               poles: poles.map { |p| { id: p.id, nom: p.label, modele: template_json(templates[[ s.id, p.id ]]) } } }
@@ -34,12 +34,12 @@ module Api
       # hérite (le pôle prend celui de la structure), sinon le texte par défaut ;
       # et son aperçu sur une facture type.
       def show
-        structure, pole = perimetre
+        structure, pole = scope
         own = current_hub.invoice_email_templates.find_by(structure: structure, pole: pole)
         inherited = pole && current_hub.invoice_email_templates.find_by(structure: structure, pole: nil)
         source = own || inherited
         render json: { modele: {
-          structure_id: structure.id, pole_id: pole&.id, propre: own.present?,
+          structure_id: structure.id, pole_id: pole&.id, own: own.present?,
           subject: source&.subject || InvoiceEmailTemplate.default_subject,
           body: source&.body&.body&.to_html || InvoiceEmailTemplate.default_body,
           apercu: apercu(structure, pole, own || InvoiceEmailTemplate.new(subject: source&.subject || InvoiceEmailTemplate.default_subject,
@@ -49,24 +49,24 @@ module Api
 
       # L'aperçu d'un texte pas encore enregistré.
       def text_preview
-        structure, pole = perimetre
+        structure, pole = scope
         template = InvoiceEmailTemplate.new(subject: params[:subject].to_s, body: params[:body].to_s)
         render json: { apercu: apercu(structure, pole, template) }
       end
 
       def upsert
-        structure, pole = perimetre
+        structure, pole = scope
         template = current_hub.invoice_email_templates.find_by(structure: structure, pole: pole) ||
                  current_hub.invoice_email_templates.new(structure: structure, pole: pole)
         if template.update(subject: params[:subject], body: params[:body])
           render json: { modele: template_json(template) }
         else
-          render_error("invalid", :unprocessable_content, messages: template.errors.full_messages, champs: template.errors.to_hash.transform_keys(&:to_s))
+          render_error("invalid", :unprocessable_content, messages: template.errors.full_messages, fields: template.errors.to_hash.transform_keys(&:to_s))
         end
       end
 
       def destroy
-        structure, pole = perimetre
+        structure, pole = scope
         current_hub.invoice_email_templates.find_by(structure: structure, pole: pole)&.destroy!
         head :no_content
       end
@@ -81,7 +81,7 @@ module Api
       end
 
       # La structure et le pôle du hub courant : une autre est un 404.
-      def perimetre
+      def scope
         structure = current_hub.structures.find(params.require(:structure_id))
         pole = current_hub.poles.find(params[:pole_id]) if params[:pole_id].present?
         [ structure, pole ]

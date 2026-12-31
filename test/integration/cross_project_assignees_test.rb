@@ -6,7 +6,7 @@ require "test_helper"
 # projet sur invitation notifiait un non-membre (`Assigning#notify_assignee`). `move_to_list!`,
 # `nest_under_todo!` et `unnest_to_list!` gardaient, eux, les assignés d'origine.
 #
-# La borne est celle de #292 (`TodoComposer.borner_assignes!`) : `Project#assignable_users`, tout le
+# La borne est celle de #292 (`TodoComposer.clamp_assignees!`) : `Project#assignable_users`, tout le
 # hub pour un projet ouvert, les membres seulement pour un projet sur invitation.
 class CrossProjectAssigneesTest < ActionDispatch::IntegrationTest
   setup do

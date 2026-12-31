@@ -23,13 +23,13 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
   class ProbeClient < ImmichClient
     def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @medias = media
+      @media = media
     end
 
     def configured? = true
-    def albums = [ { id: "album-123", name: "Chantier 2026", count: @medias.size } ]
+    def albums = [ { id: "album-123", name: "Chantier 2026", count: @media.size } ]
     def album(id) = albums.find { |a| a[:id] == id }
-    def album_media(_album_id) = [ @medias, false ]
+    def album_media(_album_id) = [ @media, false ]
 
     # DEUX APLATS DISTINCTS, et c'est indispensable ici : une comparaison de deux
     # images identiques rendrait une capture sur laquelle personne ne peut voir

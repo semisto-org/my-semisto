@@ -225,7 +225,7 @@ wanted.each do |label, size|
       measure["console"] = errors
       # Les cibles ne se jugent qu'en mobile : au-dessus, la souris n'a pas
       # besoin de 44 px.
-      measure.delete("cibles") unless label == :mobile
+      measure.delete("targets") unless label == :mobile
       report["#{slug}-#{label}"] = measure
     end
   ensure
@@ -242,14 +242,14 @@ report.each do |key, m|
   worries << "débordement scrollX=#{m['scrollX']}" if m["scrollX"].to_i > 0
   worries << "#{m['coupes'].size} texte(s) coupé(s)" if m["coupes"].any?
   worries << "#{m['chevauchements'].size} chevauchement(s)" if m["chevauchements"].any?
-  worries << "#{m['cibles'].size} cible(s) < 44 px" if m["cibles"]&.any?
+  worries << "#{m['targets'].size} cible(s) < 44 px" if m["targets"]&.any?
   worries << "#{m['console'].size} erreur(s) console" if m["console"].any?
   next if worries.empty?
   total += 1
   warn "\n■ #{key} — #{worries.join(' · ')}"
   m["coupes"].to_a.first(6).each { |c| warn "    coupé  #{c['tag']} #{c['el']} « #{c['texte']} » #{c['axe'] || 'largeur'} #{c['client']}→#{c['scroll']}" }
   m["chevauchements"].to_a.first(4).each { |c| warn "    chevauche #{c['a']} « #{c['ta']} » × #{c['b']} « #{c['tb']} » (#{c['ox']}×#{c['oy']} px)" }
-  m["cibles"].to_a.first(6).each { |c| warn "    cible  #{c['el']} « #{c['texte']} » #{c['w']}×#{c['h']}" }
+  m["targets"].to_a.first(6).each { |c| warn "    cible  #{c['el']} « #{c['texte']} » #{c['w']}×#{c['h']}" }
   m["console"].to_a.first(3).each { |c| warn "    console #{c}" }
 end
 warn "\n#{total} écran(s) avec au moins un souci · rapport complet : #{OUT}/conceptio-sweep.json"

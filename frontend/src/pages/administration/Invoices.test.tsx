@@ -28,7 +28,7 @@ const row = (id: number, extra: Partial<InvoiceRow> = {}): InvoiceRow => ({
 const LIST = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
   barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
-  colonnes: { table: "sales_invoices", ordre: Object.keys(LABELS), masquees: ["structure", "pole", "due_date", "amount_excl_vat"], requises: ["title"], defaut: true, libelles: LABELS },
+  colonnes: { table: "sales_invoices", order: Object.keys(LABELS), hidden: ["structure", "pole", "due_date", "amount_excl_vat"], required: ["title"], defaut: true, labels: LABELS },
   lignes: [
     row(1),
     row(2, { status: "issued", number: 41, reference: "41", label: "Facture 41 · Atelier", title: "Atelier", issue_date: "2026-11-20", total_incl_vat_cents: 24200, signed_total_incl_vat_cents: 24200, edit_fields: [] }),
@@ -36,7 +36,7 @@ const LIST = {
   ],
   filtres: { status: null, q: null },
   onglets: [{ cle: null, libelle: "Toutes", nombre: 3 }, { cle: "draft", libelle: "Brouillons", nombre: 1 }, { cle: "issued", libelle: "Émises", nombre: 2 }],
-  total: 3, plafond: 5000, tronque: false, totaux: { ht_cents: 20000, ttc_cents: 30250, emis_ttc_cents: 18150 }, aucune: false,
+  total: 3, plafond: 5000, truncated: false, totaux: { ht_cents: 20000, ttc_cents: 30250, issued_ttc_cents: 18150 }, aucune: false,
 } as unknown as InvoiceList;
 
 const ACTIONS = { update: false, destroy: false, issue: false, credit_note: false, duplicate: true, mark_sent: false, unmark_sent: false, deliver: false, refresh_delivery: false };
@@ -53,7 +53,7 @@ const BASE_RECORD: InvoiceRecord = {
   pdf_path: "/administratio/invoices/2/pdf", fiscal_locked: false, edit_fields: [], actions: ACTIONS,
   valeurs: { title: "Atelier", structure_id: "1", contact_id: "9", contact: "Association Exemple", pole_id: null, issue_date: "2026-11-20", due_date: "2026-12-20", buyer_reference: "", note: "", prices_include_vat: false, revenue_id: "77", revenue: "Atelier",
     lignes: [{ id: 21, kind: "item", description: "Atelier de greffe", quantity: "2", unit_price_euros: "100,00", vat_rate: "21", advance_revenue_id: null }] },
-  acheteur: { id: 9, nom: "Association Exemple", vat_number: "BE0123456749", email: "compta@exemple.org", street: "Rue des Tilleuls 1", postal_code: "5000", city: "Namur", country: "BE", organisation_name: "Association Exemple", first_name: "", last_name: "", adresse_complete: true, adresse_requise: true },
+  purchaser: { id: 9, nom: "Association Exemple", vat_number: "BE0123456749", email: "compta@exemple.org", street: "Rue des Tilleuls 1", postal_code: "5000", city: "Namur", country: "BE", organisation_name: "Association Exemple", first_name: "", last_name: "", complete_address: true, address_required: true },
 };
 const ISSUED: InvoiceRecord = { ...BASE_RECORD, actions: { ...ACTIONS, credit_note: true, mark_sent: true, deliver: true } };
 const DRAFT: InvoiceRecord = {
@@ -64,11 +64,11 @@ const DRAFT: InvoiceRecord = {
 const FORM: InvoiceForm = {
   structures: [{ cle: "1", libelle: "Semisto ASBL" }],
   poles: [{ cle: "3", libelle: "Design" }],
-  taux: [{ cle: "6", libelle: "6 %" }, { cle: "21", libelle: "21 %" }],
-  taux_defaut: "21",
+  rate: [{ cle: "6", libelle: "6 %" }, { cle: "21", libelle: "21 %" }],
+  default_rate: "21",
   valeurs: { title: "", structure_id: "1", contact_id: null, contact: null, pole_id: null, issue_date: null, due_date: null, buyer_reference: "", note: "", prices_include_vat: false, revenue_id: null, revenue: null,
     lignes: [{ id: null, kind: "item", description: "", quantity: "1", unit_price_euros: "", vat_rate: "21", advance_revenue_id: null }] },
-  acheteur: null,
+  purchaser: null,
 };
 
 type Call = { url: string; method: string; body?: string };
@@ -79,7 +79,7 @@ const REGISTRE: RegistreVat = {
   peppol: true, peppol_address: "0208:0790631657",
 };
 
-function stub({ grants = ["administratio"], fiches: records = { 1: DRAFT, 2: ISSUED } as Record<number, InvoiceRecord>, ecrire: write, formulaire: form = FORM, registre = REGISTRE }: { grants?: string[]; fiches?: Record<number, InvoiceRecord>; ecrire?: Writing; formulaire?: InvoiceForm; registre?: RegistreVat } = {}) {
+function stub({ grants = ["administratio"], fiches: records = { 1: DRAFT, 2: ISSUED } as Record<number, InvoiceRecord>, write: write, formulaire: form = FORM, registre = REGISTRE }: { grants?: string[]; fiches?: Record<number, InvoiceRecord>; write?: Writing; formulaire?: InvoiceForm; registre?: RegistreVat } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -95,10 +95,10 @@ function stub({ grants = ["administratio"], fiches: records = { 1: DRAFT, 2: ISS
       }
       if (url.includes("/my/administration/vat-registry")) return ok({ vat_lookup: registre });
       if (url.includes("/my/administration/invoices/form")) return ok({ formulaire: form });
-      if (url.includes("/my/administration/invoices/buyers/")) return ok({ acheteur: BASE_RECORD.acheteur });
+      if (url.includes("/my/administration/invoices/buyers/")) return ok({ purchaser: BASE_RECORD.purchaser });
       const m = url.match(/\/my\/administration\/invoices\/(\d+)$/);
       if (m) return ok({ facture: records[Number(m[1])] });
-      if (url.includes("/my/administration/invoices")) return ok({ administratif_factures: LIST });
+      if (url.includes("/my/administration/invoices")) return ok({ administration_invoices: LIST });
       if (url.includes("/my/administration/contacts")) return ok({ contacts: [{ cle: "9", libelle: "Association Exemple" }] });
       return ok({});
     }),
@@ -142,7 +142,7 @@ describe("Administratif, Factures", () => {
   it("l'objet d'un brouillon se corrige sur place et part à l'API", async () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!url.endsWith("/invoices/1/field")) return undefined;
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ ligne: row(1, { title: "Jardin-forêt" }) })));
@@ -160,7 +160,7 @@ describe("Administratif, Factures", () => {
   it("la fiche d'une facture émise : lignes, TVA, envoi ; l'envoi se confirme, puis part ; « Marquer comme envoyée » envoie la date", async () => {
     const sendings: { url: string; corps: Record<string, unknown> }[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         sendings.push({ url, corps: JSON.parse(init.body as string) });
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 2 } })));
       },
@@ -194,7 +194,7 @@ describe("Administratif, Factures", () => {
   it("une facture émise se corrige par une note de crédit : confirmation, puis le brouillon de la note s'ouvre en modification", async () => {
     const sendings: string[] = [];
     stub({
-      ecrire: (url) => {
+      write: (url) => {
         sendings.push(url);
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } }), { status: 201 }));
       },
@@ -211,7 +211,7 @@ describe("Administratif, Factures", () => {
   it("un brouillon : ce qui bloque l'émission est dit, l'émission se confirme ; un refus (prise d'identité) s'affiche et prend le focus", async () => {
     stub({
       fiches: { 1: { ...DRAFT, issue_blockers: [], issue_blocker_codes: [], actions: { ...DRAFT.actions, issue: true } } },
-      ecrire: (url) =>
+      write: (url) =>
         url.endsWith("/invoices/1/issue")
           ? Promise.resolve(new Response(JSON.stringify({ error: { code: "impersonation_refused", message: "Pendant une prise d'identité, tu regardes les factures sans pouvoir les écrire." } }), { status: 403 }))
           : undefined,
@@ -235,7 +235,7 @@ describe("Administratif, Factures", () => {
 
   it("supprimer un brouillon : confirmation, puis DELETE", async () => {
     const sendings: Call[] = [];
-    const calls = stub({ ecrire: (url, init) => (init.method === "DELETE" ? (sendings.push({ url, method: "DELETE" }), Promise.resolve(new Response(null, { status: 204 }))) : undefined) });
+    const calls = stub({ write: (url, init) => (init.method === "DELETE" ? (sendings.push({ url, method: "DELETE" }), Promise.resolve(new Response(null, { status: 204 }))) : undefined) });
     renderPage("/administration/invoices?record=1");
     const record = await screen.findByTestId("fiche-facture");
     fireEvent.click(within(record).getByRole("button", { name: "Supprimer le brouillon" }));
@@ -248,7 +248,7 @@ describe("Administratif, Factures", () => {
   it("Nouvelle facture : le client se cherche, les lignes partent en texte avec leur position, le brouillon s'ouvre", async () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!/\/my\/administration\/invoices$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } }), { status: 201 }));
@@ -294,7 +294,7 @@ describe("Administratif, Factures", () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
       fiches: { 1: ROW_DRAFT },
-      ecrire: (_url, init) => {
+      write: (_url, init) => {
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } })));
       },
@@ -326,7 +326,7 @@ describe("Administratif, Factures", () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
       fiches: { 1: ROW_DRAFT },
-      ecrire: (_url, init) => {
+      write: (_url, init) => {
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } })));
       },
@@ -345,9 +345,9 @@ describe("Administratif, Factures", () => {
 
   it("un prix illisible refusé par le serveur : le message prend le focus, le champ est marqué", async () => {
     stub({
-      ecrire: (url) =>
+      write: (url) =>
         /\/my\/administration\/invoices$/.test(url)
-          ? Promise.resolve(new Response(JSON.stringify({ error: { code: "montant_illisible", messages: ["Lignes prix unitaire euros ne se lit pas comme un montant (par exemple 1 234,56)."], champs: { "lines.unit_price_euros": ["ne se lit pas comme un montant (par exemple 1 234,56)."] } } }), { status: 422 }))
+          ? Promise.resolve(new Response(JSON.stringify({ error: { code: "montant_illisible", messages: ["Lignes prix unitaire euros ne se lit pas comme un montant (par exemple 1 234,56)."], fields: { "lines.unit_price_euros": ["ne se lit pas comme un montant (par exemple 1 234,56)."] } } }), { status: 422 }))
           : undefined,
     });
     renderPage("/administration/invoices?record=new");
@@ -368,7 +368,7 @@ describe("Administratif, Factures", () => {
         valeurs: { ...FORM.valeurs, title: "Atelier verger", contact_id: "9", contact: "Association Exemple", revenue_id: "77", revenue: "Atelier verger",
           lignes: [{ id: null, kind: "item", description: "Atelier verger", quantity: "1", unit_price_euros: "500,00", vat_rate: "21", advance_revenue_id: null }] },
       },
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!/\/my\/administration\/invoices$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 5 } }), { status: 201 }));
@@ -387,9 +387,9 @@ describe("Administratif, Factures", () => {
 
   it("la fiche du client refusée par le serveur : le champ fautif est marqué et relié à son message", async () => {
     stub({
-      ecrire: (url) =>
+      write: (url) =>
         /\/my\/administration\/suppliers\/9$/.test(url)
-          ? Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["N° de TVA invalide"], champs: { vat_number: ["n'est pas un n° de TVA valide."] } } }), { status: 422 }))
+          ? Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["N° de TVA invalide"], fields: { vat_number: ["n'est pas un n° de TVA valide."] } } }), { status: 422 }))
           : undefined,
     });
     renderPage("/administration/invoices?record=new");

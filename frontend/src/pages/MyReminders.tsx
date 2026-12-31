@@ -23,14 +23,14 @@ import { RowActions } from "./MyTasksActions";
 const VISIBLE = 6;
 
 export function PostReminderIts({
-  rappels: reminders,
+  reminders: reminders,
   date,
   hubName,
   onOpen,
   onNew,
   announce,
 }: {
-  rappels: Reminder[];
+  reminders: Reminder[];
   date: string;
   hubName: (id: number | null) => string | null;
   onOpen: (r: Reminder) => void;

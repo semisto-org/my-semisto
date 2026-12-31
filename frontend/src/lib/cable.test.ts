@@ -117,12 +117,12 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
     const a = c.subscribe(ID, { recu: () => {} });
     const ws = FalseWs.all[0]!;
     ws.server({ type: "welcome" });
-    a.fermer();
+    a.close();
     const b = c.subscribe({ ...ID, id: 41 }, { recu: () => {} });
     expect(ws.sent.map((e) => e.command)).toEqual(["subscribe", "unsubscribe", "subscribe"]);
     vi.advanceTimersByTime(2_000);
     expect(ws.readyState).toBe(FalseWs.OPEN);
-    b.fermer();
+    b.close();
     vi.advanceTimersByTime(1_000);
     expect(ws.readyState).toBe(FalseWs.CLOSED);
     expect(FalseWs.all).toHaveLength(1);

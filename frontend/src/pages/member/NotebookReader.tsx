@@ -86,7 +86,7 @@ export function NotebookReader() {
         >
           {c.titre}
         </h1>
-        {c.auteurs && <p className="m-0 mt-1 text-sm text-texte-discret">{c.auteurs}</p>}
+        {c.authors && <p className="m-0 mt-1 text-sm text-texte-discret">{c.authors}</p>}
         {c.description_html && <RichText html={c.description_html} level={2} className="mt-3 text-sm text-encre-douce" />}
       </section>
       <NotebookPages key={c.id} url={c.document_url} titre={c.titre} />
@@ -347,7 +347,7 @@ function ThankFooter({ c }: { c: Reader }) {
           <p className="m-0 text-sm text-encre-douce">{m.invite}</p>
           {confirm ? (
             <ConfirmationOnline
-              texte={m.confirmer}
+              texte={m.confirm}
               libelle="Envoyer les Semos"
               envoi={thank.isPending}
               namedByQuestion
@@ -377,7 +377,7 @@ function ThankFooter({ c }: { c: Reader }) {
               {m.bouton}
             </button>
           )}
-          <p className="m-0 text-xs text-texte-discret">{m.aide}</p>
+          <p className="m-0 text-xs text-texte-discret">{m.help}</p>
           {error && (
             <p role="alert" className="m-0 text-sm text-alerte" data-testid="carnet-thank-error">
               {error}

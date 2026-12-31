@@ -106,9 +106,9 @@ function Report({ d }: { d: ProjectReporting }) {
         </h2>
         <dl className="m-0 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Tile libelle="Heures totales" valeur={hours(d.heures.total)} />
-          <Tile libelle="Facturables · dans le forfait" valeur={hours(d.heures.dans_le_forfait)} />
+          <Tile libelle="Facturables · dans le forfait" valeur={hours(d.heures.in_package)} />
           <Tile libelle="Hors forfait" valeur={hours(d.heures.hors_forfait)} />
-          <Tile libelle="Heures bénévoles" valeur={hours(d.heures.benevoles)} />
+          <Tile libelle="Heures bénévoles" valeur={hours(d.heures.volunteers)} />
         </dl>
       </section>
 
@@ -136,9 +136,9 @@ function Report({ d }: { d: ProjectReporting }) {
         <h2 id="reporting-temps" className={subheadingClass}>
           Temps passé
         </h2>
-        <PastTime pointages={d.pointages} />
+        <PastTime clockings={d.clockings} />
         {/* #112 : la saisie n'est proposée que si le suivi est activé ; elle ouvre « Mes heures » réglé sur ce projet. */}
-        {d.suivi_du_temps ? (
+        {d.time_tracking ? (
           <p className="m-0">
             <Link to={`/my/timesheets?${new URLSearchParams({ project: String(d.projet.id) })}`} className={`${buttonClass} border border-encre/14 bg-white text-prune no-underline`}>
               Saisir du temps
@@ -171,10 +171,10 @@ function Academy({ a }: { a: NonNullable<ProjectReporting["academy"]> }) {
       </h2>
       <div className="rounded-xl border border-encre/10 bg-white p-4 text-sm text-encre">
         <p className="m-0">
-          <strong>{a.participants}</strong> participant(s) · recettes encaissées : <strong>{euros(a.encaisse_cents)}</strong>
+          <strong>{a.participants}</strong> participant(s) · recettes encaissées : <strong>{euros(a.collected_cents)}</strong>
         </p>
-        {a.adhesions > 0 && (
-          <p className="m-0 mt-1 text-texte-discret">{a.adhesions === 1 ? "dont adhésion ASBL : 1 × 1 €" : `dont adhésions ASBL : ${a.adhesions} × 1 €`}</p>
+        {a.memberships > 0 && (
+          <p className="m-0 mt-1 text-texte-discret">{a.memberships === 1 ? "dont adhésion ASBL : 1 × 1 €" : `dont adhésions ASBL : ${a.memberships} × 1 €`}</p>
         )}
         {a.categories.length > 0 && (
           <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
@@ -182,7 +182,7 @@ function Academy({ a }: { a: NonNullable<ProjectReporting["academy"]> }) {
               <li key={`${c.label}-${i}`}>
                 {c.label} :{" "}
                 <span className="text-texte-discret">
-                  {c.prises}
+                  {c.taken}
                   {c.quota !== null ? `/${c.quota}` : ""}
                 </span>
               </li>
@@ -194,7 +194,7 @@ function Academy({ a }: { a: NonNullable<ProjectReporting["academy"]> }) {
   );
 }
 
-function PastTime({ pointages: clockings }: { pointages: ProjectClocking[] }) {
+function PastTime({ clockings: clockings }: { clockings: ProjectClocking[] }) {
   if (clockings.length === 0) return <p className="m-0 rounded-xl border border-encre/10 bg-white px-4 py-3 text-texte-discret">Aucun temps enregistré.</p>;
   return (
     <ul className="m-0 flex list-none flex-col overflow-hidden rounded-xl border border-encre/10 bg-white p-0">

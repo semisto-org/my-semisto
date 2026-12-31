@@ -1180,7 +1180,7 @@ export function QuickAddition({ m, feedback, onClose }: { m: MeetingPage; feedba
         </span>
         {kind === "point" && (
           <SearchableList
-            etiquette="Porteur (optionnel)"
+            label="Porteur (optionnel)"
             options={[{ valeur: "", libelle: "Sans porteur" }, ...m.owner_options.map((o) => ({ valeur: String(o.id), libelle: o.name }))]}
             valeur={owner}
             onChoose={setOwner}
@@ -1357,7 +1357,7 @@ function PointForm({
         <div className={labelClass}>
           <span aria-hidden="true">Porteur (optionnel)</span>
           <SearchableList
-            etiquette="Porteur (optionnel)"
+            label="Porteur (optionnel)"
             options={[{ valeur: "", libelle: "Personne" }, ...m.owner_options.map((o) => ({ valeur: String(o.id), libelle: o.name }))]}
             valeur={owner}
             onChoose={setOwner}

@@ -26,7 +26,7 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
       { "speaker" => "SPEAKER_00", "text" => "D'accord, on le met dans les actions." } ]
   end
 
-  def deposer(rows = macwhisper) = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: rows)
+  def submit(rows = macwhisper) = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: rows)
 
   # ── Ce que la méthode rend ──────────────────────────────────────────────────
 
@@ -35,7 +35,7 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
   end
 
   test "un transcript prêt rend une réplique par ligne, au format « Nom : texte »" do
-    deposer
+    submit
 
     text = @entry.reload.transcript_text
     assert_equal <<~ATTENDU.strip, text
@@ -46,7 +46,7 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
   end
 
   test "une voix attribuée porte le nom de la personne, une voix libre garde son étiquette brute" do
-    transcript = deposer
+    transcript = submit
     transcript.speakers.find_by(label: "SPEAKER_00").assign!(@second_one.id)
 
     text = @entry.reload.transcript_text
@@ -63,7 +63,7 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
 
   %w[pending processing failed unavailable].each do |state|
     test "un transcript `#{state}` ne donne aucune matière, même s'il porte déjà des lignes" do
-      transcript = deposer
+      transcript = submit
       transcript.update!(status: state)
 
       assert_nil @entry.reload.transcript_text,
@@ -79,7 +79,7 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
     rows = [ { "speaker" => "Michael", "text" => "PREMIÈRE réplique de la réunion." } ]
     1_500.times { rows << { "speaker" => "Michael", "text" => resumption } }
     rows << { "speaker" => "Michael", "text" => "DERNIÈRE réplique de la réunion." }
-    deposer(rows)
+    submit(rows)
 
     text = @entry.reload.transcript_text
     assert_operator text.length, :<=,
@@ -92,7 +92,7 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
   end
 
   test "en deçà du seuil, rien n'est coupé ni marqué" do
-    deposer
+    submit
 
     refute_includes @entry.reload.transcript_text, MeetingTranscript::TRUNCATION_MARKER
   end

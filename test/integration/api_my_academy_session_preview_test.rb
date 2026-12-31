@@ -64,22 +64,22 @@ class ApiMyAcademySessionPreviewTest < ActionDispatch::IntegrationTest
     cancelled = seance!("Jour 0", 1.day.from_now.change(hour: 9), meeting_point: "Gare")
     cancelled.recordable.update_columns(cancelled_at: Time.current)
 
-    s = read["seances"]
+    s = read["class_sessions"]
     assert_equal [ cancelled.id, early.id, late.id ], s.map { |x| x["id"] }
-    assert_equal [ true, false ], [ s[0]["annulee"], s[0]["logistique"] ], "une séance annulée ne porte pas le badge Logistique (v1)"
-    assert_equal [ "Jour 1", "8h30 au parking", true, true ], s[1].values_at("titre", "point_rdv", "logistique", "journee")
-    assert_equal [ "Verger du haut", false, false ], s[2].values_at("lieu", "logistique", "journee")
+    assert_equal [ true, false ], [ s[0]["annulee"], s[0]["logistics"] ], "une séance annulée ne porte pas le badge Logistique (v1)"
+    assert_equal [ "Jour 1", "8h30 au parking", true, true ], s[1].values_at("titre", "meeting_point", "logistics", "journee")
+    assert_equal [ "Verger du haut", false, false ], s[2].values_at("lieu", "logistics", "journee")
     assert_equal "/app/academy/sessions/#{@selected_list.id}/classes/#{late.id}", s[2]["url"]
     assert_equal late.recordable.starts_at.iso8601, s[2]["debut"]
     assert_equal late.recordable.ends_at.iso8601, s[2]["fin"]
     assert_nil s[1]["fin"]
-    assert_equal "/app/academy/sessions/#{@selected_list.id}/classes/new", read["ajouter_seance"]
+    assert_equal "/app/academy/sessions/#{@selected_list.id}/classes/new", read["add_class_session"]
   end
 
   test "sans Calendrier : pas de séance, ni « Ajouter une séance »" do
     a = read
-    assert_empty a["seances"]
-    assert_nil a["ajouter_seance"]
+    assert_empty a["class_sessions"]
+    assert_nil a["add_class_session"]
   end
 
   test "la note et la fiche, avec les listes de choix de la v1" do
@@ -92,15 +92,15 @@ class ApiMyAcademySessionPreviewTest < ActionDispatch::IntegrationTest
     assert_equal [ "Taille d'hiver", "2027-03-15", "2027-03-17", 12 ], f.values_at("nom", "du", "au", "places")
     assert_equal({ "id" => @type.id, "nom" => "Taille", "couleur" => "#EF4444" }, f["type"])
     assert_equal({ "id" => @venue.id, "nom" => "Les 4 Sources" }, f["lieu"])
-    assert_equal [ "open", "Ouverte" ], f.values_at("mode", "mode_libelle")
+    assert_equal [ "open", "Ouverte" ], f.values_at("mode", "mode_label")
     assert_equal "planned", f["statut"]
     assert_equal [ { "id" => contact.id, "nom" => contact.display_name } ], f["formateurs"]
     fo = a["formulaire"]
     assert_includes fo["types"], { "id" => @type.id, "nom" => "Taille" }
     assert_includes fo["lieux"], { "id" => @venue.id, "nom" => "Les 4 Sources" }
-    assert_equal Project::ACADEMY_STATUSES, fo["statuts"].map { |x| x["cle"] }
+    assert_equal Project::ACADEMY_STATUSES, fo["statuses"].map { |x| x["cle"] }
     assert_equal Project::REGISTRATION_MODES, fo["modes"].map { |x| x["cle"] }
-    assert_includes fo["formateurs_proposables"], { "id" => contact.id, "nom" => contact.display_name }
+    assert_includes fo["offerable_trainers"], { "id" => contact.id, "nom" => contact.display_name }
   end
 
   # ── Ce qu'il reste à faire pour cette étape ─────────────────────────────
@@ -195,9 +195,9 @@ class ApiMyAcademySessionPreviewTest < ActionDispatch::IntegrationTest
     a = JSON.parse(AcademySessionPreviewResource.new(page).serialize).fetch("academy_session_apercu")
     assert a["lecture"]
     assert_nil a["formulaire"]
-    assert_nil a["ajouter_seance"]
+    assert_nil a["add_class_session"]
     assert_nil a.dig("entete", "reglages")
-    assert_equal "/app/events/#{s.id}", a.dig("seances", 0, "url")
+    assert_equal "/app/events/#{s.id}", a.dig("class_sessions", 0, "url")
   end
 
   test "la fiche s'écrit par les portes existantes : la note, le statut, puis le nom et les dates" do

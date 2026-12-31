@@ -26,13 +26,13 @@ export type Wallet = {
   held_hours_cents: number;
   pending_client_share_cents: number;
   next_demurrage: { on: string; amount_cents: number } | null;
-  historique_reconnu: RecognizedHistory | null;
-  nouvelle_charte: number | null;
+  recognized_history: RecognizedHistory | null;
+  new_charter: number | null;
 };
 
 export type MySemos = {
   etat: "portefeuille" | "activation" | "pas_ouvert";
-  aujourdhui: string;
+  today: string;
   portefeuille: Wallet | null;
   activation: { charter_version: number; initial_credit_cents: number | null } | null;
 };

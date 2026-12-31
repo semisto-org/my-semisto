@@ -29,7 +29,7 @@ module Api
         structure = requested_structure || ::Structure.default_for(current_hub)
         return render_error("no_structure", :not_found) unless structure
         @budget = ::Budget.for(structure, budget_year)
-        render json: { administratif_budget: cadre(structure, requested_fiscal_year).merge(vue.as_json) }
+        render json: { administration_budget: cadre(structure, requested_fiscal_year).merge(vue.as_json) }
       end
 
       # POST /my/administration/budget {structure_id, annee, preremplir}
@@ -61,10 +61,10 @@ module Api
         answer(t("saved"))
       end
 
-      # PATCH /my/administration/budget/:id/approval {assemblee_id} : une AG de ce hub
+      # PATCH /my/administration/budget/:id/approval {assembly_id} : une AG de ce hub
       # (et, par le modèle, de la structure du budget).
       def approuver
-        @budget.approve!(current_hub.general_assemblies.find_by(id: params[:assemblee_id].presence))
+        @budget.approve!(current_hub.general_assemblies.find_by(id: params[:assembly_id].presence))
         answer(t("approved"))
       end
 
@@ -76,7 +76,7 @@ module Api
 
       # POST /my/administration/budget/:id/lines {sens, pole_id, categorie, montant}
       def add_row
-        attrs = row_attributes(montant_exige: true)
+        attrs = row_attributes(amount_required: true)
         return if performed?
         row = @budget.lines.build(attrs)
         row.position = @budget.lines.maximum(:position).to_i + 1
@@ -86,7 +86,7 @@ module Api
 
       # PATCH /my/administration/budget/lines/:id {montant, sens, pole_id, categorie} : les clés envoyées.
       def edit_row
-        attrs = row_attributes(montant_exige: false)
+        attrs = row_attributes(amount_required: false)
         return if performed?
         @row.update!(attrs)
         answer(t("line_saved"), ligne: @row.id)
@@ -119,13 +119,13 @@ module Api
 
       # Seules les clés envoyées changent. Le montant se lit comme partout
       # (`EnteredAmount`) : « 1.234 » ou « 12,345 » ne s'arrondissent pas, ils se refusent.
-      def row_attributes(montant_exige:)
-        p = params.permit(:sens, :pole_id, :categorie, :montant)
+      def row_attributes(amount_required:)
+        p = params.permit(:direction, :pole_id, :categorie, :montant)
         attrs = {}
-        attrs["kind"] = p[:sens] if p.key?(:sens)
+        attrs["kind"] = p[:direction] if p.key?(:direction)
         attrs["pole_id"] = p[:pole_id].presence if p.key?(:pole_id)
         attrs["category"] = p[:categorie] if p.key?(:categorie)
-        if p.key?(:montant) || montant_exige
+        if p.key?(:montant) || amount_required
           cents = ::EnteredAmount.cents(p[:montant])
           if cents.nil? || cents.negative?
             render_error("invalid_amount", :unprocessable_content, messages: [ I18n.t("administratif.budget.montant_illisible") ])
@@ -146,7 +146,7 @@ module Api
 
       def answer(message, ligne: nil)
         @budget = ::Budget.includes(lines: :pole).find(@budget.id)
-        render json: { budget: vue.as_json, message: message, ligne_id: ligne }
+        render json: { budget: vue.as_json, message: message, row_id: ligne }
       end
     end
   end

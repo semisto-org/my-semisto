@@ -83,7 +83,7 @@ module Api
           require_readable_body!("body_not_editable", "content", fields.key?(:content), card.recordable.content)
           if fields.key?(:content)
             fields[:content] = RichBodyWithAttachments.resolve(fields[:content], user: Current.user, hub: Current.hub,
-                                                                               existants: RichBodyWithAttachments.sgids_of(card.recordable.content))
+                                                                               existing: RichBodyWithAttachments.sgids_of(card.recordable.content))
           end
           card.recordable.revised!(fields)
           render_recording(card.reload)

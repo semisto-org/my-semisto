@@ -12,8 +12,8 @@ class HubInvitation
   # premier espace, cf. `assign_name`.
   FIELDS = %i[first_name last_name name email_address].freeze
 
-  Outcome = Struct.new(:invites, :ajoutes, keyword_init: true) do
-    def touches = invites + ajoutes
+  Outcome = Struct.new(:invites, :added, keyword_init: true) do
+    def touches = invites + added
   end
 
   attr_reader :hub, :by, :role, :note
@@ -28,7 +28,7 @@ class HubInvitation
   # `lignes` : une liste de { first_name, last_name, name, email_address }. Une
   # ligne sans e-mail est ignorée. Un compte qui existe déjà (autre hub) est
   # simplement AJOUTÉ au hub, sans e-mail d'invitation : il a déjà un mot de passe.
-  def inviter!(rows)
+  def invite!(rows)
     guests, added = [], []
 
     Array(rows).each do |row|
@@ -59,7 +59,7 @@ class HubInvitation
       hub.memberships.find_or_create_by!(user: user) { |m| m.role = role }
     end
 
-    Outcome.new(invites: guests, ajoutes: added)
+    Outcome.new(invites: guests, added: added)
   end
 
   # Les personnes désignées par `ids`, BORNÉES AU HUB : un `user_ids` forgé ne

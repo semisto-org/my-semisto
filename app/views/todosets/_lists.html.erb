@@ -60,7 +60,7 @@
         Le comportement du champ ne change pas d'un iota : POST sur le todoset,
         Entrée crée, la tâche atterrit au même endroit. %>
     <% unless lecture %>
-    <details class="group mt-1" data-testid="loose-todo-add" <%= "open" if params[:tache_libre].present? %>>
+    <details class="group mt-1" data-testid="loose-todo-add" <%= "open" if params[:free_task].present? %>>
       <summary class="flex cursor-pointer list-none items-center gap-2 py-0.5 pl-5 text-sm text-link transition hover:bg-loam-50 group-open:hidden [&::-webkit-details-marker]:hidden"
                data-testid="loose-todo-trigger">
         <span class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></span>
@@ -74,7 +74,7 @@
           <span class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></span>
           <span class="flex h-5 w-5 flex-none rounded border-2 border-loam-300" aria-hidden="true"></span>
           <%= text_field_tag "todo[title]", nil, required: true, placeholder: t("ui.jeter_une_tache"),
-                autofocus: params[:tache_libre].present?, autocomplete: "off",
+                autofocus: params[:free_task].present?, autocomplete: "off",
                 class: "input-sm w-full max-w-md", "aria-label": t("ui.jeter_une_tache"),
                 data: { testid: "loose-todo-input" } %>
         </div>

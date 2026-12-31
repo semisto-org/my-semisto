@@ -85,7 +85,7 @@ export function WeekStrip({ today }: { today: string }) {
           <EventPanel
             key={open.e.id}
             e={open.e}
-            origine={open.origin}
+            origin={open.origin}
             hubName={hubName}
             poleLabel={(key) => data?.poles.find((p) => p.key === key)?.label}
             onClose={() => setOpen(null)}

@@ -26,16 +26,16 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
   class ProbeClient < ImmichClient
     attr_reader :appels
 
-    def initialize(medias: [])
+    def initialize(media: [])
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @medias = medias
+      @media = media
       @appels = []
     end
 
     def configured? = true
-    def albums = note(:albums) { [ { id: "album-123", name: "Chantier 2026", count: @medias.size } ] }
+    def albums = note(:albums) { [ { id: "album-123", name: "Chantier 2026", count: @media.size } ] }
     def album(id) = note(:album) { albums.find { |a| a[:id] == id } }
-    def album_media(_album_id) = note(:album_media) { [ @medias, false ] }
+    def album_media(_album_id) = note(:album_media) { [ @media, false ] }
     def thumbnail(_asset_id) = note(:thumbnail) { { body: "octets", content_type: "image/jpeg" } }
 
     private
@@ -87,13 +87,13 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
 
   def geolocated(id) = media(id, lat: 50.3281, lng: 4.8801)
 
-  def with_immich(medias:)
-    client = ProbeClient.new(medias: medias)
+  def with_immich(media:)
+    client = ProbeClient.new(media: media)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) { yield client }
   end
 
-  def see(medias: [ geolocated("photo-1") ], projet: @design)
-    with_immich(medias: medias) { get project_worksite_photos_path(projet) }
+  def see(media: [ geolocated("photo-1") ], projet: @design)
+    with_immich(media: media) { get project_worksite_photos_path(projet) }
     assert_response :success
   end
 
@@ -180,7 +180,7 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
   test "bord SUJET — la fiche du plant montre ses photos" do
     rattacher("photo-1", @apple_tree)
 
-    with_immich(medias: [ geolocated("photo-1") ]) do
+    with_immich(media: [ geolocated("photo-1") ]) do
       get conception_plant_marker_path(@apple_tree)
     end
     assert_response :success
@@ -194,7 +194,7 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
   test "bord SUJET — la fiche d'un élément de calque montre AUSSI ses photos" do
     rattacher("photo-1", @pond)
 
-    with_immich(medias: [ geolocated("photo-1") ]) { get conception_canvas_feature_path(@pond) }
+    with_immich(media: [ geolocated("photo-1") ]) { get conception_canvas_feature_path(@pond) }
     assert_response :success
 
     assert_select "[data-testid=subject-photo-#{link_of(@pond).id}]", 1
@@ -208,14 +208,14 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
   test "le panneau d'un plant SANS NUMÉRO se rend au lieu de tomber en 500" do
     assert_nil @apple_tree.recordable.number
 
-    with_immich(medias: []) { get conception_plant_marker_path(@apple_tree) }
+    with_immich(media: []) { get conception_plant_marker_path(@apple_tree) }
 
     assert_response :success
     assert_select "[data-testid=marker-panel]"
   end
 
   test "bord SUJET — sans rattachement, la fiche le dit plutôt que de se taire" do
-    with_immich(medias: []) { get conception_plant_marker_path(@apple_tree) }
+    with_immich(media: []) { get conception_plant_marker_path(@apple_tree) }
     assert_response :success
 
     assert_select "[data-testid=subject-photos-empty]",
@@ -239,7 +239,7 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=viewer-link-#{recording.id}]", 0
     assert_select "[data-testid=viewer-links-empty-photo-1]", 1
 
-    with_immich(medias: [ geolocated("photo-1") ]) { get conception_plant_marker_path(@apple_tree) }
+    with_immich(media: [ geolocated("photo-1") ]) { get conception_plant_marker_path(@apple_tree) }
     assert_select "[data-testid=subject-photo-#{recording.id}]", 0
   end
 
@@ -372,7 +372,7 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
     sign_in_as intruder
     post switch_hub_path(other_hub)
 
-    with_immich(medias: []) { get project_worksite_photos_path(@design) }
+    with_immich(media: []) { get project_worksite_photos_path(@design) }
     assert_response :not_found
 
     rattacher("photo-1", @apple_tree)
@@ -386,7 +386,7 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
   # des lectures y figurent. Le `rg` de la PR dit la même chose sur le code ; ce
   # test le dit sur l'exécution.
   test "poser et retirer un rattachement ne parle JAMAIS à Immich en écriture" do
-    with_immich(medias: [ geolocated("photo-1") ]) do |client|
+    with_immich(media: [ geolocated("photo-1") ]) do |client|
       get project_worksite_photos_path(@design)
       rattacher("photo-1", @apple_tree)
       get project_worksite_photos_path(@design)

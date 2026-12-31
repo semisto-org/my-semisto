@@ -56,7 +56,7 @@ module Api
       # Monter ou descendre un chapitre d'un cran.
       def move_chapter
         direction = action_direction or return
-        PlaybookOrder.deplacer!(Playbook.chapitres(current_hub).to_a, @chapter, direction)
+        PlaybookOrder.deplacer!(Playbook.chapters(current_hub).to_a, @chapter, direction)
         render json: { playbook_chapter_edit: edition.chapitre(@chapter), notice: I18n.t("playbook.flash.deplace") }
       end
 
@@ -143,21 +143,21 @@ module Api
 
       def vue = PlaybookView.new(Current.user, current_hub)
       def edition = @edition ||= PlaybookEdition.new(Current.user, current_hub)
-      def lecteur = @lecteur ||= PlaybookView.new(Current.user, current_hub)
+      def reader = @reader ||= PlaybookView.new(Current.user, current_hub)
 
       def require_reader!
         return if performed?
-        render_not_found unless current_hub && lecteur.lecteur?
+        render_not_found unless current_hub && reader.reader?
       end
 
       def require_manager!
-        return if performed? || lecteur.gestionnaire?
+        return if performed? || reader.gestionnaire?
         render_error("admins_only", :forbidden, message: I18n.t("playbook.flash.admins_only"))
       end
 
       def load_chapter
         return if performed?
-        @chapter = lecteur.recording_chapter(params[:id])
+        @chapter = reader.recording_chapter(params[:id])
         render_not_found unless @chapter
       end
 
@@ -170,7 +170,7 @@ module Api
 
       def load_page
         return if performed?
-        @page = lecteur.page_recording(params[:id])
+        @page = reader.page_recording(params[:id])
         return render_not_found unless @page
         render_error("forbidden", :forbidden) unless @page.recordable.editable_by?(Current.user)
       end
@@ -193,7 +193,7 @@ module Api
       # direct, `signed-id` de cette personne dans ce hub) ou retirées. Un sgid étranger
       # ne s'attache jamais.
       def resolved_body(html, existing)
-        RichBodyWithAttachments.resolve(html.to_s, user: Current.user, hub: current_hub, existants: RichBodyWithAttachments.sgids_of(existing))
+        RichBodyWithAttachments.resolve(html.to_s, user: Current.user, hub: current_hub, existing: RichBodyWithAttachments.sgids_of(existing))
       end
 
       def action_direction

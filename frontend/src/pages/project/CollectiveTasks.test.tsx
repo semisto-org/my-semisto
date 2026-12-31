@@ -21,7 +21,7 @@ const ME = {
 
 const task = (id: number, title: string, extra: Partial<ProjectTask> = {}): ProjectTask => ({
   id, title, completed: false, due_on: null, completable: true, recurrence: null,
-  assignees: [], sous_taches: null, commentaires: 0, notes: false, ...extra,
+  assignees: [], subtasks: null, commentaires: 0, notes: false, ...extra,
 });
 
 const SECTION: ProjectTasks = {
@@ -33,16 +33,16 @@ const SECTION: ProjectTasks = {
     listes_terminees_affichees: false,
     destinations: [],
     personnes: [{ id: 1, name: "Léa Martin" }, { id: 2, name: "Tom Exemple" }],
-    cibles: [],
-    libres: { list_id: null, taches: [], terminees: [] },
-    listes: [
+    targets: [],
+    free: { list_id: null, taches: [], terminees: [] },
+    lists: [
       {
-        id: 600, title: "Rangement de la grange", description: null, terminee: false,
+        id: 600, title: "Rangement de la grange", description: null, finished: false,
         taches: [task(601, "Trier les outils", { assignees: [{ id: 2, name: "Tom Exemple" }] }), task(602, "Ranger l'établi")],
         groupes: [], terminees: [task(603, "Vider la remorque", { completed: true })],
       },
       {
-        id: 700, title: "Fête des semis", description: null, terminee: false,
+        id: 700, title: "Fête des semis", description: null, finished: false,
         taches: [task(701, "Choisir la date"), task(702, "Réserver la salle", { due_on: "2026-12-20" }), task(703, "Prévenir les voisins", { due_on: "2026-12-10" })],
         groupes: [], terminees: [],
       },
@@ -55,12 +55,12 @@ const PROJECT_LIST: ProjectTodolist = {
   projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, archived: false, read_only: false, writable: true },
   todoset: { id: 100, title: "Tâches" },
   liste: {
-    id: 200, title: "Printemps", description: null, terminee: false, status: "active",
-    auteur: { id: 5, name: "Julie Exemple" }, created_at: "2026-11-02T10:00:00Z", description_html: null,
+    id: 200, title: "Printemps", description: null, finished: false, status: "active",
+    author: { id: 5, name: "Julie Exemple" }, created_at: "2026-11-02T10:00:00Z", description_html: null,
     taches: [task(21, "Tailler les pommiers")], groupes: [], terminees: [],
   },
   fraction: { done: 0, total: 1 },
-  commentaires: [], boosts: [], abonnes: [], abonne: false, edit: null,
+  commentaires: [], boosts: [], subscribers: [], abonne: false, edit: null,
 } as unknown as ProjectTodolist;
 
 const TODO = {
@@ -97,7 +97,7 @@ function stub({ withOther = false }: { withOther?: boolean } = {}) {
           project_todolist: {
             ...PROJECT_LIST,
             projet: { ...PROJECT_LIST.projet, id: 3, name: "Tâches", collectif: true },
-            todoset: { id: 500, title: "Tâches", personnes: SECTION.todoset!.personnes, autres_listes: withOther ? [{ id: 600, title: "Rangement de la grange" }] : [] },
+            todoset: { id: 500, title: "Tâches", personnes: SECTION.todoset!.personnes, other_lists: withOther ? [{ id: 600, title: "Rangement de la grange" }] : [] },
             liste: { ...PROJECT_LIST.liste, groupes: [{ id: 250, title: "Semis", taches: [task(26, "Semer les fèves")] }] },
           },
         });
@@ -108,8 +108,8 @@ function stub({ withOther = false }: { withOther?: boolean } = {}) {
           project_todolist: {
             ...PROJECT_LIST,
             projet: { ...PROJECT_LIST.projet, id: 3, name: "Tâches", collectif: true },
-            todoset: { id: 500, title: "Tâches", personnes: SECTION.todoset!.personnes, autres_listes: [] },
-            liste: { ...PROJECT_LIST.liste, id: 600, title: "Rangement de la grange", taches: SECTION.todoset!.listes[0]!.taches },
+            todoset: { id: 500, title: "Tâches", personnes: SECTION.todoset!.personnes, other_lists: [] },
+            liste: { ...PROJECT_LIST.liste, id: 600, title: "Rangement de la grange", taches: SECTION.todoset!.lists[0]!.taches },
           },
         });
       if (url.match(/\/my\/hub_tasks\/todos\/60[12]$/)) {

@@ -36,17 +36,17 @@ const RECORD = {
     linkedin: null,
     site: null,
     logo_url: null,
-    logo_cherchable: false,
+    searchable_logo: false,
     region: null,
     derniere_visite: null,
     stage: null,
-    adhesion_declinee: null,
-    etiquettes: [],
+    membership_declined: null,
+    labels: [],
     liees: { titre: "Organisations liées", contacts: [] },
     notes_html: null,
   },
   liens: { modifier: "/app/contacts/5/edit", fusion: "/contacto/merges/new?contact_id=5" },
-  onglet_acces: true,
+  access_tab: true,
   academy: null,
   bookmarked: false,
   commentable: true,
@@ -71,19 +71,19 @@ const ACTIVE: AccessContact = {
     user_id: 9,
     role: "member",
     projects_access: "all",
-    seul_admin: false,
+    only_admin: false,
     moi: false,
-    lentilles: ["academio"],
+    lenses: ["academio"],
   },
-  lentilles: LENSES,
+  lenses: LENSES,
   projets: [
-    { id: 70, nom: "Verger Exemple", url: "/app/projects/70", archive: false, role: "admin", dernier_humain: false, groupes: [] },
-    { id: 71, nom: "Mare Exemple", url: "/app/projects/71", archive: false, role: "member", dernier_humain: true, groupes: [] },
+    { id: 70, nom: "Verger Exemple", url: "/app/projects/70", archive: false, role: "admin", last_human: false, groupes: [] },
+    { id: 71, nom: "Mare Exemple", url: "/app/projects/71", archive: false, role: "member", last_human: true, groupes: [] },
   ],
-  projets_ajoutables: [{ id: 72, nom: "Haie Exemple" }],
-  activer: { possible: true, nouveau_compte: false },
-  prise_identite: { possible: true, mode: "member", partielle: false },
-  voit: { espace_membre: true, application: true, admin: false, projets: 2, projets_lisibles: 5, lentilles: ["Academy"] },
+  addable_projects: [{ id: 72, nom: "Haie Exemple" }],
+  activer: { possible: true, new_account: false },
+  impersonation: { possible: true, mode: "member", partielle: false },
+  sees: { espace_membre: true, application: true, admin: false, projets: 2, readable_projects: 5, lenses: ["Academy"] },
 };
 
 const INACTIVE: AccessContact = {
@@ -92,10 +92,10 @@ const INACTIVE: AccessContact = {
   compte: false,
   hub: { id: 1, nom: "Semisto Wallonie", actif: false },
   projets: [],
-  projets_ajoutables: [],
-  activer: { possible: true, nouveau_compte: true },
-  prise_identite: { possible: false, mode: "member", partielle: false },
-  voit: { espace_membre: false, application: false, admin: false, projets: 0, projets_lisibles: 0, lentilles: [] },
+  addable_projects: [],
+  activer: { possible: true, new_account: true },
+  impersonation: { possible: false, mode: "member", partielle: false },
+  sees: { espace_membre: false, application: false, admin: false, projets: 0, readable_projects: 0, lenses: [] },
 };
 
 type Call = { url: string; method: string; body: unknown };
@@ -115,20 +115,20 @@ function stub({ acces: access = ACTIVE, takeover = 201, apres: after = access }:
       if (url.endsWith("/access/impersonation"))
         return takeover === 201
           ? ok(
-              state.prise_identite.mode === "team"
+              state.impersonation.mode === "team"
                 ? { mode: "team", redirect: "/app", message: "Tu es maintenant connecté·e en tant que Bruno." }
-                : { mode: "member", url: "https://membres.exemple.org/verify?token=abc", expire_dans: 300 },
+                : { mode: "member", url: "https://membres.exemple.org/verify?token=abc", expires_in: 300 },
               201,
             )
           : ok({ error: { code: "impersonation_unavailable" } }, takeover);
       if (method !== "GET") state = after;
-      if (url.endsWith("/access/hub")) return ok({ contact_acces: after, invite: true }, 201);
-      if (url.endsWith("/access/projects") && method === "POST") return ok({ contact_acces: after }, 201);
-      if (url.includes("/access/projects/") && method === "DELETE") return ok({ contact_acces: after });
-      if (url.endsWith("/my/contacts/5/access")) return ok({ contact_acces: state });
-      if (url.endsWith("/my/contacts/5")) return ok({ contacts_fiche: RECORD });
+      if (url.endsWith("/access/hub")) return ok({ contact_access: after, invite: true }, 201);
+      if (url.endsWith("/access/projects") && method === "POST") return ok({ contact_access: after }, 201);
+      if (url.includes("/access/projects/") && method === "DELETE") return ok({ contact_access: after });
+      if (url.endsWith("/my/contacts/5/access")) return ok({ contact_access: state });
+      if (url.endsWith("/my/contacts/5")) return ok({ contacts_record: RECORD });
       if (url.includes("/lenses") || url.includes("/hub_settings/") || url.includes("/login-link"))
-        return ok({ envoye_a: "alice@exemple.org" }, method === "POST" ? 201 : 200);
+        return ok({ sent_a: "alice@exemple.org" }, method === "POST" ? 201 : 200);
       return ok({});
     }),
   );
@@ -237,7 +237,7 @@ describe("Contacts, l'onglet Accès", () => {
   });
 
   it("seul·e admin : la case du rôle est bloquée et dit pourquoi, aucune requête", async () => {
-    const calls = stub({ acces: { ...ACTIVE, hub: { ...ACTIVE.hub, role: "admin", seul_admin: true } } });
+    const calls = stub({ acces: { ...ACTIVE, hub: { ...ACTIVE.hub, role: "admin", only_admin: true } } });
     renderPage();
     const role = await screen.findByRole("checkbox", { name: "Admin du hub" });
     expect(role).toHaveAttribute("aria-disabled", "true");
@@ -332,7 +332,7 @@ describe("Contacts, l'onglet Accès", () => {
     const open = vi.spyOn(window, "open");
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
-    const calls = stub({ acces: { ...ACTIVE, prise_identite: { possible: true, mode: "team", partielle: false } } });
+    const calls = stub({ acces: { ...ACTIVE, impersonation: { possible: true, mode: "team", partielle: false } } });
     renderPage();
     expect(await screen.findByTestId("prise-identite-aide")).toHaveTextContent("tu agis à sa place");
     fireEvent.click(screen.getByTestId("prise-identite"));
@@ -342,7 +342,7 @@ describe("Contacts, l'onglet Accès", () => {
   });
 
   it("une personne active, pour un admin non superadmin : l'écran dit que seul son espace membre s'ouvre", async () => {
-    stub({ acces: { ...ACTIVE, prise_identite: { possible: true, mode: "member", partielle: true } } });
+    stub({ acces: { ...ACTIVE, impersonation: { possible: true, mode: "member", partielle: true } } });
     renderPage();
     expect(await screen.findByTestId("prise-identite-aide")).toHaveTextContent("Son espace membre seulement");
   });

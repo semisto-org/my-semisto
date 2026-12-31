@@ -99,7 +99,7 @@ class ProjectArchivingTest < ActionDispatch::IntegrationTest
     assert_response :success
     archives = JSON.parse(response.body)["project_archives"]["archives"]
     assert_equal [ range.id ], archives.map { _1["id"] }
-    assert archives.first["peut_desarchiver"], "Désarchiver est offert à qui gère le projet"
+    assert archives.first["can_unarchive"], "Désarchiver est offert à qui gère le projet"
   end
 
   test "désarchiver ramène le projet en actif et là d'où l'on vient" do

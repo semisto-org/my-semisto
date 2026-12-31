@@ -39,20 +39,20 @@ const ME = {
 };
 
 const NOTEBOOKS: NotebooksPage = {
-  gerer: false,
+  manage: false,
   atelier: null,
-  demandes_ouvertes: 2,
+  open_requests: 2,
   hubs: [{ id: 1, nom: "Semisto Wallonie" }],
   carnets: [
     {
       id: 7,
       titre: "La greffe pas à pas",
-      auteurs: "Par Patrick Essai",
+      authors: "Par Patrick Essai",
       en_ligne: "En ligne depuis le 23 octobre 2026",
       description_html: "<p>Au printemps.</p>",
       couverture: "/my/notebooks/7/cover",
     },
-    { id: 8, titre: "Creuser une mare", auteurs: null, en_ligne: "En ligne depuis le 24 octobre 2026", description_html: "", couverture: null },
+    { id: 8, titre: "Creuser une mare", authors: null, en_ligne: "En ligne depuis le 24 octobre 2026", description_html: "", couverture: null },
   ],
   propositions: [
     {
@@ -61,10 +61,10 @@ const NOTEBOOKS: NotebooksPage = {
       etape: "changes_requested",
       etat: "À retravailler (le 24 octobre 2026) : lis le mot du comité, puis envoie une nouvelle version.",
       etapes: ["Sujet", "Document", "Mise en forme", "En ligne"],
-      atteinte: 1,
+      reached: 1,
       mot: "Ajoute des photos.",
       retirer: true,
-      envoi: { bouton: "Envoyer une nouvelle version", aide: "PDF, Word (.doc, .docx), 100 Mo maximum.", accept: ".pdf,.docx" },
+      envoi: { bouton: "Envoyer une nouvelle version", help: "PDF, Word (.doc, .docx), 100 Mo maximum.", accept: ".pdf,.docx" },
     },
   ],
 };
@@ -197,7 +197,7 @@ describe("Carnets de l'Espace Membre", () => {
   });
 
   it("aucun carnet en ligne : la liste le dit ; un admin voit « Gérer les carnets »", async () => {
-    stub({ "/my/notebooks": { status: 200, body: { notebooks: { ...NOTEBOOKS, gerer: true, atelier: 3, carnets: [], propositions: [] } } } });
+    stub({ "/my/notebooks": { status: 200, body: { notebooks: { ...NOTEBOOKS, manage: true, atelier: 3, carnets: [], propositions: [] } } } });
     renderPage("/member/notebooks");
     expect((await screen.findByTestId("carnets-empty")).textContent).toContain("Aucun carnet n'est encore en ligne");
     expect(screen.getByRole("link", { name: "Gérer les carnets" }).getAttribute("href")).toBe("/hub/settings/notebooks");
@@ -247,8 +247,8 @@ describe("Carnets de l'Espace Membre", () => {
       compte: null,
       invite: "Ce carnet t'a été utile ?",
       bouton: "Remercier Patrick",
-      confirmer: "Envoyer 0,1 Semos à Patrick pour ce carnet ?",
-      aide: "0,1 Semos de ton portefeuille, partagés entre les auteurs. Une fois par carnet.",
+      confirm: "Envoyer 0,1 Semos à Patrick pour ce carnet ?",
+      help: "0,1 Semos de ton portefeuille, partagés entre les auteurs. Une fois par carnet.",
     };
     const calls = stub({
       "/my/notebooks/7/thank": () => {
@@ -304,8 +304,8 @@ describe("Carnets de l'Espace Membre", () => {
             compte: null,
             invite: "Ce carnet t'a été utile ?",
             bouton: "Remercier Patrick",
-            confirmer: "Envoyer ?",
-            aide: "…",
+            confirm: "Envoyer ?",
+            help: "…",
           }),
         },
       },

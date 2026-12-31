@@ -5,22 +5,22 @@ import type { Cursor, ActivityLink } from "./projectActivity";
 // GET /api/v1/my/activity : « Mon activité », mes événements du hub courant,
 // par tranches (app/models/my_activity.rb, moteur v1 `ActivityDays`).
 
-export type BatchItem = { id: string; titre: string; coche: boolean; lien: ActivityLink | null };
+export type BatchItem = { id: string; titre: string; checkmark: boolean; lien: ActivityLink | null };
 
 export type ActivityEntry = {
   id: string;
   at: string;
   heure: string; // « il y a 5 minutes », ou « 14:02 » au-delà
-  phrase: string;
+  sentence: string;
   contexte: string | null; // le projet
-  extrait: string | null;
+  excerpt: string | null;
   lien: ActivityLink | null; // null pour une fournée : chacun de ses éléments porte le sien
   elements: BatchItem[];
 };
 
 export type MyActivityDay = {
   date: string; // AAAA-MM-JJ
-  aujourdhui: boolean;
+  today: boolean;
   suite: boolean; // la suite d'une journée commencée dans la tranche précédente
   silence: number; // jours pleins sans activité au-dessus de cette journée
   entrees: ActivityEntry[];

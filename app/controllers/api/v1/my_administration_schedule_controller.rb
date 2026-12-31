@@ -74,7 +74,7 @@ module Api
           answer(deadline, I18n.t("administratio.deadlines.flash.#{flash_key(deadline, created)}"), status: created ? :created : :ok)
         else
           render_error("invalid", :unprocessable_content, messages: deadline.errors.full_messages,
-                                                          champs: deadline.errors.to_hash.transform_keys(&:to_s))
+                                                          fields: deadline.errors.to_hash.transform_keys(&:to_s))
         end
       end
 

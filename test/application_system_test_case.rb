@@ -884,9 +884,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # sa seule spécificité : ses appelants visent le `[contenteditable]` et
   # veulent en plus l'oracle sur le TEXTE RENDU, parce que c'est l'écran qu'ils
   # mesurent. L'enveloppe `<lexxy-editor>` s'en déduit.
-  def type_in_editor!(selector, text, extrait: text, timeout: SERVER_WAIT)
-    enter_in_editor!(lexxy_envelope(selector), text, extrait: extrait, timeout: timeout)
-    assert_selector selector, text: extrait, wait: timeout
+  def type_in_editor!(selector, text, excerpt: text, timeout: SERVER_WAIT)
+    enter_in_editor!(lexxy_envelope(selector), text, excerpt: excerpt, timeout: timeout)
+    assert_selector selector, text: excerpt, wait: timeout
     find(selector)
   end
 
@@ -944,16 +944,16 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # le bouton « Envoyer » s'allume — or il s'allume sur `lexxy:change`, que seul
   # Lexical émet. `send_keys`, lui, est mesuré perdu sous trois Chrome (#1073),
   # systématiquement sur les éditeurs Lexxy (relevé de la PR #1201).
-  def enter_in_editor!(selector, text, extrait: text, timeout: SERVER_WAIT)
+  def enter_in_editor!(selector, text, excerpt: text, timeout: SERVER_WAIT)
     ready_editor!(selector)
     # L'oracle SONDE pendant un budget dérivé du seuil partagé au lieu de rendre
     # la main aussitôt : Lexical réconcilie son arbre en différé, et une lecture
     # immédiate ferait rejouer la saisie sur un éditeur qui l'a déjà acceptée.
     # `replay_action!` n'attend pas pour nous — son `using_wait_time` ne
     # gouverne que les prédicats Capybara, et `editor_fits?` n'en est pas un.
-    arrived = -> { patienter_jusqua(timeout / 8.0) { editor_fits?(selector, extrait) } }
+    arrived = -> { patienter_jusqua(timeout / 8.0) { editor_fits?(selector, excerpt) } }
     replay_action!("la saisie #{text.inspect} dans #{selector}", timeout: timeout,
-                      arrive: arrived) do
+                      arrived: arrived) do
       page.execute_script(<<~JS, find("#{selector} [contenteditable]", visible: :all), text)
         const zone = arguments[0]
         zone.focus()
@@ -1172,11 +1172,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # ou une saisie qui REMPLACE la sélection entière (`enter_in_editor!`), ou
   # un geste dont l'oracle est « est-il seulement arrivé ? » (`press_key!`,
   # qui mesure la réception de la touche et ne rejoue plus au-delà).
-  def replay_action!(description, arrive:, timeout: SERVER_WAIT)
+  def replay_action!(description, arrived:, timeout: SERVER_WAIT)
     limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     loop do
       yield
-      return if Capybara.using_wait_time(timeout / 8.0) { arrive.call }
+      return if Capybara.using_wait_time(timeout / 8.0) { arrived.call }
       if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
         flunk("#{description} n'a jamais porté : le geste synthétique se perd sous charge " \
               "(#1073), et sa conséquence n'est jamais venue")

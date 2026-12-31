@@ -50,7 +50,7 @@ export function Table<T>({
   // règle de tous les tableaux Administratif).
   ouvrir?: (row: T) => ReactNode;
 }) {
-  const visible = columns.ordre.filter((c) => !columns.masquees.includes(c) && definitions[c]);
+  const visible = columns.order.filter((c) => !columns.hidden.includes(c) && definitions[c]);
   const pane = usePane(rows.length);
   const virtual = rows.length > VIRTUAL_THRESHOLD;
   const [start, end] = virtual ? pane.range : [0, rows.length];
@@ -78,7 +78,7 @@ export function Table<T>({
                   scope="col"
                   className={`sticky top-0 z-[1] whitespace-nowrap border-b border-encre/10 bg-canevas px-3 py-2 text-xs font-bold text-texte-discret ${definitions[c]!.right ? "text-right" : "text-left"}`}
                 >
-                  {columns.libelles[c] ?? c}
+                  {columns.labels[c] ?? c}
                 </th>
               ))}
             </tr>
@@ -195,9 +195,9 @@ function ColumnMenu({ colonnes: columns, onColumns }: { colonnes: Columns; onCol
   const trigger = useRef<HTMLButtonElement>(null);
   const id = useId();
   const sending = useRef(0);
-  const hiddenColumns = columns.masquees.length;
+  const hiddenColumns = columns.hidden.length;
 
-  const save = (next: Columns, choice: { ordre: string[]; masquees: string[] } | null) => {
+  const save = (next: Columns, choice: { order: string[]; hidden: string[] } | null) => {
     onColumns(next);
     const n = ++sending.current;
     setAnnouncement("");
@@ -211,15 +211,15 @@ function ColumnMenu({ colonnes: columns, onColumns }: { colonnes: Columns; onCol
     );
   };
 
-  const change = (order: string[], hidden: string[]) => save({ ...columns, ordre: order, masquees: hidden, defaut: false }, { ordre: order, masquees: hidden });
+  const change = (order: string[], hidden: string[]) => save({ ...columns, order: order, hidden: hidden, defaut: false }, { order: order, hidden: hidden });
 
   const move = (c: string, direction: -1 | 1) => {
-    const i = columns.ordre.indexOf(c);
+    const i = columns.order.indexOf(c);
     const j = i + direction;
-    if (j < 0 || j >= columns.ordre.length) return;
-    const order = [...columns.ordre];
+    if (j < 0 || j >= columns.order.length) return;
+    const order = [...columns.order];
     [order[i], order[j]] = [order[j]!, order[i]!];
-    change(order, columns.masquees);
+    change(order, columns.hidden);
   };
 
   const small = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-encre-douce hover:bg-survol-liste aria-disabled:opacity-40 ${focus}`;
@@ -264,10 +264,10 @@ function ColumnMenu({ colonnes: columns, onColumns }: { colonnes: Columns; onCol
         >
           <h2 className="m-0 px-1 text-sm font-black text-encre">Colonnes du tableau</h2>
           <ul className="m-0 mt-2 flex max-h-[60vh] list-none flex-col overflow-y-auto p-0">
-            {columns.ordre.map((c, i) => {
-              const label = columns.libelles[c] ?? c;
-              const required = columns.requises.includes(c);
-              const visible = !columns.masquees.includes(c);
+            {columns.order.map((c, i) => {
+              const label = columns.labels[c] ?? c;
+              const required = columns.required.includes(c);
+              const visible = !columns.hidden.includes(c);
               return (
                 <li key={c} className="flex items-center gap-1">
                   <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-1 text-sm text-encre">
@@ -275,7 +275,7 @@ function ColumnMenu({ colonnes: columns, onColumns }: { colonnes: Columns; onCol
                       type="checkbox"
                       checked={visible}
                       disabled={required}
-                      onChange={() => change(columns.ordre, visible ? [...columns.masquees, c] : columns.masquees.filter((m) => m !== c))}
+                      onChange={() => change(columns.order, visible ? [...columns.hidden, c] : columns.hidden.filter((m) => m !== c))}
                       className="h-5 w-5 flex-none accent-prune"
                     />
                     <span className="min-w-0 truncate">{label}</span>
@@ -287,7 +287,7 @@ function ColumnMenu({ colonnes: columns, onColumns }: { colonnes: Columns; onCol
                   <button
                     type="button"
                     aria-label={`Descendre ${label}`}
-                    aria-disabled={i === columns.ordre.length - 1 || undefined}
+                    aria-disabled={i === columns.order.length - 1 || undefined}
                     onClick={() => move(c, 1)}
                     className={small}
                   >

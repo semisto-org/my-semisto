@@ -31,7 +31,7 @@ class ApiMyAdministrationVolunteersTest < ActionDispatch::IntegrationTest
   def read(params = {})
     get "/api/v1/my/administration/volunteers", params: { fiscal_year: @annee }.merge(params)
     assert_response :success
-    JSON.parse(response.body)["administratif_volontaires"]
+    JSON.parse(response.body)["administration_volunteers"]
   end
 
   def personne(key)
@@ -57,17 +57,17 @@ class ApiMyAdministrationVolunteersTest < ActionDispatch::IntegrationTest
     v = read
     list = YearlyVolunteering.new(@hub, @annee)
     assert_equal list.rows.map(&:key), v["lignes"].map { |l| l["cle"] }
-    assert_equal [ list.rows.size, list.total_cents ], v["totaux"].values_at("personnes", "montant_cents")
+    assert_equal [ list.rows.size, list.total_cents ], v["totaux"].values_at("personnes", "amount_cents")
     assert_equal 2_150, v["totaux"]["km"]
-    assert_equal({ "jour_cents" => 4402, "an_cents" => 176_083, "an_majore_cents" => 323_391, "velo" => "0.37" }, v["bareme"]["forfait"])
-    assert_equal 2_000, v["bareme"]["km_cumul_max"]
+    assert_equal({ "day_cents" => 4402, "an_cents" => 176_083, "an_majore_cents" => 323_391, "bike" => "0.37" }, v["bareme"]["forfait"])
+    assert_equal 2_000, v["bareme"]["max_cumulated_km"]
     assert_equal 4, v["obligations"].size
     assert_equal "volunteers", v["colonnes"]["table"]
     admin = v["lignes"].find { |l| l["cle"] == "user-#{@admin.id}" }
     assert_equal [ "km" ], admin["controles"].map { |c| c["cle"] }, "plus de 2 000 km : plus de forfait cette année"
     assert v["gestes"]["ajouter"]
     assert_includes v["formulaire"]["membres"].map { |m| m["id"] }, @member.id
-    assert_equal 4402, v["formulaire"]["jour_cents"]
+    assert_equal 4402, v["formulaire"]["day_cents"]
     assert_equal @annee, v["contexte"]["exercice"]
 
     sign_in(@member)
@@ -84,7 +84,7 @@ class ApiMyAdministrationVolunteersTest < ActionDispatch::IntegrationTest
     assert_equal [ @member.full_name, @annee ], f.values_at("nom", "annee")
     assert_equal [ 2, 4000 ], [ f["paiements"].size, f["faits"]["forfait_cents"] ]
     p = f["paiements"].find { |x| x["regime"] == "forfait" }
-    assert_equal [ a.id, true, "Plantation", 1, 4000 ], p.values_at("forfait_id", "retirable", "objet", "jours", "montant_cents")
+    assert_equal [ a.id, true, "Plantation", 1, 4000 ], p.values_at("flat_rate_id", "retirable", "objet", "jours", "amount_cents")
     km = f["paiements"].find { |x| x["regime"] == "km" }
     assert_equal [ 50, false ], km.values_at("km", "retirable")
 
@@ -122,7 +122,7 @@ class ApiMyAdministrationVolunteersTest < ActionDispatch::IntegrationTest
     sign_in(@admin)
     r = forfait(volunteer_name: "Camille Exemple", amount_euros: "44,03")
     assert_response :unprocessable_content
-    assert_match(/plafond journalier \(44,02 € pour ces jours\)/, r.dig("error", "champs", "amount_cents").first)
+    assert_match(/plafond journalier \(44,02 € pour ces jours\)/, r.dig("error", "fields", "amount_cents").first)
 
     assert_difference -> { VolunteerAllowance.count } do
       forfait(volunteer_name: "Camille Exemple", amount_euros: "88,04", days: 2)
@@ -130,7 +130,7 @@ class ApiMyAdministrationVolunteersTest < ActionDispatch::IntegrationTest
     @hub.volunteer_allowances.create!(volunteer_name: "Camille Exemple", on: Date.new(@annee, 5, 1), days: 40, amount_euros: "1 672,79", created_by: @admin)
     r = forfait(volunteer_name: "Camille Exemple", amount_euros: "0,01", on: "#{@annee}-06-01")
     assert_response :unprocessable_content
-    assert_match(/au-delà du plafond de 1 760,83 €/, r.dig("error", "champs", "amount_cents").first)
+    assert_match(/au-delà du plafond de 1 760,83 €/, r.dig("error", "fields", "amount_cents").first)
     assert_difference -> { VolunteerAllowance.count } do
       forfait(volunteer_name: "Camille Exemple", amount_euros: "0,01", on: "#{@annee}-06-01", special_category: true)
     end
@@ -148,7 +148,7 @@ class ApiMyAdministrationVolunteersTest < ActionDispatch::IntegrationTest
     %w[44,025 abc].each do |input|
       r = forfait(volunteer_name: "Camille Exemple", amount_euros: input)
       assert_response :unprocessable_content
-      assert r.dig("error", "champs", "amount_euros").present?, input
+      assert r.dig("error", "fields", "amount_euros").present?, input
     end
     assert_equal 0, VolunteerAllowance.count
     assert_equal 4402, VolunteerAllowance.new(amount_euros: "44,02").amount_cents
@@ -211,7 +211,7 @@ class ApiMyAdministrationVolunteersTest < ActionDispatch::IntegrationTest
     assert_equal "annie@exemple.org", VolunteerAllowance.last.volunteer_email
     r = forfait(volunteer_name: "A. Exemple", volunteer_email: "annie@exemple.org", amount_euros: "100", days: 3, on: "#{@annee}-04-01")
     assert_response :unprocessable_content
-    assert_match(/au-delà du plafond de 1 760,83 €/, r.dig("error", "champs", "amount_cents").first)
+    assert_match(/au-delà du plafond de 1 760,83 €/, r.dig("error", "fields", "amount_cents").first)
     @hub.volunteer_allowances.create!(volunteer_name: "Annie Exemple", volunteer_email: "Annie@Exemple.org", on: Date.new(@annee, 5, 1), days: 1, amount_euros: "10")
     assert_equal [ "ext-annie@exemple.org" ], read["lignes"].map { |l| l["cle"] }.grep(/annie/)
   end

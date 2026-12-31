@@ -31,7 +31,7 @@ const TABS = [
 ];
 
 const task = (id: number, title: string, extra: Partial<ProjectTask> = {}): ProjectTask => ({
-  id, title, completed: false, due_on: null, completable: true, recurrence: null, assignees: [], sous_taches: null, commentaires: 0, notes: false, ...extra,
+  id, title, completed: false, due_on: null, completable: true, recurrence: null, assignees: [], subtasks: null, commentaires: 0, notes: false, ...extra,
 });
 
 const TASKS: AcademyTasks = {
@@ -52,8 +52,8 @@ const TASKS: AcademyTasks = {
       projet: { id: 5, name: "Équipe Academy", hub_id: 1, archived: false, read_only: false, outils: {} },
       todoset: {
         id: 50, title: "Tâches", listes_terminees_affichees: false,
-        libres: { list_id: 51, taches: [task(61, "Réserver la salle")], terminees: [] },
-        listes: [{ id: 52, title: "Communication", description: null, terminee: false, taches: [task(62, "Publier le programme", { assignees: [{ id: 1, name: "Léa Martin" }] })], groupes: [], terminees: [] }],
+        free: { list_id: 51, taches: [task(61, "Réserver la salle")], terminees: [] },
+        lists: [{ id: 52, title: "Communication", description: null, finished: false, taches: [task(62, "Publier le programme", { assignees: [{ id: 1, name: "Léa Martin" }] })], groupes: [], terminees: [] }],
       },
     },
     {
@@ -63,8 +63,8 @@ const TASKS: AcademyTasks = {
       projet: { id: 7, name: "Taille des fruitiers", hub_id: 1, archived: false, read_only: true, outils: {} },
       todoset: {
         id: 70, title: "Tâches", listes_terminees_affichees: false,
-        libres: { list_id: 71, taches: [task(81, "Imprimer les feuilles")], terminees: [] },
-        listes: [],
+        free: { list_id: 71, taches: [task(81, "Imprimer les feuilles")], terminees: [] },
+        lists: [],
       },
     },
   ],
@@ -101,7 +101,7 @@ function stub({
       if (/\/recordings\/\d+$/.test(url) && method === "PATCH") return ok({});
       if (url.endsWith("/my/academy/documents/trainers_folder") && method === "POST") {
         if (writing === 422) return ok({ error: { code: "read_only_project" } }, 403);
-        return ok({ dossier_formateurs_id: 101 }, 201);
+        return ok({ trainers_folder_id: 101 }, 201);
       }
       if (url.includes("/my/academy/documents")) return ok({ academy_documents: documents });
       if (url.includes("/my/projects")) return ok({ my_projects: MY_PROJECTS });
@@ -183,7 +183,7 @@ describe("Academy › Tâches", () => {
 
   it("les gestes de la v1 (renommer, ordre, groupes, menus ···) sont ceux de l'onglet Tâches d'un projet : pages React, plus de page v1", async () => {
     const [blockTeam, ...other] = TASKS.projets;
-    const twoLists = { ...blockTeam!, todoset: { ...blockTeam!.todoset!, listes: [...blockTeam!.todoset!.listes, { ...blockTeam!.todoset!.listes[0]!, id: 53, title: "Logistique", taches: [] }] } };
+    const twoLists = { ...blockTeam!, todoset: { ...blockTeam!.todoset!, lists: [...blockTeam!.todoset!.lists, { ...blockTeam!.todoset!.lists[0]!, id: 53, title: "Logistique", taches: [] }] } };
     stub({ taches: { ...TASKS, projets: [twoLists, ...other] } });
     renderPage("/academy/tasks");
     const team = await screen.findByRole("region", { name: "Équipe Academy" });
@@ -323,7 +323,7 @@ const MY_PROJECTS = {
   vue: "tous",
   hubs: [{ id: 1, name: "Semisto Wallonie" }],
   projets: [
-    { id: 5, name: "Équipe Academy", hub_id: 1, kind: "Standard", pole: null, resume: null, archived: false, hq: false, member: true, starred: false, read_only: false, membres: [], membres_total: 0, derniere_activite: days(1), nouveau: false },
+    { id: 5, name: "Équipe Academy", hub_id: 1, kind: "Standard", pole: null, resume: null, archived: false, hq: false, member: true, starred: false, read_only: false, membres: [], members_total: 0, last_activity: days(1), nouveau: false },
   ],
 };
 const RECORD = { id: 5, name: "Équipe Academy", status: "active", writable: true, tools: [{ id: 3, kind: "vault", name: "Docs", enabled: true, root_recording_id: 100 }] };
@@ -331,10 +331,10 @@ const RECORD = { id: 5, name: "Équipe Academy", status: "active", writable: tru
 const DOCUMENTS: DocumentsAcademy = {
   onglets: TABS,
   projet: { id: 5, nom: "Équipe Academy" },
-  racine_id: 100,
-  dossier_formateurs_id: 101,
-  peut_ecrire: false,
-  avis_formateurs: "Ce dossier est partagé avec les formateur·rices.",
+  root_id: 100,
+  trainers_folder_id: 101,
+  can_write: false,
+  trainers_review: "Ce dossier est partagé avec les formateur·rices.",
   absence: null,
 };
 
@@ -347,37 +347,37 @@ describe("Academy › Documents", () => {
     expect(screen.getByRole("link", { name: "Espace formateur" })).toHaveAttribute("href", "/academy/documents/101");
     expect(within(screen.getByRole("navigation", { name: "Sections de l'Academy" })).getByRole("link", { name: "Documents" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Ouvrir dans le projet" })).toHaveAttribute("href", "/projects/5/documents");
-    expect(screen.queryByText(DOCUMENTS.avis_formateurs)).toBeNull();
+    expect(screen.queryByText(DOCUMENTS.trainers_review)).toBeNull();
   });
 
   it("dans le dossier des formateur·rices : l'avis", async () => {
     stub({ documents: DOCUMENTS });
     renderPage("/academy/documents/101");
     expect(await screen.findByRole("heading", { level: 2, name: "Espace formateur" })).toBeInTheDocument();
-    expect(screen.getByText(DOCUMENTS.avis_formateurs)).toBeInTheDocument();
+    expect(screen.getByText(DOCUMENTS.trainers_review)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ouvrir dans le projet" })).toHaveAttribute("href", "/projects/5/documents/101");
   });
 
   it("quelqu'un qui écrit dans le projet fait naître le dossier des formateur·rices avant d'afficher le coffre", async () => {
-    const calls = stub({ documents: { ...DOCUMENTS, dossier_formateurs_id: null, peut_ecrire: true } });
+    const calls = stub({ documents: { ...DOCUMENTS, trainers_folder_id: null, can_write: true } });
     renderPage("/academy/documents");
     expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
     expect(calls.filter((a) => a.method === "POST" && a.url.endsWith("/my/academy/documents/trainers_folder"))).toHaveLength(1);
   });
 
   it("le dossier existe déjà, ou la personne ne fait que lire : rien n'est créé", async () => {
-    const calls = stub({ documents: { ...DOCUMENTS, peut_ecrire: true } });
+    const calls = stub({ documents: { ...DOCUMENTS, can_write: true } });
     renderPage("/academy/documents");
     expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
     cleanup();
-    const reading = stub({ documents: { ...DOCUMENTS, dossier_formateurs_id: null, peut_ecrire: false } });
+    const reading = stub({ documents: { ...DOCUMENTS, trainers_folder_id: null, can_write: false } });
     renderPage("/academy/documents");
     expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
     expect([...calls, ...reading].filter((a) => a.method === "POST")).toHaveLength(0);
   });
 
   it("un refus du serveur ne retient pas le coffre", async () => {
-    stub({ documents: { ...DOCUMENTS, dossier_formateurs_id: null, peut_ecrire: true }, ecriture: 422 });
+    stub({ documents: { ...DOCUMENTS, trainers_folder_id: null, can_write: true }, ecriture: 422 });
     renderPage("/academy/documents");
     expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
   });
@@ -395,7 +395,7 @@ describe("Academy › Documents", () => {
   it("sans coffre : la phrase de la v1", async () => {
     stub({
       documents: {
-        ...DOCUMENTS, projet: { id: 5, nom: "Équipe Academy" }, racine_id: null, dossier_formateurs_id: null,
+        ...DOCUMENTS, projet: { id: 5, nom: "Équipe Academy" }, root_id: null, trainers_folder_id: null,
         absence: { cle: "no_vault", titre: "Le projet Équipe Academy n'a pas d'outil Docs et fichiers", texte: "Ajoutez l'outil Docs et fichiers au projet." },
       },
     });

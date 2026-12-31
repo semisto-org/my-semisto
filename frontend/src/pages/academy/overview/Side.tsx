@@ -57,14 +57,14 @@ function Gauge({ testid, url, label, value, detail, part }: { testid: string; ur
 }
 
 export function EmailsCard({ emails }: { emails: PreviewPage["emails_auto"] }) {
-  if (emails.prevus.length === 0) return null;
+  if (emails.planned.length === 0) return null;
   return (
     <Card className={homeCard} aria-labelledby="emails-title" data-testid="emails-auto">
       <CardHead id="emails-title" title="Emails qui partiront seuls">
         <HeadLink to={emails.url.replace(/^\/app/, "")}>Voir</HeadLink>
       </CardHead>
       <ul className="m-0 list-none p-0">
-        {emails.prevus.map((m) => (
+        {emails.planned.map((m) => (
           <li key={`${m.genre}-${m.date}`} className={`flex items-center justify-between gap-3 py-2.5 text-courant ${line}`}>
             <span className="min-w-0 font-bold text-encre">{m.libelle}</span>
             <span className="flex-none text-texte-discret">{longDay(m.date)}</span>

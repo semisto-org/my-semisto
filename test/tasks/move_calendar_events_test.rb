@@ -100,10 +100,10 @@ end
     result = consolidated
     qg = @hub.hq_project
 
-    assert_equal 3, result.avant_source
-    assert_equal 3, result.deplaces
-    assert_equal 0, result.restants, "aucun événement ne reste dans la source"
-    assert_equal result.avant_source + result.avant_cible, result.apres_cible
+    assert_equal 3, result.before_source
+    assert_equal 3, result.moved
+    assert_equal 0, result.remaining, "aucun événement ne reste dans la source"
+    assert_equal result.before_source + result.before_target, result.after_target
     assert_equal 3, entrees(qg).count
     assert_equal %w[Atelier\ taille Chantier\ participatif Réunion\ de\ rentrée],
                  entrees(qg).map(&:title).sort
@@ -117,8 +117,8 @@ end
     compose("Venu de la source", 2.weeks.from_now)
 
     result = consolidated
-    assert_equal 1, result.avant_cible
-    assert_equal 2, result.apres_cible, "l'existant n'est ni écrasé ni compté deux fois"
+    assert_equal 1, result.before_target
+    assert_equal 2, result.after_target, "l'existant n'est ni écrasé ni compté deux fois"
   end
 
   # ── Rien n'est perdu ───────────────────────────────────────────────────────
@@ -206,9 +206,9 @@ end
     second = Calendar::HqConsolidation.new(hub: @hub, actor: @admin).call
     after_second = entrees(@hub.hq_project).count
 
-    assert_equal 2, first.deplaces
+    assert_equal 2, first.moved
     assert_equal after_first, after_second, "le compte après le second passage est identique"
-    assert_equal 0, second.deplaces, "il n'y a plus rien à déplacer"
+    assert_equal 0, second.moved, "il n'y a plus rien à déplacer"
     assert_equal 0, entrees(@source).count
   end
 

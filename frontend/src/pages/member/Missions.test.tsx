@@ -35,8 +35,8 @@ const LIST: MissionsMember = {
     faits: 1,
     total: 3,
     pas: [
-      { cle: "profile", titre: "Te présenter", aide: "Quelques mots.", fait: true, action: null },
-      { cle: "interest", titre: "Lever la main", aide: "Sur une mission.", fait: false, action: { libelle: "Voir les missions", lien: "#missions-open" } },
+      { cle: "profile", titre: "Te présenter", help: "Quelques mots.", fait: true, action: null },
+      { cle: "interest", titre: "Lever la main", help: "Sur une mission.", fait: false, action: { libelle: "Voir les missions", lien: "#missions-open" } },
     ],
   },
   for_you: { complete: false, missions: [] },

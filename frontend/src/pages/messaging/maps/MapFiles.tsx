@@ -126,9 +126,9 @@ export function Photo({ photo, mapUrl, ...where }: Where & { photo: NonNullable<
       {open && (
         <Viewer
           elements={[]}
-          courant={{ id: where.messageId, nom: name, type: "image/jpeg", taille: 0, genre: "image", url: link.data, telechargement: link.data }}
+          courant={{ id: where.messageId, nom: name, type: "image/jpeg", taille: 0, genre: "image", url: link.data, download: link.data }}
           change={() => {}}
-          fermer={() => {
+          close={() => {
             setOpen(false);
             button.current?.focus({ preventScroll: true });
           }}

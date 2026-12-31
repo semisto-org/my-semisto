@@ -306,7 +306,7 @@ function Day({ jour: day }: { jour: MyActivityDay }) {
         tabIndex={-1}
         className={`m-0 w-fit rounded-full bg-encre-douce px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-white ${focus}`}
       >
-        {day.aujourdhui ? `Aujourd'hui, ${date}` : date}
+        {day.today ? `Aujourd'hui, ${date}` : date}
       </h2>
       <ul className="m-0 flex min-w-0 list-none flex-col gap-2 p-0">
         {day.entrees.map((e) => (
@@ -345,7 +345,7 @@ function AppLink({ lien: link, className, children }: { lien: ActivityLink; clas
 function Entry({ entry }: { entry: ActivityEntry }) {
   const body = (
     <>
-      <span className="text-[15px] text-encre [overflow-wrap:anywhere]">{entry.phrase}</span>
+      <span className="text-[15px] text-encre [overflow-wrap:anywhere]">{entry.sentence}</span>
       <span className="text-sm text-texte-discret [overflow-wrap:anywhere]">{[entry.contexte, entry.heure].filter(Boolean).join(" · ")}</span>
     </>
   );
@@ -358,9 +358,9 @@ function Entry({ entry }: { entry: ActivityEntry }) {
       ) : (
         <p className="m-0 flex min-h-11 min-w-0 flex-col justify-center px-2 py-1">{body}</p>
       )}
-      {entry.extrait && (
+      {entry.excerpt && (
         <p className="m-0 ml-2 border-l-2 border-encre/14 pl-2 text-sm leading-snug text-texte-discret [overflow-wrap:anywhere]" data-testid="mon-activite-extrait">
-          {entry.extrait}
+          {entry.excerpt}
         </p>
       )}
       {entry.elements.length > 0 && (
@@ -369,10 +369,10 @@ function Entry({ entry }: { entry: ActivityEntry }) {
             const content = (
               <span className="flex min-w-0 items-center gap-2">
                 <span aria-hidden="true" className="flex h-4 w-4 flex-none items-center justify-center rounded border border-encre/30 text-ton-succes">
-                  {el.coche && <Checkmark />}
+                  {el.checkmark && <Checkmark />}
                 </span>
                 <span className="text-sm text-encre [overflow-wrap:anywhere]">{el.titre}</span>
-                {el.coche && <span className="sr-only">, faite</span>}
+                {el.checkmark && <span className="sr-only">, faite</span>}
               </span>
             );
             return (

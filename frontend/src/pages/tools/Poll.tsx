@@ -76,7 +76,7 @@ function RecordView({ d, titre: title }: { d: PollData; titre: RefObject<HTMLHea
   useEffect(() => {
     if (fromForm.current) title.current?.focus();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const meta = [d.sorte_libelle, d.reponses_libelle, d.echeance].filter(Boolean).join(" · ");
+  const meta = [d.kind_label, d.answers_label, d.echeance].filter(Boolean).join(" · ");
   return (
     <>
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -90,23 +90,23 @@ function RecordView({ d, titre: title }: { d: PollData; titre: RefObject<HTMLHea
             >
               {d.titre}
             </h1>
-            <State ouvert={d.ouvert} libelle={d.etat_libelle} />
+            <State ouvert={d.ouvert} libelle={d.state_label} />
           </div>
           <p className="m-0 mt-1 text-sm text-texte-discret" data-testid="sondage-meta">
             {meta}
           </p>
           {d.description && <p className="mb-0 mt-3 max-w-2xl whitespace-pre-line [overflow-wrap:anywhere] text-encre-douce">{d.description}</p>}
         </div>
-        {d.gerable && <Actions d={d} onAnnouncement={setAnnouncement} />}
+        {d.manageable && <Actions d={d} onAnnouncement={setAnnouncement} />}
       </header>
 
       <p role="status" className="m-0 text-sm font-semibold text-ton-succes empty:sr-only" data-testid="sondage-annonce">
         {announcement}
       </p>
 
-      {d.ouvert && <Answer url={d.lien_public} alreadyAnswered={d.j_ai_repondu} />}
+      {d.ouvert && <Answer url={d.public_link} alreadyAnswered={d.i_answered} />}
 
-      <Sharing url={d.lien_public} />
+      <Sharing url={d.public_link} />
 
       <section aria-labelledby="sondage-reponses" className="flex flex-col gap-3">
         <h2 id="sondage-reponses" className="m-0 text-lg font-black text-encre">
@@ -131,14 +131,14 @@ function RecordView({ d, titre: title }: { d: PollData; titre: RefObject<HTMLHea
               <li
                 key={m.id}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ring-1 ring-inset ${
-                  m.a_repondu ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-white text-encre-douce ring-encre/10"
+                  m.has_answered ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-white text-encre-douce ring-encre/10"
                 }`}
                 data-testid="sondage-invite"
-                data-answered={m.a_repondu}
+                data-answered={m.has_answered}
               >
-                <span aria-hidden="true">{m.a_repondu ? "✓" : "…"}</span>
+                <span aria-hidden="true">{m.has_answered ? "✓" : "…"}</span>
                 <span className="[overflow-wrap:anywhere]">{m.nom}</span>
-                <span className="text-xs">{m.a_repondu ? "a répondu" : "en attente"}</span>
+                <span className="text-xs">{m.has_answered ? "a répondu" : "en attente"}</span>
               </li>
             ))}
           </ul>
@@ -443,10 +443,10 @@ function Table({ dates, titre: title }: { dates: NonNullable<PollData["dates"]>;
                     {c.oui}
                     <span className="sr-only"> oui</span>
                   </span>
-                  {c.peut_etre > 0 && (
+                  {c.maybe > 0 && (
                     <span className="text-xs text-ton-attention">
                       {" "}
-                      + {c.peut_etre}
+                      + {c.maybe}
                       <span className="sr-only"> peut-être</span>
                     </span>
                   )}

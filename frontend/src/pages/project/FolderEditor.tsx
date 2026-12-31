@@ -304,7 +304,7 @@ function Move({ projetId: projectId, data, retour: back }: { projetId: number; d
                 />
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   {x.title}
-                  {x.plus_haut && (
+                  {x.higher && (
                     <>
                       {" "}
                       <span className="text-texte-discret">(un cran plus haut)</span>

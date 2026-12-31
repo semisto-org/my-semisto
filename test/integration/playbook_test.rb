@@ -118,15 +118,15 @@ class PlaybookTest < ActionDispatch::IntegrationTest
     delete playbook_chapter_coauthor_path(chapter, @member.id)
     assert_not chapter.recordable.reload.coauthor?(@member)
 
-    patch deplacer_playbook_chapter_path(chapter, sens: "haut")
-    assert_equal [ "L'essence de Semisto", "Notre gouvernance" ], Playbook.chapitres(@hub).map(&:title)
+    patch deplacer_playbook_chapter_path(chapter, direction: "haut")
+    assert_equal [ "L'essence de Semisto", "Notre gouvernance" ], Playbook.chapters(@hub).map(&:title)
   end
 
   test "un membre ne gère pas les chapitres" do
     sign_in @member
     post playbook_chapters_path, params: { playbook_chapter: { title: "Pirate" } }
     assert_redirected_to playbook_path
-    assert_equal 1, Playbook.chapitres(@hub).count
+    assert_equal 1, Playbook.chapters(@hub).count
   end
 
   test "l'historique garde chaque version et montre ce qui a changé" do
@@ -136,7 +136,7 @@ class PlaybookTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/playbook/pages/#{@published.id}/history"
     assert_response :success
-    chunks = JSON.parse(response.body).dig("playbook_history", "versions").sole["morceaux"]
+    chunks = JSON.parse(response.body).dig("playbook_history", "versions").sole["chunks"]
     assert(chunks.any? { _1["genre"] == "ajoute" && _1["texte"].include?("éclairé") })
   end
 
@@ -149,7 +149,7 @@ class PlaybookTest < ActionDispatch::IntegrationTest
   test "une page clé demande « J'ai lu »" do
     @published.recordable.update!(key_page: true)
     sign_in @member
-    to_read = -> { get "/api/v1/my/playbook"; JSON.parse(response.body).dig("playbook", "a_lire").map { _1["titre"] } }
+    to_read = -> { get "/api/v1/my/playbook"; JSON.parse(response.body).dig("playbook", "to_read").map { _1["titre"] } }
     assert_equal [ "Prise de décision" ], to_read.call
 
     post lu_playbook_page_path(@published)
@@ -220,7 +220,7 @@ class PlaybookTest < ActionDispatch::IntegrationTest
                                       '<p>Voir <a href="https://vimeo.com/123456789">cette vidéo</a> aussi.</p>')
     sign_in @member
     get "/api/v1/my/playbook/pages/#{@published.id}"
-    body = Nokogiri::HTML5.fragment(JSON.parse(response.body).dig("playbook_page", "corps_html"))
+    body = Nokogiri::HTML5.fragment(JSON.parse(response.body).dig("playbook_page", "body_html"))
     assert body.at_css("iframe[src='https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ']")
     assert_nil body.at_css("iframe[src*=vimeo]")
     assert body.at_css("a[href='https://vimeo.com/123456789']")

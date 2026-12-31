@@ -15,7 +15,7 @@ class AcademyCalendarShowcaseTest < ActionDispatch::IntegrationTest
     travel_to TODAY
     @hub     = hubs(:wallonie)
     @patron  = users(:one) # admin du hub, coordination
-    @lecteur = users(:two) # membre du hub, invité à aucune session
+    @reader = users(:two) # membre du hub, invité à aucune session
 
     @type = @hub.training_types.create!(name: "Focus sur ton jardin-forêt", website_url: PAGE)
     @session = Project.create!(hub: @hub, name: "Focus — mars 2027", kind: "academy",
@@ -33,20 +33,20 @@ class AcademyCalendarShowcaseTest < ActionDispatch::IntegrationTest
   def seance(project, title, start)
     previous = Current.user
     Current.user = @patron
-    Current.projets_ecrivables = nil
+    Current.writable_projects = nil
     root = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron).root_recording
     Recording.compose!(bucket: project, creator: @patron, parent: root,
                        recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 8.hours),
                        title: title)
   ensure
     Current.user = previous
-    Current.projets_ecrivables = nil
+    Current.writable_projects = nil
   end
 
   def bubble_of(rec) = css_select("template[data-bubble-id='#{rec.id}']").first
 
   test "un membre non invité voit la séance d'une session, avec le lien vers la page de l'activité" do
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
     get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_response :success
@@ -71,12 +71,12 @@ class AcademyCalendarShowcaseTest < ActionDispatch::IntegrationTest
   # lisible par tout le hub. Exception à « pas de projet secret » (#1170), qui
   # vaut toujours pour les autres types de projet.
   test "une session Academy est fermée au non-invité, le reste du hub reste ouvert" do
-    assert_not Project.readable_in_hub(@lecteur, @hub).exists?(@session.id)
-    assert_not Project.openable_by(@lecteur, @hub).exists?(@session.id)
-    assert Project.readable_in_hub(@lecteur, @hub).exists?(@circle.id)
+    assert_not Project.readable_in_hub(@reader, @hub).exists?(@session.id)
+    assert_not Project.openable_by(@reader, @hub).exists?(@session.id)
+    assert Project.readable_in_hub(@reader, @hub).exists?(@circle.id)
     assert Project.readable_in_hub(@patron, @hub).exists?(@session.id), "la coordination lit sa session"
 
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
     get project_path(@session, ancienne: 1)
     assert_response :not_found
@@ -86,11 +86,11 @@ class AcademyCalendarShowcaseTest < ActionDispatch::IntegrationTest
 
   test "une session en accès à tout le hub reste lisible par tous" do
     @session.update!(access: "all_access")
-    assert Project.readable_in_hub(@lecteur, @hub).exists?(@session.id)
+    assert Project.readable_in_hub(@reader, @hub).exists?(@session.id)
   end
 
   test "les puces, l'agenda et « À venir » ne mènent pas le non-invité vers la séance" do
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
 
     get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
@@ -114,7 +114,7 @@ class AcademyCalendarShowcaseTest < ActionDispatch::IntegrationTest
 
   test "sans page web sur l'activité, pas de lien" do
     @type.update!(website_url: "")
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
     get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_empty bubble_of(@class_session).css("[data-testid=bubble-website]")
@@ -125,7 +125,7 @@ class AcademyCalendarShowcaseTest < ActionDispatch::IntegrationTest
   # calendrier, ni sur la page v1 de l'activité.
   test "une adresse ancienne hors http(s) n'est un lien ni dans la bulle ni sur la page de l'activité" do
     TrainingType.where(id: @type.id).update_all([ "website_url = ?", "javascript:alert(1)" ])
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
     get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_empty bubble_of(@class_session).css("[data-testid=bubble-website]")

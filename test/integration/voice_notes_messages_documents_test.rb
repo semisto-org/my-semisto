@@ -78,7 +78,7 @@ class VoiceNotesMessagesDocumentsTest < ActionDispatch::IntegrationTest
     assert document.recordable.voice_note.attached?, "le document publié doit porter sa note vocale"
 
     # La page du document est celle de l'app React (#294) : « la page la joue » se prouve dans
-    # `api_my_project_documents_test` (la page rend `note_vocale`) et `Document.test.tsx` (lecteur audio).
+    # `api_my_project_documents_test` (la page rend `voice_note`) et `Document.test.tsx` (lecteur audio).
     assert_redirected_to document_path(document)
   end
 

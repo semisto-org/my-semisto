@@ -44,26 +44,26 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["my_marketplace"]
   end
 
-  def titres(body) = body["annonces"].map { _1["title"] }
+  def titres(body) = body["announcements"].map { _1["title"] }
 
   test "ma propre annonce pas encore validée est là, marquée à moi et non validée, avec le prix de la carte v1" do
     sign_in_as @me
     body = read
-    mine = body["annonces"].find { _1["id"] == @my_jam.id }
+    mine = body["announcements"].find { _1["id"] == @my_jam.id }
     assert mine, "mon annonce en ligne, même pas encore relue"
     assert mine["mine"]
     assert_not mine["validated"]
     assert_equal "0,5 Semos le pot ou 20 € de don à Semisto", mine["price"]
     assert_equal [ "Produit", "Retrait à Yvoir", "5 disponibles", "Léa Exemple" ],
                  mine.values_at("kind_label", "location", "stock").push(mine.dig("author", "name"))
-    location = body["annonces"].find { _1["id"] == @hedge_size.id }
+    location = body["announcements"].find { _1["id"] == @hedge_size.id }
     assert_equal [ "3 Semos par journée", "En visio", true ], location.values_at("price", "location", "validated")
   end
 
   test "l'annonce d'un autre : en ligne pas encore validée, visible et marquée comme en v1 ; archivée ou retirée, cachée" do
     sign_in_as @me
     body = read
-    figuier = body["annonces"].find { _1["id"] == @figuier.id }
+    figuier = body["announcements"].find { _1["id"] == @figuier.id }
     assert figuier, "la v1 montre l'annonce en ligne d'un autre avec « Pas encore validée »"
     assert_not figuier["validated"]
     assert_not figuier["mine"]
@@ -81,7 +81,7 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     body = read
     assert_includes titres(body), "Oliviers en godet"
     assert_equal [ @catalunya.id, @wallonie.id ].sort, body["hubs"].map { _1["id"] }.sort
-    assert_equal @catalunya.id, body["annonces"].find { _1["title"] == "Oliviers en godet" }["hub_id"]
+    assert_equal @catalunya.id, body["announcements"].find { _1["title"] == "Oliviers en godet" }["hub_id"]
   end
 
   test "un modérateur a le lien de modération et le nombre d'annonces des autres à relire ; un simple membre non" do
@@ -90,11 +90,11 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
 
     sign_in_as @admin
     # À relire : ma confiture (Léa) ; pas le taille-haie (validé), ni les siennes.
-    assert_equal({ "a_relire" => 1 }, read["moderation"])
+    assert_equal({ "to_reread" => 1 }, read["moderation"])
 
     MarketplaceModerator.create!(hub: @wallonie, member: @me.member)
     sign_in_as @me
-    assert_equal({ "a_relire" => 1 }, read["moderation"], "désigné : le figuier ; pas ma confiture, ni les oliviers d'un hub où je n'adhère pas")
+    assert_equal({ "to_reread" => 1 }, read["moderation"], "désigné : le figuier ; pas ma confiture, ni les oliviers d'un hub où je n'adhère pas")
   end
 
   test "les filtres de la v1 : type, « Proposé par Semisto », recherche" do
@@ -110,7 +110,7 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     assert_equal "rental", body.dig("filtres", "kind")
 
     body = read(filter: "semisto", kind: "rental")
-    assert_empty body["annonces"]
+    assert_empty body["announcements"]
     assert_equal [ "Godet" ], body["debouches"].map { _1["title"] }
     assert_equal [ true, nil ], body["filtres"].values_at("semisto", "kind")
 
@@ -180,18 +180,18 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     full = ApiToken.create!(user: @admin, hub: @wallonie, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
     get "/api/v1/my/marketplace", headers: { "Authorization" => "Bearer #{full.raw_token}", "X-Hub-Id" => @wallonie.id.to_s }
     assert_response :success
-    assert_includes JSON.parse(response.body).dig("my_marketplace", "annonces").map { _1["title"] }, "Oliviers en godet"
+    assert_includes JSON.parse(response.body).dig("my_marketplace", "announcements").map { _1["title"] }, "Oliviers en godet"
   end
 
   test "au plus 200 annonces, et `tronque` le dit" do
     sign_in_as @me
-    assert_equal false, read["tronque"]
+    assert_equal false, read["truncated"]
     stub_const = MemberMarketplace::LIMIT
     MemberMarketplace.send(:remove_const, :LIMIT)
     MemberMarketplace.const_set(:LIMIT, 2)
     body = read
-    assert_equal 2, body["annonces"].size
-    assert body["tronque"]
+    assert_equal 2, body["announcements"].size
+    assert body["truncated"]
   ensure
     MemberMarketplace.send(:remove_const, :LIMIT)
     MemberMarketplace.const_set(:LIMIT, stub_const || 200)

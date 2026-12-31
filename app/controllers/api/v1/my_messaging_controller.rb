@@ -70,13 +70,13 @@ module Api
         CampfireLine.transaction do
           row.save!
           files.drop(1).each do |blob|
-            following = rows.new(creator: Current.user, **in_thread(root), suite_d_envoi: true)
+            following = rows.new(creator: Current.user, **in_thread(root), sending_follow_up: true)
             following.attachment.attach(blob)
             following.save!
           end
         end
         mark_channel_read(recording)
-        ThreadRead.marquer!(user: Current.user, root: row.thread_root) if root
+        ThreadRead.mark!(user: Current.user, root: row.thread_root) if root
         render json: { message: vue.message(row) }, status: :created
       end
 
@@ -93,7 +93,7 @@ module Api
         message.voice_note.attach(note) if note
         message.save!
         conversation.mark_read_for(Current.user)
-        ThreadRead.marquer!(user: Current.user, root: message.thread_root) if root
+        ThreadRead.mark!(user: Current.user, root: message.thread_root) if root
         render json: { message: vue.message(message) }, status: :created
       end
 
@@ -108,12 +108,12 @@ module Api
       end
 
       def read_channel_thread
-        ThreadRead.marquer!(user: Current.user, root: requested_channel.recordable.lines.find(params[:fil]).thread_root)
+        ThreadRead.mark!(user: Current.user, root: requested_channel.recordable.lines.find(params[:fil]).thread_root)
         head :no_content
       end
 
       def read_ping_thread
-        ThreadRead.marquer!(user: Current.user, root: requested_conversation.ping_messages.find(params[:fil]).thread_root)
+        ThreadRead.mark!(user: Current.user, root: requested_conversation.ping_messages.find(params[:fil]).thread_root)
         head :no_content
       end
 
@@ -247,14 +247,14 @@ module Api
       # fois toutes les trois secondes. Rien n'est enregistré.
       def writes_channel
         channel = requested_channel
-        MessagingHub::WriteAction.report!(auteur: Current.user, hub: Current.hub, lieu: "canal", id: channel.id,
+        MessagingHub::WriteAction.report!(author: Current.user, hub: Current.hub, lieu: "canal", id: channel.id,
                                     destinataires: User.where(id: channel.subscriptions.select(:user_id)))
         head :no_content
       end
 
       def writes_ping
         conversation = requested_conversation
-        MessagingHub::WriteAction.report!(auteur: Current.user, hub: Current.hub, lieu: "direct", id: conversation.id,
+        MessagingHub::WriteAction.report!(author: Current.user, hub: Current.hub, lieu: "direct", id: conversation.id,
                                     destinataires: conversation.participants)
         head :no_content
       end
@@ -263,7 +263,7 @@ module Api
       # sont ceux dont je suis MEMBRE (actifs, hors modèles), et le canal est un
       # salon Chat du projet (`install_tool!`), comme en v1.
       def projects_for_channel
-        render json: { offert: Tool.hub_offers?("campfire", Current.hub),
+        render json: { offered: Tool.hub_offers?("campfire", Current.hub),
                        projets: projects_for_channel_scope.order(:name).map { |p| { id: p.id, name: p.name } } }
       end
 
@@ -368,7 +368,7 @@ module Api
       end
 
       def mentionable(item)
-        { nom: item[:name], inserer: item[:insert], cherche: item[:search], nombre: item[:count], etiquette: item[:tag],
+        { nom: item[:name], insert: item[:insert], cherche: item[:search], nombre: item[:count], label: item[:tag],
           genre: item[:user] ? "personne" : (item[:insert] == "canal" ? "canal" : "groupe") }
       end
 

@@ -8,7 +8,7 @@
 #     at any depth (a list, a group, or under another to-do as a subtask). A
 #     card subtask, a retrospective action or a to-do in the trash answer 404;
 #   · writing is offered only where `Project#writable_by?` says so, like
-#     `lecture_seule?` on the v1 screen; the writes themselves go through the
+#     `read_only?` on the v1 screen; the writes themselves go through the
 #     existing API doors (`PATCH /todos/{id}`, `/recordings/{id}/...`), where
 #     `ProjectWriteGuarded` refuses at the model.
 #
@@ -165,7 +165,7 @@ class ProjectTodoPage
         author: comment.inbound? ? { id: nil, name: comment.author_label } : person(c.creator),
         created_at: c.created_at.iso8601(3),
         body_html: html(comment.body, "h1" => "h3", "h2" => "h3"),
-        voice_note: RecordingThread.note_vocale(comment.voice_note)
+        voice_note: RecordingThread.voice_note(comment.voice_note)
       }.merge(menu.for(c))
     end
   end

@@ -103,7 +103,7 @@ class MissionTeam
   # un compte est créé au besoin (comme une invitation au projet).
   def attach_to_project(member)
     return unless mission.project && actor.user
-    ProjectInvitation.new(project: mission.project, hub: mission.hub, inviter: actor.user)
+    ProjectInvitation.new(project: mission.project, hub: mission.hub, invite: actor.user)
                      .call(user_ids: [ member.user&.id ].compact, emails: member.user ? [] : [ member.email ])
   end
 

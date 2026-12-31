@@ -9,16 +9,16 @@ const entry = (id: string, sentence: string, extra: Partial<ActivityEntry> = {})
   id,
   at: "2026-12-03T10:00:00Z",
   heure: "il y a 2 heures",
-  phrase: sentence,
+  sentence: sentence,
   contexte: "Jardin des Tilleuls",
-  extrait: null,
+  excerpt: null,
   lien: { v1: `/open/recording/${id.slice(1)}` },
   elements: [],
   ...extra,
 });
 const day = (date: string, entries: ActivityEntry[], extra: Partial<MyActivityDay> = {}): MyActivityDay => ({
   date,
-  aujourdhui: false,
+  today: false,
   suite: false,
   silence: 0,
   entrees: entries,
@@ -72,16 +72,16 @@ describe("Mon activité", () => {
         day(
           "2026-12-03",
           [
-            entry("e1", "a commenté « Commande BRF »", { lien: { app: "/projects/4/messages/1" }, extrait: "On prend trois mètres cubes." }),
+            entry("e1", "a commenté « Commande BRF »", { lien: { app: "/projects/4/messages/1" }, excerpt: "On prend trois mètres cubes." }),
             entry("e2", "a ajouté 2 tâches", {
               lien: null,
               elements: [
-                { id: "e3", titre: "Semer les fèves", coche: true, lien: { v1: "/open/recording/3" } },
-                { id: "e4", titre: "Repiquer les choux", coche: false, lien: { v1: "/open/recording/4" } },
+                { id: "e3", titre: "Semer les fèves", checkmark: true, lien: { v1: "/open/recording/3" } },
+                { id: "e4", titre: "Repiquer les choux", checkmark: false, lien: { v1: "/open/recording/4" } },
               ],
             }),
           ],
-          { aujourdhui: true },
+          { today: true },
         ),
         day("2026-11-29", [entry("e5", "a créé la liste « Semis »", { heure: "09:12" })], { silence: 3 }),
       ],

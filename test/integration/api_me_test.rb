@@ -40,15 +40,15 @@ class ApiMeTest < ActionDispatch::IntegrationTest
     get "/api/v1/me", headers: @auth
     me = JSON.parse(response.body)["me"]
     assert_nil me["teinte"]
-    assert_nil me["teinte_couleur"]
-    assert_equal User::BACKGROUND_TINT_KEYS, me["teintes"].map { _1["cle"] }
-    assert_equal "Mousse", me["teintes"].find { _1["cle"] == "mousse" }["nom"]
+    assert_nil me["tint_color"]
+    assert_equal User::BACKGROUND_TINT_KEYS, me["tints"].map { _1["cle"] }
+    assert_equal "Mousse", me["tints"].find { _1["cle"] == "mousse" }["nom"]
 
     @user.update!(background_tint: "mousse")
     get "/api/v1/me", headers: @auth
     me = JSON.parse(response.body)["me"]
     assert_equal "mousse", me["teinte"]
-    assert_equal User::BACKGROUND_TINTS["mousse"], me["teinte_couleur"]
+    assert_equal User::BACKGROUND_TINTS["mousse"], me["tint_color"]
   end
 
   test "active_member follows the open membership in the current hub" do
@@ -78,27 +78,27 @@ class ApiMeTest < ActionDispatch::IntegrationTest
 
   test "espace_formateur follows the v1 menu entry: an association member who leads an Academy activity" do
     get "/api/v1/me", headers: @auth
-    assert_equal false, JSON.parse(response.body).dig("me", "espace_formateur")
+    assert_equal false, JSON.parse(response.body).dig("me", "trainer_space")
 
     activity = Project.create!(hub: @hub, name: "Taille fruitière", kind: "academy", creator: @user, academy_status: "confirmed",
                                starts_on: Date.current + 7, ends_on: Date.current + 7)
     activity.update!(facilitator_ids: [ Contact.for_user!(@hub, @user).id ])
     get "/api/v1/me", headers: @auth
-    assert_equal true, JSON.parse(response.body).dig("me", "espace_formateur")
+    assert_equal true, JSON.parse(response.body).dig("me", "trainer_space")
 
     @user.member.member_enrollments.destroy_all
     get "/api/v1/me", headers: @auth
-    assert_equal false, JSON.parse(response.body).dig("me", "espace_formateur")
+    assert_equal false, JSON.parse(response.body).dig("me", "trainer_space")
   end
 
   test "espace_experience follows the v1 menu entry: an invited Semisto Experience trainer" do
     get "/api/v1/me", headers: @auth
-    assert_equal false, JSON.parse(response.body).dig("me", "espace_experience")
+    assert_equal false, JSON.parse(response.body).dig("me", "experience_space")
 
     contact = @hub.contacts.create!(kind: "person", first_name: "Julien", last_name: "Greffeur", email: @user.member.email)
     ExperienceTrainer.for_contact!(hub: @hub, contact: contact)
     get "/api/v1/me", headers: @auth
-    assert_equal true, JSON.parse(response.body).dig("me", "espace_experience")
+    assert_equal true, JSON.parse(response.body).dig("me", "experience_space")
   end
 
   test "effective scopes are carried ∩ real rights — a scope without grant is absent" do

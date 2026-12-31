@@ -24,8 +24,8 @@ class Administratio::ScheduleView
     {
       structure: { id: structure.id, nom: structure.name },
       exercice: { annee: annee, libelle: fiscal_year_label, du: calendar.range.begin.iso8601, au: calendar.range.end.iso8601 },
-      sous_titre: t("subtitle", structure: structure.name, label: fiscal_year_label),
-      aucune_structure: nil,
+      subtitle: t("subtitle", structure: structure.name, label: fiscal_year_label),
+      no_structure: nil,
       franchise: calendar.vat_liable? ? nil : t("franchise_note", structure: structure.name),
       compteurs: compteurs,
       prochaine: prochaine,
@@ -37,9 +37,9 @@ class Administratio::ScheduleView
   private
 
   def vide
-    { structure: nil, exercice: { annee: annee, libelle: annee.to_s, du: nil, au: nil }, sous_titre: "",
-      aucune_structure: I18n.t("administratif.echeancier.aucune_structure"), franchise: nil,
-      compteurs: { faites: 0, a_faire: 0, en_retard: 0, sans_objet: 0, progression: 100 },
+    { structure: nil, exercice: { annee: annee, libelle: annee.to_s, du: nil, au: nil }, subtitle: "",
+      no_structure: I18n.t("administratif.echeancier.aucune_structure"), franchise: nil,
+      compteurs: { faites: 0, a_faire: 0, en_retard: 0, without_object: 0, progression: 100 },
       prochaine: nil, mois: [], ecartees: [] }
   end
 
@@ -47,7 +47,7 @@ class Administratio::ScheduleView
 
   def compteurs
     c = calendar.counts
-    { faites: c[:done], a_faire: c[:open], en_retard: c[:late], sans_objet: c[:not_applicable], progression: calendar.progress }
+    { faites: c[:done], a_faire: c[:open], en_retard: c[:late], without_object: c[:not_applicable], progression: calendar.progress }
   end
 
   def prochaine
@@ -75,21 +75,21 @@ class Administratio::ScheduleView
       periode: item.period,
       titre: item.title,
       detail: item.detail.presence,
-      aide: item.hint.presence,
+      help: item.hint.presence,
       echeance: item.due_on&.iso8601,
       etat: item.state.to_s,
-      etat_libelle: t("states.#{item.state}"),
+      state_label: t("states.#{item.state}"),
       source: item.source&.to_s,
       provenance: provenance(item),
-      fait_le: item.done_on&.iso8601,
-      fait_par: item.done_by&.full_name,
+      done_on: item.done_on&.iso8601,
+      done_by: item.done_by&.full_name,
       note: (row&.notes.presence unless item.custom?),
-      propre: item.custom?,
-      ligne_id: row&.id,
+      own: item.custom?,
+      row_id: row&.id,
       lien: lien(item.link),
       gestes: {
         fait: item.open?,
-        sans_objet: item.open?,
+        without_object: item.open?,
         ecarter: item.open? && AdministrativeCalendar::EXCLUDABLE.include?(item.key),
         rouvrir: !item.open? && item.source == :manual,
         supprimer: item.custom? && item.open?,
@@ -117,7 +117,7 @@ class Administratio::ScheduleView
   def ecartees
     rows = AdministrativeDeadline.where(structure_id: structure.id, year: AdministrativeDeadline::ALWAYS, status: "not_applicable").index_by(&:key)
     calendar.excluded_keys.map do |key|
-      { cle: key, libelle: t("excluded.labels.#{key}"), ligne_id: rows[key]&.id }
+      { cle: key, libelle: t("excluded.labels.#{key}"), row_id: rows[key]&.id }
     end
   end
 

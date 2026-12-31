@@ -21,23 +21,23 @@ const TABLE_OF_CONTENTS: TableOfContents = {
   qg: { titre: "Semisto HQ", canaux: [{ lieu: "canal", id: 42, nom: "général", projet_id: 6, non_lus: 0, sourdine: false }] },
   sections: [{ cle: "sans_dossier", titre: null, couleur: null, canaux: [{ lieu: "canal", id: 43, nom: "Compta", projet_id: 7, non_lus: 0, sourdine: true }] }],
   directs: [{ lieu: "direct", id: 9, nom: "Julie", groupe: false, participants: [{ id: 2, name: "Julie Exemple" }], non_lus: 0, sourdine: false }],
-  aucun_canal: false,
-  aucun_direct: false,
-  gardes_a_traiter: 2,
-  fils_non_lus: null,
+  no_channel: false,
+  no_direct_message: false,
+  guards_to_process: 2,
+  unread_threads: null,
 };
 
 const msg = (id: number, body: string, extra: Partial<Message> = {}): Message => ({
-  id, corps: body, corps_html: body ? `<p>${body.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, corps_edition: null, auteur: { id: 2, name: "Julie Exemple" }, mien: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
-  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, fichiers: [], note_vocale: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false, ...extra,
+  id, corps: body, body_html: body ? `<p>${body.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, edit_body: null, author: { id: 2, name: "Julie Exemple" }, mine: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
+  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
+  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false, ...extra,
 });
 
 const THREAD: Pane = {
-  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false},
-  messages: [msg(11, "On plante samedi ?"), msg(12, "Oui, à 9 h.", { reponses: 2 }), msg(13, "J'apporte les tuteurs.", { fichiers: [{ id: 90, nom: "plan.pdf", type: "application/pdf", taille: 2048, genre: "pdf", url: "/rails/active_storage/blobs/x/plan.pdf?disposition=inline", telechargement: "/rails/active_storage/blobs/x/plan.pdf?disposition=attachment" }] })],
-  plus_anciens: true,
-  frontiere_id: 12,
+  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, sourdine: false},
+  messages: [msg(11, "On plante samedi ?"), msg(12, "Oui, à 9 h.", { reponses: 2 }), msg(13, "J'apporte les tuteurs.", { fichiers: [{ id: 90, nom: "plan.pdf", type: "application/pdf", taille: 2048, genre: "pdf", url: "/rails/active_storage/blobs/x/plan.pdf?disposition=inline", download: "/rails/active_storage/blobs/x/plan.pdf?disposition=attachment" }] })],
+  older: true,
+  boundary_id: 12,
 };
 
 // L'éditeur est un contentEditable : on y pose du HTML, comme le ferait la frappe.
@@ -61,7 +61,7 @@ const typeToCursor = (field: HTMLElement, html: string) => {
 
 const ORCHARD_KEY = "my-semisto:messaging-draft:1:campfire:40";
 
-const FORMER: Pane = { ...THREAD, messages: [msg(5, "Premier message")], plus_anciens: false, frontiere_id: null };
+const FORMER: Pane = { ...THREAD, messages: [msg(5, "Premier message")], older: false, boundary_id: null };
 
 type Call = { url: string; method: string; body: unknown };
 
@@ -80,11 +80,11 @@ function stub({ fil: thread = THREAD, statusThread = 200, slow = false }: { fil?
       if (url.endsWith("/my/messaging")) return ok({ messagerie: structuredClone(TABLE_OF_CONTENTS) });
       if (url.endsWith("/read")) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.endsWith("/mentionables"))
-        return ok({ mentionnables: [{ nom: "Julie Exemple", inserer: "Julie", cherche: "julie exemple", nombre: null, etiquette: null, genre: "personne" }] });
+        return ok({ mentionnables: [{ nom: "Julie Exemple", insert: "Julie", cherche: "julie exemple", nombre: null, label: null, genre: "personne" }] });
       if (url.endsWith("/messages") && method === "POST") {
         const rich = (JSON.parse(String(init.body)) as { rich_body: string }).rich_body;
         const body = rich.replace(/<[^>]+>/g, "");
-        const fresh = msg(14, body, { mien: true, auteur: { id: 1, name: "Léa Martin" } });
+        const fresh = msg(14, body, { mine: true, author: { id: 1, name: "Léa Martin" } });
         state.data.messages.push(fresh);
         if (!slow) return ok({ message: fresh }, 201);
         return new Promise((resolve) => {
@@ -215,7 +215,7 @@ describe("Messagerie", () => {
   });
 
   it("un canal en lecture seule n'offre pas d'écrire", async () => {
-    stub({ fil: { ...THREAD, conversation: { ...THREAD.conversation, archive: true, lecture_seule: true } } });
+    stub({ fil: { ...THREAD, conversation: { ...THREAD.conversation, archive: true, read_only: true } } });
     renderPage("/messaging/channel/40");
     expect(await screen.findByText(/Ce projet est archivé, son canal est en lecture seule/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();
@@ -231,11 +231,11 @@ describe("Messagerie", () => {
 
   it("une relecture plus courte ne fait rien disparaître : la fenêtre de 40 reste, le trait aussi", async () => {
     const forty = Array.from({ length: 40 }, (_, i) => msg(100 + i, `Message ${i}`));
-    const state = stub({ fil: { ...THREAD, messages: forty, frontiere_id: 105, plus_anciens: false } });
+    const state = stub({ fil: { ...THREAD, messages: forty, boundary_id: 105, older: false } });
     const { client } = renderPage("/messaging/channel/40");
     const region = await screen.findByRole("region", { name: "Messages de Verger d'Erpent" });
     expect(within(region).getAllByRole("article")).toHaveLength(40);
-    state.data = { ...state.data, messages: forty.slice(10), frontiere_id: null };
+    state.data = { ...state.data, messages: forty.slice(10), boundary_id: null };
     await client.refetchQueries({ queryKey: ["messagerie"] });
     await waitFor(() => expect(state.calls.filter((a) => a.url.endsWith("/channels/40")).length).toBeGreaterThan(1));
     expect(within(region).getAllByRole("article")).toHaveLength(40);
@@ -348,7 +348,7 @@ describe("Messagerie", () => {
 
   it("plus de 30 messages entre deux lectures : pas de trou, le fil repart de la fenêtre et l'historique suit", async () => {
     const pane = (de: number, a: number) => Array.from({ length: a - de + 1 }, (_, i) => msg(de + i, `M${de + i}`, { created_at: `2026-12-01T${String(Math.floor((de + i) / 60)).padStart(2, "0")}:${String((de + i) % 60).padStart(2, "0")}:00Z` }));
-    const state = stub({ fil: { ...THREAD, messages: pane(71, 100), frontiere_id: null, plus_anciens: true } });
+    const state = stub({ fil: { ...THREAD, messages: pane(71, 100), boundary_id: null, older: true } });
     const { client } = renderPage("/messaging/channel/40");
     const region = await screen.findByRole("region", { name: "Messages de Verger d'Erpent" });
     expect(within(region).getByText("M71")).toBeInTheDocument();

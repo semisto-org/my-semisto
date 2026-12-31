@@ -122,7 +122,7 @@ function Content({ page, titre: title }: { page: PageSession; titre: RefObject<H
   const filters = filter(page);
   // `?filter=` : the overview opens the list on what it announced.
   const asked = params.get("filter");
-  const [chosen, setChosen] = useState<FilterKey>(() => (page.liste_attente.some((l) => l.id === aimed) ? "waitlist" : (filters.find((f) => f.cle === asked)?.cle ?? "all")));
+  const [chosen, setChosen] = useState<FilterKey>(() => (page.waiting_list.some((l) => l.id === aimed) ? "waitlist" : (filters.find((f) => f.cle === asked)?.cle ?? "all")));
   // `?register=1` (« Inscrire quelqu'un » on the other pages of the session): the form is open on arrival.
   const [registering, setRegistering] = useState(params.has("register"));
   const register = () => {
@@ -164,7 +164,7 @@ function Content({ page, titre: title }: { page: PageSession; titre: RefObject<H
             Inscrit·es
           </h2>
           <div className="flex items-center gap-2 md:row-span-2">
-            {page.inscription_publique.lien && <CopyLink lien={page.inscription_publique.lien} />}
+            {page.public_registration.lien && <CopyLink lien={page.public_registration.lien} />}
             {page.outil && registerButton}
           </div>
           {!page.outil && (
@@ -177,7 +177,7 @@ function Content({ page, titre: title }: { page: PageSession; titre: RefObject<H
         {actions && registering && (
           <RegistrationForm
             gestes={actions}
-            fermer={(fresh, from) => {
+            close={(fresh, from) => {
               setRegistering(false);
               if (fresh) setChosen("all");
               actions.aim(fresh ? { inscription: fresh, quoi: "nouvelle" } : "inscrire", fresh ? page : undefined, from);
@@ -187,7 +187,7 @@ function Content({ page, titre: title }: { page: PageSession; titre: RefObject<H
 
         <Filters filtres={filters} actif={activeFilter.cle} choose={setChosen} />
         {activeFilter.cle === "process" && (
-          <p className="m-0 text-secondaire text-texte-discret">Rien reçu depuis plus de {page.jours_a_traiter} jours : une dernière relance, ou l'annulation.</p>
+          <p className="m-0 text-secondaire text-texte-discret">Rien reçu depuis plus de {page.days_to_process} jours : une dernière relance, ou l'annulation.</p>
         )}
         {activeFilter.lignes.length === 0 ? (
           <p className="m-0 mb-3 rounded-vide bg-fond-vide p-[22px] text-texte-discret">
@@ -211,13 +211,13 @@ function Gauges({ page }: { page: PageSession }) {
   return (
     <div className="flex w-full flex-wrap gap-6 sm:w-auto" data-testid="jauges">
       <Gauge
-        libelle={page.places.capacite ? `Places prises ${page.places.prises} / ${page.places.capacite}` : `Places prises ${page.places.prises} · illimitées`}
-        part={page.places.capacite ? page.places.prises / page.places.capacite : 0}
+        libelle={page.places.capacity ? `Places prises ${page.places.taken} / ${page.places.capacity}` : `Places prises ${page.places.taken} · illimitées`}
+        part={page.places.capacity ? page.places.taken / page.places.capacity : 0}
         couleur="bg-prune"
       />
       <Gauge
-        libelle={`Encaissé ${euros(page.resume.encaisse_cents)} / ${euros(page.resume.attendu_cents)}`}
-        part={page.resume.attendu_cents ? page.resume.encaisse_cents / page.resume.attendu_cents : 0}
+        libelle={`Encaissé ${euros(page.resume.collected_cents)} / ${euros(page.resume.expected_cents)}`}
+        part={page.resume.expected_cents ? page.resume.collected_cents / page.resume.expected_cents : 0}
         couleur="bg-vert-action"
       />
     </div>
@@ -242,14 +242,14 @@ type Filter = { cle: FilterKey; nom: string; compte: string; lignes: Registratio
 function filter(page: PageSession): Filter[] {
   const live = [...page.inscriptions, ...page.a_traiter];
   const toCollect = live.filter((l) => l.paiement.etat === "unpaid" || l.paiement.etat === "partial");
-  const remainder = toCollect.reduce((t, l) => t + l.paiement.du_cents - l.paiement.paye_cents, 0);
+  const remainder = toCollect.reduce((t, l) => t + l.paiement.due_cents - l.paiement.paid_cents, 0);
   const f = (key: FilterKey, name: string, rows: RegistrationDetails[], continuation = ""): Filter => ({ cle: key, nom: name, lignes: rows, compte: `${rows.length}${continuation}` });
   return [
     f("all", "Toutes", live),
     f("confirm", "À confirmer", live.filter((l) => l.statut === "registered")),
     f("collect", "À encaisser", toCollect, remainder > 0 ? ` · ${euros(remainder)}` : ""),
     ...(page.a_traiter.length ? [f("process", "À traiter", page.a_traiter)] : []),
-    ...(page.liste_attente.length ? [f("waitlist", "Liste d'attente", page.liste_attente)] : []),
+    ...(page.waiting_list.length ? [f("waitlist", "Liste d'attente", page.waiting_list)] : []),
   ];
 }
 
@@ -301,12 +301,12 @@ function Price({ page }: { page: PageSession }) {
   const chunks: string[] = [];
   if (p.base_cents !== null) {
     chunks.push(euros(p.base_cents));
-    if (p.acompte_cents) chunks.push(`acompte ${euros(p.acompte_cents)}`);
+    if (p.deposit_cents) chunks.push(`acompte ${euros(p.deposit_cents)}`);
     if (p.tva) chunks.push(`TVA ${String(p.tva).replace(".", ",")} %`);
-    if (p.autres_tarifs > 0) chunks.push(plural(p.autres_tarifs, "autre tarif", "autres tarifs"));
+    if (p.other_rates > 0) chunks.push(plural(p.other_rates, "autre tarif", "autres tarifs"));
     if (p.packs > 0) chunks.push(plural(p.packs, "pack", "packs"));
   }
-  const { prises: taken, capacite: capacity } = page.places;
+  const { taken: taken, capacity: capacity } = page.places;
   return (
     <p className="m-0 text-courant text-texte-discret" data-testid="prix">
       {plural(taken, "place prise", "places prises")}
@@ -366,10 +366,10 @@ function CopyLink({ lien: link }: { lien: string }) {
 
 // Ce que le lien public permet : l'ouvrir quand il est ouvert, sinon pourquoi il ne l'est pas.
 function PublicRegistration({ page }: { page: PageSession }) {
-  const i = page.inscription_publique;
+  const i = page.public_registration;
   return (
     <p className="m-0 text-courant text-texte-discret" data-testid="inscription-publique">
-      Inscriptions en ligne : <span className="font-bold text-encre-douce">{i.mode_libelle.toLowerCase()}</span>
+      Inscriptions en ligne : <span className="font-bold text-encre-douce">{i.mode_label.toLowerCase()}</span>
       {i.apercu ? (
         <>
           {" · "}
@@ -407,8 +407,8 @@ function EmailsAuto({ page }: { page: PageSession }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-texte-discret" data-testid="emails-auto">
       <span className="font-bold text-encre-douce">Partira tout seul :</span>
-      {e.prevus.length ? (
-        e.prevus.map((m) => (
+      {e.planned.length ? (
+        e.planned.map((m) => (
           <span key={`${m.genre}-${m.date}`} className="rounded-md border border-dashed border-encre/20 px-2 py-0.5 text-xs">
             {m.libelle} · {shortDay(m.date)}
           </span>
@@ -429,7 +429,7 @@ const fieldLabelClass = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-
 // « Inscrire quelqu'un à la main », comme la v1 : prénom, nom, e-mail, tarif
 // (sans liste quand il n'y en a qu'un), statut. La personne du hub est retrouvée
 // par son e-mail, ou créée (`Participant.register_manually!`).
-function RegistrationForm({ gestes: actions, fermer: close }: { gestes: Actions; fermer: (fresh?: number, from?: Element | null) => void }) {
+function RegistrationForm({ gestes: actions, close: close }: { gestes: Actions; close: (fresh?: number, from?: Element | null) => void }) {
   const registering = useRegister(actions.listeId);
   const rates = actions.formulaire.tarifs;
   const [firstName, setFirstName] = useState("");
@@ -484,7 +484,7 @@ function RegistrationForm({ gestes: actions, fermer: close }: { gestes: Actions;
         <label className={fieldLabelClass}>
           Statut
           <select value={status} onChange={(e) => setStatus(e.target.value)} className={fieldClass}>
-            {actions.formulaire.statuts.map((st) => (
+            {actions.formulaire.statuses.map((st) => (
               <option key={st.cle} value={st.cle}>
                 {st.libelle}
               </option>

@@ -69,7 +69,7 @@ class VatLookupTest < ActiveSupport::TestCase
       { "isValid" => address.start_with?("9925:") }
     end
 
-    data = VatLookup.call("BE0790631657", vies: lives, recommand: recommand)
+    data = VatLookup.call("BE0790631657", lives: lives, recommand: recommand)
     assert_equal true, data[:found]
     assert_equal "Fonds d' Ahinvaux 1", data[:street]
     assert_equal true, data[:peppol]
@@ -77,12 +77,12 @@ class VatLookupTest < ActiveSupport::TestCase
     assert_equal [ "0208:0790631657", "9925:BE0790631657" ], verified
 
     recommand.define_singleton_method(:verify_recipient) { |_address| { "isValid" => false } }
-    assert_equal false, VatLookup.call("BE0790631657", vies: lives, recommand: recommand)[:peppol]
+    assert_equal false, VatLookup.call("BE0790631657", lives: lives, recommand: recommand)[:peppol]
 
     recommand.define_singleton_method(:verify_recipient) { |_address| raise RecommandClient::Error, "Recommand a répondu 500" }
-    assert_nil VatLookup.call("BE0790631657", vies: lives, recommand: recommand)[:peppol]
+    assert_nil VatLookup.call("BE0790631657", lives: lives, recommand: recommand)[:peppol]
 
-    assert_nil VatLookup.call("BE0790631657", vies: lives)[:peppol] # clés absentes sous test
-    assert_nil VatLookup.call("12", vies: lives)
+    assert_nil VatLookup.call("BE0790631657", lives: lives)[:peppol] # clés absentes sous test
+    assert_nil VatLookup.call("12", lives: lives)
   end
 end

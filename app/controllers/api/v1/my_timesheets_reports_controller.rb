@@ -15,11 +15,11 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        render json: { my_timesheets: rapport.as_json }
+        render json: { my_timesheets: report.as_json }
       end
 
       def export
-        send_data rapport.to_csv, filename: rapport.csv_filename, type: "text/csv"
+        send_data report.to_csv, filename: report.csv_filename, type: "text/csv"
       end
 
       # Ce que le panneau v1 (`my_timesheets#tray`) donne au formulaire : les
@@ -44,8 +44,8 @@ module Api
 
       private
 
-      def rapport
-        @rapport ||= MyTimesheetsReport.new(
+      def report
+        @report ||= MyTimesheetsReport.new(
           Current.user, Current.hub,
           MyTimesheetsReport.range(Current.user, preset: params[:preset], from: params[:from], to: params[:to])
         )

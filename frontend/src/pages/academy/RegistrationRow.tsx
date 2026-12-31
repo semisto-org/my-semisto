@@ -77,53 +77,53 @@ export function readMoney(l: RegistrationDetails): Money | null {
   const p = l.paiement;
   const method = p.method;
   const icon: IconName = method ? ICONS[method.key] : "payOther";
-  if (l.statut === "waitlist" && p.paye_cents === 0) return null;
+  if (l.statut === "waitlist" && p.paid_cents === 0) return null;
   if (p.etat === "covered") return { icon: "payPack", tone: "paid", main: p.libelle ?? "Payé par un pack" };
   if (p.etat === "free") return { icon: "check", tone: "none", main: "Gratuit" };
   if (p.etat === "activity_cancelled") return { icon, tone: "none", main: p.libelle ?? "Activité annulée" };
 
   const received = method?.received_on ? `${method.label} · ${shortDay(method.received_on)}` : method?.label;
-  if (p.etat === "refund_due") return { icon, tone: "late", main: euros(p.paye_cents), detail: received, alert: p.libelle ?? "À rembourser" };
+  if (p.etat === "refund_due") return { icon, tone: "late", main: euros(p.paid_cents), detail: received, alert: p.libelle ?? "À rembourser" };
   if (p.etat === "settled")
     return {
       icon,
-      tone: p.trop_percu_cents > 0 ? "late" : "paid",
-      main: euros(p.paye_cents),
+      tone: p.overpaid_cents > 0 ? "late" : "paid",
+      main: euros(p.paid_cents),
       detail: received,
-      alert: p.trop_percu_cents > 0 ? `Trop-perçu de ${euros(p.trop_percu_cents)} à rembourser` : undefined,
+      alert: p.overpaid_cents > 0 ? `Trop-perçu de ${euros(p.overpaid_cents)} à rembourser` : undefined,
     };
 
   // Cancelled without a payment: nothing is expected any more.
   if (l.statut === "cancelled") return { icon, tone: "none", main: euros(0), detail: "Rien reçu" };
 
   const late = l.echeancier?.retard ?? null;
-  const stale = p.place_liberee || p.echeance_en_retard;
+  const stale = p.place_released || p.overdue_due_date;
   const installments = l.echeancier?.echeances ?? [];
   const detail =
     p.etat === "partial"
       ? installments.length > 1 && method
-        ? `${method.label} · ${installments.filter((e) => e.payee).length} échéance${installments.filter((e) => e.payee).length > 1 ? "s" : ""} sur ${installments.length}`
+        ? `${method.label} · ${installments.filter((e) => e.paid).length} échéance${installments.filter((e) => e.paid).length > 1 ? "s" : ""} sur ${installments.length}`
         : received
       : method
         ? `${CHOSEN[method.key] ?? method.label}, pas encore reçu`
         : "Rien reçu";
   const alert = late
-    ? `${euros(late.en_retard_cents)} en retard ${late.jours <= 1 ? "depuis hier" : `de ${late.jours} jours`}`
-    : p.echeance_en_retard
+    ? `${euros(late.overdue_cents)} en retard ${late.jours <= 1 ? "depuis hier" : `de ${late.jours} jours`}`
+    : p.overdue_due_date
       ? "Échéance en retard"
-      : p.attente_jours
-        ? `Attendu depuis ${days(p.attente_jours)}`
+      : p.waiting_days
+        ? `Attendu depuis ${days(p.waiting_days)}`
         : undefined;
-  return { icon, tone: late || stale ? "late" : "due", main: euros(p.paye_cents), rest: ` sur ${euros(p.du_cents)}`, detail, alert };
+  return { icon, tone: late || stale ? "late" : "due", main: euros(p.paid_cents), rest: ` sur ${euros(p.due_cents)}`, detail, alert };
 }
 
 function InfoLine({ l }: { l: RegistrationDetails }) {
   const records = [
     l.tarif,
-    l.promo && `Code ${l.promo.code} : −${euros(l.promo.remise_cents)}`,
-    l.covoiturage && `Covoiturage : ${l.covoiturage.libelle.toLowerCase()}${l.covoiturage.depart ? ` (${l.covoiturage.depart})` : ""}`,
+    l.promo && `Code ${l.promo.code} : −${euros(l.promo.discount_cents)}`,
+    l.covoiturage && `Covoiturage : ${l.covoiturage.libelle.toLowerCase()}${l.covoiturage.departure ? ` (${l.covoiturage.departure})` : ""}`,
     l.photo_refused && "Ne pas photographier",
-    l.paiement.place_liberee && "Place libérée après 24 h sans acompte",
+    l.paiement.place_released && "Place libérée après 24 h sans acompte",
   ].filter(Boolean);
   if (!records.length && !l.reponse) return null;
   return (
@@ -339,7 +339,7 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
                   <>
                     <Item onClick={() => (setMenu(false), setPanel("collect"))}>Encaisser un paiement</Item>
                     <Item onClick={() => (setMenu(false), setPanel("plan"))}>Échéancier</Item>
-                    {l.paiement.attente_jours !== null && (
+                    {l.paiement.waiting_days !== null && (
                       <Item
                         onClick={fromMenu(() => {
                           if (!remind.isPending) remind.mutate({ inscriptionId: l.id }, { onSuccess: (r) => actions.announce(`Relance envoyée à ${r.sent_to}.`) });
@@ -374,7 +374,7 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
       {panel === "cancel" && (
         <div className="mt-3 flex md:justify-end md:px-3">
           <ConfirmationOnline
-            texte={`Annuler l'inscription de ${l.nom} ?${l.paiement.paye_cents > 0 ? ` ${euros(l.paiement.paye_cents)} seront à rembourser.` : ""}`}
+            texte={`Annuler l'inscription de ${l.nom} ?${l.paiement.paid_cents > 0 ? ` ${euros(l.paiement.paid_cents)} seront à rembourser.` : ""}`}
             libelle="Oui, annuler"
             backLabel="Garder"
             namedByQuestion
@@ -462,7 +462,7 @@ function CollectPopover({
   const field = useRef<HTMLInputElement>(null);
   const errorId = useId();
   const groupId = useId();
-  const { paye_cents: paid, du_cents: due, lien_ouvert: openLink } = l.paiement;
+  const { paid_cents: paid, due_cents: due, open_link: openLink } = l.paiement;
   const rest = Math.max(due - paid, 0);
   const [amount, setAmount] = useState(rest ? String(rest / 100).replace(".", ",") : "");
   const [method, setMethod] = useState<PaymentMethodKey>("transfer");
@@ -577,7 +577,7 @@ function CollectPopover({
 // l'argent arrive autrement, la personne pourrait aussi régler le lien. Il ne
 // s'annule jamais tout seul (un virement peut être en route) : le geste est
 // explicite, confirmé sur place.
-function OpenLink({ l, lien: link, gestes: actions }: { l: RegistrationDetails; lien: { id: number; montant_cents: number }; gestes: Actions }) {
+function OpenLink({ l, lien: link, gestes: actions }: { l: RegistrationDetails; lien: { id: number; amount_cents: number }; gestes: Actions }) {
   const cancel = useCancelLink(actions.listeId);
   const [confirm, setConfirm] = useState(false);
   const button_ = useRef<HTMLButtonElement>(null);
@@ -591,11 +591,11 @@ function OpenLink({ l, lien: link, gestes: actions }: { l: RegistrationDetails; 
     <div className="flex flex-col gap-1 rounded-xl border border-ton-attention/20 bg-tuile-ble p-3" data-testid="lien-ouvert">
       <p className="m-0 text-sm font-bold text-encre">Un lien de paiement est encore ouvert</p>
       <p className="m-0 text-xs text-encre-douce">
-        {euros(link.montant_cents)} payables en ligne. Si l'argent est arrivé autrement, annule le lien : sinon {l.nom} peut payer deux fois.
+        {euros(link.amount_cents)} payables en ligne. Si l'argent est arrivé autrement, annule le lien : sinon {l.nom} peut payer deux fois.
       </p>
       {confirm ? (
         <ConfirmationOnline
-          texte={`Annuler le lien de paiement de ${euros(link.montant_cents)} pour ${l.nom} ? Il ne pourra plus être payé.`}
+          texte={`Annuler le lien de paiement de ${euros(link.amount_cents)} pour ${l.nom} ? Il ne pourra plus être payé.`}
           libelle="Annuler le lien"
           envoi={cancel.isPending}
           danger

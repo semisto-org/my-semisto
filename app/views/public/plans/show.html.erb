@@ -56,12 +56,12 @@
               sur le fond et se rend par `svg_transform` — à pose neutre elle se
               réduit au `rotate(θ 800 450)` d'avant #1325, donc aucune carte déjà
               publiée ne bouge d'un pixel. %>
-          <% fond = @concept&.default_background if @publication.show_background? %>
-          <% if fond&.image&.attached? %>
-            <image href="<%= rails_representation_path(fond.source(:display)) %>"
+          <% background = @concept&.default_background if @publication.show_background? %>
+          <% if background&.image&.attached? %>
+            <image href="<%= rails_representation_path(background.source(:display)) %>"
                    x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid meet"
                    data-testid="plan-background"
-                   transform="<%= fond.svg_transform %>"></image>
+                   transform="<%= background.svg_transform %>"></image>
             <rect x="0" y="0" width="1600" height="900" fill="rgba(20,28,16,0.10)"></rect>
           <% end %>
 

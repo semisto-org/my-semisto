@@ -42,7 +42,7 @@ module Projects
       # à « peut-on poser un plant depuis cette photo ? », et la recalculer par
       # photo aurait reprojeté l'album quarante fois pour la même page.
       @placeable_assets = @album.pins.map { |pin| pin.media.id }.to_set
-      @undetected_count = @album.medias.count { |m| m.kind != "VIDEO" && scene.album_detection_for(m.id).blank? }
+      @undetected_count = @album.media.count { |m| m.kind != "VIDEO" && scene.album_detection_for(m.id).blank? }
       @detection_cost_eur = detection_cost_eur
     end
 
@@ -158,7 +158,7 @@ module Projects
       media, truncated = @client.album_media(scene.album_id)
       media = media.select { |m| m.taken_at&.year == @year } if @year
       media = media.select { |m| m.kind == @kind } if @kind
-      WorksiteAlbum.new(concept: scene, medias: media, truncated: truncated,
+      WorksiteAlbum.new(concept: scene, media: media, truncated: truncated,
                         offset: scene.album_offset, positions: scene.album_positions)
     rescue ImmichClient::Error => e
       # Immich injoignable : on le DIT, on ne rend pas un album vide (qui

@@ -41,7 +41,7 @@ class AcademySessionProgramResource
 
     def day(day, program, list)
       { date: day.date.iso8601, in_session: day.in_session,
-        seances: day.seances.map { |r| seance(r, day.date, list) },
+        class_sessions: day.class_sessions.map { |r| seance(r, day.date, list) },
         items: day.items.map { |i| item(i, program.facilitators_of(i)) } }
     end
 
@@ -54,7 +54,7 @@ class AcademySessionProgramResource
     end
 
     def candidates(activity, program)
-      Contact.animateurs_proposables(activity.hub, activity.facilitator_ids | program.facilitators.keys).map { |c| { id: c.id, nom: c.display_name } }
+      Contact.offerable_facilitators(activity.hub, activity.facilitator_ids | program.facilitators.keys).map { |c| { id: c.id, nom: c.display_name } }
     end
   end
 end

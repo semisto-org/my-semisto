@@ -21,11 +21,11 @@ class TodoComposer
   end
 
   # Les personnes demandées qui ne sont ni dans `bucket.assignable_users` ni
-  # déjà assignées (`deja`) lèvent `NotProjectMembers`. Un assigné déjà présent
+  # déjà assignées (`already`) lèvent `NotProjectMembers`. Un assigné déjà présent
   # qui a quitté le projet reste accepté au renvoi du formulaire. Les clés
   # d'ids sont lues telles qu'elles viennent du formulaire (blancs écartés).
-  def self.borner_assignes!(bucket, *lists, deja: [])
-    requests = lists.flat_map { |l| Array(l) }.reject(&:blank?).map(&:to_i).uniq - Array(deja).map(&:to_i)
+  def self.clamp_assignees!(bucket, *lists, already: [])
+    requests = lists.flat_map { |l| Array(l) }.reject(&:blank?).map(&:to_i).uniq - Array(already).map(&:to_i)
     return if requests.empty?
 
     intruder = requests - bucket.assignable_users.where(id: requests).pluck(:id)
@@ -37,12 +37,12 @@ class TodoComposer
   # completion_watcher_ids, subtask_titles, subtask_assignee_ids, subtask_due_ons.
   # `apres` (T-f) insère SOUS une tâche, `en_tete` (T-l) en tête de liste.
   #
-  # `borner: false` : réservé à l'Academy, dont la lentille « Tâches » confie
+  # `clamp: false` : réservé à l'Academy, dont la lentille « Tâches » confie
   # une tâche à n'importe quel humain du hub, projet fermé compris (v1 : tests
   # `api_my_academy_lens_test`). Tout autre appelant est borné au projet.
-  def self.add!(list, creator:, attrs:, apres: nil, en_tete: false, borner: true)
+  def self.add!(list, creator:, attrs:, apres: nil, en_tete: false, clamp: true)
     attrs = attrs.to_h.with_indifferent_access
-    borner_assignes!(list.bucket, attrs[:assignee_ids], attrs[:subtask_assignee_ids]) if borner
+    clamp_assignees!(list.bucket, attrs[:assignee_ids], attrs[:subtask_assignee_ids]) if clamp
     recording = Recording.compose!(
       bucket: list.bucket, creator: creator, parent: list,
       position: insertion_position(list, apres: apres, en_tete: en_tete),
@@ -76,8 +76,8 @@ class TodoComposer
     attrs = attrs.to_h.with_indifferent_access
     todo = recording.recordable
     # Avant TOUTE écriture : un assigné déjà présent reste accepté.
-    borner_assignes!(recording.bucket, (attrs[:assignee_ids] if attrs.key?(:assignee_ids)), deja: todo.assignee_ids)
-    borner_assignes!(recording.bucket, attrs[:subtask_assignee_ids]) if attrs[:subtask_titles].present?
+    clamp_assignees!(recording.bucket, (attrs[:assignee_ids] if attrs.key?(:assignee_ids)), already: todo.assignee_ids)
+    clamp_assignees!(recording.bucket, attrs[:subtask_assignee_ids]) if attrs[:subtask_titles].present?
     recording.update!(title: attrs[:title]) if attrs.key?(:title) && attrs[:title].present?
     fields = {}
     fields[:due_on] = attrs[:due_on].presence if attrs.key?(:due_on)

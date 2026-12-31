@@ -69,14 +69,14 @@ export function ThreadView({ hubId }: { hubId: number | null }) {
       ) : (
         <ol className="m-0 list-none divide-y divide-encre/10 rounded-2xl border border-encre/10 bg-white p-0">
           {threads.data.map((f) => (
-            <li key={`${f.lieu}-${f.racine_id}`}>
+            <li key={`${f.lieu}-${f.root_id}`}>
               <Link
-                to={threadLink(f.lieu, f.conversation_id, f.racine_id, hubId)}
-                data-thread={f.racine_id}
+                to={threadLink(f.lieu, f.conversation_id, f.root_id, hubId)}
+                data-thread={f.root_id}
                 className={`flex items-start gap-3 rounded-2xl px-4 py-3 text-encre no-underline hover:bg-survol-liste ${focus}`}
               >
                 <span aria-hidden="true" className="flex-none">
-                  <Avatar name={f.auteur?.name ?? "?"} size={32} />
+                  <Avatar name={f.author?.name ?? "?"} size={32} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-2">
@@ -92,7 +92,7 @@ export function ThreadView({ hubId }: { hubId: number | null }) {
                     )}
                   </span>
                   <span className={`mt-0.5 block [overflow-wrap:anywhere] ${f.non_lus > 0 ? "font-bold text-encre" : "text-encre-douce"}`}>
-                    <span className="font-semibold">{f.auteur_court ?? "Quelqu'un"}</span> · {f.extrait}
+                    <span className="font-semibold">{f.short_author ?? "Quelqu'un"}</span> · {f.excerpt}
                   </span>
                   <span className="mt-1 block text-xs text-texte-discret">
                     {plural(f.reponses, "réponse", "réponses")} · dernière {itYa(f.derniere)}

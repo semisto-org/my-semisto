@@ -93,7 +93,7 @@ class StickyEditorBarTest < ApplicationSystemTestCase
     end
   end
 
-  # `decalage` : distance défilée sous le haut du cadre (nil = pas de défilement).
+  # `offset` : distance défilée sous le haut du cadre (nil = pas de défilement).
   def scroll_and_measure!(offset)
     page.evaluate_script(<<~JS, offset)
       (() => {

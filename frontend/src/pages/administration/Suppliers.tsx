@@ -50,9 +50,9 @@ const semos = (centi: number) => {
   return `${centi < 0 ? "−" : ""}${n} Semos`;
 };
 
-function withIt(params: URLSearchParams, changements: Record<string, string | string[] | null>) {
+function withIt(params: URLSearchParams, changes: Record<string, string | string[] | null>) {
   const p = new URLSearchParams(params);
-  for (const [key, value] of Object.entries(changements)) {
+  for (const [key, value] of Object.entries(changes)) {
     p.delete(key);
     if (Array.isArray(value)) value.forEach((v) => p.append(key, v));
     else if (value !== null && value !== "") p.set(key, value);
@@ -87,7 +87,7 @@ export function Suppliers() {
   const cell: Cells = {
     edition: editing,
     ouvrir: (contactId, field) => setEditing({ contact: contactId, champ: field }),
-    fermer: () => setEditing(null),
+    close: () => setEditing(null),
     enregistrer: async (contactId, rowName, field, column, value) => {
       setAnnouncement("");
       await editSupplier(contactId, { [field]: String(value) });
@@ -124,7 +124,7 @@ export function Suppliers() {
               <EmptyState liste={l} reset={wasReset} />
             ) : (
               <>
-                {l.tronque && (
+                {l.truncated && (
                   <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                     Les {l.plafond.toLocaleString("fr-BE")} premiers fournisseurs sont affichés, sur {l.total.toLocaleString("fr-BE")}. Affine la recherche pour voir les autres. Les totaux portent sur tout le filtre.
                   </p>
@@ -171,7 +171,7 @@ function Filters({ liste: list, reset: wasReset }: { liste: SupplierList; reset:
   const f = list.filtres;
   // Le formulaire suit l'ADRESSE, pas la liste : pendant la relecture, la liste
   // affichée est encore l'ancienne, et ses filtres avec.
-  const initial = () => ({ q: params.get("q") ?? "", roles: params.getAll("roles[]"), tri: params.get("sort") ?? "", sens: params.get("direction") === "asc" ? "asc" : "desc" });
+  const initial = () => ({ q: params.get("q") ?? "", roles: params.getAll("roles[]"), tri: params.get("sort") ?? "", direction: params.get("direction") === "asc" ? "asc" : "desc" });
   const [v, setV] = useState(initial);
   useEffect(() => setV(initial()), [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
   // Après « Réinitialiser les filtres » (le lien disparaît), le focus revient
@@ -184,7 +184,7 @@ function Filters({ liste: list, reset: wasReset }: { liste: SupplierList; reset:
 
   const send = (e: FormEvent) => {
     e.preventDefault();
-    navigate(withIt(params, { q: v.q, "roles[]": v.roles, sort: v.tri, direction: v.tri ? v.sens : null, contact: null, name: null }));
+    navigate(withIt(params, { q: v.q, "roles[]": v.roles, sort: v.tri, direction: v.tri ? v.direction : null, contact: null, name: null }));
   };
   const toggle = (r: string) => setV({ ...v, roles: v.roles.includes(r) ? v.roles.filter((x) => x !== r) : [...v.roles, r] });
   const field = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
@@ -212,7 +212,7 @@ function Filters({ liste: list, reset: wasReset }: { liste: SupplierList; reset:
         Trier par
         <select id={`${id}-tri`} value={v.tri} onChange={(e) => setV({ ...v, tri: e.target.value })} className={field}>
           <option value="">Le plus lourd d'abord</option>
-          {f.options.tris.map((o) => (
+          {f.options.sorts.map((o) => (
             <option key={o.cle} value={o.cle}>
               {o.libelle}
             </option>
@@ -221,7 +221,7 @@ function Filters({ liste: list, reset: wasReset }: { liste: SupplierList; reset:
       </label>
       <label className={label}>
         Sens
-        <select value={v.sens} disabled={!v.tri} onChange={(e) => setV({ ...v, sens: e.target.value as "asc" | "desc" })} className={`${field} disabled:opacity-50`}>
+        <select value={v.direction} disabled={!v.tri} onChange={(e) => setV({ ...v, direction: e.target.value as "asc" | "desc" })} className={`${field} disabled:opacity-50`}>
           <option value="desc">Décroissant</option>
           <option value="asc">Croissant</option>
         </select>
@@ -271,7 +271,7 @@ function EmptyState({ liste: list, reset: wasReset }: { liste: SupplierList; res
 type Cells = {
   edition: { contact: number; champ: string } | null;
   ouvrir: (contact: number, field: string) => void;
-  fermer: () => void;
+  close: () => void;
   enregistrer: (contact: number, name: string, field: string, column: string, value: Value) => Promise<unknown>;
 };
 
@@ -282,7 +282,7 @@ function definitions(list: SupplierList, params: URLSearchParams, cell: Cells): 
   const editable = (field: "vat_number" | "email", display: (f: SupplierRow) => ReactNode) => (f: SupplierRow) => {
     if (f.contact_id === null) return display(f);
     const contactId = f.contact_id;
-    const column = list.colonnes.libelles[field] ?? field;
+    const column = list.colonnes.labels[field] ?? field;
     return (
       <EditableCell
         colonne={column}
@@ -291,7 +291,7 @@ function definitions(list: SupplierList, params: URLSearchParams, cell: Cells): 
         editor={{ type: "texte" }}
         ouvert={cell.edition?.contact === contactId && cell.edition.champ === field}
         onOpen={() => cell.ouvrir(contactId, field)}
-        onClose={cell.fermer}
+        onClose={cell.close}
         onSave={(v) => cell.enregistrer(contactId, f.name, field, column, v)}
       />
     );
@@ -310,8 +310,8 @@ function definitions(list: SupplierList, params: URLSearchParams, cell: Cells): 
     },
     role: { render: (f) => <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${ROLES[f.role.cle] ?? ROLES.supplier}`}>{f.role.libelle}</span> },
     pieces: { right: true, render: (f) => String(f.pieces) },
-    depenses: { right: true, render: (f) => (f.depenses_nb ? euros(f.depenses) : null), total: euros(t.depenses) },
-    recettes: { right: true, render: (f) => (f.recettes_nb ? euros(f.recettes) : null), total: euros(t.recettes) },
+    depenses: { right: true, render: (f) => (f.expenses_count ? euros(f.depenses) : null), total: euros(t.depenses) },
+    recettes: { right: true, render: (f) => (f.revenues_count ? euros(f.recettes) : null), total: euros(t.recettes) },
     a_payer: {
       right: true,
       render: (f) => (f.a_payer ? <span className="font-bold text-ton-erreur">{euros(f.a_payer)}</span> : null),
@@ -323,7 +323,7 @@ function definitions(list: SupplierList, params: URLSearchParams, cell: Cells): 
         f.membre ? (
           f.membre.etat === "en_ordre" ? (
             <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">
-              Oui<span className="sr-only"> (jusqu'au {day(f.membre.jusquau)})</span>
+              Oui<span className="sr-only"> (jusqu'au {day(f.membre.until_date)})</span>
             </span>
           ) : (
             <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Échue</span>
@@ -434,12 +434,12 @@ function RecordView({
         <h2 id={titleId} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {record.nom}
         </h2>
-        {record.premiere_piece && (
+        {record.first_record && (
           <p className="m-0 mt-0.5 text-xs text-encre-douce">
-            Pièces du {day(record.premiere_piece)} au {day(record.derniere_piece)}
+            Pièces du {day(record.first_record)} au {day(record.last_record)}
           </p>
         )}
-        <NavPeriod annees={record.annees} recordYear={record.par_periode.annee} />
+        <NavPeriod annees={record.annees} recordYear={record.by_period.annee} />
         <div className="mt-3 flex flex-wrap gap-2">
           {record.contact && record.contact_id !== null && (
             <button
@@ -484,13 +484,13 @@ function RecordView({
           <h3 className="m-0 mb-2 text-sm font-black text-encre">Sur la période</h3>
           <dl className="m-0 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-encre/7 p-3">
-              <dt className={dt}>Dépenses TTC · {several(c.depenses_nb, "pièce", "pièces")}</dt>
-              <dd className={dd}>{euros(c.depenses_ttc)}</dd>
-              <dd className="m-0 text-xs text-encre-douce" data-testid="fournisseur-dont-tva">dont {euros(c.depenses_ttc - c.depenses_ht)} de TVA</dd>
+              <dt className={dt}>Dépenses TTC · {several(c.expenses_count, "pièce", "pièces")}</dt>
+              <dd className={dd}>{euros(c.expenses_incl_vat)}</dd>
+              <dd className="m-0 text-xs text-encre-douce" data-testid="fournisseur-dont-tva">dont {euros(c.expenses_incl_vat - c.depenses_ht)} de TVA</dd>
             </div>
             <div className="rounded-xl border border-encre/7 p-3">
-              <dt className={dt}>Recettes TTC · {several(c.recettes_nb, "pièce", "pièces")}</dt>
-              <dd className={dd}>{euros(c.recettes_ttc)}</dd>
+              <dt className={dt}>Recettes TTC · {several(c.revenues_count, "pièce", "pièces")}</dt>
+              <dd className={dd}>{euros(c.revenues_incl_vat)}</dd>
               <dd className="m-0 text-xs text-encre-douce" data-testid="fournisseur-recettes-htva">{euros(c.recettes_ht)} HTVA</dd>
             </div>
           </dl>
@@ -502,10 +502,10 @@ function RecordView({
             <div className="rounded-xl border border-encre/7 p-3">
               <dt className={dt}>Reste à payer</dt>
               <dd className={`${dd} ${c.a_payer ? "text-ton-erreur" : ""}`}>
-                {c.a_payer_nb > 0 ? (
+                {c.to_pay_count > 0 ? (
                   <AppLink url={record.liens.a_payer} className={`inline-flex min-h-11 flex-col justify-center no-underline ${focus}`}>
                     <span>{euros(c.a_payer)}</span>
-                    <span className="text-xs font-bold underline">{several(c.a_payer_nb, "facture à payer", "factures à payer")}</span>
+                    <span className="text-xs font-bold underline">{several(c.to_pay_count, "facture à payer", "factures à payer")}</span>
                   </AppLink>
                 ) : (
                   euros(c.a_payer)
@@ -514,7 +514,7 @@ function RecordView({
             </div>
             <div className="rounded-xl border border-encre/7 p-3">
               <dt className={dt}>Reste à encaisser</dt>
-              <dd className={dd}>{euros(c.a_encaisser)}</dd>
+              <dd className={dd}>{euros(c.to_collect)}</dd>
             </div>
           </dl>
           {c.sans_justificatif > 0 && (
@@ -526,24 +526,24 @@ function RecordView({
           )}
         </section>
 
-        {record.facturation && (
+        {record.billing && (
           <section>
             <h3 className="m-0 mb-2 text-sm font-black text-encre">Facturation</h3>
             <dl className="m-0 grid gap-2 text-sm">
               <div>
                 <dt className={dt}>N° de TVA</dt>
-                <dd className="m-0 font-mono">{record.facturation.vat_number ?? <span className="font-sans text-texte-discret">Non renseigné</span>}</dd>
+                <dd className="m-0 font-mono">{record.billing.vat_number ?? <span className="font-sans text-texte-discret">Non renseigné</span>}</dd>
               </div>
               <div>
                 <dt className={dt}>E-mail</dt>
-                <dd className="m-0 break-words">{record.facturation.email ?? <span className="text-texte-discret">Non renseigné</span>}</dd>
+                <dd className="m-0 break-words">{record.billing.email ?? <span className="text-texte-discret">Non renseigné</span>}</dd>
               </div>
               <div>
                 <dt className={dt}>Téléphone</dt>
                 <dd className="m-0">
-                  {record.facturation.phone ? (
-                    <a href={`tel:${record.facturation.phone.replace(/[^\d+]/g, "")}`} className={`inline-flex min-h-11 items-center ${linkClass}`}>
-                      {record.facturation.phone}
+                  {record.billing.phone ? (
+                    <a href={`tel:${record.billing.phone.replace(/[^\d+]/g, "")}`} className={`inline-flex min-h-11 items-center ${linkClass}`}>
+                      {record.billing.phone}
                     </a>
                   ) : (
                     <span className="text-texte-discret">Non renseigné</span>
@@ -552,13 +552,13 @@ function RecordView({
               </div>
               <div>
                 <dt className={dt}>Adresse</dt>
-                <dd className="m-0">{record.facturation.adresse ?? <span className="text-texte-discret">Non renseignée</span>}</dd>
+                <dd className="m-0">{record.billing.adresse ?? <span className="text-texte-discret">Non renseignée</span>}</dd>
               </div>
             </dl>
           </section>
         )}
 
-        {c.depenses_nb === 0 && c.recettes_nb === 0 ? (
+        {c.expenses_count === 0 && c.revenues_count === 0 ? (
           <p className="m-0 rounded-xl border border-encre/7 px-4 py-6 text-center text-sm text-encre-douce" data-testid="fournisseur-vide">
             Aucune pièce pour ce fournisseur sur cette période.
           </p>
@@ -607,8 +607,8 @@ function NavPeriod({ annees: years, recordYear }: { annees: number[]; recordYear
 
 function ByPeriod({ fiche: record }: { fiche: SupplierRecord }) {
   const [params] = useSearchParams();
-  const p = record.par_periode;
-  const client = record.chiffres.recettes_nb > 0;
+  const p = record.by_period;
+  const client = record.chiffres.revenues_count > 0;
   const th = "px-3 py-2 text-right text-xs font-bold text-encre-douce";
   const td = "px-3 py-2 text-right tabular-nums";
   return (
@@ -641,9 +641,9 @@ function ByPeriod({ fiche: record }: { fiche: SupplierRecord }) {
                 </th>
                 <td className={td}>{euros(r.depenses_ht)}</td>
                 <td className={`${td} text-encre-douce`}>{euros(r.depenses_tva)}</td>
-                <td className={`${td} font-bold`}>{euros(r.depenses_ttc)}</td>
-                {client && <td className={`${td} font-bold`}>{euros(r.recettes_ttc)}</td>}
-                <td className={`${td} text-encre-douce`}>{r.depenses_nb + r.recettes_nb}</td>
+                <td className={`${td} font-bold`}>{euros(r.expenses_incl_vat)}</td>
+                {client && <td className={`${td} font-bold`}>{euros(r.revenues_incl_vat)}</td>}
+                <td className={`${td} text-encre-douce`}>{r.expenses_count + r.revenues_count}</td>
               </tr>
             ))}
           </tbody>
@@ -653,8 +653,8 @@ function ByPeriod({ fiche: record }: { fiche: SupplierRecord }) {
                 <th scope="row" className="px-3 py-2 text-left text-xs font-bold text-encre-douce">Total</th>
                 <td className={td}>{euros(p.total.depenses_ht)}</td>
                 <td className={`${td} text-encre-douce`}>{euros(p.total.depenses_tva)}</td>
-                <td className={`${td} font-bold`}>{euros(p.total.depenses_ttc)}</td>
-                {client && <td className={`${td} font-bold`}>{euros(p.total.recettes_ttc)}</td>}
+                <td className={`${td} font-bold`}>{euros(p.total.expenses_incl_vat)}</td>
+                {client && <td className={`${td} font-bold`}>{euros(p.total.revenues_incl_vat)}</td>}
                 <td className={`${td} text-encre-douce`}>{p.total.pieces}</td>
               </tr>
             </tfoot>
@@ -670,14 +670,14 @@ function Breakdown({ fiche: record }: { fiche: SupplierRecord }) {
     <section data-testid="fournisseur-repartition">
       <h3 className={sectionTitleClass}>Répartition HTVA</h3>
       <div className="flex flex-col gap-4 rounded-xl border border-encre/7 p-4">
-        <Parts titre="Par pôle" aide="Une dépense posée sur plusieurs pôles s'y partage à parts égales." parts={record.repartition.par_pole} testid="fournisseur-par-pole" />
+        <Parts titre="Par pôle" help="Une dépense posée sur plusieurs pôles s'y partage à parts égales." parts={record.repartition.par_pole} testid="fournisseur-par-pole" />
         <Parts titre="Par catégorie" parts={record.repartition.par_categorie} testid="fournisseur-par-categorie" />
       </div>
     </section>
   );
 }
 
-function Parts({ titre: title, aide: help, parts, testid }: { titre: string; aide?: string; parts: PartSupplier[]; testid: string }) {
+function Parts({ titre: title, help: help, parts, testid }: { titre: string; help?: string; parts: PartSupplier[]; testid: string }) {
   const total = parts.reduce((sum, x) => sum + x.cents, 0) || 1;
   return (
     <div>
@@ -705,7 +705,7 @@ function Parts({ titre: title, aide: help, parts, testid }: { titre: string; aid
 // Les pièces de la sorte, la plus récente d'abord ; au-delà de ce que l'écran en lit, le lien mène à la liste.
 function RecordList({ fiche: record, sorte: kind }: { fiche: SupplierRecord; sorte: "depense" | "recette" }) {
   const records = record.pieces.filter((p) => p.type === kind);
-  const total = kind === "depense" ? record.pieces_total.depenses : record.pieces_total.recettes;
+  const total = kind === "depense" ? record.records_total.depenses : record.records_total.recettes;
   // Comme la v1 : une liste vide ne s'affiche pas.
   if (records.length === 0) return null;
   const title = kind === "depense" ? "Dépenses" : "Recettes";
@@ -728,7 +728,7 @@ function RecordList({ fiche: record, sorte: kind }: { fiche: SupplierRecord; sor
                 <span className="block text-xs font-bold text-encre-douce">{[title.slice(0, -1), day(p.date)].filter(Boolean).join(" · ")}</span>
                 <span className="block truncate text-encre">{p.libelle ?? "Sans libellé"}</span>
               </span>
-              <span className="flex-none font-bold tabular-nums">{euros(p.montant_cents)}</span>
+              <span className="flex-none font-bold tabular-nums">{euros(p.amount_cents)}</span>
             </AppLink>
           </li>
         ))}
@@ -744,7 +744,7 @@ function Transactions({ fiche: record }: { fiche: SupplierRecord }) {
     <section data-testid="fournisseur-mouvements">
       <h3 className={sectionTitleClass}>Mouvements bancaires</h3>
       <div className="flex flex-col gap-4">
-        <TransactionColumn titre="À rapprocher" aide="Mouvements à son nom qui attendent encore leur pièce." mouvements={waiting} vide="Aucun mouvement en attente." reconcile testid="fournisseur-mouvements-a-rapprocher" />
+        <TransactionColumn titre="À rapprocher" help="Mouvements à son nom qui attendent encore leur pièce." mouvements={waiting} vide="Aucun mouvement en attente." reconcile testid="fournisseur-mouvements-a-rapprocher" />
         <TransactionColumn titre="Rapprochés" mouvements={reconciled} vide="Aucun mouvement bancaire rapproché sur cette période." testid="fournisseur-mouvements-rapproches" />
       </div>
     </section>
@@ -753,14 +753,14 @@ function Transactions({ fiche: record }: { fiche: SupplierRecord }) {
 
 function TransactionColumn({
   titre: title,
-  aide: help,
+  help: help,
   mouvements: transactions,
   vide: empty,
   reconcile,
   testid,
 }: {
   titre: string;
-  aide?: string;
+  help?: string;
   mouvements: TransactionSupplier;
   vide: string;
   reconcile?: boolean;
@@ -784,7 +784,7 @@ function TransactionColumn({
                 <span className="block truncate text-encre">{m.contrepartie ?? m.libelle ?? "–"}</span>
                 <span className="block truncate text-xs text-encre-douce">{[m.compte, m.contrepartie ? m.libelle : null].filter(Boolean).join(" · ")}</span>
               </span>
-              <span className="flex-none font-bold tabular-nums">{euros(m.montant_cents)}</span>
+              <span className="flex-none font-bold tabular-nums">{euros(m.amount_cents)}</span>
               {reconcile && (
                 <AppLink url={m.url} className={`inline-flex min-h-11 flex-none items-center rounded-full border border-encre/10 px-3 text-xs font-bold text-encre hover:bg-survol-liste ${focus}`}>
                   Rapprocher<span className="sr-only"> le mouvement du {day(m.date)}</span>
@@ -864,7 +864,7 @@ function InvoicingForm({
     } catch (err) {
       const refusal = refusalOf(err);
       onRefusal();
-      setInvalid(refusal.champs ?? {});
+      setInvalid(refusal.fields ?? {});
       setError(refusalMessage(refusal, "La fiche n'a pas pu être enregistrée. Réessaie."));
       setNbRefusal((n) => n + 1);
     } finally {

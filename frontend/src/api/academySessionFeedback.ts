@@ -24,7 +24,7 @@ export type SessionFeedback = {
   entete: SessionHeaderBar;
   can_write: boolean;
   notes: { value: number; label: string }[];
-  seances: FeedbackClassSession[];
+  class_sessions: FeedbackClassSession[];
 };
 
 export type NewBack = { seance_id: number; rating: number; comment: string; would_recommend: boolean | null };

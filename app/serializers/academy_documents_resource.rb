@@ -9,11 +9,11 @@ class AcademyDocumentsResource
 
   attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
   attribute(:projet) { |h| h[:projet] && h[:absence] != :no_access ? { id: h[:projet].id, nom: h[:projet].name } : nil }
-  attribute(:racine_id) { |h| h[:racine_id] }
-  attribute(:dossier_formateurs_id) { |h| h[:dossier_formateurs_id] }
+  attribute(:root_id) { |h| h[:root_id] }
+  attribute(:trainers_folder_id) { |h| h[:trainers_folder_id] }
   # Vrai si la personne peut écrire dans le projet du coffre : c'est elle qui fait naître le dossier des formateur·rices
   # à l'ouverture de l'onglet (POST /my/academy/documents/trainers_folder), comme la page v1.
-  attribute(:peut_ecrire) { |h| h[:peut_ecrire] == true }
+  attribute(:can_write) { |h| h[:can_write] == true }
   attribute(:absence) do |h|
     next nil unless h[:absence]
 
@@ -24,5 +24,5 @@ class AcademyDocumentsResource
       texte: I18n.t("academio.documents.absent.#{h[:absence]}_body")
     }
   end
-  attribute(:avis_formateurs) { |_| I18n.t("academio.documents.trainer_folder_notice") }
+  attribute(:trainers_review) { |_| I18n.t("academio.documents.trainer_folder_notice") }
 end

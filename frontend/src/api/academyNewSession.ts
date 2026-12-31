@@ -14,16 +14,16 @@ export type SessionForm = {
   type_id: number;
   nom: string | null;
   journees: Day[];
-  lieu_id: number | null;
-  animateur_ids: number[];
+  venue_id: number | null;
+  facilitator_ids: number[];
   prix: string | null;
   acompte: string | null;
   tva: string | null;
   places: number | null;
   inscription: string;
-  hebergement: boolean;
-  lancer_workflow: boolean;
-  etapes_workflow: number;
+  accommodation: boolean;
+  launch_workflow: boolean;
+  workflow_steps: number;
 };
 
 export type NewActivity = {
@@ -31,8 +31,8 @@ export type NewActivity = {
   formulaire: SessionForm | null;
   lieux: { id: number; nom: string; compatible: boolean }[];
   animateurs: { id: number; nom: string }[];
-  modes_inscription: { cle: string; libelle: string }[];
-  liens: { nouveau_type: string };
+  registration_modes: { cle: string; libelle: string }[];
+  liens: { new_type: string };
 };
 
 export type SessionToCreate = {

@@ -63,7 +63,7 @@ const SCREEN: Screen = {
   recherche: "Libellé, fournisseur, catégorie",
   vide: "Enregistre ici les factures, frais et autres sorties d'argent du hub.",
 };
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(SCREEN.base, params, changements);
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
 
 const STATUSES: Record<string, string> = {
   planned: "bg-encre/7 text-encre-douce",
@@ -85,7 +85,7 @@ export function Expenses() {
   // Le mouvement du Rapprochement dont on crée la dépense (`?record=new&from=`).
   const from = fresh ? Number(params.get("from")) || null : null;
   const t = useRecordTable({ screen: SCREEN, liste: query.data, cle: "depenses", recordKey: "depense", saveField });
-  const form = useExpenseForm({ actif: lens === true && t.listes });
+  const form = useExpenseForm({ actif: lens === true && t.lists });
   const cell: Cells<ExpenseRow, ExpenseOptions> = { ...t.cellule, options: form.data?.options ?? null };
   // Un écran qui mène ici après un geste (Peppol : « Créer la dépense ») passe
   // son message dans l'état de navigation ; on le dit une fois, la liste là.
@@ -133,7 +133,7 @@ export function Expenses() {
             <EmptyState screen={SCREEN} liste={l} />
           ) : (
             <>
-              {l.tronque && (
+              {l.truncated && (
                 <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} dépenses les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Affine les filtres pour voir les autres. Les totaux portent sur tout le filtre.
                 </p>
@@ -156,10 +156,10 @@ export function Expenses() {
             <ExpenseDrawer
               id={record}
               modifier={edit}
-              dupliquer={fresh ? duplicate : null}
+              duplicate={fresh ? duplicate : null}
               depuis={from}
               titre={l.lignes.find((d) => d.id === record)?.name ?? null}
-              go={(changements) => navigate(withIt(params, { mode: null, duplicate: null, from: null, ...changements }), { replace: true })}
+              go={(changes) => navigate(withIt(params, { mode: null, duplicate: null, from: null, ...changes }), { replace: true })}
               toReconciliation={(announcement) => navigate(reconciliationBack(params), { replace: true, state: { annonce: announcement } })}
               announce={t.setAnnouncement}
               onClose={t.closeDrawer}
@@ -177,18 +177,18 @@ export function Expenses() {
 
 function definitions(list: ExpenseList, params: URLSearchParams, cell: Cells<ExpenseRow, ExpenseOptions>): Record<string, DefinitionColumn<ExpenseRow>> {
   const o = cell.options;
-  const editable = editableFields<ExpenseRow>(list.colonnes.libelles, cell);
-  const severalRate = (d: ExpenseRow) => (d.multi_taux ? "plusieurs taux : se modifie depuis la fiche" : null);
+  const editable = editableFields<ExpenseRow>(list.colonnes.labels, cell);
+  const severalRate = (d: ExpenseRow) => (d.multi_rate ? "plusieurs taux : se modifie depuis la fiche" : null);
   const open = (d: ExpenseRow) => <OpeningLabel to={withIt(params, { record: String(d.id), mode: null, duplicate: null })} nom={d.name} />;
   const supplier = (d: ExpenseRow) =>
-    d.supplier || d.especes ? (
+    d.supplier || d.species ? (
       <span className="flex min-w-0 items-center gap-1.5">
         {d.supplier && (
           <AppLink url={d.supplier.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}>
             {d.supplier.nom}
           </AppLink>
         )}
-        {d.especes && <span className="flex-none rounded-md bg-tuile-ble px-1.5 text-xs font-bold text-ton-attention">Espèces</span>}
+        {d.species && <span className="flex-none rounded-md bg-tuile-ble px-1.5 text-xs font-bold text-ton-attention">Espèces</span>}
       </span>
     ) : null;
   const poles = (d: ExpenseRow) =>
@@ -218,13 +218,13 @@ function definitions(list: ExpenseList, params: URLSearchParams, cell: Cells<Exp
     poles: { render: editable("poles", "pole_ids", poles, (d) => d.valeurs.pole_ids, o && { type: "multiple", options: o.poles }) },
     project: {
       render: editable("project", "project_id", (d) => d.project.join(", "), (d) => d.valeurs.project_id ?? "", { type: "recherche", search: (q, signal) => searchProjects(q, signal), vide: "Aucun projet" }, {
-        figee: (d) => (d.valeurs.plusieurs_projets ? "plusieurs projets : se répartit depuis la fiche" : null),
+        frozen: (d) => (d.valeurs.several_projects ? "plusieurs projets : se répartit depuis la fiche" : null),
         libelle: (d) => (d.valeurs.project_id ? (d.project[0] ?? null) : null),
       }),
     },
     amount_excl_vat: {
       right: true,
-      render: editable("amount_excl_vat", "amount_excl_vat", (d) => euros(d.amount_excl_vat), (d) => d.valeurs.amount_excl_vat, { type: "montant" }, { figee: severalRate }),
+      render: editable("amount_excl_vat", "amount_excl_vat", (d) => euros(d.amount_excl_vat), (d) => d.valeurs.amount_excl_vat, { type: "montant" }, { frozen: severalRate }),
       total: euros(list.totaux.amount_excl_vat),
     },
     vat_rate: {
@@ -234,15 +234,15 @@ function definitions(list: ExpenseList, params: URLSearchParams, cell: Cells<Exp
         (d) => (
           <span className="text-xs text-encre-douce">
             {d.vat_rate}
-            {d.multi_taux && <span className="ml-1 rounded-md bg-tuile-lavande px-1.5 font-bold text-prune">Multi-taux</span>}
+            {d.multi_rate && <span className="ml-1 rounded-md bg-tuile-lavande px-1.5 font-bold text-prune">Multi-taux</span>}
           </span>
         ),
         (d) => d.valeurs.vat_rate,
-        o && { type: "choix", options: o.taux },
-        { figee: severalRate },
+        o && { type: "choix", options: o.rate },
+        { frozen: severalRate },
       ),
     },
-    status: { render: editable("status", "status", status, (d) => d.valeurs.status, o && { type: "choix", options: o.statuts }) },
+    status: { render: editable("status", "status", status, (d) => d.valeurs.status, o && { type: "choix", options: o.statuses }) },
     payment_date: { render: editable("payment_date", "payment_date", (d) => day(d.payment_date), (d) => d.valeurs.payment_date ?? "", { type: "date" }) },
     payment_type: { render: editable("payment_type", "payment_type", (d) => d.payment_type, (d) => d.valeurs.payment_type, o && { type: "choix", options: o.paiements }) },
     piece: { render: (d) => <Receipt ligne={d} recordLink={withIt(params, { record: String(d.id), mode: null, duplicate: null })} /> },
@@ -254,7 +254,7 @@ function definitions(list: ExpenseList, params: URLSearchParams, cell: Cells<Exp
         (d) => <span className="font-bold text-encre">{euros(d.total_incl_vat)}</span>,
         (d) => d.valeurs.total_incl_vat,
         { type: "montant" },
-        { figee: severalRate },
+        { frozen: severalRate },
       ),
       total: euros(list.totaux.total_incl_vat),
     },
@@ -269,7 +269,7 @@ function definitions(list: ExpenseList, params: URLSearchParams, cell: Cells<Exp
 function ExpenseDrawer({
   id,
   modifier: edit,
-  dupliquer: duplicate,
+  duplicate: duplicate,
   depuis: from,
   titre: title,
   go,
@@ -281,7 +281,7 @@ function ExpenseDrawer({
 }: {
   id: number | null;
   modifier: boolean;
-  dupliquer: number | null;
+  duplicate: number | null;
   depuis: number | null;
   titre: string | null;
   go: Go;
@@ -314,7 +314,7 @@ function ExpenseDrawer({
       {id === null || edit ? (
         <ExpenseForm
           id={id}
-          dupliquer={duplicate}
+          duplicate={duplicate}
           depuis={from}
           titleId={titleId}
           entete={<Close onClose={onClose} />}
@@ -358,7 +358,7 @@ function RecordView({
               {record.fournisseur.nom}
             </AppLink>
           )}
-          {record.especes && <span className="rounded-md bg-tuile-ble px-1.5 font-bold text-ton-attention">Espèces</span>}
+          {record.species && <span className="rounded-md bg-tuile-ble px-1.5 font-bold text-ton-attention">Espèces</span>}
           <span className="ml-auto">
             <Close onClose={onClose} />
           </span>
@@ -368,7 +368,7 @@ function RecordView({
         </h2>
         <p className="m-0 mt-2 text-2xl font-black tabular-nums text-encre">{euros(record.ttc_cents)}</p>
         <p className="m-0 mt-0.5 text-xs tabular-nums text-encre-douce">
-          HT {euros(record.ht_cents)} · TVA {euros(record.tva_cents)} ({record.taux})
+          HT {euros(record.ht_cents)} · TVA {euros(record.vat_cents)} ({record.rate})
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => go({ record: String(record.id), mode: "edit" })} className={`${buttonClass} bg-encre text-white hover:bg-encre-douce`}>
@@ -389,7 +389,7 @@ function RecordView({
                 <li key={i} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2">
                   <span className="min-w-0 break-words">{l.libelle ?? "Sans libellé"}</span>
                   <span className="flex-none tabular-nums">
-                    {l.taux} · <strong>{euros(l.ht_cents)}</strong>
+                    {l.rate} · <strong>{euros(l.ht_cents)}</strong>
                   </span>
                 </li>
               ))}
@@ -400,11 +400,11 @@ function RecordView({
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
           <div>
             <dt className={dt}>Date de facture</dt>
-            <dd className="m-0 tabular-nums">{day(record.date_facture) ?? <Empty />}</dd>
+            <dd className="m-0 tabular-nums">{day(record.invoice_date) ?? <Empty />}</dd>
           </div>
           <div>
             <dt className={dt}>Date de paiement</dt>
-            <dd className="m-0 tabular-nums">{day(record.date_paiement) ?? <Empty />}</dd>
+            <dd className="m-0 tabular-nums">{day(record.payment_date) ?? <Empty />}</dd>
           </div>
           <div>
             <dt className={dt}>Catégorie</dt>
@@ -423,7 +423,7 @@ function RecordView({
           {record.ventilation.length > 0 && (
             <div className="col-span-2">
               <dt className={dt}>Ventilation par projet</dt>
-              <dd className="m-0">{record.ventilation.map((v) => `${v.projet ?? "Projet retiré"} : ${euros(v.montant_cents)}`).join(" · ")}</dd>
+              <dd className="m-0">{record.ventilation.map((v) => `${v.projet ?? "Projet retiré"} : ${euros(v.amount_cents)}`).join(" · ")}</dd>
             </div>
           )}
         </dl>

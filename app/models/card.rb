@@ -65,7 +65,7 @@ class Card < ApplicationRecord
   def self.post!(column, creator:, title:, due_on: nil, content: nil, assignee_ids: nil, subtasks: [])
     # 3e relecture #292 : avant TOUTE écriture, la carte ET ses sous-tâches sont
     # bornées aux personnes qui voient le projet (`NotProjectMembers`, 422 / alerte).
-    TodoComposer.borner_assignes!(column.bucket, assignee_ids, *subtask_assignee_lists(subtasks))
+    TodoComposer.clamp_assignees!(column.bucket, assignee_ids, *subtask_assignee_lists(subtasks))
     recording = Recording.compose!(
       bucket: column.bucket, creator: creator, parent: column,
       recordable: new(due_on: due_on.presence, content: content), title: title
@@ -105,7 +105,7 @@ class Card < ApplicationRecord
   def revised!(attrs)
     attrs = attrs.to_h.with_indifferent_access
     # Avant TOUTE écriture : un assigné déjà présent reste accepté au renvoi.
-    TodoComposer.borner_assignes!(recording.bucket, attrs[:assignee_ids], deja: assignee_ids) if attrs.key?(:assignee_ids)
+    TodoComposer.clamp_assignees!(recording.bucket, attrs[:assignee_ids], already: assignee_ids) if attrs.key?(:assignee_ids)
     recording.update!(title: attrs[:title]) if attrs.key?(:title)
     updates = {}
     updates[:due_on]  = attrs[:due_on].presence if attrs.key?(:due_on)

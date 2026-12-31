@@ -12,7 +12,7 @@ export type Tab = { cle: string; libelle: string; url: string };
 export type WorkflowStep = {
   etat: "a_lancer" | "en_cours" | "termine";
   phase: string | null;
-  phase_libelle: string | null;
+  phase_label: string | null;
   prochaine: { titre: string; echeance: string | null } | null;
   a_traiter: number;
 };
@@ -29,7 +29,7 @@ export type SessionAcademy = {
   annulee: boolean;
   lieu: string | null;
   inscrits: number;
-  capacite: number | null;
+  capacity: number | null;
   workflow: WorkflowStep | null;
 };
 
@@ -45,24 +45,24 @@ export type ClassSession = {
   debut: string;
   fin: string | null;
   journee: boolean;
-  session_du: string | null;
-  session_au: string | null;
+  session_from: string | null;
+  session_to: string | null;
   lieu: string | null;
   animateurs: string[];
   inscrits: number;
-  capacite: number | null;
+  capacity: number | null;
   workflow: WorkflowStep | null;
-  conflits: string[];
+  conflicts: string[];
 };
 
 export type Timeline = {
   debut: string;
   fin: string;
-  precedent: string;
-  suivant: string;
+  previous: string;
+  following: string;
   mois: string[];
   phases: { cle: string; libelle: string }[];
-  lignes: { nom: string; url: string; couleur: string | null; seances: ClassSession[] }[];
+  lignes: { nom: string; url: string; couleur: string | null; class_sessions: ClassSession[] }[];
   conges: { du: string; au: string; libelle: string | null }[];
 };
 
@@ -70,11 +70,11 @@ export type WorkflowDueDate = {
   id: number;
   titre: string;
   genre: string;
-  genre_libelle: string;
+  kind_label: string;
   echeance: string | null;
   en_retard: boolean;
   statut: string;
-  statut_libelle: string | null;
+  status_label: string | null;
   session: string;
   url: string;
 };
@@ -82,12 +82,12 @@ export type WorkflowDueDate = {
 export type AcademyHome = {
   onglets: Tab[];
   sous_onglets: Tab[];
-  actions: { ajouter_activite: string; ajouter_type: string };
+  actions: { add_activity: string; add_type: string };
   a_venir: SessionAcademy[];
   passees: SessionAcademy[];
   cette_semaine: { total: number; echeances: WorkflowDueDate[] };
   frise: Timeline;
-  echeances_en_retard: OverdueRegistration[];
+  overdue_due_dates: OverdueRegistration[];
 };
 
 // Une inscription dont l'échéancier a une échéance en retard (toutes sessions confondues).

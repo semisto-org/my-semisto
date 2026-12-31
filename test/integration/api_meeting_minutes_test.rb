@@ -12,19 +12,19 @@ class ApiMeetingMinutesTest < ActionDispatch::IntegrationTest
 
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 17)),
       title: "Semisto Day — automne")
     @entry = @recording.recordable
     @entry.designate_organizers!([ @organizer.id ])
-    @entry.designate_participants!([ @organizer.id, @lecteur.id ])
+    @entry.designate_participants!([ @organizer.id, @reader.id ])
     @auth_organizer = { "Authorization" => "Bearer #{ApiToken.create!(user: @organizer, hub: @hub, name: 'cli-orga').raw_token}" }
-    @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @lecteur, hub: @hub, name: 'cli-lecteur').raw_token}" }
+    @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @reader, hub: @hub, name: 'cli-lecteur').raw_token}" }
   end
 
   def base = "/api/v1/recordings/#{@recording.id}"
@@ -47,7 +47,7 @@ class ApiMeetingMinutesTest < ActionDispatch::IntegrationTest
 
   test "un participant qui n'organise pas demande le compte rendu par jeton" do
     finish!
-    assert_enqueued_with(job: MeetingMinutesJob, args: [ @entry.id, @lecteur.id ]) do
+    assert_enqueued_with(job: MeetingMinutesJob, args: [ @entry.id, @reader.id ]) do
       post "#{base}/minutes", headers: @auth_reader
     end
     assert_response :accepted
@@ -55,7 +55,7 @@ class ApiMeetingMinutesTest < ActionDispatch::IntegrationTest
 
   test "une seule rédaction par réunion : la serrure Solid Queue est posée sur l'événement" do
     assert_equal 1, MeetingMinutesJob.concurrency_limit
-    assert_equal MeetingMinutesJob.new(@entry.id, @organizer.id).concurrency_key, MeetingMinutesJob.new(@entry.id, @lecteur.id).concurrency_key
+    assert_equal MeetingMinutesJob.new(@entry.id, @organizer.id).concurrency_key, MeetingMinutesJob.new(@entry.id, @reader.id).concurrency_key
     assert_not_equal MeetingMinutesJob.new(@entry.id, @organizer.id).concurrency_key, MeetingMinutesJob.new(@entry.id + 1, @organizer.id).concurrency_key
   end
 

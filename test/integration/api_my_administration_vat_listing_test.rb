@@ -55,13 +55,13 @@ class ApiMyAdministrationVatListingTest < ActionDispatch::IntegrationTest
     l = read(annee: 2025)
     assert_equal true, l["ready"]
     assert_equal "/api/v1/administratio/vat/listing/xml?structure_id=#{@structure.id}&year=2025", l["fichier"]
-    assert_empty l["blocages"]
+    assert_empty l["locks"]
 
     @structure.update!(enterprise_number: "")
     l = read(annee: 2025)
     assert_equal false, l["ready"]
-    assert_equal l["blockers"].size, l["blocages"].size
-    assert l["blocages"].all? { |m| m.present? && m !~ /\A[a-z_]+\z/ }, "un blocage se lit, il ne se code pas"
+    assert_equal l["blockers"].size, l["locks"].size
+    assert l["locks"].all? { |m| m.present? && m !~ /\A[a-z_]+\z/ }, "un blocage se lit, il ne se code pas"
     assert_nil l["fichier"]
   end
 

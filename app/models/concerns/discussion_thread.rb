@@ -59,7 +59,7 @@ module DiscussionThread
 
   # Les dernières personnes à avoir répondu, la plus récente d'abord — les
   # avatars sous la racine, comme Slack.
-  def derniers_repondants(number = 3)
+  def last_responders(number = 3)
     thread_replies.to_a.reverse.map(&:creator).compact.uniq.first(number)
   end
 

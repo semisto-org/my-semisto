@@ -139,7 +139,7 @@ export function Budget() {
             key &&
             navigate(withBase(BASE, params, { year: key }), { replace: true })
           }
-          etiquette="Année du budget"
+          label="Année du budget"
           className="w-36"
           testId="annee"
         />
@@ -256,7 +256,7 @@ function EmptyState({ screen, set }: { screen: BudgetScreen; set: Set }) {
       data-testid="vide"
     >
       <h2 className="m-0 text-base font-black text-encre">{v.titre}</h2>
-      <p className="m-0 max-w-2xl text-sm text-encre-douce">{v.aide}</p>
+      <p className="m-0 max-w-2xl text-sm text-encre-douce">{v.help}</p>
       <Refusal
         id={`${id}-erreur`}
         message={error}
@@ -323,8 +323,8 @@ function BudgetExisting({
             {budget.statut.libelle}
           </h2>
           <p className="m-0 font-bold">{budget.bandeau.titre}</p>
-          {budget.bandeau.effet && (
-            <p className="m-0">{budget.bandeau.effet}</p>
+          {budget.bandeau.effect && (
+            <p className="m-0">{budget.bandeau.effect}</p>
           )}
         </div>
         <ul
@@ -337,7 +337,7 @@ function BudgetExisting({
                 {i.libelle}
               </p>
               <p className="m-0 mt-1 text-2xl font-black text-encre">
-                {amount(i.realise_cents)}
+                {amount(i.actual_cents)}
               </p>
               <p className="m-0 text-xs text-texte-discret">
                 sur {euros(i.budget_cents)} budgétés
@@ -472,7 +472,7 @@ function Section({
                   }}
                   budgetee={(rr) => {
                     set(rr);
-                    if (rr.ligne_id) setAfter({ ligne: rr.ligne_id });
+                    if (rr.row_id) setAfter({ ligne: rr.row_id });
                   }}
                 />
               ))}
@@ -482,17 +482,17 @@ function Section({
                 <th scope="row" className="px-3 py-2 text-left">
                   Total
                   <span className="block text-xs font-normal text-encre-douce sm:hidden">
-                    Réalisé {euros(section.total.realise_cents)}
+                    Réalisé {euros(section.total.actual_cents)}
                   </span>
                 </th>
                 <td className="whitespace-nowrap px-3 py-2 text-right">
                   {amount(section.total.budget_cents)}
                 </td>
                 <td className="hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell">
-                  {amount(section.total.realise_cents)}
+                  {amount(section.total.actual_cents)}
                 </td>
                 <td className="hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell">
-                  {amount(section.total.ecart_cents)}
+                  {amount(section.total.gap_cents)}
                 </td>
                 <td className="hidden md:table-cell" />
               </tr>
@@ -529,7 +529,7 @@ function LineRow({
   useEffect(() => {
     if (confirm) yes.current?.focus();
   }, [confirm]);
-  const label = r.categorie ?? r.pole_libelle;
+  const label = r.categorie ?? r.pole_label;
 
   // Ce qui vient de partir ne repart pas en quittant le champ (Entrée, puis Tab).
   const sent = useRef<string | null>(null);
@@ -538,14 +538,14 @@ function LineRow({
   }, [r.budget_cents]);
   const save = () => {
     if (
-      !r.ligne_id ||
+      !r.row_id ||
       value.trim() === toShortInput(r.budget_cents) ||
       value === sent.current
     )
       return;
     const text = value;
     launch(
-      () => editRow(r.ligne_id!, { montant: text }),
+      () => editRow(r.row_id!, { montant: text }),
       (rr) => {
         sent.current = text;
         set(rr);
@@ -553,30 +553,30 @@ function LineRow({
     );
   };
 
-  const unfavourableGap = r.defavorable;
+  const unfavourableGap = r.unfavourable;
   return (
     <tr
       data-cle={r.cle}
-      data-outside-budget={r.hors_budget || undefined}
+      data-outside-budget={r.outside_budget || undefined}
       className="border-b border-encre/5 align-top last:border-0"
     >
       <th scope="row" className="px-3 py-2 text-left font-normal">
         <span
           className={`block ${r.categorie ? "text-encre" : "italic text-texte-discret"}`}
         >
-          {r.categorie_libelle}
+          {r.category_label}
         </span>
-        <span className="block text-xs text-texte-discret">{r.pole_libelle}</span>
+        <span className="block text-xs text-texte-discret">{r.pole_label}</span>
         <span className="block text-xs text-encre-douce sm:hidden">
-          Réalisé {euros(r.realise_cents)}
-          {r.pourcent !== null && ` (${r.pourcent} %)`}
+          Réalisé {euros(r.actual_cents)}
+          {r.percent !== null && ` (${r.percent} %)`}
         </span>
-        {r.hors_budget && (
+        {r.outside_budget && (
           <span className="mt-1 inline-block rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">
             hors budget
           </span>
         )}
-        {editable && r.ligne_id && !confirm && (
+        {editable && r.row_id && !confirm && (
           <button
             ref={trigger}
             type="button"
@@ -590,7 +590,7 @@ function LineRow({
         {confirm && (
           <div className="mt-2 flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-2">
             <p id={`${id}-confirmation`} className="m-0 text-xs text-encre">
-              {r.confirmation_retrait}
+              {r.removal_confirmation}
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -598,7 +598,7 @@ function LineRow({
                 type="button"
                 aria-disabled={sending || undefined}
                 aria-describedby={`${id}-confirmation`}
-                onClick={() => launch(() => removeRow(r.ligne_id!), removed)}
+                onClick={() => launch(() => removeRow(r.row_id!), removed)}
                 className={`${buttonClass} border-2 border-alerte bg-white text-alerte`}
               >
                 Oui, retirer
@@ -625,7 +625,7 @@ function LineRow({
         />
       </th>
       <td className="whitespace-nowrap px-3 py-2 text-right">
-        {editable && r.ligne_id ? (
+        {editable && r.row_id ? (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -644,7 +644,7 @@ function LineRow({
               data-testid="montant"
             />
           </form>
-        ) : editable && r.hors_budget && r.budgeter_cents !== null ? (
+        ) : editable && r.outside_budget && r.budgeter_cents !== null ? (
           <button
             type="button"
             aria-disabled={sending || undefined}
@@ -652,7 +652,7 @@ function LineRow({
               launch(
                 () =>
                   addRow(budget.id, {
-                    sens: r.sens,
+                    direction: r.direction,
                     pole_id: r.pole?.cle ?? null,
                     categorie: r.categorie,
                     montant: toShortInput(r.budgeter_cents!),
@@ -670,36 +670,36 @@ function LineRow({
         )}
       </td>
       <td className="hidden whitespace-nowrap px-3 py-2 text-right text-encre sm:table-cell">
-        {amount(r.realise_cents)}
+        {amount(r.actual_cents)}
       </td>
       <td
-        className={`hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell ${r.ecart_cents === 0 ? "text-texte-discret" : unfavourableGap ? "text-ton-erreur" : "text-encre"}`}
+        className={`hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell ${r.gap_cents === 0 ? "text-texte-discret" : unfavourableGap ? "text-ton-erreur" : "text-encre"}`}
       >
-        {euros(r.ecart_cents)}
-        {r.ecart_cents !== 0 && (
+        {euros(r.gap_cents)}
+        {r.gap_cents !== 0 && (
           <span className="sr-only">
             {unfavourableGap ? " (défavorable)" : " (favorable)"}
           </span>
         )}
       </td>
       <td className="hidden px-3 py-2 md:table-cell">
-        {r.pourcent !== null && (
+        {r.percent !== null && (
           <div className="flex items-center gap-2">
             <div
               className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-tuile-lavande"
               aria-hidden="true"
             >
               <div
-                className={`absolute inset-y-0 left-0 rounded-full ${r.defavorable && r.pourcent > 100 ? "bg-alerte" : "bg-prune"}`}
-                style={{ width: `${Math.min(r.pourcent, 100)}%` }}
+                className={`absolute inset-y-0 left-0 rounded-full ${r.unfavourable && r.percent > 100 ? "bg-alerte" : "bg-prune"}`}
+                style={{ width: `${Math.min(r.percent, 100)}%` }}
               />
               <div
                 className="absolute inset-y-0 w-px bg-encre-douce"
-                style={{ left: `${budget.ecoule_pourcent}%` }}
+                style={{ left: `${budget.elapsed_percent}%` }}
               />
             </div>
             <span className="w-11 text-right text-xs tabular-nums text-texte-discret">
-              {r.pourcent} %
+              {r.percent} %
             </span>
           </div>
         )}
@@ -737,7 +737,7 @@ function NewRow({
     launch(
       () =>
         addRow(budget.id, {
-          sens: direction,
+          direction: direction,
           pole_id: pole || null,
           categorie: category.trim() || null,
           montant: sum,
@@ -792,7 +792,7 @@ function NewRow({
               search={filter(budget.poles)}
               vide="Commun"
               onChoose={(key) => setPole(key)}
-              etiquette="Pôle"
+              label="Pôle"
               testId="pole"
             />
           </Labelled>
@@ -841,7 +841,7 @@ function NewRow({
           </button>
         </div>
         <p className="m-0 max-w-3xl text-xs text-texte-discret">
-          {budget.aide_rapprochement}
+          {budget.reconciliation_help}
         </p>
       </form>
     </section>
@@ -883,7 +883,7 @@ function Approval({
 
   return (
     <Block titre="Approbation par l'AG" testId="approbation">
-      <p className="m-0 max-w-3xl text-sm text-encre-douce">{a.aide}</p>
+      <p className="m-0 max-w-3xl text-sm text-encre-douce">{a.help}</p>
       {budget.gestes.approuver && (
         <form onSubmit={approve} noValidate className="flex flex-col gap-3">
           <Labelled nom="L'AG qui l'a approuvé">
@@ -897,7 +897,7 @@ function Approval({
                 setAssembly(key);
                 if (key) setError(null);
               }}
-              etiquette="L'AG qui l'a approuvé"
+              label="L'AG qui l'a approuvé"
               invalid={Boolean(error)}
               describedBy={error ? `${id}-erreur` : undefined}
               testId="assemblee"
@@ -906,7 +906,7 @@ function Approval({
           {a.assemblees.length === 0 && (
             <p className="m-0 text-xs text-encre-douce">
               Aucune AG pour cette structure.{" "}
-              <AppLink url={a.nouvelle_assemblee} className={`inline-flex min-h-11 items-center ${linkClass}`}>
+              <AppLink url={a.new_assembly} className={`inline-flex min-h-11 items-center ${linkClass}`}>
                 Ajouter l'AG
               </AppLink>
             </p>

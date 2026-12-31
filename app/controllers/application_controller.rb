@@ -208,8 +208,8 @@ class ApplicationController < ActionController::Base
   #
   # Ce n'est PAS la frontière : elle est au modèle (`ProjectWriteGuarded`). C'est
   # ce qui évite de proposer un geste qui répondra 403.
-  helper_method :lecture_seule?
-  def lecture_seule?(target = nil)
+  helper_method :read_only?
+  def read_only?(target = nil)
     return true if archived_channel?(target)
 
     project_read_only?(screen_project(target) || screen_project(@project))

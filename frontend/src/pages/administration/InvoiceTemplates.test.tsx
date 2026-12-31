@@ -32,7 +32,7 @@ const LIST = {
 } as unknown as TemplateList;
 
 const PREVIEW = { subject: "Facture 41 · Semisto ASBL", html: "<p>Bonjour Association Exemple</p>", facture: "Facture 41 · Atelier" };
-const TEMPLATE: TemplateRecord = { structure_id: 1, pole_id: 4, propre: true, subject: "Votre facture", body: "<p>Merci</p>", apercu: PREVIEW };
+const TEMPLATE: TemplateRecord = { structure_id: 1, pole_id: 4, own: true, subject: "Votre facture", body: "<p>Merci</p>", apercu: PREVIEW };
 
 type Call = { url: string; method: string; body?: string };
 
@@ -48,10 +48,10 @@ function stub(grants = ["administratio"], putRefusal = false) {
       if (tableOfContents) return tableOfContents;
       if (url.includes("/invoice-templates/template")) return ok({ modele: TEMPLATE });
       if (url.includes("/invoice-templates/preview")) return ok({ apercu: { ...PREVIEW, subject: "Aperçu à jour" } });
-      if (init?.method === "PUT" && putRefusal) return ok({ error: { code: "invalid", messages: ["Objet doit être rempli"], champs: { subject: ["doit être rempli"] } } }, 422);
+      if (init?.method === "PUT" && putRefusal) return ok({ error: { code: "invalid", messages: ["Objet doit être rempli"], fields: { subject: ["doit être rempli"] } } }, 422);
       if (init?.method === "PUT") return ok({ modele: { id: 6, subject: "x", body: "y", updated_at: "" } });
       if (init?.method === "DELETE") return ok(null, 204);
-      if (url.includes("/my/administration/invoice-templates")) return ok({ administratif_modeles_factures: LIST });
+      if (url.includes("/my/administration/invoice-templates")) return ok({ administration_invoice_templates: LIST });
       return ok({});
     }),
   );

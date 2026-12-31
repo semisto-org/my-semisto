@@ -8,7 +8,7 @@ require "test_helper"
 #
 #   1. LA PASTILLE EST LA POIGNÉE. Elle comptait « 1/2 » sans rien faire ; c'est
 #      elle qui déplie, sur l'écran To-dos comme sur la page de liste.
-#   2. L'ÉTAT VIT DANS L'URL (`sous_taches[]`), par tâche : déplier l'une ne
+#   2. L'ÉTAT VIT DANS L'URL (`subtasks[]`), par tâche : déplier l'une ne
 #      déplie pas la voisine, et le lien se partage.
 #   3. COCHER DEPUIS LE TIROIR répond par le CADRE DE LA LIGNE PARENTE — pas
 #      celui de la sous-tâche, qui n'existe pas sur cet écran. Sans ça, Turbo
@@ -49,14 +49,14 @@ class TodoSubtasksDrawerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=todo-subtasks-drawer]", 0, "au repos, aucun tiroir n'est déplié"
     badge = css_select("a[data-testid=todo-line-subtasks]").first
     assert badge, "la pastille est un LIEN, pas un décor"
-    assert_includes badge["href"], "sous_taches%5B%5D=#{@task.id}"
+    assert_includes badge["href"], "subtasks%5B%5D=#{@task.id}"
     assert_equal "todo_line_#{@task.id}", badge["data-turbo-frame"], "elle déplie DANS le cadre de sa ligne"
     assert_equal "false", badge["aria-expanded"]
     assert_equal "0/2", badge.text.strip
   end
 
   test "déplié, le tiroir montre les sous-tâches et leur case ronde — sur les deux écrans" do
-    [ todoset_path(@set, sous_taches: [ @task.id ], ancienne: 1), todolist_path(@selected_list, sous_taches: [ @task.id ], ancienne: 1) ].each do |path|
+    [ todoset_path(@set, subtasks: [ @task.id ], ancienne: 1), todolist_path(@selected_list, subtasks: [ @task.id ], ancienne: 1) ].each do |path|
       get path
 
       drawer = css_select("[data-testid=todo-subtasks-drawer]").first
@@ -74,14 +74,14 @@ class TodoSubtasksDrawerTest < ActionDispatch::IntegrationTest
                                  recordable: Todo.new, title: "Autre")
     post todo_subtasks_path(neighbour), params: { todo: { title: "Sous-tâche voisine" } }
 
-    get todoset_path(@set, sous_taches: [ @task.id ], ancienne: 1)
+    get todoset_path(@set, subtasks: [ @task.id ], ancienne: 1)
 
     assert_select "[data-testid=todo-subtasks-drawer]", 1
     assert_select "[data-testid=todo-subtasks-drawer]#todo_subtasks_#{@task.id}"
   end
 
   test "cocher depuis le tiroir répond par le cadre du PARENT, tiroir encore ouvert et pastilles à jour" do
-    patch todo_path(@first_one), params: { sous_taches: [ @task.id ] }, headers: request_headers
+    patch todo_path(@first_one), params: { subtasks: [ @task.id ] }, headers: request_headers
 
     assert_response :success
     assert @first_one.recordable.reload.completed?, "la sous-tâche est cochée"
@@ -96,7 +96,7 @@ class TodoSubtasksDrawerTest < ActionDispatch::IntegrationTest
   test "ajouter depuis le tiroir revient par le cadre de la ligne, la sous-tâche en place" do
     assert_difference -> { @task.children.where(recordable_type: "Todo").count }, 1 do
       post todo_subtasks_path(@task),
-           params: { todo: { title: "Tendre le fil" }, sous_taches: [ @task.id ] }, headers: request_headers
+           params: { todo: { title: "Tendre le fil" }, subtasks: [ @task.id ] }, headers: request_headers
     end
 
     assert_select "turbo-stream[action=replace][target=?]", "todo_line_#{@task.id}"
@@ -107,10 +107,10 @@ class TodoSubtasksDrawerTest < ActionDispatch::IntegrationTest
   end
 
   test "sans cadre, cocher depuis le tiroir reste une redirection — le sans-JS n'est pas cassé" do
-    patch todo_path(@first_one), params: { sous_taches: [ @task.id ] },
-          headers: { "Referer" => todoset_path(@set, sous_taches: [ @task.id ]) }
+    patch todo_path(@first_one), params: { subtasks: [ @task.id ] },
+          headers: { "Referer" => todoset_path(@set, subtasks: [ @task.id ]) }
 
-    assert_redirected_to todoset_path(@set, sous_taches: [ @task.id ])
+    assert_redirected_to todoset_path(@set, subtasks: [ @task.id ])
     assert @first_one.recordable.reload.completed?
   end
 

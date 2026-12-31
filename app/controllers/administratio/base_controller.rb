@@ -74,7 +74,7 @@ class Administratio::BaseController < InterfaceController
   # 2026-11-01 — les projets sur lesquels au moins une pièce de la liste est
   # ventilée : ce que propose le filtre « Projet ventilé » (archivés compris,
   # une pièce de l'an dernier y pointe peut-être encore).
-  def projets_ventiles(allocation_class, foreign_key, records)
+  def allocated_projects(allocation_class, foreign_key, records)
     ids = allocation_class.where(foreign_key => records.select(:id)).distinct.select(:project_id)
     current_hub.projects.where(id: ids).includes(:pole).order(:name).to_a
   end

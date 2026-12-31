@@ -147,7 +147,7 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
 
       assert_not measures["apercuDeborde"], "la zone d'aperçu déborde d'elle-même à 390 px"
       assert_operator measures["gauche"], :>=, 0, "le lecteur sort par la gauche"
-      assert_operator measures["droite"], :<=, measures["limite"], "le lecteur sort par la droite"
+      assert_operator measures["droite"], :<=, measures["limit"], "le lecteur sort par la droite"
       # « Pleine largeur » se mesure contre la BOÎTE DE CONTENU de l'aperçu, pas
       # contre 390 : la page a ses marges, et un nombre en dur périmerait au
       # premier changement d'espacement.
@@ -158,7 +158,7 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
       assert_equal 3, measures["hauts"].size
       assert_equal 1, measures["hauts"].uniq.size,
                    "les trois taux doivent rester sur une seule ligne : #{measures['hauts'].inspect}"
-      assert measures["droites"].all? { |d| d <= measures["limite"] },
+      assert measures["droites"].all? { |d| d <= measures["limit"] },
              "un bouton de vitesse sort de l'écran : #{measures['droites'].inspect}"
     end
 

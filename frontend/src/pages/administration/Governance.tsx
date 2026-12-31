@@ -20,7 +20,7 @@ import { SideDrawer } from "../../ui/Drawer";
 // (admins du hub).
 
 const BASE = "/administration/governance";
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(BASE, params, changements);
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(BASE, params, changes);
 
 const today = () => {
   const d = new Date();
@@ -94,7 +94,7 @@ export function Governance() {
             </div>
           );
         const data = { ...g, structure: g.structure, ubo: g.ubo, registre: g.registre };
-        const all = [...g.conseil.en_fonction, ...g.conseil.termines];
+        const all = [...g.conseil.in_office, ...g.conseil.finished];
         const current = record === "new" ? null : (all.find((m) => m.id === Number(record)) ?? null);
         return (
           <div className="flex min-w-0 flex-col gap-8" aria-busy={query.isPlaceholderData || undefined}>
@@ -141,7 +141,7 @@ export function Governance() {
 // ── Le conseil d'administration ──────────────────────────────────────────────
 
 function Advice({ g, params }: { g: GovernanceData; params: URLSearchParams }) {
-  const { en_fonction: in_function, termines: finished } = g.conseil;
+  const { in_office: in_function, finished: finished } = g.conseil;
   return (
     <section aria-labelledby="gouv-conseil" className="flex flex-col gap-3" data-testid="conseil">
       <div>
@@ -169,7 +169,7 @@ function Advice({ g, params }: { g: GovernanceData; params: URLSearchParams }) {
                   <dt className="text-texte-discret">Depuis le</dt>
                   <dd className="m-0 tabular-nums">
                     {day(m.starts_on)}
-                    {m.nomme_par && <span className="block text-xs text-texte-discret">{m.nomme_par}</span>}
+                    {m.named_by && <span className="block text-xs text-texte-discret">{m.named_by}</span>}
                   </dd>
                   <dt className="text-texte-discret">Jusqu'au</dt>
                   <dd className="m-0 tabular-nums">{m.ends_on ? day(m.ends_on) : "Durée indéterminée"}</dd>
@@ -178,9 +178,9 @@ function Advice({ g, params }: { g: GovernanceData; params: URLSearchParams }) {
                 </dl>
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                {m.alertes.length > 0 && (
+                {m.alerts.length > 0 && (
                   <ul className="m-0 flex list-none flex-wrap gap-1 p-0" aria-label="À faire">
-                    {m.alertes.map((a) => (
+                    {m.alerts.map((a) => (
                       <li key={a.cle} data-alerte={a.cle} className={`rounded-full px-2 py-0.5 text-xs font-bold ${yourAlert(a.cle)}`}>
                         {a.libelle}
                       </li>
@@ -339,7 +339,7 @@ function Ubo({ g, announce }: { g: Outfit; announce: (t: string) => void }) {
 // ── Le registre des membres ──────────────────────────────────────────────────
 
 function Registre({ g }: { g: Outfit }) {
-  const missing = g.registre.sans_domicile;
+  const missing = g.registre.without_home;
   return (
     <section aria-labelledby="gouv-registre" className="flex flex-col gap-3" data-testid="registre">
       <h2 id="gouv-registre" className="m-0 text-lg font-black text-encre">
@@ -348,7 +348,7 @@ function Registre({ g }: { g: Outfit }) {
       <div className={`${cardClass} flex flex-col gap-3 p-4`}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-2xl">
-            <p className="m-0 text-sm font-bold text-encre">{effective(g.registre.effectifs)}</p>
+            <p className="m-0 text-sm font-bold text-encre">{effective(g.registre.full_members)}</p>
             <p className="m-0 mt-1 text-sm text-texte-discret">
               Les membres effectifs avec leur domicile, leur date d'admission et, s'ils sont sortis, la décision et sa date. Le registre se tient au siège et se montre à
               tout membre qui le demande.
@@ -419,7 +419,7 @@ function MandateDrawer({
   // autre structure se nomme depuis son écran.
   const assemblies = v.structure_id === String(g.structure.id) ? options.assemblees : [];
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<{ texte: string; champs: Record<string, string[]> } | null>(null);
+  const [error, setError] = useState<{ texte: string; fields: Record<string, string[]> } | null>(null);
   const [confirm, setConfirm] = useState(false);
   const alert = useRef<HTMLParagraphElement>(null);
   const title = useRecordTitle();
@@ -436,7 +436,7 @@ function MandateDrawer({
   const reread = () => Promise.all([client.invalidateQueries({ queryKey: ["administratif", "gouvernance"] }), client.invalidateQueries({ queryKey: ["administratif", "accueil"] })]);
   const refusal = (e: unknown, defaultValue: string) => {
     const r = refusalOf(e);
-    setError({ texte: refusalMessage(r, defaultValue), champs: r.champs ?? {} });
+    setError({ texte: refusalMessage(r, defaultValue), fields: r.fields ?? {} });
     setNbRefusal((n) => n + 1);
   };
   const name = () => v.full_name.trim() || labelOf(options.membres, v.member_id) || mandate?.full_name || "";
@@ -468,7 +468,7 @@ function MandateDrawer({
         x
           ? {
               ...x,
-              conseil: { en_fonction: x.conseil.en_fonction.filter((m) => m.id !== mandate.id), termines: x.conseil.termines.filter((m) => m.id !== mandate.id) },
+              conseil: { in_office: x.conseil.in_office.filter((m) => m.id !== mandate.id), finished: x.conseil.finished.filter((m) => m.id !== mandate.id) },
             }
           : x,
       );
@@ -482,9 +482,9 @@ function MandateDrawer({
   };
 
   const invalid = (...keys: string[]) =>
-    keys.some((c) => error?.champs[c]?.length) ? { "aria-invalid": true as const, "aria-describedby": `${titleId}-erreur` } : {};
+    keys.some((c) => error?.fields[c]?.length) ? { "aria-invalid": true as const, "aria-describedby": `${titleId}-erreur` } : {};
   const help = (id: string, ...keys: string[]) => {
-    const err = keys.some((c) => error?.champs[c]?.length);
+    const err = keys.some((c) => error?.fields[c]?.length);
     return { "aria-invalid": err || undefined, "aria-describedby": err ? `${titleId}-erreur ${uid}-${id}` : `${uid}-${id}` };
   };
 
@@ -510,14 +510,14 @@ function MandateDrawer({
               <div className={`${labelClass} min-w-0`}>
                 <span id={`${uid}-membre`}>Membre</span>
                 <SearchedChoice
-                  etiquette="Membre"
+                  label="Membre"
                   valeur={v.member_id}
                   libelle={labelOf(options.membres, v.member_id)}
                   search={searcher(options.membres)}
                   vide="Pas un membre inscrit ici"
                   onChoose={(key) => setV({ ...v, member_id: key })}
-                  invalid={Boolean(error?.champs.member?.length)}
-                  describedBy={error?.champs.member?.length ? `${titleId}-erreur` : undefined}
+                  invalid={Boolean(error?.fields.member?.length)}
+                  describedBy={error?.fields.member?.length ? `${titleId}-erreur` : undefined}
                   testId="mandat-membre"
                 />
               </div>
@@ -575,14 +575,14 @@ function MandateDrawer({
               <div className={`${labelClass} min-w-0`}>
                 <span>Nommé·e par l'AG</span>
                 <SearchedChoice
-                  etiquette="Nommé·e par l'AG"
+                  label="Nommé·e par l'AG"
                   valeur={v.appointed_by_assembly_id}
                   libelle={labelOf(assemblies, v.appointed_by_assembly_id)}
                   search={searcher(assemblies)}
                   vide="Pas de décision d'AG (cooptation…)"
                   onChoose={(key) => setV({ ...v, appointed_by_assembly_id: key })}
-                  invalid={Boolean(error?.champs.appointed_by_assembly?.length)}
-                  describedBy={error?.champs.appointed_by_assembly?.length ? `${titleId}-erreur` : undefined}
+                  invalid={Boolean(error?.fields.appointed_by_assembly?.length)}
+                  describedBy={error?.fields.appointed_by_assembly?.length ? `${titleId}-erreur` : undefined}
                   testId="mandat-assemblee"
                 />
               </div>

@@ -63,7 +63,7 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
   test "« Animateurs » propose les contacts de l'annuaire Academy, pas les utilisateurs" do
     outside_directory = @hub.contacts.create!(kind: "person", first_name: "Hors", last_name: "Annuaire")
 
-    proposed = Contact.animateurs_proposables(@hub, @activity.facilitator_ids)
+    proposed = Contact.offerable_facilitators(@hub, @activity.facilitator_ids)
     assert_includes proposed, @trainer
     assert_not_includes proposed, outside_directory
   end
@@ -72,7 +72,7 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
     outside_directory = @hub.contacts.create!(kind: "person", first_name: "Ancien", last_name: "Animateur")
     @activity.update!(facilitator_ids: [ outside_directory.id ])
 
-    assert_includes Contact.animateurs_proposables(@hub, @activity.facilitator_ids), outside_directory
+    assert_includes Contact.offerable_facilitators(@hub, @activity.facilitator_ids), outside_directory
   end
 
   test "un contact d'un autre hub n'est jamais résolu comme animateur" do

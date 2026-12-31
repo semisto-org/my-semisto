@@ -19,7 +19,7 @@ module Calendar
   # IDEMPOTENT : l'état de la donnée est le marqueur ; rejoué, il ne trouve plus
   # rien. Le décompte est vérifié avant et après, et une addition fausse lève.
   class SingleCalendar
-    Outcome = Struct.new(:qg, :avant_qg, :a_deplacer, :deplaces, :apres_qg, keyword_init: true)
+    Outcome = Struct.new(:qg, :before_qg, :to_move, :moved, :after_qg, keyword_init: true)
 
     def initialize(hub:, actor:)
       @hub = hub
@@ -33,14 +33,14 @@ module Calendar
     end
 
     # Tous les événements à réunir : séries, occurrences et autonomes, passés compris.
-    def a_deplacer
+    def to_move
       Recording.where(recordable_type: "ScheduleEntry", bucket_type: "Project", bucket_id: source_projects.select(:id))
                .where.not(status: "trashed")
     end
 
     # Par projet : [projet, nombre d'événements], pour la lecture seule.
     def apercu
-      account = a_deplacer.group(:bucket_id).count
+      account = to_move.group(:bucket_id).count
       source_projects.where(id: account.keys).order(:name).map { |p| [ p, account[p.id] ] }
     end
 
@@ -48,7 +48,7 @@ module Calendar
       raise ArgumentError, "aucun acteur pour porter le déplacement" if @actor.nil?
 
       before_qg = hq_account
-      list = a_deplacer.includes(:recordable, :bucket).to_a
+      list = to_move.includes(:recordable, :bucket).to_a
       moved = 0
       # La SÉRIE d'abord : elle emporte ses occurrences (`move_to_project!`), qui
       # ne sont alors plus à déplacer. Une occurrence n'est déplacée seule que si
@@ -68,11 +68,11 @@ module Calendar
       end
 
       after_qg = hq_account
-      remaining = a_deplacer.count
+      remaining = to_move.count
       raise "décompte faux : #{remaining} événement(s) restent hors du QG" if remaining.positive? && list.all?(&:movable?)
       raise "décompte faux : #{after_qg} dans le QG, au moins #{before_qg + moved} attendus" if after_qg < before_qg + moved
 
-      Outcome.new(qg: qg, avant_qg: before_qg, a_deplacer: list.size, deplaces: moved, apres_qg: after_qg)
+      Outcome.new(qg: qg, before_qg: before_qg, to_move: list.size, moved: moved, after_qg: after_qg)
     end
 
     private

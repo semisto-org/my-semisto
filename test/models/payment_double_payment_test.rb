@@ -155,6 +155,6 @@ class PaymentDoublePaymentTest < ActiveSupport::TestCase
 
     row = AcademySessionResource.ligne(@participant.recording.reload, true)
     assert_equal "settled", row[:paiement][:etat]
-    assert_equal 12_000, row[:paiement][:trop_percu_cents]
+    assert_equal 12_000, row[:paiement][:overpaid_cents]
   end
 end

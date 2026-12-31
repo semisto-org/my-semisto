@@ -17,7 +17,7 @@ const task = (id: number, title: string, extra: Record<string, unknown> = {}) =>
   project_id: 7,
   hub_id: 1,
   list: null,
-  prioritaire: false,
+  priority: false,
   completable: true,
   ...extra,
 });
@@ -33,7 +33,7 @@ function serve(tasks: ReturnType<typeof task>[]) {
             date: "2026-12-01",
             hubs: [{ id: 1, name: "Semisto Wallonie" }],
             taches: tasks,
-            rappels: [],
+            reminders: [],
           },
         });
       }
@@ -81,7 +81,7 @@ describe("Tasks panel of the My Bar", () => {
       task(31, "Sans date", { due_on: null }),
       task(32, "Dans un mois", { due_on: "2027-01-05" }),
       task(33, "Aujourd'hui même", { due_on: "2026-12-01" }),
-      task(34, "Prioritaire", { due_on: null, prioritaire: true }),
+      task(34, "Prioritaire", { due_on: null, priority: true }),
     ]);
     renderPanel();
     const chip = await screen.findByRole("button", { name: /Toutes/ });

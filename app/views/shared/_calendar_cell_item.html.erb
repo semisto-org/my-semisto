@@ -65,8 +65,8 @@
     Le drapeau vient de l'item (`CalendarController#build_event_items`), jamais
     d'un `entry.participants.include?(...)` recopié ici : une seule définition,
     trois lecteurs. %>
-<% mien = item[:mine] %>
-<% autrui = mien == false %>
+<% mine = item[:mine] %>
+<% autrui = mine == false %>
 <%# ── ISC-1337 (#1273) — « CE CHANTIER EST RANGÉ » ──────────────────────────
     Décision Michael, 2026-09-17 : le calendrier global est aussi l'HISTORIQUE du
     collectif, donc les événements d'un projet archivé y reviennent toujours. Sans
@@ -99,16 +99,16 @@
     trop), et ce qu'elle portait pour les lecteurs d'écran ne peut pas partir
     avec elle. %>
 <% infobulle = [ item[:project]&.name, item[:time_label], recording&.title ].compact_blank.join(" · ") %>
-<% infobulle = "#{infobulle} · #{t("ui.cal_event_mine")}" if mien %>
+<% infobulle = "#{infobulle} · #{t("ui.cal_event_mine")}" if mine %>
 <%# 2026-11-27 — LE CALENDRIER DU HUB a sa propre puce (« Carnet de saison »,
     direction C choisie par Michael) : `shared/_calendar_hub_chip`. La puce
     ci-dessous ne sert plus qu'au calendrier de projet, inchangée. %>
 <% if hub %>
 <%= render "shared/calendar_hub_chip", item: item, href: href, couleur: couleur, recording: recording,
-      annule: annule, mien: mien, autrui: autrui, archive: archive, en_cours: en_cours, infobulle: infobulle %>
+      annule: annule, mine: mine, autrui: autrui, archive: archive, en_cours: en_cours, infobulle: infobulle %>
 <% else %>
 <%= link_to href,
-      class: "block rounded px-1.5 py-1 text-xs leading-tight transition hover:brightness-95 #{"opacity-70" if archive} #{annule ? "bg-loam-50 text-loam-400" : en_cours ? "bg-feuille-50 text-feuille-700 ring-2 ring-inset ring-feuille-500" : (mien ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-300" : (autrui ? "bg-loam-50 text-loam-600" : "bg-loam-100 text-loam-700"))}",
+      class: "block rounded px-1.5 py-1 text-xs leading-tight transition hover:brightness-95 #{"opacity-70" if archive} #{annule ? "bg-loam-50 text-loam-400" : en_cours ? "bg-feuille-50 text-feuille-700 ring-2 ring-inset ring-feuille-500" : (mine ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-300" : (autrui ? "bg-loam-50 text-loam-600" : "bg-loam-100 text-loam-700"))}",
       style: (couleur ? "border-left: 3px solid #{couleur};" : nil),
       title: infobulle,
       "aria-label": infobulle,

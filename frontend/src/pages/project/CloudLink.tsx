@@ -120,7 +120,7 @@ type PropsPage = {
 
 function Page({ data, titre: title, announce, texte: text, setText }: PropsPage) {
   const { lien: link, projet: project } = data;
-  const author = link.auteur?.name ?? "Quelqu'un";
+  const author = link.author?.name ?? "Quelqu'un";
   const target: Target = { ...data, genre: "lien", recordingId: link.id, cles: [projectCloudLinkKey(project.id, link.id), ...DOCUMENTS_LISTS] };
   return (
     <>
@@ -155,10 +155,10 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
         </div>
 
         <dl className="m-0 mt-4 grid grid-cols-1 text-sm">
-          {link.service_libelle && (
+          {link.service_label && (
             <div className="flex justify-between gap-2 border-b border-encre/7 py-2">
               <dt className="text-texte-discret">Service</dt>
-              <dd className="m-0 font-bold text-encre">{link.service_libelle}</dd>
+              <dd className="m-0 font-bold text-encre">{link.service_label}</dd>
             </div>
           )}
           <div className="flex flex-wrap justify-between gap-2 border-b border-encre/7 py-2">

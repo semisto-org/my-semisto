@@ -301,7 +301,7 @@ class Payment < ApplicationRecord
   # encaissement se suivent, le second voit l'état laissé par le premier. Le
   # webhook encaisse même un lien annulé (l'argent reçu ne se perd jamais) ;
   # le marquage à la main (`by_hand: true`) le refuse (`CancelledPayment`). Le
-  # trop-perçu qui en naît se voit sur l'écran de la session (`trop_percu_cents`).
+  # trop-perçu qui en naît se voit sur l'écran de la session (`overpaid_cents`).
   # Un paiement remboursé ne redevient jamais payé : un webhook rejoué
   # compterait deux fois l'argent déjà rendu.
   #

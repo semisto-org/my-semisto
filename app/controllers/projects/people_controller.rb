@@ -41,7 +41,7 @@ module Projects
 
       # #780 — la mécanique du lot (rôle à la création seulement, idempotence,
       # période calme) vit dans `ProjectInvitation`, que l'API appelle aussi.
-      result = ProjectInvitation.new(project: @project, hub: current_hub, inviter: Current.user,
+      result = ProjectInvitation.new(project: @project, hub: current_hub, invite: Current.user,
                                        role: role_param).call(user_ids: ids, emails: emails)
       added = result.added
       failed = result.failed

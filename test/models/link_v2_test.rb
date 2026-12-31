@@ -10,7 +10,7 @@ require "test_helper"
 #   muet côté React Router) ;
 # - un type sans écran, ou une tâche hors du todoset lisible, rend nil et garde sa v1.
 # Ce banc est en mémoire : le contexte du projet (todoset lisible, outils
-# affichés, `Current.liens_v2`) est posé à la main. Le vrai calcul, sur base, est balayé par
+# affichés, `Current.v2_links`) est posé à la main. Le vrai calcul, sur base, est balayé par
 # `DeepLinksTest` (second todoset, outils éteints, mémo).
 class LinkV2Test < ActiveSupport::TestCase
   PROJECT = Project.new(id: 7, name: "Verger")
@@ -18,10 +18,10 @@ class LinkV2Test < ActiveSupport::TestCase
   ACTIVITY = Project.new(id: 7, name: "Greffe", kind: "academy")
   ALL_SHOWN = Object.new.tap { |o| def o.include?(_) = true }
 
-  # Le mémo de requête (`Current.liens_v2`) posé à la main, comme le calcul le
+  # Le mémo de requête (`Current.v2_links`) posé à la main, comme le calcul le
   # remplirait : le todoset lisible est le n° 20, tous les outils sont affichés.
   def set_context(todoset_id: 20, racines: ALL_SHOWN)
-    Current.liens_v2 = { PROJECT.id => LinkV2::Context.new(todoset_id, racines) }
+    Current.v2_links = { PROJECT.id => LinkV2::Context.new(todoset_id, racines) }
   end
 
   setup { set_context }

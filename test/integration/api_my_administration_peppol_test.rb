@@ -36,7 +36,7 @@ class ApiMyAdministrationPeppolTest < ActionDispatch::IntegrationTest
   def read(params = {})
     get "/api/v1/my/administration/peppol", params: params
     assert_response :success
-    JSON.parse(response.body)["administratif_peppol"]
+    JSON.parse(response.body)["administration_peppol"]
   end
 
   def fiche(invoice = @invoice, params = {})
@@ -58,13 +58,13 @@ class ApiMyAdministrationPeppolTest < ActionDispatch::IntegrationTest
     assert_equal({ "a_traiter" => 1, "traitees" => 0 }, p["compteurs"])
     assert p["barre"] && p["contexte"]
     assert_equal "peppol_a_traiter", p["colonnes"]["table"]
-    assert_equal %w[fournisseur], p["colonnes"]["requises"]
-    assert_equal "Fournisseur", p["colonnes"]["libelles"]["fournisseur"]
+    assert_equal %w[fournisseur], p["colonnes"]["required"]
+    assert_equal "Fournisseur", p["colonnes"]["labels"]["fournisseur"]
     row = p["lignes"].sole
     assert_equal [ @invoice.id, "2026-09-24", "Pépinière Exemple SRL", "F-0042", 1399, true ],
                  row.values_at("id", "date", "fournisseur", "numero", "ttc_cents", "pdf")
     assert_equal "Payée le 25/09/2026", row["paiement"]["libelle"]
-    assert_equal [ 1, false, 1399 ], [ p["total"], p["tronque"], p["totaux"]["ttc_cents"] ]
+    assert_equal [ 1, false, 1399 ], [ p["total"], p["truncated"], p["totaux"]["ttc_cents"] ]
     entry = p["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "peppol_invoices" }
     assert_match %r{\A/app/administration/peppol\?}, entry["url"]
     assert_equal 1, entry["badge"]
@@ -75,16 +75,16 @@ class ApiMyAdministrationPeppolTest < ActionDispatch::IntegrationTest
                                   invoice_date: Date.new(2026, 9, 1), expense_type: "services_and_goods")
     sign_in
     f = fiche
-    assert_equal [ "F-0042", "2026-09-24", 1156, 243, 1399, false ], f.values_at("numero", "date", "ht_cents", "tva_cents", "ttc_cents", "note_de_credit")
+    assert_equal [ "F-0042", "2026-09-24", 1156, 243, 1399, false ], f.values_at("numero", "date", "ht_cents", "vat_cents", "ttc_cents", "credit_note")
     assert_equal({ "nom" => "Pépinière Exemple SRL", "tva" => "BE0712345678", "email" => "factures@exemple.org", "pays" => "BE" }, f["fournisseur"])
-    assert_equal [ { "taux" => "21 %", "ht_cents" => 1156, "tva_cents" => 243 } ], f["groupes_tva"]
+    assert_equal [ { "rate" => "21 %", "ht_cents" => 1156, "vat_cents" => 243 } ], f["vat_groups"]
     assert_equal "F-0042.pdf", f["pdf"]["nom"]
     assert_match %r{\A/rails/active_storage/}, f["pdf"]["url"]
     assert_equal({ "creer" => true, "rattacher" => true, "ecarter" => true, "remettre" => false }, f["gestes"])
-    assert_nil f["verrou_creation"]
+    assert_nil f["creation_lock"]
     p = f["propositions"].sole
-    assert_equal [ @bank.id, true, "sûr", 0, false ], [ p["id"], p["meilleure"], p["niveau"]["libelle"], p["ecart_cents"], p["justifiee"] ]
-    assert_includes p["raisons"], "montant exact"
+    assert_equal [ @bank.id, true, "sûr", 0, false ], [ p["id"], p["meilleure"], p["niveau"]["libelle"], p["gap_cents"], p["justifiee"] ]
+    assert_includes p["reasons"], "montant exact"
     assert_equal "1 jour après la facture", p["ecart"]
     assert_match %r{\A/app/administration/expenses\?fiscal_year=2026&record=#{@bank.id}\z}, p["url"]
     assert_equal({ "q" => nil, "resultats" => [] }, f["recherche"])
@@ -150,7 +150,7 @@ class ApiMyAdministrationPeppolTest < ActionDispatch::IntegrationTest
     year.update_columns(status: "closed")
     sign_in
     f = fiche
-    assert_match "clôturé", f["verrou_creation"]
+    assert_match "clôturé", f["creation_lock"]
     assert_match "clôturé", f["propositions"].sole["verrou"]
 
     assert_no_difference -> { @hub.expenses.count } do
@@ -222,6 +222,6 @@ class ApiMyAdministrationPeppolTest < ActionDispatch::IntegrationTest
     statement.call(->(*) { [ 200, { "documents" => [] }.to_json ] })
     assert_response :success
     body = JSON.parse(response.body)["releve"]
-    assert_equal [ 0, 0, 1, "Aucune nouvelle facture reçue." ], body.values_at("recuperees", "erreurs", "a_traiter", "message")
+    assert_equal [ 0, 0, 1, "Aucune nouvelle facture reçue." ], body.values_at("fetched", "erreurs", "a_traiter", "message")
   end
 end

@@ -48,9 +48,9 @@ const day = (iso: string | null | undefined) =>
   iso ? new Intl.DateTimeFormat("fr-BE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(toDate(iso)) : null;
 const longDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(toDate(iso));
 
-function withIt(params: URLSearchParams, changements: Record<string, string | null>) {
+function withIt(params: URLSearchParams, changes: Record<string, string | null>) {
   const p = new URLSearchParams(params);
-  for (const [key, value] of Object.entries(changements)) {
+  for (const [key, value] of Object.entries(changes)) {
     if (value === null || value === "") p.delete(key);
     else p.set(key, value);
   }
@@ -151,13 +151,13 @@ export function Vat() {
             {t.franchise && (
               <div className="rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre" data-testid="franchise">
                 <p className="m-0 font-bold">{t.franchise.titre}</p>
-                <p className="m-0 mt-1 text-encre-douce">{t.franchise.aide}</p>
+                <p className="m-0 mt-1 text-encre-douce">{t.franchise.help}</p>
               </div>
             )}
             <Summary tva={t} />
             <Completeness tva={t} />
             <Records tva={t} ctx={ctx} />
-            {t.grilles && <Grids tva={t} />}
+            {t.grids && <Grids tva={t} />}
             <Allocation tva={t} />
             {t.depot && <Upload tva={t} />}
             <nav aria-label="Listes du trimestre" className="flex flex-wrap gap-2">
@@ -189,7 +189,7 @@ function Quarters({ tva: vat }: { tva: VatData }) {
   return (
     <nav aria-label="Trimestre" className="-mx-1 overflow-x-auto px-1">
       <ul className="m-0 flex list-none gap-1 p-0">
-        {f.trimestres.map((q) => {
+        {f.quarters.map((q) => {
           const current = q.cle === f.trimestre.cle;
           return (
             <li key={q.cle} className="flex-none">
@@ -225,20 +225,20 @@ function Summary({ tva: vat }: { tva: VatData }) {
         <div className={`${cardClass} ${kpi}`}>
           <dt className={label}>Recettes HT</dt>
           <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(s.recettes_ht)}</dd>
-          <dd className="m-0 text-xs tabular-nums text-texte-discret">{euros(s.recettes_ttc)} TTC</dd>
+          <dd className="m-0 text-xs tabular-nums text-texte-discret">{euros(s.revenues_incl_vat)} TTC</dd>
         </div>
         <div className={`${cardClass} ${kpi}`}>
           <dt className={label}>Dépenses HT</dt>
           <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(s.depenses_ht)}</dd>
-          <dd className="m-0 text-xs tabular-nums text-texte-discret">{euros(s.depenses_ttc)} TTC</dd>
+          <dd className="m-0 text-xs tabular-nums text-texte-discret">{euros(s.expenses_incl_vat)} TTC</dd>
         </div>
         <div className={`${cardClass} ${kpi}`}>
           <dt className={label}>Résultat HT</dt>
-          <dd className={`m-0 text-2xl font-black tabular-nums ${s.resultat_ht < 0 ? "text-ton-erreur" : "text-encre"}`}>{euros(s.resultat_ht)}</dd>
+          <dd className={`m-0 text-2xl font-black tabular-nums ${s.result_excl_vat < 0 ? "text-ton-erreur" : "text-encre"}`}>{euros(s.result_excl_vat)}</dd>
           <dd className="m-0 text-xs text-texte-discret">Recettes moins dépenses</dd>
         </div>
-        <div className={`${kpi} rounded-[22px] border ${s.sens === "a_payer" ? "border-ton-attention/20 bg-tuile-ble" : "border-ton-succes/20 bg-tuile-pousse"}`} data-testid="solde">
-          <dt className="text-xs font-bold text-encre-douce">{s.solde_libelle}</dt>
+        <div className={`${kpi} rounded-[22px] border ${s.direction === "a_payer" ? "border-ton-attention/20 bg-tuile-ble" : "border-ton-succes/20 bg-tuile-pousse"}`} data-testid="solde">
+          <dt className="text-xs font-bold text-encre-douce">{s.balance_label}</dt>
           <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(Math.abs(s.solde))}</dd>
           <dd className="m-0 text-xs text-encre-douce">Grilles 54 + 55 + 56 moins 59</dd>
         </div>
@@ -248,7 +248,7 @@ function Summary({ tva: vat }: { tva: VatData }) {
 }
 
 function Completeness({ tva: vat }: { tva: VatData }) {
-  const c = vat.completude;
+  const c = vat.completeness;
   return (
     <section aria-labelledby="tva-completude" className="flex flex-col gap-3">
       <h2 id="tva-completude" className={sectionTitleClass}>
@@ -305,7 +305,7 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
   const setColumns = (c: Columns) =>
     client.setQueryData<VatData>(["administratif", "tva", path], (d) => (d ? { ...d, pieces: { ...d.pieces, colonnes: c } } : d));
   const totals = p.lignes.reduce((t, l) => ({ ht: t.ht + l.ht, tva: t.tva + l.tva, ttc: t.ttc + l.ttc }), { ht: 0, tva: 0, ttc: 0 });
-  const tab = p.onglets.find((o) => o.cle === p.onglet);
+  const tab = p.onglets.find((o) => o.cle === p.tab);
 
   return (
     <section aria-labelledby="tva-pieces" className="flex min-w-0 flex-col gap-3" data-testid="pieces">
@@ -316,7 +316,7 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
         <nav aria-label="Sorte de pièces" className="-mx-1 overflow-x-auto px-1">
           <ul className="m-0 flex list-none gap-1 p-0">
             {p.onglets.map((o) => {
-              const current = o.cle === p.onglet;
+              const current = o.cle === p.tab;
               return (
                 <li key={o.cle} className="flex-none">
                   <Link
@@ -328,9 +328,9 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
                   >
                     {o.libelle}
                     <span className={`text-xs tabular-nums ${current ? "text-white/80" : "text-texte-discret"}`}>{o.nombre}</span>
-                    {o.a_corriger > 0 && (
+                    {o.to_fix > 0 && (
                       <span className={`rounded-full px-1.5 text-xs font-bold ${current ? "bg-white/20 text-white" : "bg-tuile-rose text-ton-erreur"}`}>
-                        {o.a_corriger} à corriger
+                        {o.to_fix} à corriger
                       </span>
                     )}
                   </Link>
@@ -340,9 +340,9 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
           </ul>
         </nav>
         <Link
-          to={withIt(params, { to_fix: p.a_corriger ? null : "1", record: null })}
-          aria-current={p.a_corriger ? "true" : undefined}
-          className={`${buttonClass} border ${p.a_corriger ? "border-alerte/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
+          to={withIt(params, { to_fix: p.to_fix ? null : "1", record: null })}
+          aria-current={p.to_fix ? "true" : undefined}
+          className={`${buttonClass} border ${p.to_fix ? "border-alerte/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
         >
           À corriger seulement
         </Link>
@@ -379,12 +379,12 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
         ))}
       </datalist>
       <datalist id="tva-categories-depense">
-        {vat.options.categories_depense.map((c) => (
+        {vat.options.expense_categories.map((c) => (
           <option key={c} value={c} />
         ))}
       </datalist>
       <datalist id="tva-categories-recette">
-        {vat.options.categories_recette.map((c) => (
+        {vat.options.revenue_categories.map((c) => (
           <option key={c} value={c} />
         ))}
       </datalist>
@@ -426,7 +426,7 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
         render: (l) => (
           <span className="inline-flex flex-col items-end leading-tight">
             <span>{euros(l.tva)}</span>
-            {l.sorte === "depense" && l.tva_autoliquidee !== 0 && <span className="text-xs text-texte-discret">+ {euros(l.tva_autoliquidee)} autoliq.</span>}
+            {l.sorte === "depense" && l.vat_reverse_charged !== 0 && <span className="text-xs text-texte-discret">+ {euros(l.vat_reverse_charged)} autoliq.</span>}
           </span>
         ),
         total: euros(totals.tva),
@@ -460,7 +460,7 @@ function Receipt({ piece: record }: { piece: RecordItem }) {
         <span className="sr-only"> (nouvel onglet)</span>
       </a>
     );
-  if (record.justificatif_requis)
+  if (record.receipt_required)
     return (
       <AppLink url={record.url} className={`inline-flex min-h-11 items-center ${focus}`}>
         <span className="rounded-md bg-tuile-rose px-1.5 text-xs font-bold leading-5 text-ton-erreur">Manquant</span>
@@ -470,7 +470,7 @@ function Receipt({ piece: record }: { piece: RecordItem }) {
   if (record.origine_interne)
     return (
       <span className="rounded-md bg-fond-vide px-1.5 text-xs font-bold leading-5 text-encre-douce" data-testid="interne">
-        Interne<span className="sr-only">, {record.origine_interne_libelle}</span>
+        Interne<span className="sr-only">, {record.internal_origin_label}</span>
       </span>
     );
   return <span className="text-xs text-texte-discret">Pas encore dû</span>;
@@ -490,9 +490,9 @@ function valueOf(p: RecordItem, field: string): string {
     case "contrepartie":
       return p.contrepartie ?? "";
     case "vat_number":
-      return p.numero_tva ?? "";
+      return p.vat_number ?? "";
     case "vat_rate":
-      return p.taux.valeur;
+      return p.rate.valeur;
     case "billing_zone":
       return d?.zone ?? "";
     case "supply_nature":
@@ -506,7 +506,7 @@ function valueOf(p: RecordItem, field: string): string {
     case "status":
       return p.statut;
     case "legal_rubric":
-      return r?.rubrique ?? "";
+      return r?.section ?? "";
     case "pole_id":
       return r?.pole ? String(r.pole.id) : "";
     default:
@@ -528,19 +528,19 @@ function specOf(p: RecordItem, field: string, o: VatData["options"]): Spec {
     case "category":
       return { genre: "texte", liste: expense ? "tva-categories-depense" : "tva-categories-recette" };
     case "vat_rate":
-      return { genre: "select", options: expense ? o.taux_depense : o.taux_recette };
+      return { genre: "select", options: expense ? o.expense_rate : o.revenue_rate };
     case "billing_zone":
       return { genre: "select", options: o.zones };
     case "supply_nature":
-      return { genre: "select", options: o.natures };
+      return { genre: "select", options: o.kinds };
     case "eu_vat_rate":
       return { genre: "select", options: belgian ? o.autoliquidation_belgique : o.autoliquidation };
     case "expense_type":
       return { genre: "select", options: o.types };
     case "status":
-      return { genre: "select", options: expense ? o.statuts_depense : o.statuts_recette };
+      return { genre: "select", options: expense ? o.expense_statuses : o.revenue_statuses };
     case "legal_rubric":
-      return { genre: "select", options: [{ valeur: "", libelle: "Aucune" }, ...o.rubriques] };
+      return { genre: "select", options: [{ valeur: "", libelle: "Aucune" }, ...o.sections] };
     case "pole_id":
       return { genre: "select", options: [{ valeur: "", libelle: "Sans pôle" }, ...o.poles.map((x) => ({ valeur: String(x.id), libelle: x.libelle }))] };
     default:
@@ -552,7 +552,7 @@ const empty = <Empty />;
 const toCorrect = (text: string) => <span className="rounded-md bg-tuile-rose px-1.5 text-xs font-bold leading-5 text-ton-erreur">{text}</span>;
 
 function display(p: RecordItem, field: string): ReactNode {
-  const missing = p.manques.some((m) => m.champs.includes(field));
+  const missing = p.manques.some((m) => m.fields.includes(field));
   const d = p.sorte === "depense" ? (p as ExpenseRecord) : null;
   const r = p.sorte !== "depense" ? (p as RevenueRecord) : null;
   switch (field) {
@@ -562,25 +562,25 @@ function display(p: RecordItem, field: string): ReactNode {
     case "contrepartie":
       return p.contrepartie ?? empty;
     case "vat_number":
-      return p.numero_tva ? <span className="font-mono text-xs">{p.numero_tva}</span> : missing ? toCorrect("À ajouter") : empty;
+      return p.vat_number ? <span className="font-mono text-xs">{p.vat_number}</span> : missing ? toCorrect("À ajouter") : empty;
     case "vat_rate":
-      return <span className="text-xs tabular-nums">{p.taux.libelle}</span>;
+      return <span className="text-xs tabular-nums">{p.rate.libelle}</span>;
     case "billing_zone":
-      return <span className="text-xs">{d?.zone_libelle}</span>;
+      return <span className="text-xs">{d?.zone_label}</span>;
     case "supply_nature":
       if (d?.zone === "belgium") return <Empty label="sans objet" />;
-      return d ? <span className="text-xs">{d.nature_libelle ?? "À choisir"}</span> : empty;
+      return d ? <span className="text-xs">{d.kind_label ?? "À choisir"}</span> : empty;
     case "eu_vat_rate":
       if (d?.autoliquidation) return <span className="text-xs tabular-nums">{d.autoliquidation} %</span>;
       return d?.zone === "belgium" ? <span className="text-xs text-texte-discret">Aucune</span> : toCorrect("À vérifier");
     case "expense_type":
-      return <span className="text-xs">{d?.type_libelle}</span>;
+      return <span className="text-xs">{d?.type_label}</span>;
     case "category":
       return p.categorie ? <span className="text-xs">{p.categorie}</span> : empty;
     case "status":
-      return <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">{p.statut_libelle}</span>;
+      return <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">{p.status_label}</span>;
     case "legal_rubric":
-      return r?.rubrique_libelle ? <span className="text-xs">{r.rubrique_libelle}</span> : empty;
+      return r?.section_label ? <span className="text-xs">{r.section_label}</span> : empty;
     case "pole_id":
       return r?.pole ? <span className="text-xs">{r.pole.libelle}</span> : empty;
     case "pole_ids":
@@ -610,7 +610,7 @@ function Cell({ piece: record, champ: field, ctx }: { piece: RecordItem; champ: 
   const render = useRef(false);
   const errId = useId();
   const content = display(record, field);
-  const editable = record.champs.includes(field);
+  const editable = record.fields.includes(field);
   const inError = ctx.erreur?.cle === `${recordKey(record)}-${field}`;
 
   useEffect(() => {
@@ -620,10 +620,10 @@ function Cell({ piece: record, champ: field, ctx }: { piece: RecordItem; champ: 
     requestAnimationFrame(() => (trigger.current?.isConnected ? trigger.current : document.getElementById("tva-pieces"))?.focus());
   }, [editing]);
 
-  if (field === "vat_rate" && record.taux.multi)
+  if (field === "vat_rate" && record.rate.multi)
     return (
       <AppLink url={`${record.url}&mode=edit`} className={`inline-flex min-h-11 items-center gap-1 text-xs text-encre underline ${focus}`}>
-        {record.taux.libelle}
+        {record.rate.libelle}
         <span className="rounded-md bg-tuile-lavande px-1.5 font-bold text-prune">Plusieurs taux</span>
       </AppLink>
     );
@@ -631,7 +631,7 @@ function Cell({ piece: record, champ: field, ctx }: { piece: RecordItem; champ: 
     return (
       <span className="inline-flex items-center gap-1">
         {content}
-        {!editable && record.verrouillee && (
+        {!editable && record.locked && (
           <span className="sr-only">, exercice clôturé</span>
         )}
       </span>
@@ -821,7 +821,7 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
         <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
             {record.numero && <span className="font-mono">{record.numero}</span>}
-            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 font-bold">{record.statut_libelle}</span>
+            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 font-bold">{record.status_label}</span>
             <span className="ml-auto">{close}</span>
           </div>
           <h2 id={titleId} className="m-0 mt-1 text-lg font-black text-encre">
@@ -830,14 +830,14 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
           <p className="m-0 mt-2 text-2xl font-black tabular-nums text-encre">{euros(record.ttc)}</p>
           <p className="m-0 mt-0.5 text-xs tabular-nums text-encre-douce">
             HT {euros(record.ht)} · TVA {euros(record.tva)}
-            {d && d.tva_autoliquidee !== 0 && ` · autoliquidée ${euros(d.tva_autoliquidee)}`}
+            {d && d.vat_reverse_charged !== 0 && ` · autoliquidée ${euros(d.vat_reverse_charged)}`}
           </p>
           <AppLink url={record.url} className={`mt-2 inline-flex min-h-11 items-center text-sm ${linkClass}`}>
             Ouvrir la pièce
           </AppLink>
         </header>
         <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
-          {record.verrouillee && (
+          {record.locked && (
             <p className="m-0 rounded-xl bg-fond-vide px-3 py-2 text-sm text-encre">Exercice clôturé : seuls le statut, les pôles et le n° TVA se corrigent encore.</p>
           )}
           <section>
@@ -846,7 +846,7 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
               <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="manques">
                 {record.manques.map((m) => (
                   <li key={m.cle} className={`rounded-xl px-3 py-2 text-sm ${m.niveau === "bloque" ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>
-                    <strong>{m.libelle}.</strong> {m.aide}
+                    <strong>{m.libelle}.</strong> {m.help}
                   </li>
                 ))}
               </ul>
@@ -856,7 +856,7 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
           </section>
           <section className="grid gap-4 sm:grid-cols-2" aria-label="Champs de la déclaration">
             {order.map((field) =>
-              record.champs.includes(field) && !(field === "vat_rate" && record.taux.multi) ? (
+              record.fields.includes(field) && !(field === "vat_rate" && record.rate.multi) ? (
                 <Check key={field} piece={record} champ={field} ctx={ctx} />
               ) : (field === "supply_nature" && d?.zone === "belgium") ? null : (
                 <div key={field} className="flex flex-col gap-1">
@@ -881,8 +881,8 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
                 ))}
               </ul>
             ) : (
-              <p className={`m-0 text-sm ${record.justificatif_requis ? "font-bold text-ton-erreur" : "text-encre-douce"}`}>
-                {record.justificatif_requis ? "Justificatif manquant." : (record.origine_interne_libelle ?? "Aucun justificatif.")}
+              <p className={`m-0 text-sm ${record.receipt_required ? "font-bold text-ton-erreur" : "text-encre-douce"}`}>
+                {record.receipt_required ? "Justificatif manquant." : (record.internal_origin_label ?? "Aucun justificatif.")}
               </p>
             )}
           </section>
@@ -894,7 +894,7 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
 
 function Poles({ piece: record, ctx }: { piece: ExpenseRecord; ctx: Context }) {
   const chosen = record.poles.map((p) => String(p.id));
-  const editable = record.champs.includes("pole_ids");
+  const editable = record.fields.includes("pole_ids");
   return (
     <fieldset className="m-0 border-0 p-0">
       <legend className="mb-1 p-0 text-xs font-bold text-texte-discret">Pôles</legend>
@@ -928,7 +928,7 @@ function Poles({ piece: record, ctx }: { piece: ExpenseRecord; ctx: Context }) {
 
 // ── Les grilles et les régularisations ───────────────────────────────────────
 
-function GridTable({ legende: caption, grilles: grids, outsideField }: { legende: string; grilles: Grid[]; outsideField?: { libelle: string; montant: number } }) {
+function GridTable({ legende: caption, grids: grids, outsideField }: { legende: string; grids: Grid[]; outsideField?: { libelle: string; montant: number } }) {
   return (
     <div className={`${cardClass} min-w-0 overflow-hidden`}>
       <table className="w-full border-collapse text-sm" data-testid={`grilles-${caption === "Sorties" ? "sorties" : "entrees"}`}>
@@ -957,7 +957,7 @@ function GridTable({ legende: caption, grilles: grids, outsideField }: { legende
 }
 
 function Grids({ tva: vat }: { tva: VatData }) {
-  const g = vat.grilles!;
+  const g = vat.grids!;
   const s = vat.synthese;
   return (
     <section aria-labelledby="tva-grilles" className="flex min-w-0 flex-col gap-3">
@@ -965,18 +965,18 @@ function Grids({ tva: vat }: { tva: VatData }) {
         Déclaration périodique
       </h2>
       {s.verdict && (
-        <div className={`rounded-xl border px-4 py-3 text-sm ${s.sens === "a_payer" ? "border-ton-attention/20 bg-tuile-ble text-ton-attention" : "border-ton-succes/20 bg-tuile-pousse text-ton-succes"}`} data-testid="verdict">
+        <div className={`rounded-xl border px-4 py-3 text-sm ${s.direction === "a_payer" ? "border-ton-attention/20 bg-tuile-ble text-ton-attention" : "border-ton-succes/20 bg-tuile-pousse text-ton-succes"}`} data-testid="verdict">
           <p className="m-0 font-bold">{s.verdict.texte}</p>
-          <p className="m-0 mt-1">{s.sens === "a_payer" ? "Solde en faveur de l'État (grille 71), à payer avec la déclaration." : "Solde en ta faveur (grille 72) : l'État te doit ce montant, en restitution ou en report."}</p>
+          <p className="m-0 mt-1">{s.direction === "a_payer" ? "Solde en faveur de l'État (grille 71), à payer avec la déclaration." : "Solde en ta faveur (grille 72) : l'État te doit ce montant, en restitution ou en report."}</p>
           {s.verdict.compte && <p className="m-0 mt-2 rounded-lg bg-white/70 px-3 py-2">{s.verdict.compte}</p>}
         </div>
       )}
       <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-        <GridTable legende="Sorties" grilles={g.sorties} outsideField={g.hors_champ} />
-        <GridTable legende="Entrées" grilles={g.entrees} />
+        <GridTable legende="Sorties" grids={g.sorties} outsideField={g.out_of_scope} />
+        <GridTable legende="Entrées" grids={g.entrees} />
       </div>
       <dl className="m-0 grid gap-3 sm:grid-cols-2">
-        {g.soldes.map((x) => (
+        {g.balances.map((x) => (
           <div key={x.code} className={`${cardClass} flex items-baseline justify-between gap-3 px-4 py-3`} data-grid={x.code}>
             <dt className="text-sm text-encre-douce">
               <span className="font-mono text-xs text-texte-discret">[{x.code}]</span> {x.libelle}
@@ -995,7 +995,7 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
   const r = vat.depot!.regularisations;
   const client = useQueryClient();
   const id = useId();
-  const [grid, setGrid] = useState(r.grilles[0]?.code ?? "61");
+  const [grid, setGrid] = useState(r.grids[0]?.code ?? "61");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState<{ montant?: string; motif?: string; server?: string }>({});
@@ -1015,7 +1015,7 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
     const target = toRemove !== null ? `[data-confirm="${toRemove}"]` : before !== null ? `[data-remove="${before}"]` : null;
     if (target) block.current?.querySelector<HTMLElement>(target)?.focus();
   }, [toRemove]);
-  if (!r.lignes.length && !r.modifiables) return null;
+  if (!r.lignes.length && !r.editable) return null;
 
   const reread = () => client.invalidateQueries({ queryKey: ["administratif", "tva"] });
 
@@ -1073,7 +1073,7 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
               <span className="font-mono text-xs font-bold text-texte-discret">[{l.grille}]</span>
               <span className="font-bold tabular-nums text-encre">{euros(l.montant)}</span>
               <span className="min-w-0 flex-1 break-words text-encre-douce">{l.motif}</span>
-              {r.modifiables &&
+              {r.editable &&
                 (toRemove === l.id ? (
                   <span className="flex flex-wrap items-center gap-2">
                     <button
@@ -1104,7 +1104,7 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
           ))}
         </ul>
       )}
-      {r.modifiables && (
+      {r.editable && (
         <form onSubmit={add} noValidate className="grid items-start gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.4fr)_9rem_minmax(0,2fr)_auto]" aria-label="Ajouter une régularisation">
           {errors.server && (
             <p role="alert" className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm text-ton-erreur sm:col-span-2 xl:col-span-4">
@@ -1114,7 +1114,7 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
           <label className="flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret">
             Grille
             <select value={grid} onChange={(e) => setGrid(e.target.value)} className={`${field} border-filet-champ`}>
-              {r.grilles.map((g) => (
+              {r.grids.map((g) => (
                 <option key={g.code} value={g.code}>
                   [{g.code}] {g.libelle}
                 </option>
@@ -1205,14 +1205,14 @@ function Allocation({ tva: vat }: { tva: VatData }) {
             </thead>
             <tbody>
               {v.lignes.map((l) => (
-                <tr key={l.taux} className="border-b border-encre/7">
+                <tr key={l.rate} className="border-b border-encre/7">
                   <th scope="row" className="whitespace-nowrap px-3 py-2 text-left font-bold text-encre">
                     {l.libelle}
                   </th>
                   <td className={td}>{euros(l.depenses_ht)}</td>
                   <td className={td}>{euros(l.depenses_tva)}</td>
                   <td className={td}>{euros(l.recettes_ht)}</td>
-                  <td className={td}>{euros(l.recettes_tva)}</td>
+                  <td className={td}>{euros(l.revenues_vat)}</td>
                 </tr>
               ))}
             </tbody>
@@ -1224,7 +1224,7 @@ function Allocation({ tva: vat }: { tva: VatData }) {
                 <td className={td}>{euros(v.total.depenses_ht)}</td>
                 <td className={td}>{euros(v.total.depenses_tva)}</td>
                 <td className={td}>{euros(v.total.recettes_ht)}</td>
-                <td className={td}>{euros(v.total.recettes_tva)}</td>
+                <td className={td}>{euros(v.total.revenues_vat)}</td>
               </tr>
             </tfoot>
           </table>
@@ -1255,7 +1255,7 @@ function Upload({ tva: vat }: { tva: VatData }) {
             <p className="m-0 text-encre-douce">
               {decl.a_payer ? `Solde déposé : ${euros(decl.balance_cents)} à payer` : `Solde déposé : ${euros(-decl.balance_cents)} en ta faveur`}
               {decl.restitution_requested && " · restitution demandée"}
-              {decl.a_payer && (decl.payee && decl.paid_on ? ` · payée le ${longDay(decl.paid_on)}` : " · paiement pas encore inscrit")}
+              {decl.a_payer && (decl.paid && decl.paid_on ? ` · payée le ${longDay(decl.paid_on)}` : " · paiement pas encore inscrit")}
             </p>
             {decl.ecarts.length > 0 && (
               <div className="rounded-xl border border-ton-attention/20 bg-tuile-ble p-3 text-ton-attention" data-testid="ecarts">
@@ -1263,7 +1263,7 @@ function Upload({ tva: vat }: { tva: VatData }) {
                 <ul className="m-0 mt-1 list-none p-0">
                   {decl.ecarts.map((e) => (
                     <li key={e.code} className="tabular-nums">
-                      [{e.code}] {e.libelle} : {euros(e.depose)} déposés, {euros(e.calcule)} aujourd'hui
+                      [{e.code}] {e.libelle} : {euros(e.depose)} déposés, {euros(e.computed)} aujourd'hui
                     </li>
                   ))}
                 </ul>
@@ -1273,15 +1273,15 @@ function Upload({ tva: vat }: { tva: VatData }) {
           </>
         ) : (
           <>
-            <p className={`m-0 font-bold ${d.echeance_passee ? "text-ton-erreur" : "text-encre"}`} data-testid="echeance">
-              {d.echeance_passee
+            <p className={`m-0 font-bold ${d.past_due_date ? "text-ton-erreur" : "text-encre"}`} data-testid="echeance">
+              {d.past_due_date
                 ? `L'échéance du ${longDay(d.echeance)} est passée : la déclaration n'est pas inscrite comme déposée.`
                 : `À déposer et à payer au plus tard le ${longDay(d.echeance)}.`}
             </p>
             <p className="m-0 max-w-3xl text-texte-discret" data-testid="aide-depot">
               Télécharge le fichier, charge-le sur Intervat (« Déposer une déclaration », puis « Charger un fichier »), relis et envoie. Inscris ensuite le dépôt ici : les grilles sont figées telles qu'elles sont parties.
             </p>
-            {!vat.completude.prete && <p className="m-0 text-ton-attention">Des contrôles restent ouverts : à regarder avant de déposer.</p>}
+            {!vat.completeness.prete && <p className="m-0 text-ton-attention">Des contrôles restent ouverts : à regarder avant de déposer.</p>}
           </>
         )}
         {d.intervat.pret ? null : (
@@ -1294,18 +1294,18 @@ function Upload({ tva: vat }: { tva: VatData }) {
         )}
         <div className="flex flex-wrap gap-2">
           {d.intervat.pret && (
-            <a href={refund && vat.liens.intervat_restitution ? vat.liens.intervat_restitution : vat.liens.intervat} className={`${buttonClass} bg-encre text-white`}>
+            <a href={refund && vat.liens.intervat_refund ? vat.liens.intervat_refund : vat.liens.intervat} className={`${buttonClass} bg-encre text-white`}>
               {decl ? "Retélécharger le fichier Intervat" : "Télécharger le fichier Intervat"}
             </a>
           )}
-          {d.intervat.pret && !decl && vat.liens.intervat_restitution && (
+          {d.intervat.pret && !decl && vat.liens.intervat_refund && (
             <label className="flex min-h-11 items-center gap-2 text-sm text-encre">
               <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} className="h-5 w-5 accent-prune" />
               Demander la restitution du crédit
             </label>
           )}
         </div>
-        {vat.gestes.deposer && <UploadActions tva={vat} restitution={refund && !decl && vat.synthese.solde < 0} />}
+        {vat.gestes.submit && <UploadActions tva={vat} restitution={refund && !decl && vat.synthese.solde < 0} />}
       </div>
     </section>
   );

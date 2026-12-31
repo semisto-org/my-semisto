@@ -146,13 +146,13 @@ function Content({ d }: { d: Data }) {
       </p>
       <Access d={d} announce={announce} />
       <Members d={d} announce={announce} />
-      {d.mes_notifications !== null && <MyNotifications d={d} announce={announce} />}
-      {d.peut_ajouter && <Add d={d} announce={announce} />}
+      {d.my_notifications !== null && <MyNotifications d={d} announce={announce} />}
+      {d.can_add && <Add d={d} announce={announce} />}
       <Groups d={d} announce={announce} />
-      {!d.admin_du_hub && d.admins_du_hub.length > 0 && (
+      {!d.hub_admin && d.hub_admins.length > 0 && (
         <p className="m-0 text-sm text-encre-douce">
           Seuls les admins du hub ajoutent ou retirent quelqu'un ici. Être propriétaire du projet n'y donne pas droit. Pour un changement, demande
-          à {inSentence(d.admins_du_hub.map((a) => a.name))}.
+          à {inSentence(d.hub_admins.map((a) => a.name))}.
         </p>
       )}
     </>
@@ -252,11 +252,11 @@ function Members({ d, announce }: Section) {
       ) : (
         <ul className="m-0 flex list-none flex-col divide-y divide-encre/10 p-0">
           {d.membres.map((m) => {
-            const canRemove = m.retrait === null;
+            const canRemove = m.removal === null;
             const reason =
-              m.retrait && m.retrait !== "not_allowed" && m.retrait !== "owner" && (m.moi || d.admin_du_hub) ? REASONS[m.retrait](m.moi, m.groupes.map((g) => g.name)) : null;
+              m.removal && m.removal !== "not_allowed" && m.removal !== "owner" && (m.moi || d.hub_admin) ? REASONS[m.removal](m.moi, m.groupes.map((g) => g.name)) : null;
             // Ni le·la propriétaire, ni soi-même : leur rôle se lit, il ne se change pas d'ici (v1).
-            const roleChoice = d.admin_du_hub && !m.createur && !m.moi;
+            const roleChoice = d.hub_admin && !m.creator && !m.moi;
             return (
               <li key={m.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
@@ -269,7 +269,7 @@ function Members({ d, announce }: Section) {
                     {m.email && <span className="block text-sm font-normal text-encre-douce [overflow-wrap:anywhere]">{m.email}</span>}
                   </span>
                   <span className="flex flex-wrap gap-1.5">
-                    {m.createur && <span className={`${badgeClass} bg-tuile-ble text-ton-attention`}>Propriétaire</span>}
+                    {m.creator && <span className={`${badgeClass} bg-tuile-ble text-ton-attention`}>Propriétaire</span>}
                     {!roleChoice && (
                       <span className={`${badgeClass} ${m.role === "admin" ? "bg-tuile-lavande text-prune" : "bg-encre/7 text-encre-douce"}`}>{ROLES[m.role]}</span>
                     )}
@@ -277,7 +277,7 @@ function Members({ d, announce }: Section) {
                   </span>
                 </div>
                 {m.groupes.length > 0 && <p className={helpClass}>{REASONS.carried_by_groups(m.moi, m.groupes.map((g) => g.name))}</p>}
-                {d.admin_du_hub && m.groupes.length > 0 && (
+                {d.hub_admin && m.groupes.length > 0 && (
                   <div className="flex flex-wrap items-start gap-2">
                     {m.groupes.map((g) => {
                       const key = `${m.id}-${g.id}`;
@@ -364,7 +364,7 @@ function Members({ d, announce }: Section) {
           {alert}
         </p>
       )}
-      {d.admin_du_hub && (
+      {d.hub_admin && (
         <p className={helpClass}>
           Le rôle choisi ici est celui du projet.{" "}
           <Link to="/hub/settings/people" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
@@ -379,7 +379,7 @@ function Members({ d, announce }: Section) {
 // Mes notifications pour ce projet, comme le bouton de la v1 sur ma ligne.
 function MyNotifications({ d, announce }: Section) {
   const toggle = useMyNotifications(d.projet.id, d.projet.hub_id);
-  const active = toggle.isPending && toggle.variables !== undefined ? toggle.variables : !!d.mes_notifications;
+  const active = toggle.isPending && toggle.variables !== undefined ? toggle.variables : !!d.my_notifications;
   return (
     <section aria-labelledby="mes-notifications-titre" className={`${cardClass} flex flex-col gap-2`}>
       <h2 id="mes-notifications-titre" className={cardTitleClass}>
@@ -419,7 +419,7 @@ function MyNotifications({ d, announce }: Section) {
 
 function Add({ d, announce }: Section) {
   const ids = useId();
-  const add = useAddPeople(d.projet.id, d.projet.hub_id, d.admin_du_hub);
+  const add = useAddPeople(d.projet.id, d.projet.hub_id, d.hub_admin);
   const [chosen, setChosen] = useState<number[]>([]);
   const [emails, setEmails] = useState("");
   const [role, setRole] = useState<"member" | "admin">("member");
@@ -445,19 +445,19 @@ function Add({ d, announce }: Section) {
     if (busy) return;
     setAlert(null);
     if (chosen.length === 0 && addresses.length === 0) {
-      setError(d.admin_du_hub ? "Choisis au moins une personne, ou renseigne une adresse e-mail." : "Choisis au moins une personne.");
+      setError(d.hub_admin ? "Choisis au moins une personne, ou renseigne une adresse e-mail." : "Choisis au moins une personne.");
       setNErrors((n) => n + 1);
       return;
     }
     setError(null);
     add.mutate(
-      { userIds: chosen, emails: d.admin_du_hub ? addresses : [], role },
+      { userIds: chosen, emails: d.hub_admin ? addresses : [], role },
       {
         onSuccess: (r) => {
           setChosen([]);
           setEmails("");
           const sentence =
-            r.ajoutes === 0 ? "Ces personnes font déjà partie du projet." : r.ajoutes === 1 ? "1 personne a été ajoutée au projet." : `${r.ajoutes} personnes ont été ajoutées au projet.`;
+            r.added === 0 ? "Ces personnes font déjà partie du projet." : r.added === 1 ? "1 personne a été ajoutée au projet." : `${r.added} personnes ont été ajoutées au projet.`;
           if (r.refusees.length > 0) setAlert(`Adresse invalide, ignorée : ${r.refusees.join(", ")}.`);
           announce(sentence);
         },
@@ -480,18 +480,18 @@ function Add({ d, announce }: Section) {
         className="flex flex-col gap-4"
         data-addition={ids}
       >
-        {d.candidats.length > 0 ? (
+        {d.candidates.length > 0 ? (
           <PeopleChoice
             titre="Personnes du hub à ajouter"
-            textHelp={d.admin_du_hub ? "Elles ont accès aussitôt et reçoivent un e-mail." : "Elles ont accès aussitôt."}
-            proposable={d.candidats.map((c) => ({ id: c.id, nom: c.name }))}
+            textHelp={d.hub_admin ? "Elles ont accès aussitôt et reçoivent un e-mail." : "Elles ont accès aussitôt."}
+            proposable={d.candidates.map((c) => ({ id: c.id, nom: c.name }))}
             chosen={chosen}
             onChange={(x) => (setChosen(x), setError(null))}
           />
         ) : (
           <p className="m-0 text-sm text-encre-douce">Toutes les personnes du hub font déjà partie du projet.</p>
         )}
-        {d.admin_du_hub && (
+        {d.hub_admin && (
           <>
             <div className="flex flex-col gap-1">
               <label htmlFor={`${ids}-emails`} className={labelClass}>

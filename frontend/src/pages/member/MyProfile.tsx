@@ -214,7 +214,7 @@ function RecordView({ p }: { p: MemberProfile }) {
   const [skills, setSkills] = useState<string[]>(p.expertise);
   const bio = useRef<string>(p.bio_html);
   const editor = useRef<EditorHandle>(null);
-  const [errors, setErrors] = useState<{ champs: Partial<Record<Field, string>>; n: number }>({ champs: {}, n: 0 });
+  const [errors, setErrors] = useState<{ fields: Partial<Record<Field, string>>; n: number }>({ fields: {}, n: 0 });
   const [refusal, setRefusal] = useState<{ texte: string; n: number } | null>(null);
   const [announcement, announce] = useAnnouncer();
   const [saved, setSaved] = useState(false);
@@ -227,7 +227,7 @@ function RecordView({ p }: { p: MemberProfile }) {
   // La première erreur prend le focus, à chaque refus.
   useEffect(() => {
     if (errors.n === 0) return;
-    const first = ORDER.find((c) => errors.champs[c]);
+    const first = ORDER.find((c) => errors.fields[c]);
     if (first === "bio") editor.current?.focus();
     else if (first) refs.current.get(first)?.focus();
   }, [errors]);
@@ -250,7 +250,7 @@ function RecordView({ p }: { p: MemberProfile }) {
     setRefusal(null);
     save.mutate(changes, {
       onSuccess: (r) => {
-        setErrors({ champs: {}, n: 0 });
+        setErrors({ fields: {}, n: 0 });
         setV(valuesOf(r.member_profile));
         setSkills(r.member_profile.expertise);
         setSaved(true);
@@ -260,7 +260,7 @@ function RecordView({ p }: { p: MemberProfile }) {
       onError: (x) => {
         const fields = errorsOf(x) as Partial<Record<Field, string>>;
         const known = ORDER.filter((c) => fields[c]);
-        setErrors((er) => ({ champs: fields, n: er.n + 1 }));
+        setErrors((er) => ({ fields: fields, n: er.n + 1 }));
         setOkReview(false);
         if (known.length === 0) setRefusal((r) => ({ texte: messageOf(x, "Ton profil n'a pas pu être enregistré. Réessaie dans un instant."), n: (r?.n ?? 0) + 1 }));
         else announce(`Ton profil n'est pas enregistré : ${known.map((c) => errorsOf(x)[c]).join(" ")}`);
@@ -268,7 +268,7 @@ function RecordView({ p }: { p: MemberProfile }) {
     });
   };
 
-  const err = (c: Field) => errors.champs[c];
+  const err = (c: Field) => errors.fields[c];
   const described = (c: Field, help?: string) => [err(c) ? `${id}-${c}-erreur` : null, help ?? null].filter(Boolean).join(" ") || undefined;
   const error = (c: Field) =>
     err(c) ? (

@@ -62,7 +62,7 @@ class ApiMyMessagingFilesTest < ActionDispatch::IntegrationTest
     assert_equal "plan.pdf", file["nom"]
     assert_equal "pdf", file["genre"]
     assert_match %r{\A/rails/active_storage/}, file["url"]
-    assert_includes file["telechargement"], "disposition=attachment"
+    assert_includes file["download"], "disposition=attachment"
 
     get "/api/v1/my/messaging/channels/#{@channel.id}"
     kinds = json["messages"].flat_map { |m| m["fichiers"].map { _1["genre"] } }
@@ -85,7 +85,7 @@ class ApiMyMessagingFilesTest < ActionDispatch::IntegrationTest
 
       write_ping(voice_note: booking["signed_id"])
       assert_response :created, response.body
-      assert json.dig("message", "note_vocale").present?
+      assert json.dig("message", "voice_note").present?
     end
   end
 
@@ -98,13 +98,13 @@ class ApiMyMessagingFilesTest < ActionDispatch::IntegrationTest
     assert m.voice_note.attached?
     assert_equal "Voici", json.dig("message", "corps")
     assert_equal %w[pdf fichier], json.dig("message", "fichiers").map { _1["genre"] }
-    assert_match %r{\A/rails/active_storage/}, json.dig("message", "note_vocale", "url")
+    assert_match %r{\A/rails/active_storage/}, json.dig("message", "voice_note", "url")
   end
 
   test "une note vocale seule part ; une note qui n'est pas de l'audio est refusée" do
     write_channel(voice_note: envoi("voice-note.webm", "OggS audio", type: "audio/webm"))
     assert_response :created
-    assert_not_nil json.dig("message", "note_vocale")
+    assert_not_nil json.dig("message", "voice_note")
 
     assert_no_difference -> { CampfireLine.count } do
       write_channel(voice_note: envoi("devis.pdf"))
@@ -175,7 +175,7 @@ class ApiMyMessagingFilesTest < ActionDispatch::IntegrationTest
     file = json["messages"].find { _1["id"] == former }["fichiers"].first
     helpers = Rails.application.routes.url_helpers
     assert_equal helpers.rails_blob_path(blob, disposition: "inline", only_path: true), file["url"]
-    assert_equal helpers.rails_blob_path(blob, disposition: "attachment", only_path: true), file["telechargement"]
+    assert_equal helpers.rails_blob_path(blob, disposition: "attachment", only_path: true), file["download"]
 
     travel 3.days do
       get file["url"]
@@ -197,7 +197,7 @@ class ApiMyMessagingFilesTest < ActionDispatch::IntegrationTest
     Notification.where(recipient: @other_one).delete_all
     @channel.recordable.update_columns(last_activity_at: nil)
     Current.set(user: @me, hub: @hub) do
-      row = @channel.recordable.lines.new(creator: @me, suite_d_envoi: true)
+      row = @channel.recordable.lines.new(creator: @me, sending_follow_up: true)
       row.attachment.attach(ActiveStorage::Blob.find_by!(filename: "b.pdf"))
       row.save!
     end

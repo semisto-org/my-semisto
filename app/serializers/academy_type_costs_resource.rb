@@ -22,10 +22,10 @@ class AcademyTypeCostsResource
       # Pas de bandeau sur l'écran du type, comme la v1 (`source_note: nil`) : les phrases
       # de `price_estimate.source` parlent d'une session.
       source: nil,
-      repartir: false,
-      taux_pot_commun: nil,
-      genres: PriceEstimate::KINDS.to_h do |k|
-        [ k, { libelle: I18n.t("price_estimate.kinds.#{k}"), unite: I18n.t("price_estimate.units.#{k}", default: I18n.t("price_estimate.units.other")) } ]
+      distribute: false,
+      shared_pot_rate: nil,
+      kinds: PriceEstimate::KINDS.to_h do |k|
+        [ k, { libelle: I18n.t("price_estimate.kinds.#{k}"), unit: I18n.t("price_estimate.units.#{k}", default: I18n.t("price_estimate.units.other")) } ]
       end
     }
   end

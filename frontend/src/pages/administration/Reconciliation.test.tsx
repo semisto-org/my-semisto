@@ -73,7 +73,7 @@ type Call = { url: string; method: string; body?: string };
 type Writing = (url: string, init: RequestInit) => Promise<Response> | undefined;
 type List = Record<string, unknown> & { movements: TransactionToReconcile[] };
 
-function stub({ grants = ["administratio"], views = {}, apres: after, ecrire: write, recherche: search, sessions = [] }: { sessions?: OpenSession[]; grants?: string[]; views?: Record<string, List>; apres?: Record<string, List>; ecrire?: Writing; recherche?: ReconciliationProposal[] } = {}) {
+function stub({ grants = ["administratio"], views = {}, apres: after, write: write, recherche: search, sessions = [] }: { sessions?: OpenSession[]; grants?: string[]; views?: Record<string, List>; apres?: Record<string, List>; write?: Writing; recherche?: ReconciliationProposal[] } = {}) {
   const calls: Call[] = [];
   let written = false;
   const all: Record<string, List> = { to_process: TO_PROCESS as List, ignored: DISMISSED as List, reconciled: RECONCILED as List, ...views };
@@ -97,7 +97,7 @@ function stub({ grants = ["administratio"], views = {}, apres: after, ecrire: wr
         const view = new URL(url, "http://x").searchParams.get("view") ?? "to_process";
         return ok((written && after?.[view]) || all[view]);
       }
-      if (url.includes("/my/administration/reconciliation")) return ok({ administratif_rapprochement: SHELL });
+      if (url.includes("/my/administration/reconciliation")) return ok({ administration_reconciliation: SHELL });
       return ok({});
     }),
   );
@@ -215,7 +215,7 @@ describe("Administratif, Rapprochement", () => {
   });
 
   it("une pièce du mauvais sens est refusée : le refus en clair prend le focus, rien ne bouge", async () => {
-    stub({ ecrire: () => Promise.resolve(new Response(JSON.stringify({ error: { code: "direction_mismatch" } }), { status: 422 })) });
+    stub({ write: () => Promise.resolve(new Response(JSON.stringify({ error: { code: "direction_mismatch" } }), { status: 422 })) });
     const router = renderPage("/administration/reconciliation");
     const detail = await screen.findByTestId("detail");
     fireEvent.click(within(detail).getByRole("button", { name: displayName("Rapprocher", "Facture 31") }));

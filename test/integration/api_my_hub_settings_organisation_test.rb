@@ -59,7 +59,7 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
 
     get "#{BASE}/poles"
     row = corps["hub_reglages_poles"]["poles"].find { |p| p["id"] == pole.id }
-    assert_equal [ { "id" => rule.id, "taux" => 30, "taux_pole" => 70, "a_partir_du" => "2026-01-01", "retirable" => true } ], row["regles"]
+    assert_equal [ { "id" => rule.id, "rate" => 30, "pole_rate" => 70, "starting_on" => "2026-01-01", "retirable" => true } ], row["rules"]
   end
 
   test "Pôles : un pôle ou une règle d'un autre hub ne s'écrit pas d'ici" do
@@ -88,10 +88,10 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
     tools = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
     assert_equal Tool::KINDS, corps["hub_reglages_outils"]["outils"].map { |o| o["cle"] }
     assert_equal "Annonces", tools["message_board"]["nom"]
-    assert_equal "Annonces", tools["message_board"]["nom_personnalise"]
+    assert_equal "Annonces", tools["message_board"]["custom_name"]
     assert_equal false, tools["campfire"]["actif"]
     assert tools["campfire"]["consequence"].present?
-    assert_equal false, tools["palette"]["basculable"]
+    assert_equal false, tools["palette"]["togglable"]
     assert_nil tools["palette"]["projets"]
   end
 
@@ -107,17 +107,17 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
     tools = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
 
     Tool::KINDS.each do |kind|
-      assert_equal @hub.default_tool_name_for(kind), tools[kind]["nom_defaut"], "nom d'origine de #{kind}"
+      assert_equal @hub.default_tool_name_for(kind), tools[kind]["default_name"], "nom d'origine de #{kind}"
     end
-    assert_equal "Le feu de camp", tools["campfire"]["nom_personnalise"], "le nom personnalisé revient dans le champ"
-    assert_nil tools["vault"]["nom_personnalise"]
+    assert_equal "Le feu de camp", tools["campfire"]["custom_name"], "le nom personnalisé revient dans le champ"
+    assert_nil tools["vault"]["custom_name"]
 
     Tool.togglable_kinds.each do |kind|
-      assert_equal true, tools[kind]["basculable"], "bascule manquante pour #{kind}"
+      assert_equal true, tools[kind]["togglable"], "bascule manquante pour #{kind}"
       assert_kind_of Integer, tools[kind]["projets"], "compteur manquant pour #{kind}"
     end
     Tool::UNINSTALLABLE_KINDS.each do |kind|
-      assert_equal false, tools[kind]["basculable"], "#{kind} ne porte pas de bascule"
+      assert_equal false, tools[kind]["togglable"], "#{kind} ne porte pas de bascule"
       assert_nil tools[kind]["projets"]
     end
 
@@ -144,7 +144,7 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
     c = corps["hub_reglages_categories_financieres"]
     assert_equal [ [ "Loyer", "expense" ], [ "Ventes de plants", "revenue" ] ], c["categories"].map { |x| [ x["libelle"], x["cote"] ] }
     assert_equal [ true, false ], c["categories"].map { |x| x["actif"] }
-    assert_equal FinanceCategory::KINDS, c["cotes"]
+    assert_equal FinanceCategory::KINDS, c["sides"]
     assert_equal "/app/hub/settings/finance-categories", c["navigation"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "finance_categories" }["url"]
   end
 
@@ -159,7 +159,7 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
     get "#{BASE}/message-categories"
     c = corps["hub_reglages_categories"]
     assert_equal false, c["personnalisees"]
-    assert_equal 5, c["origine"].size
+    assert_equal 5, c["origin"].size
     @hub.replace_message_categories!([ { name: "Annonces", emoji: "📣" } ])
     get "#{BASE}/message-categories"
     c = corps["hub_reglages_categories"]
@@ -179,7 +179,7 @@ class ApiMyHubSettingsOrganisationTest < ActionDispatch::IntegrationTest
     assert_equal [ "Semisto Day" ], types.map { |t| t["nom"] }
     assert_equal %w[Dossier Visio], types.first["liens"].map { |l| l["libelle"] }
     assert_equal [ true, false ], types.first["liens"].map { |l| l["interne"] }
-    assert_equal 0, types.first["reunions"]
+    assert_equal 0, types.first["meetings"]
   end
 
   test "Types de réunion : un type ou un lien d'un autre hub ne s'écrit pas d'ici" do

@@ -43,7 +43,7 @@ class MonthlyNewsDeliveryTest < ActionDispatch::IntegrationTest
   end
 
   test "le job ne part qu'APRÈS le commit de la transaction qui publie : un worker ne le prend pas avant" do
-    # `envoyer!` s'appelle dans la transaction de `Message.post!` ; la file (Solid Queue) est une
+    # `send_out!` s'appelle dans la transaction de `Message.post!` ; la file (Solid Queue) est une
     # autre base : un job parti avant le commit ne trouve pas la nouvelle, rend sans rien envoyer,
     # et le verrou `members_emailed_at` étant posé, la nouvelle du mois ne partirait jamais.
     assert_equal true, MonthlyNewsDeliveryJob.enqueue_after_transaction_commit
@@ -122,7 +122,7 @@ class MonthlyNewsDeliveryTest < ActionDispatch::IntegrationTest
     @me.update!(member: MemberEnrollment.enroll!(hub: @hub, email: "moi-nouvelles@example.org", name: "Moi", membership_type: "effectif").member)
 
     move = MySemisto::NewsMove.new(@hub, actor: @me)
-    assert_equal [ new.id ], move.a_deplacer.pluck(:id)
+    assert_equal [ new.id ], move.to_move.pluck(:id)
     perform_enqueued_jobs { move.deplacer! }
 
     assert_equal "Library", new.reload.bucket_type
@@ -130,6 +130,6 @@ class MonthlyNewsDeliveryTest < ActionDispatch::IntegrationTest
     assert_equal "Nouvelles du mois", new.recordable.reload.message_category.name
     assert_empty ActionMailer::Base.deliveries
     assert_equal new.id, MySemisto::MonthlyNews.new(@alice).latest_for(@hub)&.id
-    assert_empty move.a_deplacer
+    assert_empty move.to_move
   end
 end

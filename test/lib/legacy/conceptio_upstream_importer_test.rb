@@ -84,11 +84,11 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
                  analysis.legacy_client_collections,
                  "les collections du porteur ne se perdent pas en chemin")
 
-    coche = MethodologyItem.find_by(node_key: "observation/releve/analyse-de-sol")
-    assert_equal [ "done", "Prélevé le 3 mars" ], [ coche.status, coche.notes ]
-    donnees = MethodologyItem.find_by(node_key: "analyse-evaluation/tri-des-donnees")
-    assert_equal "famille de 4", donnees.data["porteur"]
-    assert_equal "todo", donnees.status, "une donnée saisie ne prouve pas que le point est terminé"
+    checkmark = MethodologyItem.find_by(node_key: "observation/releve/analyse-de-sol")
+    assert_equal [ "done", "Prélevé le 3 mars" ], [ checkmark.status, checkmark.notes ]
+    data = MethodologyItem.find_by(node_key: "analyse-evaluation/tri-des-donnees")
+    assert_equal "famille de 4", data.data["porteur"]
+    assert_equal "todo", data.status, "une donnée saisie ne prouve pas que le point est terminé"
 
     assert_equal "à garder", Interview.first.responses["inconnue_legacy"],
       "une réponse hors trame reste dans la donnée — c'est la parole du porteur"
@@ -260,7 +260,7 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
 
   test "une contribution VIDE ne crée rien — pas même une analyse" do
     import.run(projects: [ project_row ],
-                 client_contributions: [ { id: 1, project_id: 1, terrain_questionnaire: {}, wishlist: [],
+                 client_contributions: [ { id: 1, project_id: 1, land_questionnaire: {}, wishlist: [],
                                            plant_journal: nil, created_at: LEGACY_CREATED, updated_at: LEGACY_UPDATED } ])
 
     assert_equal 0, SiteAnalysis.count, "35 coquilles vides en prod ne doivent pas produire 35 analyses"
@@ -269,7 +269,7 @@ class ConceptioUpstreamImporterTest < ActiveSupport::TestCase
   test "une contribution PLEINE atterrit dans l'analyse, aplatie en texte lisible" do
     import.run(projects: [ project_row ],
                  client_contributions: [ { id: 1, project_id: 1,
-                                           terrain_questionnaire: { "sol" => "argileux", "eau" => "puits" },
+                                           land_questionnaire: { "sol" => "argileux", "eau" => "puits" },
                                            wishlist: [ "cerisier", "framboises" ],
                                            plant_journal: {},
                                            created_at: LEGACY_CREATED, updated_at: LEGACY_UPDATED } ])

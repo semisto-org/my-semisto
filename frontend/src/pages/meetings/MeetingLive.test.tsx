@@ -90,12 +90,12 @@ function stub(read: () => MeetingPage) {
 }
 
 function falseDirect() {
-  const subscriptions: { identifier: Record<string, unknown>; rappels: Reminders; closed: boolean; dits: string[] }[] = [];
+  const subscriptions: { identifier: Record<string, unknown>; reminders: Reminders; closed: boolean; dits: string[] }[] = [];
   replaceConsumer({
     subscribe(identifier, reminders) {
-      const a = { identifier, rappels: reminders, closed: false, dits: [] as string[] };
+      const a = { identifier, reminders: reminders, closed: false, dits: [] as string[] };
       subscriptions.push(a);
-      return { fermer: () => { a.closed = true; }, say: (action: string) => { a.dits.push(action); } };
+      return { close: () => { a.closed = true; }, say: (action: string) => { a.dits.push(action); } };
     },
   });
   return subscriptions;
@@ -104,7 +104,7 @@ function falseDirect() {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  replaceConsumer({ subscribe: () => ({ fermer: () => {} }) });
+  replaceConsumer({ subscribe: () => ({ close: () => {} }) });
 });
 
 const UPCOMING: MeetingPage = {
@@ -145,7 +145,7 @@ describe("Réunion › en direct", () => {
 
     // Ailleurs, l'organisateur démarre : le serveur envoie le signal.
     server = STARTED;
-    act(() => direct!.rappels.recu({ type: "changed" }));
+    act(() => direct!.reminders.recu({ type: "changed" }));
     // L'interface de la réunion en cours : la pastille de date du bandeau, plus d'« À venir ».
     expect(await screen.findByTestId("meeting-date-chip")).toBeInTheDocument();
     expect(screen.queryByText("À venir")).toBeNull();
@@ -164,12 +164,12 @@ describe("Réunion › en direct", () => {
     await screen.findByText("À venir");
     const direct = subscriptions.find((a) => a.identifier.channel === "MeetingChannel")!;
     const before = readings();
-    act(() => direct.rappels.connecte?.());
+    act(() => direct.reminders.connecte?.());
     await new Promise((r) => setTimeout(r, 50));
     expect(readings()).toBe(before);
 
-    act(() => direct.rappels.deconnecte?.());
-    act(() => direct.rappels.connecte?.());
+    act(() => direct.reminders.deconnecte?.());
+    act(() => direct.reminders.connecte?.());
     await vi.waitFor(() => expect(readings()).toBe(before + 1));
   });
 
@@ -188,11 +188,11 @@ describe("Réunion › en direct", () => {
     expect(presence?.identifier).toEqual({ channel: "MeetingPresenceChannel", recording_id: 40 });
     vi.useFakeTimers();
     try {
-      act(() => presence!.rappels.connecte?.());
+      act(() => presence!.reminders.connecte?.());
       act(() => vi.advanceTimersByTime(BEAT_MS * 2));
       expect(presence!.dits).toEqual(["beat", "beat"]);
       // Websocket tombée : on ne bat pas dans le vide.
-      act(() => presence!.rappels.deconnecte?.());
+      act(() => presence!.reminders.deconnecte?.());
       act(() => vi.advanceTimersByTime(BEAT_MS * 2));
       expect(presence!.dits).toHaveLength(2);
     } finally {
@@ -227,17 +227,17 @@ describe("Réunion › en direct", () => {
     );
     await screen.findByText("À venir");
     const direct = subscriptions.find((a) => a.identifier.channel === "MeetingChannel")!;
-    act(() => direct.rappels.connecte?.());
+    act(() => direct.reminders.connecte?.());
     const before = readings();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      act(() => direct.rappels.deconnecte?.());
+      act(() => direct.reminders.deconnecte?.());
       await act(async () => {
         await vi.advanceTimersByTimeAsync(STATEMENT_WITHOUT_DIRECT_MS);
       });
       await vi.waitFor(() => expect(readings()).toBe(before + 1));
       // Le direct revient : une relecture (le signal perdu), puis plus de relevé.
-      act(() => direct.rappels.connecte?.());
+      act(() => direct.reminders.connecte?.());
       await vi.waitFor(() => expect(readings()).toBe(before + 2));
       await act(async () => {
         await vi.advanceTimersByTimeAsync(STATEMENT_WITHOUT_DIRECT_MS * 2);

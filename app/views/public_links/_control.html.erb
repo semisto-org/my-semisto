@@ -1,7 +1,7 @@
 <%# #1204 — publier un lien public est une écriture sur le projet (elle crée un
     `PublicLink`), et c'est même l'une des plus lourdes de conséquence : elle
     ouvre la chose au dehors. Elle ne s'offre pas à qui n'est pas membre. %>
-<% return if lecture_seule?(recording) %>
+<% return if read_only?(recording) %>
 <%# Spine control: "Get a public link" (ISC-16/156, Basecamp art. 1098).
     Renders the menu entry, the include-comments modal, and — once a link
     exists — the copyable URL + activate/deactivate toggle.

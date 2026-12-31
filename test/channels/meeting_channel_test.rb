@@ -7,7 +7,7 @@ class MeetingChannelTest < ActionCable::Channel::TestCase
 
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
                                creator: @organizer, access: "all_access")
@@ -20,7 +20,7 @@ class MeetingChannelTest < ActionCable::Channel::TestCase
   end
 
   test "un lecteur du projet s'abonne au direct de la réunion" do
-    stub_connection current_user: @lecteur
+    stub_connection current_user: @reader
     subscribe recording_id: @recording.id
 
     assert subscription.confirmed?
@@ -34,7 +34,7 @@ class MeetingChannelTest < ActionCable::Channel::TestCase
     cache = Recording.compose!(bucket: private, creator: @organizer, parent: agenda_private,
                                recordable: ScheduleEntry.new(starts_at: 1.day.from_now),
                                title: "Réunion du comité")
-    stub_connection current_user: @lecteur
+    stub_connection current_user: @reader
     subscribe recording_id: cache.id
 
     assert subscription.rejected?
@@ -79,7 +79,7 @@ class MeetingChannelTest < ActionCable::Channel::TestCase
     stream = @entry.meeting_live_stream
 
     assert_broadcast_on(stream, type: "changed") do
-      @entry.agenda_proposals.create!(title: "Le budget du printemps", author: @lecteur)
+      @entry.agenda_proposals.create!(title: "Le budget du printemps", author: @reader)
     end
   ensure
     Current.reset

@@ -22,9 +22,9 @@ function myStubProjects(home: Home, active: ProjectHome["actifs"] = []): MyProje
     vue: "mine",
     hubs: home.hubs,
     types: [],
-    dossiers: [],
+    folders: [],
     projets: [],
-    accueil: { qg: [], mis_en_avant: [], actifs: active, modeles: [], recents: [] },
+    accueil: { qg: [], featured: [], actifs: active, modeles: [], recents: [] },
   };
 }
 
@@ -36,19 +36,19 @@ const FULL: Home = {
   invitation_annuaire: null,
   vers_designs: null,
   agir: {
-    messages_non_lus: 3,
+    unread_messages: 3,
     messages_directs: 1,
-    taches_du_jour: [
-      { id: 11, title: "Confirmer les outils", type: "Todo", due_on: "2026-11-29", project: "Chantier participatif", project_id: 5, hub_id: 1, prioritaire: false },
-      { id: 12, title: "Relire l'article", type: "Todo", due_on: "2026-11-30", project: "Newsletter", project_id: 6, hub_id: 2, prioritaire: false },
-      { id: 13, title: "Appeler la pépinière", type: "Todo", due_on: null, project: null, project_id: null, hub_id: 1, prioritaire: true },
+    day_tasks: [
+      { id: 11, title: "Confirmer les outils", type: "Todo", due_on: "2026-11-29", project: "Chantier participatif", project_id: 5, hub_id: 1, priority: false },
+      { id: 12, title: "Relire l'article", type: "Todo", due_on: "2026-11-30", project: "Newsletter", project_id: 6, hub_id: 2, priority: false },
+      { id: 13, title: "Appeler la pépinière", type: "Todo", due_on: null, project: null, project_id: null, hub_id: 1, priority: true },
     ],
-    taches_pour_aujourdhui: 2,
-    taches_en_retard: 1,
-    taches_ouvertes: 40,
-    autres_taches: 37,
+    tasks_for_today: 2,
+    overdue_tasks: 1,
+    open_tasks: 40,
+    other_tasks: 37,
     mentions: [{ id: 7, actor: "Romane Collin", recording_id: 99, title: "Remorque", created_at: "2026-11-30T09:42:00Z", hub_id: 1 }],
-    mentions_non_lues: 1,
+    unread_mentions: 1,
     waiting: [
       { id: 7, kind: "mention", actor: "Romane Collin", actor_short: "Romane", title: "Remorque", created_at: "2026-11-30T09:42:00Z", hub_id: 1 },
       { id: 8, kind: "task", actor: "Lou Fictif", actor_short: "Lou", title: "Choisir les photos", created_at: "2026-11-30T08:00:00Z", hub_id: 1 },
@@ -58,9 +58,9 @@ const FULL: Home = {
   semaine: [
     { id: 21, title: "Réunion des bénévoles", starts_at: "2026-12-02T17:00:00Z", ends_at: null, all_day: false, cancelled: false, location: "Les 4 Sources", project: null, project_id: null, hub_id: 1, video_url: null, duration_minutes: null, registered: false },
   ],
-  projets: { a_bouge: [{ id: 5, name: "Chantier participatif", hub_id: 1, evenements: 4, dernier: "2026-11-30T08:00:00Z", detail: [] }], total: 3 },
+  projets: { has_moved: [{ id: 5, name: "Chantier participatif", hub_id: 1, evenements: 4, latest: "2026-11-30T08:00:00Z", detail: [] }], total: 3 },
   hub: {
-    news: { recording_id: 50, titre: "Nouvelles de novembre", auteur: "Hector Fictif", publie_le: "2026-11-27T10:00:00Z", hub_id: 1 },
+    news: { recording_id: 50, titre: "Nouvelles de novembre", author: "Hector Fictif", published_on: "2026-11-27T10:00:00Z", hub_id: 1 },
     welcome: null,
     thanks: null,
     playbook: null,
@@ -208,7 +208,7 @@ describe("Accueil", () => {
           const body = JSON.parse(String(init.body));
           calls.push([url, body]);
           // Once done, the server no longer lists it.
-          open = body.completed ? { ...FULL, agir: { ...FULL.agir!, taches_du_jour: FULL.agir!.taches_du_jour.slice(1) } } : FULL;
+          open = body.completed ? { ...FULL, agir: { ...FULL.agir!, day_tasks: FULL.agir!.day_tasks.slice(1) } } : FULL;
           return Promise.resolve(new Response("{}", { status: 200 }));
         }
         if (url.endsWith("/home")) return Promise.resolve(new Response(JSON.stringify({ home: open }), { status: 200 }));
@@ -244,7 +244,7 @@ describe("Accueil", () => {
   });
 
   it("une carte n'a pas de case à cocher", async () => {
-    stub({ ...FULL, agir: { ...FULL.agir!, taches_du_jour: [{ ...FULL.agir!.taches_du_jour[0]!, type: "Card", completable: false }] } });
+    stub({ ...FULL, agir: { ...FULL.agir!, day_tasks: [{ ...FULL.agir!.day_tasks[0]!, type: "Card", completable: false }] } });
     renderHome();
     await screen.findByRole("link", { name: "Confirmer les outils" });
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
@@ -488,7 +488,7 @@ describe("Accueil", () => {
 
 describe("Accueil : « La semaine chez Semisto » en une bande", () => {
   const AGENDA = {
-    debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-11-30", personne_id: null, q: null, favoris: false,
+    debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-11-30", person_id: null, q: null, favoris: false,
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
     poles: [{ key: "transversal", label: "Transversal", color: "#5b5781" }],
     evenements: [
@@ -498,7 +498,7 @@ describe("Accueil : « La semaine chez Semisto » en une bande", () => {
         organizers: ["Julie Collin"], people: ["Julie Collin", "Inès Moreau"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, en_cours: false,
       },
     ],
-    taches: [], conges: [], anniversaires: [], total: 1,
+    taches: [], conges: [], birthdays: [], total: 1,
     a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] }, abonnements: [],
   };
 
@@ -547,8 +547,8 @@ describe("Accueil : « La semaine chez Semisto » en une bande", () => {
 describe("Accueil : blocs de coordination (maquette « 4 · Coordination »)", () => {
   it("sessions Academy et Administratif à traiter, seulement avec la lentille", async () => {
     const meLenses = { me: { ...ME.me, grants: ["academio", "administratio"] } };
-    const session = { id: 4, nom: "Taille des fruitiers", url: "/app/academy/sessions/4", type: null, couleur: "#b01a19", du: "2099-01-05", au: "2099-01-05", statut: null, annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacite: 16, workflow: null };
-    const row = { cle: "depenses", libelle: "Dépenses sans justificatif", indice: null, ton: "a_faire", nombre: 7, montant_cents: 125000, url: "/app/administration/expenses" };
+    const session = { id: 4, nom: "Taille des fruitiers", url: "/app/academy/sessions/4", type: null, couleur: "#b01a19", du: "2099-01-05", au: "2099-01-05", statut: null, annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacity: 16, workflow: null };
+    const row = { cle: "depenses", libelle: "Dépenses sans justificatif", hint: null, ton: "a_faire", nombre: 7, amount_cents: 125000, url: "/app/administration/expenses" };
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation((url: string) =>
@@ -560,7 +560,7 @@ describe("Accueil : blocs de coordination (maquette « 4 · Coordination »)", (
                 : url.includes("/my/academy/activities")
                   ? { academy_activities: { a_venir: [{ ...session, id: 6, nom: "Octobre jamais clôturée", du: "2026-10-01", au: "2026-10-01" }, session, { ...session, id: 5, annulee: true, nom: "Annulée" }], passees: [] } }
                   : url.includes("/my/administration/home")
-                    ? { administratif_accueil: { a_traiter: { total: 13, lignes: [row, { ...row, cle: "a" }, { ...row, cle: "b" }, { ...row, cle: "c" }, { ...row, cle: "d" }, { ...row, cle: "cotisations", ton: "urgent", libelle: "Cotisations en retard", nombre: 2, montant_cents: null }] } } }
+                    ? { administration_home: { a_traiter: { total: 13, lignes: [row, { ...row, cle: "a" }, { ...row, cle: "b" }, { ...row, cle: "c" }, { ...row, cle: "d" }, { ...row, cle: "cotisations", ton: "urgent", libelle: "Cotisations en retard", nombre: 2, amount_cents: null }] } } }
                     : meLenses,
             ),
             { status: 200 },

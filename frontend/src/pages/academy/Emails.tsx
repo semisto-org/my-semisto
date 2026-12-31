@@ -270,7 +270,7 @@ function Journal({ page }: { page: PageEmails }) {
         </label>
         <div className="flex min-w-0 flex-col gap-1">
           <SearchableList
-            etiquette="Participant·e"
+            label="Participant·e"
             options={[{ valeur: "", libelle: "Tout le monde" }, ...page.journal.participants.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
             valeur={person}
             onChoose={(v) => set("participant", v)}

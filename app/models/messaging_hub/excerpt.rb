@@ -11,7 +11,7 @@ module MessagingHub::Excerpt
 
   module_function
 
-  def fenetre(text, words, longueur: LENGTH)
+  def pane(text, words, longueur: LENGTH)
     text = text.to_s.squish
     return text if text.length <= longueur
 

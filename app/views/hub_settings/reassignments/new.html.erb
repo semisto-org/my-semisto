@@ -49,7 +49,7 @@
     <p class="mt-2 text-sm text-loam-600" data-testid="reassign-counts">
       <%= t("ui.reassign_counts", todos: t("ui.reassign_counts_todos", count: @counts["Todo"]), cards: t("ui.reassign_counts_cards", count: @counts["Card"]),
             person: @person.display_name,
-            perimetre: @project ? @project.name : t("ui.reassign_all_projects_inline")) %>
+            scope: @project ? @project.name : t("ui.reassign_all_projects_inline")) %>
     </p>
 
     <% if @counts.values.sum.zero? %>

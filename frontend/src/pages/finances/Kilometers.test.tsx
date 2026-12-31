@@ -82,7 +82,7 @@ const METHOD: FinancesMethod = {
       { key: "lens", label: "Ce que montre la lentille", total: true, revenues: "15 200 €", expenses: "3 950 €" },
     ],
   },
-  conventions: { title: "Les conventions", items: [{ title: "Hors TVA", body: "Le résultat est hors TVA." }] },
+  agreements: { title: "Les conventions", items: [{ title: "Hors TVA", body: "Le résultat est hors TVA." }] },
   shows: { title: "Ce que l'écran montre", items: ["Les noms des personnes, pas leurs soldes."] },
   accounts: { title: "Deux ASBL", body: "Des comptes séparés." },
   glossary: { title: "Le lexique", items: [{ term: "Trésorerie", definition: "Ce qu'on a en banque." }] },

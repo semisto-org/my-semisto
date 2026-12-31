@@ -38,10 +38,10 @@ class ApiMyAcademyAttendancesTest < ActionDispatch::IntegrationTest
     rec
   end
 
-  def register!(first_name, status, liste: @selected_list, remarques: "", il_y_a: 0)
+  def register!(first_name, status, liste: @selected_list, remarks: "", il_y_a: 0)
     contact = liste.bucket.hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
     rec = Recording.compose!(bucket: liste.bucket, creator: @me, parent: liste,
-                             recordable: Participant.new(contact: contact, status: status, source: "manual", remarks: remarques),
+                             recordable: Participant.new(contact: contact, status: status, source: "manual", remarks: remarks),
                              title: first_name)
     rec.update_columns(created_at: il_y_a.minutes.ago) if il_y_a.positive?
     rec
@@ -53,7 +53,7 @@ class ApiMyAcademyAttendancesTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body).fetch("academy_presences")
   end
 
-  def jour_j(id = @selected_list.id, params = {})
+  def day_of(id = @selected_list.id, params = {})
     get "/api/v1/my/academy/sessions/#{id}/day-of", params: params
     assert_response :success
     JSON.parse(response.body).fetch("academy_jour_j")
@@ -69,17 +69,17 @@ class ApiMyAcademyAttendancesTest < ActionDispatch::IntegrationTest
     Attendance.create!(schedule_entry: late.recordable, participant: alice.recordable, present: false)
 
     m = matrix
-    assert_equal [ early.id, late.id ], m["seances"].map { |s| s["id"] }, "chronologique, sans la séance annulée"
-    assert_equal "14:00", m["seances"].first["heure"]
-    assert m["seances"].last["journee"]
-    assert_nil m["seances"].last["heure"], "une journée entière n'a pas d'heure, comme la v1"
+    assert_equal [ early.id, late.id ], m["class_sessions"].map { |s| s["id"] }, "chronologique, sans la séance annulée"
+    assert_equal "14:00", m["class_sessions"].first["heure"]
+    assert m["class_sessions"].last["journee"]
+    assert_nil m["class_sessions"].last["heure"], "une journée entière n'a pas d'heure, comme la v1"
     assert_equal [ alice.id, bruno.id ], m["participants"].map { |p| p["id"] }, "par date d'inscription, liste d'attente comprise, comme la v1"
     assert_equal "Alice EXEMPLE", m["participants"].first["nom"]
-    assert_equal [ %w[present absent], %w[unmarked unmarked] ], m["participants"].map { |p| p["cases"] }
+    assert_equal [ %w[present absent], %w[unmarked unmarked] ], m["participants"].map { |p| p["checkboxes"] }
     s = m["session"]
     assert_equal [ @selected_list.id, @session.name, false ], s.values_at("id", "nom", "lecture")
-    assert_equal "/app/academy/sessions/#{@selected_list.id}/day-of", s["jour_j_url"]
-    assert_equal "/api/v1/participant_lists/#{@selected_list.id}/attendance/toggle", s["bascule_url"]
+    assert_equal "/app/academy/sessions/#{@selected_list.id}/day-of", s["day_of_url"]
+    assert_equal "/api/v1/participant_lists/#{@selected_list.id}/attendance/toggle", s["toggle_url"]
 
     e = m["entete"]
     assert_equal @session.name, e.dig("session", "nom")
@@ -92,8 +92,8 @@ class ApiMyAcademyAttendancesTest < ActionDispatch::IntegrationTest
     class_session = seance!(@session, Date.current)
     get "/api/v1/my/academy/sessions/#{@selected_list.id}"
     assert_response :success
-    assert_equal "/app/academy/sessions/#{@selected_list.id}/day-of?class=#{class_session.id}", JSON.parse(response.body).dig("academy_session", "session", "jour_j")
-    assert_equal "/app/academy/sessions/#{@selected_list.id}/day-of?class=#{class_session.id}", jour_j.dig("entete", "session", "jour_j")
+    assert_equal "/app/academy/sessions/#{@selected_list.id}/day-of?class=#{class_session.id}", JSON.parse(response.body).dig("academy_session", "session", "day_of")
+    assert_equal "/app/academy/sessions/#{@selected_list.id}/day-of?class=#{class_session.id}", day_of.dig("entete", "session", "day_of")
   end
 
   test "une case basculée par le point existant se relit dans la matrice et au Jour J" do
@@ -106,47 +106,47 @@ class ApiMyAcademyAttendancesTest < ActionDispatch::IntegrationTest
       assert_equal expected, JSON.parse(response.body).dig("attendance", "present")
     end
     toggle.call(true)
-    assert_equal [ "present" ], matrix["participants"].first["cases"]
-    assert jour_j["personnes"].first["arrive"]
-    assert_equal 1, jour_j["arrives"]
+    assert_equal [ "present" ], matrix["participants"].first["checkboxes"]
+    assert day_of["personnes"].first["arrived"]
+    assert_equal 1, day_of["arrived"]
     toggle.call(false)
-    assert_equal [ "absent" ], matrix["participants"].first["cases"]
-    assert_not jour_j["personnes"].first["arrive"]
+    assert_equal [ "absent" ], matrix["participants"].first["checkboxes"]
+    assert_not day_of["personnes"].first["arrived"]
   end
 
   test "le Jour J : la séance du jour, sinon la prochaine, sinon la dernière ; ?seance= en choisit une autre" do
     past = seance!(@session, Date.current - 10, lieu: "Verger d'Exemple")
     following = seance!(@session, Date.current + 3)
-    assert_equal following.id, jour_j.dig("seance", "id"), "pas de séance aujourd'hui : la prochaine"
-    assert_equal past.id, jour_j(@selected_list.id, seance: past.id).dig("seance", "id")
-    assert_equal "Verger d'Exemple", jour_j(@selected_list.id, seance: past.id).dig("seance", "lieu")
-    assert_equal following.id, jour_j(@selected_list.id, seance: 0).dig("seance", "id"), "une séance d'ailleurs ne se choisit pas"
+    assert_equal following.id, day_of.dig("seance", "id"), "pas de séance aujourd'hui : la prochaine"
+    assert_equal past.id, day_of(@selected_list.id, seance: past.id).dig("seance", "id")
+    assert_equal "Verger d'Exemple", day_of(@selected_list.id, seance: past.id).dig("seance", "lieu")
+    assert_equal following.id, day_of(@selected_list.id, seance: 0).dig("seance", "id"), "une séance d'ailleurs ne se choisit pas"
 
     today = seance!(@session, Date.current)
-    assert_equal today.id, jour_j.dig("seance", "id")
-    assert_equal 3, jour_j["seances"].size
+    assert_equal today.id, day_of.dig("seance", "id")
+    assert_equal 3, day_of["class_sessions"].size
 
     other = session!("Sans séance")
-    j = jour_j(other.training_root.id)
+    j = day_of(other.training_root.id)
     assert_nil j["seance"]
-    assert_equal [], j["seances"]
+    assert_equal [], j["class_sessions"]
   end
 
   test "le Jour J : les inscrit·es qui ont une place, par nom, avec leurs remarques ; le groupe et les formateur·rices" do
     seance!(@session, Date.current)
-    register!("Zoé", "confirmed", remarques: "Végétarienne")
+    register!("Zoé", "confirmed", remarks: "Végétarienne")
     register!("Bruno", "registered")
     register!("Carla", "waitlist")
     register!("Dora", "cancelled")
     trainer = @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Exemple", email: "fanny@exemple.org", phone: "+32 470 00 00 00")
     @session.update!(facilitator_ids: [ trainer.id ])
 
-    j = jour_j
+    j = day_of
     assert_equal [ "Bruno EXEMPLE", "Zoé EXEMPLE" ], j["personnes"].map { |p| p["nom"] }
-    assert_equal [ nil, "Végétarienne" ], j["personnes"].map { |p| p["remarques"] }
-    assert_equal [ "bruno@exemple.org", "zoé@exemple.org" ].sort, j["ecrire_au_groupe"].sort
+    assert_equal [ nil, "Végétarienne" ], j["personnes"].map { |p| p["remarks"] }
+    assert_equal [ "bruno@exemple.org", "zoé@exemple.org" ].sort, j["write_to_group"].sort
     assert_equal [ { "id" => trainer.id, "nom" => trainer.display_name, "telephone" => "+32 470 00 00 00", "email" => "fanny@exemple.org" } ], j["formateurs"]
-    assert_equal 0, j["arrives"]
+    assert_equal 0, j["arrived"]
   end
 
   test "sans le grant academio : les présences s'ouvrent quand même (la garde est celle de l'outil Formation)" do
@@ -154,7 +154,7 @@ class ApiMyAcademyAttendancesTest < ActionDispatch::IntegrationTest
     seance!(@session, Date.current)
     register!("Alice", "confirmed")
     assert_equal 1, matrix["participants"].size
-    assert_equal 1, jour_j["personnes"].size
+    assert_equal 1, day_of["personnes"].size
   end
 
   test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do

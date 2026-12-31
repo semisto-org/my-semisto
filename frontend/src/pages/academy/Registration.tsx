@@ -306,7 +306,7 @@ function RegistrationDetails({ fiche: record, written, announce }: Section) {
               </span>
               {written ? (
                 <SearchableList
-                  etiquette="Tarif"
+                  label="Tarif"
                   options={rates}
                   valeur={v.participant_category_id ? String(v.participant_category_id) : ""}
                   onChoose={(x) => setV((y) => ({ ...y, participant_category_id: x ? Number(x) : null }))}

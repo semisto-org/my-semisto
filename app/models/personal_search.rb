@@ -28,12 +28,12 @@ class PersonalSearch
   CONTACTS_LIMIT = 20 # comme la v1, par hub
   CONVERSATIONS_LIMIT = SearchController::CONVERSATION_LIMIT # 50, comme la v1
 
-  attr_reader :user, :q, :outil, :tri, :periode, :sans_chats, :archives
+  attr_reader :user, :q, :outil, :tri, :periode, :without_chats, :archives
 
   # `personne` : un id d'auteur ; `projets` : des ids de projets ; `portee`/`projet` : le
   # `scope=current&project_id=` de la v1 (Maj+Entrée), qui REMPLACE `projets` ; `hub_id` : un
   # seul de mes hubs. Tout ce qui est inconnu ou hors de mes hubs tombe sans bruit.
-  def initialize(user, q:, outil: nil, tri: nil, periode: nil, personne: nil, sans_chats: false,
+  def initialize(user, q:, outil: nil, tri: nil, periode: nil, personne: nil, without_chats: false,
                  archives: false, projets: nil, portee: nil, projet: nil, hub_id: nil, contacts: true)
     @user = user
     @allowed_contacts = contacts
@@ -41,7 +41,7 @@ class PersonalSearch
     @outil = TOOLS.key?(outil.to_s) ? outil.to_s : nil
     @tri = SORTS.include?(tri.to_s) ? tri.to_s : "best_match"
     @periode = PERIODS.include?(periode.to_s) ? periode.to_s : "last_12_months"
-    @sans_chats = ActiveModel::Type::Boolean.new.cast(sans_chats) == true
+    @without_chats = ActiveModel::Type::Boolean.new.cast(without_chats) == true
     @archives = ActiveModel::Type::Boolean.new.cast(archives) == true
     @requested_person = integer(personne)
     @requested_hub = integer(hub_id)
@@ -70,13 +70,13 @@ class PersonalSearch
 
   # Un auteur hors de mes hubs cherchés est ignoré (et l'écran le dit) : la v1 le laissait
   # filtrer sur un id quelconque, sans résultat.
-  def personne_id
+  def person_id
     return nil unless @requested_person
 
     @person_id ||= personnes.any? { _1[:id] == @requested_person } ? @requested_person : nil
   end
 
-  def personne_ignoree? = @requested_person.present? && personne_id.nil?
+  def ignored_person? = @requested_person.present? && person_id.nil?
 
   # Les projets que la recherche peut restreindre, tels que la v1 les accepte : tout projet
   # lisible (`accessible_to`, archivé compris : on arrive de la page d'un projet archivé),
@@ -95,17 +95,17 @@ class PersonalSearch
   def as_json(*)
     {
       q: q, outil: outil, tri: tri, periode: periode,
-      personne: personne_id, personne_ignoree: personne_ignoree?,
-      sans_chats: sans_chats, archives: archives, hub_id: hub_id,
+      personne: person_id, ignored_person: ignored_person?,
+      without_chats: without_chats, archives: archives, hub_id: hub_id,
       projets: retained_projects.map { { id: _1.id, name: _1.name } },
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
       outils: TOOLS.keys.map { |k| { key: k, label: I18n.t("ui.search_facet_#{k}") } },
       resultats: resultats,
-      tronque: tronque?,
-      projets_trouves: projets_trouves,
+      truncated: truncated?,
+      found_projects: found_projects,
       conversations: conversations,
       contacts: contacts,
-      facettes: facettes
+      facets: facets
     }
   end
 
@@ -133,7 +133,7 @@ class PersonalSearch
   # Les projets dont le NOM contient le terme (la section « Projets » de la v1) : la règle
   # de la liste des projets (`consultables_in_search`), hub par hub. Les filtres de
   # la page ne les touchent pas, comme en v1.
-  def projets_trouves
+  def found_projects
     return [] if q.blank?
 
     reason = /#{Regexp.escape(q)}/i
@@ -145,7 +145,7 @@ class PersonalSearch
   # Les lignes de chat et les messages directs (#801), hors spine : leur propre section. Les
   # deux sont bornés par ma visibilité (mes salons, mes conversations) avant tout ILIKE.
   def conversations
-    return [] if q.blank? || sans_chats
+    return [] if q.blank? || without_chats
     # La facette d'outil est une restriction : sous « Messages » ou « Tâches » elles n'ont
     # rien à faire ; sous « Chats » elles sont le sujet.
     return [] if outil.present? && outil != "chats"
@@ -173,7 +173,7 @@ class PersonalSearch
 
   # Les listes des filtres : personnes de mes hubs cherchés, projets que je peux restreindre.
   # Rien de plus que ce que la v1 propose dans ses menus.
-  def facettes
+  def facets
     return { personnes: [], projets: [] } if q.blank?
 
     { personnes: personnes,
@@ -181,7 +181,7 @@ class PersonalSearch
   end
 
   # Plus de LIMITE résultats : l'écran le dit (« précise ta recherche »).
-  def tronque?
+  def truncated?
     resultats
     @truncated || false
   end
@@ -201,7 +201,7 @@ class PersonalSearch
     rows = CampfireLine.visible_to(user, hub).search(q)
     # Auteur, période et projets sont poussés DANS la requête : filtrer après le plafond
     # perdrait des résultats en silence.
-    rows = rows.where(creator_id: personne_id) if personne_id
+    rows = rows.where(creator_id: person_id) if person_id
     rows = rows.where("campfire_lines.created_at >= ?", 12.months.ago) if periode == "last_12_months"
     if project_ids.any?
       channels = Campfire.joins(:recording)
@@ -224,7 +224,7 @@ class PersonalSearch
 
   def messages_directs(hub)
     messages = PingMessage.visible_to(user, hub).search(q)
-    messages = messages.where(creator_id: personne_id) if personne_id
+    messages = messages.where(creator_id: person_id) if person_id
     messages = messages.where("ping_messages.created_at >= ?", 12.months.ago) if periode == "last_12_months"
 
     messages.includes(:creator, ping_conversation: :participants)
@@ -238,14 +238,14 @@ class PersonalSearch
   end
 
   def conversation(kind, text, author, date, hub, lieu:, url:)
-    { kind: kind.to_s, label: I18n.t("ui.search_kind_#{kind}"), extrait: segments(text.to_s), auteur: author&.display_name,
+    { kind: kind.to_s, label: I18n.t("ui.search_kind_#{kind}"), excerpt: segments(text.to_s), author: author&.display_name,
       date: date.iso8601, at: date, lieu: lieu, url: url, hub_id: hub.id }
   end
 
-  # Un texte nu, en segments : l'écran surligne les `trouve` sans jamais injecter de HTML.
+  # Un texte nu, en segments : l'écran surligne les `found` sans jamais injecter de HTML.
   def segments(text)
     pane = helpers.search_plain_excerpt(text, q, length: EXCERPT)
-    pane.split(/(#{Regexp.escape(q)})/i).reject(&:empty?).map { |chunk| { texte: chunk, trouve: chunk.casecmp?(q) } }
+    pane.split(/(#{Regexp.escape(q)})/i).reject(&:empty?).map { |chunk| { texte: chunk, found: chunk.casecmp?(q) } }
   end
 
   # La requête de l'écran v1 (`SearchController#build_results`), ordre compris,
@@ -256,8 +256,8 @@ class PersonalSearch
     scope = archives ? scope.where(status: %w[active archived]) : scope.active
     scope = scope.where(bucket_id: project_ids) if project_ids.any?
     scope = scope.where(recordable_type: TOOLS[outil]) if outil
-    scope = scope.where(creator_id: personne_id) if personne_id
-    scope = scope.without_chats if sans_chats
+    scope = scope.where(creator_id: person_id) if person_id
+    scope = scope.without_chats if without_chats
     scope = scope.where("recordings.updated_at >= ?", 12.months.ago) if periode == "last_12_months"
     scope.search_order(q, tri).limit(LIMIT + 1).to_a
   end
@@ -289,9 +289,9 @@ class PersonalSearch
       title: recording.title.to_s,
       annule: recording.recordable_type == "ScheduleEntry" && recording.recordable.cancelled?,
       contenant: helpers.search_holder_label(recording),
-      extrait: extrait(recording),
+      excerpt: excerpt(recording),
       projet: { id: recording.bucket.id, name: recording.bucket.name },
-      auteur: recording.creator&.display_name,
+      author: recording.creator&.display_name,
       date: recording.updated_at.iso8601,
       evenement: evenement(recording),
       tache: tache(recording)
@@ -303,7 +303,7 @@ class PersonalSearch
     return nil unless recording.recordable_type == "ScheduleEntry"
 
     e = recording.recordable
-    { debut: e.starts_at&.iso8601, toute_la_journee: e.all_day? }
+    { debut: e.starts_at&.iso8601, all_day: e.all_day? }
   end
 
   # L'état d'une tâche, comme la v1 : faite ou non, et ses assignés.
@@ -311,13 +311,13 @@ class PersonalSearch
     return nil unless recording.recordable_type == "Todo"
 
     t = recording.recordable
-    { faite: t.completed?, assignes: t.assignees.map(&:display_name) }
+    { faite: t.completed?, assigned: t.assignees.map(&:display_name) }
   end
 
   # L'extrait de la v1 (`search_excerpt`), en segments : l'app web surligne les
-  # segments `trouve` sans jamais injecter de HTML. Nil quand il n'y a pas de
+  # segments `found` sans jamais injecter de HTML. Nil quand il n'y a pas de
   # corps : la v1 retombait alors sur le titre, déjà affiché juste au-dessus.
-  def extrait(recording)
+  def excerpt(recording)
     body = recording.recordable.respond_to?(:body) ? recording.recordable.body : nil
     text = body&.to_plain_text.to_s.squish
     return nil if text.blank?

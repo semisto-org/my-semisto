@@ -11,17 +11,17 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
 
   setup do
     @organizer = users(:one)      # admin du hub, organisateur
-    @lecteur = users(:two)   # membre simple — borne les tests d'accès
+    @reader = users(:two)   # membre simple — borne les tests d'accès
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 17)),
       title: "Semisto Day — automne")
     @entry = @recording.recordable
     @entry.designate_organizers!([ @organizer.id ])
-    @entry.designate_participants!([ @organizer.id, @lecteur.id ])
+    @entry.designate_participants!([ @organizer.id, @reader.id ])
   end
 
   def sign_in(user)
@@ -43,9 +43,9 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
 
   test "un participant qui n'organise pas demande le compte rendu à Nova" do
     finish!
-    sign_in @lecteur
+    sign_in @reader
 
-    assert_enqueued_with(job: MeetingMinutesJob, args: [ @entry.id, @lecteur.id ]) do
+    assert_enqueued_with(job: MeetingMinutesJob, args: [ @entry.id, @reader.id ]) do
       post schedule_entry_minutes_path(@recording)
     end
     assert_redirected_to schedule_entry_path(@recording)
@@ -66,7 +66,7 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   test "un simple membre ne déclenche rien, même en forgeant le POST" do
     finish!
     @entry.designate_participants!([ @organizer.id ])
-    sign_in @lecteur
+    sign_in @reader
 
     assert_no_enqueued_jobs(only: MeetingMinutesJob) do
       post schedule_entry_minutes_path(@recording)
@@ -99,7 +99,7 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
     finish!
     write_by_nova!
 
-    sign_in @lecteur
+    sign_in @reader
     post share_schedule_entry_minutes_path(@recording)
     assert_response :forbidden
 
@@ -107,7 +107,7 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { Notification.where(kind: "meeting_minutes").count }, 1 do
       post share_schedule_entry_minutes_path(@recording)
     end
-    assert_equal @lecteur, Notification.where(kind: "meeting_minutes").last.recipient
+    assert_equal @reader, Notification.where(kind: "meeting_minutes").last.recipient
   end
 
   # ── Les actions oubliées (ISC-831) ─────────────────────────────────────────
@@ -115,7 +115,7 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   test "accepter une suggestion crée la ligne du relevé et rejoue les deux listes" do
     finish!
     suggestion = @entry.meeting_action_suggestions.create!(body: "Relancer Ciney")
-    sign_in @lecteur
+    sign_in @reader
 
     assert_difference -> { @entry.meeting_actions.count }, 1 do
       post accept_schedule_entry_meeting_action_suggestion_path(@recording, suggestion)
@@ -125,7 +125,7 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
     action = @entry.meeting_actions.last
     assert_equal "Relancer Ciney", action.body
     assert_equal User.nova, action.created_by
-    assert_equal @lecteur, suggestion.reload.resolved_by
+    assert_equal @reader, suggestion.reload.resolved_by
     # Deux fois acceptée = une seule ligne : le second POST est un 409.
     post accept_schedule_entry_meeting_action_suggestion_path(@recording, suggestion)
     assert_response :conflict
@@ -135,7 +135,7 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   test "écarter une suggestion ne crée rien" do
     finish!
     suggestion = @entry.meeting_action_suggestions.create!(body: "Relancer Ciney")
-    sign_in @lecteur
+    sign_in @reader
 
     assert_no_difference -> { @entry.meeting_actions.count } do
       delete schedule_entry_meeting_action_suggestion_path(@recording, suggestion)
@@ -147,7 +147,7 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   test "les suggestions vivent en direct : accepter rejoue la liste chez les autres" do
     finish!
     suggestion = @entry.meeting_action_suggestions.create!(body: "Relancer Ciney")
-    sign_in @lecteur
+    sign_in @reader
     stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :minutes ])
 
     assert_broadcasts(stream, 1) do
@@ -178,7 +178,7 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
   test "ISC-1091 — un POST forgé par un simple membre n'enfile rien" do
     finish!
     write_by_nova!
-    sign_in @lecteur
+    sign_in @reader
 
     assert_no_enqueued_jobs(only: MeetingRecapSummaryJob) do
       post schedule_entry_recap_summary_path(@recording)

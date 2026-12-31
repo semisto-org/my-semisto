@@ -16,12 +16,12 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
 
 const HEADER: PageWorkflow["entete"] = {
   session: {
     projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
+    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: null,
   },
   onglets: [
     tab("inscrits", "Inscrit·es", "/app/academy/sessions/3"),
@@ -31,29 +31,29 @@ const HEADER: PageWorkflow["entete"] = {
 };
 
 const dueDate = (o: Partial<WorkflowDueDate> & { id: number; titre: string }): WorkflowDueDate => ({
-  genre: "email", genre_libelle: "Email", quand: "sam. 2 janv. · 9h", echeance: "2027-01-02T08:00:00Z", en_retard: false,
-  statut: "planned", statut_libelle: "À venir", detail: "À : Participant·es inscrit·es", decale: null, remarque: null, apercu: null,
-  tache_id: null, message_url: null, gestes: { envoyer: null, decaler: true, passer: true, retablir: false }, ...o,
+  genre: "email", kind_label: "Email", at_time: "sam. 2 janv. · 9h", echeance: "2027-01-02T08:00:00Z", en_retard: false,
+  statut: "planned", status_label: "À venir", detail: "À : Participant·es inscrit·es", shifted: null, remark: null, apercu: null,
+  task_id: null, message_url: null, gestes: { send_out: null, shift_lines: true, pass: true, retablir: false }, ...o,
 });
 
 const BEFORE: PageWorkflow = {
   id: 3, lecture: false, entete: HEADER,
-  type: { nom: "Concepteur·rice de forêts comestibles", workflow_url: "/academio/types/5/workflow", sous_titre: "Le workflow de l'activité Concepteur·rice de forêts comestibles." },
-  lance_le: null, publiee_le: null,
+  type: { nom: "Concepteur·rice de forêts comestibles", workflow_url: "/academio/types/5/workflow", subtitle: "Le workflow de l'activité Concepteur·rice de forêts comestibles." },
+  launched_on: null, published_on: null,
   etapes: [{ id: 1, moment: "J-7", titre: "Infos pratiques", cree: "1 email · 1 tâche" }],
-  verifications: [{ cle: "trainers", libelle: "Animateur·rices", ok: true }, { cle: "prices", libelle: "Prix", ok: false }],
-  roles: [{ cle: "coordination", libelle: "Coordination", titulaire: "Léa Martin", choisi_id: null, defaut: "Par défaut : Léa Martin" }],
+  checks: [{ cle: "trainers", libelle: "Animateur·rices", ok: true }, { cle: "prices", libelle: "Prix", ok: false }],
+  roles: [{ cle: "coordination", libelle: "Coordination", holder: "Léa Martin", chosen_id: null, defaut: "Par défaut : Léa Martin" }],
   personnes: [{ id: 1, nom: "Léa Martin" }, { id: 2, nom: "Bruno EXEMPLE" }],
   phases: [],
 };
 
 const LAUNCHED: PageWorkflow = {
-  ...BEFORE, lance_le: "2026-12-01", etapes: [],
+  ...BEFORE, launched_on: "2026-12-01", etapes: [],
   phases: [
-    { cle: "prepare", libelle: "Préparer", echeances: [dueDate({ id: 21, genre: "task", genre_libelle: "Tâche", titre: "Choisir le lieu", statut: "task_open", statut_libelle: "À faire", detail: "Coordination", tache_id: 99, gestes: { envoyer: null, decaler: false, passer: true, retablir: false } })] },
+    { cle: "prepare", libelle: "Préparer", echeances: [dueDate({ id: 21, genre: "task", kind_label: "Tâche", titre: "Choisir le lieu", statut: "task_open", status_label: "À faire", detail: "Coordination", task_id: 99, gestes: { send_out: null, shift_lines: false, pass: true, retablir: false } })] },
     { cle: "before", libelle: "Avant", echeances: [
-      dueDate({ id: 22, titre: "Détails pour l'équipe", statut: "review", statut_libelle: "À relire", en_retard: true,
-        apercu: { sujet: "Détails pour l'équipe", corps_html: "<p>Bonjour Camille</p>" }, gestes: { envoyer: "send", decaler: true, passer: true, retablir: false } }),
+      dueDate({ id: 22, titre: "Détails pour l'équipe", statut: "review", status_label: "À relire", en_retard: true,
+        apercu: { sujet: "Détails pour l'équipe", body_html: "<p>Bonjour Camille</p>" }, gestes: { send_out: "send", shift_lines: true, pass: true, retablir: false } }),
       dueDate({ id: 23, titre: "Infos pratiques" }),
     ] },
   ],
@@ -154,7 +154,7 @@ describe("Academy, l'onglet Workflow d'une session", () => {
   });
 
   it("un refus se dit, en clair", async () => {
-    stub({ page: { ...LAUNCHED, verifications: LAUNCHED.verifications.map((v) => ({ ...v, ok: true })) }, reponse: [{ error: { code: "prerequisites_missing", missing: ["prices"] } }, 422] });
+    stub({ page: { ...LAUNCHED, checks: LAUNCHED.checks.map((v) => ({ ...v, ok: true })) }, reponse: [{ error: { code: "prerequisites_missing", missing: ["prices"] } }, 422] });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Publier la session" }));
     const block = screen.getByRole("region", { name: "Publier" });
@@ -192,7 +192,7 @@ describe("Academy, l'onglet Workflow d'une session", () => {
 
     const parti = structuredClone(LAUNCHED);
     const row = parti.phases[1]!.echeances[0]!;
-    Object.assign(row, { statut: "done", statut_libelle: "Envoyé", apercu: null, gestes: { envoyer: null, decaler: false, passer: false, retablir: false } });
+    Object.assign(row, { statut: "done", status_label: "Envoyé", apercu: null, gestes: { send_out: null, shift_lines: false, pass: false, retablir: false } });
     stub({ page: LAUNCHED, apres: parti });
     renderPage();
     const send = await screen.findByRole("button", { name: "Envoyer « Détails pour l'équipe »" });
@@ -204,7 +204,7 @@ describe("Academy, l'onglet Workflow d'une session", () => {
 
   it("l'aperçu est assaini à l'écran aussi", async () => {
     const trap = structuredClone(LAUNCHED);
-    trap.phases[1]!.echeances[0]!.apercu = { sujet: "S", corps_html: '<p>Bonjour</p><img src=x onerror="alert(1)"><a href="javascript:alert(1)">lien</a><pre>une très longue ligne</pre>' };
+    trap.phases[1]!.echeances[0]!.apercu = { sujet: "S", body_html: '<p>Bonjour</p><img src=x onerror="alert(1)"><a href="javascript:alert(1)">lien</a><pre>une très longue ligne</pre>' };
     stub({ page: trap });
     renderPage();
     const preview = (await screen.findByText("Aperçu de l'email")).closest("details")!;

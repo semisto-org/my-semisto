@@ -25,7 +25,7 @@ module ParticipantLists
 
     # « Activer les tâches » : installe l'outil To-dos sur une session qui n'en a pas.
     def seed
-      return head :forbidden if lecture_seule?(@list)
+      return head :forbidden if read_only?(@list)
 
       Academio::SessionTasks.todoset!(@activity, creator: Current.user)
       redirect_to participant_list_tasks_path(@list)

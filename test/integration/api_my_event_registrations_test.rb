@@ -30,7 +30,7 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def chemin(suffix = "") = "/api/v1/my/events/#{@event.id}#{suffix}"
 
-  def ecrire(method, suffix, body = {}, headers: {})
+  def write(method, suffix, body = {}, headers: {})
     send(method, chemin(suffix), params: body, as: :json, headers: WRITE.merge("X-Hub-Id" => @hub.id.to_s).merge(headers))
   end
 
@@ -67,56 +67,56 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     assert_nil json.dig("event_registrations", "form")
     assert json.dig("event_registrations", "can_open")
 
-    ecrire(:post, "/registration_form")
+    write(:post, "/registration_form")
     assert_response :success
     assert json.dig("event_registrations", "form", "open")
     assert_equal "Les inscriptions publiques sont ouvertes.", json["notice"]
 
     EventRegistrationForm.where(schedule_entry_id: @event.recordable_id).destroy_all
     @event.recordable.update_columns(cancelled_at: Time.current)
-    ecrire(:post, "/registration_form")
+    write(:post, "/registration_form")
     assert_response :unprocessable_content
     assert_equal "event_cancelled", json.dig("error", "code")
   end
 
   test "fermer puis rouvrir, avec la valeur voulue" do
-    ecrire(:patch, "/registration_form", { enabled: false })
+    write(:patch, "/registration_form", { enabled: false })
     assert_response :success
     refute @form.reload.enabled?
     assert_equal "Inscriptions fermées", json.dig("event_registrations", "form", "status_label")
-    ecrire(:patch, "/registration_form", { enabled: false })
+    write(:patch, "/registration_form", { enabled: false })
     refute @form.reload.enabled?
-    ecrire(:patch, "/registration_form", { enabled: true })
+    write(:patch, "/registration_form", { enabled: true })
     assert @form.reload.enabled?
   end
 
   test "pointer : présent·e, excusé·e, absent·e ; une valeur inconnue est refusée" do
-    ecrire(:patch, "/registrations/#{@alice.id}/attendance", { status: "present" })
+    write(:patch, "/registrations/#{@alice.id}/attendance", { status: "present" })
     assert_response :success
     assert @alice.reload.checked_in?
     assert_equal 1, json.dig("event_registrations", "counts", "present")
     assert json.dig("event_registrations", "registrations", 0, "checked_in_label").present?
-    ecrire(:patch, "/registrations/#{@alice.id}/attendance", { status: "excused" })
+    write(:patch, "/registrations/#{@alice.id}/attendance", { status: "excused" })
     assert @alice.reload.excused?
     refute @alice.checked_in?
     # L'état « excusé·e » et son compte : ce que la page de pointage v1 disait (« Excusé·e », « · 1 excusé·e »).
     assert_equal "excused", json.dig("event_registrations", "registrations", 0, "attendance")
     assert_equal 1, json.dig("event_registrations", "counts", "excused")
     assert_equal 0, json.dig("event_registrations", "counts", "present")
-    ecrire(:patch, "/registrations/#{@alice.id}/attendance", { status: "ailleurs" })
+    write(:patch, "/registrations/#{@alice.id}/attendance", { status: "ailleurs" })
     assert_response :unprocessable_content
     assert_equal "invalid_attendance", json.dig("error", "code")
-    ecrire(:patch, "/registrations/#{@alice.id}/attendance", { status: "absent" })
+    write(:patch, "/registrations/#{@alice.id}/attendance", { status: "absent" })
     assert_equal "absent", @alice.reload.attendance
   end
 
   test "désinscrire : la trace reste, l'inscription passe aux désinscriptions" do
-    ecrire(:delete, "/registrations/#{@bruno.id}")
+    write(:delete, "/registrations/#{@bruno.id}")
     assert_response :success
     assert @bruno.reload.cancelled?
     assert_equal "Bruno Fictif est désinscrit·e.", json["notice"]
     assert_equal [ "Bruno Fictif" ], json.dig("event_registrations", "cancelled").map { _1["full_name"] }
-    ecrire(:patch, "/registrations/#{@bruno.id}/attendance", { status: "present" })
+    write(:patch, "/registrations/#{@bruno.id}/attendance", { status: "present" })
     assert_response :not_found
   end
 
@@ -124,7 +124,7 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     @alice.set_attendance!("present")
     @bruno.set_attendance!("excused")
     assert_enqueued_emails 2 do
-      ecrire(:post, "/registrations/thank", { subject: "  Merci   à vous ", body: "Le texte." })
+      write(:post, "/registrations/thank", { subject: "  Merci   à vous ", body: "Le texte." })
     end
     assert_response :success
     assert_equal "Message de remerciement envoyé à 2 personnes.", json["notice"]
@@ -132,11 +132,11 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     assert_equal [ "Merci à vous" ], ActionMailer::Base.deliveries.last(2).map(&:subject).uniq
     assert @alice.reload.thanked_at
 
-    ecrire(:post, "/registrations/thank", { subject: "Encore", body: "Le texte." })
+    write(:post, "/registrations/thank", { subject: "Encore", body: "Le texte." })
     assert_response :unprocessable_content
     assert_equal "nobody_to_thank", json.dig("error", "code")
 
-    ecrire(:post, "/registrations/thank", { subject: " ", body: "Le texte." })
+    write(:post, "/registrations/thank", { subject: " ", body: "Le texte." })
     assert_response :unprocessable_content
     assert_equal "thanks_missing", json.dig("error", "code")
     assert_equal({ "subject" => true, "body" => false }, json.dig("error", "fields"))
@@ -157,8 +157,8 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
 
   test "remercier est cadencé : 10 envois par heure, puis 429 en français" do
     MySemisto::CarpoolingParticipants::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
-    10.times { ecrire(:post, "/registrations/thank", { subject: "Merci", body: "" }) }
-    ecrire(:post, "/registrations/thank", { subject: "Merci", body: "Texte" })
+    10.times { write(:post, "/registrations/thank", { subject: "Merci", body: "" }) }
+    write(:post, "/registrations/thank", { subject: "Merci", body: "Texte" })
     assert_response :too_many_requests
     assert_equal [ "rate_limited", "Trop d'envois en peu de temps. Réessaie dans une heure." ], json["error"].values_at("code", "message")
   ensure
@@ -186,13 +186,13 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     get chemin("/registrations")
     assert_response :success
     assert json.dig("event_registrations", "impersonation")
-    ecrire(:patch, "/registrations/#{@alice.id}/attendance", { status: "present" })
+    write(:patch, "/registrations/#{@alice.id}/attendance", { status: "present" })
     assert_response :forbidden
     assert_equal "impersonation_refused", json.dig("error", "code")
     refute @alice.reload.checked_in?
-    ecrire(:delete, "/registrations/#{@alice.id}")
+    write(:delete, "/registrations/#{@alice.id}")
     assert_response :forbidden
-    ecrire(:patch, "/registration_form", { enabled: false })
+    write(:patch, "/registration_form", { enabled: false })
     assert_response :forbidden
     assert @form.reload.enabled?
   end
@@ -204,7 +204,7 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get chemin("/registrations")
     assert_response :not_found
-    ecrire(:patch, "/registration_form", { enabled: false })
+    write(:patch, "/registration_form", { enabled: false })
     assert_response :not_found
     assert @form.reload.enabled?
 
@@ -224,15 +224,15 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     get chemin("/registrations/export")
     assert_response :not_found
-    ecrire(:patch, "/registrations/#{@alice.id}/attendance", { status: "present" })
+    write(:patch, "/registrations/#{@alice.id}/attendance", { status: "present" })
     assert_response :not_found
-    ecrire(:delete, "/registrations/#{@alice.id}")
+    write(:delete, "/registrations/#{@alice.id}")
     assert_response :not_found
-    ecrire(:post, "/registrations/thank", { subject: "Merci", body: "Texte" })
+    write(:post, "/registrations/thank", { subject: "Merci", body: "Texte" })
     assert_response :not_found
-    ecrire(:patch, "/registration_form", { enabled: false })
+    write(:patch, "/registration_form", { enabled: false })
     assert_response :not_found
-    ecrire(:post, "/registration_form")
+    write(:post, "/registration_form")
     assert_response :not_found
     refute @alice.reload.checked_in?
     refute @alice.cancelled?

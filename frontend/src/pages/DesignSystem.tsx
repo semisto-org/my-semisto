@@ -257,20 +257,20 @@ function Poles({ live }: { live: LiveTokens }) {
 }
 
 const TYPO = [
-  { token: "h1", poids: "900", classe: "text-h1 font-black leading-[1.08] tracking-[-.02em]", texte: "Mes projets" },
-  { token: "h1-mobile", poids: "900", classe: "text-h1-mobile font-black leading-[1.1]", texte: "Mes projets, sur téléphone" },
-  { token: "h2", poids: "900", classe: "text-h2 font-black", texte: "Cette semaine" },
-  { token: "h3-carte", poids: "900", classe: "text-h3-carte font-black", texte: "Participants" },
-  { token: "corps", poids: "400", classe: "text-corps", texte: "On plante samedi à Beauvechain, viens avec tes bottes." },
-  { token: "courant", poids: "400", classe: "text-courant", texte: "Champs, tableaux, onglets, fil d'Ariane." },
-  { token: "secondaire", poids: "400", classe: "text-secondaire text-texte-discret", texte: "Ajouté par Camille · il y a 2 h" },
-  { token: "bouton", poids: "700", classe: "text-bouton font-bold", texte: "Proposer un carnet" },
-  { token: "libelle", poids: "900", classe: "text-libelle font-black", texte: "Titre de l'événement" },
-  { token: "pastille", poids: "700", classe: "text-pastille font-bold", texte: "À retravailler" },
-  { token: "sur-titre", poids: "900", classe: "text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret", texte: "Nouveau · paru le 24 novembre" },
-  { token: "compteur", poids: "900", classe: "text-compteur font-black", texte: "12" },
-  { token: "chiffre", poids: "900", classe: "text-chiffre font-black tabular-nums", texte: "1 284,50 €" },
-  { token: "chiffre-sombre", poids: "900", classe: "text-chiffre-sombre font-black tabular-nums", texte: "12 Semos" },
+  { token: "h1", weight: "900", classe: "text-h1 font-black leading-[1.08] tracking-[-.02em]", texte: "Mes projets" },
+  { token: "h1-mobile", weight: "900", classe: "text-h1-mobile font-black leading-[1.1]", texte: "Mes projets, sur téléphone" },
+  { token: "h2", weight: "900", classe: "text-h2 font-black", texte: "Cette semaine" },
+  { token: "h3-carte", weight: "900", classe: "text-h3-carte font-black", texte: "Participants" },
+  { token: "corps", weight: "400", classe: "text-corps", texte: "On plante samedi à Beauvechain, viens avec tes bottes." },
+  { token: "courant", weight: "400", classe: "text-courant", texte: "Champs, tableaux, onglets, fil d'Ariane." },
+  { token: "secondaire", weight: "400", classe: "text-secondaire text-texte-discret", texte: "Ajouté par Camille · il y a 2 h" },
+  { token: "bouton", weight: "700", classe: "text-bouton font-bold", texte: "Proposer un carnet" },
+  { token: "libelle", weight: "900", classe: "text-libelle font-black", texte: "Titre de l'événement" },
+  { token: "pastille", weight: "700", classe: "text-pastille font-bold", texte: "À retravailler" },
+  { token: "sur-titre", weight: "900", classe: "text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret", texte: "Nouveau · paru le 24 novembre" },
+  { token: "compteur", weight: "900", classe: "text-compteur font-black", texte: "12" },
+  { token: "chiffre", weight: "900", classe: "text-chiffre font-black tabular-nums", texte: "1 284,50 €" },
+  { token: "chiffre-sombre", weight: "900", classe: "text-chiffre-sombre font-black tabular-nums", texte: "12 Semos" },
 ];
 
 function Typography({ live }: { live: LiveTokens }) {
@@ -282,7 +282,7 @@ function Typography({ live }: { live: LiveTokens }) {
             <dt className="flex flex-col">
               <code className="text-sur-titre font-semibold text-prune">text-{t.token}</code>
               <span className="text-sur-titre text-texte-discret">
-                {live.value("text", t.token) || "non défini"} · {t.poids}
+                {live.value("text", t.token) || "non défini"} · {t.weight}
               </span>
             </dt>
             <dd className={`m-0 text-encre ${t.classe}`}>{t.texte}</dd>
@@ -555,7 +555,7 @@ function Content() {
         <RecordItem nom="TextField"><TextField label="Titre" defaultValue="Visite chantier" className="w-[240px]" /></RecordItem>
         <RecordItem nom="TextField erreur"><TextField label="Date" defaultValue="31/02" erreur="Cette date n'existe pas." className="w-[240px]" /></RecordItem>
         <RecordItem nom="SearchSelect" note="Jamais un select natif sur des données.">
-          <SearchSelect etiquette="Projet" visibleLabel="text-libelle font-black text-encre" options={PROJECTS} valeur={project} onChoose={setProject} className="w-[260px]" />
+          <SearchSelect label="Projet" visibleLabel="text-libelle font-black text-encre" options={PROJECTS} valeur={project} onChoose={setProject} className="w-[260px]" />
         </RecordItem>
         <RecordItem nom="SearchInput"><SearchInput label="Chercher un carnet" placeholder="Chercher un carnet…" className="w-[240px]" /></RecordItem>
         <RecordItem nom="Switch"><Switch label="Dates réelles" checked={dates} onChange={setDates} /></RecordItem>
@@ -612,7 +612,7 @@ function Content() {
         </RecordItem>
         <RecordItem nom="EmptyState" note="Ton « Viens, on te montre ».">
           <div className="w-[300px]">
-            <EmptyState titre="Pas encore de carnet" phrase="Et si tu écrivais le premier ?" action={{ libelle: "Proposer un carnet", onClick: () => toast("Brouillon de carnet ouvert") }} />
+            <EmptyState titre="Pas encore de carnet" sentence="Et si tu écrivais le premier ?" action={{ libelle: "Proposer un carnet", onClick: () => toast("Brouillon de carnet ouvert") }} />
           </div>
         </RecordItem>
         <RecordItem nom="Skeleton" note="Pendant un chargement, jamais une page blanche.">

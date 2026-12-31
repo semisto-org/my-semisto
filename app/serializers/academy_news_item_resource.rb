@@ -23,16 +23,16 @@ class AcademyNewsItemResource
       type_id: form.training_type_id,
       nom: form.name,
       journees: form.days.map { |d| { date: d["date"].presence, debut: d["starts"], fin: d["ends"] } },
-      lieu_id: form.training_location_id,
-      animateur_ids: form.facilitator_ids,
+      venue_id: form.training_location_id,
+      facilitator_ids: form.facilitator_ids,
       prix: form.price_euros,
       acompte: form.deposit_euros,
       tva: form.vat_rate,
       places: form.max_participants,
       inscription: form.registration_mode,
-      hebergement: form.requires_accommodation ? true : false,
-      lancer_workflow: form.start_workflow ? true : false,
-      etapes_workflow: form.workflow_steps_count
+      accommodation: form.requires_accommodation ? true : false,
+      launch_workflow: form.start_workflow ? true : false,
+      workflow_steps: form.workflow_steps_count
     }
   end
 
@@ -50,12 +50,12 @@ class AcademyNewsItemResource
   attribute :animateurs do |form|
     next [] unless form
 
-    Contact.animateurs_proposables(params[:hub], form.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
+    Contact.offerable_facilitators(params[:hub], form.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
   end
 
-  attribute :modes_inscription do |_|
+  attribute :registration_modes do |_|
     Project::REGISTRATION_MODES.map { |m| { cle: m, libelle: I18n.t("academio.registration_mode.#{m}") } }
   end
 
-  attribute(:liens) { |_| { nouveau_type: Academio::ReactLinks.new_type } }
+  attribute(:liens) { |_| { new_type: Academio::ReactLinks.new_type } }
 end

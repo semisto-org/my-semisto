@@ -60,18 +60,18 @@ export function ListTemplates() {
 
 function ListForm({
   prefix,
-  depart: departure,
+  departure: departure,
   libelle: label,
   inProgress,
-  envoyer: send,
+  send_out: send,
   cancel,
   refus: refusal,
 }: {
   prefix: string;
-  depart: ListTemplateFields;
+  departure: ListTemplateFields;
   libelle: string;
   inProgress: boolean;
-  envoyer: (v: ListTemplateFields) => void;
+  send_out: (v: ListTemplateFields) => void;
   cancel?: () => void;
   refus: ReturnType<typeof useRefusal>;
 }) {
@@ -171,7 +171,7 @@ function NewList({ announce }: { announce: (t: string) => void }) {
       <h2 id="liste-nouvelle" className="m-0 text-lg font-bold text-encre">
         Nouveau modèle de liste
       </h2>
-      <ListForm key={tour} prefix="liste-nouvelle" depart={EMPTY} libelle="Créer le modèle" inProgress={create.isPending} envoyer={send} refus={refusal} />
+      <ListForm key={tour} prefix="liste-nouvelle" departure={EMPTY} libelle="Créer le modèle" inProgress={create.isPending} send_out={send} refus={refusal} />
     </section>
   );
 }
@@ -268,10 +268,10 @@ function ListCard({ modele: template, neighbour, announce }: { modele: ListTempl
         <div className="rounded-xl bg-fond-vide p-3">
           <ListForm
             prefix={`liste-${template.id}`}
-            depart={{ name: template.nom, description: template.description, items: template.lignes }}
+            departure={{ name: template.nom, description: template.description, items: template.lignes }}
             libelle="Enregistrer"
             inProgress={edit.isPending}
-            envoyer={save}
+            send_out={save}
             cancel={() => {
               refusal.set(null);
               setMode("lecture");

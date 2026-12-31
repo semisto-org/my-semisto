@@ -20,11 +20,11 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def projet(name, membres: [ @me ], hub: @hub, createur: @other_one, outils: %w[message_board todoset vault], **attrs)
-    Current.set(user: createur, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: "circle", creator: createur, access: "invite_only", **attrs)
-      ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      outils.each { |k| p.install_tool!(kind: k, creator: createur) unless p.tools.exists?(kind: k) }
+  def projet(name, membres: [ @me ], hub: @hub, creator: @other_one, outils: %w[message_board todoset vault], **attrs)
+    Current.set(user: creator, hub: hub) do
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: creator, access: "invite_only", **attrs)
+      ([ creator ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      outils.each { |k| p.install_tool!(kind: k, creator: creator) unless p.tools.exists?(kind: k) }
       p
     end
   end
@@ -110,8 +110,8 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     message = composer(p, racine(p, "MessageBoard"), Message.new, "Règles du chantier")
     Current.set(user: @other_one, hub: @hub) { message.spotlight!(by: @other_one) }
     body = read(p)
-    assert_equal [ message.id ], body["mis_en_avant"].map { _1["id"] }
-    assert_equal "Règles du chantier", body["mis_en_avant"].first["title"]
+    assert_equal [ message.id ], body["featured"].map { _1["id"] }
+    assert_equal "Règles du chantier", body["featured"].first["title"]
     assert_equal [ @me.id, @other_one.id ].sort, body["membres"].map { _1["id"] }.sort
   end
 
@@ -202,9 +202,9 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
 
   test "lecture seule : la demande d'accès pré-rédigée vers un membre ; rien pour un membre" do
     closed = projet("Fermé", membres: [])
-    request = read(closed).dig("projet", "demande_acces")
+    request = read(closed).dig("projet", "access_request")
     assert_match(/\Amailto:#{Regexp.escape(@other_one.email_address)}\?subject=/, request)
-    assert_nil read(projet("Ouvert")).dig("projet", "demande_acces")
+    assert_nil read(projet("Ouvert")).dig("projet", "access_request")
   end
 
   test "un jeton sans projecto sur un id inexistant : 403, pas 404" do
@@ -229,25 +229,25 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     body = read(p)["projet"]
     assert_equal @me.id, body["moi"]
     assert body["membre"]
-    assert_not body["etoile"]
-    assert body["peut_quitter"], "un membre qui n'est pas le dernier humain peut quitter"
-    assert_not body["peut_modele"], "un membre simple n'enregistre pas de modèle (réglage du projet)"
+    assert_not body["star"]
+    assert body["can_leave"], "un membre qui n'est pas le dernier humain peut quitter"
+    assert_not body["can_make_template"], "un membre simple n'enregistre pas de modèle (réglage du projet)"
     assert_not body["hq"]
 
     ProjectMembership.etoiler!(project: p, user: @me, starred: true)
-    assert read(p)["projet"]["etoile"]
+    assert read(p)["projet"]["star"]
   end
 
   test "la barre du projet : l'admin du projet enregistre un modèle, pas sur le QG (un modèle n'a pas de page)" do
     p = projet("Verger", membres: [ @me ])
     p.project_memberships.find_by!(user: @me).update_column(:role, "admin")
-    assert read(p)["projet"]["peut_modele"]
+    assert read(p)["projet"]["can_make_template"]
 
     memberships(:one_wallonie).update_column(:role, "admin")
     hq = @hub.ensure_hq!(@other_one)
     body = read(hq)["projet"]
     assert body["hq"]
-    assert_not body["peut_modele"], "le QG ne s'enregistre pas en modèle"
+    assert_not body["can_make_template"], "le QG ne s'enregistre pas en modèle"
   end
 
   test "la barre du projet : le dernier humain du projet ne le quitte pas, un lecteur non plus" do
@@ -256,25 +256,25 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
       pr.project_memberships.find_or_create_by!(user: @me)
       pr
     end
-    assert_not read(single)["projet"]["peut_quitter"]
+    assert_not read(single)["projet"]["can_leave"]
 
     reader = projet("Fermé aux autres", membres: [])
     reader.update!(access: "all_access")
     body = read(reader)["projet"]
     assert_not body["membre"]
-    assert_not body["peut_quitter"]
-    assert_not body["etoile"]
+    assert_not body["can_leave"]
+    assert_not body["star"]
   end
 
   test "le ··· de la v1 : partage Nova, et pour un projet design les liens vers les outils déplacés" do
     p = projet("Verger", membres: [ @me ])
     body = read(p)["projet"]
-    assert_equal false, body["nova_partage"]
+    assert_equal false, body["nova_sharing"]
     assert_equal false, body["design"]
     assert_nil body["conception_url"]
-    assert_equal [], body["outils_anciens"]
+    assert_equal [], body["former_tools"]
     NovaSharingRule.create!(project: p, shared_by: @other_one)
-    assert_equal true, read(p)["projet"]["nova_partage"]
+    assert_equal true, read(p)["projet"]["nova_sharing"]
 
     d = projet("Jardin", membres: [ @me ], outils: [])
     d.update_column(:kind, "design")
@@ -285,16 +285,16 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     design = read(d)["projet"]
     assert_equal true, design["design"]
     assert_equal "/projects/#{d.id}/conception", design["conception_url"]
-    urls = design["outils_anciens"].map { _1["url"] }
+    urls = design["former_tools"].map { _1["url"] }
     assert_includes urls, "/todosets/#{racine(d, "Todoset").id}"
     assert_includes urls, "/vaults/#{racine(d, "Vault").id}"
-    assert design["outils_anciens"].all? { _1["nom"].end_with?("(ancien)") }
+    assert design["former_tools"].all? { _1["nom"].end_with?("(ancien)") }
   end
 
   test "le bouton Chat : salons allumés avec leur non-lu, éteint, ou hub qui n'offre pas le Chat" do
     p = projet("Verger", membres: [ @me ], outils: %w[message_board])
     p.project_memberships.find_by!(user: @me).update_column(:role, "member")
-    assert_equal({ "offert" => true, "actif" => false, "peut_gerer" => false, "salons" => [] }, read(p)["chat"])
+    assert_equal({ "offered" => true, "actif" => false, "can_manage" => false, "salons" => [] }, read(p)["chat"])
 
     channel = Current.set(user: @other_one, hub: @hub) do
       t = p.install_tool!(kind: "campfire", name: "Général", creator: @other_one)
@@ -307,7 +307,7 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert_equal [ { "id" => channel.id, "nom" => "Général", "non_lus" => 1 } ], chat["salons"]
 
     @hub.update!(disabled_tools: [ "campfire" ])
-    assert_equal({ "offert" => false, "actif" => false, "peut_gerer" => false, "salons" => [] }, read(p)["chat"])
+    assert_equal({ "offered" => false, "actif" => false, "can_manage" => false, "salons" => [] }, read(p)["chat"])
   end
 
   test "la carte Messages : auteur, extrait en texte, commentaires et « lu »" do

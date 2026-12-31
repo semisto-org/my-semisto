@@ -71,7 +71,7 @@ export function ConversationSearch({ hubId, c }: { hubId: number | null; c: Conv
   const label = c.lieu === "canal" ? "Rechercher dans ce canal" : "Rechercher dans cette conversation";
   return (
     <>
-      <OnlineSearch hubId={hubId} c={c} etiquette={label} />
+      <OnlineSearch hubId={hubId} c={c} label={label} />
       <button
         ref={trigger}
         type="button"
@@ -86,7 +86,7 @@ export function ConversationSearch({ hubId, c }: { hubId: number | null; c: Conv
           <path d="m20 20-3.5-3.5" />
         </svg>
       </button>
-      {isOpen && <SearchDialog hubId={hubId} c={c} titre={label} fermer={() => setOpen(false)} retour={trigger} />}
+      {isOpen && <SearchDialog hubId={hubId} c={c} titre={label} close={() => setOpen(false)} retour={trigger} />}
     </>
   );
 }
@@ -96,10 +96,10 @@ export function ConversationSearch({ hubId, c }: { hubId: number | null; c: Conv
 function useOpenResult(hubId: number | null, c: Conversation) {
   const navigate = useNavigate();
   return (r: Result) =>
-    navigate(r.fil_racine_id && !r.dans_le_flux ? threadLink(c.lieu, c.id, r.fil_racine_id, hubId, `message=${r.id}`) : linkToMessage(c.lieu, c.id, r.id, hubId));
+    navigate(r.root_thread_id && !r.dans_le_flux ? threadLink(c.lieu, c.id, r.root_thread_id, hubId, `message=${r.id}`) : linkToMessage(c.lieu, c.id, r.id, hubId));
 }
 
-function OnlineSearch({ hubId, c, etiquette: label }: { hubId: number | null; c: Conversation; etiquette: string }) {
+function OnlineSearch({ hubId, c, label: label }: { hubId: number | null; c: Conversation; label: string }) {
   const [input, setInput] = useState("");
   const [isOpen, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -189,12 +189,12 @@ function SearchResults({ hubId, c, input, listId, ouvrir: open }: { hubId: numbe
   const account = search.data?.plafond ? (n > 1 ? `Les ${n} messages les plus récents` : "Le message le plus récent") : `${n} message${n > 1 ? "s" : ""}`;
   return (
     <div className="flex flex-col gap-2">
-      {(search.data?.auteurs.length ?? 0) > 1 && (
+      {(search.data?.authors.length ?? 0) > 1 && (
         <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
           <span className="sr-only">Auteur</span>
           <select value={de ?? ""} onChange={(e) => setOf(e.target.value ? Number(e.target.value) : null)} className={`${fieldClass} font-normal`}>
             <option value="">De : tout le monde</option>
-            {search.data!.auteurs.map((a) => (
+            {search.data!.authors.map((a) => (
               <option key={a.id} value={a.id}>
                 De : {a.name}
               </option>
@@ -228,10 +228,10 @@ function SearchResults({ hubId, c, input, listId, ouvrir: open }: { hubId: numbe
                   className={`flex min-h-11 w-full flex-col items-start gap-0.5 rounded-lg px-2 py-2 text-left hover:bg-survol-liste ${focus}`}
                 >
                   <span className="text-sm text-texte-discret">
-                    <span className="font-bold text-encre">{r.auteur?.name ?? "Quelqu'un"}</span>, {when(r.created_at)}
-                    {r.fil_racine_id && !r.dans_le_flux ? ", dans un fil" : ""}
+                    <span className="font-bold text-encre">{r.author?.name ?? "Quelqu'un"}</span>, {when(r.created_at)}
+                    {r.root_thread_id && !r.dans_le_flux ? ", dans un fil" : ""}
                   </span>
-                  <span className="line-clamp-3 text-[15px] text-encre [overflow-wrap:anywhere]">{highlight(r.extrait, search.data?.mots ?? [])}</span>
+                  <span className="line-clamp-3 text-[15px] text-encre [overflow-wrap:anywhere]">{highlight(r.excerpt, search.data?.mots ?? [])}</span>
                 </button>
               </li>
             ))}
@@ -246,13 +246,13 @@ function SearchDialog({
   hubId,
   c,
   titre: title,
-  fermer: close,
+  close: close,
   retour: back,
 }: {
   hubId: number | null;
   c: Conversation;
   titre: string;
-  fermer: () => void;
+  close: () => void;
   retour: React.RefObject<HTMLElement | null>;
 }) {
   const [input, setInput] = useState("");
@@ -260,7 +260,7 @@ function SearchDialog({
   const listId = useId();
   const go = useOpenResult(hubId, c);
   return (
-    <Dialog titre={title} fermer={close} retour={back} withoutBack={withoutBack}>
+    <Dialog titre={title} close={close} retour={back} withoutBack={withoutBack}>
       <div className="flex flex-col gap-2">
         <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
           Mots à chercher

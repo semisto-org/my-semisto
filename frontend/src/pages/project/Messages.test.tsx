@@ -16,8 +16,8 @@ const ME = {
 };
 
 const message = (id: number, title: string, extra: Partial<TableMessage> = {}): TableMessage => ({
-  id, title, category: null, auteur: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-20T10:00:00Z",
-  extrait: null, commentaires: 0, epingle: false, lu: true, ...extra,
+  id, title, category: null, author: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-20T10:00:00Z",
+  excerpt: null, commentaires: 0, pinned: false, lu: true, ...extra,
 });
 
 const ANNOUNCEMENT = { id: 10, label: "📢 Annonce" };
@@ -31,8 +31,8 @@ const DATA: ProjectMessages = {
   brouillons: [],
   categories: [ANNOUNCEMENT, QUESTION],
   messages: [
-    message(101, "Règles du chantier", { epingle: true }),
-    message(102, "Plantation samedi", { category: ANNOUNCEMENT, extrait: "On commence à 9 h au verger.", commentaires: 3, lu: false }),
+    message(101, "Règles du chantier", { pinned: true }),
+    message(102, "Plantation samedi", { category: ANNOUNCEMENT, excerpt: "On commence à 9 h au verger.", commentaires: 3, lu: false }),
     message(103, "Qui a la clé ?", { category: QUESTION, commentaires: 1 }),
   ],
 };
@@ -141,8 +141,8 @@ describe("Messages d'un projet", () => {
     stub({
       ...DATA,
       brouillons: [
-        { id: 5, title: "Compte rendu", publish_at: "2026-12-03T08:00:00Z", extrait: "Première version" },
-        { id: 6, title: null, publish_at: null, extrait: null },
+        { id: 5, title: "Compte rendu", publish_at: "2026-12-03T08:00:00Z", excerpt: "Première version" },
+        { id: 6, title: null, publish_at: null, excerpt: null },
       ],
     });
     renderPage("/projects/7/messages");

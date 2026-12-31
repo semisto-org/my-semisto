@@ -55,7 +55,7 @@ const PAGE: FinancesPoles = {
         { key: "direct", label: "Dépenses directes", value: "1 850 €", calcul: calculation("Dépenses Design Lab", "1 850 €") },
         { key: "contribution", label: "Contribution", value: "+7 350 €", calcul: calculation("Contribution Design Lab", "7 350 €") },
       ],
-      hours: { text: "Temps déclaré : 13 h", split: "10 h facturables · 3 h en Semos", billable_bar: 77, semos_bar: 23, per_hour_label: "Contribution par heure passée", per_hour: "565 €/h", per_hour_calcul: calculation("Par heure", "565 €/h") },
+      hours: { text: "Temps déclaré : 13 h", split: "10 h facturables · 3 h en Semos", billable_bar: 77, semos_bar: 23, per_hour_label: "Contribution par heure passée", per_hour: "565 €/h", per_hour_calculation: calculation("Par heure", "565 €/h") },
     },
     {
       id: 4, label: "Pépinière-école", unlinked: true, unlinked_text: "Aucune recette rattachée à ce pôle sur la période.",

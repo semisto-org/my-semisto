@@ -31,9 +31,9 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     proposal = tx.propositions.sole
     assert_equal :faible, proposal.niveau
     assert_equal Date.new(2025, 11, 18), proposal.date
-    assert_equal 307, proposal.ecart_jours
-    assert_includes proposal.raisons, "« caragana » dans la communication"
-    assert_includes proposal.alertes, "déjà encaissée le 18/11/2025"
+    assert_equal 307, proposal.gap_days
+    assert_includes proposal.reasons, "« caragana » dans la communication"
+    assert_includes proposal.alerts, "déjà encaissée le 18/11/2025"
     assert_nil Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx)
   end
 
@@ -45,7 +45,7 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     proposals = tx.propositions
     assert_equal [ recent, old ], proposals.map(&:record)
     assert_equal :sur, proposals.first.niveau
-    assert_equal 2, proposals.first.ecart_jours
+    assert_equal 2, proposals.first.gap_days
     assert_equal recent, Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx).record
   end
 
@@ -61,8 +61,8 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     best, second = tx.propositions
     assert_equal good, best.record
     assert best.sur?
-    assert_includes best.raisons, "n° 2026-1187 dans la communication"
-    assert_includes best.raisons, "même contrepartie"
+    assert_includes best.reasons, "n° 2026-1187 dans la communication"
+    assert_includes best.reasons, "même contrepartie"
     assert_equal other, second.record
     refute second.sur?
   end
@@ -74,7 +74,7 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     recette("Vente comptoir · 1× Caragana", date: Date.new(2026, 9, 21), payment_method: "cash")
       .update_column(:cash_transaction_id, nil)
     proposal = tx.propositions.sole
-    assert_includes proposal.alertes, "réglée en espèces"
+    assert_includes proposal.alerts, "réglée en espèces"
     refute proposal.sur?
   end
 
@@ -111,8 +111,8 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     proposal = tx.propositions.sole
     assert_equal loxam, proposal.record
     assert proposal.approchante?
-    assert_equal 1080, proposal.ecart_cents
-    assert_includes proposal.raisons, "montant proche"
+    assert_equal 1080, proposal.gap_cents
+    assert_includes proposal.reasons, "montant proche"
     refute proposal.sur?
     assert_nil Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx)
   end
@@ -128,7 +128,7 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     assert_equal [ :vat_declaration, declaration ], [ proposal.kind, proposal.record ]
     assert_equal "Déclaration TVA T2 2026", proposal.titre
     assert_equal Date.new(2026, 7, 25), proposal.date
-    assert proposal.sur?, proposal.raisons.inspect
+    assert proposal.sur?, proposal.reasons.inspect
     assert_equal "VatDeclaration", proposal.document_type
     assert_equal proposal, Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx)
 
@@ -187,8 +187,8 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     assert_equal lina, proposal.record
     assert_equal :inscription, proposal.kind
     assert proposal.sur?
-    assert_includes proposal.raisons, "même contrepartie"
-    assert_includes proposal.raisons, "solde de l'inscription"
+    assert_includes proposal.reasons, "même contrepartie"
+    assert_includes proposal.reasons, "solde de l'inscription"
     assert_equal "inscription, 780,00 € dus", proposal.statut
     assert_equal lina, Transaction::ProposalsList.new(@hub, [ tx ]).evidente(tx).record
   end
@@ -206,7 +206,7 @@ class TransactionProposalsTest < ActiveSupport::TestCase
     proposal = tx.propositions.sole
     assert_equal tom, proposal.record
     assert_equal :probable, proposal.niveau
-    assert_includes proposal.raisons, "paiement partiel, 440,00 € resteront dus"
+    assert_includes proposal.reasons, "paiement partiel, 440,00 € resteront dus"
   end
 
   test "deux inscrit·es dans la contrepartie : seule celle dont prénom et nom sont là est sûre" do

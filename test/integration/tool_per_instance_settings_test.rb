@@ -159,7 +159,7 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
 
     json = ProjectSettings.new(@user, @project).as_json
     assert_not json[:outils].any? { |o| o[:id].in?([ channel.id, agenda.id ]) }, "ils ne sont pas des onglets"
-    outside = json[:outils_hors_onglets].index_by { |o| o[:id] }
+    outside = json[:tools_outside_tabs].index_by { |o| o[:id] }
     assert_equal %w[auto_subscribe], outside.fetch(channel.id)[:reglages].map { |r| r[:cle] }
     assert_equal %w[show_dated_todos], outside.fetch(agenda.id)[:reglages].map { |r| r[:cle] }
     assert_equal true, outside.fetch(channel.id)[:reglages].first[:actif]

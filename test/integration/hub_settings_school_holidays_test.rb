@@ -26,7 +26,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     get hub_settings_school_holidays_path
     assert_redirected_to "/app/school-holidays"
     get "/api/v1/hub_settings/school_holidays"
-    assert_equal [ "Vacances de Pâques" ], JSON.parse(response.body)["conges_scolaires"]["a_venir"].map { |p| p["libelle"] }
+    assert_equal [ "Vacances de Pâques" ], JSON.parse(response.body)["school_holidays"]["a_venir"].map { |p| p["libelle"] }
   end
 
   test "poser une période crée TOUS ses jours d'un coup" do
@@ -97,7 +97,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     other = hubs(:catalunya).training_holidays.create!(date: Date.new(2027, 4, 6), label: "Setmana Santa")
 
     get "/api/v1/hub_settings/school_holidays"
-    holidays = JSON.parse(response.body)["conges_scolaires"]
+    holidays = JSON.parse(response.body)["school_holidays"]
     assert_empty holidays["a_venir"] + holidays["passees"], "aucun congé d'un autre hub n'est listé"
 
     delete hub_settings_school_holiday_path(other)

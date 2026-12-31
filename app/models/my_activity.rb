@@ -63,7 +63,7 @@ class MyActivity
   def jour(day, suite:)
     {
       date: day[:date].iso8601,
-      aujourdhui: day[:date] == Date.current,
+      today: day[:date] == Date.current,
       # Une journée coupée par la frontière de tranche : ni badge ni silence
       # (ils ont été dits par la tranche précédente), comme `my_activity/_timeline`.
       suite: suite,
@@ -90,9 +90,9 @@ class MyActivity
       id: "e#{last.id}",
       at: last.created_at.iso8601,
       heure: helps.send(:activity_time_label, last.created_at),
-      phrase: sentence,
+      sentence: sentence,
       contexte: helps.activity_context_label(last).presence,
-      extrait: helps.send(:activity_excerpt, last)&.truncate(MAX_EXCERPT, separator: " "),
+      excerpt: helps.send(:activity_excerpt, last)&.truncate(MAX_EXCERPT, separator: " "),
       # Une fournée n'a pas de lien d'ensemble : chacun de ses éléments porte le sien.
       lien: batch ? nil : lien(last),
       elements: batch ? elements(group) : []
@@ -104,7 +104,7 @@ class MyActivity
       title = helps.activity_target_title(e)
       next if title.blank?
 
-      { id: "e#{e.id}", titre: title, coche: helps.send(:activity_todo_checked?, e.target) ? true : false, lien: lien(e) }
+      { id: "e#{e.id}", titre: title, checkmark: helps.send(:activity_todo_checked?, e.target) ? true : false, lien: lien(e) }
     end
   end
 

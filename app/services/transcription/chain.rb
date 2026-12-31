@@ -178,14 +178,14 @@ module Transcription
     def language = ENV.fetch("TRANSCRIPTION_LANGUAGE", "fr")
 
     # Les SEPT éléments de la chaîne, dans l'ordre où le pipeline s'en sert.
-    # `sonde:` porte le drapeau inoffensif qui fait démarrer le binaire sans
+    # `probe:` porte le drapeau inoffensif qui fait démarrer le binaire sans
     # rien produire ; son absence signale un simple fichier de données.
     def elements
       [
-        { cle: :ffmpeg, nom: "ffmpeg", chemin: ffmpeg, sonde: %w[-version] },
-        { cle: :whisper_cli, nom: "whisper-cli", chemin: whisper_cli, sonde: %w[--help] },
+        { cle: :ffmpeg, nom: "ffmpeg", chemin: ffmpeg, probe: %w[-version] },
+        { cle: :whisper_cli, nom: "whisper-cli", chemin: whisper_cli, probe: %w[--help] },
         { cle: :whisper_model, nom: "modèle whisper", chemin: whisper_model },
-        { cle: :python, nom: "python sherpa-onnx", chemin: python, sonde: [ "-c", "pass" ] },
+        { cle: :python, nom: "python sherpa-onnx", chemin: python, probe: [ "-c", "pass" ] },
         { cle: :segmentation_model, nom: "modèle segmentation", chemin: segmentation_model },
         { cle: :embedding_model, nom: "modèle empreintes", chemin: embedding_model },
         { cle: :diarize_script, nom: "script de diarisation", chemin: diarize_script }
@@ -201,9 +201,9 @@ module Transcription
     # re-sonde après `retry_after`.
     def report
       GUARD.synchronize do
-        @rapport = nil if @signature != signature || expired?
+        @report = nil if @signature != signature || expired?
         @signature = signature
-        @rapport ||= poll_all
+        @report ||= poll_all
       end
     end
 
@@ -212,7 +212,7 @@ module Transcription
     # garde exactement le libellé d'avant #1082 ; un élément PRÉSENT qui ne
     # démarre pas porte en plus la raison, et ne se confond donc pas avec lui.
     def missing
-      report.reject { |e| e[:demarre] }
+      report.reject { |e| e[:started] }
             .map { |e| [ "#{e[:nom]} (#{e[:chemin]})", e[:message] ].compact.join(" : ") }
     end
 
@@ -225,7 +225,7 @@ module Transcription
       report.map do |e|
         state = if !e[:present]
                  "ABSENT"
-        elsif e[:demarre]
+        elsif e[:started]
                  "ok"
         else
                  "NE DÉMARRE PAS"
@@ -237,7 +237,7 @@ module Transcription
     # Repartir de zéro : les tests, et une console qui vient de corriger un
     # montage sans vouloir attendre `retry_after`.
     def oublier!
-      GUARD.synchronize { @rapport = nil }
+      GUARD.synchronize { @report = nil }
     end
 
     # Un chemin absolu doit être exécutable ; un nom nu se cherche dans le PATH
@@ -254,7 +254,7 @@ module Transcription
     def signature = elements.map { |e| e[:chemin] }
 
     def expired?
-      return false if @rapport.nil? || @rapport.all? { |e| e[:demarre] }
+      return false if @report.nil? || @report.all? { |e| e[:started] }
 
       Process.clock_gettime(Process::CLOCK_MONOTONIC) - @probe_a.to_f > retry_after
     end
@@ -265,12 +265,12 @@ module Transcription
     end
 
     def etat(item)
-      present = item[:sonde] ? executable?(item[:chemin]) : File.file?(item[:chemin])
-      return item.merge(present: false, demarre: false, message: nil) unless present
-      return item.merge(present: true, demarre: true, message: nil) unless item[:sonde]
+      present = item[:probe] ? executable?(item[:chemin]) : File.file?(item[:chemin])
+      return item.merge(present: false, started: false, message: nil) unless present
+      return item.merge(present: true, started: true, message: nil) unless item[:probe]
 
-      started, message = launch([ item[:chemin], *item[:sonde] ])
-      item.merge(present: true, demarre: started, message: message)
+      started, message = launch([ item[:chemin], *item[:probe] ])
+      item.merge(present: true, started: started, message: message)
     end
 
     # Lance une commande et rend `[démarre?, raison]`. Le processus part dans

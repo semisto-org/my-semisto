@@ -35,7 +35,7 @@ const card = (id: number, title: string, extra: Partial<SummaryCard> = {}): Summ
   due_on: null,
   on_hold: false,
   completed_at: null,
-  sous_taches: null,
+  subtasks: null,
   assignees: [],
   ...extra,
 });
@@ -52,8 +52,8 @@ const column = (id: number, kind: Column["kind"], name: string, extra: Partial<C
   holdable: kind === "normal",
   collapsible: kind === "normal",
   collapsed: false,
-  guetteurs: [],
-  guette: false,
+  watchers: [],
+  watched: false,
   cartes: [],
   ...extra,
 });
@@ -67,7 +67,7 @@ const BASE: Table = {
     column(61, "normal", "Montée", {
       on_hold_enabled: true,
       cartes: [
-        card(2, "Tailler les pommiers", { due_on: "2026-12-01", sous_taches: { total: 2, done: 1 }, assignees: [{ id: 5, name: "Julie Exemple" }] }),
+        card(2, "Tailler les pommiers", { due_on: "2026-12-01", subtasks: { total: 2, done: 1 }, assignees: [{ id: 5, name: "Julie Exemple" }] }),
         card(3, "Pailler les buttes"),
         card(4, "Attendre la pluie", { on_hold: true }),
       ],
@@ -77,7 +77,7 @@ const BASE: Table = {
     column(64, "done", "Terminé", { cartes: [card(6, "Nettoyer les outils", { completed_at: "2026-12-02T10:00:00Z" })] }),
   ],
   archivees: 1,
-  colonnes_archivees: [{ id: 90, name: "Ancienne idée", color: null, archived_at: "2026-11-01T10:00:00Z", cartes: 2 }],
+  archived_columns: [{ id: 90, name: "Ancienne idée", color: null, archived_at: "2026-11-01T10:00:00Z", cartes: 2 }],
   couleurs: ["gray", "red", "green"],
   personnes: [{ id: 5, name: "Julie Exemple" }],
 };
@@ -388,7 +388,7 @@ describe("Tableau de cartes", () => {
     const { writings } = stub({
       afterWriting: (t) => {
         t.colonnes.push(column(90, "normal", "Ancienne idée"));
-        t.colonnes_archivees = [];
+        t.archived_columns = [];
         t.archivees = 0;
       },
     });
@@ -467,13 +467,13 @@ describe("Page d'une colonne", () => {
     tableau: BASE.tableau,
     colonne: column(64, "done", "Terminé", {
       cartes: [
-        card(6, "Nettoyer les outils", { completed_at: "2026-12-02T10:00:00Z", auteur: { id: 5, name: "Julie Exemple" } }),
+        card(6, "Nettoyer les outils", { completed_at: "2026-12-02T10:00:00Z", author: { id: 5, name: "Julie Exemple" } }),
         card(7, "Ranger la serre", { completed_at: "2026-12-05T10:00:00Z" }),
       ],
     }),
     commentaires: [],
     boosts: [],
-    abonnes: [],
+    subscribers: [],
     abonne: false,
   };
 
@@ -497,7 +497,7 @@ describe("Page d'une colonne", () => {
       colonne: {
         ...page.colonne,
         cartes: [
-          card(6, "Avec repli", { completed_at: null, termine_le: "2026-12-03T10:00:00Z" }),
+          card(6, "Avec repli", { completed_at: null, finished_on: "2026-12-03T10:00:00Z" }),
           card(7, "Sans aucune date", { completed_at: null }),
         ],
       },
@@ -550,7 +550,7 @@ describe("Page d'une carte", () => {
       on_hold: false,
       done: false,
       completed_at: null,
-      auteur: { id: 5, name: "Julie Exemple" },
+      author: { id: 5, name: "Julie Exemple" },
       created_at: "2026-11-02T10:00:00Z",
       assignees: [{ id: 5, name: "Julie Exemple" }],
       content_html: "<p>Voir <strong>le guide</strong></p>",
@@ -564,14 +564,14 @@ describe("Page d'une carte", () => {
       { value: "64", label: "Terminé" },
     ],
     position: "61",
-    sous_taches: [
+    subtasks: [
       { id: 90, title: "Affûter le sécateur", completed: true, due_on: null, assignees: [] },
       { id: 91, title: "Ramasser les branches", completed: false, due_on: "2026-12-22", assignees: [{ id: 5, name: "Julie Exemple" }] },
     ],
-    evenements: [{ id: 1, auteur: { id: 5, name: "Julie Exemple" }, created_at: "2026-11-03T09:00:00Z", action: "moved", colonne: "Montée" }],
+    evenements: [{ id: 1, author: { id: 5, name: "Julie Exemple" }, created_at: "2026-11-03T09:00:00Z", action: "moved", colonne: "Montée" }],
     commentaires: [],
     boosts: [],
-    abonnes: [],
+    subscribers: [],
     abonne: false,
     personnes: [{ id: 5, name: "Julie Exemple" }],
   };

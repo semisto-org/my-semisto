@@ -13,7 +13,7 @@ const me = (grants: string[], reports = false) => ({
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
     grants,
-    apercu_rapports: reports,
+    reports_preview: reports,
   },
 });
 

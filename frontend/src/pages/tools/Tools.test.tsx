@@ -43,7 +43,7 @@ function stub(answer: () => Promise<Response>) {
       if (tableOfContents) return tableOfContents;
       if (url.endsWith("/my/tools")) return answer();
       return Promise.resolve(
-        new Response(JSON.stringify({ sondages: { compte: "", sous_titre: "", actions: { nouveau: "", outils: "/app/tools" }, sondages: [] } })),
+        new Response(JSON.stringify({ sondages: { compte: "", subtitle: "", actions: { nouveau: "", outils: "/app/tools" }, sondages: [] } })),
       );
     }),
   );

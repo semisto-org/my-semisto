@@ -16,8 +16,8 @@ class Academio::ReactLinksTest < ActiveSupport::TestCase
     assert_equal "/app/academy/types/4/costs", L.type_costs(4)
     assert_equal "/app/academy/types/4/sessions", L.type_sessions(4)
     assert_equal "/app/academy/types/{id}/sessions", L.type_sessions("{id}")
-    assert_equal "/app/academy/sessions/new?type=4", L.organiser(4)
-    assert_equal "/app/academy/sessions/new", L.organiser
+    assert_equal "/app/academy/sessions/new?type=4", L.organize(4)
+    assert_equal "/app/academy/sessions/new", L.organize
   end
 
   test "une session, son workflow et ses séances" do

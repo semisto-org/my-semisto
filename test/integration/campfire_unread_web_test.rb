@@ -47,8 +47,8 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     tool.root_recording
   end
 
-  def ligne(recording, corps: "Coucou", auteur: @other_one)
-    recording.recordable.lines.create!(creator: auteur, body: corps)
+  def ligne(recording, corps: "Coucou", author: @other_one)
+    recording.recordable.lines.create!(creator: author, body: corps)
   end
 
   # ── ISC-1320 — la pose du marqueur ─────────────────────────────────────────

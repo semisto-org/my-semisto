@@ -39,9 +39,9 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def say(recording, text, auteur: @other_one, il_y_a: 0)
-    Current.set(user: auteur, hub: @hub) do
-      l = recording.recordable.lines.create!(creator: auteur, body: text)
+  def say(recording, text, author: @other_one, il_y_a: 0)
+    Current.set(user: author, hub: @hub) do
+      l = recording.recordable.lines.create!(creator: author, body: text)
       l.update_columns(created_at: il_y_a.minutes.ago) if il_y_a.positive?
       l
     end
@@ -85,9 +85,9 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_response :success
     assert_equal %w[Ancien Nouveau], json["messages"].map { _1["corps"] }
-    assert_equal new.id, json["frontiere_id"]
+    assert_equal new.id, json["boundary_id"]
     assert_equal "Verger", json.dig("conversation", "nom")
-    assert_not json.dig("conversation", "lecture_seule")
+    assert_not json.dig("conversation", "read_only")
     assert_equal 1, Campfire.unread_line_counts_for(@me, [ orchard.recordable_id ])[orchard.recordable_id].to_i
 
     post "/api/v1/my/messaging/channels/#{orchard.id}/read", headers: ORIGIN
@@ -103,13 +103,13 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_equal 30, json["messages"].size
     assert_equal "Ligne 34", json["messages"].last["corps"]
-    assert json["plus_anciens"]
+    assert json["older"]
     first = json["messages"].first["id"]
     assert_equal rows[5].id, first
 
     get "/api/v1/my/messaging/channels/#{orchard.id}?before=#{first}"
     assert_equal (0..4).map { "Ligne #{_1}" }, json["messages"].map { _1["corps"] }
-    assert_not json["plus_anciens"]
+    assert_not json["older"]
   end
 
   test "une réponse restée dans son fil n'est pas dans le flux" do
@@ -131,7 +131,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "  On y sera.  " }, headers: ORIGIN, as: :json
     assert_response :created
     assert_equal "On y sera.", json.dig("message", "corps")
-    assert json.dig("message", "mien")
+    assert json.dig("message", "mine")
     assert_equal "On y sera.", orchard.recordable.lines.order(:id).last.body
     assert_equal 0, Campfire.unread_line_counts_for(@me, [ orchard.recordable_id ])[orchard.recordable_id].to_i
 
@@ -147,7 +147,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_response :success
-    assert json.dig("conversation", "lecture_seule")
+    assert json.dig("conversation", "read_only")
     assert json.dig("conversation", "archive")
 
     assert_no_difference -> { CampfireLine.count } do
@@ -161,7 +161,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     foreign = salon(projet("Projet des autres", membre: false))
     get "/api/v1/my/messaging/channels/#{foreign.id}"
     assert_response :success
-    assert json.dig("conversation", "lecture_seule")
+    assert json.dig("conversation", "read_only")
     assert_no_difference -> { CampfireLine.count } do
       post "/api/v1/my/messaging/channels/#{foreign.id}/messages", params: { body: "Coucou" }, headers: ORIGIN, as: :json
     end
@@ -263,6 +263,6 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     end
     get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_not json["conversation"].key?("v1")
-    assert_equal root.id, json["messages"].last["fil_racine_id"]
+    assert_equal root.id, json["messages"].last["root_thread_id"]
   end
 end

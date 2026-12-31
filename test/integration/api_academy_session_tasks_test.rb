@@ -30,7 +30,7 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     t = read
     assert_nil t["todoset"]
     assert t["can_enable"]
-    assert_nil t["outil_url"]
+    assert_nil t["tool_url"]
     assert_equal "/app/academy/sessions/#{@list.id}/tasks", t.dig("entete", "onglets").find { |o| o["cle"] == "tasks" }["url"]
 
     post "/api/v1/my/academy/sessions/#{@list.id}/tasks/seed", headers: ORIGIN
@@ -42,7 +42,7 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     t = read
     assert t["todoset"]
     assert_not t["can_enable"]
-    assert_equal "/app/projects/#{@activity.id}/tasks", t["outil_url"]
+    assert_equal "/app/projects/#{@activity.id}/tasks", t["tool_url"]
   end
 
   test "adding a task does not install the tool: 422 tool_missing" do
@@ -77,7 +77,7 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     @user.update!(away_from: nil, away_until: nil)
 
     t = read
-    assert_equal [ "Imprimer les feuilles", "Pendant l'absence" ], t.dig("todoset", "libres", "taches").map { |x| x["title"] }
+    assert_equal [ "Imprimer les feuilles", "Pendant l'absence" ], t.dig("todoset", "free", "taches").map { |x| x["title"] }
     assert_equal [ @user.id ], t["personnes"].map { |p| p["id"] }
 
     post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json, params: { title: "  " }

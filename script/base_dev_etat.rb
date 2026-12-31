@@ -11,7 +11,7 @@
 
 connection = ActiveRecord::Base.connection
 base_name = connection.current_database
-expected = SchemaGuard.objets(Rails.root.join("db/schema.rb").read)
+expected = SchemaGuard.objects(Rails.root.join("db/schema.rb").read)
 
 SYSTEME = %w[schema_migrations ar_internal_metadata].freeze
 

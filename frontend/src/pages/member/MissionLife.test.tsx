@@ -10,7 +10,7 @@ import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
 const ASSIGNMENT: NonNullable<Mission["assignment"]> = {
   state: "active",
-  engagement_href: "/my/missions/7/engagement",
+  commitment_href: "/my/missions/7/engagement",
   manage_href: "/my/missions/7#kit",
   welcome: "Bienvenue Léa",
   project: null,

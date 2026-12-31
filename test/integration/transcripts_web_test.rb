@@ -9,17 +9,17 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
 
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)   # membre simple : c'est LUI qui prouve l'ouverture
+    @reader = users(:two)   # membre simple : c'est LUI qui prouve l'ouverture
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 17)),
       title: "Semisto Day — automne")
     @entry = @recording.recordable
     @entry.designate_organizers!([ @organizer.id ])
-    @entry.designate_participants!([ @organizer.id, @lecteur.id ])
+    @entry.designate_participants!([ @organizer.id, @reader.id ])
     @entry.update!(meeting_started_at: 2.days.ago.change(hour: 9, min: 30),
                    meeting_ended_at: 2.days.ago.change(hour: 16, min: 5))
   end
@@ -41,7 +41,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
   # ── Les deux dépôts (D8) ────────────────────────────────────────────────────
 
   test "un simple membre dépose un transcript déjà fait — le chemin de secours n'a pas de portier" do
-    sign_in(@lecteur)
+    sign_in(@reader)
     assert_broadcasts(transcript_stream, 1) do
       post schedule_entry_transcript_path(@recording), params: { transcript_json: macwhisper.to_json }
     end
@@ -50,14 +50,14 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
     transcript = @entry.reload.meeting_transcript
     assert transcript.ready?
     assert_equal "uploaded", transcript.source
-    assert_equal @lecteur.id, transcript.created_by_id
+    assert_equal @reader.id, transcript.created_by_id
   end
 
   test "le même JSON déposé en FICHIER passe par la même porte (formulaire multipart)" do
     file = Tempfile.new([ "transcript", ".json" ])
     file.write(macwhisper.to_json)
     file.rewind
-    sign_in(@lecteur)
+    sign_in(@reader)
     post schedule_entry_transcript_path(@recording), params: {
       transcript_file: Rack::Test::UploadedFile.new(file.path, "application/json")
     }
@@ -67,7 +67,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un JSON qui n'a pas la forme attendue est refusé, avec une phrase — pas une trace" do
-    sign_in(@lecteur)
+    sign_in(@reader)
     post schedule_entry_transcript_path(@recording), params: { transcript_json: "{\"nope\": 1}" }
 
     assert_redirected_to schedule_entry_path(@recording)
@@ -76,7 +76,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "déposer un audio met un job en file sur la queue dédiée" do
-    sign_in(@lecteur)
+    sign_in(@reader)
     assert_enqueued_with(job: TranscriptionJob, queue: "transcription") do
       post audio_schedule_entry_transcript_path(@recording), params: { audio: audio }
     end
@@ -96,12 +96,12 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
         recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Bureau") ]
     end
 
-    sign_in(@lecteur)
+    sign_in(@reader)
     assert_no_difference -> { MeetingTranscript.count } do
       post schedule_entry_transcript_path(hidden), params: { transcript_json: macwhisper.to_json }
     end
     assert_response :forbidden
-    assert_not closed.writable_by?(@lecteur)
+    assert_not closed.writable_by?(@reader)
   end
 
   # ── Les modales (D14) ───────────────────────────────────────────────────────
@@ -111,7 +111,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
     transcript = MeetingTranscript.drop_audio!(entry: @entry, by: @organizer, fichier: audio)
     transcript.mark_ready!(lines: macwhisper)
 
-    sign_in(@lecteur)
+    sign_in(@reader)
     get audio_file_schedule_entry_transcript_path(@recording)
     assert_response :redirect
 
@@ -131,7 +131,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
     transcript.update!(source: "server")
     voice = transcript.speakers.first
 
-    sign_in(@lecteur)
+    sign_in(@reader)
     patch voices_schedule_entry_transcript_path(@recording),
           params: { voices: { voice.id.to_s => @organizer.id } }, as: :json
 
@@ -152,14 +152,14 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
     transcript.speakers.first.update!(embedding: [ 1.0, 0.2, 0.1, 0.0 ])
     voice = transcript.speakers.to_a
 
-    sign_in(@lecteur)
+    sign_in(@reader)
     assert_difference -> { VoicePrint.where(hub: @hub).count }, 1 do
       patch voices_schedule_entry_transcript_path(@recording),
-            params: { voices: { voice.first.id.to_s => @organizer.id, voice.second.id.to_s => @lecteur.id } }
+            params: { voices: { voice.first.id.to_s => @organizer.id, voice.second.id.to_s => @reader.id } }
     end
 
     assert_redirected_to voices_schedule_entry_transcript_path(@recording)
-    assert_equal [ @organizer.id, @lecteur.id ], transcript.reload.speakers.map(&:user_id)
+    assert_equal [ @organizer.id, @reader.id ], transcript.reload.speakers.map(&:user_id)
     assert transcript.voices_complete?
     assert VoicePrint.exists?(user: @organizer, hub: @hub)
   end
@@ -168,7 +168,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
     transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, contenu: macwhisper)
     intruder = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
 
-    sign_in(@lecteur)
+    sign_in(@reader)
     patch voices_schedule_entry_transcript_path(@recording),
           params: { voices: { transcript.speakers.first.id.to_s => intruder.id } }
 
@@ -181,7 +181,7 @@ class TranscriptsWebTest < ActionDispatch::IntegrationTest
     transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, contenu: macwhisper)
     transcript.speakers.first.assign!(@organizer.id)
 
-    sign_in(@lecteur)
+    sign_in(@reader)
     get download_schedule_entry_transcript_path(@recording)
 
     assert_response :success

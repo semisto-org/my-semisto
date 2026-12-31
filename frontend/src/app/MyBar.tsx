@@ -112,18 +112,18 @@ export function MyBar({
   forYou,
   portal = false,
   onSignOut,
-  aide: help,
+  help: help,
 }: {
   docked?: boolean;
   bouton?: boolean;
   forYou?: ForYouBar;
   portal?: boolean;
   onSignOut?: () => void;
-  aide?: HelpPanelState;
+  help?: HelpPanelState;
 }) {
   const desktop = useMediaQuery(DESKTOP);
   if (!desktop) return null;
-  return <DesktopBar docked={docked} bouton={button} forYou={portal ? undefined : forYou} portal={portal} onSignOut={onSignOut} aide={help} />;
+  return <DesktopBar docked={docked} bouton={button} forYou={portal ? undefined : forYou} portal={portal} onSignOut={onSignOut} help={help} />;
 }
 
 // The Semos wallet, drawn as one: a stitched leather pouch, its strap and
@@ -160,14 +160,14 @@ function DesktopBar({
   forYou,
   portal,
   onSignOut,
-  aide: help,
+  help: help,
 }: {
   docked: boolean;
   bouton: boolean;
   forYou?: ForYouBar;
   portal: boolean;
   onSignOut?: () => void;
-  aide?: HelpPanelState;
+  help?: HelpPanelState;
 }) {
   const me = useMe();
   const summary = useMyBar(!portal);
@@ -394,7 +394,7 @@ function DesktopBar({
             title={b.label}
             onClick={() => {
               // Closing the docked Pour toi panel when opening a tray.
-              if (forYou?.ouvert) forYou.fermer(false);
+              if (forYou?.ouvert) forYou.close(false);
               setOpen((o) => (o === b.key ? null : b.key));
             }}
             className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${fullTarget} ${

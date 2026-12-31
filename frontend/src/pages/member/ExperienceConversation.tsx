@@ -110,7 +110,7 @@ function refusalOf(err: unknown) {
   const e = err instanceof ApiError ? (err.details.error as { message?: unknown; fields?: unknown } | undefined) : undefined;
   return {
     texte: typeof e?.message === "string" ? e.message : "Le message n'est pas parti : réessaie dans un instant.",
-    champs: Array.isArray(e?.fields) ? (e.fields as string[]) : [],
+    fields: Array.isArray(e?.fields) ? (e.fields as string[]) : [],
   };
 }
 
@@ -147,7 +147,7 @@ function Write({ f }: { f: ExperienceThread }) {
       announce(r.notice);
       message.current?.focus();
     } catch (err) {
-      const { texte: text, champs: fields } = refusalOf(err);
+      const { texte: text, fields: fields } = refusalOf(err);
       refuse(text, fields);
     }
   };

@@ -46,7 +46,7 @@
 <%# Les états qui demandent une phrase, pas une pastille. %>
 <% if courante&.processing? %>
   <p class="mt-2 text-sm text-loam-500" data-testid="upload-transcript-processing-since">
-    <%= t("upload_transcription.processing_depuis", duree: transcript_duration(courante.processing_elapsed_seconds)) %>
+    <%= t("upload_transcription.processing_depuis", duration: transcript_duration(courante.processing_elapsed_seconds)) %>
   </p>
 <% elsif courante&.unavailable? %>
   <p class="mt-2 text-sm text-loam-500" data-testid="upload-transcript-unavailable">

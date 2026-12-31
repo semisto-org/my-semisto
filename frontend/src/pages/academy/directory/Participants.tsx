@@ -28,7 +28,7 @@ function Content({ d, set, chargement: loading }: { d: ParticipantData; set: (ke
       <FilterBar actifs={filter}>
         <Search onSearch={(q) => set("q", q)} testId="participants-q" />
         <SearchableList
-          etiquette="Filtrer par type d'activité"
+          label="Filtrer par type d'activité"
           testId="participants-type"
           className="w-full sm:w-64 sm:shrink-0"
           valeur={f.type_id ? String(f.type_id) : ""}
@@ -36,7 +36,7 @@ function Content({ d, set, chargement: loading }: { d: ParticipantData; set: (ke
           onChoose={(v) => set("type_id", v)}
         />
         <SearchableList
-          etiquette="Filtrer par session"
+          label="Filtrer par session"
           testId="participants-session"
           className="w-full sm:w-auto sm:min-w-56 sm:max-w-80 sm:flex-1"
           valeur={f.session_id ? String(f.session_id) : ""}

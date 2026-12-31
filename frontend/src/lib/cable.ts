@@ -17,7 +17,7 @@ export type Reminders = {
 };
 
 export type Subscription = {
-  fermer: () => void;
+  close: () => void;
   // Send a channel action (Action Cable `message` command with `action`).
   say?: (action: string, data?: Record<string, unknown>) => void;
 };
@@ -26,7 +26,7 @@ export interface Consumer {
   subscribe(identifier: Record<string, unknown>, reminders: Reminders): Subscription;
 }
 
-type Entry = { identifier: string; rappels: Reminders; confirme: boolean };
+type Entry = { identifier: string; reminders: Reminders; confirme: boolean };
 
 // Action Cable envoie un « ping » toutes les 3 s : sans nouvelles pendant
 // 3 pings et demi, la connexion est tenue pour morte.
@@ -55,7 +55,7 @@ export class CableConsumer implements Consumer {
     if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.wake);
     if (typeof window !== "undefined") window.removeEventListener("online", this.wake);
     this.entrees.clear();
-    this.fermer();
+    this.close();
   }
 
   private wake = () => {
@@ -66,7 +66,7 @@ export class CableConsumer implements Consumer {
       this.ws = null;
       ws.close();
       for (const e of this.entrees) {
-        if (e.confirme) e.rappels.deconnecte?.();
+        if (e.confirme) e.reminders.deconnecte?.();
         e.confirme = false;
       }
     } else if (ws && ws.readyState === WebSocket.CONNECTING) {
@@ -79,20 +79,20 @@ export class CableConsumer implements Consumer {
   };
 
   subscribe(identifier: Record<string, unknown>, reminders: Reminders): Subscription {
-    const entry: Entry = { identifier: JSON.stringify(identifier), rappels: reminders, confirme: false };
+    const entry: Entry = { identifier: JSON.stringify(identifier), reminders: reminders, confirme: false };
     this.entrees.add(entry);
     clearTimeout(this.turningOff);
-    if (this.ws?.readyState === WebSocket.OPEN) this.envoyer({ command: "subscribe", identifier: entry.identifier });
+    if (this.ws?.readyState === WebSocket.OPEN) this.send_out({ command: "subscribe", identifier: entry.identifier });
     else this.ouvrir();
     return {
-      fermer: () => {
+      close: () => {
         this.entrees.delete(entry);
-        if (this.ws?.readyState === WebSocket.OPEN) this.envoyer({ command: "unsubscribe", identifier: entry.identifier });
+        if (this.ws?.readyState === WebSocket.OPEN) this.send_out({ command: "unsubscribe", identifier: entry.identifier });
         this.extinguishIfPerson();
       },
       say: (action, data = {}) => {
         if (this.ws?.readyState !== WebSocket.OPEN) return;
-        this.envoyer({
+        this.send_out({
           command: "message",
           identifier: entry.identifier,
           data: JSON.stringify({ action, ...data }),
@@ -107,7 +107,7 @@ export class CableConsumer implements Consumer {
     if (this.entrees.size > 0) return;
     clearTimeout(this.turningOff);
     this.turningOff = setTimeout(() => {
-      if (this.entrees.size === 0) this.fermer();
+      if (this.entrees.size === 0) this.close();
     }, 1_000);
   }
 
@@ -141,7 +141,7 @@ export class CableConsumer implements Consumer {
     }
     if (m.type === "welcome") {
       this.attempts = 0;
-      for (const e of this.entrees) this.envoyer({ command: "subscribe", identifier: e.identifier });
+      for (const e of this.entrees) this.send_out({ command: "subscribe", identifier: e.identifier });
       return;
     }
     if (m.type === "ping") return;
@@ -153,19 +153,19 @@ export class CableConsumer implements Consumer {
     for (const e of targets) {
       if (m.type === "confirm_subscription") {
         e.confirme = true;
-        e.rappels.connecte?.();
+        e.reminders.connecte?.();
       } else if (m.type === "reject_subscription") {
         this.entrees.delete(e);
-        e.rappels.refuse?.();
+        e.reminders.refuse?.();
         this.extinguishIfPerson();
-      } else if (m.message !== undefined) e.rappels.recu(m.message);
+      } else if (m.message !== undefined) e.reminders.recu(m.message);
     }
   }
 
   private lost() {
     clearTimeout(this.eve);
     for (const e of this.entrees) {
-      if (e.confirme) e.rappels.deconnecte?.();
+      if (e.confirme) e.reminders.deconnecte?.();
       e.confirme = false;
     }
     if (this.entrees.size > 0) this.scheduleFollowUp();
@@ -188,11 +188,11 @@ export class CableConsumer implements Consumer {
     }, MUTED_AFTER);
   }
 
-  private envoyer(command: Record<string, unknown>) {
+  private send_out(command: Record<string, unknown>) {
     this.ws?.send(JSON.stringify(command));
   }
 
-  private fermer() {
+  private close() {
     clearTimeout(this.turningOff);
     clearTimeout(this.eve);
     clearTimeout(this.followUp);

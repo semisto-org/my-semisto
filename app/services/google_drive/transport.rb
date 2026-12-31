@@ -25,8 +25,8 @@ module GoogleDrive
       raise ApiError, "réponse illisible de Google"
     end
 
-    # Une vignette, bornée : on lit au plus `max_octets`, puis on coupe.
-    def get_binary(url, bearer:, max_octets:)
+    # Une vignette, bornée : on lit au plus `max_bytes`, puis on coupe.
+    def get_binary(url, bearer:, max_bytes:)
       uri = URI(url)
       body = +""
       type = nil
@@ -37,7 +37,7 @@ module GoogleDrive
           type = answer["content-type"].to_s.split(";").first.to_s.strip.downcase
           answer.read_body do |chunk|
             body << chunk
-            break if body.bytesize >= max_octets
+            break if body.bytesize >= max_bytes
           end
         end
       end

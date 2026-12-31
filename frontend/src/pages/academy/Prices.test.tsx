@@ -21,29 +21,29 @@ const PAGE: PricePage = {
   entete: {
     session: {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "preparing", libelle: "En préparation" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: null, animateurs: [], annulee: false, jour_j: null,
+      du: "2027-01-09", au: "2027-01-10", lieu: null, animateurs: [], annulee: false, day_of: null,
     },
-    onglets: [{ cle: "inscrits", libelle: "Inscrit·es", url: "/app/academy/sessions/3", compte: null, solde_cents: null }],
+    onglets: [{ cle: "inscrits", libelle: "Inscrit·es", url: "/app/academy/sessions/3", compte: null, balance_cents: null }],
     reglages: "/app/academy/sessions/3/settings",
   },
-  base: { id: 40, libelle: "Adulte", prix_cents: 25000, acompte_cents: 5000 },
+  base: { id: 40, libelle: "Adulte", price_cents: 25000, deposit_cents: 5000 },
   tva: 21,
-  etalement: false,
-  libelle_defaut: "Participation",
-  autres_tarifs: [
-    { id: 41, libelle: "Enfant", prix_cents: 12050, acompte_cents: 0, quota: 4, suppression: null },
-    { id: 42, libelle: "Bourse", prix_cents: 0, acompte_cents: 0, quota: null, suppression: "Utilisé par 2 inscriptions : impossible à supprimer." },
+  spread: false,
+  default_label: "Participation",
+  other_rates: [
+    { id: 41, libelle: "Enfant", price_cents: 12050, deposit_cents: 0, quota: 4, suppression: null },
+    { id: 42, libelle: "Bourse", price_cents: 0, deposit_cents: 0, quota: null, suppression: "Utilisé par 2 inscriptions : impossible à supprimer." },
   ],
-  tarifs_pack: [
-    { categorie_id: 140, libelle: "Adulte", prix_cents: 25000 },
-    { categorie_id: 141, libelle: "Enfant", prix_cents: 12050 },
-    { categorie_id: 142, libelle: "Bourse", prix_cents: 0 },
+  pack_rates: [
+    { category_id: 140, libelle: "Adulte", price_cents: 25000 },
+    { category_id: 141, libelle: "Enfant", price_cents: 12050 },
+    { category_id: 142, libelle: "Bourse", price_cents: 0 },
   ],
   packs: [
     {
-      id: 50, nom: "Famille", prix_cents: 55000, acompte_cents: 10000, economie_cents: 7100, au_lieu_de_cents: 62100, places: 4,
-      composition: [{ categorie_id: 140, libelle: "Adulte", quantite: 2 }, { categorie_id: 141, libelle: "Enfant", quantite: 1 }],
-      ventes: 1, recette_cents: 55000, selections: [{ id: 70, nom: "Jeanne EXEMPLE" }],
+      id: 50, nom: "Famille", price_cents: 55000, deposit_cents: 10000, economie_cents: 7100, instead_of_cents: 62100, places: 4,
+      composition: [{ category_id: 140, libelle: "Adulte", quantite: 2 }, { category_id: 141, libelle: "Enfant", quantite: 1 }],
+      ventes: 1, revenue_cents: 55000, selections: [{ id: 70, nom: "Jeanne EXEMPLE" }],
     },
   ],
   participants: [{ id: 80, nom: "Jeanne EXEMPLE" }, { id: 81, nom: "Noé EXEMPLE" }],
@@ -60,9 +60,9 @@ const PAGE: PricePage = {
       price_incl_vat_cents: 16500,
     },
     source: "Calcul enregistré pour cette session.",
-    repartir: true,
-    taux_pot_commun: 15,
-    genres: { trainer: { libelle: "Animation", unite: "jours" }, meals: { libelle: "Repas", unite: "repas" }, other: { libelle: "Autre coût", unite: "×" } },
+    distribute: true,
+    shared_pot_rate: 15,
+    kinds: { trainer: { libelle: "Animation", unit: "jours" }, meals: { libelle: "Repas", unit: "repas" }, other: { libelle: "Autre coût", unit: "×" } },
   },
 };
 
@@ -148,7 +148,7 @@ describe("Academy, le prix d'une session", () => {
   });
 
   it("sans prix : pas d'ajout de tarif, l'intitulé propose celui par défaut", async () => {
-    stub({ page: { ...PAGE, base: null, tva: null, autres_tarifs: [] } });
+    stub({ page: { ...PAGE, base: null, tva: null, other_rates: [] } });
     renderPage();
     const price = await screen.findByRole("region", { name: "Prix" });
     expect(within(price).getByText("Pas encore de prix")).toBeInTheDocument();
@@ -212,7 +212,7 @@ describe("Academy, le prix d'une session", () => {
 
   it("une suppression réussie se confirme et le focus va au titre des autres tarifs", async () => {
     const message = "Tarif « Enfant » supprimé (il est dans la corbeille du projet).";
-    stub({ reponse: [{ trashed: true, message }, 200], apres: { ...PAGE, autres_tarifs: PAGE.autres_tarifs.slice(1) } });
+    stub({ reponse: [{ trashed: true, message }, 200], apres: { ...PAGE, other_rates: PAGE.other_rates.slice(1) } });
     renderPage();
     const child = await screen.findByRole("listitem", { name: "Enfant" });
     fireEvent.click(within(child).getByRole("button", { name: "Supprimer" }));
@@ -234,7 +234,7 @@ describe("Academy, le prix d'une session", () => {
   });
 
   it("un seul tarif : la composition se dit en personnes, au lieu du total ; aucun pack : on le dit", async () => {
-    const single = { ...PAGE, tarifs_pack: [PAGE.tarifs_pack[0]!], packs: [{ ...PAGE.packs[0]!, composition: [{ categorie_id: 140, libelle: "Adulte", quantite: 2 }], places: 2, au_lieu_de_cents: 50000 }] };
+    const single = { ...PAGE, pack_rates: [PAGE.pack_rates[0]!], packs: [{ ...PAGE.packs[0]!, composition: [{ category_id: 140, libelle: "Adulte", quantite: 2 }], places: 2, instead_of_cents: 50000 }] };
     stub({ page: single });
     renderPage();
     const family = await screen.findByRole("listitem", { name: "Famille" });
@@ -466,7 +466,7 @@ describe("Academy, le prix d'une session", () => {
   });
 
   it("après « Appliquer ce prix », le bloc Prix montre le prix appliqué et « Enregistrer le prix » ne le défait pas", async () => {
-    const after = { ...PAGE, base: { ...PAGE.base!, prix_cents: 16500 } };
+    const after = { ...PAGE, base: { ...PAGE.base!, price_cents: 16500 } };
     const { writings } = stub({ reponse: [{ applied: { price_cents: 16500, vat_rate: 21 } }, 200], apres: after });
     renderPage();
     await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });

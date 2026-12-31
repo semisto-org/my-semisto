@@ -4,14 +4,14 @@
 # à l'API de l'écran v2 (`/my/administration/peppol/fetch`).
 #
 # Le résultat dit l'un de trois états :
-#   :releve        la boîte a été lue ; `recuperees` factures nouvelles, `erreurs` illisibles ;
+#   :releve        la boîte a été lue ; `fetched` factures nouvelles, `erreurs` illisibles ;
 #   :non_configure Recommand n'est pas configuré sur ce serveur (ou la structure n'a pas d'identifiant) ;
 #   :injoignable   Recommand ne répond pas : rien n'est cassé, le job réessaiera.
 class Administratio::PeppolStatement
   NETWORK_ERRORS = [ RecommandClient::Error, SocketError, Timeout::Error, IOError, SystemCallError,
                      Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError ].freeze
 
-  Outcome = Data.define(:etat, :recuperees, :erreurs) do
+  Outcome = Data.define(:etat, :fetched, :erreurs) do
     def releve? = etat == :releve
 
     # Le message de l'écran, comme le flash v1.
@@ -21,7 +21,7 @@ class Administratio::PeppolStatement
       when :non_configure then I18n.t("#{key}.non_configure")
       when :injoignable then I18n.t("#{key}.recommand_injoignable")
       else
-        text = I18n.t("#{key}.recommand_recuperees", count: recuperees)
+        text = I18n.t("#{key}.recommand_recuperees", count: fetched)
         text += " #{I18n.t("#{key}.erreurs", count: erreurs)}" if erreurs.positive?
         text
       end
@@ -41,7 +41,7 @@ class Administratio::PeppolStatement
     return resultat(:non_configure) if company_id.blank?
 
     report = RecommandInbox.sync!(hub: @hub, client: RecommandClient.from_config(company_id: company_id))
-    Outcome.new(etat: :releve, recuperees: report.staged.size, erreurs: report.errors.size)
+    Outcome.new(etat: :releve, fetched: report.staged.size, erreurs: report.errors.size)
   rescue *NETWORK_ERRORS => e
     Rails.logger.warn("[recommand] boîte de réception illisible : #{e.class} #{e.message}")
     resultat(:injoignable)
@@ -49,5 +49,5 @@ class Administratio::PeppolStatement
 
   private
 
-  def resultat(state) = Outcome.new(etat: state, recuperees: 0, erreurs: 0)
+  def resultat(state) = Outcome.new(etat: state, fetched: 0, erreurs: 0)
 end

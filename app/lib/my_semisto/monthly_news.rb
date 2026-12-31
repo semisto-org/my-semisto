@@ -38,7 +38,7 @@ module MySemisto
     # elle ne fait rien pour un message qui n'est pas une nouvelle du mois d'un
     # QG actif. Une seule fois par message : le verrou est posé en SQL avant
     # l'envoi, si bien que deux appels concurrents n'écrivent pas deux fois.
-    def self.envoyer!(recording)
+    def self.send_out!(recording)
       return false unless nouvelle?(recording)
 
       lock = Message.where(id: recording.recordable_id, members_emailed_at: nil)

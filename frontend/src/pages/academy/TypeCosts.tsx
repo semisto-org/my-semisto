@@ -76,7 +76,7 @@ function Content({ id, costs }: { id: number; costs: TypeCosts }) {
   const act: Act = (g: PriceAction, success, _key, back) => {
     if (write.isPending || g.geste !== "calcul") return;
     setError(null);
-    write.mutate(g.champs, {
+    write.mutate(g.fields, {
       onSuccess: (answer) => {
         confirm(typeof success === "string" ? success : success(answer));
       },

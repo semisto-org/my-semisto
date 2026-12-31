@@ -32,7 +32,7 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
 
   test "le formulaire de dépense propose les taux du hub, pas la liste belge" do
     @hub.update!(vat_rates_text: "0, 4, 21")
-    keys = options(EXPENSES)["taux"].map { _1["cle"] }
+    keys = options(EXPENSES)["rate"].map { _1["cle"] }
     assert_includes keys, "4"
     assert_not_includes keys, "6"
     assert_includes keys, "exempt", "la clé universelle est toujours là"
@@ -67,7 +67,7 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
   end
 
   test "la recette choisit sa rubrique des comptes annuels, subsides compris, et elle s'enregistre" do
-    assert_includes options(REVENUES)["rubriques"].map { _1["cle"] }, "subsides"
+    assert_includes options(REVENUES)["sections"].map { _1["cle"] }, "subsides"
     post REVENUES, params: { name: "Don Fondation", category: "Formations", legal_rubric: "dons_legs", amount_euros: "100", vat_rate: "0",
                              status: "received", date: Date.current.iso8601, structure_id: @asbl.id, payment_method: "bank_transfer" },
          as: :json, headers: SAME_ORIGIN
@@ -124,7 +124,7 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
               @hub.poles.create!(label: "Design", canonical_key: "design", position: 1, enabled: true) ]
     source = @hub.expenses.create!(name: "Abonnement Notion", supplier: "Notion Labs", structure: @asbl, category: "Logiciels", pole_ids: poles.map(&:id),
                                    amount_excl_vat_euros: "100", vat_rate: "21", payment_type: "bank_transfer", status: "paid", invoice_date: Date.new(2026, 9, 1))
-    v = valeurs(EXPENSES, dupliquer: source.id)
+    v = valeurs(EXPENSES, duplicate: source.id)
     assert_equal [ nil, "Abonnement Notion", "Logiciels", "" ], v.values_at("id", "name", "category", "amount_euros")
     assert_equal poles.map { _1.id.to_s }.sort, v["pole_ids"].sort
 
@@ -132,7 +132,7 @@ class ApiMyAdministrationFormRulesV1Test < ActionDispatch::IntegrationTest
                                     payment_method: "bank_transfer", status: "received", date: Date.new(2026, 9, 10), received_at: Date.new(2026, 9, 12),
                                     vat_rate: Revenue::MULTI_RATE,
                                     lines_attributes: [ { label: "Inscription", amount_euros: "200", vat_rate: "21" } ])
-    v = valeurs(REVENUES, dupliquer: revenue.id)
+    v = valeurs(REVENUES, duplicate: revenue.id)
     assert_equal [ nil, "subsides", "", "draft" ], v.values_at("id", "legal_rubric", "contribution_euros", "status")
     assert_equal [ [ "Inscription", "" ] ], v["lines"].map { [ _1["label"], _1["amount_euros"] ] }
   end

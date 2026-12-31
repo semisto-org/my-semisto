@@ -124,7 +124,7 @@ class ParallelismeTest < ActiveSupport::TestCase
     def annonce(size:, parallelise:)
       runner = Parallelisme::AnnouncementItem.new(
         size: size, with: :processes, threshold: 50,
-        raison: "raison de test", origine: "test/quelque_part.rb:12"
+        raison: "raison de test", origin: "test/quelque_part.rb:12"
       )
       runner.instance_variable_set(:@tests_count, 4242)
       runner.instance_variable_set(:@parallelized, parallelise)

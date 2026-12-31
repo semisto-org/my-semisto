@@ -23,12 +23,12 @@ class AcademyPromoCodesResource
         code: code.code,
         reduction: code.summary,
         etat: state.to_s,
-        etat_libelle: I18n.t("academio.promo_codes.states.#{state}"),
+        state_label: I18n.t("academio.promo_codes.states.#{state}"),
         activites: code.activities.map(&:name).sort,
         libelle: code.label.presence,
         validite: (HELP.academio_promo_validity(code) if code.starts_on || code.ends_on),
         utilisations: used,
-        utilisations_libelle: code.max_uses ? I18n.t("academio.promo_codes.uses_of", count: used, max: code.max_uses) : I18n.t("academio.promo_codes.uses", count: used),
+        uses_label: code.max_uses ? I18n.t("academio.promo_codes.uses_of", count: used, max: code.max_uses) : I18n.t("academio.promo_codes.uses", count: used),
         modifier: Academio::ReactLinks.promo_code(code.id)
       }
     end

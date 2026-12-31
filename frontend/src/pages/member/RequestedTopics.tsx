@@ -76,14 +76,14 @@ export function RequestedTopics() {
                 hubs={d.hubs}
                 testId="carnet-request-form"
                 inProgress={askFor.isPending}
-                libelles={{
+                labels={{
                   sujet: "Le sujet",
                   example: "Ex. Tailler un jeune fruitier les trois premières années",
                   descriptif: "Descriptif",
-                  aide: "Ce que tu aimerais y trouver : tes questions, ton contexte.",
+                  help: "Ce que tu aimerais y trouver : tes questions, ton contexte.",
                   bouton: "Demander ce sujet",
                 }}
-                envoyer={(body) =>
+                send_out={(body) =>
                   askFor.mutateAsync(body).then((r) => {
                     // Replié comme après la redirection de la v1 (le DOM aussi, si
                     // le navigateur n'a pas signalé l'ouverture par `toggle`).
@@ -111,13 +111,13 @@ export function RequestedTopics() {
             </ul>
           )}
 
-          {d.realisees.length > 0 && (
+          {d.done.length > 0 && (
             <section className="mt-6" aria-labelledby="sujets-realises" data-testid="carnet-requests-fulfilled">
               <h2 id="sujets-realises" className="m-0 text-2xl font-medium text-[var(--mh-prune-ink)] [font-family:var(--font-display)]">
                 Déjà réalisés
               </h2>
               <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-                {d.realisees.map((r) => (
+                {d.done.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 text-sm text-encre-douce">
                     <span className="font-medium text-encre">{r.titre}</span>
                     {r.carnet && (
@@ -206,7 +206,7 @@ function Request({
         <h2 id={titleId} className="m-0 break-words text-base font-semibold text-encre [overflow-wrap:anywhere]" data-testid="carnet-request-title">
           {request.titre}
         </h2>
-        <p className="m-0 mt-0.5 text-xs text-texte-discret">{request.demandee}</p>
+        <p className="m-0 mt-0.5 text-xs text-texte-discret">{request.requested}</p>
         {request.description_html && <RichText html={request.description_html} className="mt-2 text-sm text-encre-douce" />}
         {request.retirer &&
           (confirm ? (

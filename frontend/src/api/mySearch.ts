@@ -17,23 +17,23 @@ export type Result = {
   title: string;
   annule: boolean;
   contenant: string | null;
-  extrait: { texte: string; trouve: boolean }[] | null;
+  excerpt: { texte: string; found: boolean }[] | null;
   projet: { id: number; name: string };
-  auteur: string | null;
+  author: string | null;
   date: string;
   // Les extras par type de la v1 (ISC-176).
-  evenement: { debut: string | null; toute_la_journee: boolean } | null;
-  tache: { faite: boolean; assignes: string[] } | null;
+  evenement: { debut: string | null; all_day: boolean } | null;
+  tache: { faite: boolean; assigned: string[] } | null;
 };
 
-export type Segment = { texte: string; trouve: boolean };
+export type Segment = { texte: string; found: boolean };
 
 // Une ligne de chat ou un message direct (hors des contenus : leur propre section).
 export type Conversation = {
   kind: "chat" | "ping";
   label: string;
-  extrait: Segment[];
-  auteur: string | null;
+  excerpt: Segment[];
+  author: string | null;
   date: string;
   lieu: string;
   // Le chemin de la Messagerie, ancre du message comprise (`/app/messaging/...`).
@@ -49,10 +49,10 @@ export type Search = {
   outil: Tool | null;
   tri: Sort;
   periode: Period;
-  // L'auteur retenu (id), ou null ; `personne_ignoree` : celui qu'on a demandé n'est pas dans ces hubs.
+  // L'auteur retenu (id), ou null ; `ignored_person` : celui qu'on a demandé n'est pas dans ces hubs.
   personne: number | null;
-  personne_ignoree: boolean;
-  sans_chats: boolean;
+  ignored_person: boolean;
+  without_chats: boolean;
   archives: boolean;
   // Le hub retenu quand on cherche dans un seul.
   hub_id: number | null;
@@ -62,11 +62,11 @@ export type Search = {
   outils: { key: Tool; label: string }[];
   resultats: Result[];
   // Plus de résultats que le plafond (100) : on invite à préciser.
-  tronque: boolean;
-  projets_trouves: FoundProject[];
+  truncated: boolean;
+  found_projects: FoundProject[];
   conversations: Conversation[];
   contacts: FoundContact[];
-  facettes: { personnes: { id: number; name: string }[]; projets: { id: number; name: string; hub_id: number }[] };
+  facets: { personnes: { id: number; name: string }[]; projets: { id: number; name: string; hub_id: number }[] };
 };
 
 export type Criteria = {

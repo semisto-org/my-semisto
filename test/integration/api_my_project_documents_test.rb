@@ -77,7 +77,7 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     assert_includes page["versions"].first["body_html"], %(<a href="https://exemple.org/plan">le plan</a>)
     assert_not_includes page["versions"].first["body_html"], "<script"
     assert_equal 1, page["commentaires"].size
-    assert page["abonnes"].any? { _1["id"] == @other_one.id }
+    assert page["subscribers"].any? { _1["id"] == @other_one.id }
     assert page.dig("edit", "body_editable")
     assert_includes page.dig("edit", "body_source_html"), "Version deux."
   end
@@ -335,7 +335,7 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
 
   # ── La note vocale du corps (v1 `shared/_voice_recorder`) ────────────────────
 
-  def note_vocale(name = "voice-note.webm", octets: "OggS audio", type: "audio/webm", user: @me, hub: @hub)
+  def voice_note(name = "voice-note.webm", octets: "OggS audio", type: "audio/webm", user: @me, hub: @hub)
     blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: name, byte_size: octets.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
     blob.upload(StringIO.new(octets))
@@ -344,15 +344,15 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
 
   test "publier avec une note vocale : elle s'attache, la correction la remplace puis la retire" do
     p = projet("Verger")
-    post base(p), params: { vault_id: @vault.id, title: "Parlé", body: "<p>Écoute.</p>", notify: "none", voice_note: note_vocale },
+    post base(p), params: { vault_id: @vault.id, title: "Parlé", body: "<p>Écoute.</p>", notify: "none", voice_note: voice_note },
                   headers: ORIGIN, as: :json
     assert_response :created
     r = Recording.find(JSON.parse(response.body).dig("document", "id"))
     assert r.recordable.voice_note.attached?
-    assert_not_nil read(p, r).dig("document", "note_vocale")
+    assert_not_nil read(p, r).dig("document", "voice_note")
 
     former = r.recordable.voice_note.blob.id
-    patch "#{base(p)}/#{r.id}", params: { voice_note: note_vocale("autre.webm", octets: "OggS autre") }, headers: ORIGIN, as: :json
+    patch "#{base(p)}/#{r.id}", params: { voice_note: voice_note("autre.webm", octets: "OggS autre") }, headers: ORIGIN, as: :json
     assert_response :success
     assert_not_equal former, r.recordable.reload.voice_note.blob.id
 
@@ -368,14 +368,14 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not r.recordable.reload.voice_note.attached?
     assert ActiveStorage::Blob.exists?(blob_removed.id), "le fichier n'est pas détruit dans la transaction : la file s'en charge"
-    assert_nil read(p, r).dig("document", "note_vocale")
+    assert_nil read(p, r).dig("document", "voice_note")
   end
 
   test "une note vocale refusée ne publie rien : pas un son, celle d'un autre, brouillon" do
     p = projet("Verger")
     {
-      note_vocale("plan.txt", octets: "Le plan de plantation.", type: "text/plain") => "invalid_voice_note",
-      note_vocale(user: @other_one) => "invalid_signed_id",
+      voice_note("plan.txt", octets: "Le plan de plantation.", type: "text/plain") => "invalid_voice_note",
+      voice_note(user: @other_one) => "invalid_signed_id",
       "n-importe-quoi" => "invalid_signed_id"
     }.each do |signed_id, code|
       assert_no_difference -> { Recording.where(recordable_type: "Document").count } do
@@ -389,7 +389,7 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     %w[draft schedule].each do |action|
       assert_no_difference [ -> { Draft.count }, -> { Recording.where(recordable_type: "Document").count } ] do
         post base(p), params: { vault_id: @vault.id, commit_action: action, title: "Brouillon", body: "<p>x</p>",
-                                publish_at: 2.days.from_now.iso8601, voice_note: note_vocale }, headers: ORIGIN, as: :json
+                                publish_at: 2.days.from_now.iso8601, voice_note: voice_note }, headers: ORIGIN, as: :json
       end
       assert_equal "voice_note_publish_only", erreur
     end
@@ -398,7 +398,7 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
   test "des octets de PDF annoncés audio/webm et nommés .webm : refusés par le contenu, à la publication comme à la correction, sans rien écrire" do
     p = projet("Verger")
     pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
-    no = -> { note_vocale("voice-note.webm", octets: pdf, type: "audio/webm") }
+    no = -> { voice_note("voice-note.webm", octets: pdf, type: "audio/webm") }
 
     assert_no_difference [ -> { Recording.where(recordable_type: "Document").count }, -> { DocumentVersion.count } ] do
       post base(p), params: { vault_id: @vault.id, title: "Faux son", body: "<p>x</p>", notify: "none", voice_note: no.call },
@@ -425,7 +425,7 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
   test "un lecteur ne pose pas de note vocale sur un document" do
     p = projet("Pépinière", membres: [])
     d = document(p, "Plan")
-    patch "#{base(p)}/#{d.id}", params: { voice_note: note_vocale }, headers: ORIGIN, as: :json
+    patch "#{base(p)}/#{d.id}", params: { voice_note: voice_note }, headers: ORIGIN, as: :json
     assert_response :forbidden
     assert_equal "read_only_project", erreur
     assert_not d.recordable.reload.voice_note.attached?

@@ -214,19 +214,19 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
 
   private
 
-  def create_project(hub, name, createur: @me, access: nil)
-    attrs = { hub:, name: name, kind: "circle", creator: createur }
-    project = write_as(createur) { Project.create!(**attrs) }
+  def create_project(hub, name, creator: @me, access: nil)
+    attrs = { hub:, name: name, kind: "circle", creator: creator }
+    project = write_as(creator) { Project.create!(**attrs) }
     project.update_column(:access, access) if access
-    project.project_memberships.find_or_create_by!(user: createur)
+    project.project_memberships.find_or_create_by!(user: creator)
     project
   end
 
   def evenement(debut:, fin:, participants:, all_day: false, titre: "Réunion d'équipe",
-                projet: @project, parent: @schedule, createur: @me)
-    recording = write_as(createur) do
+                projet: @project, parent: @schedule, creator: @me)
+    recording = write_as(creator) do
       Recording.compose!(
-        bucket: projet, creator: createur, parent:,
+        bucket: projet, creator: creator, parent:,
         recordable: ScheduleEntry.new(starts_at: debut, ends_at: fin, all_day:),
         title: titre
       )

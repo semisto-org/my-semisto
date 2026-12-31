@@ -11,7 +11,7 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
 
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
                                creator: @organizer, access: "all_access")
@@ -26,17 +26,17 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
   def meeting_stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :meeting ])
 
   test "s'abonner enregistre la présence et rediffuse la section Participants" do
-    stub_connection current_user: @lecteur
+    stub_connection current_user: @reader
 
     assert_broadcasts(meeting_stream, 1) do
       subscribe recording_id: @recording.id
     end
     assert subscription.confirmed?
-    assert_equal [ @lecteur.id ], @entry.present_user_ids
+    assert_equal [ @reader.id ], @entry.present_user_ids
   end
 
   test "le battement de croisière ne rediffuse pas ; pendant la réunion il allume le présent réel" do
-    stub_connection current_user: @lecteur
+    stub_connection current_user: @reader
     subscribe recording_id: @recording.id
 
     # Croisière : rien ne change à l'écran, on ne broadcast pas la page en boucle.
@@ -49,26 +49,26 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
       @entry.start_meeting!(@organizer)
       assert_broadcasts(meeting_stream, 1) { perform :beat }
     end
-    assert_equal [ @lecteur.id ], @entry.attended_users.pluck(:id)
+    assert_equal [ @reader.id ], @entry.attended_users.pluck(:id)
   end
 
   test "démarrer la réunion allume aussitôt ceux dont la page est ouverte" do
     @entry.update!(meeting_mode: true)
-    stub_connection current_user: @lecteur
+    stub_connection current_user: @reader
     subscribe recording_id: @recording.id
     assert_equal [], @entry.attended_users.pluck(:id)
 
     @entry.start_meeting!(@organizer)
-    assert_equal [ @lecteur.id ], @entry.attended_users.pluck(:id), "sans attendre le battement suivant"
+    assert_equal [ @reader.id ], @entry.attended_users.pluck(:id), "sans attendre le battement suivant"
   end
 
   test "v2 : l'arrivée pendant la réunion relit la page React chez tous, la croisière non" do
     @entry.update!(meeting_mode: true)
     @entry.start_meeting!(@organizer)
-    stub_connection current_user: @lecteur
+    stub_connection current_user: @reader
 
     assert_broadcasts(@entry.meeting_live_stream, 1) { subscribe recording_id: @recording.id }
-    assert_equal [ @lecteur.id ], @entry.attended_users.pluck(:id)
+    assert_equal [ @reader.id ], @entry.attended_users.pluck(:id)
     assert_broadcasts(@entry.meeting_live_stream, 0) { perform :beat }
   end
 
@@ -81,7 +81,7 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
                                title: "Réunion du comité")
 
     # users(:two) n'est ni admin ni membre du projet fermé : reject, zéro trace.
-    stub_connection current_user: @lecteur
+    stub_connection current_user: @reader
     subscribe recording_id: cache.id
     assert subscription.rejected?
     assert_equal 0, cache.recordable.meeting_presences.count
@@ -89,19 +89,19 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
 
   test "un recording qui n'est pas un événement est rejeté" do
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @organizer).root_recording
-    stub_connection current_user: @lecteur
+    stub_connection current_user: @reader
 
     subscribe recording_id: board.id
     assert subscription.rejected?
   end
 
   test "le départ n'éteint rien tout de suite : il programme le job de grâce" do
-    stub_connection current_user: @lecteur
+    stub_connection current_user: @reader
     subscribe recording_id: @recording.id
 
     assert_enqueued_with(job: MeetingPresenceSweepJob) { unsubscribe }
     # Le battement reste frais : le job, en rejouant la section, montrera encore
     # le rond vert si la personne est revenue entre-temps.
-    assert_equal [ @lecteur.id ], @entry.present_user_ids
+    assert_equal [ @reader.id ], @entry.present_user_ids
   end
 end

@@ -52,7 +52,7 @@ class SavedMessage < ApplicationRecord
   # auteur.
   def excerpt
     text = message&.body.to_s.squish
-    return I18n.t("messagerie.gardes.sans_texte", auteur: message&.creator&.display_name.to_s) if text.blank?
+    return I18n.t("messagerie.gardes.sans_texte", author: message&.creator&.display_name.to_s) if text.blank?
 
     text.truncate(EXCERPT_MAX)
   end

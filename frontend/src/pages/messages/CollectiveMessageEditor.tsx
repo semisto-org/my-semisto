@@ -192,7 +192,7 @@ function AudienceField({
                     <input type="checkbox" checked={on} onChange={() => toggle(g.id)} disabled={busy} className="sr-only" />
                     {on && <span aria-hidden="true">✓</span>}
                     {g.name}
-                    {g.mien && <span className={`font-normal ${on ? "text-white/70" : "text-texte-discret"}`}>· le tien</span>}
+                    {g.mine && <span className={`font-normal ${on ? "text-white/70" : "text-texte-discret"}`}>· le tien</span>}
                   </label>
                 </li>
               );
@@ -332,13 +332,13 @@ function NewForm({ composer }: { composer: NonNullable<ReturnType<typeof useColl
         setRestricted={setRestricted}
         chosen={chosen}
         setChosen={setChosen}
-        activeMembers={composer.membres_actifs}
+        activeMembers={composer.active_members}
         news={news}
         erreur={errors.audience}
         busy={busy}
       />
       <Footer
-        texte={notifiedInLight(restricted, chosen, composer.groupes, composer.membres_actifs)}
+        texte={notifiedInLight(restricted, chosen, composer.groupes, composer.active_members)}
         cancel="/messages"
         libelle={busy ? "Publication…" : "Publier"}
         busy={busy}

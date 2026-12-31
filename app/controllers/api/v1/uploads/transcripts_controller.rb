@@ -81,7 +81,7 @@ module Api
             # sherpa-onnx) est réservé aux admins du hub, comme pour les
             # réunions : c'est une information de serveur. La clé existe
             # toujours, sa valeur est gardée.
-            error_detail: (transcription.error_detail if admin_du_hub?),
+            error_detail: (transcription.error_detail if hub_admin?),
             # La phrase de l'écran pour un échec (le détail technique, lui, reste
             # réservé aux admins), et depuis quand une transcription tourne.
             failure_message: (I18n.t(transcription.failure_key) if transcription.failed?),
@@ -103,7 +103,7 @@ module Api
           }
         end
 
-        def admin_du_hub?
+        def hub_admin?
           Current.user.memberships.find_by(hub_id: Current.hub&.id)&.admin?
         end
 

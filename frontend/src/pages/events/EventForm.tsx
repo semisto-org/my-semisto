@@ -325,7 +325,7 @@ export function EventForm({
       {before}
       {targets.length > 1 && (
         <SearchableList
-          etiquette={targetLabel}
+          label={targetLabel}
           visibleLabel={labelClass}
           options={targets.map((t) => ({ valeur: t.value, libelle: t.pole ? `${t.label} (${t.pole})` : t.label }))}
           valeur={target}
@@ -361,7 +361,7 @@ export function EventForm({
 
       {poles.length > 0 && (
         <SearchableList
-          etiquette="Pôle (facultatif)"
+          label="Pôle (facultatif)"
           visibleLabel={labelClass}
           options={[{ valeur: "", libelle: "Transversal" }, ...poles.map((p) => ({ valeur: p.value, libelle: p.label }))]}
           valeur={pole}
@@ -538,7 +538,7 @@ export function EventForm({
       {meetingMode && meetingTypes.length > 0 && (
         <div className="flex flex-col gap-1" data-testid="event-meeting-type">
           <SearchableList
-            etiquette="Type de réunion"
+            label="Type de réunion"
             visibleLabel={labelClass}
             options={[{ valeur: "", libelle: "Aucun type" }, ...meetingTypes.map((t) => ({ valeur: String(t.id), libelle: t.name }))]}
             valeur={meetingType}

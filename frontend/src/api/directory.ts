@@ -8,12 +8,12 @@ import { api } from "./client";
 export type MemberCard = {
   id: number;
   nom: string;
-  lettre: string;
-  ville: string | null;
+  letter: string;
+  city: string | null;
   // La commune (dernier morceau de la ville) : la carte la montre, jamais l'adresse.
   commune: string | null;
   // Le nom de la commune normalisé par le serveur : la seule clé de regroupement de la carte.
-  cle_commune: string | null;
+  municipality_key: string | null;
   bio: string | null;
   competences: string[];
   couleur: string;
@@ -23,10 +23,10 @@ export type MemberCard = {
 };
 
 export type Directory = {
-  stats: { membres: number; communes: number };
+  stats: { membres: number; municipalities: number };
   invitation_annuaire: boolean;
-  moi: { id: number; commune: string | null; cle_commune: string | null; position: [number, number] | null };
-  populaires: { libelle: string; nombre: number; cle: string }[];
+  moi: { id: number; commune: string | null; municipality_key: string | null; position: [number, number] | null };
+  popular: { libelle: string; nombre: number; cle: string }[];
   membres: MemberCard[];
 };
 

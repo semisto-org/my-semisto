@@ -240,18 +240,18 @@ module ActivityDays
   #
   # L'AJOUT EST OPT-IN, comme `fold_creations` l'est déjà : ce concern est
   # PARTAGÉ avec « Mon activité » (`MyActivityController`), qui ne passe pas
-  # `pointages:` et ne change donc pas d'un pixel. Un paramètre, pas une
+  # `clockings:` et ne change donc pas d'un pixel. Un paramètre, pas une
   # branche cachée — et un banc de non-régression le prouve.
   #
   # LA RÈGLE DU SILENCE compte l'union elle-même, sans une ligne de plus : elle
   # se calcule sur `groupes`, qui EST désormais l'union. Elle ne peut donc plus
   # annoncer un vide de trois semaines qu'un jour pointé vient de rompre.
   #
-  # `pointages` : `{ Date => Reports::TimesheetDaySummary::DayView }`, ou `nil`.
-  def build_days(events, today: Date.current, fold_creations: false, fold_ancestors: false, pointages: nil)
+  # `clockings` : `{ Date => Reports::TimesheetDaySummary::DayView }`, ou `nil`.
+  def build_days(events, today: Date.current, fold_creations: false, fold_ancestors: false, clockings: nil)
     stars = starred_project_ids
     by_day = events.group_by { |e| e.created_at.to_date }
-    days = (by_day.keys | Array(pointages&.keys)).sort.reverse
+    days = (by_day.keys | Array(clockings&.keys)).sort.reverse
     groups = days.map { |day| [ day, by_day[day] || [] ] }
 
     groups.each_with_index.map do |(day, events_list), index|
@@ -278,7 +278,7 @@ module ActivityDays
         subjects: group_by_subject(events_list, fold_creations: fold_creations),
         # Le pointage du jour — `nil` partout où l'appelant n'en a pas demandé
         # (« Mon activité »), `nil` aussi sur une journée sans heures.
-        pointage: pointages&.[](day),
+        clocking: clockings&.[](day),
         wrap_up: wrap_up(events_list, starred_ids: stars, fold_ancestors: fold_ancestors) }
     end
   end

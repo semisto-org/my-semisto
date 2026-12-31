@@ -27,7 +27,7 @@ class NotificationFamilyContrastTest < ActiveSupport::TestCase
 
   test "le glyphe de chaque famille tient sur sa tuile" do
     statement = NotificationsHelper::FAMILIES.map do |family, tints|
-      tile = token(tints[:tuile])
+      tile = token(tints[:tile])
       ink = token(tints[:encre])
       [ family, tile, ink, contraste(tile, ink), contraste(tile, WHITESPACE) ]
     end
@@ -52,7 +52,7 @@ class NotificationFamilyContrastTest < ActiveSupport::TestCase
   # ramené à une mesure. Le `data-famille` de la tuile reste l'oracle du banc
   # système ; ici on garde la COULEUR.
   test "deux familles ne portent jamais la même teinte" do
-    tints = NotificationsHelper::FAMILIES.transform_values { |t| t[:tuile] }
+    tints = NotificationsHelper::FAMILIES.transform_values { |t| t[:tile] }
     duplicates = tints.values.tally.select { |_, n| n > 1 }.keys
 
     assert_empty duplicates,

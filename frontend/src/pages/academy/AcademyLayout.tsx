@@ -43,16 +43,16 @@ export function useLens() {
 type Data = { onglets: Tab[]; sous_onglets?: Tab[] };
 
 export function AcademyFrame<T extends Data>({
-  rubrique: section,
-  onglet: tab,
+  section: section,
+  tab: tab,
   subtab,
   lentille: lens,
   query,
   actions,
   children,
 }: {
-  rubrique: string;
-  onglet: string;
+  section: string;
+  tab: string;
   subtab?: string;
   lentille: boolean | null;
   query: UseQueryResult<T>;
@@ -104,7 +104,7 @@ export function AcademyFrame<T extends Data>({
         </div>
       ) : data ? (
         <>
-          <Tabs onglets={data.onglets} actif={tab} under={data.sous_onglets} underActive={subtab} rubrique={section} />
+          <Tabs onglets={data.onglets} actif={tab} under={data.sous_onglets} underActive={subtab} section={section} />
           {children(data)}
         </>
       ) : null}
@@ -112,7 +112,7 @@ export function AcademyFrame<T extends Data>({
   );
 }
 
-function Tabs({ onglets: tabs, actif: active, under, underActive, rubrique: section }: { onglets: Tab[]; actif: string; under?: Tab[]; underActive?: string; rubrique: string }) {
+function Tabs({ onglets: tabs, actif: active, under, underActive, section: section }: { onglets: Tab[]; actif: string; under?: Tab[]; underActive?: string; section: string }) {
   const to = (list: Tab[], key: string | undefined) =>
     list.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === key }));
   return (

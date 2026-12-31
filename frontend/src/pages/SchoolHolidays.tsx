@@ -296,7 +296,7 @@ function Row({ p, past, removed }: { p: Period; past: boolean; removed: (announc
           <span className={`break-words font-bold ${past ? "text-texte-discret" : "text-encre"}`}>{range(p)}</span>
           {p.libelle && <span className="break-words text-sm text-texte-discret">{p.libelle}</span>}
         </span>
-        <span className="flex-none text-sm tabular-nums text-texte-discret">{p.jours_libelle}</span>
+        <span className="flex-none text-sm tabular-nums text-texte-discret">{p.days_label}</span>
         {!confirm && (
           <button
             ref={trigger}

@@ -42,7 +42,7 @@ function agendaOf(events: Event[]): Agenda {
     scope: "all",
     show: "events",
     date: "2026-12-02",
-    personne_id: null,
+    person_id: null,
     q: null,
     favoris: false,
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
@@ -50,7 +50,7 @@ function agendaOf(events: Event[]): Agenda {
     evenements: events,
     taches: [],
     conges: [],
-    anniversaires: [],
+    birthdays: [],
     total: events.length,
     a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] },
     abonnements: [],
@@ -74,7 +74,7 @@ function Week() {
       data={agenda.data}
       evenements={agenda.data.evenements}
       taches={[]}
-      aujourdhui="2026-12-02"
+      today="2026-12-02"
       hubName={() => null}
     />
   );

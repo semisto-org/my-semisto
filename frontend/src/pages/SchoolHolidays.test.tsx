@@ -18,12 +18,12 @@ const me = (role: string) => ({
 
 const BASE: SchoolHolidays = {
   a_venir: [
-    { id: 10, du: "2026-12-21", au: "2027-01-03", libelle: "Vacances d'hiver", jours: 14, jours_libelle: "14 jours" },
-    { id: 20, du: "2027-02-15", au: "2027-02-15", libelle: null, jours: 1, jours_libelle: "1 jour" },
+    { id: 10, du: "2026-12-21", au: "2027-01-03", libelle: "Vacances d'hiver", jours: 14, days_label: "14 jours" },
+    { id: 20, du: "2027-02-15", au: "2027-02-15", libelle: null, jours: 1, days_label: "1 jour" },
   ],
-  passees: [{ id: 30, du: "2026-10-19", au: "2026-10-30", libelle: "Toussaint", jours: 12, jours_libelle: "12 jours" }],
+  passees: [{ id: 30, du: "2026-10-19", au: "2026-10-30", libelle: "Toussaint", jours: 12, days_label: "12 jours" }],
   resume: "3 périodes · 27 jours",
-  liens: { parametres: "/hub_settings" },
+  liens: { parameters: "/hub_settings" },
 };
 
 type Call = { url: string; method: string; body?: unknown };
@@ -44,7 +44,7 @@ function stub({ role = "admin", etat: state = structuredClone(BASE), reponses: a
         if (r[1] < 300) r[2]?.(state);
         return ok(r[0], r[1]);
       }
-      if (url === "/api/v1/hub_settings/school_holidays") return ok({ conges_scolaires: state });
+      if (url === "/api/v1/hub_settings/school_holidays") return ok({ school_holidays: state });
       return ok({});
     }),
   );
@@ -89,7 +89,7 @@ describe("Congés scolaires du hub", () => {
   it("poser une période : Du est requis, la fin ne précède pas le début, l'ajout s'annonce et vide le formulaire", async () => {
     const calls = stub({
       reponses: {
-        "POST /api/v1/hub_settings/school_holidays": [{ created_count: 6 }, 201, (e) => e.a_venir.push({ id: 40, du: "2027-04-05", au: "2027-04-10", libelle: "Printemps", jours: 6, jours_libelle: "6 jours" })],
+        "POST /api/v1/hub_settings/school_holidays": [{ created_count: 6 }, 201, (e) => e.a_venir.push({ id: 40, du: "2027-04-05", au: "2027-04-10", libelle: "Printemps", jours: 6, days_label: "6 jours" })],
       },
     });
     renderPage();
@@ -163,7 +163,7 @@ describe("Congés scolaires du hub", () => {
   });
 
   it("sans congé : la phrase d'état vide", async () => {
-    stub({ etat: { a_venir: [], passees: [], resume: null, liens: { parametres: "/hub_settings" } } });
+    stub({ etat: { a_venir: [], passees: [], resume: null, liens: { parameters: "/hub_settings" } } });
     renderPage();
     expect(await screen.findByText("Aucun congé scolaire pour l'instant. Ajoute les vacances de l'année pour les voir sur le calendrier.")).toBeInTheDocument();
   });

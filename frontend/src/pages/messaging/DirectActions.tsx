@@ -19,7 +19,7 @@ const IMAGES = "image/png,image/jpeg,image/gif,image/webp";
 
 // ── L'image de couverture d'un groupe ──────────────────────────────────────
 // Comme la v1 (#890) : choisir l'image l'applique aussitôt, sans second bouton.
-export function CoverDialog({ hubId, c, say, fermer: close }: { hubId: number | null; c: Conversation; say: (p: string) => void; fermer: () => void }) {
+export function CoverDialog({ hubId, c, say, close: close }: { hubId: number | null; c: Conversation; say: (p: string) => void; close: () => void }) {
   const cover = useCover(hubId, c.id);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +61,7 @@ export function CoverDialog({ hubId, c, say, fermer: close }: { hubId: number | 
   };
 
   return (
-    <Dialog titre="Image de couverture" fermer={close}>
+    <Dialog titre="Image de couverture" close={close}>
       {c.couverture ? (
         <img src={c.couverture} alt="Image de couverture actuelle" className="h-24 w-24 self-center rounded-full object-cover" />
       ) : (
@@ -100,19 +100,19 @@ export function CoverDialog({ hubId, c, say, fermer: close }: { hubId: number | 
 }
 
 // ── « Voir tous les fichiers » ─────────────────────────────────────────────
-export function FileDialog({ hubId, c, fermer: close }: { hubId: number | null; c: Conversation; fermer: () => void }) {
+export function FileDialog({ hubId, c, close: close }: { hubId: number | null; c: Conversation; close: () => void }) {
   const files = useDirectFiles(hubId, c.id);
   const navigate = useNavigate();
   const withoutBack = useRef(false);
   const see = (f: ConversationFile) => {
     withoutBack.current = true;
     close();
-    navigate(f.dans_le_flux || !f.fil_racine_id ? linkToMessage("direct", c.id, f.message_id, hubId) : threadLink("direct", c.id, f.fil_racine_id, hubId, `message=${f.message_id}`));
+    navigate(f.dans_le_flux || !f.root_thread_id ? linkToMessage("direct", c.id, f.message_id, hubId) : threadLink("direct", c.id, f.root_thread_id, hubId, `message=${f.message_id}`));
   };
   const list = files.data?.fichiers ?? [];
 
   return (
-    <Dialog titre="Fichiers de la conversation" fermer={close} withoutBack={withoutBack}>
+    <Dialog titre="Fichiers de la conversation" close={close} withoutBack={withoutBack}>
       {files.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des fichiers…
@@ -144,12 +144,12 @@ export function FileDialog({ hubId, c, fermer: close }: { hubId: number | null; 
                   </span>
                 )}
                 <div className="flex min-w-0 flex-1 basis-40 flex-col">
-                  <a href={f.telechargement} download={f.nom} className={`min-h-11 content-center font-bold text-prune underline [overflow-wrap:anywhere] ${focus}`}>
+                  <a href={f.download} download={f.nom} className={`min-h-11 content-center font-bold text-prune underline [overflow-wrap:anywhere] ${focus}`}>
                     {f.nom}
                     <span className="sr-only">, télécharger</span>
                   </a>
                   <span className="text-xs text-texte-discret [overflow-wrap:anywhere]">
-                    {[f.auteur?.name, longDate(dayOf(f.created_at)), readableSize(f.taille)].filter(Boolean).join(" · ")}
+                    {[f.author?.name, longDate(dayOf(f.created_at)), readableSize(f.taille)].filter(Boolean).join(" · ")}
                   </span>
                 </div>
                 <button type="button" onClick={() => see(f)} aria-label={`Voir le message de ${f.nom}`} className={`${buttonClass} ml-auto flex-none px-2 text-sm text-prune underline`}>

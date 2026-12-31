@@ -24,12 +24,12 @@ export type PromoCode = {
   code: string;
   reduction: string;
   etat: "valid" | "inactive" | "upcoming" | "expired" | "exhausted";
-  etat_libelle: string;
+  state_label: string;
   activites: string[];
   libelle: string | null;
   validite: string | null;
   utilisations: number;
-  utilisations_libelle: string;
+  uses_label: string;
   modifier: string;
 };
 
@@ -77,7 +77,7 @@ export type IdeaRecord = {
   onglets: Tab[];
   retour: string;
   categories: string[];
-  tags_du_carnet: string[];
+  notebook_tags: string[];
   idee: { id: number; titre: string; categorie: string; tags: string[]; notes: string; notes_editable: boolean; notes_source_html: string | null } | null;
 };
 
@@ -110,21 +110,21 @@ export type PromoCodeRecord = {
   sous_onglets: Tab[];
   retour: string;
   utilisations: number;
-  activites_proposables: { id: number; nom: string }[];
+  offerable_activities: { id: number; nom: string }[];
   code: {
     id: number;
     code: string;
     libelle: string;
     genre: "percent" | "amount" | "price";
     pourcentage: string;
-    montant_retire: string;
-    prix_cible: string;
+    removed_amount: string;
+    target_price: string;
     du: string;
     au: string;
-    max_utilisations: string;
+    max_uses: string;
     actif: boolean;
     activites: number[];
-    supprimable: boolean;
+    deletable: boolean;
   } | null;
 };
 

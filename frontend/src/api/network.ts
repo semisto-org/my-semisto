@@ -81,7 +81,7 @@ export function useToggleBanner() {
 // « Fusionner des personnes » (v1 /adminland/people_merges, #549). Deux portées :
 //   · `reseau` : les superadmins, toutes les personnes de tous les hubs (`/network/people_merges`) ;
 //   · `hub` : les admins du hub, les humains de CE hub (`/adminland/people_merges`), un compte présent dans un
-//     autre hub exigeant un superadmin (`hors_portee`).
+//     autre hub exigeant un superadmin (`out_of_reach`).
 // Geste d'écran côté réseau, refusé pendant une prise d'identité. DÉFINITIF : le récapitulatif chiffré
 // (`dry_run`) précède toujours la fusion, que l'écran confirme.
 export type MergeReach = "reseau" | "hub";
@@ -95,7 +95,7 @@ export type MergeablePerson = {
   email: string | null;
   hubs: { id: number; name: string }[];
   // Portée `hub` : le compte est aussi dans un autre hub, seul un superadmin le fusionne.
-  hors_portee?: boolean;
+  out_of_reach?: boolean;
 };
 export type MergeSearch = { query: string; results: MergeablePerson[]; truncated: boolean; results_max: number };
 export type RecapMerge = {

@@ -24,11 +24,11 @@ export type SummaryCard = {
   due_on: string | null;
   on_hold: boolean;
   completed_at: string | null;
-  sous_taches: { total: number; done: number } | null;
+  subtasks: { total: number; done: number } | null;
   assignees: Person[];
-  auteur?: Person | null;
+  author?: Person | null;
   // Page de colonne seulement : le jour d'achèvement (completed_at, sinon la dernière mise à jour).
-  termine_le?: string;
+  finished_on?: string;
 };
 
 export type ColumnKind = "triage" | "normal" | "not_now" | "done";
@@ -45,8 +45,8 @@ export type Column = {
   holdable: boolean;
   collapsible: boolean;
   collapsed: boolean;
-  guetteurs: Person[];
-  guette: boolean;
+  watchers: Person[];
+  watched: boolean;
   cartes: SummaryCard[];
 };
 
@@ -59,7 +59,7 @@ export type CardTable = {
   tableau: { id: number; title: string };
   colonnes: Column[];
   archivees: number;
-  colonnes_archivees: ArchivedColumn[];
+  archived_columns: ArchivedColumn[];
   couleurs: string[];
   personnes: { id: number | null; name: string }[];
 };
@@ -86,7 +86,7 @@ export type CardPage = RecordingThread & {
     on_hold: boolean;
     done: boolean;
     completed_at: string | null;
-    auteur: Person | null;
+    author: Person | null;
     created_at: string;
     assignees: Person[];
     content_html: string | null;
@@ -95,8 +95,8 @@ export type CardPage = RecordingThread & {
   };
   destinations: { value: string; label: string }[];
   position: string;
-  sous_taches: Subtask[];
-  evenements: { id: number; auteur: Person | null; created_at: string; action: string; colonne: string | null }[];
+  subtasks: Subtask[];
+  evenements: { id: number; author: Person | null; created_at: string; action: string; colonne: string | null }[];
   personnes: { id: number | null; name: string }[];
 };
 
@@ -214,8 +214,8 @@ export const useAddCard = (p: string) =>
 export type CardFields = { title?: string; due_on?: string; content?: string; assignee_ids?: number[] };
 
 export const useCorrectCard = (p: string) =>
-  useCardAction(p, (a: { hubId: number; id: number; champs: CardFields }) =>
-    api(`/cards/${a.id}`, { method: "PATCH", body: a.champs, hubId: a.hubId }),
+  useCardAction(p, (a: { hubId: number; id: number; fields: CardFields }) =>
+    api(`/cards/${a.id}`, { method: "PATCH", body: a.fields, hubId: a.hubId }),
   );
 
 export const useAddSubtask = (p: string) =>

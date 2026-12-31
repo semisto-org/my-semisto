@@ -38,6 +38,6 @@ class AdministratioReceiptsTest < ActionDispatch::IntegrationTest
     participant = Participant.create!(contact: contact, status: "registered", source: "manual")
     participant.payments.create!(amount_cents: 5000, status: "pending", stripe_payment_intent_id: "pi_orig").mark_paid!
     assert_equal "inscription", Revenue.order(:id).last.origine_interne
-    refute Revenue.order(:id).last.justificatif_requis?
+    refute Revenue.order(:id).last.receipt_required?
   end
 end

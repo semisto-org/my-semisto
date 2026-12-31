@@ -17,19 +17,19 @@ const ME = {
 
 const FORM: NewProjectForm = {
   hub: { id: 1, name: "Semisto Wallonie" },
-  plusieurs_hubs: false,
+  several_hubs: false,
   types: [
     { value: "circle", label: "Standard" },
     { value: "design", label: "Design" },
   ],
-  type_par_defaut: "circle",
-  types_avec_timesheets: ["design"],
+  default_type: "circle",
+  types_with_timesheets: ["design"],
   outils: [
     { kind: "message_board", label: "Tableau de messages" },
     { kind: "todoset", label: "To-dos" },
     { kind: "vault", label: "Docs et fichiers" },
   ],
-  outils_toujours: ["schedule"],
+  always_tools: ["schedule"],
   modeles: [
     { id: 20, name: "Verger type" },
     { id: 21, name: "Haie fruitière" },
@@ -38,8 +38,8 @@ const FORM: NewProjectForm = {
 
 const HOME = {
   project_home: {
-    projet: { id: 99, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "circle", pole: null, description: null, archived: false, read_only: false, access: "invite_only", demande_acces: null },
-    outils: [], mis_en_avant: [], membres: [],
+    projet: { id: 99, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "circle", pole: null, description: null, archived: false, read_only: false, access: "invite_only", access_request: null },
+    outils: [], featured: [], membres: [],
   },
 };
 
@@ -191,7 +191,7 @@ describe("NouveauProjet", () => {
   });
 
   it("sans modèle dans le hub, pas de choix à faire ; avec plusieurs hubs, le hub est dit", async () => {
-    stub({ formulaire: { modeles: [], plusieurs_hubs: true } });
+    stub({ formulaire: { modeles: [], several_hubs: true } });
     renderPage();
     await screen.findByRole("textbox", { name: "Nom" });
     expect(screen.queryByRole("radio", { name: "Un modèle du hub" })).not.toBeInTheDocument();

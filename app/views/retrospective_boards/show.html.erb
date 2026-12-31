@@ -4,7 +4,7 @@
 
 <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
   <h1 class="<%= screen_title_class %>"><%= @board.title %></h1>
-  <% unless lecture_seule?(@board) %>
+  <% unless read_only?(@board) %>
     <%= link_to t("retrospectives.new_button"), new_retrospective_board_retrospective_path(@board),
           class: "ml-auto rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700",
           data: { shortcut: "new", testid: "retro-new" } %>
@@ -30,6 +30,6 @@
   <% end %>
   <% if @retrospectives.empty? %>
     <%= render "shared/empty", heading: t("retrospectives.index.empty"), body: t("retrospectives.index.empty_hint"),
-          **(lecture_seule?(@board) ? {} : { action_label: t("retrospectives.new_button"), action_path: new_retrospective_board_retrospective_path(@board) }) %>
+          **(read_only?(@board) ? {} : { action_label: t("retrospectives.new_button"), action_path: new_retrospective_board_retrospective_path(@board) }) %>
   <% end %>
 </div>

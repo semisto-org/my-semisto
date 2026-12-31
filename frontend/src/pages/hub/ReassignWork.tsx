@@ -59,7 +59,7 @@ function Step1({
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <SearchableList
-          etiquette="Le travail de qui ?"
+          label="Le travail de qui ?"
           visibleLabel={labelClass}
           inputId="reassign-person"
           options={[{ valeur: "", libelle: "Choisir une personne…" }, ...d.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
@@ -67,7 +67,7 @@ function Step1({
           onChoose={(v) => setPersonId(v ? Number(v) : null)}
         />
         <SearchableList
-          etiquette="Seulement dans un projet"
+          label="Seulement dans un projet"
           visibleLabel={labelClass}
           inputId="reassign-project"
           options={[{ valeur: "", libelle: "Tous ses projets" }, ...d.projects.map((p) => ({ valeur: String(p.id), libelle: p.pole ? `${p.name} (${p.pole})` : p.name }))]}
@@ -167,7 +167,7 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
           {needsTarget && (
             <div className="flex max-w-md flex-col gap-1">
               <SearchableList
-                etiquette="Vers qui ?"
+                label="Vers qui ?"
                 visibleLabel={labelClass}
                 inputId="reassign-target"
                 options={[{ valeur: "", libelle: "Choisir une personne…" }, ...d.people.filter((p) => p.id !== personId).map((p) => ({ valeur: String(p.id), libelle: p.name }))]}

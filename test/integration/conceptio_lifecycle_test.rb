@@ -164,7 +164,7 @@ class ConceptioLifecycleTest < ActionDispatch::IntegrationTest
 
     # #1170 — ce geste-ci PASSE alors que l'auteur n'est pas membre : c'est
     # l'exception gouvernée d'ISC-950, déclarée par
-    # `ProjectWriteGuarded.geste_gouverne_ailleurs` dans le contrôleur.
+    # `ProjectWriteGuarded.action_governed_elsewhere` dans le contrôleur.
     assert_difference -> { PhaseTransition.count }, 1 do
       post project_phase_transitions_path(other), params: { phase_transition: { to_phase: "offer" } }
     end

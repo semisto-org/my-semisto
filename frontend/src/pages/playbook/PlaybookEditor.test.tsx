@@ -19,12 +19,12 @@ const ME = {
   },
 };
 
-const TABLE_OF_CONTENTS = { chapitres: [], gestion: true };
-const HOME: PlaybookHome = { sommaire: TABLE_OF_CONTENTS, a_lire: [], a_lire_titre: null, gestion: true };
+const TABLE_OF_CONTENTS = { chapters: [], gestion: true };
+const HOME: PlaybookHome = { sommaire: TABLE_OF_CONTENTS, to_read: [], to_read_title: null, gestion: true };
 
 const CHAPTER: PlaybookChapter = {
-  sommaire: TABLE_OF_CONTENTS, id: 10, titre: "Notre gouvernance", description_html: null, coauteurs: [], pages: [],
-  gestes: { ecrire: true, modifier: true },
+  sommaire: TABLE_OF_CONTENTS, id: 10, titre: "Notre gouvernance", description_html: null, coauthors: [], pages: [],
+  gestes: { write: true, modifier: true },
 };
 
 const MEMBERS = [{ id: 2, nom: "Léa Martin" }, { id: 3, nom: "Noé Lambert" }, { id: 4, nom: "Iris Dubois" }];
@@ -32,7 +32,7 @@ const MEMBERS = [{ id: 2, nom: "Léa Martin" }, { id: 3, nom: "Noé Lambert" }, 
 const CHAPTER_EDITING: ChapterEditing = {
   id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10",
   description: { editable: true, source_html: "<p>Comment nous décidons.</p>" }, v1: "/playbook/chapters/10/edit",
-  coauteurs: [{ id: 3, nom: "Noé Lambert" }], candidats: [{ id: 4, nom: "Iris Dubois" }],
+  coauthors: [{ id: 3, nom: "Noé Lambert" }], candidates: [{ id: 4, nom: "Iris Dubois" }],
   rang: { position: 1, total: 3 },
 };
 
@@ -42,20 +42,20 @@ const STATUSES = [
   { cle: "published" as const, libelle: "Publiée" },
 ];
 
-const NEW: NewPage = { chapitre: { id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10" }, statuts: STATUSES, membres: MEMBERS, auteurs: [2] };
+const NEW: NewPage = { chapitre: { id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10" }, statuses: STATUSES, membres: MEMBERS, authors: [2] };
 
 const PAGE_EDITING: PageEditing = {
   id: 12, titre: "Nos valeurs", lien: "/app/playbook/pages/12", chapitre: NEW.chapitre,
   corps: { editable: true, source_html: "<p>Le vivant d'abord.</p>" }, v1: "/playbook/pages/12/edit",
-  statut: "published", page_cle: false, revision_le: null, auteurs: [2], statuts: STATUSES, membres: MEMBERS,
+  statut: "published", page_key: false, reviewed_on: null, authors: [2], statuses: STATUSES, membres: MEMBERS,
 };
 
 const TRASH: Trash = {
   intro: "Ce qui a été supprimé du Playbook. Rien n'est jamais purgé.",
   vide: "La corbeille est vide.",
   elements: [
-    { id: 20, titre: "Ancienne charte", genre: "Page", chapitre: "Notre gouvernance", supprime_le: "supprimée le 2 décembre 2026" },
-    { id: 21, titre: "Outils", genre: "Chapitre", chapitre: null, supprime_le: "supprimé le 1 décembre 2026" },
+    { id: 20, titre: "Ancienne charte", genre: "Page", chapitre: "Notre gouvernance", deleted_on: "supprimée le 2 décembre 2026" },
+    { id: 21, titre: "Outils", genre: "Chapitre", chapitre: null, deleted_on: "supprimé le 1 décembre 2026" },
   ],
 };
 
@@ -147,11 +147,11 @@ describe("Écrire le Playbook", () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/chapters/10/edit")) return { status: 200, body: { playbook_chapter_edit: state } };
       if (url.endsWith("/chapters/10/coauthors") && method === "POST") {
-        state = { ...state, coauteurs: [...state.coauteurs, { id: 4, nom: "Iris Dubois" }], candidats: [] };
+        state = { ...state, coauthors: [...state.coauthors, { id: 4, nom: "Iris Dubois" }], candidates: [] };
         return { status: 200, body: { playbook_chapter_edit: state, notice: "Iris Dubois est co-autrice." } };
       }
       if (url.endsWith("/chapters/10/coauthors/3") && method === "DELETE") {
-        state = { ...state, coauteurs: state.coauteurs.filter((c) => c.id !== 3) };
+        state = { ...state, coauthors: state.coauthors.filter((c) => c.id !== 3) };
         return { status: 200, body: { playbook_chapter_edit: state, notice: "Co-auteur retiré." } };
       }
       return undefined;

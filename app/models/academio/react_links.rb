@@ -21,7 +21,7 @@ module Academio
     def self.type_workflow(id) = vers("/types/#{id}/workflow")
     def self.type_costs(id) = vers("/types/#{id}/costs")
     def self.type_sessions(id) = vers("/types/#{id}/sessions")
-    def self.organiser(type_id = nil) = vers("/sessions/new", type: type_id)
+    def self.organize(type_id = nil) = vers("/sessions/new", type: type_id)
 
     # Une session (l'outil « Formation » d'un projet) et ses écrans.
     def self.session(list_id, screen = nil) = vers("/sessions/#{list_id}#{"/#{screen}" if screen}")

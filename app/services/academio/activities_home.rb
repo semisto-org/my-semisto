@@ -16,13 +16,13 @@ module Academio
   #
   # Avec `type:`, les sessions de ce seul type d'activité : la page v1 d'une
   # activité du catalogue (`Academio::ActivitiesController#show`), qui ajoute
-  # ses prochaines séances (`prochaines_seances`).
+  # ses prochaines séances (`next_class_sessions`).
   class ActivitiesHome
     MONTH_TIMELINE = 10
     REGISTRANTS = %w[registered confirmed].freeze
 
     TimelineView = Data.define(:debut, :fin, :mois, :lignes, :conges)
-    Row = Data.define(:proprietaire, :seances)
+    Row = Data.define(:owner, :class_sessions)
 
     attr_reader :hub, :user, :debut, :type
 
@@ -46,7 +46,7 @@ module Academio
     # Les prochaines séances des sessions de la liste, celles que la personne
     # peut voir, qui ne sont pas finies (v1 `upcoming_sessions`) : hors
     # sessions annulées, par date de début.
-    def prochaines_seances(limit = 5)
+    def next_class_sessions(limit = 5)
       ids = sessions.map(&:id)
       return [] if ids.empty?
 
@@ -73,7 +73,7 @@ module Academio
     # Weekly Academy 2026-12-16 : les échéanciers en retard, toutes sessions
     # visibles confondues : [[participant, résumé]], le plus ancien retard
     # d'abord. Les inscriptions annulées et les sessions annulées n'y sont pas.
-    def echeances_en_retard(today = Date.current)
+    def overdue_due_dates(today = Date.current)
       @overdue_due_dates ||= begin
         ids = sessions.reject(&:academy_cancelled?).map(&:id)
         plans = ids.empty? ? [] : PaymentPlan.joins(participant: :recording)
@@ -110,7 +110,7 @@ module Academio
       end
     end
 
-    def capacite(session, quota = quotas[session.id])
+    def capacity(session, quota = quotas[session.id])
       seats = session.max_participants.to_i
       return seats if seats.positive?
 
@@ -133,7 +133,7 @@ module Academio
     # Les inscrit·es, les places et le workflow des sessions de la frise, qui ne
     # sont pas toutes dans la liste (une session du hub que je vois sans y avoir
     # accès en écriture) : quatre requêtes pour toute la frise, comme en v1.
-    def timeline_sessions = @timeline_sessions ||= frise.lignes.flat_map { |l| l.seances.map { |rec, _| rec.bucket } }.uniq
+    def timeline_sessions = @timeline_sessions ||= frise.lignes.flat_map { |l| l.class_sessions.map { |rec, _| rec.bucket } }.uniq
     def timeline_registrants = @timeline_registrants ||= registrants_by_session(timeline_sessions.map(&:id))
     def timeline_quotas = @timeline_quotas ||= quotas_by_session(timeline_sessions.map(&:id))
     def workflow_timeline = @workflow_timeline ||= WorkflowGlance.lines(timeline_sessions)
@@ -141,7 +141,7 @@ module Academio
     def animateurs
       @facilitators ||= begin
         ids = (timeline_sessions.flat_map(&:facilitator_ids) +
-               frise.lignes.flat_map { |l| l.seances.flat_map { |rec, _| rec.recordable.facilitator_ids } }).uniq
+               frise.lignes.flat_map { |l| l.class_sessions.flat_map { |rec, _| rec.recordable.facilitator_ids } }).uniq
         ids.empty? ? {} : hub.contacts.where(id: ids).to_a.to_h { |c| [ c.id, c.display_name ] }
       end
     end

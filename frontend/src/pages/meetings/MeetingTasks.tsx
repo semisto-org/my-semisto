@@ -338,11 +338,11 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
       </div>
       <div className={labelClass}>
         <span aria-hidden="true">Projet (optionnel)</span>
-        <SearchableList etiquette="Projet (optionnel)" options={projects} valeur={project} onChoose={setProject} testId="task-add-project" />
+        <SearchableList label="Projet (optionnel)" options={projects} valeur={project} onChoose={setProject} testId="task-add-project" />
       </div>
       <div className={labelClass}>
         <span aria-hidden="true">Porteur (optionnel)</span>
-        <SearchableList etiquette="Porteur (optionnel)" options={persons(m.people, "Personne pour l'instant")} valeur={holder} onChoose={setHolder} testId="task-add-owner" />
+        <SearchableList label="Porteur (optionnel)" options={persons(m.people, "Personne pour l'instant")} valeur={holder} onChoose={setHolder} testId="task-add-owner" />
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
         <button type="submit" aria-disabled={add.isPending || undefined} className={primaryClass}>
@@ -454,7 +454,7 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
         {remaining.length > 0 && (
           <div data-focus={`${ident}-add-person`} className="sm:max-w-sm">
             <SearchableList
-              etiquette="Ajouter une personne"
+              label="Ajouter une personne"
               options={persons(remaining, "Ajouter une personne…")}
               valeur=""
               onChoose={(v) => {
@@ -596,7 +596,7 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
           <span aria-hidden="true">Projet et liste</span>
           <div data-focus={t.list_projects.length > 0 ? undefined : `${a.id}-file-first`}>
             <SearchableList
-              etiquette="Projet et liste"
+              label="Projet et liste"
               options={t.lists.map((l) => ({
                 valeur: String(l.id),
                 libelle: l.label,
@@ -614,7 +614,7 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
             <span aria-hidden="true">Dans quel projet ?</span>
             <div data-focus={t.lists.length === 0 ? `${a.id}-file-first` : undefined}>
               <SearchableList
-                etiquette="Dans quel projet ?"
+                label="Dans quel projet ?"
                 options={t.list_projects.map((p) => ({
                   valeur: String(p.id),
                   libelle: p.name,
@@ -648,7 +648,7 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
         <div className="grid gap-3 sm:grid-cols-2">
           <div className={labelClass}>
             <span aria-hidden="true">Assignée à</span>
-            <SearchableList etiquette="Assignée à" options={persons(m.people, "Personne pour l'instant")} valeur={assigned} onChoose={setAssigned} testId="task-file-assignee" />
+            <SearchableList label="Assignée à" options={persons(m.people, "Personne pour l'instant")} valeur={assigned} onChoose={setAssigned} testId="task-file-assignee" />
           </div>
           <label className={labelClass}>
             Pour quand ? (optionnel)

@@ -120,7 +120,7 @@ export function ArchivedProjectsPage() {
                     </Link>
                     {p.dossier && <span className="ml-2 text-xs text-texte-discret">{p.dossier}</span>}
                   </div>
-                  {p.peut_desarchiver && (
+                  {p.can_unarchive && (
                     <button
                       type="button"
                       onClick={() => resume(p)}
@@ -135,13 +135,13 @@ export function ArchivedProjectsPage() {
               ))}
             </ul>
           )}
-          {d.admin_du_hub && d.corbeille.length > 0 && (
+          {d.hub_admin && d.corbeille.length > 0 && (
             <section aria-labelledby="projets-corbeille" className="flex flex-col gap-2" data-testid="archives-trash-section">
               <h2 id="projets-corbeille" className="m-0 text-lg font-bold text-encre">
                 Projets à la corbeille
               </h2>
               <p className="m-0 text-sm text-encre-douce">
-                Réservé aux admins du hub. Un projet jeté est supprimé pour de bon après {d.corbeille_jours} jours ; d'ici là, il se restaure depuis la corbeille du hub.
+                Réservé aux admins du hub. Un projet jeté est supprimé pour de bon après {d.trash_days} jours ; d'ici là, il se restaure depuis la corbeille du hub.
               </p>
               <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0">
                 {d.corbeille.map((p) => (

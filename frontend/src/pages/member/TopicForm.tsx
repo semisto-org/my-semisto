@@ -15,14 +15,14 @@ type Field = "hub" | "title" | "description";
 
 export function TopicForm({
   hubs,
-  libelles: labels,
-  envoyer: send,
+  labels: labels,
+  send_out: send,
   inProgress,
   testId,
 }: {
   hubs: MemberHub[];
-  libelles: { sujet: string; example: string; descriptif: string; aide: string; bouton: string };
-  envoyer: (body: Body) => Promise<unknown>;
+  labels: { sujet: string; example: string; descriptif: string; help: string; bouton: string };
+  send_out: (body: Body) => Promise<unknown>;
   inProgress: boolean;
   testId: string;
 }) {
@@ -56,7 +56,7 @@ export function TopicForm({
     } catch (e) {
       const refusal = notebookRefusal(e);
       const byField: Partial<Record<Field, string>> = {};
-      for (const [key, message] of Object.entries(refusal.champs)) {
+      for (const [key, message] of Object.entries(refusal.fields)) {
         const c: Field | null = key === "title" ? "title" : key === "hub" || key === "base" ? "hub" : key === "description" ? "description" : null;
         if (c) byField[c] = message;
       }
@@ -157,7 +157,7 @@ export function TopicForm({
           />
         </div>
         <p id={`${id}-aide`} className="m-0 mt-1 text-xs text-texte-discret">
-          {labels.aide}
+          {labels.help}
         </p>
         {message("description")}
       </div>

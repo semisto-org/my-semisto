@@ -41,7 +41,7 @@ module Api
                  with: -> { render_error("rate_limited", :too_many_requests) }
 
       def index
-        render json: { contacts_liste: liste.as_json }
+        render json: { contacts_list: liste.as_json }
       end
 
       # Au-delà de `ContactsList.export_max` lignes, l'export est refusé : on
@@ -63,12 +63,12 @@ module Api
 
       def new
         @contact = current_hub.contacts.new(kind: Contact::KINDS.include?(params[:kind]) ? params[:kind] : "person")
-        render json: ContactRecordResource.formulaire(@contact, organisations: [], etiquettes_du_hub: etiquettes_du_hub)
+        render json: ContactRecordResource.formulaire(@contact, organisations: [], hub_labels: hub_labels)
       end
 
       def edit
         @contact = current_hub.contacts.includes(:tags).find(params[:id])
-        render json: ContactRecordResource.formulaire(@contact, organisations: linkable_organisations.to_a, etiquettes_du_hub: etiquettes_du_hub)
+        render json: ContactRecordResource.formulaire(@contact, organisations: linkable_organisations.to_a, hub_labels: hub_labels)
       end
 
       def create
@@ -123,11 +123,11 @@ module Api
       end
 
       def doublons
-        render json: { contacts_doublons: fusion.duplicates_json }
+        render json: { contacts_duplicates: fusion.duplicates_json }
       end
 
       def comparison
-        render json: { contacts_fusion: fusion.comparison_json(contact_id: params[:contact_id].presence, q: params[:q]) }
+        render json: { contacts_merge: fusion.comparison_json(contact_id: params[:contact_id].presence, q: params[:q]) }
       end
 
       # Définitif, et tout ou rien : la confirmation se demande à l'écran, avant
@@ -136,8 +136,8 @@ module Api
         kept, names = fusion.fusionner!(garder_id: params.require(:garder_id), absorber_ids: params[:absorber_ids], actor: Current.user)
         render json: {
           message: I18n.t("contacto_doublons.fusionnes", count: names.size, nom: kept.display_name),
-          absorbees: names,
-          gardee: fusion.fiche(kept, ContactDuplicates.links_by_contact([ kept.id ])[kept.id])
+          absorbed: names,
+          kept: fusion.fiche(kept, ContactDuplicates.links_by_contact([ kept.id ])[kept.id])
         }
       rescue ContactsMerge::NothingToCheck
         render_error("nothing_to_merge", :unprocessable_content, message: I18n.t("contacts_fusion.rien_coche"))
@@ -200,7 +200,7 @@ module Api
         require_readable_body!("notes_not_editable", "notes", attributes.key?(:notes), @contact.notes) if @contact&.persisted?
         if attributes[:notes].present?
           attributes[:notes] = RichBodyWithAttachments.resolve(attributes[:notes].to_s, user: Current.user, hub: current_hub,
-                                                            existants: RichBodyWithAttachments.sgids_of(@contact&.notes))
+                                                            existing: RichBodyWithAttachments.sgids_of(@contact&.notes))
         end
         attributes
       end
@@ -213,7 +213,7 @@ module Api
         @selected_list ||= ContactsList.new(hub: Current.hub, user: Current.user, params: params)
       end
 
-      def etiquettes_du_hub = current_hub.tags.order(:name).pluck(:name)
+      def hub_labels = current_hub.tags.order(:name).pluck(:name)
 
       # La fiche, ses étiquettes et ses organisations : tout ou rien.
       def store(message, status)
@@ -227,7 +227,7 @@ module Api
         unless ok
           return render_error("invalid", :unprocessable_content,
                               messages: @contact.errors.full_messages,
-                              champs: @contact.errors.to_hash(true).transform_keys(&:to_s))
+                              fields: @contact.errors.to_hash(true).transform_keys(&:to_s))
         end
 
         render json: { contact: { id: @contact.id, nom: @contact.display_name, url: "/app/contacts/#{@contact.id}" },

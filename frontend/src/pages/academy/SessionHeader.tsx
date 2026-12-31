@@ -93,9 +93,9 @@ export function SessionHeader({
           </h1>
           {meta && <p className="m-0 mt-1.5 text-texte-discret">{meta}</p>}
         </div>
-        <div className={`flex flex-wrap items-center gap-2 max-md:w-full ${(dayOf && s.jour_j) || register ? "" : "max-md:hidden"}`}>
-          {dayOf && s.jour_j && (
-            <AppLink url={s.jour_j} className={`${buttonClass} bg-encre text-white max-md:w-full`}>
+        <div className={`flex flex-wrap items-center gap-2 max-md:w-full ${(dayOf && s.day_of) || register ? "" : "max-md:hidden"}`}>
+          {dayOf && s.day_of && (
+            <AppLink url={s.day_of} className={`${buttonClass} bg-encre text-white max-md:w-full`}>
               C'est aujourd'hui : ouvrir le Jour J
             </AppLink>
           )}

@@ -204,7 +204,7 @@ class TodosetFeedback1035SystemTest < ApplicationSystemTestCase
 
   test "on saisit l'échéance dans un seul champ" do
     sign_in_as @user
-    visit todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
+    visit todoset_path(@set, new_task: @selected_list.id, ancienne: 1)
     assert_selector "[data-testid=todo-add-form]", wait: SERVER_WAIT
     assert_no_selector "[data-testid=todo-add-starts]"
 
@@ -225,7 +225,7 @@ class TodosetFeedback1035SystemTest < ApplicationSystemTestCase
 
   test "notes et sous-tâches sont repliées, et s'ouvrent VRAIMENT au clic" do
     sign_in_as @user
-    visit todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
+    visit todoset_path(@set, new_task: @selected_list.id, ancienne: 1)
     assert_selector "[data-testid=todo-add-form]", wait: SERVER_WAIT
 
     assert_no_selector "[data-testid=todo-add-notes]", visible: true

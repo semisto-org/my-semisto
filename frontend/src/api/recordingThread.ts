@@ -10,11 +10,11 @@ export type Person = { id: number | null; name: string };
 
 export type RecordingComment = {
   id: number;
-  auteur: Person | null;
+  author: Person | null;
   created_at: string;
   body_html: string | null;
   nature: "internal" | "reply" | "inbound";
-  note_vocale: VoiceNote | null;
+  voice_note: VoiceNote | null;
   // Ce que lit le menu ••• du commentaire (`CommentMenuFields`) ; absent d'une
   // réponse plus ancienne, le menu ne propose alors que « Copier le lien ».
   boosts?: { id: number; content: string; author: string | null; mine: boolean }[];
@@ -29,8 +29,8 @@ export type RecordingComment = {
 
 // « Vu par » et « Pas encore vu » d'un message (`RecordingReaders`).
 export type RecordingReaders = {
-  vus: { id: number; name: string; first_seen_at: string }[];
-  pas_vus: { id: number; name: string }[];
+  seen: { id: number; name: string; first_seen_at: string }[];
+  not_seen: { id: number; name: string }[];
 };
 
 // Un endroit qui lie cet élément (« Référencé dans »), déjà filtré par le serveur sur
@@ -40,8 +40,8 @@ export type RecordingReference = { id: number; titre: string; genre: string; pro
 
 export type RecordingThread = {
   commentaires: RecordingComment[];
-  boosts: { id: number; content: string; auteur: Person | null; mine?: boolean }[];
-  abonnes: Person[];
+  boosts: { id: number; content: string; author: Person | null; mine?: boolean }[];
+  subscribers: Person[];
   abonne: boolean;
   references?: RecordingReference[];
 };

@@ -5,14 +5,14 @@ import type { NotifRow, ForYou } from "../api/myNotifications";
 import { RegistrationCelebration } from "./RegistrationCelebration";
 
 const row = (id: number, title: string, minutesAgo = 5): NotifRow => ({
-  ids: [id], kind: "registration", phrase: "Nouvelle inscription :", complement: null, acteurs: [], acteurs_total: 0,
+  ids: [id], kind: "registration", sentence: "Nouvelle inscription :", complement: null, actors: [], actors_total: 0,
   title, recording_id: 900 + id, project: "Focus forêt comestible", hub_id: 1,
   created_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(), count: 1,
 });
 
 function moveUp(fresh: NotifRow[], active = true) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
-  const data: ForYou = { hubs: [{ id: 1, name: "Semisto Wallonie" }], a_toi: [], du_nouveau: fresh };
+  const data: ForYou = { hubs: [{ id: 1, name: "Semisto Wallonie" }], is_yours: [], has_news: fresh };
   client.setQueryData(["my-notifications"], data);
   return render(
     <QueryClientProvider client={client}>

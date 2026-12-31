@@ -72,7 +72,7 @@ export function DesignReport({ projetId: projectId }: { projetId: number }) {
 
 function Money({ d }: { d: Data }) {
   const a = d.argent;
-  const base = Math.max(a.devis_cents ?? a.facture_cents, 1);
+  const base = Math.max(a.quote_cents ?? a.invoice_cents, 1);
   return (
     <section aria-labelledby="design-argent" className="flex flex-col gap-3" data-testid="reporting-design-money">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -92,8 +92,8 @@ function Money({ d }: { d: Data }) {
           <p className="m-0">
             <strong className="font-semibold">{a.alerte.niveau === "loss" ? "En perte" : "À surveiller"}</strong> ·{" "}
             {a.alerte.niveau === "loss"
-              ? `Les dépenses ventilées dépassent l'offre : ${eur(a.alerte.depenses_cents)} pour ${eur(a.alerte.devis_cents)}, soit ${eur(Math.abs(a.alerte.devis_cents - a.alerte.depenses_cents))} de perte à ce stade.`
-              : `Les dépenses ventilées atteignent déjà ${a.alerte.pourcentage} % de l'offre : ${eur(a.alerte.depenses_cents)} sur ${eur(a.alerte.devis_cents)}. Il reste ${eur(Math.abs(a.alerte.devis_cents - a.alerte.depenses_cents))} avant la perte.`}
+              ? `Les dépenses ventilées dépassent l'offre : ${eur(a.alerte.expenses_cents)} pour ${eur(a.alerte.quote_cents)}, soit ${eur(Math.abs(a.alerte.quote_cents - a.alerte.expenses_cents))} de perte à ce stade.`
+              : `Les dépenses ventilées atteignent déjà ${a.alerte.pourcentage} % de l'offre : ${eur(a.alerte.expenses_cents)} sur ${eur(a.alerte.quote_cents)}. Il reste ${eur(Math.abs(a.alerte.quote_cents - a.alerte.expenses_cents))} avant la perte.`}
           </p>
         </div>
       )}
@@ -102,41 +102,41 @@ function Money({ d }: { d: Data }) {
         <Amount
           testid="reporting-design-quote"
           titre="Offre acceptée"
-          valeur={a.devis_cents === null ? "–" : eur(a.devis_cents)}
-          part={a.devis_cents !== null ? 100 : 0}
+          valeur={a.quote_cents === null ? "–" : eur(a.quote_cents)}
+          part={a.quote_cents !== null ? 100 : 0}
           barre="bg-data-prevu"
         >
           <SubtitleOffer d={d} />
-          {d.projet.peut_ecrire && <QuoteInput d={d} />}
+          {d.projet.can_write && <QuoteInput d={d} />}
         </Amount>
         <Amount
           testid="reporting-design-invoiced"
           titre="Facturé"
-          valeur={a.recettes_rattachees ? eur(a.facture_cents) : "–"}
-          part={a.devis_cents !== null ? (a.facture_cents * 100) / base : a.recettes_rattachees ? 100 : 0}
+          valeur={a.attached_revenues ? eur(a.invoice_cents) : "–"}
+          part={a.quote_cents !== null ? (a.invoice_cents * 100) / base : a.attached_revenues ? 100 : 0}
           barre="bg-data-recettes/60"
           edge
         >
           <p className="m-0 text-sm text-texte-discret">
-            {a.recettes_rattachees
-              ? `${a.nombre_recettes} ${a.nombre_recettes > 1 ? "recettes rattachées" : "recette rattachée"} au projet`
+            {a.attached_revenues
+              ? `${a.revenues_count} ${a.revenues_count > 1 ? "recettes rattachées" : "recette rattachée"} au projet`
               : "Aucune recette rattachée au projet : les factures existent peut-être, sans lien vers lui."}
           </p>
-          {a.recettes_rattachees && a.contribution_cents > 0 && a.contribution_taux !== null && (
+          {a.attached_revenues && a.contribution_cents > 0 && a.contribution_rate !== null && (
             <p className="m-0 text-sm text-texte-discret" data-testid="reporting-design-contribution">
-              {eur(a.prestations_cents)} de prestations + {eur(a.contribution_cents)} de contribution à Semisto ({decimal(a.contribution_taux)} %)
+              {eur(a.prestations_cents)} de prestations + {eur(a.contribution_cents)} de contribution à Semisto ({decimal(a.contribution_rate)} %)
             </p>
           )}
         </Amount>
         <Amount
           testid="reporting-design-received"
           titre="Encaissé"
-          valeur={a.recettes_rattachees ? eur(a.encaisse_cents) : "–"}
-          part={(a.encaisse_cents * 100) / base}
+          valeur={a.attached_revenues ? eur(a.collected_cents) : "–"}
+          part={(a.collected_cents * 100) / base}
           barre="bg-data-recettes"
           edge
         >
-          {a.recettes_rattachees && <p className="m-0 text-sm text-texte-discret">Reste à encaisser : {eur(Math.max(a.facture_cents - a.encaisse_cents, 0))}</p>}
+          {a.attached_revenues && <p className="m-0 text-sm text-texte-discret">Reste à encaisser : {eur(Math.max(a.invoice_cents - a.collected_cents, 0))}</p>}
         </Amount>
       </div>
 
@@ -145,7 +145,7 @@ function Money({ d }: { d: Data }) {
           <div className="flex flex-wrap items-baseline gap-x-3">
             <h3 className="m-0 text-base font-semibold text-encre">Dépenses ventilées sur le projet</h3>
             <span className="flex-1" />
-            <span className="text-base font-semibold tabular-nums text-encre">{eur(a.depenses_cents)}</span>
+            <span className="text-base font-semibold tabular-nums text-encre">{eur(a.expenses_cents)}</span>
           </div>
           {a.depenses.length > 0 ? (
             <ul className="m-0 mt-2 flex list-none flex-col divide-y divide-encre/7 p-0">
@@ -155,7 +155,7 @@ function Money({ d }: { d: Data }) {
                     <span className="block text-encre">{e.nom ?? "–"}</span>
                     <span className="block text-xs text-texte-discret">{[e.fournisseur, e.date && shortDate(e.date), e.note].filter(Boolean).join(" · ")}</span>
                   </span>
-                  <span className="flex-none font-semibold tabular-nums text-encre">{eur(e.montant_cents)}</span>
+                  <span className="flex-none font-semibold tabular-nums text-encre">{eur(e.amount_cents)}</span>
                 </li>
               ))}
             </ul>
@@ -164,7 +164,7 @@ function Money({ d }: { d: Data }) {
           )}
         </div>
         <div className="flex flex-col gap-4 lg:col-span-2">
-          {a.recettes_rattachees && (
+          {a.attached_revenues && (
             <div
               data-testid="reporting-design-brought"
               className={`flex flex-col gap-2 rounded-2xl border p-5 ${a.contribution_cents > 0 ? "border-ton-succes/20 bg-tuile-pousse" : "border-ton-attention/20 bg-tuile-ble"}`}
@@ -176,7 +176,7 @@ function Money({ d }: { d: Data }) {
                 <>
                   <span className="text-4xl font-semibold tabular-nums tracking-tight text-ton-succes">{eur(a.contribution_cents)}</span>
                   <p className="m-0 text-sm leading-relaxed text-encre-douce">
-                    La contribution au fonctionnement de l'association ({a.contribution_taux !== null ? decimal(a.contribution_taux) : "–"} % des prestations),
+                    La contribution au fonctionnement de l'association ({a.contribution_rate !== null ? decimal(a.contribution_rate) : "–"} % des prestations),
                     en plus des prestations : rentable ou non, le projet l'a apportée.
                   </p>
                 </>
@@ -187,18 +187,18 @@ function Money({ d }: { d: Data }) {
           )}
           <div
             data-testid="reporting-design-margin"
-            className={`flex flex-1 flex-col gap-2 rounded-2xl border p-5 ${a.marge_cents !== null ? "border-encre/10 bg-white" : "border-ton-attention/20 bg-tuile-ble"}`}
+            className={`flex flex-1 flex-col gap-2 rounded-2xl border p-5 ${a.margin_cents !== null ? "border-encre/10 bg-white" : "border-ton-attention/20 bg-tuile-ble"}`}
           >
-            <h3 className={`m-0 text-xs font-bold uppercase tracking-[0.12em] ${a.marge_cents !== null ? "text-texte-discret" : "text-ton-attention"}`}>
+            <h3 className={`m-0 text-xs font-bold uppercase tracking-[0.12em] ${a.margin_cents !== null ? "text-texte-discret" : "text-ton-attention"}`}>
               Ce que les prestations laissent à l'équipe
             </h3>
-            {a.marge_cents !== null ? (
+            {a.margin_cents !== null ? (
               <>
-                <span className={`text-3xl font-semibold tabular-nums tracking-tight ${a.marge_cents < 0 ? "text-ton-erreur" : "text-encre"}`}>
-                  {eur(a.marge_cents, a.marge_cents < 0)}
+                <span className={`text-3xl font-semibold tabular-nums tracking-tight ${a.margin_cents < 0 ? "text-ton-erreur" : "text-encre"}`}>
+                  {eur(a.margin_cents, a.margin_cents < 0)}
                 </span>
                 <p className="m-0 text-sm leading-relaxed text-encre-douce">
-                  {a.devis_cents !== null ? "Prestations de l'offre" : "Prestations facturées"} ({eur(a.marge_base_cents)}) moins {eur(a.depenses_cents)} de
+                  {a.quote_cents !== null ? "Prestations de l'offre" : "Prestations facturées"} ({eur(a.base_margin_cents)}) moins {eur(a.expenses_cents)} de
                   dépenses : ce qui rémunère le temps de l'équipe.
                 </p>
               </>
@@ -246,7 +246,7 @@ function Amount({
 function SubtitleOffer({ d }: { d: Data }) {
   const o = d.argent.offre;
   if (!o) return <p className="m-0 text-sm text-texte-discret">Aucune offre acceptée, ni dans le Designer ni dans My Semisto</p>;
-  const date = o.acceptee_le ? yearLongDate(o.acceptee_le) : "–";
+  const date = o.accepted_on ? yearLongDate(o.accepted_on) : "–";
   if (o.source === "manual") return <p className="m-0 text-sm text-texte-discret">Montant du devis saisi à la main</p>;
   if (o.source === "designer")
     return (
@@ -279,7 +279,7 @@ function QuoteInput({ d }: { d: Data }) {
   const summary = useRef<HTMLElement>(null);
   const write = useDesignFields(d.projet);
   const initial =
-    d.projet.devis_saisi_cents === null ? "" : new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 2 }).format(d.projet.devis_saisi_cents / 100);
+    d.projet.entered_quote_cents === null ? "" : new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 2 }).format(d.projet.entered_quote_cents / 100);
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<{ texte: string; n: number } | null>(null);
   const [done, setDone] = useState("");
@@ -327,7 +327,7 @@ function QuoteInput({ d }: { d: Data }) {
     <>
       <details ref={box} className="text-sm" data-testid="reporting-design-quote-edit">
         <summary ref={summary} className={`inline-flex min-h-11 cursor-pointer items-center font-semibold text-ton-succes hover:underline ${focus}`}>
-          {d.projet.devis_saisi_cents !== null ? "Modifier le montant" : "Saisir le montant du devis"}
+          {d.projet.entered_quote_cents !== null ? "Modifier le montant" : "Saisir le montant du devis"}
         </summary>
         <form onSubmit={send} noValidate className="mt-2 flex flex-col gap-2" data-testid="reporting-design-quote-form">
           <div className="flex flex-wrap items-center gap-2">
@@ -382,7 +382,7 @@ function QuoteInput({ d }: { d: Data }) {
 function Internal({ d }: { d: Data }) {
   const write = useDesignFields(d.projet);
   const [error, setError] = useState(false);
-  if (!d.projet.peut_ecrire)
+  if (!d.projet.can_write)
     return d.projet.interne ? (
       <span className="rounded-full bg-tuile-lavande px-3 py-1 text-xs font-semibold text-encre-douce" data-testid="reporting-design-internal-badge">
         Projet interne
@@ -426,7 +426,7 @@ function Time({ d }: { d: Data }) {
   const t = d.temps;
   const s = t.heures;
   const offer = d.argent.offre;
-  const planned = offer && (offer.heures_max ?? 0) > 0 ? offer : null;
+  const planned = offer && (offer.max_hours ?? 0) > 0 ? offer : null;
   return (
     <section aria-labelledby="design-temps" className="flex flex-col gap-3" data-testid="reporting-design-time">
       <h2 id="design-temps" className={subheadingClass}>
@@ -439,28 +439,28 @@ function Time({ d }: { d: Data }) {
             <h3 className={eyebrowClass}>Prévu à l'offre {planned.version}</h3>
             <span className="flex-1" />
             <span className="text-2xl font-semibold tabular-nums text-encre">
-              {Math.round(planned.heures_min ?? 0) === Math.round(planned.heures_max ?? 0)
-                ? h(planned.heures_max ?? 0)
-                : `${h(planned.heures_min ?? 0)} à ${h(planned.heures_max ?? 0)}`}
+              {Math.round(planned.min_hours ?? 0) === Math.round(planned.max_hours ?? 0)
+                ? h(planned.max_hours ?? 0)
+                : `${h(planned.min_hours ?? 0)} à ${h(planned.max_hours ?? 0)}`}
             </span>
           </div>
           <div className="relative mt-3 h-2.5 rounded-full bg-tuile-lavande" aria-hidden="true">
             {(() => {
-              const max = Math.max(planned.heures_max ?? 0, s.total);
+              const max = Math.max(planned.max_hours ?? 0, s.total);
               return (
                 <>
                   <div
-                    className={`absolute inset-y-0 left-0 rounded-full ${(t.part_prevue ?? 0) > 100 ? "bg-ton-attention" : "bg-data-recettes"}`}
+                    className={`absolute inset-y-0 left-0 rounded-full ${(t.planned_share ?? 0) > 100 ? "bg-ton-attention" : "bg-data-recettes"}`}
                     style={{ width: width(s.total, max) }}
                   />
-                  <div className="absolute -top-1 h-[18px] w-0.5 bg-encre" style={{ left: width(planned.heures_max ?? 0, max) }} />
+                  <div className="absolute -top-1 h-[18px] w-0.5 bg-encre" style={{ left: width(planned.max_hours ?? 0, max) }} />
                 </>
               );
             })()}
           </div>
           <p className="m-0 mt-2 text-sm text-texte-discret">
-            {t.part_prevue !== null
-              ? `${h(s.total)} passées, Semos compris : ${t.part_prevue} % du maximum prévu (trait).`
+            {t.planned_share !== null
+              ? `${h(s.total)} passées, Semos compris : ${t.planned_share} % du maximum prévu (trait).`
               : "Aucune heure passée pour l'instant."}
           </p>
         </div>
@@ -496,24 +496,24 @@ function Time({ d }: { d: Data }) {
             <div className="mt-5 grid grid-cols-1 gap-5 border-t border-encre/7 pt-5 md:grid-cols-3">
               <div data-testid="reporting-design-per-hour">
                 <h3 className={eyebrowClass}>Chaque heure a rapporté</h3>
-                {t.par_heure_cents !== null ? (
+                {t.per_hour_cents !== null ? (
                   <>
-                    <span className="mt-1 block text-2xl font-semibold tabular-nums text-encre">{eur(t.par_heure_cents)}/h</span>
-                    {t.taux_reference_cents !== null ? (
+                    <span className="mt-1 block text-2xl font-semibold tabular-nums text-encre">{eur(t.per_hour_cents)}/h</span>
+                    {t.reference_rate_cents !== null ? (
                       <>
                         {(() => {
-                          const max = Math.max(t.taux_reference_cents * 1.25, t.par_heure_cents);
+                          const max = Math.max(t.reference_rate_cents * 1.25, t.per_hour_cents);
                           return (
                             <div className="relative mt-2 h-2.5 rounded-full bg-tuile-lavande" aria-hidden="true">
                               <div
                                 className="absolute inset-y-0 left-0 rounded-full bg-data-recettes"
-                                style={{ width: width(Math.max(t.par_heure_cents, 0), max) }}
+                                style={{ width: width(Math.max(t.per_hour_cents, 0), max) }}
                               />
-                              <div className="absolute -top-1 h-[18px] w-0.5 bg-encre" style={{ left: width(t.taux_reference_cents, max) }} />
+                              <div className="absolute -top-1 h-[18px] w-0.5 bg-encre" style={{ left: width(t.reference_rate_cents, max) }} />
                             </div>
                           );
                         })()}
-                        <span className="mt-1.5 block text-sm text-texte-discret">Repère du Design Lab : {eur(t.taux_reference_cents)}/h (trait).</span>
+                        <span className="mt-1.5 block text-sm text-texte-discret">Repère du Design Lab : {eur(t.reference_rate_cents)}/h (trait).</span>
                       </>
                     ) : (
                       <span className="mt-1 block text-sm text-texte-discret">Aucun taux de référence fixé pour le Design Lab.</span>
@@ -527,8 +527,8 @@ function Time({ d }: { d: Data }) {
                 <h3 className={eyebrowClass}>Heures hors forfait</h3>
                 <span className="mt-1 block text-2xl font-semibold tabular-nums text-encre">{h(s.hors_forfait)}</span>
                 <span className="mt-1 block text-sm leading-snug text-texte-discret">
-                  {t.valeur_hors_forfait_cents !== null
-                    ? `${eur(t.valeur_hors_forfait_cents)} au taux de référence, si elles sont facturées.`
+                  {t.beyond_package_value_cents !== null
+                    ? `${eur(t.beyond_package_value_cents)} au taux de référence, si elles sont facturées.`
                     : "Sans taux de référence fixé, elles ne sont pas valorisées."}
                 </span>
               </div>
@@ -547,10 +547,10 @@ function Time({ d }: { d: Data }) {
       {s.total > 0 && (
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Allocation titre="Par personne" testid="reporting-design-by_person" lignes={t.par_personne} without="Personne inconnue" />
-            <Allocation titre="Par phase" testid="reporting-design-by_phase" lignes={t.par_phase} without="Sans phase" />
+            <Allocation titre="Par personne" testid="reporting-design-by_person" lignes={t.by_person} without="Personne inconnue" />
+            <Allocation titre="Par phase" testid="reporting-design-by_phase" lignes={t.by_phase} without="Sans phase" />
           </div>
-          <ByMonth lignes={t.par_mois} />
+          <ByMonth lignes={t.by_month} />
         </>
       )}
     </section>

@@ -15,7 +15,7 @@ class Administratio::TransactionRow
   FROZEN_FIELDS = %w[date cash_account_id credit debit].freeze
 
   # Les exercices clôturés du hub, par structure : { structure_id => [plages] }.
-  def self.clotures(hub)
+  def self.closings(hub)
     hub.fiscal_years.closed.pluck(:structure_id, :starts_on, :ends_on)
        .group_by(&:first).transform_values { |l| l.map { |_, du, to| du..to } }
   end
@@ -30,13 +30,13 @@ class Administratio::TransactionRow
     end
   end
 
-  def self.verrouille?(tx, closings)
+  def self.locked?(tx, closings)
     closings.fetch(tx.cash_account&.structure_id, []).any? { |r| r.cover?(tx.date) }
   end
 
   def self.as_json(tx, closings)
     frozen = frozen_state(tx)
-    locked = verrouille?(tx, closings)
+    locked = locked?(tx, closings)
     doc = tx.reconciled_document
     cells = FIELDS.reject { |c| frozen && FROZEN_FIELDS.include?(c) }
     cells &= Transaction::FISCAL_FREE_ATTRIBUTES if locked

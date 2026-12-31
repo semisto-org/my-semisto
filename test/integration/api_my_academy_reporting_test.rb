@@ -73,24 +73,24 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
 
     f = read("finances")
     v1 = Academio::FinancialReport.new(@hub)
-    assert_equal v1.totals[:net_cents], f.dig("totaux", "solde_cents")
-    assert_equal 9_000, f.dig("totaux", "solde_cents")
-    assert_equal 13_000, f.dig("totaux", "recettes_cents")
-    assert_equal 4_000, f.dig("totaux", "depenses_cents")
-    assert_equal v1.money_status[:paid_cents], f.dig("statut", "encaisse_cents")
-    assert f["argent_a_circule"]
+    assert_equal v1.totals[:net_cents], f.dig("totaux", "balance_cents")
+    assert_equal 9_000, f.dig("totaux", "balance_cents")
+    assert_equal 13_000, f.dig("totaux", "revenues_cents")
+    assert_equal 4_000, f.dig("totaux", "expenses_cents")
+    assert_equal v1.money_status[:paid_cents], f.dig("statut", "collected_cents")
+    assert f["money_moved"]
     assert_not f["vide"]
 
-    row = f["par_activite"].sole
+    row = f["by_activity"].sole
     assert_equal({ "id" => project.id, "nom" => "Forêt comestible d'automne", "type" => "Stage",
-                   "inscriptions_cents" => 10_000, "en_attente_cents" => 2_000, "autres_recettes_cents" => 3_000,
-                   "depenses_cents" => 4_000, "solde_cents" => 9_000, "pot_commun" => nil,
+                   "registrations_cents" => 10_000, "pending_cents" => 2_000, "other_revenues_cents" => 3_000,
+                   "expenses_cents" => 4_000, "balance_cents" => 9_000, "shared_pot" => nil,
                    "season" => nil, "finished" => false, "shared_cents" => 0, "available_cents" => 9_000 },
                  row.except("url"))
     assert_match %r{\A/}, row["url"]
-    type = f["par_type"].sole
+    type = f["by_type"].sole
     assert_equal({ "id" => @type.id, "nom" => "Stage", "couleur" => "#EF4444" }, type["type"])
-    assert_equal [ 1, 13_000, 4_000, 9_000 ], type.values_at("activites", "recettes_cents", "depenses_cents", "solde_cents")
+    assert_equal [ 1, 13_000, 4_000, 9_000 ], type.values_at("activites", "revenues_cents", "expenses_cents", "balance_cents")
   end
 
   test "finances : le pot commun d'une activité sous règle, estimé tant que le bilan est ouvert" do
@@ -103,8 +103,8 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
                           status: "paid", invoice_date: Date.new(2026, 11, 15), project: project)
 
     f = read("finances")
-    assert_equal({ "verse_cents" => 0, "bilans_clotures" => 0, "estime_cents" => 20_000, "bilans_ouverts" => 1 }, f["pot_commun"])
-    assert_equal({ "cents" => 20_000, "cloture" => false }, f["par_activite"].sole["pot_commun"])
+    assert_equal({ "paid_cents" => 0, "closed_balances" => 0, "estime_cents" => 20_000, "open_balances" => 1 }, f["shared_pot"])
+    assert_equal({ "cents" => 20_000, "cloture" => false }, f["by_activity"].sole["shared_pot"])
   end
 
   test "finances: what each season leaves to pay a coordinator" do
@@ -146,9 +146,9 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     activite!("Taille d'hiver")
     f = read("finances")
     assert f["vide"]
-    assert_not f["argent_a_circule"]
-    assert_empty f["par_activite"]
-    assert_empty f["par_type"]
+    assert_not f["money_moved"]
+    assert_empty f["by_activity"]
+    assert_empty f["by_type"]
     assert_equal "/app/administration/expenses", f.dig("liens", "administratif_depenses")
   end
 
@@ -160,12 +160,12 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     f = read("finances")
     v1 = Academio::FinancialReport.new(@hub)
     assert_not f["vide"]
-    assert_not f["argent_a_circule"]
-    assert_equal v1.totals[:outstanding_cents], f.dig("totaux", "reste_a_encaisser_cents")
-    remainder = f["reste_a_encaisser"].sole
+    assert_not f["money_moved"]
+    assert_equal v1.totals[:outstanding_cents], f.dig("totaux", "remainder_to_collect_cents")
+    remainder = f["remainder_to_collect"].sole
     assert_equal project.id, remainder["id"]
-    assert_equal v1.outstanding_rows.sole[:outstanding_cents], remainder["reste_cents"]
-    assert remainder["reste_cents"].positive?
+    assert_equal v1.outstanding_rows.sole[:outstanding_cents], remainder["remainder_cents"]
+    assert remainder["remainder_cents"].positive?
   end
 
   test "finances : encaissé, attendu et en retard en tête, le retard par activité, la plus en retard d'abord" do
@@ -182,16 +182,16 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     tarif!(past, "Lucas", 5000).payments.create!(amount_cents: 2000, status: "paid", kind: "deposit")
 
     f = read("finances")
-    assert_equal 5_000, f.dig("statut", "encaisse_cents")
-    assert_equal 15_000, f.dig("statut", "attendu_cents"), "60 € (solde d'Anne) + 90 € (Sofia, place encore tenue)"
-    assert_equal 12_000, f.dig("statut", "en_retard_cents"), "90 € (acompte de Paul) + 30 € (solde de Lucas)"
-    assert_equal 2, f.dig("statut", "en_retard_personnes")
-    overdue = f["reste_a_encaisser"].select { |r| r["en_retard_cents"].positive? }
+    assert_equal 5_000, f.dig("statut", "collected_cents")
+    assert_equal 15_000, f.dig("statut", "expected_cents"), "60 € (solde d'Anne) + 90 € (Sofia, place encore tenue)"
+    assert_equal 12_000, f.dig("statut", "overdue_cents"), "90 € (acompte de Paul) + 30 € (solde de Lucas)"
+    assert_equal 2, f.dig("statut", "overdue_people")
+    overdue = f["remainder_to_collect"].select { |r| r["overdue_cents"].positive? }
     assert_equal 2, overdue.size
-    assert_equal future.id, f["reste_a_encaisser"].first["id"], "la session au plus gros retard vient en tête"
+    assert_equal future.id, f["remainder_to_collect"].first["id"], "la session au plus gros retard vient en tête"
     v1 = Academio::FinancialReport.new(@hub).money_status
     assert_equal [ v1[:upcoming_cents], v1[:late_cents], v1[:late_count] ],
-                 f["statut"].values_at("attendu_cents", "en_retard_cents", "en_retard_personnes")
+                 f["statut"].values_at("expected_cents", "overdue_cents", "overdue_people")
   end
 
   test "finances : rien en retard, le bloc statut est à zéro" do
@@ -199,8 +199,8 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     tarif!(future, "Anne", 9000).payments.create!(amount_cents: 9000, status: "paid", kind: "full")
 
     f = read("finances")
-    assert_equal [ 0, 0 ], f["statut"].values_at("en_retard_cents", "en_retard_personnes")
-    assert_empty f["reste_a_encaisser"]
+    assert_equal [ 0, 0 ], f["statut"].values_at("overdue_cents", "overdue_people")
+    assert_empty f["remainder_to_collect"]
   end
 
   test "finances : une session annulée n'attend rien et n'est jamais en retard" do
@@ -211,9 +211,9 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     cancelled.update!(academy_status: "cancelled")
 
     f = read("finances")
-    assert_equal [ 0, 0, 0 ], f["statut"].values_at("attendu_cents", "en_retard_cents", "en_retard_personnes")
-    assert_equal 0, f.dig("totaux", "attendu_cents")
-    assert_empty f["reste_a_encaisser"]
+    assert_equal [ 0, 0, 0 ], f["statut"].values_at("expected_cents", "overdue_cents", "overdue_people")
+    assert_equal 0, f.dig("totaux", "expected_cents")
+    assert_empty f["remainder_to_collect"]
   end
 
   # 250 (Alice) + 150 (Bob) + 300 (pack d'Alice) = 700 € attendus ; Carl (annulé) et son pack sont exclus.
@@ -237,13 +237,13 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     project, = activity_with_packs!
 
     f = read("finances")
-    assert_equal 70_000, f.dig("totaux", "attendu_cents")
-    assert_equal 70_000, f.dig("totaux", "reste_a_encaisser_cents"), "rien d'encaissé : tout reste à encaisser"
-    remainder = f["reste_a_encaisser"].sole
-    assert_equal [ project.id, 70_000, 0, 70_000 ], remainder.values_at("id", "attendu_cents", "encaisse_cents", "reste_cents")
-    assert_not f["argent_a_circule"], "un reste à encaisser n'exhume pas les tableaux de zéros"
-    assert_empty f["par_activite"]
-    assert_empty f["par_type"]
+    assert_equal 70_000, f.dig("totaux", "expected_cents")
+    assert_equal 70_000, f.dig("totaux", "remainder_to_collect_cents"), "rien d'encaissé : tout reste à encaisser"
+    remainder = f["remainder_to_collect"].sole
+    assert_equal [ project.id, 70_000, 0, 70_000 ], remainder.values_at("id", "expected_cents", "collected_cents", "remainder_cents")
+    assert_not f["money_moved"], "un reste à encaisser n'exhume pas les tableaux de zéros"
+    assert_empty f["by_activity"]
+    assert_empty f["by_type"]
   end
 
   test "finances : ce qui est encaissé sort du reste à encaisser" do
@@ -251,8 +251,8 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     Payment.create!(participant: alice, amount_cents: 25_000, status: "paid")
 
     f = read("finances")
-    assert_equal 45_000, f.dig("totaux", "reste_a_encaisser_cents")
-    assert_equal 45_000, f["reste_a_encaisser"].sole["reste_cents"]
+    assert_equal 45_000, f.dig("totaux", "remainder_to_collect_cents")
+    assert_equal 45_000, f["remainder_to_collect"].sole["remainder_cents"]
   end
 
   test "finances : les recettes d'un autre hub n'entrent pas dans l'attendu" do
@@ -266,8 +266,8 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
                        recordable: Participant.new(contact: contact, participant_category: category, status: "registered", source: "manual"), title: "Z")
 
     f = read("finances")
-    assert_equal 70_000, f.dig("totaux", "reste_a_encaisser_cents"), "les 999 € de l'autre hub n'apparaissent pas"
-    assert_equal 1, f["reste_a_encaisser"].size
+    assert_equal 70_000, f.dig("totaux", "remainder_to_collect_cents"), "les 999 € de l'autre hub n'apparaissent pas"
+    assert_equal 1, f["remainder_to_collect"].size
   end
 
   test "les onglets : Reporting et ses sous-onglets mènent à la v2" do
@@ -304,11 +304,11 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     assert_equal [ 1, 2, 10, 0.2 ], group.values_at("activites", "inscrits", "places", "remplissage")
     row = group["lignes"].sole
     assert_equal [ project.id, 2, 10, 0.2, 2, 0.75, false, 0 ],
-                 row.values_at("id", "inscrits", "places", "remplissage", "seances", "presence", "annulee", "en_attente_acompte")
+                 row.values_at("id", "inscrits", "places", "remplissage", "class_sessions", "presence", "annulee", "awaiting_deposit")
     assert_equal 3.days.ago.to_date.iso8601, row["du"]
     assert row["dates"].present?
     empty = r["groupes"].last["lignes"].sole
-    assert_equal [ without_type.id, 0, 5, 0.0, 0, nil ], empty.values_at("id", "inscrits", "places", "remplissage", "seances", "presence")
+    assert_equal [ without_type.id, 0, 5, 0.0, 0, nil ], empty.values_at("id", "inscrits", "places", "remplissage", "class_sessions", "presence")
     assert_nil empty["dates"]
     assert_equal "/app/academy/reporting/finances", r.dig("liens", "finances")
   end
@@ -324,7 +324,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
 
     r = read("remplissage")
     row = r["groupes"].flat_map { |g| g["lignes"] }.sole
-    assert_equal 1, row["seances"]
+    assert_equal 1, row["class_sessions"]
     assert_nil row["presence"], "aucune séance évaluable : pas de pourcentage de présence"
     assert_equal 0.1, row["remplissage"]
     assert_nil r.dig("totaux", "presence")
@@ -435,7 +435,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     other.expenses.create!(name: "X", amount_excl_vat_euros: "999", vat_rate: "0", payment_type: "bank_transfer", project: secret)
     activite!("Taille d'hiver")
 
-    assert_equal 0, read("finances").dig("totaux", "depenses_cents")
+    assert_equal 0, read("finances").dig("totaux", "expenses_cents")
     assert_not_includes response.body, "Poda catalana"
     assert_equal [ "Taille d'hiver" ], read("remplissage")["groupes"].flat_map { |g| g["lignes"] }.map { |l| l["nom"] }
     assert_not_includes response.body, "Poda catalana"

@@ -44,7 +44,7 @@ module Api
           next render_error("files_required", :unprocessable_content) if ids.empty?
           next render_error("too_many_files", :unprocessable_content, max: MAX_FILES) if ids.size > MAX_FILES
 
-          set, failures = deposer(vault, ids, hub)
+          set, failures = submit(vault, ids, hub)
           body = { uploads: set.map { { id: _1.id, title: _1.title } }, failures: failures }
           next render json: body, status: :created if set.any?
 
@@ -69,7 +69,7 @@ module Api
             recording.update!(title: params[:title].to_s.strip) if params.key?(:title)
             upload.caption = params[:caption].to_s.strip.presence if params.key?(:caption)
             # Les pièces des notes : gardées, neuves (envoi direct) ou retirées.
-            upload.notes = RichBodyWithAttachments.resolve(params[:notes].to_s, user: Current.user, hub: hub, existants: RichBodyWithAttachments.sgids_of(upload.notes)) if params.key?(:notes)
+            upload.notes = RichBodyWithAttachments.resolve(params[:notes].to_s, user: Current.user, hub: hub, existing: RichBodyWithAttachments.sgids_of(upload.notes)) if params.key?(:notes)
             upload.save!
           end
           recording.record_event!(actor: Current.user, action: "updated")
@@ -99,7 +99,7 @@ module Api
 
       private
 
-      def deposer(vault, ids, hub)
+      def submit(vault, ids, hub)
         set = []
         failures = []
         ids.each do |signed_id|

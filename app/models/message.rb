@@ -86,7 +86,7 @@ class Message < ApplicationRecord
     recording.subscribe!(creator)
     recording.record_event!(actor: creator, action: "created")
     PostNotification.call(recording, actor: creator, kind: "message", mode: notify, user_ids: notify_user_ids)
-    MySemisto::MonthlyNews.envoyer!(recording) # une nouvelle du mois part aux membres
+    MySemisto::MonthlyNews.send_out!(recording) # une nouvelle du mois part aux membres
     recording
   end
 
@@ -111,7 +111,7 @@ class Message < ApplicationRecord
     recording.record_event!(actor: actor, action: "updated")
     # Un message rangé APRÈS coup dans « Nouvelles du mois » part aussi — une
     # seule fois : corriger une nouvelle déjà envoyée ne réécrit à personne.
-    MySemisto::MonthlyNews.envoyer!(recording)
+    MySemisto::MonthlyNews.send_out!(recording)
     recording
   end
 

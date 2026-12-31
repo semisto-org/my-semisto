@@ -29,14 +29,14 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
       { "speaker" => "Mohammad", "text" => "Le goutte-à-goutte revient à 2 400 € posé." } ]
   end
 
-  def deposer(headers = @auth_one, rows = macwhisper)
+  def submit(headers = @auth_one, rows = macwhisper)
     post "/api/v1/recordings/#{@recording.id}/transcript", headers: headers, params: { lines: rows }, as: :json
   end
 
   # ── Déposer et lire ─────────────────────────────────────────────────────────
 
   test "POST dépose un transcript {speaker, text} et rend ses voix" do
-    deposer
+    submit
     assert_response :created
 
     transcript = JSON.parse(response.body)["transcript"]
@@ -49,7 +49,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   end
 
   test "GET rend le transcript à quiconque VOIT l'événement, avec les noms résolus" do
-    deposer
+    submit
     voice = @entry.reload.meeting_transcript.speakers.first
     voice.assign!(@second_one.id)
 
@@ -70,7 +70,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   # ── Attribuer les voix ──────────────────────────────────────────────────────
 
   test "PATCH voices attribue, et la confirmation ENRÔLE l'empreinte du hub (D16)" do
-    deposer
+    submit
     transcript = @entry.reload.meeting_transcript
     transcript.speakers.first.update!(embedding: [ 1.0, 0.2, 0.1, 0.0 ])
 
@@ -84,7 +84,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'API ne rend JAMAIS le vecteur d'une empreinte — elle dit seulement qu'il y en a une" do
-    deposer
+    submit
     transcript = @entry.reload.meeting_transcript
     transcript.speakers.first.update!(embedding: [ 1.0, 0.2, 0.1, 0.0 ])
 
@@ -108,13 +108,13 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   test "un dépôt pendant que le pipeline tourne : 409 transcript_processing" do
     MeetingTranscript.create!(schedule_entry: @entry, created_by: @first_one, status: "processing")
 
-    deposer
+    submit
     assert_response :conflict
     assert_equal "transcript_processing", JSON.parse(response.body).dig("error", "code")
   end
 
   test "une voix qui n'est pas de ce transcript : 404 speaker_not_found" do
-    deposer
+    submit
 
     patch "/api/v1/recordings/#{@recording.id}/transcript/voices", headers: @auth_one,
           params: { voices: { "999999" => @first_one.id } }, as: :json
@@ -123,7 +123,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   end
 
   test "attribuer une voix à quelqu'un hors du hub : 422 not_a_participant" do
-    deposer
+    submit
     transcript = @entry.reload.meeting_transcript
     intruder = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
 
@@ -213,7 +213,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   end
 
   test "attribuer à une personne extérieure : un refus d'attribution ne laisse pas de contact orphelin" do
-    deposer
+    submit
     transcript = @entry.reload.meeting_transcript
     voice = transcript.speakers.first
     voice.define_singleton_method(:assign!) { |*| raise MeetingTranscriptSpeaker::NotAParticipant }

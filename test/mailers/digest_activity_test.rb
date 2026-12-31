@@ -17,14 +17,14 @@ class DigestActivityTest < ActionMailer::TestCase
   end
 
   test "mes propres gestes ne sont pas lus : un objet que j'ai été seul à toucher disparaît" do
-    publish("Mon brouillon", auteur: @me)
+    publish("Mon brouillon", author: @me)
     hier!
 
     assert DailyDigest.new(user: @me).empty?, "rien que mes gestes : pas de mail"
   end
 
   test "chaque ligne dit qui a fait quoi, le geste le plus parlant nomme la ligne" do
-    hedge = publish("Planter la haie", auteur: @julie)
+    hedge = publish("Planter la haie", author: @julie)
     hedge.record_event!(actor: @julie, action: "completed")
     hier!
 
@@ -57,7 +57,7 @@ class DigestActivityTest < ActionMailer::TestCase
 
     assert DailyDigest.new(user: @me).empty?, "rien dans MES projets : pas de mail"
 
-    publish("Programme d'automne", auteur: @julie)
+    publish("Programme d'automne", author: @julie)
     hier!
     body = DigestMailer.daily(@me).html_part.body.to_s
     assert_includes body, "Ailleurs dans le hub"
@@ -67,7 +67,7 @@ class DigestActivityTest < ActionMailer::TestCase
   end
 
   test "cinq lignes par projet, puis un lien vers son activité" do
-    7.times { |i| publish("Sujet #{i}", auteur: @julie) }
+    7.times { |i| publish("Sujet #{i}", author: @julie) }
     hier!
 
     entry = DailyDigest.new(user: @me).blocks.first[:projects].first
@@ -79,7 +79,7 @@ class DigestActivityTest < ActionMailer::TestCase
   end
 
   test "la version texte suit le même ordre et la même grammaire" do
-    publish("Planter la haie", auteur: @julie)
+    publish("Planter la haie", author: @julie)
     hier!
 
     text = DigestMailer.daily(@me).text_part.body.to_s
@@ -96,9 +96,9 @@ class DigestActivityTest < ActionMailer::TestCase
     p
   end
 
-  def publish(title, auteur:)
-    Recording.compose!(bucket: @projet, creator: auteur, parent: @board, recordable: Message.new, title: title)
-             .tap { |r| r.record_event!(actor: auteur, action: "created") }
+  def publish(title, author:)
+    Recording.compose!(bucket: @projet, creator: author, parent: @board, recordable: Message.new, title: title)
+             .tap { |r| r.record_event!(actor: author, action: "created") }
   end
 
   def hier!

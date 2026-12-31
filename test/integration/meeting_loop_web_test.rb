@@ -10,12 +10,12 @@ require "test_helper"
 class MeetingLoopWebTest < ActionDispatch::IntegrationTest
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @type = @hub.meeting_types.create!(name: "Semisto Day", description: "un par trimestre")
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer,
                                access: "all_access")
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
     @june = edit!("Semisto Day — été", 90.days.ago.change(hour: 9), 90.days.ago.change(hour: 17))
     @recording = @june.recording
@@ -27,7 +27,7 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
                                    title: title)
     entry = recording.recordable
     entry.designate_organizers!([ @organizer.id ])
-    entry.designate_participants!([ @organizer.id, @lecteur.id ])
+    entry.designate_participants!([ @organizer.id, @reader.id ])
     entry
   end
 
@@ -95,10 +95,10 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
     hidden = Recording.compose!(bucket: closed, creator: @organizer, parent: calendar,
                                 recordable: ScheduleEntry.new(starts_at: 1.hour.ago), title: "Bureau")
 
-    sign_in @lecteur
+    sign_in @reader
 
     # La frontière, elle, est au modèle (ISC-1072).
-    assert_not closed.writable_by?(@lecteur)
+    assert_not closed.writable_by?(@reader)
   end
 
   # ── ISC-826 — le rappel J-5 enrichi ─────────────────────────────────────────
@@ -131,9 +131,9 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
   # ── ISC-827 — l'appel à sujets ──────────────────────────────────────────────
 
   test "la ligne de l'appel à sujets dit ce qu'on attend" do
-    Notification.create!(recipient: @lecteur, actor: @organizer, recording: @recording, kind: "meeting_topics")
+    Notification.create!(recipient: @reader, actor: @organizer, recording: @recording, kind: "meeting_topics")
 
-    sign_in @lecteur
+    sign_in @reader
     get panneau_notifications_path
     assert_select "[data-testid=notif-topics-invite]", text: /Propose tes points sur la fiche de la réunion/
   end
@@ -153,7 +153,7 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un POST forgé par un non-organisateur est refusé" do
-    sign_in @lecteur
+    sign_in @reader
     post meeting_held_schedule_entry_path(@recording)
     assert_redirected_to schedule_entry_path(@recording)
     assert_match(/organisateur/, flash[:alert])

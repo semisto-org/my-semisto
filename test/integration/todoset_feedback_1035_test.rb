@@ -312,7 +312,7 @@ class TodosetFeedback1035Test < ActionDispatch::IntegrationTest
   # ══ ISC-894 — LES PERSONNES, AU SÉLECTEUR PARTAGÉ ═══════════════════════════
 
   test "« Assigner à » et « Quand c'est fait » rendent le sélecteur partagé" do
-    get todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@set, new_task: @selected_list.id, ancienne: 1)
     form = css_select("[data-testid=todo-add-form]").first
 
     assert_equal 1, form.css("[data-testid=todo-add-assignee-field]").size,
@@ -353,7 +353,7 @@ class TodosetFeedback1035Test < ActionDispatch::IntegrationTest
     assert_equal Date.new(2026, 9, 10), todo.recordable.due_on
     assert_nil todo.recordable.starts_on
 
-    get todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@set, new_task: @selected_list.id, ancienne: 1)
     row = css_select("[data-testid=todo-add-repeat-row]").first
     assert row, "la rangée « Répéter » est servie"
     assert row.attributes.key?("hidden"), "masquée tant qu'aucune date n'est choisie"
@@ -364,7 +364,7 @@ class TodosetFeedback1035Test < ActionDispatch::IntegrationTest
   # ══ ISC-896 — NOTES ET SOUS-TÂCHES ══════════════════════════════════════════
 
   test "notes et sous-tâches sont REPLIÉES sur une tâche neuve" do
-    get todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@set, new_task: @selected_list.id, ancienne: 1)
     assert_select "details[data-testid=todo-add-notes-fold]:not([open])", 1
     assert_select "details[data-testid=todo-add-subtasks-fold]:not([open])", 1
     assert_select "[data-testid=todo-add-notes-trigger]", text: I18n.t("ui.ajouter_details_fichier")
@@ -389,7 +389,7 @@ class TodosetFeedback1035Test < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire de sous-tâche porte intitulé, assignation, échéance et ses deux boutons" do
-    get todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@set, new_task: @selected_list.id, ancienne: 1)
     form = css_select("[data-testid=todo-add-form]").first
     assert form.css("input[name='todo[subtask_titles][]']").any?
     assert form.css("select[name='todo[subtask_assignee_ids][]']").any?

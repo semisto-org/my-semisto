@@ -54,10 +54,10 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
     m = JSON.parse(response.body)["academy_experience_messages"]
     assert_equal [ other.id, @relay.id ], m["fils"].map { |f| f["id"] }
     lou = m["fils"].last
-    assert_equal({ "inscrit" => @relay.participant_name, "session" => @activity.name, "formateur" => "Julien GREFFEUR", "extrait" => "Faut-il des gants ?",
-                   "a_repondre" => true, "messages" => 1, "messages_libelle" => "1 message", "url" => "/app/academy/experience/messages/#{@relay.id}" },
-                 lou.except("id", "dernier_le"))
-    assert_not m["fils"].first["a_repondre"], "le dernier mot est au formateur"
+    assert_equal({ "inscrit" => @relay.participant_name, "session" => @activity.name, "formateur" => "Julien GREFFEUR", "excerpt" => "Faut-il des gants ?",
+                   "to_answer" => true, "messages" => 1, "messages_label" => "1 message", "url" => "/app/academy/experience/messages/#{@relay.id}" },
+                 lou.except("id", "last_on"))
+    assert_not m["fils"].first["to_answer"], "le dernier mot est au formateur"
     assert_equal "/app/academy/experience/messages", m["volets"].find { |v| v["cle"] == "conversations" }["url"]
   end
 
@@ -69,7 +69,7 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
     assert_equal @relay.participant_name, f.dig("fil", "inscrit")
     assert_equal [ [ "to_trainer", @relay.participant_name, false, "Faut-il des gants ?" ],
                    [ "to_participant", "Coordination (#{@me.display_name})", true, "Oui, des gants." ] ],
-                 f["messages"].map { |x| [ x["sens"], x["de"], x["coordination"], x["corps"].strip ] }
+                 f["messages"].map { |x| [ x["direction"], x["de"], x["coordination"], x["corps"].strip ] }
     assert_equal "Re: Question", f["messages"].last["objet"]
     assert_equal({ "possible" => true, "refus" => nil }, f["reponse"])
   end

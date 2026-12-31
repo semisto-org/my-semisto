@@ -118,7 +118,7 @@ export function Schedule() {
   const drawerBack = useRef<string | null>(null);
   const open = params.get("deadline");
   const fresh = params.get("new") === "1";
-  const go = (changements: Record<string, string | null>) => navigate(withIt(BASE, params, changements), { replace: true });
+  const go = (changes: Record<string, string | null>) => navigate(withIt(BASE, params, changes), { replace: true });
 
   const apply = (r: WritingAnswer) => {
     client.setQueryData<ScheduleData>(["administratif", "echeancier", path], (d) => (d ? { ...d, ...r.echeancier } : d));
@@ -140,7 +140,7 @@ export function Schedule() {
       lentille={lens}
       query={query}
       structureRequired
-      subtitle={(e) => e.sous_titre}
+      subtitle={(e) => e.subtitle}
       actions={(e) =>
         e.structure ? (
           <Link to={withIt(BASE, params, { new: "1", deadline: null })} className={`${buttonClass} bg-encre text-white`} data-testid="ajouter">
@@ -191,9 +191,9 @@ export function Schedule() {
                 {error}
               </p>
             )}
-            {e.aucune_structure ? (
+            {e.no_structure ? (
               <p className={`${cardClass} m-0 p-6 text-encre`} data-testid="aucune-structure">
-                {e.aucune_structure}
+                {e.no_structure}
               </p>
             ) : (
               <>
@@ -233,11 +233,11 @@ export function Schedule() {
                       {e.ecartees.map((x) => (
                         <li key={x.cle} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm text-encre-douce">
                           <span>{x.libelle}</span>
-                          {x.ligne_id !== null && (
+                          {x.row_id !== null && (
                             <button
                               type="button"
                               aria-disabled={inProgress === x.cle || undefined}
-                              onClick={() => void reactivate(x.cle, x.ligne_id!)}
+                              onClick={() => void reactivate(x.cle, x.row_id!)}
                               aria-label={`Réactiver : ${x.libelle}`}
                               className={secondaryClass}
                             >
@@ -386,7 +386,7 @@ function State({ x }: { x: DueDate }) {
   return (
     <span className={`inline-flex flex-none items-center gap-1 rounded-full px-2 text-xs font-bold leading-5 ${TONES[x.etat]}`} data-testid="etat">
       {x.etat === "done" && <span aria-hidden="true">✓</span>}
-      {x.etat_libelle}
+      {x.state_label}
     </span>
   );
 }
@@ -413,11 +413,11 @@ function Row({ x, to, inProgress, onDone }: { x: DueDate; to: string; inProgress
           </Link>
           <State x={x} />
         </div>
-        {(x.detail || x.aide) && (
+        {(x.detail || x.help) && (
           <p className="m-0 text-xs text-texte-discret">
             {x.detail && <span className="font-bold text-encre-douce">{x.detail}</span>}
-            {x.detail && x.aide ? " · " : null}
-            {x.aide}
+            {x.detail && x.help ? " · " : null}
+            {x.help}
           </p>
         )}
         {x.provenance && (
@@ -559,14 +559,14 @@ function DueDateRecord({
       <dl className="m-0 flex flex-col gap-2 text-sm">
         {x.detail && (
           <div>
-            <dt className="font-bold text-encre">{x.propre ? "Note" : "D'après les données"}</dt>
+            <dt className="font-bold text-encre">{x.own ? "Note" : "D'après les données"}</dt>
             <dd className="m-0 text-encre-douce">{x.detail}</dd>
           </div>
         )}
-        {x.aide && (
+        {x.help && (
           <div>
             <dt className="font-bold text-encre">Ce qu'il faut faire</dt>
-            <dd className="m-0 text-encre-douce">{x.aide}</dd>
+            <dd className="m-0 text-encre-douce">{x.help}</dd>
           </div>
         )}
         {x.provenance && (
@@ -592,7 +592,7 @@ function DueDateRecord({
 
       <div className="flex flex-wrap gap-2" data-testid="gestes">
         {x.gestes.fait && toggle("fait", "Marquer fait")}
-        {x.gestes.sans_objet && (
+        {x.gestes.without_object && (
           <button type="button" aria-disabled={sending || undefined} onClick={() => void state("not_applicable")} className={secondaryClass}>
             Sans objet cette année
           </button>
@@ -612,10 +612,10 @@ function DueDateRecord({
             type="button"
             aria-disabled={sending || undefined}
             onClick={() =>
-              void (x.propre
+              void (x.own
                 ? state("todo")
                 : act(
-                    () => removeRow(x.ligne_id!, year),
+                    () => removeRow(x.row_id!, year),
                     "L'échéance n'a pas pu être remise à faire. Réessaie.",
                     (r) => {
                       onSaved(r);
@@ -643,30 +643,30 @@ function DueDateRecord({
           x={x}
           envoi={sending}
           onCancel={() => close("fait")}
-          onSend={(v) => void state("done", x.propre ? { done_on: v.done_on } : { done_on: v.done_on, notes: v.notes })}
+          onSend={(v) => void state("done", x.own ? { done_on: v.done_on } : { done_on: v.done_on, notes: v.notes })}
         />
       )}
-      {gesture === "modifier" && x.ligne_id !== null && (
+      {gesture === "modifier" && x.row_id !== null && (
         <DueDateForm
           titre="Modifier l'échéance"
           libelle="Enregistrer"
           initial={{ title: x.titre, due_on: x.echeance ?? "", notes: x.detail ?? "" }}
           onCancel={() => close("modifier")}
-          onSend={(v) => editRow(x.ligne_id!, v)}
+          onSend={(v) => editRow(x.row_id!, v)}
           onSaved={(r) => {
             onSaved(r);
             close("modifier");
           }}
         />
       )}
-      {gesture === "supprimer" && x.ligne_id !== null && (
+      {gesture === "supprimer" && x.row_id !== null && (
         <FormConfirmation
           titre="Supprimer l'échéance"
           texte={`« ${x.titre} » quittera l'échéancier de cet exercice.`}
           libelle="Supprimer cette échéance"
           envoi={sending}
           onCancel={() => close("supprimer")}
-          onConfirm={() => void act(() => removeRow(x.ligne_id!, year), "L'échéance n'a pas pu être supprimée. Réessaie.", onGone)}
+          onConfirm={() => void act(() => removeRow(x.row_id!, year), "L'échéance n'a pas pu être supprimée. Réessaie.", onGone)}
         />
       )}
     </div>
@@ -715,7 +715,7 @@ function DoneForm({
   onCancel: () => void;
   onSend: (v: { done_on: string; notes: string }) => void;
 }) {
-  const [v, setV] = useState({ done_on: today(), notes: x.propre ? "" : (x.note ?? "") });
+  const [v, setV] = useState({ done_on: today(), notes: x.own ? "" : (x.note ?? "") });
   return (
     <Form
       titre="Marquer fait"
@@ -728,7 +728,7 @@ function DoneForm({
         Fait le
         <input type="date" value={v.done_on} onChange={(e) => setV({ ...v, done_on: e.target.value })} className={fieldClass} />
       </label>
-      {!x.propre && (
+      {!x.own && (
         <label className={labelClass}>
           Note
           <input value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} className={fieldClass} />
@@ -823,7 +823,7 @@ function DueDateForm({
       onSaved(await onSend({ ...v, title: v.title.trim() }));
     } catch (err) {
       const r = refusalOf(err);
-      const fields = r.champs ?? {};
+      const fields = r.fields ?? {};
       if (fields.title?.length || fields.due_on?.length) {
         refuse({ title: fields.title?.[0] && `Intitulé : ${fields.title[0]}.`, due_on: fields.due_on?.[0] && `Échéance : ${fields.due_on[0]}.` });
       } else {

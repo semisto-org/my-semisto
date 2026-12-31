@@ -31,9 +31,9 @@ module Administratio::ToReact
   end
 
   # Le mouvement que la page v1 montrait : `tx`, ou, quand celui-ci vient d'être traité (il a quitté la
-  # file), `suivant`. Les onglets écartés et rapprochés gardent `tx`.
+  # file), `following`. Les onglets écartés et rapprochés gardent `tx`.
   def chosen_transaction(source, view)
-    candidates = [ source["tx"], source["suivant"] ].filter_map { |value| current_hub.transactions.find_by(id: chaine(value)) }
+    candidates = [ source["tx"], source["following"] ].filter_map { |value| current_hub.transactions.find_by(id: chaine(value)) }
     return candidates.first&.id&.to_s if view
     (candidates.find { |tx| current_hub.transactions.to_reconcile.exists?(tx.id) } || candidates.first)&.id&.to_s
   end

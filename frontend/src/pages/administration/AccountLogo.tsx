@@ -33,7 +33,7 @@ export function AccountLogo({ compte: account, className = "h-4 w-4" }: { compte
         </>
       ) : (
         <>
-          <rect width="24" height="24" rx="6" fill={account.fond ?? "#e9e4dc"} />
+          <rect width="24" height="24" rx="6" fill={account.background ?? "#e9e4dc"} />
           <text
             x="12"
             y="12"
@@ -41,10 +41,10 @@ export function AccountLogo({ compte: account, className = "h-4 w-4" }: { compte
             textAnchor="middle"
             fontFamily="Lato, system-ui, sans-serif"
             fontWeight="800"
-            fontSize={{ 1: 13, 2: 10 }[(account.lettres ?? "?").length] ?? 7.5}
-            fill={account.fond ? "#fff" : "#5c4f3f"}
+            fontSize={{ 1: 13, 2: 10 }[(account.letters ?? "?").length] ?? 7.5}
+            fill={account.background ? "#fff" : "#5c4f3f"}
           >
-            {account.lettres ?? "?"}
+            {account.letters ?? "?"}
           </text>
         </>
       )}

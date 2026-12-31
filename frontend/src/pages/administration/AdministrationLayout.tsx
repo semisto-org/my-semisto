@@ -195,9 +195,9 @@ function BarEntryLink({ entry, actif: active }: { entry: BarEntry; actif: boolea
 // Le choix réécrit l'adresse de l'écran ; rien ne s'enregistre en choisissant
 // (l'exercice est retenu par la session, comme en v1, à la lecture suivante).
 
-function withIt(search: string, changements: Record<string, string | null>): string {
+function withIt(search: string, changes: Record<string, string | null>): string {
   const params = new URLSearchParams(search);
-  for (const [key, value] of Object.entries(changements)) {
+  for (const [key, value] of Object.entries(changes)) {
     if (value === null) params.delete(key);
     else params.set(key, value);
   }

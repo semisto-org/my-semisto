@@ -253,7 +253,7 @@ function Form({ projetId: projectId, retour: back, composer }: { projetId: numbe
       />
       <NotificationChoice
         ids={ids}
-        abonnes={composer.subscribers}
+        subscribers={composer.subscribers}
         personnes={composer.people}
         mode={mode}
         setMode={setMode}

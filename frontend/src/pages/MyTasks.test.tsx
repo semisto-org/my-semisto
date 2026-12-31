@@ -17,7 +17,7 @@ const ME = {
 const TWO_HUBS = [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }];
 
 const task = (id: number, title: string, extra: Partial<Open["taches"][number]> = {}) => ({
-  id, title, type: "Todo", due_on: null, project: "Chantier participatif", project_id: 5, hub_id: 1, list: "Préparatifs", prioritaire: false, completable: true, ...extra,
+  id, title, type: "Todo", due_on: null, project: "Chantier participatif", project_id: 5, hub_id: 1, list: "Préparatifs", priority: false, completable: true, ...extra,
 });
 
 const OPEN: Open = {
@@ -26,12 +26,12 @@ const OPEN: Open = {
   taches: [
     task(11, "Confirmer les outils", { due_on: "2026-11-28" }),
     task(12, "Relire l'article", { due_on: "2026-12-01", project: "Newsletter", project_id: 6, hub_id: 2, list: null }),
-    task(13, "Appeler la pépinière", { prioritaire: true }),
+    task(13, "Appeler la pépinière", { priority: true }),
     task(14, "Commander les piquets", { due_on: "2026-12-04" }),
     task(15, "Préparer le bilan", { due_on: "2027-01-15" }),
     task(16, "Trier les graines"),
   ],
-  rappels: [{ id: 3, title: "Rappeler Julie", due_on: "2026-12-01", hub_id: 1, completed_at: null, notes_excerpt: "Appeler le notaire avant vendredi" }],
+  reminders: [{ id: 3, title: "Rappeler Julie", due_on: "2026-12-01", hub_id: 1, completed_at: null, notes_excerpt: "Appeler le notaire avant vendredi" }],
 };
 
 const REMINDER = {
@@ -44,7 +44,7 @@ const REMINDER = {
 const FINISHED: Finished = {
   hubs: TWO_HUBS,
   taches: [task(20, "Envoyer le devis", { completed_at: "2026-11-30T10:00:00Z" })],
-  rappels: [],
+  reminders: [],
 };
 
 const ENTRUSTED: Entrusted = {
@@ -276,7 +276,7 @@ describe("Mes tâches", () => {
   });
 
   it("Ma journée vide invite à étoiler", async () => {
-    stub({ ouvertes: { ...OPEN, taches: [task(16, "Trier les graines")], rappels: [] } });
+    stub({ ouvertes: { ...OPEN, taches: [task(16, "Trier les graines")], reminders: [] } });
     renderPage();
     expect(await screen.findByText(/Rien pour aujourd'hui\. Étoile une tâche/)).toBeInTheDocument();
   });

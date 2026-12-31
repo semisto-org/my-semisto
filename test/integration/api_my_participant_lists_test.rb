@@ -63,13 +63,13 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     assert_equal @selected_list.id, s["id"]
     assert_equal false, s["lecture"]
     assert_equal [ "Alice", "Bruno" ], s["inscriptions"].map { |l| l["nom"].split.first }
-    assert_equal [ "Dora" ], s["liste_attente"].map { |l| l["nom"].split.first }
+    assert_equal [ "Dora" ], s["waiting_list"].map { |l| l["nom"].split.first }
     assert_equal [ "Emile" ], s["annulees"].map { |l| l["nom"].split.first }
-    assert_equal({ "inscriptions" => 4, "confirmees" => 1, "a_confirmer" => 1, "liste_attente" => 1 },
-                 s["resume"].slice("inscriptions", "confirmees", "a_confirmer", "liste_attente"))
-    assert_equal 35_000, s.dig("resume", "encaisse_cents")
-    assert_equal 50_000, s.dig("resume", "attendu_cents")
-    assert_equal({ "prises" => 2, "capacite" => 8, "libres" => 6, "en_attente_acompte" => 0 }, s["places"].slice("prises", "capacite", "libres", "en_attente_acompte"))
+    assert_equal({ "inscriptions" => 4, "confirmed" => 1, "to_confirm" => 1, "waiting_list" => 1 },
+                 s["resume"].slice("inscriptions", "confirmed", "to_confirm", "waiting_list"))
+    assert_equal 35_000, s.dig("resume", "collected_cents")
+    assert_equal 50_000, s.dig("resume", "expected_cents")
+    assert_equal({ "taken" => 2, "capacity" => 8, "free" => 6, "awaiting_deposit" => 0 }, s["places"].slice("taken", "capacity", "free", "awaiting_deposit"))
     s["inscriptions"].each do |l|
       assert_equal "/app/projects/#{@projet.id}/participants/#{@selected_list.id}/registrations/#{l['id']}", l["fiche"]
     end
@@ -79,8 +79,8 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     assert_nil s.dig("prix", "modifier")
     assert_equal "", s.dig("session", "parcours", "cle")
     assert_nil s.dig("session", "type")
-    assert_nil s.dig("inscription_publique", "lien")
-    assert_equal [], s.dig("emails_auto", "prevus")
+    assert_nil s.dig("public_registration", "lien")
+    assert_equal [], s.dig("emails_auto", "planned")
   end
 
   test "lire la liste n'écrit rien : pas de jeton d'inscription publique posé" do
@@ -93,7 +93,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
   test "le formulaire des gestes : tarifs, statuts, genres de paiement ; rien pour qui ne fait que lire" do
     f = read["formulaire"]
     assert_equal [ { "id" => @rate.id, "libelle" => "Plein tarif" } ], f["tarifs"]
-    assert_equal %w[registered confirmed waitlist cancelled], f["statuts"].map { |x| x["cle"] }
+    assert_equal %w[registered confirmed waitlist cancelled], f["statuses"].map { |x| x["cle"] }
 
     open = cercle!("Cercle ouvert")
     register!("Lou", liste: open.tools.find_by!(kind: "participant_list").root_recording)
@@ -214,12 +214,12 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/participants/#{rec_id}", headers: ORIGIN, params: { status: "waitlist" }
     assert_response :success
-    assert_equal [ rec_id ], read["liste_attente"].map { |l| l["id"] }
+    assert_equal [ rec_id ], read["waiting_list"].map { |l| l["id"] }
 
-    row = read["liste_attente"].first
+    row = read["waiting_list"].first
     post "/api/v1/payments", headers: ORIGIN, params: { participant_id: row["participant_id"], amount_cents: 10_000, kind: "deposit", status: "paid" }
     assert_response :created
-    assert_equal 10_000, read["liste_attente"].first.dig("paiement", "paye_cents")
+    assert_equal 10_000, read["waiting_list"].first.dig("paiement", "paid_cents")
   end
 
   test "la fiche s'enregistre et se lit : statut, tarif, covoiturage, note ; les coordonnées du contact" do

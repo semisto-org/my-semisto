@@ -16,7 +16,7 @@ require "test_helper"
 class LastTimeWebTest < ActionDispatch::IntegrationTest
   setup do
     @organizer = users(:one)      # admin du hub — voit tout
-    @lecteur = users(:two)   # membre simple — borne les tests d'accès
+    @reader = users(:two)   # membre simple — borne les tests d'accès
     @hub = hubs(:wallonie)
     @type = @hub.meeting_types.create!(name: "Semisto Day")
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer,
@@ -51,12 +51,12 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
   # ── Le détail par personne (D14) ───────────────────────────────────────────
 
   test "le détail d'une personne s'ouvre en modale, avec l'état de chacune de ses actions" do
-    action!(@june, "Recompter la caisse du bar", owner: @lecteur).settle!
-    action!(@june, "Écrire le protocole d'accueil", owner: @lecteur)
+    action!(@june, "Recompter la caisse du bar", owner: @reader).settle!
+    action!(@june, "Écrire le protocole d'accueil", owner: @reader)
     action!(@june, "Ce que porte quelqu'un d'autre", owner: @organizer)
 
-    sign_in @lecteur
-    get person_schedule_entry_last_time_path(@recording, user_id: @lecteur.id)
+    sign_in @reader
+    get person_schedule_entry_last_time_path(@recording, user_id: @reader.id)
     assert_response :success
 
     assert_select "[data-testid=last-time-person-modal]" do
@@ -69,8 +69,8 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
 
   test "une personne sans action dans l'édition précédente n'ouvre aucune modale" do
     action!(@june, "Une action portée par l'orga", owner: @organizer)
-    sign_in @lecteur
-    get person_schedule_entry_last_time_path(@recording, user_id: @lecteur.id)
+    sign_in @reader
+    get person_schedule_entry_last_time_path(@recording, user_id: @reader.id)
     assert_response :not_found
   end
 
@@ -79,7 +79,7 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
   test "« Reprendre » crée l'action sur l'édition courante et rejoue les deux zones" do
     source = action!(@june, "Planifier la fête d'inauguration", owner: @organizer)
 
-    sign_in @lecteur
+    sign_in @reader
     assert_difference -> { MeetingAction.where(schedule_entry_id: @september.id).count }, 1 do
       post carry_schedule_entry_last_time_path(@recording, action_id: source.id),
            as: :turbo_stream
@@ -89,7 +89,7 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
     resumption = MeetingAction.find_by(schedule_entry_id: @september.id, carried_from_id: source.id)
     assert_equal source.body, resumption.body
     assert_equal @organizer.id, resumption.owner_id
-    assert_equal @lecteur, resumption.created_by
+    assert_equal @reader, resumption.created_by
 
     # Les deux cibles rejouées : l'encart (« Reprendre » → « Reprise ») et le
     # relevé d'aujourd'hui, qui porte maintenant la ligne.
@@ -103,7 +103,7 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
     action!(@june, "Ouverte B")
     action!(@june, "Soldée").settle!
 
-    sign_in @lecteur
+    sign_in @reader
     assert_difference -> { MeetingAction.where(schedule_entry_id: @september.id).count }, 2 do
       post carry_all_schedule_entry_last_time_path(@recording), as: :turbo_stream
     end
@@ -123,7 +123,7 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
     secret = edit!("Semisto Day — huis clos", 10.days.ago, projet: closed, calendrier: calendar)
     hidden = action!(secret, "Ce que le lecteur ne doit pas voir")
 
-    sign_in @lecteur
+    sign_in @reader
     assert_no_difference -> { MeetingAction.where(schedule_entry_id: @september.id).count } do
       post carry_schedule_entry_last_time_path(@recording, action_id: hidden.id), as: :turbo_stream
     end

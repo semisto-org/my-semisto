@@ -52,16 +52,16 @@ class ApiMyAdministrationExpensesTest < ActionDispatch::IntegrationTest
     assert_equal [ 2, 1, 0, 0, 1 ], l["onglets"].map { |o| o["nombre"] }
     assert_equal 15_000, l.dig("totaux", "total_incl_vat")
     assert_equal 2, l["total"]
-    assert_not l["tronque"]
+    assert_not l["truncated"]
     plants = l["lignes"].find { |r| r["name"] == "Plants de haie" }
     assert_equal({ "cle" => "ready_for_payment", "libelle" => "À payer" }, plants["status"])
     assert_equal "Pépinière Exemple", plants.dig("supplier", "nom")
     assert_equal "Virement", plants["payment_type"]
     assert_equal "manquant", plants.dig("piece", "etat"), "à payer, donc numérotée : il faut un justificatif"
     assert_equal "/app/administration", l.dig("barre", "accueil", "url")
-    assert_includes l.dig("colonnes", "ordre"), "supplier"
-    assert_includes l.dig("colonnes", "masquees"), "amount_excl_vat"
-    assert_equal "Fournisseur", l.dig("colonnes", "libelles", "supplier")
+    assert_includes l.dig("colonnes", "order"), "supplier"
+    assert_includes l.dig("colonnes", "hidden"), "amount_excl_vat"
+    assert_equal "Fournisseur", l.dig("colonnes", "labels", "supplier")
 
     to_pay = read(status: "ready_for_payment")
     assert_equal [ "Plants de haie" ], to_pay["lignes"].map { |r| r["name"] }
@@ -111,7 +111,7 @@ class ApiMyAdministrationExpensesTest < ActionDispatch::IntegrationTest
     l = read
     assert_equal 2, l["lignes"].size
     assert_equal 3, l["total"]
-    assert l["tronque"]
+    assert l["truncated"]
     assert_equal 3_000, l.dig("totaux", "total_incl_vat")
   end
 
@@ -139,10 +139,10 @@ class ApiMyAdministrationExpensesTest < ActionDispatch::IntegrationTest
     patch "/api/v1/my/administration/columns/expenses", params: { order: order, hidden: %w[date name] }, as: :json, headers: SAME_ORIGIN
     assert_response :success
     c = JSON.parse(response.body)["colonnes"]
-    assert_equal %w[name date], c["ordre"].first(2)
-    assert_equal [ "date" ], c["masquees"], "le libellé ne se masque pas"
+    assert_equal %w[name date], c["order"].first(2)
+    assert_equal [ "date" ], c["hidden"], "le libellé ne se masque pas"
     assert_not c["defaut"]
-    assert_equal %w[name date], read.dig("colonnes", "ordre").first(2)
+    assert_equal %w[name date], read.dig("colonnes", "order").first(2)
 
     delete "/api/v1/my/administration/columns/expenses", as: :json, headers: SAME_ORIGIN
     assert_response :success

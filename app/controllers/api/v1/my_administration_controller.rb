@@ -39,8 +39,8 @@ module Api
       # pièces récentes, et la coquille (barre, structures, exercices).
       def accueil
         view = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: requested_structure,
-                                              annee: requested_fiscal_year, periode_cle: params[:period])
-        render json: { administratif_accueil: view.as_json }
+                                              annee: requested_fiscal_year, period_key: params[:period])
+        render json: { administration_home: view.as_json }
       end
 
       # Les dépenses : la liste filtrée (paramètres de l'écran v1), ses comptes,
@@ -58,7 +58,7 @@ module Api
       def mileage
         home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: requested_structure, annee: requested_fiscal_year)
         list = ::Administratio::MileageView.new(hub: current_hub, user: Current.user, periode: home.fiscal_year_period, params: params)
-        render json: { administratif_frais_km: home.cadre.merge(list.as_json) }
+        render json: { administration_mileage: home.cadre.merge(list.as_json) }
       end
 
       # La fiche d'une dépense de ce hub (404 sinon), pour le tiroir.
@@ -74,7 +74,7 @@ module Api
         home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: requested_structure, annee: requested_fiscal_year)
         list = ::Administratio::SuppliersView.new(hub: current_hub, user: Current.user, structure: home.structure,
                                                     periode: home.fiscal_year_period, params: params)
-        render json: { administratif_fournisseurs: home.cadre.merge(list.as_json) }
+        render json: { administration_suppliers: home.cadre.merge(list.as_json) }
       end
 
       # La fiche d'un fournisseur pour le tiroir : un contact du hub (404 sinon)…
@@ -108,7 +108,7 @@ module Api
       end
 
       # Le formulaire du tiroir : les valeurs de la pièce (`id` : Modifier ;
-      # `dupliquer` : sa copie ; rien : une pièce neuve) et les listes proposées,
+      # `duplicate` : sa copie ; rien : une pièce neuve) et les listes proposées,
       # que les cellules éditables du tableau reprennent aussi.
       def expense_form
         expense = current_hub.expenses.find(params[:id]) if params[:id].present?
@@ -186,7 +186,7 @@ module Api
         structure = requested_structure || ::Structure.default_for(current_hub)
         home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: structure, annee: requested_fiscal_year)
         view = ::Administratio::CashRegisterView.new(hub: current_hub, user: Current.user, structure: structure, periode: home.fiscal_year_period)
-        render json: { administratif_caisse: home.cadre.merge(view.as_json) }
+        render json: { administration_cash_register: home.cadre.merge(view.as_json) }
       end
 
       # Les colonnes d'un tableau, choisies par personne (comme

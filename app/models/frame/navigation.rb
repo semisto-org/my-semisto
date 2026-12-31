@@ -50,9 +50,9 @@ module Frame
     # barre ne montre jamais les entrées d'un monde sur une page de l'autre.
     MODES = %i[membre hub].freeze
 
-    # `portail` : sous-chemin du portail → adresse (`FrameHelper#portal_frame`).
-    def initialize(user:, member:, hub:, portail:, mode: :hub)
-      @user, @member, @hub, @portal = user, member, hub, portail
+    # `portal` : sous-chemin du portail → adresse (`FrameHelper#portal_frame`).
+    def initialize(user:, member:, hub:, portal:, mode: :hub)
+      @user, @member, @hub, @portal = user, member, hub, portal
       @mode = MODES.include?(mode) ? mode : :hub
     end
 
@@ -74,7 +74,7 @@ module Frame
 
     # L'infobulle de chaque côté de l'interrupteur. 2026-10-28 (Michael) — le
     # côté hub porte le nom du hub courant (« Semisto Wallonie »).
-    def aide(for_whom)
+    def help(for_whom)
       return I18n.t("cadre.interrupteur.membre_aide") if for_whom == :membre
       hub&.name.presence || I18n.t("cadre.interrupteur.hub_aide")
     end

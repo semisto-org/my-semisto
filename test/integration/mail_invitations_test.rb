@@ -54,7 +54,7 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
 
     row = agenda["invitations"].sole
     assert_equal [ "Visite du jardin", false, "Wallonie", "/open/mail/#{conversation.id}" ], row.values_at("title", "tentative", "mailbox", "url")
-    assert_equal [ "Visite du jardin" ], json["agenda"]["invitations_a_venir"]["semaine_prochaine"].map { |i| i["title"] }
+    assert_equal [ "Visite du jardin" ], json["agenda"]["upcoming_invitations"]["semaine_prochaine"].map { |i| i["title"] }
 
     answer("tentative")
     assert_equal [ true ], agenda["invitations"].map { |i| i["tentative"] }

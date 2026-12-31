@@ -38,10 +38,10 @@ class ApiMyAcademyTypeCostsTest < ActionDispatch::IntegrationTest
     assert_equal [ @type.id, "Taille" ], c["type"].values_at("id", "nom")
     assert_equal "blank", c.dig("calcul", "estimation", "source")
     assert_equal PriceEstimate::PRESETS.size, c.dig("calcul", "estimation", "lines").size, "les lignes proposées d'office, à zéro"
-    assert_equal false, c.dig("calcul", "repartir")
-    assert_nil c.dig("calcul", "taux_pot_commun")
+    assert_equal false, c.dig("calcul", "distribute")
+    assert_nil c.dig("calcul", "shared_pot_rate")
     assert_nil c.dig("calcul", "source"), "pas de bandeau sur l'écran du type, comme la v1"
-    assert_includes c.dig("calcul", "genres").keys, "trainer"
+    assert_includes c.dig("calcul", "kinds").keys, "trainer"
     assert_equal({ "catalogue" => "/app/academy/types", "fiche" => "/app/academy/types/#{@type.id}",
                    "activite" => "/app/academy/types/#{@type.id}/sessions" }, c["liens"])
   end

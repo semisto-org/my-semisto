@@ -115,7 +115,7 @@ export function RegistrationShare({
         ) : sessions.length === 0 ? (
           <p className="m-0 text-sm text-encre-douce">Aucune inscription n'a de solde à recevoir.</p>
         ) : (
-          <SearchableList etiquette="Activité Academy" visibleLabel={labelClass} options={options} valeur={sessionId} onChoose={choose} testId="share-session" />
+          <SearchableList label="Activité Academy" visibleLabel={labelClass} options={options} valeur={sessionId} onChoose={choose} testId="share-session" />
         )}
 
         {session && (

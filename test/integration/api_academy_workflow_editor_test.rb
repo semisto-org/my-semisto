@@ -23,7 +23,7 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def ordre = @type.workflow_steps.where(phase: "before").order(:position, :id).pluck(:title)
+  def order = @type.workflow_steps.where(phase: "before").order(:position, :id).pluck(:title)
 
   def move(step, direction)
     patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{step.id}/move", headers: ORIGIN, as: :json, params: { direction: direction }
@@ -41,7 +41,7 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
     assert_response :success
     w = JSON.parse(response.body)["academy_workflow"]
     step = w["phases"].find { |p| p["cle"] == "before" }["etapes"].first
-    assert_equal({ "phase" => "before", "ancre" => "first_day", "decalage" => -7, "heure" => "09:00" }, step.slice("phase", "ancre", "decalage", "heure"))
+    assert_equal({ "phase" => "before", "anchor" => "first_day", "offset" => -7, "heure" => "09:00" }, step.slice("phase", "anchor", "offset", "heure"))
     a = step["actions"].sole
     assert_equal action.id, a["id"]
     assert_equal %w[participants trainers], a["destinataires"]
@@ -50,34 +50,34 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
     assert_not_includes a["message"], "trix-content", "le HTML de l'éditeur, sans l'enveloppe du rendu"
     assert_equal "review", a["envoi"]
     assert a["rattrapage"]
-    assert_equal [ "prenon" ], a["variables_inconnues"]
+    assert_equal [ "prenon" ], a["unknown_variables"]
 
-    assert_equal [ { "id" => other.id, "nom" => "Greffe" } ], w["copier_depuis"], "seulement les types qui ont un workflow, pas lui-même"
+    assert_equal [ { "id" => other.id, "nom" => "Greffe" } ], w["copy_from"], "seulement les types qui ont un workflow, pas lui-même"
     coordination = w["roles"].find { |r| r["cle"] == "coordination" }
-    assert_equal users(:two).id, coordination["choisi"]
+    assert_equal users(:two).id, coordination["chosen"]
     assert_equal "Qui a créé la session", coordination["vide"]
     assert_equal "Comme la coordination", w["roles"].find { |r| r["cle"] == "trainers" }["vide"]
     assert_includes w["personnes"].map { |p| p["id"] }, @me.id
-    assert_equal WorkflowStep::ANCHORS, w.dig("options", "ancres").map { |x| x["cle"] }
+    assert_equal WorkflowStep::ANCHORS, w.dig("options", "anchors").map { |x| x["cle"] }
     assert_equal WorkflowAction::VARIABLES, w.dig("options", "variables")
-    assert_equal "each_block", w.dig("options", "ancres_par_phase", "before")
+    assert_equal "each_block", w.dig("options", "anchors_by_phase", "before")
   end
 
   test "monter et descendre une étape dans sa phase ; en bout de phase rien ne bouge" do
     move(@c, "up")
     assert_response :success
-    assert_equal %w[Annoncer Relancer Confirmer], ordre
+    assert_equal %w[Annoncer Relancer Confirmer], order
     before = JSON.parse(response.body).dig("workflow", "steps").select { |s| s["phase"] == "before" }.map { |s| s["title"] }
     assert_equal %w[Annoncer Relancer Confirmer], before, "la réponse rend le workflow dans son nouvel ordre"
 
     move(@a, "down")
     assert_response :success, response.body
-    assert_equal %w[Relancer Annoncer Confirmer], ordre
+    assert_equal %w[Relancer Annoncer Confirmer], order
     move(@b, "down")
     assert_response :success
-    assert_equal %w[Relancer Annoncer Confirmer], ordre, "Confirmer est déjà en bas de sa phase"
+    assert_equal %w[Relancer Annoncer Confirmer], order, "Confirmer est déjà en bas de sa phase"
     move(@c, "up")
-    assert_equal %w[Relancer Annoncer Confirmer], ordre, "Relancer est déjà en haut"
+    assert_equal %w[Relancer Annoncer Confirmer], order, "Relancer est déjà en haut"
 
     move(@a, "ailleurs")
     assert_response :unprocessable_content
@@ -88,18 +88,18 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
     post "/api/v1/academio/types/#{@type.id}/workflow/steps", headers: ORIGIN, as: :json,
          params: { title: "Entre", phase: "before", anchor: "first_day", offset_days: -5, at_time: "09:00", insert_after_id: @a.id }
     assert_response :created, response.body
-    assert_equal %w[Annoncer Entre Confirmer Relancer], ordre
+    assert_equal %w[Annoncer Entre Confirmer Relancer], order
     assert_equal [ 0, 1, 2, 3 ], @type.workflow_steps.where(phase: "before").order(:position, :id).pluck(:position)
 
     post "/api/v1/academio/types/#{@type.id}/workflow/steps", headers: ORIGIN, as: :json,
          params: { title: "Fin", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00", insert_after_id: @c.id }
     assert_response :created
-    assert_equal %w[Annoncer Entre Confirmer Relancer Fin], ordre
+    assert_equal %w[Annoncer Entre Confirmer Relancer Fin], order
 
     post "/api/v1/academio/types/#{@type.id}/workflow/steps", headers: ORIGIN, as: :json,
          params: { title: "Sans repère", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00" }
     assert_response :created
-    assert_equal "Sans repère", ordre.last, "sans insert_after_id : en fin de phase"
+    assert_equal "Sans repère", order.last, "sans insert_after_id : en fin de phase"
   end
 
   test "insert_after_id d'un autre type ou d'un autre hub : 422, rien n'est créé" do
@@ -117,7 +117,7 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_content
       assert_equal "invalid_insert_after", JSON.parse(response.body).dig("error", "code")
     end
-    assert_equal %w[Annoncer Confirmer Relancer], ordre
+    assert_equal %w[Annoncer Confirmer Relancer], order
   end
 
   test "les rôles par défaut : rôles connus, membres du hub seulement ; vide revient à la règle" do
@@ -148,7 +148,7 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     patch "/api/v1/academio/types/#{@type.id}/workflow/roles", headers: ORIGIN, as: :json, params: { roles: { coordination: @me.id } }
     assert_response :forbidden
-    assert_equal %w[Annoncer Confirmer Relancer], ordre
+    assert_equal %w[Annoncer Confirmer Relancer], order
     assert_equal({}, @type.reload.workflow_roles)
   end
 

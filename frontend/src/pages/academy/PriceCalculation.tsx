@@ -157,7 +157,7 @@ export function CalculationBlock({
     return () => cancelAnimationFrame(r);
   }, [confirmedDistribute, ids]);
 
-  const r = compute(rows, participants, margin, practice, e.vat_rate, c.taux_pot_commun);
+  const r = compute(rows, participants, margin, practice, e.vat_rate, c.shared_pot_rate);
 
   // Le prix conseillé se recalcule en tapant : une région discrète l'annonce
   // après une pause, et seulement quand il change (l'aside n'est pas live).
@@ -229,7 +229,7 @@ export function CalculationBlock({
     const read = fields();
     if (!read) return;
     act(
-      { geste: "calcul", champs: read, appliquer: apply },
+      { geste: "calcul", fields: read, appliquer: apply },
       apply
         ? (rep) => `Prix de la session mis à ${euros((rep as { applied?: { price_cents?: number } }).applied?.price_cents ?? 0)} TVAC.`
         : template
@@ -253,18 +253,18 @@ export function CalculationBlock({
     ) : null;
 
   const groups = [
-    { per: "session" as const, titre: "Coûts de la session", aide: "Payés une fois, quel que soit le nombre d'inscrit·es.", ajouter: "Ajouter un coût de la session" },
-    { per: "participant" as const, titre: "Coûts par participant·e", aide: "Payés pour chaque inscrit·e.", ajouter: "Ajouter un coût par participant·e" },
+    { per: "session" as const, titre: "Coûts de la session", help: "Payés une fois, quel que soit le nombre d'inscrit·es.", ajouter: "Ajouter un coût de la session" },
+    { per: "participant" as const, titre: "Coûts par participant·e", help: "Payés pour chaque inscrit·e.", ajouter: "Ajouter un coût par participant·e" },
   ];
   const grid = "sm:grid-cols-[minmax(0,1fr)_7.5rem_8.5rem_6.5rem_2.75rem]";
 
   return (
     <Block id="prix-calcul" titre={template ? "Coûts habituels et prix conseillé" : "Calcul du prix"}>
       <p className="m-0 text-sm text-texte-discret">Montants HTVA : la TVA de nos achats se récupère.</p>
-      {(c.source || (c.repartir && !confirmedDistribute)) && (
+      {(c.source || (c.distribute && !confirmedDistribute)) && (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-tuile-lavande px-3 py-2 text-sm text-encre">
         {c.source && <span>{c.source}</span>}
-        {c.repartir && !confirmedDistribute && (
+        {c.distribute && !confirmedDistribute && (
           <button id={`${ids}-repartir`} type="button" onClick={() => setConfirmedDistribute(true)} className={`inline-flex min-h-11 items-center font-semibold underline ${focus}`}>
             Repartir du modèle du type
           </button>
@@ -307,7 +307,7 @@ export function CalculationBlock({
               <fieldset key={g.per} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={`${ids}-${g.per}-aide`}>
                 <legend className="p-0 text-sm font-bold text-encre">{g.titre}</legend>
                 <p id={`${ids}-${g.per}-aide`} className={helpClass}>
-                  {g.aide}
+                  {g.help}
                 </p>
                 <div aria-hidden="true" className={`hidden gap-2 text-xs font-bold uppercase tracking-wide text-texte-discret sm:grid ${grid}`}>
                   <span>Poste</span>
@@ -318,7 +318,7 @@ export function CalculationBlock({
                 </div>
                 <ul className="m-0 flex list-none flex-col gap-3 p-0 sm:gap-2">
                   {members.map(({ l, total }) => {
-                    const name = l.label.trim() || c.genres[l.kind]?.libelle || "cette ligne";
+                    const name = l.label.trim() || c.kinds[l.kind]?.libelle || "cette ligne";
                     return (
                       <li key={l.cle} className={`grid grid-cols-2 items-end gap-2 border-b border-encre/7 pb-3 sm:items-center sm:border-0 sm:pb-0 ${grid}`}>
                         <label className={`${labelClass} col-span-2 sm:col-span-1`}>
@@ -327,7 +327,7 @@ export function CalculationBlock({
                             {...state(`${l.cle}-poste`)}
                             value={l.label}
                             onChange={(ev) => change(l.cle, "label", ev.target.value)}
-                            placeholder={c.genres[l.kind]?.libelle}
+                            placeholder={c.kinds[l.kind]?.libelle}
                             className={fieldClass}
                           />
                         </label>
@@ -345,7 +345,7 @@ export function CalculationBlock({
                               className={`${fieldClass} text-right tabular-nums`}
                             />
                             <span id={`${ids}-${l.cle}-unite`} className="w-9 flex-none text-xs font-normal text-texte-discret">
-                              {c.genres[l.kind]?.unite ?? "×"}
+                              {c.kinds[l.kind]?.unit ?? "×"}
                             </span>
                           </span>
                         </div>
@@ -503,15 +503,15 @@ export function CalculationBlock({
                 {r.margin === null ? "" : `${r.margin.toLocaleString("fr-BE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`}
               </dd>
             </div>
-            {c.taux_pot_commun !== null && (
+            {c.shared_pot_rate !== null && (
               <div className="flex justify-between gap-3">
-                <dt className="text-texte-discret">Dont pot commun ({percent(c.taux_pot_commun)} %)</dt>
+                <dt className="text-texte-discret">Dont pot commun ({percent(c.shared_pot_rate)} %)</dt>
                 <dd className="m-0 tabular-nums text-encre">{r.potShared === null ? "" : eur(r.potShared)}</dd>
               </div>
             )}
           </dl>
 
-          {!template && page.base && <p className="m-0 text-xs text-texte-discret">Prix actuel de la session : {eur(page.base.prix_cents)}</p>}
+          {!template && page.base && <p className="m-0 text-xs text-texte-discret">Prix actuel de la session : {eur(page.base.price_cents)}</p>}
 
           <div className="flex flex-col gap-2 border-t border-prune/15 pt-3">
             {!template && (

@@ -11,12 +11,12 @@ class SubsidyTest < ActiveSupport::TestCase
                                       granted_cents: 10_000_00, decided_on: Date.new(2026, 2, 1),
                                       period_starts_on: Date.new(2026, 1, 1), period_ends_on: Date.new(2026, 12, 31),
                                       report_due_on: Date.new(2027, 3, 31))
-    tranche = ->(cents, status, date) do
+    chunk = ->(cents, status, date) do
       @hub.revenues.create!(name: "Tranche", amount_excl_vat_cents: cents, vat_rate: "exempt", legal_rubric: "subsides",
                             status: status, date: date, received_at: (date if status == "received"), structure: @structure)
     end
-    @t1 = tranche.(6_000_00, "received", Date.new(2026, 3, 1))
-    @t2 = tranche.(4_000_00, "confirmed", Date.new(2026, 12, 1))
+    @t1 = chunk.(6_000_00, "received", Date.new(2026, 3, 1))
+    @t2 = chunk.(4_000_00, "confirmed", Date.new(2026, 12, 1))
     @expense = @hub.expenses.create!(name: "Plants", amount_excl_vat_cents: 2_500_00, vat_rate: "6", status: "paid",
                                      invoice_date: Date.new(2026, 4, 1), structure: @structure)
   end

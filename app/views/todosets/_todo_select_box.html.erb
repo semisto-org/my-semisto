@@ -1,5 +1,5 @@
 <%# #1204 — la sélection multiple n'ouvre que des gestes groupés d'écriture. %>
-<% return if lecture_seule?(todo) %>
+<% return if read_only?(todo) %>
 <%# 2026-10-28 — la lentille Academy › Tâches empile plusieurs outils sur une page
     et n'a pas la barre des gestes groupés (un formulaire `todos-bulk` par outil
     se marcherait dessus) : la case laisse sa gouttière, pas un contrôle mort. %>

@@ -37,7 +37,7 @@
     dépliés par un paramètre. Cette ligne se rend sur l'écran To-dos, sur celui
     d'une liste et dans le tiroir des sous-tâches — la poser ici les couvre les
     trois, et le prochain écran qui la montera en héritera sans y penser. %>
-<% lecture = lecture_seule?(todo) %>
+<% lecture = read_only?(todo) %>
 <% if !lecture && params[:edition].to_s == todo.id.to_s %>
 <%# `scroll-mt-24` : l'ancre du lien « Modifier » fait défiler jusqu'ici, et
     sans cette marge le haut du formulaire (case + titre) glisserait SOUS les
@@ -45,7 +45,7 @@
 <li id="edition-<%= todo.id %>" data-testid="todo-edit" class="scroll-mt-24">
   <%= render "todosets/todo_form", url: todo_path(todo), http_method: :patch,
         todo: todo, prefix: "todo-edit", submit_label: t("ui.enregistrer"),
-        cancel_url: todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+        cancel_url: todo_screen_path(subtasks: subtasks_unfolded_ids.presence),
         contexte: { contexte: "todoset", q: @q, display: params[:display], completed: completed_unfolded_ids.presence }.compact %>
 </li>
 <% else %>
@@ -117,8 +117,8 @@
   <%= link_to todo.title, todo_path(todo), class: "min-w-0 truncate #{tr.completed? ? "text-loam-400" : "text-loam-800 hover:text-brand-700"}", data: { turbo_frame: "_top" } %>
   <%# Une OCCURRENCE porte un ↻ discret qui renvoie à sa série : depuis la liste,
       on doit pouvoir remonter au planning sans le chercher. %>
-  <% if tr.instance? && (serie = tr.series_parent&.recording) %>
-    <%= link_to todo_path(serie), class: "flex-none text-loam-300 transition hover:text-brand-600", data: { testid: "todo-instance-badge", turbo_frame: "_top" }, title: t("ui.voir_la_serie") do %>
+  <% if tr.instance? && (series = tr.series_parent&.recording) %>
+    <%= link_to todo_path(series), class: "flex-none text-loam-300 transition hover:text-brand-600", data: { testid: "todo-instance-badge", turbo_frame: "_top" }, title: t("ui.voir_la_serie") do %>
       <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.1l4 4-4 4"/><path d="M3 12.2v-2a4 4 0 0 1 4-4h12.8M7 21.9l-4-4 4-4"/><path d="M21 11.8v2a4 4 0 0 1-4 4H4.2"/></svg>
     <% end %>
   <% end %>
@@ -145,7 +145,7 @@
 <li id="insertion-<%= todo.id %>" data-testid="todo-insert" class="scroll-mt-32">
   <%= render "todosets/todo_form", url: todolist_todos_path(todo.parent), http_method: :post,
         todo: nil, prefix: "todo-insert", submit_label: t("ui.ajouter_cette_tache"), form_target: "todolist_#{todo.parent.id}",
-        cancel_url: todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+        cancel_url: todo_screen_path(subtasks: subtasks_unfolded_ids.presence),
         contexte: { apres: todo.id, q: @q, display: params[:display], completed: completed_unfolded_ids.presence }.compact %>
 </li>
 <% end %>
@@ -165,7 +165,7 @@
         <% completed_unfolded_ids.presence&.each { |id| concat hidden_field_tag("completed[]", id, id: nil) } %>
         <%= submit_tag t("ui.envoyer_a_la_corbeille"), class: "btn btn-danger-solid btn-sm", data: { testid: "todo-trash-submit" } %>
       <% end %>
-      <%= link_to t("ui.annuler"), todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+      <%= link_to t("ui.annuler"), todo_screen_path(subtasks: subtasks_unfolded_ids.presence),
             class: "btn btn-secondary btn-sm", data: { testid: "todo-trash-cancel" } %>
     </div>
   </div>
@@ -186,7 +186,7 @@
           class: "input-sm mt-2 !w-auto max-w-full", "aria-label": t("ui.ranger_sous_une_tache") %>
     <div class="mt-3 flex flex-wrap items-center gap-2">
       <%= submit_tag t("ui.ranger_ici"), class: "btn btn-primary btn-sm", data: { testid: "todo-nest-submit" } %>
-      <%= link_to t("ui.annuler"), todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+      <%= link_to t("ui.annuler"), todo_screen_path(subtasks: subtasks_unfolded_ids.presence),
             class: "btn btn-secondary btn-sm", data: { testid: "todo-nest-cancel" } %>
     </div>
   <% end %>
@@ -212,7 +212,7 @@
           class: "input-sm mt-2 !w-auto max-w-full", "aria-label": t("ui.deplacer_cette_tache") %>
     <div class="mt-3 flex flex-wrap items-center gap-2">
       <%= submit_tag t("ui.deplacer_ici"), class: "btn btn-primary btn-sm", data: { testid: "todo-move-submit" } %>
-      <%= link_to t("ui.annuler"), todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+      <%= link_to t("ui.annuler"), todo_screen_path(subtasks: subtasks_unfolded_ids.presence),
             class: "btn btn-secondary btn-sm", data: { testid: "todo-move-cancel" } %>
     </div>
   <% end %>
@@ -239,7 +239,7 @@
     </label>
     <div class="mt-3 flex flex-wrap items-center gap-2">
       <%= submit_tag t("ui.copier_ici"), class: "btn btn-primary btn-sm", data: { testid: "todo-copy-submit" } %>
-      <%= link_to t("ui.annuler"), todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+      <%= link_to t("ui.annuler"), todo_screen_path(subtasks: subtasks_unfolded_ids.presence),
             class: "btn btn-secondary btn-sm", data: { testid: "todo-copy-cancel" } %>
     </div>
   <% end %>

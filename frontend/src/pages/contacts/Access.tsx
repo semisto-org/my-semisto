@@ -163,7 +163,7 @@ function MySemisto({ a, announce }: Props) {
   // Pour une personne active du hub (superadmin seulement), c'est la prise
   // d'identité d'équipe : le serveur bascule la session de CE navigateur, l'app
   // se recharge ici même, sous le bandeau « Quitter ».
-  const team = a.prise_identite.mode === "team";
+  const team = a.impersonation.mode === "team";
   const openInSonName = () => {
     if (takeover.isPending) return;
     setError(null);
@@ -177,7 +177,7 @@ function MySemisto({ a, announce }: Props) {
         }
         if (tab) tab.location.href = r.url;
         else window.open(r.url, "_blank", "noopener");
-        announce(`My Semisto s'ouvre au nom de ${a.contact.prenom} dans un nouvel onglet, pour ${Math.round(r.expire_dans / 60)} minutes.`);
+        announce(`My Semisto s'ouvre au nom de ${a.contact.prenom} dans un nouvel onglet, pour ${Math.round(r.expires_in / 60)} minutes.`);
       },
       onError: (x) => {
         tab?.close();
@@ -224,7 +224,7 @@ function MySemisto({ a, announce }: Props) {
           )}
         </>
       )}
-      {a.prise_identite.possible && (
+      {a.impersonation.possible && (
         <div className="flex flex-col gap-1 border-t border-encre/10 pt-3">
           <div>
             <button
@@ -243,7 +243,7 @@ function MySemisto({ a, announce }: Props) {
           <p className="m-0 text-sm text-texte-discret" data-testid="prise-identite-aide">
             {team
               ? `Tu vois tout ce que ${a.contact.prenom} voit, et tu agis à sa place. Noté dans l'activité de la fiche ; « Quitter » y met fin.`
-              : a.prise_identite.partielle
+              : a.impersonation.partielle
                 ? `Son espace membre seulement : l'application de l'équipe ne s'ouvre en son nom que pour un superadmin. Un lien valable 5 minutes, noté dans l'activité de la fiche.`
                 : "Un lien valable 5 minutes, noté dans l'activité de la fiche."}
           </p>
@@ -355,9 +355,9 @@ function Hub({ a, announce }: Props) {
                 <button
                   ref={trigger}
                   type="button"
-                  aria-expanded={a.activer.nouveau_compte ? confirm === "activer" : undefined}
+                  aria-expanded={a.activer.new_account ? confirm === "activer" : undefined}
                   aria-disabled={busy || undefined}
-                  onClick={() => (a.activer.nouveau_compte ? setConfirm((c) => (c === "activer" ? null : "activer")) : launchActivation())}
+                  onClick={() => (a.activer.new_account ? setConfirm((c) => (c === "activer" ? null : "activer")) : launchActivation())}
                   className={mainClass}
                   data-testid="activer"
                 >
@@ -390,10 +390,10 @@ function Hub({ a, announce }: Props) {
                 ref={roleCheckbox}
                 type="checkbox"
                 checked={h.role === "admin"}
-                aria-disabled={changeRole.isPending || h.seul_admin || undefined}
-                aria-describedby={h.seul_admin ? "acces-seul-admin" : "acces-role-aide"}
+                aria-disabled={changeRole.isPending || h.only_admin || undefined}
+                aria-describedby={h.only_admin ? "acces-seul-admin" : "acces-role-aide"}
                 onChange={(e) => {
-                  if (h.seul_admin || changeRole.isPending) return;
+                  if (h.only_admin || changeRole.isPending) return;
                   const v = e.target.checked ? "admin" : "member";
                   // Se retirer soi-même le rôle d'admin ferme cet onglet : on le confirme.
                   if (h.moi && v === "member") setConfirm("role");
@@ -428,7 +428,7 @@ function Hub({ a, announce }: Props) {
                 </p>
               </fieldset>
             )}
-            {h.seul_admin ? (
+            {h.only_admin ? (
               <p id="acces-seul-admin" className="m-0 text-sm text-texte-discret">
                 Seul·e admin du hub : ce rôle reste tant qu'il n'y a pas d'autre admin.
               </p>
@@ -448,7 +448,7 @@ function Hub({ a, announce }: Props) {
             )}
           </div>
           {h.membership_id !== undefined && (
-            <LenseAccess membershipId={h.membership_id} nom={a.contact.nom} granted={h.lentilles ?? []} lentilles={a.lentilles} announce={announce} />
+            <LenseAccess membershipId={h.membership_id} nom={a.contact.nom} granted={h.lenses ?? []} lenses={a.lenses} announce={announce} />
           )}
           <div className="flex flex-wrap gap-2 border-t border-encre/10 pt-3">
             <button type="button" onClick={sendLink} aria-disabled={busy || undefined} className={secondaryClass} data-testid="lien-connexion">
@@ -496,7 +496,7 @@ function Projects({ a, announce }: Props) {
 
   const launchAddition = () => {
     if (busy) return;
-    const project = a.projets_ajoutables.find((p) => String(p.id) === choice);
+    const project = a.addable_projects.find((p) => String(p.id) === choice);
     if (!project) {
       setError("Choisis d'abord un projet.");
       return;
@@ -547,7 +547,7 @@ function Projects({ a, announce }: Props) {
           ) : (
             <ul className="m-0 flex list-none flex-col divide-y divide-encre/10 p-0">
               {a.projets.map((p) => {
-                const reason = p.dernier_humain
+                const reason = p.last_human
                   ? "Dernière personne du projet."
                   : p.groupes.length > 0
                     ? `Porté·e par ${p.groupes.length > 1 ? "les groupes" : "le groupe"} ${p.groupes.join(", ")}.`
@@ -603,11 +603,11 @@ function Projects({ a, announce }: Props) {
               })}
             </ul>
           )}
-          {a.projets_ajoutables.length > 0 && (
+          {a.addable_projects.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 border-t border-encre/10 pt-3">
               <SearchableList
-                etiquette="Ajouter à un projet"
-                options={[{ valeur: "", libelle: "Choisir un projet…" }, ...a.projets_ajoutables.map((p) => ({ valeur: String(p.id), libelle: p.nom }))]}
+                label="Ajouter à un projet"
+                options={[{ valeur: "", libelle: "Choisir un projet…" }, ...a.addable_projects.map((p) => ({ valeur: String(p.id), libelle: p.nom }))]}
                 valeur={choice}
                 onChoose={setChoice}
                 testId="projet-a-ajouter"
@@ -627,7 +627,7 @@ function Projects({ a, announce }: Props) {
 
 // « Ce que X voit » : un résumé, en lecture, de ce que ces accès lui ouvrent.
 function Sees({ a }: { a: AccessContact }) {
-  const v = a.voit;
+  const v = a.sees;
   const rows: { oui: boolean; texte: string }[] = [
     { oui: v.espace_membre, texte: v.espace_membre ? "Son espace membre My Semisto" : "Pas d'espace membre" },
     { oui: v.application, texte: v.application ? `L'application de l'équipe du hub ${a.hub.nom}` : `Rien du hub ${a.hub.nom}` },
@@ -635,12 +635,12 @@ function Sees({ a }: { a: AccessContact }) {
   if (v.application) {
     rows.push({ oui: v.projets > 0, texte: plural(v.projets, "projet comme membre", "projets comme membre", "Aucun projet comme membre") });
     rows.push({
-      oui: v.projets_lisibles > 0,
-      texte: plural(v.projets_lisibles, "projet du hub en lecture", "projets du hub en lecture", "Aucun projet du hub en lecture"),
+      oui: v.readable_projects > 0,
+      texte: plural(v.readable_projects, "projet du hub en lecture", "projets du hub en lecture", "Aucun projet du hub en lecture"),
     });
     rows.push({
-      oui: v.lentilles.length > 0,
-      texte: v.lentilles.length > 0 ? `${v.lentilles.length > 1 ? "Les lentilles" : "La lentille"} ${v.lentilles.join(", ")}` : "Aucune lentille",
+      oui: v.lenses.length > 0,
+      texte: v.lenses.length > 0 ? `${v.lenses.length > 1 ? "Les lentilles" : "La lentille"} ${v.lenses.join(", ")}` : "Aucune lentille",
     });
     rows.push({ oui: v.admin, texte: v.admin ? "Les réglages du hub" : "Pas les réglages du hub" });
   }

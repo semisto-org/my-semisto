@@ -24,7 +24,7 @@ module Api
         counts = PollResponse.where(poll_id: polls.map(&:id)).group(:poll_id).count
         render json: { sondages: {
           compte: I18n.t("polls.count", count: polls.size),
-          sous_titre: I18n.t("polls.subtitle"),
+          subtitle: I18n.t("polls.subtitle"),
           actions: { nouveau: "/app/tools/polls/new", outils: "/app/tools" },
           sondages: polls.map { |p| resume(p, counts[p.id].to_i) }
         } }
@@ -38,11 +38,11 @@ module Api
       # page propose d'abord de choisir.
       def new
         kind = Poll::KINDS.include?(params[:kind]) ? params[:kind] : nil
-        render json: { formulaire: formulaire(Current.hub.polls.new(kind: kind || "dates"), choisie: kind.present?) }
+        render json: { formulaire: formulaire(Current.hub.polls.new(kind: kind || "dates"), chosen: kind.present?) }
       end
 
       def edit
-        render json: { formulaire: formulaire(@poll, choisie: true) }
+        render json: { formulaire: formulaire(@poll, chosen: true) }
       end
 
       def create
@@ -100,23 +100,23 @@ module Api
         render_error("invalid", :unprocessable_content, messages: poll.errors.full_messages)
       end
 
-      def formulaire(poll, choisie:)
+      def formulaire(poll, chosen:)
         rows = poll.items.to_a
         rows = Array.new(poll.dates? ? 2 : 1) { PollItem.new } if rows.empty?
         f = "polls.form"
         {
-          id: poll.id, sorte: (poll.kind if choisie), sorte_libelle: (I18n.t("polls.kinds.#{poll.kind}") if choisie),
-          titre: poll.title.to_s, description: poll.description.to_s, date_limite: poll.closes_on&.iso8601,
+          id: poll.id, sorte: (poll.kind if chosen), kind_label: (I18n.t("polls.kinds.#{poll.kind}") if chosen),
+          titre: poll.title.to_s, description: poll.description.to_s, limit_date: poll.closes_on&.iso8601,
           lignes: rows.map { |i| { id: i.id, date: i.date&.iso8601, debut: i.start_time.to_s, fin: i.end_time.to_s, libelle: i.label.to_s } },
           invites: poll.persisted? ? poll.invitations.pluck(:member_id) : [],
-          candidats: Poll.invitable_members(Current.hub).map { |m| { id: m.id, libelle: m.display_name } },
+          candidates: Poll.invitable_members(Current.hub).map { |m| { id: m.id, libelle: m.display_name } },
           avertissement: (I18n.t("#{f}.answered_warning") if poll.persisted? && poll.responses.exists?),
-          sortes: Poll::KINDS.map { |k| { cle: k, libelle: I18n.t("polls.kinds.#{k}"), aide: I18n.t("polls.kinds_hint.#{k}") } },
-          textes: (if choisie
+          sortes: Poll::KINDS.map { |k| { cle: k, libelle: I18n.t("polls.kinds.#{k}"), help: I18n.t("polls.kinds_hint.#{k}") } },
+          texts: (if chosen
                      k = poll.kind
-                     { titre_exemple: I18n.t("#{f}.title_placeholder_#{k}"), lignes: I18n.t("#{f}.items_#{k}"),
-                       lignes_aide: I18n.t("#{f}.items_hint_#{k}"), ajouter: I18n.t("#{f}.add_#{k}") }
-                   end),
+                     { example_title: I18n.t("#{f}.title_placeholder_#{k}"), lignes: I18n.t("#{f}.items_#{k}"),
+                       rows_help: I18n.t("#{f}.items_hint_#{k}"), ajouter: I18n.t("#{f}.add_#{k}") }
+                  end),
           liens: { retour: poll.persisted? ? "/app/tools/polls/#{poll.id}" : "/app/tools/polls", outils: "/app/tools" }
         }
       end
@@ -135,15 +135,15 @@ module Api
         render_error("poll_managers_only", :forbidden, message: I18n.t("flash.polls.managers_only"))
       end
 
-      def etat(poll) = { ouvert: poll.open?, etat_libelle: I18n.t("polls.states.#{poll.open? ? "open" : "closed"}") }
+      def etat(poll) = { ouvert: poll.open?, state_label: I18n.t("polls.states.#{poll.open? ? "open" : "closed"}") }
 
       def resume(poll, answers)
         rows = I18n.t(poll.dates? ? "polls.dates_count" : "polls.questions_count", count: poll.items.size)
         {
-          id: poll.id, titre: poll.title, sorte: poll.kind, sorte_libelle: I18n.t("polls.kinds.#{poll.kind}"), **etat(poll),
-          lignes_libelle: rows,
-          jusqu_au: (I18n.t("polls.until", date: I18n.l(poll.closes_on, format: :short)) if poll.closes_on && poll.open?),
-          reponses: answers, reponses_libelle: I18n.t("polls.answers_count", count: answers),
+          id: poll.id, titre: poll.title, sorte: poll.kind, kind_label: I18n.t("polls.kinds.#{poll.kind}"), **etat(poll),
+          rows_label: rows,
+          until_date: (I18n.t("polls.until", date: I18n.l(poll.closes_on, format: :short)) if poll.closes_on && poll.open?),
+          reponses: answers, answers_label: I18n.t("polls.answers_count", count: answers),
           url: "/app/tools/polls/#{poll.id}"
         }
       end
@@ -153,20 +153,20 @@ module Api
         answered = responses.filter_map(&:member_id)
         me = Current.user.member&.id
         {
-          id: poll.id, titre: poll.title, sorte: poll.kind, sorte_libelle: I18n.t("polls.kinds.#{poll.kind}"), **etat(poll),
+          id: poll.id, titre: poll.title, sorte: poll.kind, kind_label: I18n.t("polls.kinds.#{poll.kind}"), **etat(poll),
           description: poll.description.presence,
-          reponses: responses.size, reponses_libelle: I18n.t("polls.answers_count", count: responses.size),
+          reponses: responses.size, answers_label: I18n.t("polls.answers_count", count: responses.size),
           echeance: echeance(poll),
-          lien_public: public_poll_url(poll.token),
+          public_link: public_poll_url(poll.token),
           # Le grand bouton de la fiche : « Répondre » ou « Modifier ma réponse ».
-          j_ai_repondu: me.present? && answered.include?(me),
-          gerable: manager?(poll),
+          i_answered: me.present? && answered.include?(me),
+          manageable: manager?(poll),
           liens: { modifier: "/app/tools/polls/#{poll.id}/edit", outils: "/app/tools" },
           suppression: { titre: I18n.t("polls.delete_heading", title: poll.title), impact: I18n.t("polls.delete_impact", count: responses.size) },
           dates: (tableau(poll, responses) if poll.dates?),
           questions: (questions(poll, responses) if poll.questions?),
           invites: poll.invited_members.order(Arel.sql("lower(coalesce(members.name, members.email))")).map do |m|
-            { id: m.id, nom: m.display_name, a_repondu: answered.include?(m.id) }
+            { id: m.id, nom: m.display_name, has_answered: answered.include?(m.id) }
           end
         }
       end
@@ -188,7 +188,7 @@ module Api
           colonnes: items.map do |i|
             c = tally[i.id] || {}
             { id: i.id, jour: I18n.l(i.date, format: "%a"), date: I18n.l(i.date, format: "%-d %b"), heures: i.time_range.presence,
-              en_tete: best.include?(i.id), oui: c["yes"].to_i, peut_etre: c["maybe"].to_i }
+              en_tete: best.include?(i.id), oui: c["yes"].to_i, maybe: c["maybe"].to_i }
           end,
           lignes: responses.map do |r|
             { id: r.id, nom: r.name, choix: items.map { |i| r.answer_for(i)&.choice || "no" } }

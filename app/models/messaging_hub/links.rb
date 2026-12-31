@@ -55,9 +55,9 @@ module MessagingHub::Links
     react_view("threads", hub: hub)
   end
 
-  # La vue « Gardés de côté » ; `traites: true` pour ceux qu'on a traités.
-  def gardes(traites: false, hub: nil)
-    react_view("saved", hub: hub, statut: (traites ? "completed" : nil))
+  # La vue « Gardés de côté » ; `processed: true` pour ceux qu'on a traités.
+  def gardes(processed: false, hub: nil)
+    react_view("saved", hub: hub, statut: (processed ? "completed" : nil))
   end
 
   # Une ancienne adresse de la Messagerie v1 (`/messaging/...`) : on garde le
@@ -68,7 +68,7 @@ module MessagingHub::Links
     if vue == :fils
       fils(hub: hub)
     elsif vue == :gardes
-      gardes(traites: query["status"].to_s == "completed", hub: hub)
+      gardes(processed: query["status"].to_s == "completed", hub: hub)
     elsif lieu.nil?
       accueil(hub: hub)
     else
@@ -80,7 +80,7 @@ module MessagingHub::Links
   end
 
   def message_and_hub(query)
-    message = query["message"].presence || (query["around"] || query["autour"]).presence
+    message = query["message"].presence || (query["around"] || query["around"]).presence
     message = nil unless message.to_s.match?(/\A\d+\z/)
     hub = query["hub"].presence
     hub = nil unless hub.to_s.match?(/\A\d+\z/)

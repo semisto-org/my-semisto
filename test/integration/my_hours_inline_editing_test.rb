@@ -122,7 +122,7 @@ class MyHoursInlineEditingTest < ActionDispatch::IntegrationTest
     sheet.update_columns(mileage_claim_id: claim.id)
 
     get my_timesheets_path(ancienne: 1, preset: "all")
-    assert_select "[data-testid=timesheet-cell-km][data-verrouillee=true]"
+    assert_select "[data-testid=timesheet-cell-km][data-locked=true]"
 
     champ(@row, "kilometers", "99")
     assert_equal 12, sheet.reload.kilometers

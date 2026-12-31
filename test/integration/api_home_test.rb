@@ -43,8 +43,8 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     r
   end
 
-  def evenement(title, starts_at:, location: "Les 4 Sources", participant: true, duree: 1.hour)
-    entry = ScheduleEntry.new(starts_at: starts_at, ends_at: starts_at + duree, location: location)
+  def evenement(title, starts_at:, location: "Les 4 Sources", participant: true, duration: 1.hour)
+    entry = ScheduleEntry.new(starts_at: starts_at, ends_at: starts_at + duration, location: location)
     Recording.compose!(bucket: @projet, creator: @me, parent: @agenda, title: title, recordable: entry)
     entry.schedule_entry_participants.create!(user: @me) if participant
     entry
@@ -126,10 +126,10 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     tache("Sans échéance")
 
     act = accueil["agir"]
-    assert_equal [ "Commander les greffons", "Tailler les pommiers" ], act["taches_du_jour"].map { _1["title"] }
-    assert_equal 1, act["taches_en_retard"]
-    assert act["taches_ouvertes"] >= 4
-    assert_equal @hub.id, act["taches_du_jour"].first["hub_id"]
+    assert_equal [ "Commander les greffons", "Tailler les pommiers" ], act["day_tasks"].map { _1["title"] }
+    assert_equal 1, act["overdue_tasks"]
+    assert act["open_tasks"] >= 4
+    assert_equal @hub.id, act["day_tasks"].first["hub_id"]
   end
 
   test "ta journée : puis mes tâches « à suivre », cinq au plus, le reste compté" do
@@ -139,13 +139,13 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     6.times { |i| tache("Plus tard #{i}", due_on: Date.current + 5) }
 
     act = accueil["agir"]
-    assert_equal [ "En retard", "Choisie à la main" ], act["taches_du_jour"].map { _1["title"] }
-    assert act["taches_du_jour"].last["prioritaire"]
-    assert_equal act["taches_ouvertes"] - 2, act["autres_taches"]
+    assert_equal [ "En retard", "Choisie à la main" ], act["day_tasks"].map { _1["title"] }
+    assert act["day_tasks"].last["priority"]
+    assert_equal act["open_tasks"] - 2, act["other_tasks"]
 
     7.times { |i| tache("Urgente #{i}", due_on: Date.current) }
     act = accueil["agir"]
-    assert_equal 5, act["taches_du_jour"].size, "jamais la liste entière"
+    assert_equal 5, act["day_tasks"].size, "jamais la liste entière"
   end
 
   test "la semaine : mes événements des 7 prochains jours seulement" do
@@ -159,12 +159,12 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
 
   test "projets : seulement ce que d'autres ont fait bouger" do
     projects = accueil["projets"]
-    assert_empty projects["a_bouge"].select { _1["id"] == @projet.id }, "mes propres gestes ne comptent pas"
+    assert_empty projects["has_moved"].select { _1["id"] == @projet.id }, "mes propres gestes ne comptent pas"
 
     water = Recording.compose!(bucket: @projet, creator: @other_one, parent: @selected_list, recordable: Todo.new, title: "Arroser")
     water.record_event!(actor: @other_one, action: "created")
     projects = accueil["projets"]
-    row = projects["a_bouge"].find { _1["id"] == @projet.id }
+    row = projects["has_moved"].find { _1["id"] == @projet.id }
     assert row, "le projet où un autre a agi apparaît"
     assert row["evenements"].positive?
   end
@@ -185,7 +185,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
 
     body = accueil
     assert_not_includes body["hubs"].map { _1["id"] }, elsewhere.id
-    titles = Array(body.dig("agir", "taches_du_jour")).map { _1["title"] }
+    titles = Array(body.dig("agir", "day_tasks")).map { _1["title"] }
     assert_not_includes titles, "Pas pour moi"
   end
 
@@ -196,7 +196,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     Notification.create!(recipient: @me, actor: @other_one, recording: task, kind: "mention", hub: @hub)
 
     act = accueil["agir"]
-    assert_equal 1, act["mentions_non_lues"]
+    assert_equal 1, act["unread_mentions"]
     assert_equal [ task.id ], act["mentions"].map { _1["recording_id"] }
   end
 
@@ -261,7 +261,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "semaine : the video link, the duration and « registered »" do
-    entry = evenement("Les midis de Semisto", starts_at: 2.days.from_now, location: "https://meet.google.com/abc-defg-hij", duree: 45.minutes)
+    entry = evenement("Les midis de Semisto", starts_at: 2.days.from_now, location: "https://meet.google.com/abc-defg-hij", duration: 45.minutes)
     row = accueil["semaine"].find { _1["title"] == "Les midis de Semisto" }
     assert_equal "https://meet.google.com/abc-defg-hij", row["video_url"]
     assert_equal 45, row["duration_minutes"]
@@ -300,11 +300,11 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     doc = Recording.compose!(bucket: @projet, creator: @me, parent: vault, recordable: Document.new(body: "<p>v1</p>"), title: "Plan de plantation")
     doc.record_event!(actor: @other_one, action: "updated")
 
-    row = accueil["projets"]["a_bouge"].find { _1["id"] == @projet.id }
+    row = accueil["projets"]["has_moved"].find { _1["id"] == @projet.id }
     assert_equal [ { "kind" => "messages", "count" => 2 }, { "kind" => "documents", "count" => 1, "by" => @other_one.display_name } ], row["detail"]
 
     Recording.compose!(bucket: @projet, creator: @other_one, parent: @selected_list, recordable: Todo.new, title: "Pailler")
-    row = accueil["projets"]["a_bouge"].find { _1["id"] == @projet.id }
+    row = accueil["projets"]["has_moved"].find { _1["id"] == @projet.id }
     assert_equal [ "messages", "todos" ], row["detail"].map { _1["kind"] }, "two items at most, messages first"
   end
 

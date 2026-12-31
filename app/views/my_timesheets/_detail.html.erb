@@ -10,7 +10,7 @@
     Locals (retour de `my_timesheets#champ`) : enregistre, erreur. %>
 <% enregistre = local_assigns[:enregistre]; erreur = local_assigns[:erreur] %>
 <% entrees = @query.entries.sort_by { |e| [ e[:sheet].worked_on, e[:recording].id ] }.reverse %>
-<% natures = MyTimesheetsController::NATURES.keys.map { |cle| [ t("ui.mes_heures_natures.#{cle}"), cle ] } %>
+<% kinds = MyTimesheetsController::NATURES.keys.map { |cle| [ t("ui.mes_heures_natures.#{cle}"), cle ] } %>
 <% pastille = { "facturable" => "bg-brand-100 text-brand-700", "hors_forfait" => "bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-300",
                 "benevole" => "bg-humus-100 text-humus-700" } %>
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4" %>
@@ -69,7 +69,7 @@
                       affichage: tag.span(hours_label(ts.hours), class: "ml-auto") %>
                 <%# ISC-1240 (#1242) — la nature se lit en TROIS valeurs, et le
                     hors-forfait reste facturable : son libellé complet le dit. %>
-                <%= render "my_timesheets/cellule", **commun, field: "nature", kind: :select, valeur: nature, options: natures,
+                <%= render "my_timesheets/cellule", **commun, field: "nature", kind: :select, valeur: nature, options: kinds,
                       td_class: "#{td} whitespace-nowrap", testid: "timesheet-cell-nature",
                       affichage: tag.span(t("ui.mes_heures_natures.#{nature}"), class: "rounded-md px-1.5 text-xs font-semibold leading-5 #{pastille[nature]}", data: { testid: "timesheet-nature" }) %>
                 <%# #749 — une ligne reprise dans une note de frais ne laisse plus

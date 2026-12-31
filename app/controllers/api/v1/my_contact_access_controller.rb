@@ -27,7 +27,7 @@ module Api
       before_action :set_contact
 
       def show
-        render json: { contact_acces: acces.as_json }
+        render json: { contact_access: acces.as_json }
       end
 
       # Une personne active du hub = une `Membership` du hub. Par le geste
@@ -38,8 +38,8 @@ module Api
         return render_error("email_required", :unprocessable_content) if address.blank?
 
         result = HubInvitation.new(hub: current_hub, by: Current.user)
-                                .inviter!([ { first_name: @contact.first_name, last_name: @contact.last_name, email_address: address } ])
-        render json: { contact_acces: ContactAccess.new(contact: @contact, hub: current_hub, lecteur: Current.user).as_json,
+                                .invite!([ { first_name: @contact.first_name, last_name: @contact.last_name, email_address: address } ])
+        render json: { contact_access: ContactAccess.new(contact: @contact, hub: current_hub, reader: Current.user).as_json,
                        invite: result.invites.any? }, status: :created
       end
 
@@ -51,7 +51,7 @@ module Api
 
         project = current_hub.projects.active.where(is_template: false).find(params.require(:project_id))
         HubInvitation.allocate!(hub: current_hub, users: [ user ], project_ids: [ project.id ])
-        render json: { contact_acces: acces.as_json }, status: :created
+        render json: { contact_access: acces.as_json }, status: :created
       end
 
       # Les gardes de `Api::V1::PeopleController#destroy`, dans le même ordre :
@@ -70,7 +70,7 @@ module Api
         return render_error("carried_by_groups", :unprocessable_content, groups: holders) if holders.any?
 
         membership.destroy!
-        render json: { contact_acces: acces.as_json }
+        render json: { contact_access: acces.as_json }
       end
 
       # `ContactsManageable#impersonate` : un jeton d'impersonation de 5 minutes
@@ -83,7 +83,7 @@ module Api
       # d'équipe (`ImpersonationGestures#start_impersonation!`, la même que
       # `Network::ImpersonationsController#create`). Elle bascule les cookies de CE
       # navigateur : l'écran recharge l'app sur `redirect`, au lieu d'un onglet.
-      def prise_identite
+      def impersonation
         return render_error("screen_only", :forbidden) unless @current_api_token.is_a?(SessionApiToken)
         return team_impersonation if acces.possible_team_impersonation?
         return render_error("impersonation_unavailable", :unprocessable_content) unless acces.possible_portal_impersonation?
@@ -91,7 +91,7 @@ module Api
         member = @contact.member
         record_impersonation(member_id: member.id, contact_id: @contact.id)
         token = MySemisto::Token.generate_impersonation_token(member)
-        render json: { mode: "member", url: MySemisto::Routing.verify_url(token: token), expire_dans: MySemisto::Token::IMPERSONATION_TTL.to_i }, status: :created
+        render json: { mode: "member", url: MySemisto::Routing.verify_url(token: token), expires_in: MySemisto::Token::IMPERSONATION_TTL.to_i }, status: :created
       end
 
       private
@@ -118,7 +118,7 @@ module Api
         render_error("person_only", :unprocessable_content) unless @contact.person?
       end
 
-      def acces = @acces ||= ContactAccess.new(contact: @contact, hub: current_hub, lecteur: Current.user)
+      def acces = @acces ||= ContactAccess.new(contact: @contact, hub: current_hub, reader: Current.user)
 
       # Les projets ne s'ouvrent qu'à une personne active du hub.
       def active_person!

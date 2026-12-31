@@ -2,7 +2,7 @@
 <% horizontal = local_assigns.fetch(:horizontal, false) %>
 <%# #1204 — LA PORTE DE LA VUE pour la colonne entière : renommage en place,
     poignée de réordonnancement, repli, ••• et invitations d'ajout. %>
-<% lecture = lecture_seule?(col) %>
+<% lecture = read_only?(col) %>
 <% column = col.recordable %>
 <%# ISC-134 — les cartes viennent DÉJÀ filtrées et groupées par le contrôleur : une
     seule requête, et la mise en page lit le même résultat que la colonne. %>

@@ -176,9 +176,9 @@
                     voisine (écrite avant les tokens) n'est pas une raison d'en
                     ajouter. Un cran d'échelle a un nom. %>
                 <span class="mt-1 flex items-center gap-1.5 text-xs text-loam-400">
-                  <% if hit[:auteur] %>
-                    <%= render "shared/avatar", user: hit[:auteur], size: "h-4 w-4 text-glyph" %>
-                    <%= hit[:auteur].display_name %> ·
+                  <% if hit[:author] %>
+                    <%= render "shared/avatar", user: hit[:author], size: "h-4 w-4 text-glyph" %>
+                    <%= hit[:author].display_name %> ·
                   <% end %>
                   <%= l(hit[:at], format: :short) %>
                 </span>

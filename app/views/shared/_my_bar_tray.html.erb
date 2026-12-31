@@ -21,7 +21,7 @@
 <%# Redesign 2026-10-24 (PR 5) — `pointage` : l'onglet devient le bouton blanc
     « Timesheet + » au bout de la barre. 2026-10-28 (Michael) : sans le total du
     jour, que la modale liste désormais ligne par ligne. %>
-<% pointage = local_assigns[:pointage].presence %>
+<% clocking = local_assigns[:clocking].presence %>
 <%# 2026-10-28 (Michael) — `boule` : une petite boule rouge sur l'icône, et sa
     raison ajoutée au nom de l'onglet (infobulle et lecteur d'écran). Sert à
     « Agenda » quand une réunion approche (`my_bar_reunion_a_venir`). %>
@@ -36,7 +36,7 @@
     application.css). Sans lui, le CSS n'a aucun moyen de distinguer l'éditeur de
     notes — le seul panneau qui prend les trois quarts de l'écran — d'un panneau
     ancré de 320 px : noter deux heures de pointage n'a pas à éteindre l'écran. %>
-<details class="group <%= "sm:relative" unless wide %> <%= "ml-auto" unless pointage.nil? %>" data-testid="tray-<%= key %>"
+<details class="group <%= "sm:relative" unless wide %> <%= "ml-auto" unless clocking.nil? %>" data-testid="tray-<%= key %>"
          <%= 'data-tray-wide'.html_safe if wide %>
          data-controller="tray" data-tray-src-value="<%= src %>"
          data-action="toggle->tray#load keydown@window->tray#closeOnEsc">
@@ -45,7 +45,7 @@
       remplissaient d'un bord à l'autre. Le libellé ne disparaît pas pour autant :
       il reste le `title` (l'infobulle au survol) et l'`aria-label` (ce que lit un
       lecteur d'écran). Une icône sans nom accessible serait un bouton muet. %>
-  <% if pointage.nil? %>
+  <% if clocking.nil? %>
     <% nom = boule ? "#{label} · #{boule}" : label %>
     <summary class="tn-my-bar-entree [&::-webkit-details-marker]:hidden"
              title="<%= nom %>" aria-label="<%= nom %>"
@@ -78,7 +78,7 @@
       couche supérieure (top layer) du `<dialog>` modal, elle, n'a que l'écran
       pour conteneur. Le `<details>` reste le mécanisme d'ouverture : un panneau
       ouvert en ferme toujours les autres, et réciproquement. %>
-  <% if pointage %>
+  <% if clocking %>
     <dialog class="tn-modal tn-modal--pointage" aria-label="<%= label %>"
             data-tray-target="dialog" data-action="close->tray#dialogClosed click->tray#backdropClick"
             data-testid="tray-panel-<%= key %>">

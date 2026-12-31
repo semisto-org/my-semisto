@@ -18,16 +18,16 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
   class ProbeClient < ImmichClient
     attr_reader :appels
 
-    def initialize(medias: [])
+    def initialize(media: [])
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @medias = medias
+      @media = media
       @appels = []
     end
 
     def configured? = true
-    def albums = note(:albums) { [ { id: "album-123", name: "Chantier 2026", count: @medias.size } ] }
+    def albums = note(:albums) { [ { id: "album-123", name: "Chantier 2026", count: @media.size } ] }
     def album(id) = note(:album) { albums.find { |a| a[:id] == id } }
-    def album_media(_id) = note(:album_media) { [ @medias, false ] }
+    def album_media(_id) = note(:album_media) { [ @media, false ] }
     def thumbnail(_id) = note(:thumbnail) { { body: "octets", content_type: "image/jpeg" } }
     def preview(_id) = note(:preview) { { body: "octets", content_type: "image/jpeg" } }
 
@@ -73,8 +73,8 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
 
   def geolocated(id) = media(id, lat: 50.3281, lng: 4.8801)
 
-  def with_immich(medias:, &block)
-    client = ProbeClient.new(medias: medias)
+  def with_immich(media:, &block)
+    client = ProbeClient.new(media: media)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) { block.call(client) }
   end
 
@@ -105,9 +105,9 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
   end
 
   # Le geste tel que la visionneuse le pose.
-  def detect(asset_id, medias: [ geolocated(asset_id) ], plants: nil, reponses: nil)
+  def detect(asset_id, media: [ geolocated(asset_id) ], plants: nil, reponses: nil)
     plants ||= CASSIS_SEEN.call(@cassis.id)
-    with_immich(medias: medias) do
+    with_immich(media: media) do
       with_nova(reponses || [ tool_answer(plants) ]) do
         post conception_detections_path, params: { concept_id: @concept.id, asset_id: asset_id },
              as: :turbo_stream
@@ -115,15 +115,15 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def place(asset_id, index: 0, medias: [ geolocated(asset_id) ])
-    with_immich(medias: medias) do
+  def place(asset_id, index: 0, media: [ geolocated(asset_id) ])
+    with_immich(media: media) do
       post place_conception_detections_path,
            params: { concept_id: @concept.id, asset_id: asset_id, index: index }
     end
   end
 
-  def see(medias: [ geolocated("photo-1") ])
-    with_immich(medias: medias) { get project_worksite_photos_path(@design) }
+  def see(media: [ geolocated("photo-1") ])
+    with_immich(media: media) { get project_worksite_photos_path(@design) }
     assert_response :success
   end
 
@@ -157,7 +157,7 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
 
   test "sur la grille, une photo analysée porte sa marque — et elle seule" do
     detect("photo-1")
-    see(medias: [ geolocated("photo-1"), geolocated("photo-2") ])
+    see(media: [ geolocated("photo-1"), geolocated("photo-2") ])
 
     assert_select "[data-testid=photo-detected]", 1
     assert_select "[data-testid=photo-detected][data-asset-id=photo-1]", 1
@@ -198,7 +198,7 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
     elsewhere = Project.create!(hub: other, name: "Ailleurs", kind: "design", creator: @user, access: "all_access")
     concept_elsewhere = elsewhere.install_tool!(kind: "plan", creator: @user).root_recording
 
-    with_immich(medias: [ geolocated("photo-1") ]) do
+    with_immich(media: [ geolocated("photo-1") ]) do
       post conception_detections_path, params: { concept_id: concept_elsewhere.id, asset_id: "photo-1" },
            as: :turbo_stream
     end
@@ -299,12 +299,12 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
   end
 
   test "une photo SANS position ne propose pas le geste, et le refuse si on le force" do
-    detect("photo-2", medias: [ media("photo-2") ])
+    detect("photo-2", media: [ media("photo-2") ])
     assert_includes response.body, "photo sans position"
     assert_not_includes response.body, "Placer sur le plan"
 
     assert_no_difference -> { PlantMarker.count } do
-      place("photo-2", medias: [ media("photo-2") ])
+      place("photo-2", media: [ media("photo-2") ])
     end
     assert_response :see_other
   end
@@ -344,7 +344,7 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
 
   test "le lot enfile UN job, pose son verrou, et refuse d'être relancé en double" do
     assert_enqueued_jobs 1, only: PlantDetectionBatchJob do
-      with_immich(medias: [ geolocated("photo-1") ]) do
+      with_immich(media: [ geolocated("photo-1") ]) do
         post batch_conception_detections_path, params: { concept_id: @concept.id }
       end
     end
@@ -353,7 +353,7 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
     assert @scene.detections_batch["job_id"].present?
 
     assert_no_enqueued_jobs only: PlantDetectionBatchJob do
-      with_immich(medias: [ geolocated("photo-1") ]) do
+      with_immich(media: [ geolocated("photo-1") ]) do
         post batch_conception_detections_path, params: { concept_id: @concept.id }
       end
     end
@@ -369,13 +369,13 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
   end
 
   test "le bouton de lot NOMME sa borne et son prix, et un lot en cours affiche son avancement" do
-    see(medias: [ geolocated("photo-1"), geolocated("photo-2") ])
+    see(media: [ geolocated("photo-1"), geolocated("photo-2") ])
     assert_select "[data-testid=detect-all]"
     assert_select "[data-testid=detect-cost]", /€/
     assert_select "[data-testid=detect-all-block]", /2/, "le nombre de photos restantes est dit"
 
     @scene.start_detections_batch!(job_id: "en-cours", total: 2)
-    see(medias: [ geolocated("photo-1"), geolocated("photo-2") ])
+    see(media: [ geolocated("photo-1"), geolocated("photo-2") ])
     assert_select "[data-testid=detect-all]", 0
     assert_select "[data-testid=detect-batch-progress]"
   end
@@ -385,7 +385,7 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
     @scene.remember_detection!(asset_id: "p0", payload: { "at" => Time.current.iso8601, "plants" => [] })
 
     answers = Array.new(PlantDetectionBatchJob::LIMIT) { |i| i == 1 ? NovaBrain::ApiError.new(400, "nope") : tool_answer([]) }
-    with_immich(medias: media) do
+    with_immich(media: media) do
       with_nova(answers) do
         PlantDetectionBatchJob.perform_now(concept_recording_id: @concept.id, actor_id: @user.id)
       end
@@ -424,7 +424,7 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
 
   test "le journal du client Immich ne contient que des lectures" do
     client = nil
-    with_immich(medias: [ geolocated("photo-1") ]) do |probe|
+    with_immich(media: [ geolocated("photo-1") ]) do |probe|
       client = probe
       with_nova([ tool_answer(CASSIS_SEEN.call(@cassis.id)) ]) do
         post conception_detections_path, params: { concept_id: @concept.id, asset_id: "photo-1" },

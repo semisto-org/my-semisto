@@ -19,7 +19,7 @@ const LABELS = { date: "Date", articles: "Articles", buyer: "Acheteur", payment_
 
 const sale = (id: number, articles: string, extra: Partial<SaleRow> = {}): SaleRow => ({
   id, date: "2026-11-20", articles, buyer: { contact: false, nom: "Vente comptoir", url: null }, payment_method: "Espèces", note: null, total: 2500,
-  figee: null, note_multiligne: false, valeurs: { sold_at: "2026-11-20", payment_method: "cash", note: "" },
+  frozen: null, note_multiligne: false, valeurs: { sold_at: "2026-11-20", payment_method: "cash", note: "" },
   ...extra,
 });
 
@@ -28,26 +28,26 @@ const CLOSING = "L'exercice 2025 de Semisto ASBL est clôturé.";
 const LIST = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
   barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
-  colonnes: { table: "sales", ordre: Object.keys(LABELS), masquees: ["note"], requises: ["articles"], defaut: true, libelles: LABELS },
-  lignes: [sale(1, "2 × Pommier Reinette"), sale(2, "1 × Terreau 40 L", { figee: CLOSING, date: "2025-12-20" })],
-  total: 2, plafond: 5000, tronque: false, totaux: { total: 5000 }, aucune: false,
+  colonnes: { table: "sales", order: Object.keys(LABELS), hidden: ["note"], required: ["articles"], defaut: true, labels: LABELS },
+  lignes: [sale(1, "2 × Pommier Reinette"), sale(2, "1 × Terreau 40 L", { frozen: CLOSING, date: "2025-12-20" })],
+  total: 2, plafond: 5000, truncated: false, totaux: { total: 5000 }, aucune: false,
   options: { paiements: [{ cle: "cash", libelle: "Espèces" }, { cle: "bank_card", libelle: "Carte bancaire" }] },
 } as unknown as SaleList;
 
 const RECORD: SaleRecord = {
-  id: 1, date: "2026-11-20", articles: "2 × Pommier Reinette", paiement: { cle: "cash", libelle: "Espèces" }, acheteur: { contact: false, nom: "Vente comptoir", url: null },
+  id: 1, date: "2026-11-20", articles: "2 × Pommier Reinette", paiement: { cle: "cash", libelle: "Espèces" }, purchaser: { contact: false, nom: "Vente comptoir", url: null },
   note: null, total_cents: 3750,
   lignes: [
-    { id: 11, produit: "Pommier Reinette", prix_cents: 1250, quantite: 2, taux: "6 %", total_cents: 2500 },
-    { id: 12, produit: "Livraison", prix_cents: 1250, quantite: 1, taux: "21 %", total_cents: 1250 },
+    { id: 11, produit: "Pommier Reinette", price_cents: 1250, quantite: 2, rate: "6 %", total_cents: 2500 },
+    { id: 12, produit: "Livraison", price_cents: 1250, quantite: 1, rate: "21 %", total_cents: 1250 },
   ],
   ventilation: [
-    { taux: "6 %", ht_cents: 2358, tva_cents: 142, ttc_cents: 2500 },
-    { taux: "21 %", ht_cents: 1033, tva_cents: 217, ttc_cents: 1250 },
+    { rate: "6 %", ht_cents: 2358, vat_cents: 142, ttc_cents: 2500 },
+    { rate: "21 %", ht_cents: 1033, vat_cents: 217, ttc_cents: 1250 },
   ],
-  recettes: [{ id: 71, numero: "R-2026-0042", taux: "6 %", total_cents: 2500, rapprochee: false }],
+  recettes: [{ id: 71, numero: "R-2026-0042", rate: "6 %", total_cents: 2500, rapprochee: false }],
   exercice_cloture: null, rapprochee: false,
-  suppression: { possible: true, motif_requis: false, refus: null },
+  suppression: { possible: true, reason_required: false, refus: null },
   formulaire: {
     sold_at: "2026-11-20", payment_method: "cash", contact_id: null, contact: null, customer_label: "", note: "",
     lignes: [
@@ -59,11 +59,11 @@ const RECORD: SaleRecord = {
 
 const FORM: SaleForm = {
   produits: [
-    { id: 5, nom: "Pommier Reinette", prix_cents: 1250, prix: "12,50", taux: "6", taux_libelle: "6 %", stock: 8 },
-    { id: 6, nom: "Terreau 40 L", prix_cents: 899, prix: "8,99", taux: "21", taux_libelle: "21 %", stock: 3 },
+    { id: 5, nom: "Pommier Reinette", price_cents: 1250, prix: "12,50", rate: "6", rate_label: "6 %", stock: 8 },
+    { id: 6, nom: "Terreau 40 L", price_cents: 899, prix: "8,99", rate: "21", rate_label: "21 %", stock: 3 },
   ],
-  taux: [{ cle: "6", libelle: "6 %" }, { cle: "21", libelle: "21 %" }],
-  taux_defaut: "21",
+  rate: [{ cle: "6", libelle: "6 %" }, { cle: "21", libelle: "21 %" }],
+  default_rate: "21",
   paiements: [{ cle: "cash", libelle: "Espèces" }, { cle: "bank_card", libelle: "Carte bancaire" }],
   date: "2026-12-03",
 };
@@ -71,7 +71,7 @@ const FORM: SaleForm = {
 type Call = { url: string; method: string; body?: string };
 type Writing = (url: string, init: RequestInit) => Promise<Response> | undefined;
 
-function stub({ grants = ["administratio"], fiche: record = RECORD, ecrire: write }: { grants?: string[]; fiche?: SaleRecord; ecrire?: Writing } = {}) {
+function stub({ grants = ["administratio"], fiche: record = RECORD, write: write }: { grants?: string[]; fiche?: SaleRecord; write?: Writing } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -87,7 +87,7 @@ function stub({ grants = ["administratio"], fiche: record = RECORD, ecrire: writ
       }
       if (url.includes("/my/administration/sales/form")) return ok({ formulaire: FORM });
       if (/\/my\/administration\/sales\/\d+$/.test(url)) return ok({ vente: record });
-      if (url.includes("/my/administration/sales")) return ok({ administratif_ventes: LIST });
+      if (url.includes("/my/administration/sales")) return ok({ administration_sales: LIST });
       if (url.includes("/my/administration/contacts")) return ok({ contacts: [{ cle: "9", libelle: "Camille Exemple" }] });
       return ok({});
     }),
@@ -138,7 +138,7 @@ describe("Administratif, Ventes", () => {
   });
 
   it("une vente d'un exercice clôturé : pas de Modifier, la suppression refusée en clair", async () => {
-    stub({ fiche: { ...RECORD, exercice_cloture: CLOSING, suppression: { possible: false, motif_requis: false, refus: "exercice_cloture" } } });
+    stub({ fiche: { ...RECORD, exercice_cloture: CLOSING, suppression: { possible: false, reason_required: false, refus: "exercice_cloture" } } });
     renderPage("/administration/sales?record=1&mode=edit");
     const record = await screen.findByTestId("fiche-vente");
     expect(within(record).getByTestId("exercice-cloture")).toHaveTextContent(CLOSING);
@@ -150,7 +150,7 @@ describe("Administratif, Ventes", () => {
   it("Nouvelle vente : les quantités en texte, le total suit ; une quantité illisible est marquée ; puis la fiche", async () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!/\/my\/administration\/sales$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ vente: RECORD }), { status: 201 }));
@@ -181,7 +181,7 @@ describe("Administratif, Ventes", () => {
     fireEvent.click(within(input).getByRole("button", { name: "Valider la vente" }));
     await waitFor(() => expect(sendings).toHaveLength(1));
     expect(sendings[0]).toEqual({
-      sold_at: "2026-12-03", payment_method: "bank_card", note: "Retrait au marché de samedi", acheteur: "comptoir", contact_id: "", customer_label: "Camille",
+      sold_at: "2026-12-03", payment_method: "bank_card", note: "Retrait au marché de samedi", purchaser: "comptoir", contact_id: "", customer_label: "Camille",
       items_attributes: [{ shop_product_id: "5", quantity: "2" }, { shop_product_id: "6", quantity: "1" }],
     });
     await waitFor(() => expect(router.state.location.search).toBe("?record=1"));
@@ -192,7 +192,7 @@ describe("Administratif, Ventes", () => {
   it("Modifier : un produit ajouté par la recherche prend le focus sur sa quantité, une ligne retirée part en _destroy", async () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (init.method !== "PATCH" || !/\/my\/administration\/sales\/1$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ vente: RECORD })));
@@ -214,7 +214,7 @@ describe("Administratif, Ventes", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(sendings).toHaveLength(1));
     expect(sendings[0]).toMatchObject({
-      acheteur: "comptoir",
+      purchaser: "comptoir",
       items_attributes: [
         { id: 11, shop_product_id: "5", product_name: "Pommier Reinette", unit_price_euros: "12,50", quantity: "2", vat_rate: "6" },
         { id: 12, _destroy: true },

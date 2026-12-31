@@ -26,29 +26,29 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
     p
   end
 
-  def ecrire(chemin, contenu)
+  def write(chemin, contenu)
     path = File.join(@dir, chemin)
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, JSON.generate(contenu))
   end
 
   def export!
-    ecrire "users.json", [
+    write "users.json", [
       { id: "UMOI", name: "moi", real_name: "Moi", profile: { email: "moi@slack.test" } },
       { id: "UAUTRE", name: "autre", real_name: "Autre", profile: { email: "ancienne@semisto.test" } },
       { id: "UDEMO", name: "demo", real_name: "Demo User", profile: { email: "demo@slack.test" } }
     ]
-    ecrire "channels.json", [ { id: "CGEN", name: "general" }, { id: "CLIFE", name: "life" }, { id: "CBARSY", name: "projet-barsy" } ]
-    ecrire "general/2024-01-01.json", [
+    write "channels.json", [ { id: "CGEN", name: "general" }, { id: "CLIFE", name: "life" }, { id: "CBARSY", name: "projet-barsy" } ]
+    write "general/2024-01-01.json", [
       { type: "message", user: "UMOI", text: "Bonjour <@UAUTRE> &amp; bienvenue", ts: "1704099600.000100" },
       { type: "message", subtype: "channel_join", user: "UAUTRE", text: "<@UAUTRE> a rejoint", ts: "1704099500.000100" },
       { type: "message", user: "UAUTRE", text: "Voir <https://semisto.org|le site>", ts: "1704099700.000200",
         thread_ts: "1704099600.000100" },
       { type: "message", user: "UDEMO", text: "test", ts: "1704099800.000300" }
     ]
-    ecrire "life/2024-02-01.json", [ { type: "message", user: "UAUTRE", text: "Pause café", ts: "1706778000.000100",
+    write "life/2024-02-01.json", [ { type: "message", user: "UAUTRE", text: "Pause café", ts: "1706778000.000100",
                                       files: [ { name: "photo.jpg" } ] } ]
-    ecrire "projet-barsy/2024-03-01.json", [ { type: "message", user: "UMOI", text: "Plantation jeudi", ts: "1709290800.000100" } ]
+    write "projet-barsy/2024-03-01.json", [ { type: "message", user: "UMOI", text: "Plantation jeudi", ts: "1709290800.000100" } ]
   end
 
   def correspondance(canaux: nil)
@@ -76,7 +76,7 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
     @barsy.install_tool!(kind: "campfire", name: nil, creator: @me)
     imp = importer
     assert_empty imp.problems
-    imp.import!(a_blanc: false)
+    imp.import!(dry_run: false)
 
     general = lignes(@qg, "general")
     assert_equal [ "Bonjour @#{@other_one.display_name} & bienvenue", "Voir le site (https://semisto.org)" ], general.map(&:body)
@@ -88,13 +88,13 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
     assert_equal 1, @barsy.tools.where(kind: "campfire").count
     assert_equal [ "Plantation jeudi" ], @barsy.tools.find_by(kind: "campfire").root_recording.recordable.lines.map(&:body)
 
-    rapport = imp.rapport.index_by { |r| r[:canal] }
-    assert_equal 2, rapport["#general"][:ecartes], "l'arrivée et le compte ignoré sont écartés"
+    report = imp.report.index_by { |r| r[:canal] }
+    assert_equal 2, report["#general"][:ecartes], "l'arrivée et le compte ignoré sont écartés"
   end
 
   test "les membres du projet sont abonnés à chaque salon importé, et l'historique est lu" do
     export!
-    importer.import!(a_blanc: false)
+    importer.import!(dry_run: false)
 
     life = @qg.tools.find_by(kind: "campfire", name: "life").root_recording
     assert life.subscribed?(@me) && life.subscribed?(@other_one), "accès = membres du projet, même pour un second salon"
@@ -104,17 +104,17 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
   test "importer ne prévient personne" do
     export!
     assert_no_difference -> { Notification.count } do
-      assert_no_enqueued_jobs(only: NovaReplyJob) { importer.import!(a_blanc: false) }
+      assert_no_enqueued_jobs(only: NovaReplyJob) { importer.import!(dry_run: false) }
     end
   end
 
   test "rejouer l'import n'ajoute rien" do
     export!
-    importer.import!(a_blanc: false)
+    importer.import!(dry_run: false)
     assert_no_difference -> { CampfireLine.count } do
       imp = importer
-      imp.import!(a_blanc: false)
-      assert_equal 0, imp.rapport.sum { |r| r[:importes] }
+      imp.import!(dry_run: false)
+      assert_equal 0, imp.report.sum { |r| r[:imported] }
     end
   end
 
@@ -123,7 +123,7 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
     assert_no_difference [ "CampfireLine.count", "Tool.count" ] do
       imp = importer
       imp.import!
-      assert_equal 2, imp.rapport.find { |r| r[:canal] == "#general" }[:a_importer]
+      assert_equal 2, imp.report.find { |r| r[:canal] == "#general" }[:a_importer]
     end
   end
 
@@ -132,7 +132,7 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
     imp = importer(canaux: [ { "slack_id" => "CX", "nom" => "inconnu", "decision" => "existant", "projet" => "Nulle part" } ])
     assert_includes imp.problems, "Projet introuvable dans le hub #{@hub.name} : « Nulle part » (canal #inconnu)"
     assert_includes imp.problems, "Canal absent de l'export : #inconnu"
-    assert_raises(ArgumentError) { imp.import!(a_blanc: false) }
+    assert_raises(ArgumentError) { imp.import!(dry_run: false) }
     assert_equal 0, CampfireLine.where.not(import_ref: nil).count
   end
 
@@ -143,13 +143,13 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
       Dir.glob("**/*", base: @dir).each { |f| z.add(f, File.join(@dir, f)) if File.file?(File.join(@dir, f)) }
     end
     imp = Legacy::SlackImporter.new(hub: @hub, export: zip, correspondance: correspondance)
-    imp.import!(a_blanc: false)
+    imp.import!(dry_run: false)
     assert_equal [ "Plantation jeudi" ], @barsy.tools.find_by(kind: "campfire").root_recording.recordable.lines.map(&:body)
   end
 
   test "un canal au nom accentué se retrouve dans le ZIP de Slack" do
     export!
-    ecrire "gt-économique/2024-04-01.json", [ { type: "message", user: "UMOI", text: "Budget", ts: "1711962000.000100" } ]
+    write "gt-économique/2024-04-01.json", [ { type: "message", user: "UMOI", text: "Budget", ts: "1711962000.000100" } ]
     zip = File.join(Dir.mktmpdir, "export.zip")
     Zip::File.open(zip, create: true) do |z|
       Dir.glob("**/*", base: @dir).each { |f| z.add(f, File.join(@dir, f)) if File.file?(File.join(@dir, f)) }
@@ -157,13 +157,13 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
     canaux = correspondance["canaux"] + [ { "slack_id" => "CECO", "nom" => "gt-économique", "decision" => "existant", "projet" => "QG" } ]
     imp = Legacy::SlackImporter.new(hub: @hub, export: zip, correspondance: correspondance(canaux:))
     assert_empty imp.problems
-    imp.import!(a_blanc: false)
+    imp.import!(dry_run: false)
     assert_equal [ "Budget" ], lignes(@qg, "gt-économique").map(&:body)
   end
 
   test "un ancien membre garde ses messages, sous un compte créé sans accès ni e-mail" do
     export!
-    ecrire "users.json", [
+    write "users.json", [
       { id: "UMOI", name: "moi", profile: { email: "moi@slack.test" } },
       { id: "UAUTRE", name: "autre", profile: { email: "ancienne@semisto.test" } },
       { id: "UDEMO", name: "demo", deleted: true, real_name: "Demo User", profile: { real_name: "Demo User", email: "Demo@Semisto.test" } }
@@ -179,7 +179,7 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
     end
 
     assert_no_difference -> { ActionMailer::Base.deliveries.size } do
-      Legacy::SlackImporter.new(hub: @hub, export: @dir, correspondance: table).import!(a_blanc: false)
+      Legacy::SlackImporter.new(hub: @hub, export: @dir, correspondance: table).import!(dry_run: false)
     end
     demo = User.find_by!(email_address: "demo@semisto.test")
     assert_equal "Demo User", demo.full_name
@@ -188,7 +188,7 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
 
     # Rejouer retrouve le compte au lieu d'en créer un second.
     imp = Legacy::SlackImporter.new(hub: @hub, export: @dir, correspondance: table)
-    assert_no_difference("User.count") { imp.import!(a_blanc: false) }
+    assert_no_difference("User.count") { imp.import!(dry_run: false) }
     assert_empty imp.created_accounts
   end
 
@@ -215,8 +215,8 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
 
   test "les émojis de Slack arrivent en émojis, et la tâche convertit les lignes déjà importées" do
     export!
-    ecrire "projet-barsy/2024-03-01.json", [ { type: "message", user: "UMOI", text: "Merci :wink:", ts: "1709290800.000100" } ]
-    importer.import!(a_blanc: false)
+    write "projet-barsy/2024-03-01.json", [ { type: "message", user: "UMOI", text: "Merci :wink:", ts: "1709290800.000100" } ]
+    importer.import!(dry_run: false)
     ligne = CampfireLine.find_by!(import_ref: "slack:CBARSY:1709290800.000100")
     assert_equal "Merci 😉", ligne.body
 
@@ -230,7 +230,7 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
   # les télécharge et les joint aux lignes déjà importées.
   def export_with_files!
     export!
-    ecrire "life/2024-02-01.json", [
+    write "life/2024-02-01.json", [
       { type: "message", user: "UAUTRE", text: "Pause café", ts: "1706778000.000100",
         files: [ { name: "photo.jpg", mimetype: "image/jpeg", url_private_download: "https://files.slack.com/photo.jpg?t=xoxe-1" },
                  { name: "plan.pdf", mimetype: "application/pdf", url_private_download: "https://files.slack.com/plan.pdf?t=xoxe-1" },
@@ -244,18 +244,18 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
 
   test "les fichiers joints sont rapatriés sur les lignes importées, sans prévenir personne" do
     export_with_files!
-    importer.import!(a_blanc: false)
+    importer.import!(dry_run: false)
     ligne = CampfireLine.find_by!(import_ref: "slack:CLIFE:1706778000.000100")
     assert_equal "Pause café\n📎 photo.jpg\n📎 plan.pdf\n📎 vieux.png", ligne.body
     avant = ligne.updated_at
 
-    bilan = nil
+    summary = nil
     assert_no_difference -> { Notification.count } do
-      assert_no_enqueued_jobs(only: NovaReplyJob) { bilan = importer.repatriate_files!(a_blanc: false, telecharger: fake_slack) }
+      assert_no_enqueued_jobs(only: NovaReplyJob) { summary = importer.repatriate_files!(dry_run: false, telecharger: fake_slack) }
     end
-    assert_equal 2, bilan[:rapatries]
-    assert_equal 1, bilan[:indisponibles]
-    assert_empty bilan[:echecs]
+    assert_equal 2, summary[:rapatries]
+    assert_equal 1, summary[:indisponibles]
+    assert_empty summary[:echecs]
 
     ligne.reload
     assert_equal "photo.jpg", ligne.attachment.filename.to_s
@@ -271,27 +271,27 @@ class Legacy::SlackImporterTest < ActiveSupport::TestCase
 
   test "rejouer le rapatriement ne retélécharge rien ; à blanc, un seul essai et rien d'écrit" do
     export_with_files!
-    importer.import!(a_blanc: false)
+    importer.import!(dry_run: false)
 
     appels = []
     assert_no_difference [ "ActiveStorage::Attachment.count", "CampfireLine.count" ] do
-      bilan = importer.repatriate_files!(a_blanc: true, telecharger: fake_slack(appels))
-      assert_match(/\AOK/, bilan[:essai])
+      summary = importer.repatriate_files!(dry_run: true, telecharger: fake_slack(appels))
+      assert_match(/\AOK/, summary[:essai])
     end
     assert_equal 1, appels.size
 
-    importer.repatriate_files!(a_blanc: false, telecharger: fake_slack)
+    importer.repatriate_files!(dry_run: false, telecharger: fake_slack)
     appels = []
-    bilan = importer.repatriate_files!(a_blanc: false, telecharger: fake_slack(appels))
+    summary = importer.repatriate_files!(dry_run: false, telecharger: fake_slack(appels))
     assert_empty appels
-    assert_equal 2, bilan[:deja_la]
+    assert_equal 2, summary[:deja_la]
   end
 
   test "un téléchargement refusé est nommé, et la ligne garde le nom du fichier" do
     export_with_files!
-    importer.import!(a_blanc: false)
-    bilan = importer.repatriate_files!(a_blanc: false, telecharger: ->(_) { raise "HTTP 403" })
-    assert_equal [ "#life · photo.jpg : HTTP 403", "#life · plan.pdf : HTTP 403" ], bilan[:echecs]
+    importer.import!(dry_run: false)
+    summary = importer.repatriate_files!(dry_run: false, telecharger: ->(_) { raise "HTTP 403" })
+    assert_equal [ "#life · photo.jpg : HTTP 403", "#life · plan.pdf : HTTP 403" ], summary[:echecs]
     assert_includes CampfireLine.find_by!(import_ref: "slack:CLIFE:1706778000.000100").body, "📎 photo.jpg"
     assert_nil CampfireLine.find_by(import_ref: "slack:CLIFE:1706778000.000100:1")
   end

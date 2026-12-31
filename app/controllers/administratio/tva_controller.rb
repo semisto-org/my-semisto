@@ -20,8 +20,8 @@ class Administratio::TvaController < Administratio::BaseController
   # et l'exercice (l'année de la barre, ou « tous ») sont ceux que la v1 AURAIT affichés. Les fichiers
   # (`intervat`, `listing.xml`) et les gestes (POST, PATCH, DELETE) restent servis ici.
   def show
-    @tab = TABS.include?(params[:onglet]) ? params[:onglet] : "depenses"
-    @to_correct = params[:a_corriger] == "1"
+    @tab = TABS.include?(params[:tab]) ? params[:tab] : "depenses"
+    @to_correct = params[:to_fix] == "1"
     redirects_to_react(structure_id: @structure&.id, fiscal_year: fiscal_year_year || Administratio::FiscalYearScope::ALL,
                         quarter: @quarter.key, tab: (@tab unless @tab == "depenses"), to_fix: (@to_correct ? "1" : nil))
   end

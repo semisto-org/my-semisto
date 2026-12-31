@@ -38,7 +38,7 @@ class PlaybookChaptersController < ApplicationController
   # Monter ou descendre un chapitre d'un cran.
   def deplacer
     chapter = playbook_chapter!(params[:id])
-    PlaybookOrder.deplacer!(Playbook.chapitres(current_hub).to_a, chapter, params[:sens])
+    PlaybookOrder.deplacer!(Playbook.chapters(current_hub).to_a, chapter, params[:direction])
     redirect_back fallback_location: playbook_path
   end
 end

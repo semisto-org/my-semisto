@@ -54,13 +54,13 @@ export function Categories() {
         <div className="flex min-w-0 flex-col gap-8">
           <Announcement texte={text} />
           <Section titre="Ajouter une catégorie" id="categories-ajout">
-            <Addition cotes={v.cotes} announce={announce} />
+            <Addition sides={v.sides} announce={announce} />
           </Section>
           <Section
             titre="Catégories actives"
             id="categories-actives"
             compte={v.actives.length}
-            aide="Dans cet ordre dans les listes de saisie. Les flèches montent ou descendent une catégorie ; « Modifier » la renomme, l'archive ou la supprime."
+            help="Dans cet ordre dans les listes de saisie. Les flèches montent ou descendent une catégorie ; « Modifier » la renomme, l'archive ou la supprime."
           >
             {v.actives.length === 0 ? (
               <p className={`${cardClass} m-0 p-4 text-sm text-encre-douce`}>Aucune catégorie pour l'instant. Ajoute la première ci-dessus.</p>
@@ -74,15 +74,15 @@ export function Categories() {
               </ol>
             )}
           </Section>
-          {v.hors_liste.length > 0 && (
+          {v.outside_list.length > 0 && (
             <Section
               titre="Hors liste"
               id="categories-hors-liste"
-              compte={v.hors_liste.length}
-              aide="Libellés tapés sur des pièces mais absents de la liste. Ajoute-les à la liste, ou rattache leurs pièces à une catégorie existante."
+              compte={v.outside_list.length}
+              help="Libellés tapés sur des pièces mais absents de la liste. Ajoute-les à la liste, ou rattache leurs pièces à une catégorie existante."
             >
               <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="hors-liste">
-                {v.hors_liste.map((h) => (
+                {v.outside_list.map((h) => (
                   <li key={h.libelle}>
                     <RowOutsideList h={h} actives={v.actives} gestes={actions} />
                   </li>
@@ -95,7 +95,7 @@ export function Categories() {
               titre="Archivées"
               id="categories-archivees"
               compte={v.archivees.length}
-              aide="Plus proposées à la saisie. Les pièces qui les portent restent telles quelles."
+              help="Plus proposées à la saisie. Les pièces qui les portent restent telles quelles."
             >
               <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="archivees">
                 {v.archivees.map((c) => (
@@ -137,7 +137,7 @@ function CategoryRow({ c, vue: view, open, gestes: actions }: { c: Category; vue
   const panel = useId();
   const [busy, setBusy] = useState(false);
   const move = (direction: "up" | "down") => {
-    if (busy || (direction === "up" ? c.premier : c.dernier)) return;
+    if (busy || (direction === "up" ? c.premier : c.latest)) return;
     setBusy(true);
     moveCategory(c.id, direction).then(
       (r) =>
@@ -172,7 +172,7 @@ function CategoryRow({ c, vue: view, open, gestes: actions }: { c: Category; vue
               id={`descendre-${c.id}`}
               type="button"
               aria-label={`Descendre « ${c.label} »`}
-              aria-disabled={c.dernier || busy || undefined}
+              aria-disabled={c.latest || busy || undefined}
               onClick={() => move("down")}
               className={small}
             >
@@ -202,7 +202,7 @@ function CategoryRow({ c, vue: view, open, gestes: actions }: { c: Category; vue
       </div>
       {open && (
         <div id={panel} className="flex flex-col gap-4 border-t border-encre/7 pt-3">
-          <Rename c={c} cotes={view.cotes} gestes={actions} />
+          <Rename c={c} sides={view.sides} gestes={actions} />
           <div className="flex flex-wrap items-start justify-between gap-3 border-t border-encre/7 pt-3">
             <Archive c={c} gestes={actions} />
             {!c.system && <Delete c={c} autres={view.actives.filter((x) => x.id !== c.id)} gestes={actions} />}
@@ -213,7 +213,7 @@ function CategoryRow({ c, vue: view, open, gestes: actions }: { c: Category; vue
   );
 }
 
-function Rename({ c, cotes: sides, gestes: actions }: { c: Category; cotes: Option[]; gestes: Actions }) {
+function Rename({ c, sides: sides, gestes: actions }: { c: Category; sides: Option[]; gestes: Actions }) {
   const client = useQueryClient();
   const [label, setLabel] = useState(c.label);
   const [kind, setKind] = useState(c.kind.cle);
@@ -242,7 +242,7 @@ function Rename({ c, cotes: sides, gestes: actions }: { c: Category; cotes: Opti
       (err) => {
         setSending(false);
         const refusal = refusalOf(err);
-        e.set(refusalMessage(refusal), refusal.champs);
+        e.set(refusalMessage(refusal), refusal.fields);
       },
     );
   };
@@ -382,7 +382,7 @@ function Delete({ c, autres: other, gestes: actions }: { c: Category; autres: Ca
               valeur={String(replacement)}
               libelle={other.find((a) => a.id === replacement)?.label ?? null}
               search={searchOther}
-              etiquette={`Catégorie qui reçoit les pièces de « ${c.label} »`}
+              label={`Catégorie qui reçoit les pièces de « ${c.label} »`}
               onChoose={(key) => setReplacement(Number(key))}
             />
           </div>
@@ -454,7 +454,7 @@ function RowOutsideList({ h, actives: active, gestes: actions }: { h: OutsideLis
                 valeur={String(target)}
                 libelle={active.find((a) => a.id === target)?.label ?? null}
                 search={searchActive}
-                etiquette={`Rattacher « ${h.libelle} » à la catégorie`}
+                label={`Rattacher « ${h.libelle} » à la catégorie`}
                 onChoose={(key) => setTarget(Number(key))}
                 className="w-56 max-w-full"
               />
@@ -476,7 +476,7 @@ function RowOutsideList({ h, actives: active, gestes: actions }: { h: OutsideLis
   );
 }
 
-function Addition({ cotes: sides, announce }: { cotes: Option[]; announce: (t: string) => void }) {
+function Addition({ sides: sides, announce }: { sides: Option[]; announce: (t: string) => void }) {
   const client = useQueryClient();
   const [label, setLabel] = useState("");
   const [kind, setKind] = useState("both");
@@ -498,7 +498,7 @@ function Addition({ cotes: sides, announce }: { cotes: Option[]; announce: (t: s
       (err) => {
         setSending(false);
         const refusal = refusalOf(err);
-        e.set(refusalMessage(refusal), refusal.champs);
+        e.set(refusalMessage(refusal), refusal.fields);
       },
     );
   };

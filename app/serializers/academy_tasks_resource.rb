@@ -8,7 +8,7 @@ class AcademyTasksResource
   root_key :academy_tasks
 
   attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:filtre) { |h| { miennes: h[:miennes], session_id: h[:choisi]&.id } }
+  attribute(:filtre) { |h| { miennes: h[:miennes], session_id: h[:chosen]&.id } }
   # Filtre « session » : à venir / en cours d'abord, puis les passées (date
   # décroissante). Le projet du pôle (sans dates) reste en tête du premier groupe.
   attribute(:sessions) { |h| self.class.filter_sessions(h[:projets]) }

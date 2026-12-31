@@ -480,7 +480,7 @@ export function useMeetingLive(id: number | undefined) {
     );
     return () => {
       stopStatement();
-      subscription.fermer();
+      subscription.close();
     };
   }, [client, id]);
 }
@@ -509,7 +509,7 @@ export function useMeetingPresenceBeat(id: number | undefined, active: boolean) 
     );
     return () => {
       clearInterval(beat);
-      subscription.fermer();
+      subscription.close();
     };
   }, [id, active]);
 }

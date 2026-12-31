@@ -1,6 +1,6 @@
 <%# #1204 — l'invitation à ajouter une tâche est un geste d'écriture : elle
     disparaît pour qui lit sans être membre. La porte est la même partout. %>
-<% return if lecture_seule?(list) %>
+<% return if read_only?(list) %>
 <%# La ligne d'AJOUT d'une tâche — #598, extraite en T-k parce qu'elle se rend
     désormais sur DEUX écrans : le todoset et la page de liste. Relevé chez eux
     le 2026-08-03 (`innerWidth: 616`) : le formulaire s'ouvre À LA PLACE de la
@@ -13,7 +13,7 @@
 
     locals : list · cancel_url (l'écran sans le paramètre) ·
              retour (nil = todoset ; "todolist" = revenir à la page de liste) %>
-<% ouvert = params[:nouvelle_tache].to_s == list.id.to_s %>
+<% ouvert = params[:new_task].to_s == list.id.to_s %>
 <%# ISC-612 — Échap replie le formulaire : c'est le geste « j'ai fini d'ajouter »
     de la saisie en rafale (le contrôleur rend le focus au déclencheur). %>
 <details class="group mt-1" data-testid="todo-add" data-list-id="<%= list.id %>" <%= "open" if ouvert %>

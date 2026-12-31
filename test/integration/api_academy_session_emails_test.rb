@@ -44,7 +44,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     AcademyEmailDelivery.create!(participant: rec.recordable, kind: kind, schedule_entry: seance, sent_at: at, manual: manual)
   end
 
-  def ecrire!(subject = "Infos pratiques")
+  def write!(subject = "Infos pratiques")
     perform_enqueued_jobs do
       Academio::TrainingMessages.compose!(project: @activity, author: @user, attributes: { subject: subject, body: "<p>Prends tes bottes.</p>", recipients_mode: "bcc" },
                                           participant_ids: [ @ada.recordable_id, @bruno.recordable_id ], cc_facilitators: false, files: [])
@@ -98,7 +98,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
   end
 
   test "written emails are listed; someone who registered after is offered the catch-up, through the API" do
-    message = ecrire!
+    message = write!
     cleo = register!("Cleo")
     e = read["academy_session_emails"]
     assert e["can_write"]
@@ -113,7 +113,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
   end
 
   test "a catch-up that cannot leave says so in French, without the technical detail" do
-    ecrire!
+    write!
     cleo = register!("Cleo")
     boom = ->(*_a, **_k) { raise IOError, "smtp.exemple.org:587 connection reset" }
     stub_singleton(Academio::TrainingMessages, :catch_up!, boom) do
@@ -126,7 +126,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
   end
 
   test "one written email, as it left: headers, body, who got it, retry only when failed" do
-    message = ecrire!
+    message = write!
     m = read("/api/v1/my/academy/sessions/#{@list.id}/messages/#{message.id}")["academy_session_message"]
     assert_equal "Infos pratiques", m["subject"]
     assert_includes m["body_html"], "Prends tes bottes."
@@ -218,7 +218,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
   end
 
   test "retrying twice enqueues one send; the second is told there is nothing to retry" do
-    message = ecrire!
+    message = write!
     message.update!(status: "failed", error: "Refusé.")
     assert_enqueued_jobs 1, only: TrainingMessageDeliveryJob do
       post "/api/v1/participant_lists/#{@list.id}/messages/#{message.id}/retry", headers: ORIGIN
@@ -231,7 +231,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
   end
 
   test "the form and the send are for who writes in the session; a Bearer token sends nothing" do
-    ecrire!
+    write!
     message = @activity.training_messages.last
     message.update!(status: "failed")
     cleo = register!("Cleo")
@@ -262,7 +262,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     other = Project.create!(hub: @hub, name: "Autre", kind: "academy", creator: @user, access: "invite_only")
     other.project_memberships.create!(user: @user)
     other_list = other.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    message = ecrire!
+    message = write!
     get "/api/v1/my/academy/sessions/#{other_list.id}/messages/#{message.id}"
     assert_response :not_found
 

@@ -21,7 +21,7 @@ const day = (iso: string) => {
   return new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: TIMEZONE }).format(d);
 };
 
-const endOf = (c: SummaryCard) => c.termine_le ?? c.completed_at ?? "";
+const endOf = (c: SummaryCard) => c.finished_on ?? c.completed_at ?? "";
 
 export function CardColumn() {
   const { id = "", columnId = "" } = useParams();
@@ -133,10 +133,10 @@ function Rows({ projetId: projectId, cartes: cards, date, finished }: { projetId
               {c.title}
             </Link>
             <p className="m-0 text-xs text-encre-douce">
-              {c.auteur ? `Ajoutée par ${c.auteur.name}` : ""}
+              {c.author ? `Ajoutée par ${c.author.name}` : ""}
               {c.due_on && (
                 <>
-                  {c.auteur ? " · " : ""}
+                  {c.author ? " · " : ""}
                   <span className={!finished && overdue(c.due_on, date) ? "font-bold text-alerte" : ""}>
                     <span className="sr-only">échéance le </span>
                     <time dateTime={c.due_on}>{shortDueDate(c.due_on)}</time>

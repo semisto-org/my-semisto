@@ -21,7 +21,7 @@ export function SearchedChoice({
   search,
   vide: empty,
   onChoose,
-  etiquette: label,
+  label: label,
   id: fieldId,
   openToDeparture = false,
   invalid = false,
@@ -41,7 +41,7 @@ export function SearchedChoice({
   onChoose: (key: string, labelText: string | null) => void;
   // Le nom du champ. Toujours donné : un <label> qui entoure le champ
   // entourerait aussi la liste et l'annonce, et les lirait dans son nom.
-  etiquette: string;
+  label: string;
   // L'id du champ, quand un refus doit le retrouver et lui rendre le focus.
   id?: string;
   openToDeparture?: boolean;

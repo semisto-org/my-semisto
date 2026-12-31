@@ -98,7 +98,7 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
   const [account, setAccount] = useState(view.comptes[0]?.id ?? 0);
   const [file, setFile] = useState<File | null>(null);
   const [sending, setSending] = useState(false);
-  const [seen, setSeen] = useState<{ apercu: Preview; extrait: Excerpt } | null>(null);
+  const [seen, setSeen] = useState<{ apercu: Preview; excerpt: Excerpt } | null>(null);
   const e = useError();
   const fileField = useRef<HTMLInputElement>(null);
   const previewTitle = useRef<HTMLHeadingElement>(null);
@@ -128,7 +128,7 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
     try {
       const excerpt = { cash_account_id: account, content: await excerptText(file), filename: file.name };
       const preview = await codaPreview(excerpt);
-      setSeen({ apercu: preview, extrait: excerpt });
+      setSeen({ apercu: preview, excerpt: excerpt });
     } catch (err) {
       e.set(refusalMessage(refusalOf(err), "L'aperçu n'a pas abouti. Réessaie."), { file: [refusalMessage(refusalOf(err), "L'aperçu n'a pas abouti. Réessaie.")] });
     } finally {
@@ -140,7 +140,7 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
     if (!seen || sending) return;
     setSending(true);
     e.set(null);
-    importCoda(seen.extrait).then(
+    importCoda(seen.excerpt).then(
       (r) =>
         client.invalidateQueries({ queryKey: ["administratif"] }).then(() => {
           announce(r.message);
@@ -165,7 +165,7 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
     <Section
       titre="Importer un extrait"
       id="coda-depot"
-      aide="Le fichier .cod que la banque exporte. Un export qui en chevauche un autre ne crée aucun doublon ; un aperçu suit, rien n'est écrit avant de confirmer."
+      help="Le fichier .cod que la banque exporte. Un export qui en chevauche un autre ne crée aucun doublon ; un aperçu suit, rien n'est écrit avant de confirmer."
     >
       {!seen ? (
         <form onSubmit={see} noValidate className={`${cardClass} flex flex-col gap-3 p-4`} aria-labelledby="coda-depot">
@@ -216,9 +216,9 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
             {[seen.apercu.iban, period(seen.apercu.periode.du, seen.apercu.periode.au)].filter(Boolean).map((x) => ` · ${x}`)}
           </p>
           <p className="m-0 text-sm text-texte-discret">
-            Ancien solde {balanceOrDash(seen.apercu.soldes.ancien_cents)} · nouveau solde {balanceOrDash(seen.apercu.soldes.nouveau_cents)}
+            Ancien solde {balanceOrDash(seen.apercu.balances.former_cents)} · nouveau solde {balanceOrDash(seen.apercu.balances.new_cents)}
           </p>
-          {seen.apercu.iban_pose && <p className="m-0 text-sm text-encre-douce">Le compte n'a pas encore d'IBAN : il recevra {seen.apercu.iban}, celui du fichier.</p>}
+          {seen.apercu.iban_set && <p className="m-0 text-sm text-encre-douce">Le compte n'a pas encore d'IBAN : il recevra {seen.apercu.iban}, celui du fichier.</p>}
           <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="comptes-apercu">
             {(
               [
@@ -241,7 +241,7 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
               date: m.date,
               contrepartie: m.contrepartie,
               memo: m.memo,
-              montant: m.montant_cents,
+              montant: m.amount_cents,
               etat: m.libelle,
               url: null,
             }))}
@@ -274,7 +274,7 @@ function CheckBadge({ c }: { c: Check | null }) {
   return c.etat === "ok" ? (
     <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes">Tombe juste</span>
   ) : (
-    <span className="rounded-full bg-tuile-rose px-2 py-0.5 text-xs font-bold text-ton-erreur">Écart {euros(c.ecart_cents ?? 0)}</span>
+    <span className="rounded-full bg-tuile-rose px-2 py-0.5 text-xs font-bold text-ton-erreur">Écart {euros(c.gap_cents ?? 0)}</span>
   );
 }
 
@@ -320,7 +320,7 @@ function History({ vue: view, params }: { vue: CodaView; params: URLSearchParams
                       to={withIt(BASE, params, { import: String(i.id), from: null })}
                       className={`${linkClass} inline-flex min-h-11 items-center`}
                     >
-                      {instant(i.quand)}
+                      {instant(i.at_time)}
                       <span className="sr-only">{`, ${i.compte}`}</span>
                     </Link>
                     {i.defait && <span className="ml-2 rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-encre-douce">Défait</span>}
@@ -431,15 +431,15 @@ function CodaImportRecord({ id, params, announce }: { id: number; params: URLSea
             {f.defait && <span className="ml-2 rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-encre-douce">Défait</span>}
           </p>
           <p className="m-0 text-sm text-texte-discret">
-            Ancien solde {balanceOrDash(f.soldes.ancien_cents)} · nouveau solde {balanceOrDash(f.soldes.nouveau_cents)}
+            Ancien solde {balanceOrDash(f.balances.former_cents)} · nouveau solde {balanceOrDash(f.balances.new_cents)}
           </p>
           <p className="m-0 mt-2 text-sm text-encre">{f.resultat}</p>
           <p className="m-0 text-xs text-texte-discret">
-            {[instant(f.quand), f.par].filter(Boolean).join(" · ")}
-            {f.fichier_url && (
+            {[instant(f.at_time), f.par].filter(Boolean).join(" · ")}
+            {f.file_url && (
               <>
                 {" · "}
-                <a href={f.fichier_url} className={`${linkClass} inline-flex min-h-11 items-center`}>
+                <a href={f.file_url} className={`${linkClass} inline-flex min-h-11 items-center`}>
                   Télécharger le fichier
                 </a>
               </>
@@ -461,8 +461,8 @@ function CodaImportRecord({ id, params, announce }: { id: number; params: URLSea
               date: m.date,
               contrepartie: m.contrepartie,
               memo: m.memo,
-              montant: m.montant_cents,
-              etat: [m.cree ? "Créé" : "Reconnu", m.ecarte && "écarté", m.rapproche && "rapproché"].filter(Boolean).join(", "),
+              montant: m.amount_cents,
+              etat: [m.cree ? "Créé" : "Reconnu", m.dismissed && "écarté", m.reconciled && "rapproché"].filter(Boolean).join(", "),
               url: m.url,
             }))}
           />
@@ -490,13 +490,13 @@ function BalanceCheck({ f }: { f: ImportRecord }) {
         <p className="m-0 text-sm text-encre-douce">L'extrait ne donne pas de nouveau solde : rien à comparer.</p>
       ) : ok ? (
         <p className="m-0 text-sm text-ton-succes">
-          Le grand livre tombe juste : {balanceOrDash(f.soldes.nouveau_cents)} au {period(f.soldes.nouveau_le, null)}, comme la banque.
+          Le grand livre tombe juste : {balanceOrDash(f.balances.new_cents)} au {period(f.balances.new_on, null)}, comme la banque.
         </p>
       ) : (
         <>
           <p className="m-0 text-sm text-ton-erreur">
-            Écart de {euros(c.ecart_cents ?? 0)} au {period(f.soldes.nouveau_le, null)} : la banque dit {balanceOrDash(f.soldes.nouveau_cents)}, le grand livre{" "}
-            {balanceOrDash(c.grand_livre_cents)}.
+            Écart de {euros(c.gap_cents ?? 0)} au {period(f.balances.new_on, null)} : la banque dit {balanceOrDash(f.balances.new_cents)}, le grand livre{" "}
+            {balanceOrDash(c.ledger_cents)}.
           </p>
           <p className="m-0 text-xs text-encre-douce">
             Un mouvement manque ou est en trop dans le grand livre avant cette date : un extrait précédent non importé, ou une saisie en double.

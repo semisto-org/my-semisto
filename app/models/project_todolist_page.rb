@@ -39,10 +39,10 @@ class ProjectTodolistPage < ProjectTasks
       # For whoever writes: the people a task of the list can be assigned to, and
       # the other lists of the tool this list can become a group of.
       todoset: { id: todoset.id, title: todoset.title, personnes: personnes,
-                 autres_listes: (single_reading ? [] : autres_listes) },
+                 other_lists: (single_reading ? [] : other_lists) },
       liste: content.merge(
         status: l.status,
-        auteur: personne(l.creator),
+        author: personne(l.creator),
         created_at: l.created_at.iso8601,
         description_html: html(description, "h1" => "h2")
       ),
@@ -56,7 +56,7 @@ class ProjectTodolistPage < ProjectTasks
 
   # Comme la description d'un projet (`ProjectSettings`) : l'éditeur ne la reprend
   # que s'il sait la relire, fichiers joints compris (un tableau ne passe pas).
-  def autres_listes
+  def other_lists
     todoset.children.where(recordable_type: "Todolist").active.without_loose_todolist
            .where.not(id: list_recording.id).order(:position, :created_at).map { { id: _1.id, title: _1.title } }
   end

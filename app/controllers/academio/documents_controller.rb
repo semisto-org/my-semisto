@@ -6,7 +6,7 @@ module Academio
   # sont LES MÊMES recordings.
   #
   # L'accès reste celui du projet : le coffre s'obtient par `visible_recording!`,
-  # et l'écriture par `lecture_seule?` comme dans le projet. Sans projet, sans
+  # et l'écriture par `read_only?` comme dans le projet. Sans projet, sans
   # coffre ou sans accès, la page le dit au lieu de répondre 404 — l'onglet est
   # dans la barre de toute la coordination.
   class DocumentsController < InterfaceController

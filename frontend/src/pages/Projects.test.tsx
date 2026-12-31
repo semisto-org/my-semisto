@@ -20,16 +20,16 @@ const it_y_to_two_days = new Date(Date.now() - 2 * 86_400_000).toISOString();
 const project = (id: number, name: string, extra: Partial<Project> = {}): Project => ({
   id, name, hub_id: 1, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null, archived: false, hq: false,
   member: true, starred: false, read_only: false,
-  membres: [{ id: 2, name: "Julie" }, { id: 3, name: "Tom" }, { id: 4, name: "Zoé" }], membres_total: 5,
-  derniere_activite: it_y_to_two_days, nouveau: false, ...extra,
+  membres: [{ id: 2, name: "Julie" }, { id: 3, name: "Tom" }, { id: 4, name: "Zoé" }], members_total: 5,
+  last_activity: it_y_to_two_days, nouveau: false, ...extra,
 });
 
 const MINE: MyProjects = {
   vue: "mine",
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   types: [{ key: "circle", label: "Standard" }, { key: "design", label: "Design" }],
-  dossiers: [],
-  accueil: { qg: [], mis_en_avant: [], actifs: [], modeles: [], recents: [] },
+  folders: [],
+  accueil: { qg: [], featured: [], actifs: [], modeles: [], recents: [] },
   projets: [
     project(1, "Verger des Sources", { starred: true, pole: { key: "academy", label: "Academy", color: "#b01a19" } }),
     project(2, "Forêt comestible d'Erpent", { nouveau: true, resume: "Plantation participative au printemps." }),
@@ -45,13 +45,13 @@ const ALL: MyProjects = {
 };
 
 const FOLDERS: RowFolder[] = [
-  { id: 11, hub_id: 1, name: "Vergers", icon: "🍎", color: "#6d7a00", projets_total: 2 },
-  { id: 12, hub_id: 2, name: "Europe", icon: null, color: "#5b5781", projets_total: 1 },
+  { id: 11, hub_id: 1, name: "Vergers", icon: "🍎", color: "#6d7a00", projects_total: 2 },
+  { id: 12, hub_id: 2, name: "Europe", icon: null, color: "#5b5781", projects_total: 1 },
 ];
 
 const adminOf = (...hubs: { id: number; name: string }[]) => ({ me: { ...ME.me, hubs: hubs.map((h) => ({ ...h, role: "admin", default: h.id === 1 })) } });
 
-function stub(answers: { me?: typeof ME; mine?: MyProjects | null; all?: MyProjects; dossiers?: RowFolder[] } = {}) {
+function stub(answers: { me?: typeof ME; mine?: MyProjects | null; all?: MyProjects; folders?: RowFolder[] } = {}) {
   const calls: { url: string; method: string; hub: string | null; body?: unknown }[] = [];
   // Des copies : épingler change l'état du « serveur », jamais celui des autres tests.
   const mine = answers.mine === undefined ? structuredClone(MINE) : answers.mine;
@@ -62,7 +62,7 @@ function stub(answers: { me?: typeof ME; mine?: MyProjects | null; all?: MyProje
       const headers = (init.headers ?? {}) as Record<string, string>;
       calls.push({ url, method: init.method ?? "GET", hub: headers["X-Hub-Id"] ?? null, body: init.body ? JSON.parse(String(init.body)) : undefined });
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(answers.me ?? ME), { status: 200 }));
-      if (url.endsWith("/my/folders")) return Promise.resolve(new Response(JSON.stringify({ my_folders: { dossiers: answers.dossiers ?? [] } }), { status: 200 }));
+      if (url.endsWith("/my/folders")) return Promise.resolve(new Response(JSON.stringify({ my_folders: { folders: answers.folders ?? [] } }), { status: 200 }));
       if (url.endsWith("/folders") && init.method === "POST") return Promise.resolve(new Response(JSON.stringify({ folder: { id: 13, name: "Nouveau" } }), { status: 201 }));
       if (url.endsWith("/filing")) {
         const id = Number(url.match(/projects\/(\d+)\/filing/)?.[1]);
@@ -193,7 +193,7 @@ describe("Projets", () => {
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
   });
   it("la rangée « Dossiers » : un lien par dossier vers sa page, avec le hub ; la pastille de hub filtre aussi les dossiers", async () => {
-    stub({ dossiers: FOLDERS });
+    stub({ folders: FOLDERS });
     renderPage("/projects");
     const row = await screen.findByRole("region", { name: "Dossiers" });
     const orchards = within(row).getByRole("link", { name: /Vergers/ });
@@ -229,7 +229,7 @@ describe("Projets", () => {
   });
 
   it("« Nouveau dossier » : le nom est obligatoire (erreur sur le champ), le hub se choisit dans une liste qui se cherche, le dossier créé prend le focus", async () => {
-    const calls = stub({ dossiers: FOLDERS, me: adminOf(...MINE.hubs) });
+    const calls = stub({ folders: FOLDERS, me: adminOf(...MINE.hubs) });
     renderPage("/projects");
     const open = await screen.findByRole("button", { name: "Nouveau dossier" });
     expect(open).toHaveAttribute("aria-expanded", "false");
@@ -257,7 +257,7 @@ describe("Projets", () => {
   });
 
   it("ranger dans un dossier : liste cherchable des dossiers du hub, PATCH /filing avec le hub du projet, annonce, focus rendu au bouton", async () => {
-    const calls = stub({ dossiers: FOLDERS });
+    const calls = stub({ folders: FOLDERS });
     renderPage("/projects");
     const trigger = await screen.findByRole("button", { name: "Ranger Forêt comestible d'Erpent dans un dossier" });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -280,7 +280,7 @@ describe("Projets", () => {
   it("sortir d'un dossier : « Sans dossier » envoie un folder_id vide ; Échap referme et rend le focus", async () => {
     const mine = structuredClone(MINE);
     mine.projets[1]!.folder_id = 11;
-    const calls = stub({ dossiers: FOLDERS, mine });
+    const calls = stub({ folders: FOLDERS, mine });
     renderPage("/projects");
     fireEvent.click(await screen.findByRole("button", { name: "Ranger Forêt comestible d'Erpent dans un dossier" }));
     const panel = screen.getByRole("group", { name: "Ranger Forêt comestible d'Erpent dans un dossier" });
@@ -297,7 +297,7 @@ describe("Projets", () => {
   });
 
   it("pas de « Ranger dans… » sur un projet archivé, en lecture seule, ou sans dossier dans son hub", async () => {
-    stub({ dossiers: [FOLDERS[1]!] });
+    stub({ folders: [FOLDERS[1]!] });
     renderPage("/projects?view=all");
     await screen.findByRole("link", { name: "Pépinière-école" });
     expect(screen.queryByRole("button", { name: /Ranger Pépinière-école/ })).toBeNull();
@@ -310,7 +310,7 @@ describe("Projets", () => {
   it("glisser un projet sur un dossier du même hub le range ; « Sans dossier » apparaît pendant le geste", async () => {
     const mine = structuredClone(MINE);
     mine.projets[1]!.folder_id = 11;
-    const calls = stub({ dossiers: FOLDERS, mine });
+    const calls = stub({ folders: FOLDERS, mine });
     renderPage("/projects");
     const card = (await screen.findByRole("link", { name: "Forêt comestible d'Erpent" })).closest("li")!;
     const data = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
@@ -326,7 +326,7 @@ describe("Projets", () => {
   });
 
   it("glisser un projet sur la carte d'un dossier", async () => {
-    const calls = stub({ dossiers: FOLDERS });
+    const calls = stub({ folders: FOLDERS });
     renderPage("/projects");
     const card = (await screen.findByRole("link", { name: "Forêt comestible d'Erpent" })).closest("li")!;
     const data = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
@@ -337,11 +337,11 @@ describe("Projets", () => {
 
   it("les dossiers s'affichent alphabétiquement (fr), sans boutons de réordonnancement", async () => {
     const folders: RowFolder[] = [
-      { id: 11, hub_id: 1, name: "Vergers", icon: null, color: "#6d7a00", projets_total: 2 },
-      { id: 13, hub_id: 1, name: "Pépinière", icon: null, color: "#6d7a00", projets_total: 1 },
-      { id: 12, hub_id: 2, name: "Europe", icon: null, color: "#5b5781", projets_total: 1 },
+      { id: 11, hub_id: 1, name: "Vergers", icon: null, color: "#6d7a00", projects_total: 2 },
+      { id: 13, hub_id: 1, name: "Pépinière", icon: null, color: "#6d7a00", projects_total: 1 },
+      { id: 12, hub_id: 2, name: "Europe", icon: null, color: "#5b5781", projects_total: 1 },
     ];
-    stub({ dossiers: folders });
+    stub({ folders: folders });
     renderPage("/projects");
     const row = await screen.findByTestId("home-folders");
     // Europe, Pépinière, Vergers, regardless of API order; no ← → controls.
@@ -352,7 +352,7 @@ describe("Projets", () => {
 
   // --- L'accueil v1 (`projects#index`) : QG, mis en avant, modèles (personnes actives → Accueil `/`) ---
 
-  const QG = project(20, "QG Semisto", { hq: true, membres: [{ id: 2, name: "Julie Dupont" }], membres_total: 9, kind: "Quartier général", kind_key: "hq" });
+  const QG = project(20, "QG Semisto", { hq: true, membres: [{ id: 2, name: "Julie Dupont" }], members_total: 9, kind: "Quartier général", kind_key: "hq" });
   const BEFORE = project(21, "Academy", { featured: true, pole: { key: "academy", label: "Academy", color: "#b01a19" } });
 
   const WITH_HOME: MyProjects = {
@@ -360,7 +360,7 @@ describe("Projets", () => {
     projets: [...MINE.projets, QG, BEFORE],
     accueil: {
       qg: [QG],
-      mis_en_avant: [BEFORE],
+      featured: [BEFORE],
       actifs: [{ hub_id: 1, total: 14, personnes: [{ id: 2, name: "Julie Dupont" }, { id: 3, name: "Tom Lambert" }] }],
       modeles: [{ id: 30, name: "Modèle verger", hub_id: 1 }, { id: 31, name: "Modèle catalan", hub_id: 2 }],
       recents: [],
@@ -417,7 +417,7 @@ describe("Projets", () => {
     const all: MyProjects = {
       ...WITH_HOME,
       vue: "all",
-      dossiers: [{ id: 11, hub_id: 1, name: "Vergers", icon: null }],
+      folders: [{ id: 11, hub_id: 1, name: "Vergers", icon: null }],
       projets: [
         project(1, "Zone humide", { folder_id: 11 }),
         project(2, "Allée des noyers", { folder_id: 11, member: false, read_only: true }),
@@ -436,7 +436,7 @@ describe("Projets", () => {
     const all: MyProjects = {
       ...WITH_HOME,
       vue: "all",
-      dossiers: [
+      folders: [
         { id: 11, hub_id: 1, name: "Vergers", icon: "🍎" },
         { id: 13, hub_id: 1, name: "Dossier vide", icon: null },
         { id: 12, hub_id: 2, name: "Europe", icon: null },

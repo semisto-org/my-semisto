@@ -23,7 +23,7 @@ module Api
         list = liste!
         activity = list.bucket
         ensure_writable!(activity)
-        class_session = AcademySessionFeedbackResource.seances(activity, openable_recordings).find(params.require(:seance_id)).recordable
+        class_session = AcademySessionFeedbackResource.class_sessions(activity, openable_recordings).find(params.require(:seance_id)).recordable
         back = SessionFeedback.new(schedule_entry: class_session, rating: Integer(params[:rating].to_s.strip, 10, exception: false), comment: params[:comment].to_s.strip,
                                      would_recommend: recommandation(params[:would_recommend]))
         # Validé AVANT la composition, comme en v1 : une note hors barème se dit

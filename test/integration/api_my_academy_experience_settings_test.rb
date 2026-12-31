@@ -48,14 +48,14 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
     z = f["formateurs"].last
     assert_equal({ "cle" => "none", "libelle" => "Pas encore membre" }, z["adhesion"])
     assert_equal 1, z["propositions"], "une proposition déclinée ne compte pas"
-    assert_equal "1 proposition", z["propositions_libelle"]
-    assert_equal "2026-10-01", z["invitation_envoyee_le"]
+    assert_equal "1 proposition", z["proposals_label"]
+    assert_equal "2026-10-01", z["invitation_sent_on"]
     assert_equal "zoé@exemple.org", z["email"]
     assert_match %r{/experience/#{zoe.reload.token}\z}, z["lien"]
     a = f["formateurs"].first
     assert_nil a["email"]
-    assert_nil a["propositions_libelle"]
-    assert_equal [ candidate.id ], f["candidats"].map { |c| c["id"] }, "l'annuaire Academy, sans les personnes déjà invitées"
+    assert_nil a["proposals_label"]
+    assert_equal [ candidate.id ], f["candidates"].map { |c| c["id"] }, "l'annuaire Academy, sans les personnes déjà invitées"
     assert_equal "/app/academy/experience/trainers", f["volets"].find { |v| v["cle"] == "trainers" }["url"]
   end
 
@@ -63,7 +63,7 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/experience/convention"
     assert_response :success
     c = JSON.parse(response.body)["academy_experience_convention"]
-    assert_nil c["en_vigueur"]
+    assert_nil c["in_force"]
     assert_equal [], c["versions"]
 
     @hub.experience_agreements.create!(body: "<p>Article 1</p>", published_by: @me)
@@ -72,9 +72,9 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
     @elsewhere.experience_agreements.create!(body: "<p>Article ailleurs</p>")
     get "/api/v1/my/academy/experience/convention"
     c = JSON.parse(response.body)["academy_experience_convention"]
-    assert_equal 2, c.dig("en_vigueur", "version")
-    assert_equal "2026-10-09", c.dig("en_vigueur", "depuis")
-    assert_includes c.dig("en_vigueur", "corps_html"), "Article 2"
+    assert_equal 2, c.dig("in_force", "version")
+    assert_equal "2026-10-09", c.dig("in_force", "depuis")
+    assert_includes c.dig("in_force", "body_html"), "Article 2"
     assert_equal [ [ 2, "2026-10-09", nil ], [ 1, "2026-10-07", @me.display_name ] ], c["versions"].map { |v| [ v["version"], v["date"], v["par"] ] }
   end
 
@@ -93,7 +93,7 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
   test "la convention sert un HTML assaini" do
     @hub.experience_agreements.create!(body: %(<p onclick="alert(1)">Article 1</p><script>alert(2)</script><img src="x" onerror="alert(3)">), published_by: @me)
     get "/api/v1/my/academy/experience/convention"
-    html = JSON.parse(response.body).dig("academy_experience_convention", "en_vigueur", "corps_html")
+    html = JSON.parse(response.body).dig("academy_experience_convention", "in_force", "body_html")
     assert_includes html, "Article 1"
     assert_no_match(/<script|onclick|onerror/, html)
   end
@@ -101,7 +101,7 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
   test "la répartition : en vigueur, le modèle du formulaire, les projets du hub, l'historique" do
     get "/api/v1/my/academy/experience/share-rules"
     r = JSON.parse(response.body)["academy_experience_repartition"]
-    assert_nil r["en_vigueur"]
+    assert_nil r["in_force"]
     assert_equal({ "depuis" => "2026-10-07", "formateur" => 70, "pole" => 20, "projet" => 10, "pot_id" => nil }, r["modele"])
 
     Current.set(session: nil, user: @me) do
@@ -115,14 +115,14 @@ class ApiMyAcademyExperienceSettingsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/academy/experience/share-rules"
     r = JSON.parse(response.body)["academy_experience_repartition"]
-    assert_equal({ "libelle" => "70 / 20 / 10", "depuis" => "2026-01-01", "pot" => "Jardin pédagogique" }, r["en_vigueur"], "la règle à venir n'est pas en vigueur")
+    assert_equal({ "libelle" => "70 / 20 / 10", "depuis" => "2026-01-01", "pot" => "Jardin pédagogique" }, r["in_force"], "la règle à venir n'est pas en vigueur")
     assert_equal @garden.id, r.dig("modele", "pot_id")
     assert_includes r["projets"], { "id" => @garden.id, "nom" => "Jardin pédagogique" }
     names = r["projets"].map { |p| p["nom"] }
     assert_not_includes names, "Une session"
     assert_not_includes names, "Projet clos"
     assert_equal Project.where(hub: @hub, status: "active").where.not(kind: "academy").count, r["projets"].size, "rien d'un autre hub"
-    assert_equal "sans projet", r["sans_pot"]
+    assert_equal "sans projet", r["without_pot"]
     assert_equal [ [ "50 / 30 / 20", "2027-01-01", nil ], [ "70 / 20 / 10", "2026-01-01", "Jardin pédagogique" ] ],
                  r["historique"].map { |h| [ h["libelle"], h["depuis"], h["pot"] ] }
   end

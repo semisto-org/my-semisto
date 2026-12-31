@@ -42,7 +42,7 @@ export function Types() {
           Academy
         </h1>
         {catalogue.data && (
-          <AppLink url={catalogue.data.actions.ajouter_type} className={createButtonClass}>
+          <AppLink url={catalogue.data.actions.add_type} className={createButtonClass}>
             <span aria-hidden="true">+</span>Nouveau type d'activité
           </AppLink>
         )}
@@ -74,7 +74,7 @@ export function Types() {
               <div className="mt-4">
                 <h3 className="m-0 text-lg font-bold text-encre">Aucun type d'activité</h3>
                 <p className="mb-3 mt-1 text-encre-douce">Ajoute les types d'activité pour classer et colorer tes formations.</p>
-                <AppLink url={catalogue.data.actions.ajouter_type} className={`${buttonClass} bg-encre text-white`}>
+                <AppLink url={catalogue.data.actions.add_type} className={`${buttonClass} bg-encre text-white`}>
                   Ajouter un type d'activité
                 </AppLink>
               </div>
@@ -102,8 +102,8 @@ export function Types() {
 }
 
 function RowType({ type }: { type: CatalogueType }) {
-  const price = euros(type.prix_base?.prix_cents);
-  const deposit = euros(type.prix_base?.acompte_cents);
+  const price = euros(type.base_price?.price_cents);
+  const deposit = euros(type.base_price?.deposit_cents);
   return (
     <li
       data-testid="type"
@@ -135,7 +135,7 @@ function RowType({ type }: { type: CatalogueType }) {
         </Link>
       </div>
       <p className="m-0 text-sm lg:text-right">
-        <AppLink url={type.url_activite} className={`inline-flex min-h-11 items-center tabular-nums text-encre underline ${focus}`}>
+        <AppLink url={type.activity_url} className={`inline-flex min-h-11 items-center tabular-nums text-encre underline ${focus}`}>
           {plural(type.a_venir, "session à venir", "sessions à venir")}
           <span className="sr-only">{`, ${type.nom}`}</span>
         </AppLink>

@@ -53,10 +53,10 @@ class LexxyMigrationTest < ApplicationSystemTestCase
     #
     # Le rejeu est SÛR ici parce que le geste est idempotent tant que sa
     # conséquence manque : un collage qui n'a rien inséré ne laisse rien derrière
-    # lui. Le bloc `arrive:` est l'oracle du collage, pas un délai — si le
+    # lui. Le bloc `arrived:` est l'oracle du collage, pas un délai — si le
     # contenu ne se structure jamais, le banc rougit en le disant.
     replay_action!("le collage dans l'éditeur",
-                      arrive: -> { has_selector?("lexxy-editor h2", text: "Plan d'action") }) do
+                      arrived: -> { has_selector?("lexxy-editor h2", text: "Plan d'action") }) do
       page.evaluate_script("(#{PASTE_JS})(#{payload.to_json})")
     end
     # Le collage est ARRIVÉ dans l'éditeur ; on peut soumettre.

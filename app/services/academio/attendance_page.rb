@@ -28,7 +28,7 @@ module Academio
     # L'en-tête de la session et ses onglets, lus comme sur la page Inscrit·es.
     def page_session = @page_session ||= Academio::PageSession.new(list)
 
-    def seances
+    def class_sessions
       @class_sessions ||= @scope.active.without_cancelled_events
                          .where(recordable_type: "ScheduleEntry", bucket_id: activity.id)
                          .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
@@ -48,7 +48,7 @@ module Academio
 
     # { [schedule_entry_id, participant_id] => Attendance }
     def presences
-      @attendances ||= Attendance.where(schedule_entry_id: seances.map(&:recordable_id),
+      @attendances ||= Attendance.where(schedule_entry_id: class_sessions.map(&:recordable_id),
                                       participant_id: inscriptions.map(&:recordable_id))
                                .index_by { |a| [ a.schedule_entry_id, a.participant_id ] }
     end
@@ -87,7 +87,7 @@ module Academio
       end
     end
 
-    def arrive?(person) = arrivals[person.recordable_id]&.present == true
+    def arrived?(person) = arrivals[person.recordable_id]&.present == true
 
     def arrived_count = arrivals.values.count(&:present)
 
@@ -104,13 +104,13 @@ module Academio
 
     def choose_class_session
       if @requested_class_session.present?
-        found = seances.find { |rec| rec.id.to_s == @requested_class_session.to_s }
+        found = class_sessions.find { |rec| rec.id.to_s == @requested_class_session.to_s }
         return found if found
       end
       extent = ->(rec) { rec.recordable.starts_at.to_date..(rec.recordable.ends_at || rec.recordable.starts_at).to_date }
-      seances.find { |rec| extent.call(rec).cover?(@today) } ||
-        seances.find { |rec| rec.recordable.starts_at.to_date > @today } ||
-        seances.last
+      class_sessions.find { |rec| extent.call(rec).cover?(@today) } ||
+        class_sessions.find { |rec| rec.recordable.starts_at.to_date > @today } ||
+        class_sessions.last
     end
   end
 end

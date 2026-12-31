@@ -27,18 +27,18 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def projet(name, membres: [ @me ], createur: @other_one)
-    Current.set(user: createur, hub: @hub) do
-      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: createur, access: "invite_only")
-      ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      @table = p.install_tool!(kind: "message_board", creator: createur).root_recording
+  def projet(name, membres: [ @me ], creator: @other_one)
+    Current.set(user: creator, hub: @hub) do
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: creator, access: "invite_only")
+      ([ creator ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      @table = p.install_tool!(kind: "message_board", creator: creator).root_recording
       p
     end
   end
 
-  def poster(project, title, corps: "<p>Rendez-vous samedi au verger.</p>", auteur: @other_one)
-    Current.set(user: auteur, hub: project.hub) do
-      Message.post!(@table, creator: auteur, title: title, body: corps, notify: "none")
+  def poster(project, title, corps: "<p>Rendez-vous samedi au verger.</p>", author: @other_one)
+    Current.set(user: author, hub: project.hub) do
+      Message.post!(@table, creator: author, title: title, body: corps, notify: "none")
     end
   end
 
@@ -121,7 +121,7 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
 
   test "modifier : l'auteur corrige titre, corps et catégorie ; un autre membre est refusé" do
     p = projet("Verger")
-    m = poster(p, "Coquille", auteur: @me)
+    m = poster(p, "Coquille", author: @me)
     page = JSON.parse((get("#{base(p)}/#{m.id}") && response.body))["project_message"]
     assert page.dig("edit", "body_editable")
     assert_includes page.dig("edit", "body_source_html"), "Rendez-vous samedi"
@@ -400,7 +400,7 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
 
   # ── La note vocale du corps (v1 `shared/_voice_recorder`) ────────────────────
 
-  def note_vocale(name = "voice-note.webm", octets: "OggS audio", type: "audio/webm", user: @me, hub: @hub)
+  def voice_note(name = "voice-note.webm", octets: "OggS audio", type: "audio/webm", user: @me, hub: @hub)
     blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: name, byte_size: octets.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
     blob.upload(StringIO.new(octets))
@@ -409,15 +409,15 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
 
   test "publier avec une note vocale : elle s'attache, la page la rend, la correction la remplace puis la retire" do
     p = projet("Verger")
-    post base(p), params: { title: "Parlé", body: "<p>Écoute.</p>", notify: "none", voice_note: note_vocale }, headers: ORIGIN, as: :json
+    post base(p), params: { title: "Parlé", body: "<p>Écoute.</p>", notify: "none", voice_note: voice_note }, headers: ORIGIN, as: :json
     assert_response :created
     r = Recording.find(JSON.parse(response.body).dig("message", "id"))
     assert r.recordable.voice_note.attached?
     get "#{base(p)}/#{r.id}"
-    assert_not_nil JSON.parse(response.body).dig("project_message", "message", "note_vocale")
+    assert_not_nil JSON.parse(response.body).dig("project_message", "message", "voice_note")
 
     former = r.recordable.voice_note.blob.id
-    patch "#{base(p)}/#{r.id}", params: { voice_note: note_vocale("autre.webm", octets: "OggS autre") }, headers: ORIGIN, as: :json
+    patch "#{base(p)}/#{r.id}", params: { voice_note: voice_note("autre.webm", octets: "OggS autre") }, headers: ORIGIN, as: :json
     assert_response :success
     assert_not_equal former, r.recordable.reload.voice_note.blob.id, "une nouvelle note remplace l'ancienne"
 
@@ -433,15 +433,15 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not r.recordable.reload.voice_note.attached?
     assert ActiveStorage::Blob.exists?(blob_removed.id), "le fichier n'est pas détruit dans la transaction : la file s'en charge"
-    assert_nil JSON.parse(response.body).dig("project_message", "message", "note_vocale")
+    assert_nil JSON.parse(response.body).dig("project_message", "message", "voice_note")
   end
 
   test "une note vocale refusée ne publie rien : pas un son, trop grosse, celle d'un autre, brouillon" do
     p = projet("Verger")
     {
-      note_vocale("plan.txt", octets: "Le plan de plantation.", type: "text/plain") => "invalid_voice_note",
-      note_vocale(user: @other_one) => "invalid_signed_id",
-      note_vocale(hub: hubs(:catalunya)) => "invalid_signed_id",
+      voice_note("plan.txt", octets: "Le plan de plantation.", type: "text/plain") => "invalid_voice_note",
+      voice_note(user: @other_one) => "invalid_signed_id",
+      voice_note(hub: hubs(:catalunya)) => "invalid_signed_id",
       "n-importe-quoi" => "invalid_signed_id"
     }.each do |signed_id, code|
       assert_no_difference -> { Recording.where(recordable_type: "Message").count } do
@@ -452,14 +452,14 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
       assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
     end
 
-    big = note_vocale
+    big = voice_note
     ActiveStorage::Blob.find_signed(big).update_columns(byte_size: 26.megabytes)
     post base(p), params: { title: "Trop gros", body: "<p>x</p>", voice_note: big }, headers: ORIGIN, as: :json
     assert_equal "voice_note_too_large", erreur
 
     %w[draft schedule].each do |action|
       assert_no_difference [ -> { Draft.count }, -> { Recording.where(recordable_type: "Message").count } ] do
-        post base(p), params: { commit_action: action, title: "Brouillon", body: "<p>x</p>", publish_at: 2.days.from_now.iso8601, voice_note: note_vocale },
+        post base(p), params: { commit_action: action, title: "Brouillon", body: "<p>x</p>", publish_at: 2.days.from_now.iso8601, voice_note: voice_note },
                       headers: ORIGIN, as: :json
       end
       assert_equal "voice_note_publish_only", erreur
@@ -469,7 +469,7 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
   test "des octets de PDF annoncés audio/webm et nommés .webm : refusés par le contenu, à la publication comme à la correction, sans rien écrire" do
     p = projet("Verger")
     pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
-    no = -> { note_vocale("voice-note.webm", octets: pdf, type: "audio/webm") }
+    no = -> { voice_note("voice-note.webm", octets: pdf, type: "audio/webm") }
 
     assert_no_difference -> { Recording.where(recordable_type: "Message").count } do
       post base(p), params: { title: "Faux son", body: "<p>x</p>", notify: "none", voice_note: no.call }, headers: ORIGIN, as: :json
@@ -495,7 +495,7 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
   test "la note vocale d'un message se corrige comme le texte : un autre membre que l'auteur est refusé" do
     p = projet("Verger")
     m = poster(p, "Sujet")
-    patch "#{base(p)}/#{m.id}", params: { voice_note: note_vocale }, headers: ORIGIN, as: :json
+    patch "#{base(p)}/#{m.id}", params: { voice_note: voice_note }, headers: ORIGIN, as: :json
     assert_response :forbidden
     assert_equal "not_editable", erreur
     assert_not m.recordable.reload.voice_note.attached?

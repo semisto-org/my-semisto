@@ -14,9 +14,9 @@ module Api
         project = Current.hub.poles.find_by(canonical_key: "academy")&.home_project
         absence, root_id = vault_root(project)
         render json: AcademyDocumentsResource.new(
-          { projet: project, absence: absence, racine_id: root_id,
-            dossier_formateurs_id: (dossier_formateurs_id if root_id),
-            peut_ecrire: root_id.present? && project.writable_by?(Current.user) }
+          { projet: project, absence: absence, root_id: root_id,
+            trainers_folder_id: (trainers_folder_id if root_id),
+            can_write: root_id.present? && project.writable_by?(Current.user) }
         ).serialize
       end
 
@@ -35,7 +35,7 @@ module Api
         resources = ::MySemisto::TrainerResources.new(Current.hub)
         existing = resources.folder
         folder = existing || resources.ensure!(creator: Current.user)
-        render json: { dossier_formateurs_id: folder.id }, status: (existing ? :ok : :created)
+        render json: { trainers_folder_id: folder.id }, status: (existing ? :ok : :created)
       end
 
       private
@@ -53,7 +53,7 @@ module Api
       # Le dossier « Espace formateur » (`MySemisto::TrainerResources`), s'il
       # existe : l'écran l'annonce quand on y entre. Une lecture ne le crée pas
       # (la v1 le fait naître à l'ouverture de l'onglet par quelqu'un qui écrit).
-      def dossier_formateurs_id
+      def trainers_folder_id
         MySemisto::TrainerResources.new(Current.hub).folder&.id
       end
     end

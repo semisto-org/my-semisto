@@ -251,9 +251,9 @@ export function Column({
     folded(key) ? rows.filter((l) => l.non_lus > 0 || (open?.lieu === l.lieu && open.id === l.id)) : rows;
 
   const groupList = useMemo(() => {
-    const g: { cle: string; titre: string; couleur?: string | null; etoile?: boolean; lignes: Row[] }[] = [];
+    const g: { cle: string; titre: string; couleur?: string | null; star?: boolean; lignes: Row[] }[] = [];
     g.push({ cle: "non-lus", titre: "Non lus", lignes: s.non_lus });
-    g.push({ cle: "favoris", titre: "Favoris", etoile: true, lignes: s.favoris });
+    g.push({ cle: "favoris", titre: "Favoris", star: true, lignes: s.favoris });
     if (s.qg) g.push({ cle: "qg", titre: s.qg.titre, couleur: "var(--color-prune)", lignes: s.qg.canaux });
     for (const section of s.sections) g.push({ cle: section.cle, titre: section.titre ?? "Autres canaux", couleur: section.couleur, lignes: section.canaux });
     return g;
@@ -309,7 +309,7 @@ export function Column({
   const section = (g: (typeof visible)[number]) => (
     <section key={g.cle} aria-labelledby={`messagerie-${g.cle}`}>
       <FoldableTitle id={`messagerie-${g.cle}`} folded={folded(g.cle)} toggle={() => toggle(g.cle)}>
-        {g.etoile && (
+        {g.star && (
           <span aria-hidden="true" className="inline-flex text-point-miel [&_path]:fill-current">
             <Icon name="star" size={11} />
           </span>
@@ -373,18 +373,18 @@ export function Column({
 
       <div data-conversation-list="" className="relative -mx-1 mt-3 min-h-0 flex-1 overflow-y-auto px-1 pb-4">
         <ul className="m-0 list-none p-0">
-          {s.fils_non_lus !== null && (
+          {s.unread_threads !== null && (
             <li>
               <Link
                 to={viewLink("fils", hubId)}
                 aria-current={view === "fils" ? "page" : undefined}
-                className={`${classeRowClass} ${view === "fils" ? activeClass : s.fils_non_lus > 0 ? "font-bold text-encre" : "text-encre-douce"}`}
+                className={`${classeRowClass} ${view === "fils" ? activeClass : s.unread_threads > 0 ? "font-bold text-encre" : "text-encre-douce"}`}
               >
                 <span aria-hidden="true" className={glyphClass}>
                   <Icon name="thread" size={15} />
                 </span>
                 <span className="min-w-0 flex-1 truncate">Fils</span>
-                {s.fils_non_lus > 0 && <Badge n={s.fils_non_lus} />}
+                {s.unread_threads > 0 && <Badge n={s.unread_threads} />}
               </Link>
             </li>
           )}
@@ -398,7 +398,7 @@ export function Column({
                 <Icon name="bookmarks" size={15} />
               </span>
               <span className="min-w-0 flex-1 truncate">Gardés de côté</span>
-              {s.gardes_a_traiter > 0 && <span className="flex-none text-pastille text-texte-discret">{s.gardes_a_traiter} à traiter</span>}
+              {s.guards_to_process > 0 && <span className="flex-none text-pastille text-texte-discret">{s.guards_to_process} à traiter</span>}
             </Link>
           </li>
         </ul>
@@ -439,7 +439,7 @@ export function Column({
           </section>
         )}
 
-        {!reason && s.aucun_canal && (
+        {!reason && s.no_channel && (
           <p className="m-0 mt-4 px-2 text-courant text-texte-discret">Aucun canal pour l'instant. Les salons Chat des projets dont tu es membre apparaîtront ici.</p>
         )}
 
@@ -452,7 +452,7 @@ export function Column({
               <ConversationLink key={`direct-${l.id}`} l={l} open={open} hubId={hubId} enLigne={online(l)} choose={choose} />
             ))}
           </ul>
-          {!reason && s.aucun_direct && !folded("directs") && <p className="m-0 px-2 text-courant text-texte-discret">Aucun message direct pour l'instant.</p>}
+          {!reason && s.no_direct_message && !folded("directs") && <p className="m-0 px-2 text-courant text-texte-discret">Aucun message direct pour l'instant.</p>}
         </section>
       </div>
     </nav>

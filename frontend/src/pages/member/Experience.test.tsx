@@ -18,7 +18,7 @@ const ME = {
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
     grants: [],
     espace_membre: true,
-    espace_experience: true,
+    experience_space: true,
   },
 };
 

@@ -68,7 +68,7 @@ function Feedback({ d }: { d: SessionFeedback }) {
         {announcement}
       </p>
 
-      {d.seances.length === 0 ? (
+      {d.class_sessions.length === 0 ? (
         <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="feedbacks-empty">
           Planifie au moins une séance pour recueillir des retours.
         </p>
@@ -76,7 +76,7 @@ function Feedback({ d }: { d: SessionFeedback }) {
         <>
           {d.can_write && <Note d={d} onNote={(classSession) => announce(`Retour enregistré pour ${classSession}.`)} />}
           <div className="flex flex-col gap-7">
-            {d.seances.map((s) => (
+            {d.class_sessions.map((s) => (
               <section key={s.id} aria-labelledby={`seance-retours-${s.id}`} data-testid="feedback-session-group">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 id={`seance-retours-${s.id}`} className="m-0 break-words text-lg font-extrabold text-encre">
@@ -127,7 +127,7 @@ type Field = "seance" | "rating" | null;
 function Note({ d, onNote }: { d: SessionFeedback; onNote: (classSession: string) => void }) {
   const saveNote = useNoteClassSession(d.id);
   const ids = useId();
-  const [classSession, setClassSession] = useState(String(d.seances[0]?.id ?? ""));
+  const [classSession, setClassSession] = useState(String(d.class_sessions[0]?.id ?? ""));
   const [note, setNote] = useState("");
   const [recommended, setRecommended] = useState(false);
   const [comment, setComment] = useState("");
@@ -138,8 +138,8 @@ function Note({ d, onNote }: { d: SessionFeedback; onNote: (classSession: string
 
   // La séance choisie a disparu (relue entre-temps) : on revient à la première.
   useEffect(() => {
-    if (!d.seances.some((s) => String(s.id) === classSession)) setClassSession(String(d.seances[0]?.id ?? ""));
-  }, [d.seances, classSession]);
+    if (!d.class_sessions.some((s) => String(s.id) === classSession)) setClassSession(String(d.class_sessions[0]?.id ?? ""));
+  }, [d.class_sessions, classSession]);
 
   // Le focus suit l'erreur après le rendu : sur le champ fautif, sinon sur l'alerte.
   useEffect(() => {
@@ -160,7 +160,7 @@ function Note({ d, onNote }: { d: SessionFeedback; onNote: (classSession: string
       report("Choisis une note de 1 à 5.", "rating");
       return;
     }
-    const label = d.seances.find((s) => String(s.id) === classSession)?.label ?? "la séance";
+    const label = d.class_sessions.find((s) => String(s.id) === classSession)?.label ?? "la séance";
     setError(null);
     saveNote.mutate(
       { seance_id: Number(classSession), rating: Number(note), comment: comment.trim(), would_recommend: recommended ? true : null },
@@ -192,7 +192,7 @@ function Note({ d, onNote }: { d: SessionFeedback; onNote: (classSession: string
         <label className={`${caption} md:col-span-2`}>
           Séance
           <select ref={classSessionField} value={classSession} onChange={(e) => setClassSession(e.target.value)} className={check} {...faulty("seance")}>
-            {d.seances.map((s) => (
+            {d.class_sessions.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
               </option>

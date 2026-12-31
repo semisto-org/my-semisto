@@ -29,7 +29,7 @@ module Api
 
         def update
           require_readable_body!("body_not_editable", "body", sent_body?, @skill.body)
-          @skill.update!(skill_params(existants: RichBodyWithAttachments.sgids_of(@skill.body)))
+          @skill.update!(skill_params(existing: RichBodyWithAttachments.sgids_of(@skill.body)))
           render json: { nova_skill: skill_json(@skill) }
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
@@ -56,11 +56,11 @@ module Api
         def set_skill = @skill = current_hub.nova_skills.find(params[:id])
 
         # `meeting_type_id` vide → nil : c'est le gabarit PAR DÉFAUT du hub.
-        def skill_params(existants: [])
+        def skill_params(existing: [])
           attrs(:nova_skill, :title, :usage, :kind, :meeting_type_id, :enabled, :body)
             .tap { |p| p[:meeting_type_id] = p[:meeting_type_id].presence if p.key?(:meeting_type_id) }
             # Le corps garde ses fichiers joints : gardés, neufs (envoi direct) ou retirés.
-            .tap { |p| p[:body] = RichBodyWithAttachments.resolve(p[:body].to_s, user: Current.user, hub: current_hub, existants: existants) if p[:body].present? }
+            .tap { |p| p[:body] = RichBodyWithAttachments.resolve(p[:body].to_s, user: Current.user, hub: current_hub, existing: existing) if p[:body].present? }
         end
 
         def sent_body? = params.key?(:body) || (params[:nova_skill].respond_to?(:key?) && params[:nova_skill].key?(:body))

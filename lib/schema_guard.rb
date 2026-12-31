@@ -67,7 +67,7 @@ module SchemaGuard
     # Rails, sa forme est stable, et un analyseur bête ne se trompe que de façon
     # visible. Retourne un Hash clé → Objet pour que la comparaison soit une
     # différence d'ensembles.
-    def objets(source)
+    def objects(source)
       table = nil
       source.to_s.each_line.with_object({}) do |row, objects|
         if (m = row.match(/^\s*create_table "([a-z0-9_]+)"/))
@@ -95,8 +95,8 @@ module SchemaGuard
     # migrations. On demande seulement que la branche PARLE de l'objet. Une
     # suppression volontaire en parle toujours ; un dump accidentel, jamais.
     def unexplained(avant:, apres:, migrations:)
-      former = objets(avant)
-      new = objets(apres)
+      former = objects(avant)
+      new = objects(apres)
       text = migrations.to_s
 
       lost = (former.keys - new.keys).map { |key| former[key] }

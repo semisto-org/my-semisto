@@ -25,7 +25,7 @@ module Projects
       # sa règle est déjà appliquée juste au-dessus (`ensure_coordination_editor!`,
       # qui consulte `ConceptionWriteAccess`). On le déclare donc, plutôt que de
       # laisser deux décisions de Michael se contredire en silence.
-      recording = ProjectWriteGuarded.geste_gouverne_ailleurs do
+      recording = ProjectWriteGuarded.action_governed_elsewhere do
         r = Recording.compose!(
           bucket: @design, creator: Current.user,
           recordable: PhaseTransition.new(from_phase: @design.design_phase.presence,

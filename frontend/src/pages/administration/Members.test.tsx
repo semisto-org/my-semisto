@@ -21,9 +21,9 @@ const LABELS: Record<string, string> = {
 };
 
 const row = (id: number, extra: Partial<MemberRow> = {}): MemberRow => ({
-  id, member: `Anna Exemple ${id}`, autres_adresses: 0, email: `anna${id}@exemple.org`, type: { cle: "adherent", libelle: "Adhérent" },
+  id, member: `Anna Exemple ${id}`, other_addresses: 0, email: `anna${id}@exemple.org`, type: { cle: "adherent", libelle: "Adhérent" },
   joined_on: "2026-03-01", effectif_since: null,
-  fee: { cle: "pending", libelle: "À régler", demande_le: "2026-10-02", payee_le: null, rappel_le: null },
+  fee: { cle: "pending", libelle: "À régler", requested_on: "2026-10-02", paid_on: null, reminder_on: null },
   fee_due: 2_000, account: false, address: "Rue Exemple 1, 5000 Namur", address_multiligne: false, left_on: null,
   valeurs: { joined_on: "2026-03-01", address: "Rue Exemple 1, 5000 Namur" }, ...extra,
 });
@@ -37,18 +37,18 @@ const LIST: MemberList = {
   },
   colonnes: {
     table: "members",
-    ordre: ["member", "email", "type", "joined_on", "effectif_since", "fee", "fee_due", "account", "address", "left_on"],
-    masquees: ["email", "effectif_since", "left_on"],
-    requises: ["member"],
+    order: ["member", "email", "type", "joined_on", "effectif_since", "fee", "fee_due", "account", "address", "left_on"],
+    hidden: ["email", "effectif_since", "left_on"],
+    required: ["member"],
     defaut: true,
-    libelles: LABELS,
+    labels: LABELS,
   },
   filtres: { membership_type: null, fee_status: null },
   compteurs: { types: { adherent: 1, effectif: 1 }, cotisations: { current: 1, pending: 1 } },
   lignes: [
-    row(1, { autres_adresses: 2 }),
+    row(1, { other_addresses: 2 }),
     row(2, {
-      member: "Bruno Exemple", type: { cle: "effectif", libelle: "Effectif" }, fee: { cle: "current", libelle: "En ordre jusqu'au 31 déc. 2026", demande_le: null, payee_le: "2026-02-01", rappel_le: null },
+      member: "Bruno Exemple", type: { cle: "effectif", libelle: "Effectif" }, fee: { cle: "current", libelle: "En ordre jusqu'au 31 déc. 2026", requested_on: null, paid_on: "2026-02-01", reminder_on: null },
       fee_due: null, account: true, address: "Rue Exemple 2\n5530 Yvoir", address_multiligne: true, valeurs: { joined_on: "2026-03-01", address: "Rue Exemple 2\n5530 Yvoir" },
     }),
   ],
@@ -62,19 +62,19 @@ const LIST: MemberList = {
   },
   admin: false,
   demandes: [],
-  prochaine_ag: null,
-  envois: null,
+  next_ag: null,
+  sendings: null,
   liens: { nouveau: "/app/administration/members?record=new", promouvoir: "/app/administration/members/promote", bareme: "/app/administration/members/fee-scale" },
 };
 
 const record = (extra: Partial<MemberRecord> = {}): MemberRecord => ({
   id: 1, nom: "Anna Exemple 1", email: "anna1@exemple.org", type: { cle: "adherent", libelle: "Adhérent" }, cotisation: { cle: "pending", libelle: "À régler" },
-  joined_on: "2026-03-01", effectif_since: null, compte: false, compte_en_silence: false, structure: "Semisto ASBL",
+  joined_on: "2026-03-01", effectif_since: null, compte: false, account_in_silence: false, structure: "Semisto ASBL",
   registre: { address: "Rue Exemple 1, 5000 Namur", left_on: null, leave_reason: null, raison: null },
   journal_types: [{ type: "Adhérent", effective_on: "2026-03-01" }, { type: "Effectif", effective_on: "2026-06-01" }, { type: "Adhérent", effective_on: "2026-10-01" }],
-  cotisations: [{ id: 7, du: "2026-01-01", au: "2026-12-31", montant_cents: 2_000, statut: "à régler", payee_le: null }],
-  a_regler: { id: 7, montant_cents: 2_000, du: "2026-01-01", au: "2026-12-31", demande_le: "2026-10-02", rappel_le: null, rappel_possible: true },
-  adresses: { refus: null, principale: "anna1@exemple.org", secondaires: [{ id: 31, email: "anna.bis@exemple.org", confirmee: true }, { id: 32, email: "anna.ter@exemple.org", confirmee: false }] },
+  cotisations: [{ id: 7, du: "2026-01-01", au: "2026-12-31", amount_cents: 2_000, statut: "à régler", paid_on: null }],
+  a_regler: { id: 7, amount_cents: 2_000, du: "2026-01-01", au: "2026-12-31", requested_on: "2026-10-02", reminder_on: null, possible_reminder: true },
+  adresses: { refus: null, principale: "anna1@exemple.org", secondary: [{ id: 31, email: "anna.bis@exemple.org", confirmed: true }, { id: 32, email: "anna.ter@exemple.org", confirmed: false }] },
   ...extra,
 });
 
@@ -86,7 +86,7 @@ function stub({
   listFor,
   membre: member = record(),
   refus: refusal,
-}: { grants?: string[]; liste?: MemberList; listFor?: (url: string) => MemberList; membre?: MemberRecord; refus?: { code: string; messages?: string[]; champs?: Record<string, string[]> } } = {}) {
+}: { grants?: string[]; liste?: MemberList; listFor?: (url: string) => MemberList; membre?: MemberRecord; refus?: { code: string; messages?: string[]; fields?: Record<string, string[]> } } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -104,7 +104,7 @@ function stub({
       if (url.includes("/addresses")) return ok({ membre: member }, method === "POST" && /addresses$/.test(url) ? 201 : 200);
       if (url.includes("/administratio/members/")) return ok({});
       if (/\/my\/administration\/members\/\d+/.test(url)) return ok({ membre: member });
-      if (url.includes("/my/administration/members")) return ok({ administratif_membres: listFor?.(url) ?? list });
+      if (url.includes("/my/administration/members")) return ok({ administration_members: listFor?.(url) ?? list });
       return ok({});
     }),
   );
@@ -381,7 +381,7 @@ describe("Administratif, Membres", () => {
   });
 
   it("une adresse refusée : le message du serveur, à côté du champ", async () => {
-    stub({ refus: { code: "invalid", messages: ["E-mail n'est pas valide"], champs: { email: ["E-mail n'est pas valide"] } } });
+    stub({ refus: { code: "invalid", messages: ["E-mail n'est pas valide"], fields: { email: ["E-mail n'est pas valide"] } } });
     renderPage("/administration/members?record=1");
     const f = await screen.findByTestId("fiche-membre");
     const section = within(f).getByTestId("addresses");
@@ -426,7 +426,7 @@ describe("Administratif, Membres", () => {
         adresses: {
           refus: { code: "compte_gere_par_la_personne", message: "Cette personne a un compte My Semisto : elle gère elle-même ses adresses, depuis « Mon compte »." },
           principale: "anna1@exemple.org",
-          secondaires: [{ id: 31, email: "anna.bis@exemple.org", confirmee: true }],
+          secondary: [{ id: 31, email: "anna.bis@exemple.org", confirmed: true }],
         },
       }),
     });
@@ -473,9 +473,9 @@ describe("Administratif, Membres", () => {
   });
 
   it("la cotisation créée mais non envoyée dit « À régler » sans « Demande envoyée » ; le rappel déjà parti est daté", async () => {
-    const waiting = row(3, { member: "Cora Exemple", fee: { cle: "pending", libelle: "À régler", demande_le: null, payee_le: null, rappel_le: null } });
-    const sent = row(4, { member: "Dan Exemple", fee: { cle: "pending", libelle: "À régler", demande_le: "2026-07-18", payee_le: null, rappel_le: "2026-08-02" } });
-    const offerte = row(5, { member: "Eva Exemple", fee: { cle: "offered", libelle: "Offerte jusqu'au 31 déc. 2026", demande_le: null, payee_le: null, rappel_le: null }, fee_due: null });
+    const waiting = row(3, { member: "Cora Exemple", fee: { cle: "pending", libelle: "À régler", requested_on: null, paid_on: null, reminder_on: null } });
+    const sent = row(4, { member: "Dan Exemple", fee: { cle: "pending", libelle: "À régler", requested_on: "2026-07-18", paid_on: null, reminder_on: "2026-08-02" } });
+    const offerte = row(5, { member: "Eva Exemple", fee: { cle: "offered", libelle: "Offerte jusqu'au 31 déc. 2026", requested_on: null, paid_on: null, reminder_on: null }, fee_due: null });
     stub({ liste: { ...LIST, lignes: [waiting, sent, offerte], total: 3 } });
     renderPage("/administration/members");
     await screen.findByTestId("tableau");
@@ -496,7 +496,7 @@ describe("Administratif, Membres", () => {
     expect(within(f).queryByRole("button", { name: "Marquer payée" })).toBeNull();
     cleanup();
     vi.unstubAllGlobals();
-    stub({ membre: record({ a_regler: { ...record().a_regler!, rappel_le: "2026-08-02" } }) });
+    stub({ membre: record({ a_regler: { ...record().a_regler!, reminder_on: "2026-08-02" } }) });
     renderPage("/administration/members?record=1");
     const g = await screen.findByTestId("fiche-membre");
     fireEvent.click(within(g).getByRole("button", { name: "Envoyer un rappel" }));

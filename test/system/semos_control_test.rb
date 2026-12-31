@@ -41,7 +41,7 @@ class SemosControlSystemTest < ApplicationSystemTestCase
 
   # Le champ est contrôlé par React : la valeur passe par le setter natif, puis
   # l'événement que React écoute.
-  def ecrire(field, text)
+  def write(field, text)
     field.execute_script(<<~JS, text)
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(this, arguments[0])
       this.dispatchEvent(new Event("input", { bubbles: true }))
@@ -70,7 +70,7 @@ class SemosControlSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=finances-semos-status]", text: "Ligne validée", visible: :all
     within("[data-testid=finances-semos-flag]") do
       press(find("[data-testid=finances-semos-flag-reject]"))
-      ecrire(find_field("Un mot pour la personne"), "Deux fois la même taille ? Je t'appelle.")
+      write(find_field("Un mot pour la personne"), "Deux fois la même taille ? Je t'appelle.")
       press(find("[data-testid=finances-semos-flag-reject-submit]"))
     end
     assert_selector "[data-testid=finances-semos-status]", text: "Ligne écartée", visible: :all, wait: SERVER_WAIT

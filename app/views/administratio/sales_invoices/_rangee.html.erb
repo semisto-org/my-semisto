@@ -4,8 +4,8 @@
     est figée. Locals : invoice, courante, enregistre / erreur (retour de `champ`). %>
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% signe = invoice.credit_note? ? -1 : 1 %>
-<% figee = (t("administratio.sales_invoices.tableau.figee") unless invoice.draft?) %>
-<% edition = { piece: invoice, url: champ_administratio_sales_invoice_path(invoice), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: figee } %>
+<% frozen = (t("administratio.sales_invoices.tableau.figee") unless invoice.draft?) %>
+<% edition = { piece: invoice, url: champ_administratio_sales_invoice_path(invoice), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], frozen: frozen } %>
 <% empty = empty_cell %>
 <% cells = {} %>
 <% cells["number"] = tag.td((invoice.reference || "–"), class: "#{td} whitespace-nowrap font-mono text-xs text-loam-600", data: { col: "number" }) %>
@@ -20,10 +20,10 @@
   </span>
 <% end %>
 <%# Émise : pas de cadenas sur chaque ligne, une cellule simple (le survol dit pourquoi). %>
-<% cells["title"] = if figee
-     tag.td(objet, class: "#{td} max-w-72", title: figee, data: { col: "title", testid: "sales-invoice-cell-title" })
+<% cells["title"] = if frozen
+     tag.td(objet, class: "#{td} max-w-72", title: frozen, data: { col: "title", testid: "sales-invoice-cell-title" })
    else
-     render("administratio/cellule_editable", **edition, figee: nil, field: "title", kind: :texte, col: "title",
+     render("administratio/cellule_editable", **edition, frozen: nil, field: "title", kind: :texte, col: "title",
             td_class: "#{td} max-w-72", valeur: invoice.title, testid: "sales-invoice-cell-title", affichage: objet)
    end %>
 <% cells["structure"] = tag.td((invoice.structure&.name || "–"), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "structure" }) %>
@@ -46,10 +46,10 @@
   </td>
 <% end %>
 <% echeance = invoice.due_date ? invoice.due_date.strftime("%d/%m/%Y") : empty %>
-<% cells["due_date"] = if figee
-     tag.td(echeance, class: "#{td} whitespace-nowrap tabular-nums text-loam-600", title: figee, data: { col: "due_date" })
+<% cells["due_date"] = if frozen
+     tag.td(echeance, class: "#{td} whitespace-nowrap tabular-nums text-loam-600", title: frozen, data: { col: "due_date" })
    else
-     render("administratio/cellule_editable", **edition, figee: nil, field: "due_date", kind: :date, col: "due_date",
+     render("administratio/cellule_editable", **edition, frozen: nil, field: "due_date", kind: :date, col: "due_date",
             td_class: "#{td} whitespace-nowrap tabular-nums text-loam-600", valeur: invoice.due_date&.iso8601, testid: "sales-invoice-cell-due_date", affichage: echeance)
    end %>
 <% cells["amount_excl_vat"] = tag.td(eur_cents(signe * invoice.amount_excl_vat_cents.to_i), class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "amount_excl_vat" }) %>

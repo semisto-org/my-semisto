@@ -49,7 +49,7 @@ function stub({ role = "admin", etat: state = structuredClone(BASE), reponses: a
         if (r[1] < 300) r[2]?.(state);
         return ok(r[0], r[1]);
       }
-      if (url === "/api/v1/my/hub/settings/groups") return ok({ hub_reglages_groupes: state });
+      if (url === "/api/v1/my/hub/settings/groups") return ok({ hub_settings_groups: state });
       return ok({});
     }),
   );

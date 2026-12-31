@@ -29,7 +29,7 @@ module Api
           design = recording.bucket
           recording.recordable.restore!(
             concept_recording_of(design), actor: Current.user,
-            filet_name: I18n.t("conceptio.editor.versions.before_restore_name",
+            rule_name: I18n.t("conceptio.editor.versions.before_restore_name",
                                date: I18n.l(Time.current, format: :short))
           )
           broadcast!(design.id, kind: "restored",

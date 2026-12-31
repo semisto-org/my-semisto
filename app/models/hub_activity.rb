@@ -66,7 +66,7 @@ class HubActivity
       silence: day[:silence].to_i,
       actifs: visible.map(&:actor_id).uniq.size,
       personnes: people.first(MAX_PEOPLE).map { |u| { id: u.id, name: u.display_name } },
-      pointage: suite ? nil : ProjectActivity.pointage(day[:pointage]),
+      clocking: suite ? nil : ProjectActivity.clocking(day[:clocking]),
       projets: groups
     }
   end

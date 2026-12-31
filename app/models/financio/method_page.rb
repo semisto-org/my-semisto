@@ -13,7 +13,7 @@ module Financio
 
     def as_json(*)
       { frame: frame_json, title: t("#{M}.title"), subtitle: t("#{M}.subtitle"), trust: trust_json, sources: sources_json, bridge: bridge_json,
-        conventions: { title: t("#{M}.conventions.title"),
+        agreements: { title: t("#{M}.conventions.title"),
                        items: AGREEMENTS.map { { title: t("#{M}.conventions.#{_1}.title"), body: t("#{M}.conventions.#{_1}.body", months: months) } } },
         shows: { title: t("#{M}.shows.title"), items: SHOWS.map { t("#{M}.shows.#{_1}") } },
         accounts: { title: t("#{M}.accounts.title"), body: t("#{M}.accounts.body") },

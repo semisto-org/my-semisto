@@ -29,8 +29,8 @@ class Administratio::ExpensesView
   def as_json(*)
     rows = filtre.recent.includes(:poles, :lines, :supplier_contact, allocations: :project)
                    .with_attached_documents.limit(plafond).to_a
-    reconciled = self.class.rapprochements(rows)
-    closings = self.class.clotures(hub)
+    reconciled = self.class.reconciliations(rows)
+    closings = self.class.closings(hub)
     total = filtre.count
     {
       filtres: filters_json,
@@ -39,7 +39,7 @@ class Administratio::ExpensesView
       lignes: rows.map { |e| self.class.ligne(e, *reconciled.fetch(e.id, [ 0, [] ]), closings) },
       total: total,
       plafond: plafond,
-      tronque: total > plafond,
+      truncated: total > plafond,
       totaux: { amount_excl_vat: filtre.sum(:amount_excl_vat_cents), total_incl_vat: filtre.sum(:total_incl_vat_cents) },
       aucune: !hub.expenses.exists?,
       peppol_a_traiter: hub.billit_invoices.cost.pending.count,
@@ -51,11 +51,11 @@ class Administratio::ExpensesView
   def self.columns_json(columns, table)
     {
       table: table,
-      ordre: columns.all,
-      masquees: columns.hidden,
-      requises: columns.required,
+      order: columns.all,
+      hidden: columns.hidden,
+      required: columns.required,
       defaut: columns.default?,
-      libelles: columns.all.index_with do |c|
+      labels: columns.all.index_with do |c|
         shared = I18n.t("administratio.liste.colonnes.noms.#{c}", default: c.humanize)
         I18n.t("administratio.liste.colonnes.tables.#{table}.#{c}", default: shared)
       end
@@ -71,12 +71,12 @@ class Administratio::ExpensesView
   def statut = Expense::STATUSES.include?(params[:status]) ? params[:status] : nil
   def request_query = params[:q].to_s.strip.presence
   def fiscal_year_period = @fiscal_year_period ||= Administratio::HomeView.new(hub: hub, user: user, structure: structure, annee: annee).fiscal_year_period
-  def trimestres = @quarters ||= VatReturn.quarters_for(hub).select { |q| fiscal_year_period.nil? || fiscal_year_period.cover?(q.range.first) }
-  def trimestre = @quarter ||= trimestres.detect { |q| q == VatReturn::Quarter.from_key(params[:quarter]) }
+  def quarters = @quarters ||= VatReturn.quarters_for(hub).select { |q| fiscal_year_period.nil? || fiscal_year_period.cover?(q.range.first) }
+  def trimestre = @quarter ||= quarters.detect { |q| q == VatReturn::Quarter.from_key(params[:quarter]) }
   def poles = @poles ||= hub.poles.where(enabled: true).order(:position).to_a
   def pole = @pole ||= poles.find { |p| p.id.to_s == params[:pole_id].to_s }
   def without_pole? = params[:pole_id] == "none"
-  def justificatif_manquant? = params[:receipt] == "missing"
+  def receipt_missing? = params[:receipt] == "missing"
 
   def projets
     @projects ||= begin
@@ -109,7 +109,7 @@ class Administratio::ExpensesView
     end
   end
 
-  def base = @base ||= justificatif_manquant? ? base_without_toggle.sans_justificatif : base_without_toggle
+  def base = @base ||= receipt_missing? ? base_without_toggle.sans_justificatif : base_without_toggle
   def filtre = @filter ||= base.with_status(statut)
 
   def onglets
@@ -129,15 +129,15 @@ class Administratio::ExpensesView
       projet: projet && { cle: projet.id.to_s, libelle: projet.name },
       montant_min: min,
       montant_max: max,
-      justificatif: justificatif_manquant? ? "missing" : nil,
+      justificatif: receipt_missing? ? "missing" : nil,
       sans_justificatif: base_without_toggle.sans_justificatif.count,
-      actifs: [ request_query, trimestre, pole, without_pole? || nil, projet, min, max, justificatif_manquant? || nil ].any?,
+      actifs: [ request_query, trimestre, pole, without_pole? || nil, projet, min, max, receipt_missing? || nil ].any?,
       options: {
-        trimestres: trimestres.map { |q| { cle: q.key, libelle: q.label } },
+        quarters: quarters.map { |q| { cle: q.key, libelle: q.label } },
         poles: poles.map { |p| { cle: p.id.to_s, libelle: p.label } } + [ { cle: "none", libelle: I18n.t("administratio.liste.sans_pole") } ],
         # Le filtre « Projet ventilé » se cherche (`/my/administration/projects?allocated=…`) :
         # l'écran ne reçoit que s'il a lieu d'être et le projet retenu.
-        projets_ventiles: projets.any?
+        allocated_projects: projets.any?
       }
     }
   end
@@ -145,11 +145,11 @@ class Administratio::ExpensesView
   # ── Une rangée ───────────────────────────────────────────────────────────
 
   # La rangée d'UNE pièce, telle que l'édition en ligne la rend.
-  def self.single_row(e) = ligne(e, *rapprochements([ e ]).fetch(e.id, [ 0, [] ]))
+  def self.single_row(e) = ligne(e, *reconciliations([ e ]).fetch(e.id, [ 0, [] ]))
 
   # Les exercices clôturés du hub, lus une fois pour toute la liste (la règle de
   # `FiscalYearGuarded#closed_fiscal_year`, sans une requête par rangée).
-  def self.clotures(hub) = FiscalYear.closed.where(structure_id: hub.structures.select(:id)).to_a
+  def self.closings(hub) = FiscalYear.closed.where(structure_id: hub.structures.select(:id)).to_a
 
   # Le verrou d'une pièce d'un exercice clôturé : l'exercice (« 2025 ») et les
   # champs qui y restent libres (v1 `_cellule_editable` : l'infobulle « Exercice X
@@ -159,12 +159,12 @@ class Administratio::ExpensesView
     year = if closings.nil? then record.closed_fiscal_year
     elsif date then closings.find { |y| y.structure_id == record.fiscal_structure_id && y.range.cover?(date) }
     end
-    year && { exercice: year.label, libres: record.class::FISCAL_FREE_ATTRIBUTES }
+    year && { exercice: year.label, free: record.class::FISCAL_FREE_ATTRIBUTES }
   end
 
   # Par pièce (dépenses ou recettes) : [nombre de mouvements rapprochés, comptes
   # de ces mouvements] (v1 `reconciled_counts_for` / `reconciled_accounts_for`).
-  def self.rapprochements(records)
+  def self.reconciliations(records)
     return {} if records.empty?
     transactions = Transaction.where(reconciled_document_type: records.first.class.polymorphic_name, reconciled_document_id: records.map(&:id))
                             .pluck(:reconciled_document_id, :cash_account_id)
@@ -179,8 +179,8 @@ class Administratio::ExpensesView
   def self.compte(c)
     key = H.account_logo_key(c)
     logo = AdministratioHelper::ACCOUNT_LOGOS[key] || {}
-    letters = logo[:lettres] || (key ? nil : c.name.to_s.scan(/[[:alnum:]]+/).first(2).map { |m| m[0] }.join.upcase.presence || "?")
-    { id: c.id, nom: c.name.to_s, logo: key || "initiales", fond: logo[:fond], lettres: letters }
+    letters = logo[:letters] || (key ? nil : c.name.to_s.scan(/[[:alnum:]]+/).first(2).map { |m| m[0] }.join.upcase.presence || "?")
+    { id: c.id, nom: c.name.to_s, logo: key || "initiales", background: logo[:background], letters: letters }
   end
 
   def self.ligne(e, reconciliations, accounts, closings = nil)
@@ -194,19 +194,19 @@ class Administratio::ExpensesView
         nom: who,
         url: Administratio::ReactLinks.fournisseur(contact_id: e.supplier_contact&.id, name: who)
       },
-      especes: e.cash?,
+      species: e.cash?,
       name: e.name.presence,
       category: e.category.presence,
       poles: e.poles.sort_by(&:position).map { |p| { id: p.id, nom: p.label, couleur: H.pole_color_of(p) } },
       project: e.allocations.filter_map { |a| a.project&.name },
       amount_excl_vat: e.amount_excl_vat_cents.to_i,
       vat_rate: H.vat_rate_cell(e),
-      multi_taux: e.multi_rate?,
+      multi_rate: e.multi_rate?,
       status: { cle: e.status, libelle: H.expense_status_badge(e.status).last },
       payment_date: e.payment_date&.iso8601,
       payment_type: I18n.t("administratio.expenses.payment_label.#{e.payment_type}", default: e.payment_type.to_s),
       piece: justificatif(e),
-      rapprochements: reconciliations,
+      reconciliations: reconciliations,
       comptes: accounts.map { |c| compte(c) },
       total_incl_vat: e.total_incl_vat_cents.to_i,
       cloture: cloture(e, closings),
@@ -219,7 +219,7 @@ class Administratio::ExpensesView
         supplier_contact_id: e.supplier_contact_id&.to_s,
         pole_ids: e.poles.map { |p| p.id.to_s },
         project_id: e.allocations.size == 1 ? e.allocations.first.project_id.to_s : nil,
-        plusieurs_projets: e.allocations.size > 1,
+        several_projects: e.allocations.size > 1,
         amount_excl_vat: saisie(e.amount_excl_vat_cents),
         total_incl_vat: saisie(e.total_incl_vat_cents),
         vat_rate: e.vat_rate.to_s,
@@ -235,7 +235,7 @@ class Administratio::ExpensesView
     docs = e.documents.attachments
     if docs.any?
       { etat: "present", nombre: docs.size, url: PATHS.rails_blob_path(docs.first, disposition: "inline", only_path: true) }
-    elsif e.justificatif_requis?
+    elsif e.receipt_required?
       { etat: "manquant", nombre: 0, url: nil }
     elsif e.try(:origine_interne).present?
       { etat: "interne", nombre: 0, url: nil, titre: I18n.t("administratio.liste.justificatif.interne_titre.#{e.origine_interne}") }

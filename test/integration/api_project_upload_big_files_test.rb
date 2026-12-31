@@ -54,7 +54,7 @@ class ApiProjectUploadBigFilesTest < ActionDispatch::IntegrationTest
   end
 
   # Un blob réellement envoyé (octets d'un PNG), réservé par `ApiDirectUpload.reserve!`.
-  def envoyer(purpose: USAGE)
+  def send_out(purpose: USAGE)
     post "/api/v1/direct_uploads", as: :json, headers: request_headers,
          params: { filename: "plan.png", byte_size: PNG.bytesize, checksum: Digest::MD5.base64digest(PNG),
                    content_type: "image/png", purpose: purpose }.compact
@@ -109,13 +109,13 @@ class ApiProjectUploadBigFilesTest < ActionDispatch::IntegrationTest
     p = projet("Verger")
     f = fichier(p, "plan.pdf")
 
-    post "#{base(p)}/#{f.id}/replace", params: { signed_id: envoyer }, headers: ORIGIN, as: :json
+    post "#{base(p)}/#{f.id}/replace", params: { signed_id: send_out }, headers: ORIGIN, as: :json
     assert_response :success, response.body
     assert_equal 1, json.dig("project_upload", "versions").size
     assert_equal "plan.png", json.dig("project_upload", "fichier", "file", "filename")
 
     assert_difference -> { Recording.where(bucket: p, recordable_type: "Upload").count }, 1 do
-      post base(p), params: { vault_id: @vault.id, signed_ids: [ envoyer ] }, headers: ORIGIN, as: :json
+      post base(p), params: { vault_id: @vault.id, signed_ids: [ send_out ] }, headers: ORIGIN, as: :json
     end
     assert_response :created, response.body
   end
@@ -124,7 +124,7 @@ class ApiProjectUploadBigFilesTest < ActionDispatch::IntegrationTest
     sign_in_as @me
     p = projet("Verger")
     f = fichier(p, "plan.pdf")
-    course = envoyer(purpose: "training_document")
+    course = send_out(purpose: "training_document")
 
     post "#{base(p)}/#{f.id}/replace", params: { signed_id: course }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
@@ -138,7 +138,7 @@ class ApiProjectUploadBigFilesTest < ActionDispatch::IntegrationTest
 
   test "un blob project_upload ne s'attache à aucune autre pièce" do
     sign_in_as @me
-    signed = envoyer
+    signed = send_out
     blob = ApiDirectUpload.blob_for!(signed, user: @me, hub: @hub, purpose: USAGE)
     assert_equal "plan.png", blob.filename.to_s
     [ nil, "training_document", "expense_receipt" ].each do |other|

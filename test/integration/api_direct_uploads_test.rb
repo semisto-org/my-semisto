@@ -38,7 +38,7 @@ class ApiDirectUploadsTest < ActionDispatch::IntegrationTest
           params: { documents: [ booking["signed_id"] ] }
     assert_response :success, response.body
     assert_equal [ "5652553589.pdf" ], response.parsed_body.dig("expense", "documents").map { _1["filename"] }
-    assert_not response.parsed_body.dig("expense", "justificatif_manquant")
+    assert_not response.parsed_body.dig("expense", "receipt_missing")
     assert_equal @bytes, @expense.reload.documents.first.download
     assert FinanceAuditEvent.for_record(@expense).where(action: "document_added").exists?, "l'ajout est journalisé"
   end

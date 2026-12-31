@@ -35,7 +35,7 @@ function hourDate(iso: string): string {
 function when(e: NonNullable<Result["evenement"]>): string | null {
   if (!e.debut) return null;
   const day = longDay.format(new Date(e.debut));
-  if (e.toute_la_journee) return `${day} · Toute la journée`;
+  if (e.all_day) return `${day} · Toute la journée`;
   const parts = hours.formatToParts(new Date(e.debut));
   const h = parts.find((p) => p.type === "hour")?.value ?? "";
   const m = parts.find((p) => p.type === "minute")?.value ?? "";
@@ -186,7 +186,7 @@ export function SpotlightSearch({
   const severalHubs = (data?.hubs.length ?? 0) > 1;
   const hubName = (id: number) => (severalHubs && !data?.hub_id ? (data?.hubs.find((h) => h.id === id)?.name ?? null) : null);
   const results = data?.resultats ?? [];
-  const projects = data?.projets_trouves ?? [];
+  const projects = data?.found_projects ?? [];
   const conversations = data?.conversations ?? [];
   const contacts = data?.contacts ?? [];
   const total = results.length + projects.length + conversations.length + contacts.length;
@@ -197,7 +197,7 @@ export function SpotlightSearch({
       ? ""
       : query.isError && !data
         ? "Impossible de lancer la recherche."
-        : data?.tronque
+        : data?.truncated
           ? `${results.length} premiers résultats pour ${cite}, précise ta recherche.`
           : total === 0
             ? `Aucun résultat pour ${cite}.`
@@ -535,8 +535,8 @@ export function SpotlightSearch({
             ))}
           </ul>
         )}
-        {data?.tronque && <p className="m-0 px-3 pt-2 text-sm text-encre-douce">{results.length} premiers résultats, précise ta recherche.</p>}
-        {data?.personne_ignoree && (
+        {data?.truncated && <p className="m-0 px-3 pt-2 text-sm text-encre-douce">{results.length} premiers résultats, précise ta recherche.</p>}
+        {data?.ignored_person && (
           <p className="m-0 px-3 pt-2 text-sm text-encre-douce">Cette personne n'est pas dans les hubs de la recherche : le filtre par auteur est ignoré.</p>
         )}
         {linkAddress && filters && (
@@ -580,7 +580,7 @@ function Excerpt({ segments }: { segments: Segment[] }) {
   return (
     <span className="line-clamp-2 text-sm text-encre-douce [overflow-wrap:anywhere]">
       {segments.map((m, i) =>
-        m.trouve ? (
+        m.found ? (
           <mark key={i} className="rounded bg-tuile-ble px-0.5 font-bold text-encre">
             {m.texte}
           </mark>
@@ -604,18 +604,18 @@ function ResultBody({ r, hub }: { r: Result; hub: string | null }) {
         {r.title || "Sans titre"}
         {r.annule && <span className="sr-only"> (annulé)</span>}
       </span>
-      {r.extrait && <Excerpt segments={r.extrait} />}
+      {r.excerpt && <Excerpt segments={r.excerpt} />}
       {r.evenement && when(r.evenement) && <span className="text-sm text-encre-douce">{when(r.evenement)}</span>}
       {r.tache && (
         <span className="text-sm text-encre-douce [overflow-wrap:anywhere]">
           {r.tache.faite ? "Faite" : "À faire"}
-          {r.tache.assignes.length > 0 && ` · ${r.tache.assignes.join(", ")}`}
+          {r.tache.assigned.length > 0 && ` · ${r.tache.assigned.join(", ")}`}
         </span>
       )}
       <span className="text-xs text-texte-discret [overflow-wrap:anywhere]">
         {r.projet.name}
         {r.contenant && ` · ${r.contenant}`}
-        {r.auteur && ` · ${r.auteur}`}
+        {r.author && ` · ${r.author}`}
         {" · "}
         <time dateTime={r.date}>{hourDate(r.date)}</time>
       </span>
@@ -631,9 +631,9 @@ function ConversationBody({ c, hub }: { c: Conversation; hub: string | null }) {
         {hub && <Badge>{hub}</Badge>}
       </span>
       <span className="text-[15px] font-bold text-encre [overflow-wrap:anywhere]">{c.lieu}</span>
-      <Excerpt segments={c.extrait} />
+      <Excerpt segments={c.excerpt} />
       <span className="text-xs text-texte-discret">
-        {c.auteur && `${c.auteur} · `}
+        {c.author && `${c.author} · `}
         <time dateTime={c.date}>{hourDate(c.date)}</time>
       </span>
     </span>

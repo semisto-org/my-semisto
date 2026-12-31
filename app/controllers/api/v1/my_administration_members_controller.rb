@@ -36,7 +36,7 @@ module Api
         structure = requested_structure
         view = ::Administratio::MembersView.new(hub: current_hub, user: Current.user, structure: structure,
                                               type: params[:membership_type], cotisation: params[:fee_status])
-        render json: { administratif_membres: cadre(structure, requested_fiscal_year).merge(view.as_json) }
+        render json: { administration_members: cadre(structure, requested_fiscal_year).merge(view.as_json) }
       end
 
       def show
@@ -70,7 +70,7 @@ module Api
       # un lien et ne sert qu'une fois confirmée depuis sa boîte.
       def ajouter_adresse
         address = @enrollment.member.secondary_emails.build(email: params[:email].to_s)
-        return render_error("invalid", :unprocessable_content, messages: address.errors.full_messages, champs: { "email" => address.errors.full_messages }) unless address.save
+        return render_error("invalid", :unprocessable_content, messages: address.errors.full_messages, fields: { "email" => address.errors.full_messages }) unless address.save
         address.send_confirmation!
         render json: { membre: fiche }, status: :created
       end
@@ -104,9 +104,9 @@ module Api
         @enrollment = current_hub.member_enrollments.includes(:membership_fees, :membership_type_changes, member: :secondary_emails).find(params[:id])
       end
 
-      def fiche = ::Administratio::MemberRecord.new(@enrollment.reload, admin: admin_du_hub?).as_json
+      def fiche = ::Administratio::MemberRecord.new(@enrollment.reload, admin: hub_admin?).as_json
 
-      def admin_du_hub? = Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? || false
+      def hub_admin? = Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? || false
 
       def refus(field, message) = render_error("invalid", :unprocessable_content, field: field, messages: [ message ])
     end

@@ -77,13 +77,13 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_equal "lea@exemple.org", c["email"]
     assert_equal "0470 00 00 00", c["telephone"]
     assert_equal "Namur", c["region"]
-    assert_equal %w[academy Botanique], c["etiquettes"]
+    assert_equal %w[academy Botanique], c["labels"]
     assert_equal "Organisations liées", c["liees"]["titre"]
     linked = c["liees"]["contacts"].index_by { |l| l["nom"] }
     assert_nil linked["Ferme Exemple"]["url"], "hors de l'Academy : pas de fiche ici"
     assert_equal "/app/academy/contacts/#{org_academy.id}", linked["Asbl Exemple"]["url"]
     assert_includes c["notes_html"], "<strong>matin</strong>"
-    assert_equal "/app/academy/contacts/#{@lea.id}/edit", c["modifier_url"]
+    assert_equal "/app/academy/contacts/#{@lea.id}/edit", c["edit_url"]
     assert_equal "contacts", f["onglets"].find { |o| o["cle"] == "contacts" }&.fetch("cle")
     refute_includes response.body, "Tilleuls"
     assert f["commentable"]
@@ -100,20 +100,20 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     @former.update!(facilitator_ids: [ @lea.id ])
 
     h = fiche(@lea)["historique"]
-    assert_equal [ "Focus forêt comestible", "Taille d'hiver" ], h["suivies"].map { |s| s.dig("session", "nom") }
-    focus = h["suivies"].first
+    assert_equal [ "Focus forêt comestible", "Taille d'hiver" ], h["followed"].map { |s| s.dig("session", "nom") }
+    focus = h["followed"].first
     assert_equal "/app/academy/sessions/#{@focus.training_root.id}/overview", focus.dig("session", "url")
-    assert_equal "inscrit·e", focus["statut_libelle"]
-    assert_equal 3000, focus["paye_cents"]
-    assert_equal 6000, focus["reste_cents"]
-    assert_equal [ 3000, 6000 ], focus["echeancier"].map { |e| e["montant_cents"] }
+    assert_equal "inscrit·e", focus["status_label"]
+    assert_equal 3000, focus["paid_cents"]
+    assert_equal 6000, focus["remainder_cents"]
+    assert_equal [ 3000, 6000 ], focus["echeancier"].map { |e| e["amount_cents"] }
     assert_equal "Acompte", focus["echeancier"].first["libelle"]
     assert_includes focus["encaisser_url"], "collect=#{rec.id}"
-    former = h["suivies"].last
-    assert_equal "confirmé·e", former["statut_libelle"]
+    former = h["followed"].last
+    assert_equal "confirmé·e", former["status_label"]
     assert_nil former["echeancier"]
     assert_nil former["encaisser_url"], "rien de dû, pas d'échéancier : pas de lien"
-    assert_equal [ "Taille d'hiver" ], h["animees"].map { |s| s["nom"] }
+    assert_equal [ "Taille d'hiver" ], h["led"].map { |s| s["nom"] }
   end
 
   test "l'historique d'une session datée seulement par ses séances : leurs dates, suivies comme animées" do
@@ -123,9 +123,9 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     class_sessions.update!(facilitator_ids: [ @christophe.id ])
     register!(class_sessions, @lea)
 
-    followed = fiche(@lea)["historique"]["suivies"].sole
+    followed = fiche(@lea)["historique"]["followed"].sole
     assert_equal [ du.iso8601, to.iso8601 ], followed.values_at("du", "au")
-    led = fiche(@christophe)["historique"]["animees"].sole
+    led = fiche(@christophe)["historique"]["led"].sole
     assert_equal [ du.iso8601, to.iso8601 ], led.values_at("du", "au")
   end
 
@@ -138,7 +138,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_equal "Hors ACADEMY", fiche(@outside)["contact"]["nom"]
 
     @focus.update!(facilitator_ids: [ @christophe.id ])
-    assert_equal [ "Focus forêt comestible" ], fiche(@christophe)["historique"]["animees"].map { |s| s["nom"] }
+    assert_equal [ "Focus forêt comestible" ], fiche(@christophe)["historique"]["led"].map { |s| s["nom"] }
   end
 
   test "isolation : le contact d'un autre hub, même étiqueté academy, est un 404" do
@@ -183,7 +183,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     body = JSON.parse(response.body)
     assert_equal "Commentaire ajouté.", body["message"]
     assert_includes body.dig("commentaire", "body_html"), "Rappeler pour la session de mars"
-    assert_equal @me.display_name, body.dig("commentaire", "auteur", "nom")
+    assert_equal @me.display_name, body.dig("commentaire", "author", "nom")
 
     f = fiche(@lea)
     assert_equal 1, f["commentaires"].size
@@ -205,7 +205,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     f = JSON.parse(response.body).fetch("academy_contact_form")
     assert_equal "Ajouter un·e formateur·rice", f["titre"]
     assert_equal "facilitator", f["role"]
-    assert_includes f["aide"], "formateur·rice"
+    assert_includes f["help"], "formateur·rice"
     assert_equal "/app/academy/directory/trainers", f["retour"]["url"]
     assert_equal "academy, formateur·rice", f["valeurs"]["tag_list"]
     assert_equal [ "Marie", "Exemple Durand" ], f["valeurs"].values_at("first_name", "last_name")
@@ -241,7 +241,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     error = JSON.parse(response.body)["error"]
     assert_equal "invalid", error["code"]
-    assert error["champs"].key?("email"), error.inspect
+    assert error["fields"].key?("email"), error.inspect
   end
 
   test "les étiquettes du hub dans leur casse : « Academy » et « Formateur·rice » reprises, aucune en double" do
@@ -317,11 +317,11 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_equal false, v["send_internship_invitation"]
     assert_includes f["notes_html"], "<strong>matin</strong>"
     assert_equal [ "Asbl Exemple", "Ferme Exemple" ], f["organisations"].map { |o| o["nom"] }, "le hub seulement, par nom"
-    assert_equal [ closed.id ], f["organisations_liees"]
+    assert_equal [ closed.id ], f["linked_organisations"]
     assert_not f.key?("edition_v1"), "plus de renvoi vers l'édition v1"
 
     # La fiche y mène désormais.
-    assert_equal "/app/academy/contacts/#{@lea.id}/edit", fiche(@lea).dig("contact", "modifier_url")
+    assert_equal "/app/academy/contacts/#{@lea.id}/edit", fiche(@lea).dig("contact", "edit_url")
   end
 
   test "modifier : les champs, les étiquettes (academy gardée), les organisations liées et créées, dans le hub" do
@@ -362,7 +362,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     error = JSON.parse(response.body)["error"]
     assert_equal "invalid", error["code"]
-    assert error.dig("champs", "email").present?
+    assert error.dig("fields", "email").present?
     assert_equal "Léa", @lea.reload.first_name
 
     modifier!(@lea, { kind: "person", first_name: "Léonie" })

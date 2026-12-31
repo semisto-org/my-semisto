@@ -26,7 +26,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   test "trois invités d'un coup : trois comptes, trois adhésions au hub" do
     assert_difference -> { User.count }, 3 do
       post hub_settings_people_path, params: {
-        invitees: [ { name: "Anne Dubois", email_address: "anne@example.com" },
+        invited: [ { name: "Anne Dubois", email_address: "anne@example.com" },
                     { name: "Luc Martin", email_address: "luc@example.com" },
                     { name: "Zoé Colin", email_address: "zoe@example.com" } ],
         role: "member"
@@ -42,7 +42,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   test "les lignes vides du formulaire ne créent personne" do
     assert_difference -> { User.count }, 1 do
       post hub_settings_people_path, params: {
-        invitees: [ { name: "Anne Dubois", email_address: "anne@example.com" },
+        invited: [ { name: "Anne Dubois", email_address: "anne@example.com" },
                     { name: "", email_address: "" },
                     { name: "Ligne sans email", email_address: "  " } ],
         role: "member"
@@ -52,7 +52,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
 
   test "aucun email valide : personne n'est créé et l'écran le dit" do
     assert_no_difference -> { User.count } do
-      post hub_settings_people_path, params: { invitees: [ { name: "Fantôme", email_address: "" } ], role: "member" }
+      post hub_settings_people_path, params: { invited: [ { name: "Fantôme", email_address: "" } ], role: "member" }
     end
     assert_redirected_to hub_settings_people_path
     assert flash[:alert].present?
@@ -72,7 +72,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
     travel_to AFTER do
       assert_enqueued_emails 2 do
         post hub_settings_people_path, params: {
-          invitees: [ { name: "Anne Dubois", email_address: "anne@example.com" },
+          invited: [ { name: "Anne Dubois", email_address: "anne@example.com" },
                       { name: "Luc Martin", email_address: "luc@example.com" } ],
           note: "On se voit lundi aux 4 Sources pour la mise en route.",
           role: "member"
@@ -93,7 +93,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   test "l'invitation part sans note, et n'en invente pas" do
     travel_to AFTER do
       post hub_settings_people_path, params: {
-        invitees: [ { name: "Anne Dubois", email_address: "anne@example.com" } ], role: "member"
+        invited: [ { name: "Anne Dubois", email_address: "anne@example.com" } ], role: "member"
       }
       mail = InvitationMailer.invite(User.find_by!(email_address: "anne@example.com"), @hub, @admin, nil)
       assert_match @admin.display_name, body_of(mail)
@@ -106,7 +106,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
     travel_to DURING do
       assert_no_enqueued_emails do
         post hub_settings_people_path, params: {
-          invitees: [ { name: "Anne Dubois", email_address: "anne-calme@example.com" } ],
+          invited: [ { name: "Anne Dubois", email_address: "anne-calme@example.com" } ],
           note: "Un mot qui ne partira pas.", role: "member"
         }
       end
@@ -120,7 +120,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
 
       assert_no_enqueued_emails do
         post hub_settings_people_path, params: {
-          invitees: [ { name: users(:two).full_name, email_address: users(:two).email_address } ], role: "member"
+          invited: [ { name: users(:two).full_name, email_address: users(:two).email_address } ], role: "member"
         }
       end
       assert @hub.memberships.exists?(user: users(:two)), "il rejoint quand même le hub"
@@ -130,7 +130,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # ── L'étape « dans quels projets ? » ────────────────────────────────────────
   test "après l'invitation, on atterrit sur l'étape d'affectation aux projets, dans l'écran React, avec le message" do
     post hub_settings_people_path, params: {
-      invitees: [ { name: "Anne Dubois", email_address: "anne@example.com" } ], role: "member"
+      invited: [ { name: "Anne Dubois", email_address: "anne@example.com" } ], role: "member"
     }
     anne = User.find_by!(email_address: "anne@example.com")
     assert_redirected_to new_hub_settings_invitation_assignment_path(user_ids: [ anne.id ])
@@ -282,7 +282,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   def invite!(email)
-    post hub_settings_people_path, params: { invitees: [ { name: email.split("@").first, email_address: email } ], role: "member" }
+    post hub_settings_people_path, params: { invited: [ { name: email.split("@").first, email_address: email } ], role: "member" }
     User.find_by!(email_address: email)
   end
 end

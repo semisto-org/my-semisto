@@ -173,7 +173,7 @@ function Form({
       {hubs.length > 1 && !draft && (
         <div className="flex flex-col gap-1">
           <SearchableList
-            etiquette="Hub du brouillon"
+            label="Hub du brouillon"
             visibleLabel="text-sm font-bold text-encre"
             inputId={`${ids}-hub`}
             options={[{ valeur: "", libelle: "Choisir un hub" }, ...hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))]}
@@ -259,7 +259,7 @@ function Destination({ draftId, hubId }: { draftId: number; hubId: number }) {
       </h2>
       <p className="m-0 text-sm text-encre-douce">Enregistre d'abord tes corrections ci-dessus. Le projet choisi rouvre ce brouillon dans son composeur de messages.</p>
       <SearchableList
-        etiquette="Projet de destination"
+        label="Projet de destination"
         visibleLabel="text-sm font-bold text-encre"
         options={[{ valeur: "", libelle: "Choisir un projet" }, ...options.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
         valeur={project}

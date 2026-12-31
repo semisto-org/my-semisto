@@ -25,7 +25,7 @@ const ev = (id: number, title: string, extra: Partial<Event> = {}): Event => ({
 });
 
 const AGENDA: Agenda = {
-  debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-12-02", personne_id: null, q: null, favoris: false,
+  debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-12-02", person_id: null, q: null, favoris: false,
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Bruxelles" }],
   poles: [{ key: "transversal", label: "Transversal", color: "#5b5781" }, { key: "academy", label: "Academy", color: "#b01a19" }],
   evenements: [
@@ -33,7 +33,7 @@ const AGENDA: Agenda = {
     ev(2, "Coordination Europe", { hub_id: 2, starts_at: "2026-12-03T09:00:00Z", ends_at: "2026-12-03T10:00:00Z" }),
     ev(3, "Taille d'hiver", { pole: "academy", openable: false, website_url: "https://www.exemple.org/taille", starts_at: "2026-12-04T09:00:00Z", ends_at: "2026-12-04T11:00:00Z" }),
   ],
-  taches: [], conges: [], anniversaires: [], total: 3,
+  taches: [], conges: [], birthdays: [], total: 3,
   a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] },
   abonnements: [],
 };

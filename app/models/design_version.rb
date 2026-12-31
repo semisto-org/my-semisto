@@ -40,10 +40,10 @@ class DesignVersion < ApplicationRecord
   end
 
   # T7c (D9) — restauration en 2 temps : le FILET d'abord (l'état courant devient
-  # une version auto nommée `filet_name` — rien n'est perdu), puis l'application
+  # une version auto nommée `rule_name` — rien n'est perdu), puis l'application
   # pour tous, tracée sur la version restaurée.
-  def restore!(concept_recording, actor:, filet_name:)
-    self.class.capture!(concept_recording, kind: "auto", name: filet_name, note: nil, creator: actor)
+  def restore!(concept_recording, actor:, rule_name:)
+    self.class.capture!(concept_recording, kind: "auto", name: rule_name, note: nil, creator: actor)
     restore_into!(concept_recording, actor: actor)
     recording.record_event!(actor: actor, action: "restored")
   end

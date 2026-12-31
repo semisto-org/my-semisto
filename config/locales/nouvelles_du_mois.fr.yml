@@ -6,6 +6,6 @@ fr:
       nouvelle_du_mois:
         subject: "Les nouvelles de Semisto : %{titre}"
         surtitre: "Les nouvelles du mois"
-        par: "%{date} · par %{auteur}"
+        par: "%{date} · par %{author}"
         bouton: "Lire sur My Semisto"
         pourquoi: "Tu reçois ce message parce que tu es membre de Semisto. Toutes les nouvelles du mois se retrouvent aussi sur ton accueil My Semisto."

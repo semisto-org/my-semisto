@@ -331,7 +331,7 @@ class MemberMissions
   def assignment_of(mission, assignment)
     {
       state: assignment.pending? ? "pending" : "active",
-      engagement_href: "#{V1}/#{mission.id}/engagement",
+      commitment_href: "#{V1}/#{mission.id}/engagement",
       manage_href: "#{V1}/#{mission.id}#kit",
       welcome: t("missions.kit.welcome", name: member.first_name.presence || member.display_name),
       project: mission.project && { name: mission.project.name, href: "/open/project/#{mission.project_id}" },

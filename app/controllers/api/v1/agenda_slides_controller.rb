@@ -37,17 +37,17 @@ module Api
       end
 
       def position
-        render json: { slides: serialize(trouve.move_to!(params.require(:index), by: Current.user)) }
+        render json: { slides: serialize(found.move_to!(params.require(:index), by: Current.user)) }
       end
 
       def project
-        trouve.project!(by: Current.user)
-        render json: { slides: serialize(trouve) }
+        found.project!(by: Current.user)
+        render json: { slides: serialize(found) }
       end
 
       def stop_projecting
-        trouve.stop_projecting!
-        render json: { slides: serialize(trouve) }
+        found.stop_projecting!
+        render json: { slides: serialize(found) }
       end
 
       private
@@ -59,7 +59,7 @@ module Api
 
       def item = @item ||= entry.agenda_items.find(params[:agenda_item_id])
       def deck = item.slide_deck
-      def trouve = deck || raise(ActiveRecord::RecordNotFound)
+      def found = deck || raise(ActiveRecord::RecordNotFound)
 
       def serialize(d) = AgendaSlideDeckResource.new(d).to_h
     end

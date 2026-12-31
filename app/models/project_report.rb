@@ -45,8 +45,8 @@ class ProjectReport
       heures: heures,
       finances: projet.design? ? nil : Reports::ProjectFinances.totals(projet),
       academy: projet.academy? ? academy : nil,
-      pointages: pointages.map { |r| pointage(r) },
-      suivi_du_temps: projet.time_tracking_enabled?
+      clockings: clockings.map { |r| clocking(r) },
+      time_tracking: projet.time_tracking_enabled?
     }
   end
 
@@ -54,25 +54,25 @@ class ProjectReport
 
   def helps = ApplicationController.helpers
 
-  def pointages
+  def clockings
     @clockings ||= projet.recordings.where(recordable_type: "Timesheet").active
                          .preload(recordable: :user).order(created_at: :desc).to_a
   end
 
   def heures
-    sheets = pointages.map(&:recordable)
+    sheets = clockings.map(&:recordable)
     total = sheets.sum { |t| t.hours.to_f }
     billable = sheets.select(&:billable).sum { |t| t.hours.to_f }
     beyond_package = sheets.select(&:beyond_package).sum { |t| t.hours.to_f }
     {
       total: total.round(2),
-      dans_le_forfait: (billable - beyond_package).round(2),
+      in_package: (billable - beyond_package).round(2),
       hors_forfait: beyond_package.round(2),
-      benevoles: (total - billable).round(2)
+      volunteers: (total - billable).round(2)
     }
   end
 
-  def pointage(recording)
+  def clocking(recording)
     t = recording.recordable
     {
       id: recording.id,
@@ -90,9 +90,9 @@ class ProjectReport
     ids = participants.map(&:id)
     {
       participants: participants.size,
-      encaisse_cents: Payment.where(participant_id: ids, status: "paid").sum(:amount_cents),
-      adhesions: MembershipFee.where(participant_id: ids, source: "offered_activity", status: "paid").count,
-      categories: categories.map { |c| { label: c.label, prises: c.spots_taken, quota: c.quota } }
+      collected_cents: Payment.where(participant_id: ids, status: "paid").sum(:amount_cents),
+      memberships: MembershipFee.where(participant_id: ids, source: "offered_activity", status: "paid").count,
+      categories: categories.map { |c| { label: c.label, taken: c.spots_taken, quota: c.quota } }
     }
   end
 

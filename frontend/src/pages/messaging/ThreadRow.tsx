@@ -62,7 +62,7 @@ type Props = {
 };
 
 export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: mentionables, loadMentionables, editNow, onOpenEditing, renderFocus, inThread, suite: continuation = false }: Props) {
-  const name = m.auteur?.name ?? "Quelqu'un";
+  const name = m.author?.name ?? "Quelqu'un";
   const [editing, setEditing] = useState<string | null>(null);
   const [failure, setFailure] = useState(false);
   const field = useRef<EditorHandle>(null);
@@ -96,7 +96,7 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
   const openEditing = () => {
     setFailure(false);
     setEmptyEditing(false);
-    setEditing(m.corps_edition ?? textInHtml(m.corps));
+    setEditing(m.edit_body ?? textInHtml(m.corps));
   };
   useEffect(() => {
     if (!editNow) return;
@@ -127,11 +127,11 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
         <span aria-hidden="true" className="float-right h-8 w-9 md:hidden" />
         {continuation ? (
           <p className="sr-only">
-            {m.mien ? "Toi" : name}, {hour(m.created_at)}
+            {m.mine ? "Toi" : name}, {hour(m.created_at)}
           </p>
         ) : (
           <p className="m-0 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-courant font-black text-encre">{m.mien ? "Toi" : name}</span>
+            <span className="text-courant font-black text-encre">{m.mine ? "Toi" : name}</span>
             <time
               dateTime={m.created_at}
               className="text-pastille text-texte-discret"
@@ -141,28 +141,28 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
             </time>
           </p>
         )}
-        {m.garde_id !== null && (
+        {m.guard_id !== null && (
           <p className="m-0 inline-flex items-center gap-1 text-pastille font-bold text-prune">
             <Icon name="bookmarks" size={12} />
             Gardé de côté
           </p>
         )}
-        {!inThread && m.fil_de && m.fil_racine_id && actions.threadLink && (
+        {!inThread && m.thread_of && m.root_thread_id && actions.threadLink && (
           <p className="m-0">
             {/* A small grey label: the reply also went to the conversation, its thread stays one click away. */}
             <Link
-              to={actions.threadLink(m.fil_racine_id)}
-              aria-label={`A répondu dans le fil de ${m.fil_de}`}
+              to={actions.threadLink(m.root_thread_id)}
+              aria-label={`A répondu dans le fil de ${m.thread_of}`}
               className={`inline-flex min-h-11 items-center gap-1 text-pastille text-texte-discret no-underline hover:text-prune hover:underline md:min-h-5 ${focus}`}
             >
               <Icon name="thread" size={12} />
-              Dans le fil de {m.fil_de}
+              Dans le fil de {m.thread_of}
             </Link>
           </p>
         )}
         {m.reponse_a && <MessageQuote quote={m.reponse_a} goA={actions.goA} />}
         {editing === null ? (
-          m.corps_html && <div className={richBodyClass} dangerouslySetInnerHTML={{ __html: m.corps_html }} />
+          m.body_html && <div className={richBodyClass} dangerouslySetInnerHTML={{ __html: m.body_html }} />
         ) : (
           <form onSubmit={save} className="mt-1 flex flex-col gap-2">
             <RichEditor
@@ -194,7 +194,7 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
             </p>
           </form>
         )}
-        {m.note_vocale && <VoiceNoteReader note={m.note_vocale} />}
+        {m.voice_note && <VoiceNoteReader note={m.voice_note} />}
         <MessageFiles fichiers={m.fichiers} />
         {m.apercus.map((a) => (
           <div key={a.url} className="mt-2 flex max-w-xl gap-3 border-l-4 border-encre/10 py-0.5 pl-3">
@@ -204,7 +204,7 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
                 {a.titre || a.url}
               </a>
               {a.description && <p className="m-0 mt-0.5 line-clamp-3 text-sm text-encre-douce [overflow-wrap:anywhere]">{a.description}</p>}
-              {m.apercu_masquable && writing && (
+              {m.preview_hideable && writing && (
                 <button type="button" onClick={actions.hide} aria-disabled={busy} className={`${buttonClass} -ml-4 text-sm text-encre-douce underline`}>
                   Retirer l'aperçu
                 </button>
@@ -220,16 +220,16 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
           <Link
             to={actions.threadLink(m.id)}
             data-thread-summary={m.id}
-            aria-label={`${plural(m.reponses, "réponse", "réponses")} dans le fil${m.derniere_reponse_at ? `, dernière ${itYa(m.derniere_reponse_at)}` : ""}`}
+            aria-label={`${plural(m.reponses, "réponse", "réponses")} dans le fil${m.last_answer_at ? `, dernière ${itYa(m.last_answer_at)}` : ""}`}
             className={`group/fil mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-ligne border border-transparent py-1 pl-1 pr-3 text-pastille no-underline hover:border-encre/10 hover:bg-white md:min-h-8 ${focus}`}
           >
             <span aria-hidden="true" className="flex flex-none -space-x-1">
-              {m.derniers_repondants.map((p) => (
+              {m.last_responders.map((p) => (
                 <Avatar key={p.id} name={p.name} size={22} />
               ))}
             </span>
             <span className="flex-none whitespace-nowrap font-black text-prune">{plural(m.reponses, "réponse", "réponses")}</span>
-            {m.derniere_reponse_at && <span className="min-w-0 truncate text-texte-discret">Dernière réponse {itYa(m.derniere_reponse_at)}</span>}
+            {m.last_answer_at && <span className="min-w-0 truncate text-texte-discret">Dernière réponse {itYa(m.last_answer_at)}</span>}
             <span aria-hidden="true" className="hidden text-prune group-hover/fil:inline">
               Voir le fil ›
             </span>
@@ -245,11 +245,11 @@ export function ThreadRow({ m, ecriture: writing, busy, actions, mentionnables: 
             </button>
           ))}
         {writing && !inThread && actions.threadLink && (
-          <Link to={actions.threadLink(m.fil_racine_id ?? m.id)} state={{ composer: true }} tabIndex={-1} title="Répondre dans le fil" aria-label="Répondre dans le fil" className={shortcutClass}>
+          <Link to={actions.threadLink(m.root_thread_id ?? m.id)} state={{ composer: true }} tabIndex={-1} title="Répondre dans le fil" aria-label="Répondre dans le fil" className={shortcutClass}>
             <Icon name="thread" size={15} />
           </Link>
         )}
-        <button type="button" tabIndex={-1} title={m.garde_id !== null ? "Ne plus garder de côté" : "Garder de côté"} aria-label={m.garde_id !== null ? "Ne plus garder de côté" : "Garder de côté"} onClick={actions.keep} className={shortcutClass}>
+        <button type="button" tabIndex={-1} title={m.guard_id !== null ? "Ne plus garder de côté" : "Garder de côté"} aria-label={m.guard_id !== null ? "Ne plus garder de côté" : "Garder de côté"} onClick={actions.keep} className={shortcutClass}>
           <Icon name="bookmarks" size={15} />
         </button>
         <MessageMenu
@@ -279,7 +279,7 @@ function MessageQuote({ quote, goA }: { quote: NonNullable<Message["reponse_a"]>
         className={`mt-0.5 mb-1 flex min-h-11 items-center border-l-2 border-encre/20 pl-2 text-sm text-encre-douce no-underline hover:border-prune/50 ${focus}`}
       >
         <span className="min-w-0 [overflow-wrap:anywhere]">
-          <span className="font-bold">{quote.auteur ?? "Quelqu'un"}</span> · {quote.extrait}
+          <span className="font-bold">{quote.author ?? "Quelqu'un"}</span> · {quote.excerpt}
         </span>
       </a>
     </p>
@@ -299,7 +299,7 @@ function MessageMenu({ m, nom: name, ecriture: writing, bouton: button, actions,
   const [reactionChoice, setReactionChoice] = useState(false);
   const editable = writing && m.editable;
   const item = menuItemClass;
-  const author = m.mien ? "ton message" : `le message de ${name}`;
+  const author = m.mine ? "ton message" : `le message de ${name}`;
 
   const react = writing ? actions.react : undefined;
   const content = (choose: (action: () => void, render?: boolean) => () => void, close: () => void) => (
@@ -308,7 +308,7 @@ function MessageMenu({ m, nom: name, ecriture: writing, bouton: button, actions,
         // La grille de la v1 (`Boost::QUICK_MENU`) : huit emojis en tête du menu.
         <div role="group" aria-label="Réagir" className="grid grid-cols-4 gap-0.5 border-b border-encre/10 px-2 pb-1">
           {REACTIONS_QUICK.map((e) => {
-            const set = m.boosts.some((b) => b.mien && b.contenu === e);
+            const set = m.boosts.some((b) => b.mine && b.contenu === e);
             return (
               <button
                 key={e}
@@ -332,7 +332,7 @@ function MessageMenu({ m, nom: name, ecriture: writing, bouton: button, actions,
           </button>
         )}
         {writing && actions.threadLink && (
-          <Link to={actions.threadLink(m.fil_racine_id ?? m.id)} state={{ composer: true }} role="menuitem" onClick={close} className={`${item} no-underline`}>
+          <Link to={actions.threadLink(m.root_thread_id ?? m.id)} state={{ composer: true }} role="menuitem" onClick={close} className={`${item} no-underline`}>
             Répondre dans le fil
           </Link>
         )}
@@ -343,7 +343,7 @@ function MessageMenu({ m, nom: name, ecriture: writing, bouton: button, actions,
         )}
         {/* Une marque à soi, permise même en lecture seule : elle n'écrit rien dans la conversation. */}
         <button type="button" role="menuitem" onClick={choose(actions.keep)} className={item}>
-          {m.garde_id !== null ? "Ne plus garder de côté" : "Garder de côté"}
+          {m.guard_id !== null ? "Ne plus garder de côté" : "Garder de côté"}
         </button>
         {editable && (
           <button type="button" role="menuitem" onClick={choose(edit, false)} className={item}>
@@ -366,7 +366,7 @@ function MessageMenu({ m, nom: name, ecriture: writing, bouton: button, actions,
       </FloatingMenu>
       {reactionChoice && react && (
         <ReactionChoice
-          ancre={button}
+          anchor={button}
           onChoose={(e) => {
             setReactionChoice(false);
             button.current?.focus();

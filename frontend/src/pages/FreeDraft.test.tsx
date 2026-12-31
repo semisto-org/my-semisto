@@ -26,8 +26,8 @@ const PROJECTS = {
     vue: "mine",
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
     projets: [
-      { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "project", pole: null, resume: null, archived: false, hq: false, member: true, starred: false, read_only: false, membres: [], membres_total: 0, derniere_activite: "2026-12-01T10:00:00Z", nouveau: false },
-      { id: 8, name: "Ancien projet", hub_id: 1, kind: "project", pole: null, resume: null, archived: true, hq: false, member: true, starred: false, read_only: false, membres: [], membres_total: 0, derniere_activite: "2026-12-01T10:00:00Z", nouveau: false },
+      { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "project", pole: null, resume: null, archived: false, hq: false, member: true, starred: false, read_only: false, membres: [], members_total: 0, last_activity: "2026-12-01T10:00:00Z", nouveau: false },
+      { id: 8, name: "Ancien projet", hub_id: 1, kind: "project", pole: null, resume: null, archived: true, hq: false, member: true, starred: false, read_only: false, membres: [], members_total: 0, last_activity: "2026-12-01T10:00:00Z", nouveau: false },
     ],
   },
 };

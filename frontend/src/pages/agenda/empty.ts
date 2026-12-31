@@ -2,7 +2,7 @@ import type { Agenda, Event, DatedTask } from "../../api/agenda";
 
 // A week with nothing to show, and what it says: the same message for the list (phone) and the grid (#381).
 export function emptyWeek(data: Agenda, events: Event[], tasks: DatedTask[]): boolean {
-  return events.length === 0 && tasks.length === 0 && data.anniversaires.length === 0;
+  return events.length === 0 && tasks.length === 0 && data.birthdays.length === 0;
 }
 
 export function emptyWeekMessage(data: Agenda): string {

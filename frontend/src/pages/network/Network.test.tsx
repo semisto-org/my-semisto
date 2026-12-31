@@ -38,7 +38,7 @@ type Answer = { status: number; json?: unknown };
 function stub({
   liste: list = { status: 200, json: NETWORK } as Answer,
   fiche: record = { status: 200, json: { hub: WALLONIE } } as Answer,
-  ecrire: write = undefined as Answer | undefined,
+  write: write = undefined as Answer | undefined,
 } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
@@ -148,7 +148,7 @@ describe("Créer un hub", () => {
   });
 
   it("créer : le provisioning part, puis la fiche du hub l'annonce", async () => {
-    const calls = stub({ ecrire: { status: 201, json: { hub: { ...WALLONIE, id: 9, name: "Semisto Occitanie" } } } });
+    const calls = stub({ write: { status: 201, json: { hub: { ...WALLONIE, id: 9, name: "Semisto Occitanie" } } } });
     const router = renderPage("/network/hubs/new");
     fireEvent.change(await screen.findByLabelText(/^Nom \(/), { target: { value: "Semisto Occitanie" } });
     fireEvent.change(screen.getByLabelText("Pays"), { target: { value: "FR" } });
@@ -177,7 +177,7 @@ describe("Créer un hub", () => {
   });
 
   it("un 422 qui nomme un champ le marque et y met le focus", async () => {
-    stub({ ecrire: { status: 422, json: { error: { code: "invalid", messages: ["Slug est déjà utilisé(e)"], fields: ["slug"] } } } });
+    stub({ write: { status: 422, json: { error: { code: "invalid", messages: ["Slug est déjà utilisé(e)"], fields: ["slug"] } } } });
     renderPage("/network/hubs/new");
     fireEvent.change(await screen.findByLabelText(/^Nom \(/), { target: { value: "Semisto Wallonie" } });
     const slug = screen.getByLabelText("Identifiant (slug)");

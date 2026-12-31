@@ -55,7 +55,7 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["project_todolist"]
   end
 
-  def ecrire(verb, path, body, hub: @hub)
+  def write(verb, path, body, hub: @hub)
     send(verb, path, params: body.to_json,
                         headers: { "Content-Type" => "application/json", "Origin" => ORIGIN, "X-Hub-Id" => hub.id.to_s })
   end
@@ -86,26 +86,26 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
   end
 
   test "créer une liste, la renommer, la décrire, l'archiver : les portes existantes" do
-    ecrire :post, "/api/v1/todosets/#{@todoset.id}/todolists", { title: "Été", description: "<div>Les fruits rouges.</div>" }
+    write :post, "/api/v1/todosets/#{@todoset.id}/todolists", { title: "Été", description: "<div>Les fruits rouges.</div>" }
     assert_response :created
     # La forme que lit l'écran « Nouvelle liste » pour poser le focus.
     id = JSON.parse(response.body).dig("recording", "id")
     assert id, response.body
     assert_equal "Été", read(id)["liste"]["title"]
 
-    ecrire :patch, "/api/v1/todolists/#{id}", { title: "Été 2027", description: "<div>Cassis et groseilles.</div>" }
+    write :patch, "/api/v1/todolists/#{id}", { title: "Été 2027", description: "<div>Cassis et groseilles.</div>" }
     assert_response :success
     body = read(id)
     assert_equal "Été 2027", body["liste"]["title"]
     assert_includes body["liste"]["description_html"], "Cassis"
 
-    ecrire :post, "/api/v1/recordings/#{id}/archive", {}
+    write :post, "/api/v1/recordings/#{id}/archive", {}
     assert_response :success
     assert_equal "archived", read(id)["liste"]["status"]
   end
 
   test "la liste système des tâches libres, une liste à la corbeille, une liste d'un autre projet : introuvables" do
-    ecrire :post, "/api/v1/todosets/#{@todoset.id}/todos", { title: "Jetée" }
+    write :post, "/api/v1/todosets/#{@todoset.id}/todos", { title: "Jetée" }
     assert_response :created
     free = @todoset.loose_todolist
     assert free
@@ -133,10 +133,10 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     assert_not body["projet"]["writable"]
     assert_nil body["edit"]
 
-    ecrire :patch, "/api/v1/todolists/#{l.id}", { title: "Intrus" }
+    write :patch, "/api/v1/todolists/#{l.id}", { title: "Intrus" }
     assert_response :forbidden
     assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
-    ecrire :post, "/api/v1/todosets/#{todoset.id}/todolists", { title: "Intrus" }
+    write :post, "/api/v1/todosets/#{todoset.id}/todolists", { title: "Intrus" }
     assert_response :forbidden
     assert_equal "Boutures", l.reload.title
   end
@@ -206,11 +206,11 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     body = edit["description_source_html"] +
             %(<action-text-attachment signed-id="#{direct_upload}"></action-text-attachment>) +
             %(<action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>)
-    ecrire(:patch, "/api/v1/todolists/#{l.id}", { description: body })
+    write(:patch, "/api/v1/todolists/#{l.id}", { description: body })
     assert_response :success
     assert_equal %w[plan.png carte.txt], l.recordable.reload.description.body.attachments.map { _1.attachable.filename.to_s }
 
-    ecrire(:patch, "/api/v1/todolists/#{l.id}", { description: %(<p>x</p><action-text-attachment signed-id="#{direct_upload(user: @other_one)}"></action-text-attachment>) })
+    write(:patch, "/api/v1/todolists/#{l.id}", { description: %(<p>x</p><action-text-attachment signed-id="#{direct_upload(user: @other_one)}"></action-text-attachment>) })
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code")
   end
@@ -223,7 +223,7 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     assert edit["description_editable"]
     assert_includes edit["description_source_html"], "<bloc-garde"
     assert_not_includes edit["description_source_html"], "<video"
-    ecrire :patch, "/api/v1/todolists/#{l.id}", { title: "Été", description: edit["description_source_html"].sub("Avant", "Après") }
+    write :patch, "/api/v1/todolists/#{l.id}", { title: "Été", description: edit["description_source_html"].sub("Avant", "Après") }
     assert_response :success
     assert_equal "Été", l.reload.title
     assert_includes l.recordable.reload.description.body.to_html, "Après"
@@ -231,7 +231,7 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
 
     # Le bloc brut STOCKÉ revient (client Bearer qui a relu le corps), une seule fois ; une autre vidéo brute jamais.
     other = %(<video src="https://exemple.org/autre.mp4"></video>)
-    ecrire :patch, "/api/v1/todolists/#{l.id}", { description: %(<p>Neuf</p>#{video}#{video}#{other}) }
+    write :patch, "/api/v1/todolists/#{l.id}", { description: %(<p>Neuf</p>#{video}#{video}#{other}) }
     assert_response :success
     body = l.recordable.reload.description.body.to_html
     assert_equal 1, body.scan(video).size, "le bloc stocké brut reste, une seule fois"
@@ -261,7 +261,7 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
 
   test "POST /todosets/{id}/todolists : la description passe par la même porte, un sgid étranger est retiré" do
     foreign = blob_png("autre.png")
-    ecrire(:post, "/api/v1/todosets/#{@todoset.id}/todolists", { title: "Été", description: %(<p>Plan</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment><action-text-attachment signed-id="#{direct_upload}"></action-text-attachment>) })
+    write(:post, "/api/v1/todosets/#{@todoset.id}/todolists", { title: "Été", description: %(<p>Plan</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment><action-text-attachment signed-id="#{direct_upload}"></action-text-attachment>) })
     assert_response :created
     created = Recording.find_by!(recordable_type: "Todolist", title: "Été")
     assert_equal %w[carte.txt], created.recordable.description.body.attachments.map { _1.attachable.filename.to_s }

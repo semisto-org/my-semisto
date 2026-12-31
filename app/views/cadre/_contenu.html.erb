@@ -100,10 +100,10 @@
     <% if semos %>
       <% sur_semos = request.path == semos.path || request.path.start_with?("#{semos.path}/") %>
       <% solde = semos.balance_cents && Semos.amount(semos.balance_cents) %>
-      <% aide = solde ? t("cadre.semos.aide", amount: solde) : t("cadre.semos.activer") %>
+      <% help = solde ? t("cadre.semos.aide", amount: solde) : t("cadre.semos.activer") %>
       <%= link_to semos.path, class: "tn-cadre-semos link-plain mb-2 #{'is-active' if sur_semos}",
-            aria: { current: (sur_semos ? "page" : nil), label: aide },
-            data: { testid: "cadre-semos", cadre_libelle: aide } do %>
+            aria: { current: (sur_semos ? "page" : nil), label: help },
+            data: { testid: "cadre-semos", cadre_libelle: help } do %>
         <span class="tn-cadre-semos-icone"><%= icon_frame(:semos, size: 18) %></span>
         <span class="tn-cadre-texte min-w-0 flex-1 truncate"><%= t("my_semisto.nav.semos_open") %></span>
         <% if solde %>
@@ -149,7 +149,7 @@
               invisible (Michael, 2026-10-28). %>
           <%= link_to nav.accueil(m), class: "tn-cadre-interrupteur-option link-plain #{"is-active" if actif}",
                 aria: { current: (actif ? "true" : nil) },
-                data: { testid: "cadre-interrupteur-#{m}", cadre_libelle: nav.aide(m) } do %>
+                data: { testid: "cadre-interrupteur-#{m}", cadre_libelle: nav.help(m) } do %>
             <%= icon_frame(m == :membre ? :espace_membre : :hub, size: 15) %>
             <span class="tn-cadre-interrupteur-libelle"><%= t("cadre.interrupteur.#{m}") %></span>
           <% end %>

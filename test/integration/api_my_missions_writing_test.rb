@@ -43,7 +43,7 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     f = json["member_mission_proposal"]
     assert_equal Mission::CATEGORIES, f["chantiers"].map { _1["cle"] }
     assert_equal "Semisto Experience", f["chantiers"].find { _1["cle"] == "experience" }["libelle"]
-    assert_equal %w[one_off role], f["durees"].map { _1["cle"] }
+    assert_equal %w[one_off role], f["durations"].map { _1["cle"] }
     assert_equal Mission.hub_ids_for(@member).size > 1, f["hubs"].any?
   end
 
@@ -125,9 +125,9 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     choice = json.dig("member_positioning", "choix")
     assert_equal HeroProfile::WORKSITES, choice["chantiers"].map { _1["cle"] }
     assert_equal "Je découvre", choice["paths"].first["libelle"]
-    assert_equal 3, json.dig("member_positioning", "max_chantiers")
-    assert_equal I18n.t("missions.positioning.chantiers.label"), json.dig("member_positioning", "textes", "chantiers_label")
-    assert_equal I18n.t("missions.positioning.submit"), json.dig("member_positioning", "textes", "submit")
+    assert_equal 3, json.dig("member_positioning", "max_worksites")
+    assert_equal I18n.t("missions.positioning.chantiers.label"), json.dig("member_positioning", "texts", "chantiers_label")
+    assert_equal I18n.t("missions.positioning.submit"), json.dig("member_positioning", "texts", "submit")
   end
 
   test "en prise d'identité : proposer est refusé, le positionnement se lit sans s'écrire" do
@@ -142,7 +142,7 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/missions/positioning"
     assert_response :success
-    assert json.dig("member_positioning", "lecture_seule")
+    assert json.dig("member_positioning", "read_only")
     patch "/api/v1/my/missions/positioning", headers: ORIGIN, as: :json, params: { path: "professional", chantiers: [] }
     assert_response :forbidden
     assert_nil HeroProfile.new(@member.reload).path

@@ -359,7 +359,7 @@ function Destination({
       ) : (
         <>
           <SearchableList
-            etiquette="Projet de destination"
+            label="Projet de destination"
             visibleLabel="text-sm font-bold text-encre"
             options={options}
             valeur={choice}

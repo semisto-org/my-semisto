@@ -27,7 +27,7 @@ module Api
         structure = requested_structure || ::Structure.default_for(current_hub)
         return render_error("no_structure", :not_found) unless structure
         frame = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: structure, annee: requested_fiscal_year).cadre
-        render json: { administratif_exercices: frame.merge(vue(structure).as_json) }
+        render json: { administration_fiscal_years: frame.merge(vue(structure).as_json) }
       end
 
       # GET /my/administration/fiscal-years/:id : la fiche du tiroir.
@@ -60,7 +60,7 @@ module Api
             [ key, cents ]
           end
           if unreadable.any?
-            return render_error("invalid_amount", :unprocessable_content, champs: unreadable,
+            return render_error("invalid_amount", :unprocessable_content, fields: unreadable,
                                 messages: [ I18n.t("administratif.exercices.montant_illisible") ])
           end
         end
@@ -68,18 +68,18 @@ module Api
         render json: { exercice: vue.fiche(@fiscal_year.reload), message: I18n.t("administratio.fiscal_years.annex_saved") }
       end
 
-      # PATCH /my/administration/fiscal-years/:id/approval {approbation: {assemblee_id, decharge_accordee, depose_le}}
+      # PATCH /my/administration/fiscal-years/:id/approval {approbation: {assembly_id, waiver_granted, submitted_on}}
       def approbation
-        p = params.require(:approbation).permit(:assemblee_id, :decharge_accordee, :depose_le)
-        assembly = p[:assemblee_id].presence
+        p = params.require(:approbation).permit(:assembly_id, :waiver_granted, :submitted_on)
+        assembly = p[:assembly_id].presence
         if assembly && !current_hub.general_assemblies.exists?(id: assembly)
           return render_error("invalid", :unprocessable_content, messages: [ I18n.t("administratif.exercices.assemblee_inconnue") ])
         end
         # Seules les clés envoyées changent : un PATCH partiel garde le reste.
         attrs = {}
-        attrs["approved_by_assembly_id"] = assembly if p.key?(:assemblee_id)
-        attrs["discharge_granted"] = ActiveModel::Type::Boolean.new.cast(p[:decharge_accordee]) == true if p.key?(:decharge_accordee)
-        attrs["filed_on"] = p[:depose_le].presence if p.key?(:depose_le)
+        attrs["approved_by_assembly_id"] = assembly if p.key?(:assembly_id)
+        attrs["discharge_granted"] = ActiveModel::Type::Boolean.new.cast(p[:waiver_granted]) == true if p.key?(:waiver_granted)
+        attrs["filed_on"] = p[:submitted_on].presence if p.key?(:submitted_on)
         @fiscal_year.record_approval!(attrs)
         render json: { exercice: vue.fiche(@fiscal_year.reload), message: I18n.t("administratio.fiscal_years.approval_saved") }
       end

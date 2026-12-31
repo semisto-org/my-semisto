@@ -27,7 +27,7 @@ type Props = {
   data: Agenda;
   evenements: Event[];
   taches: DatedTask[];
-  aujourdhui: string;
+  today: string;
   hubName: (id: number) => string | null;
   // Absent on the home week: no « + » there, the agenda keeps the composer.
   onAdd?: (day: string, origin: HTMLElement) => void;
@@ -62,7 +62,7 @@ export function accessibleName(e: Event, day: string, hubName: (id: number) => s
     e.participants > 0 ? (e.participants === 1 ? "1 participant" : `${e.participants} participants`) : null,
     hubName(e.hub_id),
     pole ? `pôle ${pole}` : null,
-    e.reunion_en_cours && !e.cancelled ? "réunion en cours" : e.en_cours && !e.cancelled ? "en cours" : null,
+    e.in_progress_meeting && !e.cancelled ? "réunion en cours" : e.en_cours && !e.cancelled ? "en cours" : null,
     past && !e.cancelled ? "passé" : null,
     e.mine ? "tu y participes" : e.organizes ? "tu organises" : null,
     !e.openable && e.website_url ? "page de l'activité, nouvel onglet" : null,
@@ -74,7 +74,7 @@ export function accessibleName(e: Event, day: string, hubName: (id: number) => s
 
 function isPast(e: Event, currentNow: Date): boolean {
   const end = new Date(e.ends_at ?? e.starts_at).getTime();
-  return end < currentNow.getTime() && !e.en_cours && !e.reunion_en_cours;
+  return end < currentNow.getTime() && !e.en_cours && !e.in_progress_meeting;
 }
 
 // Where a click on an event leads: its page, else the public page of the activity (a showcase Academy session).
@@ -94,7 +94,7 @@ function useNow(): Date {
   return currentNow;
 }
 
-export function WeekGrid({ jours: days, data, evenements: events, taches: tasks, aujourdhui: today, hubName, onAdd }: Props) {
+export function WeekGrid({ jours: days, data, evenements: events, taches: tasks, today: today, hubName, onAdd }: Props) {
   const currentNow = useNow();
   const click = usePanelClick();
   const monday = days[0]!;
@@ -161,7 +161,7 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
               pole={poleFromKey(e.pole)}
               taille="compact"
               ongoing={e.en_cours}
-              inProgressMeeting={e.reunion_en_cours}
+              inProgressMeeting={e.in_progress_meeting}
               past={isPast(e, currentNow)}
               cancelled={e.cancelled}
               archived={e.archived}
@@ -176,7 +176,7 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
         ),
       };
     }),
-    ...data.anniversaires
+    ...data.birthdays
       .filter((a) => days.includes(a.date))
       .map((a) => ({
         cle: `a${a.date}-${a.name}`,
@@ -200,8 +200,8 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
       ),
     })),
   ] as { cle: string; colonne: string; contenu: ReactNode }[])
-    .map((r, order) => ({ ...r, ordre: order }))
-    .sort((a, b) => parseInt(a.colonne, 10) - parseInt(b.colonne, 10) || a.ordre - b.ordre);
+    .map((r, order) => ({ ...r, order: order }))
+    .sort((a, b) => parseInt(a.colonne, 10) - parseInt(b.colonne, 10) || a.order - b.order);
 
   const size = (height: number): EventSize => (height >= LARGE_REM ? "grand" : height < COMPACT_REM ? "compact" : "normal");
 
@@ -222,7 +222,7 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
                   data-day={j}
                   className={`relative flex items-center justify-between gap-1 px-2 py-2 ${isToday ? "bg-prune/7" : ""}`}
                 >
-                  {drag.cibles.includes(j) && <span className="grille-colonne-cible pointer-events-none absolute inset-0" aria-hidden="true" data-testid="grille-cible" />}
+                  {drag.targets.includes(j) && <span className="grille-colonne-cible pointer-events-none absolute inset-0" aria-hidden="true" data-testid="grille-cible" />}
                   <span className="text-courant font-bold text-encre-douce" aria-current={isToday ? "date" : undefined}>
                     <span className="sr-only">{longDate(j)}</span>
                     <span aria-hidden="true" className={isToday ? "rounded-icone bg-encre-douce px-2 py-0.5 text-surface" : ""}>
@@ -262,7 +262,7 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
                       pole={poleFromKey(ghost.pole)}
                       taille="compact"
                       ongoing={ghost.en_cours}
-                      inProgressMeeting={ghost.reunion_en_cours}
+                      inProgressMeeting={ghost.in_progress_meeting}
                       past={isPast(ghost, currentNow)}
                       cancelled={ghost.cancelled}
                       archived={ghost.archived}
@@ -294,7 +294,7 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
                   className={`relative border-l border-encre/7 ${j === today ? "bg-prune/7" : ""}`}
                   style={{ gridColumn: i + 2 }}
                 >
-                  {drag.cibles.includes(j) && <span className="grille-colonne-cible pointer-events-none absolute inset-0" aria-hidden="true" data-testid="grille-cible" />}
+                  {drag.targets.includes(j) && <span className="grille-colonne-cible pointer-events-none absolute inset-0" aria-hidden="true" data-testid="grille-cible" />}
                   {hours.map((h) => (
                     <span key={h} aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-encre/7" style={{ top: `${rem(h * 60)}rem` }} />
                   ))}
@@ -323,7 +323,7 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
                             personnes={e.people ?? e.organizers}
                             total={e.people_count}
                             ongoing={e.en_cours}
-                            inProgressMeeting={e.reunion_en_cours}
+                            inProgressMeeting={e.in_progress_meeting}
                             past={isPast(e, currentNow)}
                             cancelled={e.cancelled}
                             archived={e.archived}
@@ -383,7 +383,7 @@ export function WeekGrid({ jours: days, data, evenements: events, taches: tasks,
           personnes={e.people ?? e.organizers}
           total={e.people_count}
           ongoing={e.en_cours}
-          inProgressMeeting={e.reunion_en_cours}
+          inProgressMeeting={e.in_progress_meeting}
           past={isPast(e, currentNow)}
           cancelled={e.cancelled}
           archived={e.archived}

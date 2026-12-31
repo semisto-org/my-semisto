@@ -16,7 +16,7 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
 
 const PAGE: PreviewPage = {
   id: 3,
@@ -25,7 +25,7 @@ const PAGE: PreviewPage = {
   entete: {
     session: {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "preparing", libelle: "En préparation" }, type: null,
-      du: "2027-03-15", au: "2027-03-17", lieu: null, animateurs: [], annulee: false, jour_j: null,
+      du: "2027-03-15", au: "2027-03-17", lieu: null, animateurs: [], annulee: false, day_of: null,
     },
     onglets: [
       tab("overview", "Aperçu", "/app/academy/sessions/3/overview"), tab("inscrits", "Inscrit·es", "/app/academy/sessions/3"),
@@ -33,31 +33,31 @@ const PAGE: PreviewPage = {
     ],
     reglages: "/app/academy/sessions/3/settings",
   },
-  emails_auto: { prevus: [{ genre: "reminder", libelle: "Rappel", date: "2027-03-08" }], url: "/participant_lists/3/emails" },
+  emails_auto: { planned: [{ genre: "reminder", libelle: "Rappel", date: "2027-03-08" }], url: "/participant_lists/3/emails" },
   remaining: [],
   other_tasks: 0,
   seats: { taken: 7, capacity: 16, free: 9 },
   money: { paid_cents: 300000, expected_cents: 700000 },
   price: { cents: 90000, deposit_cents: 30000 },
   note: "Prévoir les bottes",
-  seances: [
-    { id: 41, titre: "Jour 0", lieu: null, point_rdv: null, annulee: true, logistique: false, debut: "2027-03-14T08:00:00Z", fin: null, journee: false, url: "/app/academy/sessions/3/classes/41" },
-    { id: 42, titre: "Jour 1, lecture du terrain", lieu: "Verger du haut", point_rdv: "8h30 au parking", annulee: false, logistique: true, debut: "2027-03-15T08:30:00Z", fin: "2027-03-15T16:00:00Z", journee: false, url: "/app/academy/sessions/3/classes/42" },
-    { id: 43, titre: "Jour 2", lieu: null, point_rdv: null, annulee: false, logistique: false, debut: "2027-03-16T00:00:00+01:00", fin: null, journee: true, url: "/app/academy/sessions/3/classes/43" },
+  class_sessions: [
+    { id: 41, titre: "Jour 0", lieu: null, meeting_point: null, annulee: true, logistics: false, debut: "2027-03-14T08:00:00Z", fin: null, journee: false, url: "/app/academy/sessions/3/classes/41" },
+    { id: 42, titre: "Jour 1, lecture du terrain", lieu: "Verger du haut", meeting_point: "8h30 au parking", annulee: false, logistics: true, debut: "2027-03-15T08:30:00Z", fin: "2027-03-15T16:00:00Z", journee: false, url: "/app/academy/sessions/3/classes/42" },
+    { id: 43, titre: "Jour 2", lieu: null, meeting_point: null, annulee: false, logistics: false, debut: "2027-03-16T00:00:00+01:00", fin: null, journee: true, url: "/app/academy/sessions/3/classes/43" },
   ],
-  ajouter_seance: "/app/academy/sessions/3/classes/new",
+  add_class_session: "/app/academy/sessions/3/classes/new",
   fiche: {
     nom: "Concevoir sa forêt comestible", du: "2027-03-15", au: "2027-03-17",
     type: { id: 5, nom: "Forêt comestible", couleur: "#22C55E" }, lieu: null, places: 0,
-    mode: "closed", mode_libelle: "Fermée", statut: "planned", statut_libelle: "Planifiée",
+    mode: "closed", mode_label: "Fermée", statut: "planned", status_label: "Planifiée",
     formateurs: [{ id: 21, nom: "Fanny EXEMPLE" }],
   },
   formulaire: {
     types: [{ id: 5, nom: "Forêt comestible" }, { id: 6, nom: "Taille" }],
     lieux: [{ id: 7, nom: "Les 4 Sources" }],
-    statuts: [{ cle: "planned", libelle: "Planifiée" }, { cle: "confirmed", libelle: "Confirmée" }, { cle: "cancelled", libelle: "Annulée" }],
+    statuses: [{ cle: "planned", libelle: "Planifiée" }, { cle: "confirmed", libelle: "Confirmée" }, { cle: "cancelled", libelle: "Annulée" }],
     modes: [{ cle: "open", libelle: "Ouverte" }, { cle: "closed", libelle: "Fermée" }],
-    formateurs_proposables: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }],
+    offerable_trainers: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }],
   },
 };
 
@@ -178,9 +178,9 @@ describe("Academy, la vue d'ensemble d'une session", () => {
     stub({
       page: {
         ...PAGE,
-        seances: [
-          { ...PAGE.seances[2]!, id: 44, titre: "Semaine au verger", debut: "2025-03-03T00:00:00+01:00", fin: "2025-03-07T00:00:00+01:00" },
-          { ...PAGE.seances[1]!, id: 45, titre: "Une journée", debut: "2025-03-10T08:00:00Z", fin: "2025-03-10T16:00:00Z" },
+        class_sessions: [
+          { ...PAGE.class_sessions[2]!, id: 44, titre: "Semaine au verger", debut: "2025-03-03T00:00:00+01:00", fin: "2025-03-07T00:00:00+01:00" },
+          { ...PAGE.class_sessions[1]!, id: 45, titre: "Une journée", debut: "2025-03-10T08:00:00Z", fin: "2025-03-10T16:00:00Z" },
         ],
       },
     });
@@ -192,7 +192,7 @@ describe("Academy, la vue d'ensemble d'une session", () => {
   });
 
   it("sans séance : une ligne et son geste, ou rien pour qui ne peut pas en ajouter", async () => {
-    stub({ page: { ...PAGE, seances: [] } });
+    stub({ page: { ...PAGE, class_sessions: [] } });
     renderPage();
     expect(await screen.findByText("Aucune séance pour l'instant.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ajouter une séance" })).toBeInTheDocument();
@@ -340,7 +340,7 @@ describe("Academy, la vue d'ensemble d'une session", () => {
   });
 
   it("en lecture seule : aucun « Modifier », ni « Ajouter une séance »", async () => {
-    stub({ page: { ...PAGE, lecture: true, formulaire: null, ajouter_seance: null, entete: { ...PAGE.entete, reglages: null } } });
+    stub({ page: { ...PAGE, lecture: true, formulaire: null, add_class_session: null, entete: { ...PAGE.entete, reglages: null } } });
     renderPage();
     await screen.findByTestId("infos");
     expect(screen.queryByTestId("remaining")).not.toBeInTheDocument();

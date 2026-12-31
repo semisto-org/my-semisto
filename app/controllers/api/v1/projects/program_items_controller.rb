@@ -52,7 +52,7 @@ module Api
           item.assign_attributes(params.permit(:day, :starts, :ends, :title, facilitator_ids: []))
           if params.key?(:details)
             item.details = RichBodyWithAttachments.resolve(params[:details].to_s, user: Current.user, hub: Current.hub,
-                                                         existants: RichBodyWithAttachments.sgids_of(item.details))
+                                                         existing: RichBodyWithAttachments.sgids_of(item.details))
           end
           if item.save
             people = @activity.hub.contacts.where(id: item.facilitator_ids).index_by(&:id).values_at(*item.facilitator_ids).compact

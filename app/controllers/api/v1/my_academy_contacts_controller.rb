@@ -31,7 +31,7 @@ module Api
           contact,
           participations: people_history.participations([ contact.id ])[contact.id] || [],
           facilitations: people_history.facilitations([ contact.id ])[contact.id] || [],
-          dans_le_perimetre: ->(ids) { academy_contacts.where(id: ids).pluck(:id).to_set }
+          in_scope: ->(ids) { academy_contacts.where(id: ids).pluck(:id).to_set }
         )
       end
 
@@ -57,8 +57,8 @@ module Api
         # trouvées sans tenir compte de la casse comme `academy_tag` en v1.
         labels = [ label_name(Contact::ACADEMY_TAG) ]
         labels << label_name(Contact::FACILITATOR_TAG) if trainer
-        render json: AcademyContactResource.formulaire(contact, formateur: trainer, etiquettes: labels,
-                                                                etiquettes_du_hub: current_hub.tags.order(:name).pluck(:name))
+        render json: AcademyContactResource.formulaire(contact, formateur: trainer, labels: labels,
+                                                                hub_labels: current_hub.tags.order(:name).pluck(:name))
       end
 
       # POST /my/academy/contacts : `Academio::ContactsController#create`.
@@ -77,7 +77,7 @@ module Api
         unless created
           return render_error("invalid", :unprocessable_content,
                               messages: @contact.errors.full_messages,
-                              champs: @contact.errors.to_hash(true).transform_keys(&:to_s))
+                              fields: @contact.errors.to_hash(true).transform_keys(&:to_s))
         end
 
         render json: { contact: { id: @contact.id, nom: @contact.display_name, url: "/app/academy/contacts/#{@contact.id}" },
@@ -89,7 +89,7 @@ module Api
       def edit
         @contact = academy_contacts.includes(:tags).find(params[:id])
         render json: AcademyContactResource.edition_form(@contact, organisations: linkable_organisations.to_a,
-                                                                         etiquettes_du_hub: current_hub.tags.order(:name).pluck(:name))
+                                                                         hub_labels: current_hub.tags.order(:name).pluck(:name))
       end
 
       # PATCH /my/academy/contacts/:id : `Academio::ContactsController#update`
@@ -110,7 +110,7 @@ module Api
         unless saved
           return render_error("invalid", :unprocessable_content,
                               messages: @contact.errors.full_messages,
-                              champs: @contact.errors.to_hash(true).transform_keys(&:to_s))
+                              fields: @contact.errors.to_hash(true).transform_keys(&:to_s))
         end
 
         render json: { contact: { id: @contact.id, nom: @contact.display_name, url: "/app/academy/contacts/#{@contact.id}" },
@@ -150,7 +150,7 @@ module Api
         require_readable_body!("notes_not_editable", "notes", attributes.key?(:notes), @contact.notes) if @contact&.persisted?
         if attributes[:notes].present?
           attributes[:notes] = RichBodyWithAttachments.resolve(attributes[:notes].to_s, user: Current.user, hub: current_hub,
-                                                            existants: RichBodyWithAttachments.sgids_of(@contact&.notes))
+                                                            existing: RichBodyWithAttachments.sgids_of(@contact&.notes))
         end
         attributes
       end

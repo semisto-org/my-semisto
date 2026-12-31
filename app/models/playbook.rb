@@ -15,7 +15,7 @@
 module Playbook
   def self.bucket_for(hub) = hub&.hq_project
 
-  def self.lecteur?(user, hub)
+  def self.reader?(user, hub)
     user.present? && hub.present? && user.memberships.exists?(hub: hub)
   end
 
@@ -31,7 +31,7 @@ module Playbook
     Recording.where(bucket: bucket, recordable_type: type)
   end
 
-  def self.chapitres(hub)
+  def self.chapters(hub)
     recordings(hub, "PlaybookChapter").active
       .joins("INNER JOIN playbook_chapters ON playbook_chapters.id = recordings.recordable_id")
       .preload(:recordable)

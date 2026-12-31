@@ -51,7 +51,7 @@ module Api
 
       def require_reader!
         return if performed?
-        render_not_found unless current_hub && vue.lecteur?
+        render_not_found unless current_hub && vue.reader?
       end
 
       def load_chapter

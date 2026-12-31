@@ -12,11 +12,11 @@ export type VoucherType = {
   id: number;
   nom: string;
   description: string;
-  type_activite_id: number;
-  type_activite: string | null;
-  prix_cents: number;
-  prix_duo_cents: number | null;
-  taux_tva: string;
+  activity_type_id: number;
+  activity_type: string | null;
+  price_cents: number;
+  duo_price_cents: number | null;
+  vat_rate: string;
   duo: boolean;
   actif: boolean;
   position: number;
@@ -29,20 +29,20 @@ export type Voucher = {
   code: string;
   type: string;
   places: number;
-  places_utilisees: number;
-  montant_cents: number;
+  used_seats: number;
+  amount_cents: number;
   etat: VoucherState;
-  etat_libelle: string;
-  acheteur: string;
-  acheteur_email: string;
-  beneficiaire: string;
-  beneficiaire_email: string | null;
+  state_label: string;
+  purchaser: string;
+  buyer_email: string;
+  beneficiary: string;
+  beneficiary_email: string | null;
   envoi: "now" | "scheduled" | "buyer";
-  envoi_le: string | null;
-  livre_le: string | null;
-  expire_le: string | null;
-  achete_le: string;
-  commande_id: number | null;
+  sending_on: string | null;
+  delivered_on: string | null;
+  expires_on: string | null;
+  bought_on: string;
+  order_id: number | null;
 };
 
 // 2026-12-15 : l'offre entreprises. Une commande en nombre, sa facture émise
@@ -51,22 +51,22 @@ export type CommandState = "ordered" | "invoiced" | "paid" | "cancelled";
 
 export type Command = {
   id: number;
-  entreprise: string;
-  numero_tva: string | null;
+  company: string;
+  vat_number: string | null;
   contact: string;
   contact_email: string;
   bons: number;
-  montant_cents: number;
-  remise_pourcentage: number;
+  amount_cents: number;
+  discount_percent: number;
   etat: CommandState;
-  etat_libelle: string;
-  facture: { id: number; numero: string | null; envoyee: boolean } | null;
-  erreur_facture: string | null;
-  commandee_le: string;
-  payee_le: string | null;
-  lien_suivi: string;
+  state_label: string;
+  facture: { id: number; numero: string | null; sent: boolean } | null;
+  invoice_error: string | null;
+  ordered_on: string;
+  paid_on: string | null;
+  tracked_link: string;
   logo: string | null;
-  lignes: { type: string; places: number; quantite: number; prix_cents: number }[];
+  lignes: { type: string; places: number; quantite: number; price_cents: number }[];
 };
 
 export type Discount = { seuil: number | null; pourcentage: number };
@@ -74,14 +74,14 @@ export type Discount = { seuil: number | null; pourcentage: number };
 export type GiftVouchers = {
   onglets: Tab[];
   sous_onglets: Tab[];
-  lien_public: string | null;
-  types_activite: { id: number; nom: string }[];
-  taux_tva: string[];
+  public_link: string | null;
+  activity_types: { id: number; nom: string }[];
+  vat_rate: string[];
   types: VoucherType[];
-  totaux: { vendus: number; montant_cents: number; places: number; places_utilisees: number };
+  totaux: { sold: number; amount_cents: number; places: number; used_seats: number };
   bons: Voucher[];
-  lien_entreprises: string | null;
-  remise: Discount;
+  companies_link: string | null;
+  discount: Discount;
   commandes: Command[];
 };
 
@@ -112,7 +112,7 @@ function useWriting<V, R>(call: (v: V) => Promise<R>) {
 }
 
 export const useSaveType = () =>
-  useWriting<{ id?: number; champs: Partial<FieldsType> }, unknown>(({ id, champs: fields }) =>
+  useWriting<{ id?: number; fields: Partial<FieldsType> }, unknown>(({ id, fields: fields }) =>
     api(id ? `/academio/gift_voucher_kinds/${id}` : "/academio/gift_voucher_kinds", { method: id ? "PATCH" : "POST", body: fields }),
   );
 
