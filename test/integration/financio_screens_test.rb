@@ -19,7 +19,7 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     financio_semos_path: [ "/app/finances/semos", "semos" ], financio_decide_path: [ "/app/finances/decide", "decide" ],
     financio_unit_costs_path: [ "/app/finances/costs-and-budget", "unit_costs" ], financio_method_path: [ "/app/finances/method", "method" ]
   }.freeze
-  ROOTS = { "method" => "finances_method" }.freeze
+  ROOTS = { "method" => "finances_method", "pieces" => "finances_records" }.freeze
 
   setup do
     @hub = hubs(:wallonie)

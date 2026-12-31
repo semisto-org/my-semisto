@@ -1950,7 +1950,7 @@ fr:
     # `scope` est un mot réservé d'I18n (il change la clé cherchée) : le nommer
     # ainsi faisait chercher « fr.<valeur>.ui.reassign_counts ».
     # `todos` et `cards` arrivent déjà accordés (reassign_counts_todos / _cards).
-    reassign_counts: "%{todos} et %{cards} sont assignées à %{person} dans %{scope}."
+    reassign_counts: "%{todos} et %{cards} sont assignées à %{person} dans %{within}."
     reassign_counts_todos:
       one: "%{count} tâche"
       other: "%{count} tâches"

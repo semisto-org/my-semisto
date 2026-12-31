@@ -80,7 +80,7 @@ module MessagingHub::Links
   end
 
   def message_and_hub(query)
-    message = query["message"].presence || (query["around"] || query["around"]).presence
+    message = query["message"].presence || (query["around"] || query["autour"]).presence
     message = nil unless message.to_s.match?(/\A\d+\z/)
     hub = query["hub"].presence
     hub = nil unless hub.to_s.match?(/\A\d+\z/)

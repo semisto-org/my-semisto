@@ -42,7 +42,7 @@ class HubReassignmentPage
         todos: counts["Todo"], cards: counts["Card"], total: counts.values.sum,
         text: I18n.t("ui.reassign_counts", todos: I18n.t("ui.reassign_counts_todos", count: counts["Todo"]),
                                            cards: I18n.t("ui.reassign_counts_cards", count: counts["Card"]), person: person.display_name,
-                                           scope: project ? project.name : I18n.t("ui.reassign_all_projects_inline"))
+                                           within: project ? project.name : I18n.t("ui.reassign_all_projects_inline"))
       })
     }
   end

@@ -210,12 +210,12 @@ export function SpotlightSearch({
     {
       titre: "Récemment visités",
       liens: recent.map((v) => ({
-        cle: `visite-${v.chemin}`,
-        id: idOf(`visite-${v.chemin}`),
-        href: v.chemin,
-        interne: v.chemin,
-        titre: v.titre,
-        node: <Body titre={v.titre} badges={[sectionOf(v.chemin) === v.titre ? null : sectionOf(v.chemin)]} />,
+        cle: `visite-${v.path}`,
+        id: idOf(`visite-${v.path}`),
+        href: v.path,
+        interne: v.path,
+        titre: v.title,
+        node: <Body titre={v.title} badges={[sectionOf(v.path) === v.title ? null : sectionOf(v.path)]} />,
       })),
     },
     {

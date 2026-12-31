@@ -2,8 +2,8 @@
     riche, variables à gauche ; l'aperçu avec une vraie facture à droite. %>
 <% scope = "administratio.invoice_emails" %>
 <% label = @pole ? t("#{scope}.pole_row", pole: @pole.label) : t("#{scope}.structure_default", structure: @structure.name) %>
-<% content_for :title, t("#{scope}.edit_title", scope: label) %>
-<%= render "administratio/header", current: :structures, title: t("#{scope}.edit_title", scope: label), subtitle: @structure.name %>
+<% content_for :title, t("#{scope}.edit_title", audience: label) %>
+<%= render "administratio/header", current: :structures, title: t("#{scope}.edit_title", audience: label), subtitle: @structure.name %>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
   <div class="space-y-4">

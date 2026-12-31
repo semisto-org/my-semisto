@@ -10,7 +10,7 @@ fr:
       uses_structure: "Message de la structure"
       custom: "Message propre"
       edit: "Modifier"
-      edit_title: "Message : %{scope}"
+      edit_title: "Message : %{audience}"
       subject: "Objet"
       body: "Message"
       save: "Enregistrer le message"

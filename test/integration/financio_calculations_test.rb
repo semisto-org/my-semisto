@@ -25,7 +25,7 @@ class FinancioCalculationsTest < ActionDispatch::IntegrationTest
   def finances(key, **params)
     get "/api/v1/my/finances/#{key == "pieces" ? "records" : key}", params: params, as: :json
     assert_response :success
-    JSON.parse(response.body).fetch("finances_#{key}")
+    JSON.parse(response.body).fetch("finances_#{key == "pieces" ? "records" : key}")
   end
 
   # Tous les détails d'une page : chaque objet qui a un titre, des lignes et un résultat.
