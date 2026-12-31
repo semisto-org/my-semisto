@@ -17,7 +17,7 @@ WIDTH   = 900 # px — assez pour lire une composition, pas pour compter les pix
 
 FileUtils.mkdir_p(CACHE)
 
-def vignette(relative_path)
+def thumb(relative_path)
   source = File.join(ROOT, relative_path)
   return nil unless File.exist?(source)
 
@@ -43,9 +43,9 @@ end
 manifest = JSON.parse(File.read(MANIFEST))
 missing = []
 
-blocks = manifest["etats"].map do |state|
+blocks = manifest["states"].map do |state|
   captures = state["captures"].map do |c|
-    uri = vignette(c["fichier"])
+    uri = thumb(c["fichier"])
     missing << c["fichier"] if uri.nil?
     next %(<figure class="shot shot--absente"><figcaption>#{escape(c['legende'])} — capture absente</figcaption></figure>) if uri.nil?
 
@@ -71,7 +71,7 @@ blocks = manifest["etats"].map do |state|
       </header>
 
       <div class="prose">
-        <p class="intention"><span class="etiq">Intention</span>#{escape(state['intention'])}</p>
+        <p class="intention"><span class="etiq">Intention</span>#{escape(state['intent'])}</p>
         <p class="defaut"><span class="etiq">Le défaut</span>#{escape(state['defaut'])}</p>
       </div>
 
@@ -95,7 +95,7 @@ blocks = manifest["etats"].map do |state|
   HTML
 end
 
-index = manifest["etats"].map do |e|
+index = manifest["states"].map do |e|
   %(<li><a href="##{escape(e['id'])}"><span>#{escape(e['outil'])} · #{escape(e['titre'])}</span>) +
     %(<em class="statut statut--#{slug(e['statut'])}">#{escape(e['statut'])}</em></a></li>)
 end.join("\n")
@@ -208,8 +208,8 @@ html = <<~HTML
   <main class="page">
     <header class="tete">
       <h1>#{escape(manifest['titre'])}</h1>
-      <p>#{escape(manifest['sous_titre'])}</p>
-      <p class="horodatage">Reconstruit le #{Time.now.strftime('%d/%m/%Y à %H:%M')} · #{manifest['etats'].size} état(s)</p>
+      <p>#{escape(manifest['subtitle'])}</p>
+      <p class="horodatage">Reconstruit le #{Time.now.strftime('%d/%m/%Y à %H:%M')} · #{manifest['states'].size} état(s)</p>
     </header>
 
     <nav class="sommaire" aria-label="Les états">
@@ -222,4 +222,4 @@ HTML
 
 File.write(OUTPUT, html)
 warn "captures absentes : #{missing.join(', ')}" if missing.any?
-puts "#{OUTPUT} — #{(File.size(OUTPUT) / 1024.0).round} Ko, #{manifest['etats'].size} état(s)"
+puts "#{OUTPUT} — #{(File.size(OUTPUT) / 1024.0).round} Ko, #{manifest['states'].size} état(s)"

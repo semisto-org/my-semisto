@@ -13,10 +13,10 @@ require "test_helper"
 class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   setup do
     @organizer = users(:one)      # admin du hub
-    @lecteur = users(:two)   # membre simple
+    @reader = users(:two)   # membre simple
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
@@ -55,7 +55,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   test "la modale de confirmation nomme l'action ET la tâche emportée" do
     action = creer!
 
-    sign_in @lecteur
+    sign_in @reader
     get deletion_schedule_entry_meeting_action_path(@recording, action)
     assert_response :success
 
@@ -72,7 +72,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
     action = creer!
     todo_recording = action.todo_recording
 
-    sign_in @lecteur
+    sign_in @reader
     assert_difference -> { MeetingAction.count }, -1 do
       delete schedule_entry_meeting_action_path(@recording, action), as: :turbo_stream
     end
@@ -85,7 +85,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   test "la modale de détail porte la description, les sous-tâches et le rangement" do
     action = creer!
 
-    sign_in @lecteur
+    sign_in @reader
     get detail_schedule_entry_meeting_action_path(@recording, action)
     assert_response :success
 
@@ -103,7 +103,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   test "une sous-tâche s'ajoute et se coche depuis la modale, par la spine" do
     action = creer!
 
-    sign_in @lecteur
+    sign_in @reader
     assert_difference -> { Todo.count }, 1 do
       post subtasks_schedule_entry_meeting_action_path(@recording, action),
            params: { title: "Appeler le fournisseur" }
@@ -125,7 +125,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   test "la description s'écrit dans les notes de la tâche, sous le paragraphe d'origine" do
     action = creer!
 
-    sign_in @lecteur
+    sign_in @reader
     patch description_schedule_entry_meeting_action_path(@recording, action),
           params: { description: "<p>Deux devis minimum.</p>" }
     assert_response :no_content
@@ -139,7 +139,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
     target, list = target_project
     action = creer!
 
-    sign_in @lecteur
+    sign_in @reader
     assert_no_difference -> { Todo.count } do
       post promote_schedule_entry_meeting_action_path(@recording, action),
            params: { todolist_recording_id: list.id }, as: :turbo_stream
@@ -152,7 +152,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1058 — assigner à quiconque du hub, et le dire ─────────────────────
 
   test "le lien « Inviter au projet » n'est offert qu'à qui peut inviter" do
-    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer, @lecteur ])
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer, @reader ])
     outside = User.create!(email_address: "dehors3@example.com", password: "password", full_name: "Zoé Dehors")
     Membership.create!(user: outside, hub: @hub, role: "member")
     action = creer!(owner: outside)
@@ -160,7 +160,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
     action.reparent_todo!(by: @organizer, todolist_recording_id: closed_list.id)
     Current.user = nil
 
-    sign_in @lecteur   # membre simple : il voit l'avertissement, pas le lien
+    sign_in @reader   # membre simple : il voit l'avertissement, pas le lien
     get detail_schedule_entry_meeting_action_path(@recording, action)
     assert_select "[data-testid=meeting-action-assignee-noaccess]"
     assert_select "[data-testid=meeting-action-invite]", count: 0

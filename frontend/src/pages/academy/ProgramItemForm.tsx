@@ -103,7 +103,7 @@ export function ProgramItemForm({
       <TextField id={`${ids}-title`} label="Que se passe-t-il ?" value={title} onChange={(e) => setTitle(e.target.value)} erreur={errors.title} maxLength={160} autoComplete="off" autoFocus={!item} />
 
       {days.length > 0 ? (
-        <SearchableList etiquette="Jour" visibleLabel="text-libelle font-black text-encre" compact options={days} valeur={day} onChoose={setDay} inputId={`${ids}-day`} />
+        <SearchableList label="Jour" visibleLabel="text-libelle font-black text-encre" compact options={days} valeur={day} onChoose={setDay} inputId={`${ids}-day`} />
       ) : (
         <TextField id={`${ids}-day`} label="Jour" type="date" value={day} onChange={(e) => setDay(e.target.value)} erreur={errors.day} />
       )}

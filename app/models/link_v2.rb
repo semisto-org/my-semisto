@@ -191,13 +191,13 @@ module LinkV2
   # Ce que les liens savent d'un projet, calculé une fois par requête (mémo dans
   # `Current`, remis à zéro à chaque requête) : « Tout » et les fils d'activité
   # passent des dizaines de lignes d'un même projet par ici.
-  Context = Struct.new(:todoset_id, :racines_affichees) do
-    def displayed?(root_id) = racines_affichees.include?(root_id)
+  Context = Struct.new(:todoset_id, :shown_roots) do
+    def displayed?(root_id) = shown_roots.include?(root_id)
   end
 
   def self.contexte(project)
-    Current.liens_v2 ||= {}
-    Current.liens_v2[project.id] ||= begin
+    Current.v2_links ||= {}
+    Current.v2_links[project.id] ||= begin
       cache = Tool.hidden_kinds_for(project.hub)
       roots = project.tools.where(enabled: true).where.not(kind: cache).pluck(:root_recording_id).compact
       Context.new(ProjectTasks.new(nil, project).todoset&.id, roots.to_set)

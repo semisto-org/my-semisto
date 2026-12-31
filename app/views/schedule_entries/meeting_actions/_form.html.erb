@@ -1,5 +1,5 @@
 <%# #1204 — ajouter une action de reunion est une ecriture. %>
-<% return if lecture_seule?(recording) %>
+<% return if read_only?(recording) %>
 <%# Le formulaire d'AJOUT inline — texte + porteur optionnel (ISC-813). Rendu
     par utilisateur (jamais diffusé) ; après une création réussie le contrôleur
     le remet à neuf, une création invalide le rejoue avec ses erreurs.

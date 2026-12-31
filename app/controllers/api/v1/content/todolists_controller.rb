@@ -33,7 +33,7 @@ module Api
           # direct) ou retirés, comme un message de projet.
           if renaming[:description].present?
             renaming[:description] = RichBodyWithAttachments.resolve(renaming[:description].to_s, user: Current.user, hub: Current.hub,
-                                                                    existants: RichBodyWithAttachments.sgids_of(list.recordable.description))
+                                                                    existing: RichBodyWithAttachments.sgids_of(list.recordable.description))
           end
           list.recordable.rename!(renaming) if renaming.any?
           list.recordable.update!(hill_position: params[:hill_position]) if params.key?(:hill_position)

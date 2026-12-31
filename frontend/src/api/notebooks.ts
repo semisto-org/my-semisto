@@ -11,7 +11,7 @@ import { sendFile } from "./directUpload";
 export type NotebookCard = {
   id: number;
   titre: string;
-  auteurs: string | null;
+  authors: string | null;
   en_ligne: string;
   description_html: string;
   couverture: string | null;
@@ -23,21 +23,21 @@ export type Proposal = {
   etape: string;
   etat: string;
   etapes: string[] | null;
-  atteinte: number | null;
+  reached: number | null;
   mot: string | null;
   // Retirer tant que ce n'est pas parti en mise en forme.
   retirer: boolean;
   // (R)envoyer son document une fois le sujet validé : le libellé du bouton,
   // l'aide et les types acceptés.
-  envoi: { bouton: string; aide: string; accept: string } | null;
+  envoi: { bouton: string; help: string; accept: string } | null;
 };
 
 export type MemberHub = { id: number; nom: string };
 
 export type NotebooksPage = {
-  gerer: boolean;
+  manage: boolean;
   atelier: number | null;
-  demandes_ouvertes: number;
+  open_requests: number;
   hubs: MemberHub[];
   carnets: NotebookCard[];
   propositions: Proposal[];
@@ -47,7 +47,7 @@ export type Thanks =
   | { etat: "sans_auteur"; compte: null }
   | { etat: "fait" | "indisponible"; compte: string | null; texte: string }
   | { etat: "sans_portefeuille"; compte: string | null; texte: string; portefeuille: string }
-  | { etat: "ouvert"; compte: string | null; invite: string; bouton: string; confirmer: string; aide: string };
+  | { etat: "ouvert"; compte: string | null; invite: string; bouton: string; confirm: string; help: string };
 
 export type Reader = NotebookCard & { document_url: string; merci: Thanks };
 
@@ -114,7 +114,7 @@ export function useRemoveProposal() {
 export type OpenRequest = {
   id: number;
   titre: string;
-  demandee: string;
+  requested: string;
   description_html: string;
   votes: number;
   vote: boolean;
@@ -124,7 +124,7 @@ export type OpenRequest = {
 export type Requests = {
   hubs: MemberHub[];
   ouvertes: OpenRequest[];
-  realisees: { id: number; titre: string; carnet: { id: number; titre: string } | null }[];
+  done: { id: number; titre: string; carnet: { id: number; titre: string } | null }[];
 };
 
 export const requestKey = ["my-notebook-requests"];
@@ -174,10 +174,10 @@ export type WorkshopCard = {
   etape: string;
   etat: string;
   propose: string;
-  auteur: { email: string | null; telephone: string | null } | null;
+  author: { email: string | null; telephone: string | null } | null;
   description_html: string;
   manuscrit: { filename: string; byte_size: number; download_url: string; version: string } | null;
-  dernier_mot: string | null;
+  last_word: string | null;
   gestes: WorkshopAction[];
   attente: string | null;
 };
@@ -217,10 +217,10 @@ export function useWorkshopAction() {
 // Le serveur dit sa phrase (`message`) et, pour un formulaire, le message de
 // chaque champ (`fields`). Un fichier qui n'est pas parti n'a pas de phrase
 // serveur : on la dit ici.
-export type NotebookRefusal = { code: string; message: string; champs: Record<string, string> };
+export type NotebookRefusal = { code: string; message: string; fields: Record<string, string> };
 
 export function notebookRefusal(e: unknown, defaultValue = "Le geste n'a pas abouti. Réessaie."): NotebookRefusal {
-  if (!(e instanceof ApiError)) return { code: "reseau", message: "Le serveur ne répond pas. Vérifie ta connexion, puis réessaie.", champs: {} };
+  if (!(e instanceof ApiError)) return { code: "reseau", message: "Le serveur ne répond pas. Vérifie ta connexion, puis réessaie.", fields: {} };
   const body = (e.details as { error?: { message?: string; fields?: Record<string, string> } }).error ?? {};
   const file: Record<string, string> = {
     too_large: "Le fichier dépasse 100 Mo.",
@@ -228,5 +228,5 @@ export function notebookRefusal(e: unknown, defaultValue = "Le geste n'a pas abo
     upload_incomplete: "Le fichier n'est pas arrivé en entier. Réessaie.",
     invalid_signed_id: "Le fichier n'a pas pu être rattaché. Réessaie.",
   };
-  return { code: e.code, message: body.message ?? file[e.code] ?? defaultValue, champs: body.fields ?? {} };
+  return { code: e.code, message: body.message ?? file[e.code] ?? defaultValue, fields: body.fields ?? {} };
 }

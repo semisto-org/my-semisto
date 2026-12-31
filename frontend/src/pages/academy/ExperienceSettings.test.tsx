@@ -32,7 +32,7 @@ const PANES = {
 
 const trainer = (id: number, name: string, x: Partial<Trainer> = {}): Trainer => ({
   id, nom: name, email: `${name.split(" ")[0]!.toLowerCase()}@exemple.org`, adhesion: { cle: "none", libelle: "Pas encore membre" },
-  propositions: 0, propositions_libelle: null, invitation_envoyee_le: null, lien: `https://exemple.org/experience/jeton-${id}`, ...x,
+  propositions: 0, proposals_label: null, invitation_sent_on: null, lien: `https://exemple.org/experience/jeton-${id}`, ...x,
 });
 
 type State = {
@@ -79,24 +79,24 @@ function baseState(x: Partial<State> = {}): State {
       formateurs: [
         trainer(5, "Alix EXEMPLE", { email: null }),
         trainer(6, "Zoé EXEMPLE", {
-          adhesion: { cle: "member", libelle: "Membre de l'ASBL" }, propositions: 2, propositions_libelle: "2 propositions",
-          invitation_envoyee_le: "2026-10-01",
+          adhesion: { cle: "member", libelle: "Membre de l'ASBL" }, propositions: 2, proposals_label: "2 propositions",
+          invitation_sent_on: "2026-10-01",
         }),
       ],
-      candidats: [{ id: 40, nom: "Basile EXEMPLE" }, { id: 41, nom: "Chloé EXEMPLE" }],
-      lien_public: "https://exemple.org/semisto-experience/hub",
+      candidates: [{ id: 40, nom: "Basile EXEMPLE" }, { id: 41, nom: "Chloé EXEMPLE" }],
+      public_link: "https://exemple.org/semisto-experience/hub",
     },
     convention: {
       ...PANES,
-      en_vigueur: { version: 2, depuis: "2026-10-09", corps_html: "<p>Article 2</p>" },
+      in_force: { version: 2, depuis: "2026-10-09", body_html: "<p>Article 2</p>" },
       versions: [{ version: 2, date: "2026-10-09", par: null }, { version: 1, date: "2026-10-07", par: "Léa Martin" }],
     },
     repartition: {
       ...PANES,
-      en_vigueur: { libelle: "70 / 20 / 10", depuis: "2026-01-01", pot: "Jardin pédagogique" },
+      in_force: { libelle: "70 / 20 / 10", depuis: "2026-01-01", pot: "Jardin pédagogique" },
       modele: { depuis: "2026-10-07", formateur: 70, pole: 20, projet: 10, pot_id: 8 },
       projets: [{ id: 8, nom: "Jardin pédagogique" }, { id: 9, nom: "Verger partagé" }],
-      sans_pot: "sans projet",
+      without_pot: "sans projet",
       historique: [{ id: 3, libelle: "70 / 20 / 10", depuis: "2026-01-01", pot: "Jardin pédagogique" }],
     },
     ...x,
@@ -157,7 +157,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
     const state = baseState({
       reponses: { "POST /api/v1/academio/experience_trainers": [{ experience_trainer: { id: 7, name: "Chloé EXEMPLE", email: "chloe@exemple.org" } }, 201] },
       apres: (_url, e) => {
-        e.formateurs = { ...e.formateurs, formateurs: [...e.formateurs.formateurs, trainer(7, "Chloé EXEMPLE")], candidats: [{ id: 40, nom: "Basile EXEMPLE" }] };
+        e.formateurs = { ...e.formateurs, formateurs: [...e.formateurs.formateurs, trainer(7, "Chloé EXEMPLE")], candidates: [{ id: 40, nom: "Basile EXEMPLE" }] };
       },
     });
     const calls = stub(state);
@@ -247,7 +247,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
   });
 
   it("sans formateur·rice : l'état vide ouvre le panneau", async () => {
-    stub(baseState({ formateurs: { ...PANES, formateurs: [], candidats: [], lien_public: "https://exemple.org/semisto-experience/hub" } }));
+    stub(baseState({ formateurs: { ...PANES, formateurs: [], candidates: [], public_link: "https://exemple.org/semisto-experience/hub" } }));
     renderPage("/academy/experience/trainers");
     const empty = await screen.findByRole("region", { name: "Aucun·e formateur·rice invité·e" });
     fireEvent.click(within(empty).getByRole("button", { name: "Inviter un·e formateur·rice" }));
@@ -283,7 +283,7 @@ describe("Academy, Semisto Experience : convention", () => {
     const state = baseState({
       reponses: { "POST /api/v1/academio/experience_agreements": [{ experience_agreement: { version: 3 } }, 201] },
       apres: (_url, e) => {
-        e.convention = { ...e.convention, en_vigueur: { version: 3, depuis: "2026-10-10", corps_html: "<p>Article 3</p>" } };
+        e.convention = { ...e.convention, in_force: { version: 3, depuis: "2026-10-10", body_html: "<p>Article 3</p>" } };
       },
     });
     const calls = stub(state);
@@ -303,7 +303,7 @@ describe("Academy, Semisto Experience : convention", () => {
   });
 
   it("une convention vide ne se publie pas : le message, et le focus dans l'éditeur", async () => {
-    const calls = stub(baseState({ convention: { ...PANES, en_vigueur: null, versions: [] } }));
+    const calls = stub(baseState({ convention: { ...PANES, in_force: null, versions: [] } }));
     renderPage("/academy/experience/convention");
     expect(await screen.findByText("Aucune convention publiée : les formateur·rices ne peuvent pas encore proposer.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Publier une nouvelle version" }));

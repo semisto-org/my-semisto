@@ -17,7 +17,7 @@ class UploadsController < ApplicationController
     @file = @upload.recordable.file
     @versions = @upload.recordable.upload_versions # already ordered created_at: :desc
     @comments = @upload.comments.includes(:recordable, :creator) # ISC-365
-    @previous_upload, @next_upload = voisins(@upload) # #970
+    @previous_upload, @next_upload = neighbours(@upload) # #970
   end
 
   # #816 — renommer le fichier et éditer ses notes. Un fichier téléversé était
@@ -63,7 +63,7 @@ class UploadsController < ApplicationController
     entries = received_files
     return redirect_to(vault_return_path(vault), alert: t("flash.uploads.none")) if entries.empty?
 
-    set, failures = deposer(vault, entries)
+    set, failures = submit(vault, entries)
 
     # L'ÉCHEC D'UN FICHIER N'AVALE PAS LES AUTRES : onze photos passées et une
     # trop lourde, c'est onze photos posées et un message qui nomme la douzième.
@@ -86,7 +86,7 @@ class UploadsController < ApplicationController
   # applique — pas un second tri qui dériverait de son côté. Le voisinage
   # s'arrête au coffre : depuis le dernier fichier d'un dossier, on ne saute pas
   # dans un autre dossier, parce que la flèche promet « la ligne d'à côté ».
-  def voisins(upload)
+  def neighbours(upload)
     folder = upload.parent
     return [ nil, nil ] unless folder&.recordable_type == "Vault"
 
@@ -105,7 +105,7 @@ class UploadsController < ApplicationController
     (Array(charge[:files]) + Array(charge[:file]) + Array(charge[:signed_ids])).reject(&:blank?)
   end
 
-  def deposer(vault, entries)
+  def submit(vault, entries)
     set = []
     failures = []
 

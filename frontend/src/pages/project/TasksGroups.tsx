@@ -75,7 +75,7 @@ export function TransformInGroup({
       ) : (
         <>
           <SearchableList
-            etiquette="Devenir un groupe de la liste"
+            label="Devenir un groupe de la liste"
             visibleLabel="text-sm font-bold text-encre"
             options={options}
             valeur={choice}

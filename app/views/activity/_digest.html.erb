@@ -88,9 +88,9 @@
                     <span aria-hidden="true">·</span>
                     <span><%= l(message.created_at.to_date, format: :short_day) %></span>
                   </span>
-                  <% extrait = message.recordable.body.to_plain_text.squish %>
-                  <% if extrait.present? %>
-                    <span class="mt-1.5 line-clamp-2 block text-sm leading-relaxed text-loam-700"><%= extrait.truncate(260) %></span>
+                  <% excerpt = message.recordable.body.to_plain_text.squish %>
+                  <% if excerpt.present? %>
+                    <span class="mt-1.5 line-clamp-2 block text-sm leading-relaxed text-loam-700"><%= excerpt.truncate(260) %></span>
                   <% end %>
                 </span>
                 <span class="flex flex-none flex-col items-end gap-2">

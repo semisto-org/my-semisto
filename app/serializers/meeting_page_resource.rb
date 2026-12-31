@@ -102,13 +102,13 @@ class MeetingPageResource
         actions: entry.meeting_actions.includes(:owner, :created_by, todo_recording: %i[recordable bucket parent]).map { |a| action(a, viewer) },
         # Les décisions consignées en séance (Michael, 2026-12-17), de l'événement.
         decisions: entry.meeting_decisions.includes(:created_by).map { |d| decision(d) },
-        task_targets: (cibles(viewer, project.hub) if holds),
+        task_targets: (targets(viewer, project.hub) if holds),
         # Le compte rendu se lit dès qu'il existe, réunion à venir, en cours ou
         # terminée, comme en v1 (`show` l.339/412 : `_details`, `skip_minutes:
         # meeting_ended?`). Le lien public l'accompagne pour qui écrit au projet,
         # sauf sur une réunion TERMINÉE, dont la section du compte rendu
         # (`minutes_gestures`) le porte.
-        minutes: (minutes(recording, entry, ecrit: written, avec_lien: !(meeting && entry.meeting_ended?)) if entry.minutes?),
+        minutes: (minutes(recording, entry, ecrit: written, with_link: !(meeting && entry.meeting_ended?)) if entry.minutes?),
         # Le RÉSUMÉ du compte rendu (~150 mots, Michael 2026-12-16) : en tête de
         # la page et dans le panneau de l'Agenda. Écrit par la routine
         # quotidienne ou par Nova, corrigeable par qui écrit au projet.
@@ -175,10 +175,10 @@ class MeetingPageResource
         ics_url: URLS.ical_schedule_entry_path(recording),
         google_sync: (google == "off" ? nil : { state: google, label: I18n.t(GOOGLE_LABELS.fetch(google)), url: entry.google_sync_url }),
         # « Page : <titre> » et l'extrait de 140 caractères de la v1 `_details`.
-        page: page && { id: page.id, title: page.title, url: "/app/projects/#{page.bucket_id}/documents/document/#{page.id}", excerpt: extrait(page) },
+        page: page && { id: page.id, title: page.title, url: "/app/projects/#{page.bucket_id}/documents/document/#{page.id}", excerpt: excerpt(page) },
         can_create_page: written && page.nil?,
         registrations: (inscriptions(recording, entry) if written),
-        logistics: logistique(entry, recording.bucket),
+        logistics: logistics(entry, recording.bucket),
         # « Annuler l'événement… » / « Rétablir l'événement » (v1
         # `_cancel_gesture`) : les droits de Modifier, rien sur un parent de
         # série ; l'affordance suit la garde du modèle (ni en cours, ni terminé).
@@ -328,13 +328,13 @@ class MeetingPageResource
       }
     end
 
-    def extrait(page)
+    def excerpt(page)
       text = page.recordable.try(:body)&.to_plain_text.to_s.strip
       text.presence && text.truncate(140)
     end
 
     # La logistique d'une activité Academy (v1 `_details`), ailleurs rien.
-    def logistique(entry, project)
+    def logistics(entry, project)
       return nil unless project&.academy? && entry.logistics?
 
       {
@@ -480,7 +480,7 @@ class MeetingPageResource
     # lecteur (la garde reste au modèle). `projects` pour l'ajout,
     # `lists` (« Projet · Liste ») pour ranger, `list_projects` pour y créer
     # une liste neuve.
-    def cibles(viewer, hub)
+    def targets(viewer, hub)
       {
         projects: MeetingAction.target_projects(viewer, hub).map { |p| { id: p.id, name: p.name } },
         lists: MeetingAction.promotion_targets(viewer, hub).map { |label, id| { id: id, label: label } },
@@ -551,13 +551,13 @@ class MeetingPageResource
         # Le lien public du compte rendu (v1 `public_links/_control`, 2026-11-27) :
         # offert dès qu'il y a un compte rendu à montrer, à qui écrit au projet
         # (le bloc entier l'exige déjà). null quand il n'y a rien à partager.
-        public_link: (lien_public(recording) if Public::RecordingsController.shareable?(recording))
+        public_link: (public_link(recording) if Public::RecordingsController.shareable?(recording))
       }
     end
 
     # `link` : null tant que personne n'a obtenu de lien ; sinon son état et son
     # chemin (le client y pose sa propre origine).
-    def lien_public(recording)
+    def public_link(recording)
       link = recording.public_link
       { link: link && { active: link.active, path: Rails.application.routes.url_helpers.public_recording_path(link.token) } }
     end
@@ -567,10 +567,10 @@ class MeetingPageResource
       { started_at: entry.starts_at&.in_time_zone&.strftime(format), ended_at: (entry.ends_at || entry.starts_at)&.in_time_zone&.strftime(format) }
     end
 
-    def minutes(recording, entry, ecrit: false, avec_lien: false)
+    def minutes(recording, entry, ecrit: false, with_link: false)
       {
         html: entry.minutes.to_s,
-        public_link: (lien_public(recording) if avec_lien && ecrit && Public::RecordingsController.shareable?(recording)),
+        public_link: (public_link(recording) if with_link && ecrit && Public::RecordingsController.shareable?(recording)),
         by_nova: entry.nova_minutes?,
         retouched: entry.nova_minutes_retouched?,
         template: entry.nova_minutes_template.presence,
@@ -647,7 +647,7 @@ class MeetingPageResource
       I18n.t("agenda_proposals.report_impossible", type: entry.meeting_type.name)
     end
 
-    def last_time(entry, viewer, resumes)
+    def last_time(entry, viewer, summaries)
       recap = MeetingRecap.for(entry: entry, viewer: viewer)
       return nil unless recap
 
@@ -657,13 +657,13 @@ class MeetingPageResource
         summary_paragraphs: recap.summary_paragraphs,
         minutes: recap.minutes?,
         total: recap.total,
-        tallies_title: (I18n.t("meeting_recap.par_personne", quand: I18n.l(previous.starts_at.to_date, format: "%B %Y")) if recap.total.positive?),
-        tallies: recap.tallies.map { |t| bilan(recap, t) },
+        tallies_title: (I18n.t("meeting_recap.par_personne", at_time: I18n.l(previous.starts_at.to_date, format: "%B %Y")) if recap.total.positive?),
+        tallies: recap.tallies.map { |t| summary(recap, t) },
         outstanding: recap.outstanding_actions.map { |a| { id: a.id, body: a.body, owner: a.owner&.display_name, carried: recap.carried?(a) } },
         # Les tâches encore ouvertes de TOUTES les éditions d'avant, à trier à
         # l'ouverture (`MeetingBacklog`). Une réunion terminée n'a plus rien à trier.
         open_tasks: entry.meeting_ended? ? [] : MeetingBacklog.for(entry: entry, viewer: viewer).tasks.map { |t| open_task(t) },
-        can_carry: resumes
+        can_carry: summaries
       }
     end
 
@@ -673,11 +673,11 @@ class MeetingPageResource
         id: t.action.id, body: t.action.body, kept: t.kept,
         owner_id: t.action.owner_id, assignees: t.action.assignees.map(&:display_name),
         since: { url: "/app/meetings/#{t.since.recording.id}", label: I18n.t("meeting_recap.notee_le", date: I18n.l(day, format: :long)) },
-        age_label: (I18n.t("meeting_recap.il_y_a", duree: HELPERS.distance_of_time_in_words(day, Date.current)) if day < Date.current)
+        age_label: (I18n.t("meeting_recap.il_y_a", duration: HELPERS.distance_of_time_in_words(day, Date.current)) if day < Date.current)
       }
     end
 
-    def bilan(recap, t)
+    def summary(recap, t)
       {
         owner_id: t.owner&.id,
         owner: t.owner&.display_name,

@@ -114,7 +114,7 @@ export function HeadcountRequests({ liste: list }: { liste: MemberList }) {
               key={d.id}
               request={d}
               admin={list.admin}
-              nextAg={list.prochaine_ag}
+              nextAg={list.next_ag}
               envoi={sending === d.id}
               declin={declin === d.id}
               dateError={withoutDate === d.id && error ? `${titleId}-erreur` : null}
@@ -192,7 +192,7 @@ function Request({
     <li className="flex flex-col gap-2 py-3" data-testid="demande">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
         <span className="font-bold text-encre">{d.nom}</span>
-        <span className="text-xs text-texte-discret">demandée le {day(d.demandee_le)}</span>
+        <span className="text-xs text-texte-discret">demandée le {day(d.requested_on)}</span>
       </div>
       {d.motivation && <p className="m-0 whitespace-pre-line break-words text-sm italic text-encre-douce">« {d.motivation} »</p>}
       {admin && !declin && (
@@ -257,15 +257,15 @@ type DefinitionSending = {
 };
 
 function definitionsSendings(list: MemberList): DefinitionSending[] {
-  const e = list.envois!;
-  const year = e.campagne.jusqu_au.slice(0, 4);
+  const e = list.sendings!;
+  const year = e.campagne.until_date.slice(0, 4);
   return [
     {
       cle: "fee_campaign",
       titre: `Demande de cotisation ${year}`,
-      detail: `${plural(e.campagne.nombre, "membre en cours d'adhésion n'est pas en ordre", "membres en cours d'adhésion ne sont pas en ordre")} jusqu'au ${day(e.campagne.jusqu_au)}, sans demande en cours.`,
+      detail: `${plural(e.campagne.nombre, "membre en cours d'adhésion n'est pas en ordre", "membres en cours d'adhésion ne sont pas en ordre")} jusqu'au ${day(e.campagne.until_date)}, sans demande en cours.`,
       libelle: `Envoyer la demande de cotisation ${year} (${e.campagne.nombre})`,
-      question: `Envoyer la demande de cotisation ${year} à ${plural(e.campagne.nombre, "membre", "membres")} qui ne ${e.campagne.nombre === 1 ? "est" : "sont"} pas en ordre jusqu'au ${day(e.campagne.jusqu_au)} ? Chaque membre ne la reçoit qu'une fois : tu peux relancer sans créer de doublon.`,
+      question: `Envoyer la demande de cotisation ${year} à ${plural(e.campagne.nombre, "membre", "membres")} qui ne ${e.campagne.nombre === 1 ? "est" : "sont"} pas en ordre jusqu'au ${day(e.campagne.until_date)} ? Chaque membre ne la reçoit qu'une fois : tu peux relancer sans créer de doublon.`,
       resultat: (n) =>
         n === 0 ? "Tout le monde est déjà en ordre (ou a une demande en cours) : aucun envoi." : `${plural(n, "demande de cotisation envoyée", "demandes de cotisation envoyées")}.`,
     },
@@ -281,11 +281,11 @@ function definitionsSendings(list: MemberList): DefinitionSending[] {
       cle: "conversion_invitations",
       titre: "Adhésions offertes · 2. Invitation à cotiser",
       detail: `${plural(e.invitation, "membre prêt", "membres prêts")} (e-mail de valeur reçu il y a au moins 7 jours)${
-        e.invitation_en_attente ? ` ; ${plural(e.invitation_en_attente, "autre attend", "autres attendent")} encore la fin du délai` : ""
+        e.invitation_pending ? ` ; ${plural(e.invitation_pending, "autre attend", "autres attendent")} encore la fin du délai` : ""
       }.`,
       libelle: `Envoyer l'invitation à cotiser (${e.invitation})`,
       question: `Envoyer l'invitation à cotiser à ${plural(e.invitation, "membre", "membres")} qui ont reçu l'e-mail de valeur il y a au moins 7 jours ? Chacun reçoit un lien de paiement, sans obligation. ${
-        e.invitation_en_attente === 1 ? "1 autre attend" : `${e.invitation_en_attente} autres attendent`
+        e.invitation_pending === 1 ? "1 autre attend" : `${e.invitation_pending} autres attendent`
       } encore la fin du délai.`,
       resultat: (n) =>
         n === 0
@@ -315,7 +315,7 @@ export function GroupSendings({ liste: list }: { liste: MemberList }) {
     if (nbRefusal) alert.current?.focus();
   }, [nbRefusal]);
 
-  if (!list.envois) return null;
+  if (!list.sendings) return null;
   const sendings = definitionsSendings(list);
   const back = (key: Sending) => setBack((x) => ({ n: (x?.n ?? 0) + 1, cle: key }));
 

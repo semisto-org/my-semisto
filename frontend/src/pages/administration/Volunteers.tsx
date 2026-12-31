@@ -34,7 +34,7 @@ import { SideDrawer } from "../../ui/Drawer";
 // les km) sont tenus par le serveur, comme en v1 : ce qui en sort est refusé.
 
 const BASE = "/administration/volunteers";
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(BASE, params, changements);
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(BASE, params, changes);
 
 const number = (n: number, decimals = 1) => new Intl.NumberFormat("fr-BE", { maximumFractionDigits: decimals }).format(n);
 const byKm = (value: number, decimals: number) =>
@@ -70,7 +70,7 @@ export function Volunteers() {
       screen="volunteers"
       lentille={lens}
       query={query}
-      subtitle={(l) => l.sous_titre}
+      subtitle={(l) => l.subtitle}
       actions={(l) => (
         <>
           <a href={l.csv} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
@@ -116,7 +116,7 @@ export function Volunteers() {
               {[
                 ["Personnes défrayées", String(l.totaux.personnes)],
                 ["Kilomètres remboursés", number(Math.round(l.totaux.km), 0)],
-                ["Montant remboursé", euros(l.totaux.montant_cents)],
+                ["Montant remboursé", euros(l.totaux.amount_cents)],
               ].map(([label, value]) => (
                 <div key={label} className={`${cardClass} p-4`}>
                   <dt className="text-xs font-bold text-texte-discret">{label}</dt>
@@ -220,12 +220,12 @@ function RateScale({ liste: list }: { liste: VolunteerList }) {
       <dl className="mb-0 mt-3 flex flex-col gap-2 text-sm">
         {row(
           "Plafond voiture (frais réels)",
-          b.km_voiture ? (
+          b.car_km ? (
             <>
-              {byKm(Number(b.km_voiture), 4)}
-              {b.km_voiture_du && b.km_voiture_au && (
+              {byKm(Number(b.car_km), 4)}
+              {b.car_km_from && b.car_km_to && (
                 <span className="block text-xs text-texte-discret">
-                  du {day(b.km_voiture_du)} au {day(b.km_voiture_au)}
+                  du {day(b.car_km_from)} au {day(b.car_km_to)}
                 </span>
               )}
             </>
@@ -236,10 +236,10 @@ function RateScale({ liste: list }: { liste: VolunteerList }) {
         {row(
           "Tarif du hub",
           <>
-            <span className={b.taux_hub_au_dessus ? "font-bold text-ton-erreur" : undefined}>{byKm(b.taux_hub_cents / 100, 2)}</span>
-            {b.taux_hub_au_dessus !== null && (
-              <span className={`block text-xs ${b.taux_hub_au_dessus ? "text-ton-erreur" : "text-ton-succes"}`}>
-                {b.taux_hub_au_dessus ? "Au-dessus du plafond : l'excédent est imposable" : "Sous le plafond"}
+            <span className={b.hub_rate_above ? "font-bold text-ton-erreur" : undefined}>{byKm(b.hub_rate_cents / 100, 2)}</span>
+            {b.hub_rate_above !== null && (
+              <span className={`block text-xs ${b.hub_rate_above ? "text-ton-erreur" : "text-ton-succes"}`}>
+                {b.hub_rate_above ? "Au-dessus du plafond : l'excédent est imposable" : "Sous le plafond"}
               </span>
             )}
           </>,
@@ -250,17 +250,17 @@ function RateScale({ liste: list }: { liste: VolunteerList }) {
             {row(
               "Défraiement forfaitaire",
               <>
-                {euros(b.forfait.jour_cents)} par jour, {euros(b.forfait.an_cents)} par an
+                {euros(b.forfait.day_cents)} par jour, {euros(b.forfait.an_cents)} par an
                 <span className="block text-xs text-texte-discret">
                   {euros(b.forfait.an_majore_cents)} par an pour les catégories spéciales (sport, garde de nuit, transport de malades)
                 </span>
               </>,
               "forfait",
             )}
-            {b.forfait.velo && row("Plafond vélo", byKm(Number(b.forfait.velo), 2))}
+            {b.forfait.bike && row("Plafond vélo", byKm(Number(b.forfait.bike), 2))}
           </>
         ) : (
-          <p className="m-0 text-xs text-texte-discret">{b.forfait_inconnu}</p>
+          <p className="m-0 text-xs text-texte-discret">{b.unknown_flat_rate}</p>
         )}
       </dl>
       <p className="mb-0 mt-3 text-xs text-texte-discret">{b.cumul}</p>
@@ -291,7 +291,7 @@ function definitions(list: VolunteerList, params: URLSearchParams): Record<strin
     },
     forfait: { right: true, render: (r) => (r.forfait_cents === null ? null : euros(r.forfait_cents)), total: euros(list.totaux.forfait_cents) },
     km: { right: true, render: (r) => number(r.km), total: `${number(list.totaux.km)} km` },
-    amount: { right: true, render: (r) => <span className="font-bold text-encre">{euros(r.montant_cents)}</span>, total: euros(list.totaux.montant_cents) },
+    amount: { right: true, render: (r) => <span className="font-bold text-encre">{euros(r.amount_cents)}</span>, total: euros(list.totaux.amount_cents) },
     control: { render: (r) => <Checks controles={r.controles} /> },
   };
 }
@@ -374,11 +374,11 @@ function RecordView({
   }, [nbRefusal]);
 
   const remove = async (p: VolunteerPayment) => {
-    if (sending || p.forfait_id === null) return;
+    if (sending || p.flat_rate_id === null) return;
     setSending(true);
     setError(null);
     try {
-      const r = await removeFlatRate(p.forfait_id);
+      const r = await removeFlatRate(p.flat_rate_id);
       // Son seul défraiement de l'année : la personne quitte la liste.
       if (record.paiements.length === 1) {
         onPart(r.message);
@@ -392,7 +392,7 @@ function RecordView({
       void client.invalidateQueries({ queryKey: ["administratif", "depenses"] });
       announce(r.message);
       setRemoval(null);
-      setBack(p.forfait_id);
+      setBack(p.flat_rate_id);
     } catch (e) {
       announce("");
       const refusal = refusalOf(e);
@@ -422,7 +422,7 @@ function RecordView({
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-sm" data-testid="faits">
           {[
             ["Kilomètres", number(record.faits.km)],
-            ["Montant", euros(record.faits.montant_cents)],
+            ["Montant", euros(record.faits.amount_cents)],
             ["Forfaits", record.faits.forfait_cents === null ? "Aucun" : euros(record.faits.forfait_cents)],
             ["Défraiements", String(record.faits.paiements)],
           ].map(([label, value]) => (
@@ -461,28 +461,28 @@ function RecordView({
                     <span className="tabular-nums">{day(p.date)}</span> · <span className="font-mono text-xs text-texte-discret">{p.reference}</span>
                     <span className="block text-xs text-texte-discret">
                       {detail(p)}
-                      {p.au_dessus && <span className="text-ton-erreur"> · au-dessus du plafond</span>}
+                      {p.above && <span className="text-ton-erreur"> · au-dessus du plafond</span>}
                     </span>
                   </span>
-                  <span className="flex-none tabular-nums text-encre">{euros(p.montant_cents)}</span>
+                  <span className="flex-none tabular-nums text-encre">{euros(p.amount_cents)}</span>
                 </div>
-                {p.retirable && p.forfait_id !== null && removal !== p.forfait_id && (
+                {p.retirable && p.flat_rate_id !== null && removal !== p.flat_rate_id && (
                   <button
                     type="button"
                     ref={(b) => {
-                      buttons.current[p.forfait_id!] = b;
+                      buttons.current[p.flat_rate_id!] = b;
                     }}
                     aria-label={`Retirer le défraiement du ${day(p.date)}`}
                     onClick={() => {
                       setError(null);
-                      setRemoval(p.forfait_id);
+                      setRemoval(p.flat_rate_id);
                     }}
                     className={`inline-flex min-h-11 min-w-11 items-center self-start text-sm font-bold text-ton-erreur underline ${focus}`}
                   >
                     Retirer
                   </button>
                 )}
-                {removal === p.forfait_id && p.forfait_id !== null && (
+                {removal === p.flat_rate_id && p.flat_rate_id !== null && (
                   <div className="flex flex-col gap-2 rounded-xl bg-tuile-rose p-3" data-testid="confirmer-retrait">
                     <p className="m-0 text-sm text-ton-erreur">Retirer ce défraiement ? Sa dépense, pas encore payée, est supprimée avec motif au journal.</p>
                     <div className="flex flex-wrap gap-2">
@@ -499,7 +499,7 @@ function RecordView({
                         type="button"
                         onClick={() => {
                           setRemoval(null);
-                          setBack(p.forfait_id);
+                          setBack(p.flat_rate_id);
                         }}
                         className={secondaryClass}
                       >
@@ -520,9 +520,9 @@ function RecordView({
 function detail(p: VolunteerPayment) {
   if (p.regime === "forfait") {
     const days = p.jours === 1 ? "forfait, 1 jour" : `forfait, ${p.jours ?? 0} jours`;
-    return `${days}${p.objet ? ` (${p.objet})` : ""}${p.categorie_speciale ? " · catégorie spéciale" : ""}`;
+    return `${days}${p.objet ? ` (${p.objet})` : ""}${p.special_category ? " · catégorie spéciale" : ""}`;
   }
-  return `${number(p.km ?? 0)} km à ${((p.taux_cents ?? 0) / 100).toFixed(2).replace(".", ",")} €`;
+  return `${number(p.km ?? 0)} km à ${((p.rate_cents ?? 0) / 100).toFixed(2).replace(".", ",")} €`;
 }
 
 // ── Le formulaire d'un défraiement forfaitaire ───────────────────────────────
@@ -605,7 +605,7 @@ function FlatRateDrawer({
       }
       const byField: Partial<Record<Field, string>> = {};
       const other: string[] = [];
-      for (const [key, messages] of Object.entries(r.champs ?? {})) {
+      for (const [key, messages] of Object.entries(r.fields ?? {})) {
         const c = FIELDS[key];
         if (c) byField[c] = [byField[c], ...messages].filter(Boolean).join(" ");
         else other.push(...messages);
@@ -623,7 +623,7 @@ function FlatRateDrawer({
   };
 
   const days = Math.max(1, Number(v.days) || 1);
-  const dayCap = form.jour_cents === null ? null : form.jour_cents * days;
+  const dayCap = form.day_cents === null ? null : form.day_cents * days;
   const properties = (c: Field, help?: string) => ({
     ref: (el: HTMLInputElement | null) => {
       fields.current[c] = el;
@@ -673,7 +673,7 @@ function FlatRateDrawer({
             libelle={form.membres.find((m) => String(m.id) === v.user_id)?.nom ?? null}
             search={searchMembers}
             vide="Autre personne (nom ci-dessous)"
-            etiquette="Membre"
+            label="Membre"
             onChoose={(key) => setV({ ...v, user_id: key })}
           />
         </label>
@@ -732,7 +732,7 @@ function FlatRateDrawer({
               type="text"
               inputMode="decimal"
               value={v.amount_euros}
-              placeholder={form.jour_cents === null ? undefined : toInput(form.jour_cents)}
+              placeholder={form.day_cents === null ? undefined : toInput(form.day_cents)}
               onChange={(e) => setV({ ...v, amount_euros: e.target.value })}
               {...properties("montant", dayCap === null ? undefined : `${id}-plafond`)}
             />

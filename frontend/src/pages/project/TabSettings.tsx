@@ -228,8 +228,8 @@ export function Tabs({ r, announce }: Section) {
           </div>
         </form>
       )}
-      {r.outils_hors_onglets.length > 0 && <ToolsOutsideTabs r={r} />}
-      {r.ajoutables.length > 0 && <AddATool r={r} announce={announce} renderToTitle={() => title.current?.focus()} />}
+      {r.tools_outside_tabs.length > 0 && <ToolsOutsideTabs r={r} />}
+      {r.addable.length > 0 && <AddATool r={r} announce={announce} renderToTitle={() => title.current?.focus()} />}
       {alert && (
         <p key={nAlert} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alert}
@@ -250,7 +250,7 @@ function ToolsOutsideTabs({ r }: { r: Data }) {
       </h3>
       <p className="m-0 text-sm text-encre-douce">Ces outils n'ont pas d'onglet. Leurs réglages se changent ici : nom, options, retrait quand ils sont vides.</p>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {r.outils_hors_onglets.map((o) => (
+        {r.tools_outside_tabs.map((o) => (
           <li key={o.id}>
             <Link to={`/projects/${r.projet.id}/settings/tools/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline ${focus}`}>
               {`Réglages de ${o.name}`}
@@ -266,19 +266,19 @@ export function AddATool({ r, announce, renderToTitle }: Section & { renderToTit
   const ids = useId();
   const add = useAddTool(r.projet.id, r.projet.hub_id);
   const fieldUrl = useRef<HTMLInputElement>(null);
-  const [kind, setKind] = useState(r.ajoutables[0]?.kind ?? "");
+  const [kind, setKind] = useState(r.addable[0]?.kind ?? "");
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [errorUrl, setErrorUrl] = useState<string | null>(null);
   const [nErrors, setNErrors] = useState(0);
   const [alert, setAlert, nAlert] = useAlert();
-  const chosen = (r.ajoutables.find((a) => a.kind === kind) ?? r.ajoutables[0])!;
+  const chosen = (r.addable.find((a) => a.kind === kind) ?? r.addable[0])!;
 
   // L'outil ajouté sort de la liste : on garde un choix qui existe encore.
   useEffect(() => {
-    const first = r.ajoutables[0];
-    if (first && !r.ajoutables.some((a) => a.kind === kind)) setKind(first.kind);
-  }, [r.ajoutables, kind]);
+    const first = r.addable[0];
+    if (first && !r.addable.some((a) => a.kind === kind)) setKind(first.kind);
+  }, [r.addable, kind]);
   useEffect(() => {
     if (nErrors > 0) fieldUrl.current?.focus();
   }, [nErrors]);
@@ -302,7 +302,7 @@ export function AddATool({ r, announce, renderToTitle }: Section & { renderToTit
           announce(`${chosen.label} ajouté.`);
           // Le dernier outil ajoutable vient d'être posé : le formulaire disparaît
           // avec son bouton, le focus revient au titre « Onglets ».
-          if (chosen.kind !== "external_link" && r.ajoutables.length === 1) renderToTitle();
+          if (chosen.kind !== "external_link" && r.addable.length === 1) renderToTitle();
         },
         onError: (err) => {
           // Une adresse refusée (pas une carte du Designer) se dit sur son champ.
@@ -327,7 +327,7 @@ export function AddATool({ r, announce, renderToTitle }: Section & { renderToTit
           Outil
         </label>
         <select id={`${ids}-kind`} value={kind} onChange={(e) => setKind(e.target.value)} className={fieldClass}>
-          {r.ajoutables.map((a) => (
+          {r.addable.map((a) => (
             <option key={a.kind} value={a.kind}>
               {a.label}
             </option>

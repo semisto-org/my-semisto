@@ -67,8 +67,8 @@ function Answers({ d }: { d: SessionAnswers }) {
             Aucune question libre n'est posée pour cette activité. Elle se règle dans le gabarit du type d'activité (Academy › Réglages › Types d'activité).
           </p>
         )}
-        {d.modifier_question && (
-          <AppLink url={d.modifier_question} className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
+        {d.edit_question && (
+          <AppLink url={d.edit_question} className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
             Modifier la question
           </AppLink>
         )}
@@ -89,9 +89,9 @@ function Answers({ d }: { d: SessionAnswers }) {
               {r.reponse ? (
                 <p className="m-0 whitespace-pre-line break-words text-encre">{r.reponse}</p>
               ) : (
-                (d.question || r.question_posee) && <p className="m-0 italic text-texte-discret">Pas de réponse</p>
+                (d.question || r.question_asked) && <p className="m-0 italic text-texte-discret">Pas de réponse</p>
               )}
-              {r.question_posee && <p className="m-0 mt-1 text-sm text-texte-discret">Question posée : « {r.question_posee} »</p>}
+              {r.question_asked && <p className="m-0 mt-1 text-sm text-texte-discret">Question posée : « {r.question_asked} »</p>}
               {r.referral && <Referral question={d.referral_question} channels={r.referral} />}
             </li>
           ))}

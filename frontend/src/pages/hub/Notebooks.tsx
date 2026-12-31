@@ -453,7 +453,7 @@ function AuthorPicker({
       )}
       <div className="sm:w-96">
         <SearchableList
-          etiquette="Ajouter un auteur"
+          label="Ajouter un auteur"
           inputId={`${prefix}-authors-add`}
           options={options}
           valeur=""

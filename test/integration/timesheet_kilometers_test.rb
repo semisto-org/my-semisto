@@ -79,7 +79,7 @@ class TimesheetKilometersTest < ActionDispatch::IntegrationTest
     assert_match %r{\A(http://www\.example\.com)?/app/administration/mileage}, response.location
     get "/api/v1/my/administration/mileage"
     assert_response :success
-    assert_equal I18n.t("administratio.mileage_claims.auto_notice"), response.parsed_body.dig("administratif_frais_km", "avis")
+    assert_equal I18n.t("administratio.mileage_claims.auto_notice"), response.parsed_body.dig("administration_mileage", "review")
   end
 
   test "une note SOUMISE avant la bascule reste décidable et payable" do

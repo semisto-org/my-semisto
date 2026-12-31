@@ -5,7 +5,7 @@
     le rôle est celui du hub (admin/membre) et les groupes dont elle fait partie.
     locals: person, membership, groups, moi, pingable %>
 <% zone = ActiveSupport::TimeZone[person.timezone.to_s] if person.timezone.present? %>
-<% maintenant = Time.current.in_time_zone(zone) if zone %>
+<% now = Time.current.in_time_zone(zone) if zone %>
 <% absence = person.away_from.present? && person.away_until.present? && person.away_until >= Date.current %>
 <% lien = "block rounded-lg px-3 py-1.5 text-center text-sm text-white/90 transition hover:bg-white/15 hover:text-white focus-visible:bg-white/15" %>
 <div class="w-[18.5rem] max-w-full overflow-hidden rounded-2xl bg-brand-600 text-white shadow-xl ring-1 ring-black/10"
@@ -28,10 +28,10 @@
     <% if groups.any? %>
       <p class="mt-1 text-sm font-semibold text-white/85" data-testid="person-card-groups"><%= groups.map(&:name).join(" · ") %></p>
     <% end %>
-    <% if maintenant %>
+    <% if now %>
       <p class="mt-1 text-sm text-white/75" data-testid="person-card-local-time">
-        <%= t("person_card.heure_locale", heure: maintenant.strftime(Current.user&.time_format_pattern || "%H:%M"),
-              jour: l(maintenant, format: "%A")) %>
+        <%= t("person_card.heure_locale", heure: now.strftime(Current.user&.time_format_pattern || "%H:%M"),
+              jour: l(now, format: "%A")) %>
       </p>
     <% end %>
 

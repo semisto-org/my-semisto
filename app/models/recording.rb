@@ -1394,7 +1394,7 @@ class Recording < ApplicationRecord
       destination.is_a?(Recording) && destination.bucket.is_a?(Library) && destination.recordable_type == "Vault"
     raise ArgumentError, "destination hub mismatch" unless destination.bucket.hub_id == bucket.hub_id
     raise ArgumentError, "cannot move a folder into itself" if destination.id == id || under_self?(destination)
-    raise LibraryAccess::AccessDenied, destination.bucket unless LibraryAccess.peut_ecrire?(actor, destination)
+    raise LibraryAccess::AccessDenied, destination.bucket unless LibraryAccess.can_write?(actor, destination)
     raise Project::ReadOnlyAccess, bucket unless bucket.writable_by?(actor)
 
     library = destination.bucket
@@ -1553,11 +1553,11 @@ class Recording < ApplicationRecord
   # toute la descendance (sous-tâches, commentaires) comme pour un message.
   # Elle atterrit au PIED de la destination, à la règle d'append de T-f : une
   # position seulement si la liste cible est déjà numérotée.
-  # `borner_assignes: false` : réservé aux actions de réunion (ISC-1058), où « l'avertissement d'accès est
+  # `clamp_assignees: false` : réservé aux actions de réunion (ISC-1058), où « l'avertissement d'accès est
   # un signal, pas une garde » : on assigne à quiconque du hub, on le dit, et la tâche rangée dans un projet
   # fermé garde son porteur. Tout autre déménagement entre projets (une tâche, une sous-tâche, une liste ou
   # l'outil To-dos entier, via `move_to_project!`) retire les assignés que le projet d'arrivée ne voit pas.
-  def move_to_list!(list, actor:, borner_assignes: true)
+  def move_to_list!(list, actor:, clamp_assignees: true)
     raise ArgumentError, "seule une tâche de liste se déplace ainsi" unless
       recordable_type == "Todo" && TODO_CONTAINER_TYPES.include?(parent&.recordable_type)
     raise ArgumentError, "la destination doit être une liste ou un groupe" unless
@@ -1567,7 +1567,7 @@ class Recording < ApplicationRecord
       # Le seau est polymorphe (Project ou Library) : un id seul ne dit pas qu'on reste chez soi.
       if [ list.bucket_type, list.bucket_id ] != [ bucket_type, bucket_id ]
         reassign_bucket_to!(list.bucket)
-        remove_assignees_outside_project!(list.bucket) if borner_assignes
+        remove_assignees_outside_project!(list.bucket) if clamp_assignees
       end
       # Le pied N'EST le pied que si la destination est numérotée — règle
       # commune aux deux déménagements, tenue par `landing_position_for`.
@@ -1581,12 +1581,12 @@ class Recording < ApplicationRecord
   # prévient, ou garde assignée, une personne qui n'en est pas membre. Elle la perd
   # en silence (aucune notification : un retrait n'en envoie pas), elle et ses
   # sous-tâches. Les membres restent assignés.
-  def remove_assignees_outside_project!(project, admis: project.assignable_users.ids)
+  def remove_assignees_outside_project!(project, allowed: project.assignable_users.ids)
     if recordable_type == "Todo"
-      intruder = recordable.assignee_ids - admis
+      intruder = recordable.assignee_ids - allowed
       recordable.todo_assignments.where(user_id: intruder).destroy_all if intruder.any?
     end
-    children.each { |child| child.remove_assignees_outside_project!(project, admis: admis) }
+    children.each { |child| child.remove_assignees_outside_project!(project, allowed: allowed) }
   end
 
   # 2026-08-28 — IMBRIQUER une tâche SOUS une autre : elle en devient une

@@ -22,7 +22,7 @@ class MyTasks
   # celui du PROJET, sauf quand la personne n'en est pas membre (le projet
   # builder, visible de tous les hubs) : on donne alors le hub depuis lequel
   # elle le voit, sinon ses gestes (X-Hub-Id) seraient refusés.
-  def self.ligne(recording, prioritaire: false, hub_id: recording.bucket&.hub_id, detail: false)
+  def self.ligne(recording, priority: false, hub_id: recording.bucket&.hub_id, detail: false)
     list = recording.recordable_type == "Todo" ? recording.ancestor_todolist : nil
     list = nil if list&.recordable.try(:loose)
     {
@@ -32,14 +32,14 @@ class MyTasks
       project: (recording.bucket.is_a?(Library) ? recording.ancestor_todoset&.title : recording.bucket&.name),
       project_id: (recording.bucket_id if recording.bucket.is_a?(Project)), hub_id: hub_id,
       collectif: recording.bucket.is_a?(Library),
-      list: list&.title, prioritaire: prioritaire,
+      list: list&.title, priority: priority,
       completable: recording.recordable_type == "Todo",
       # A to-do under a project's To-dos tool opens on its React page; a card
       # subtask or a retrospective action keeps the v1 page.
       in_todoset: recording.recordable_type == "Todo" && recording.bucket.is_a?(Project) && recording.ancestor_todoset.present?,
       # « Déplacer » (`TaskMove`) : seule une to-do de liste se déplace d'ici ;
       # `place` est la destination où elle est déjà, à ne pas proposer.
-      deplacable: TaskMove.movable?(recording),
+      movable: TaskMove.movable?(recording),
       place: TaskMove.movable?(recording) ? TaskMove.place_of(recording) : nil
     }.merge(detail ? details(recording) : {})
   end
@@ -84,7 +84,7 @@ class MyTasks
   end
 
   # Ouvertes : ce qui m'est assigné + ce que j'ai mis dans « ma journée », et
-  # mes rappels. `prioritaire` dit ce qui est dans « ma journée ».
+  # mes rappels. `priority` dit ce qui est dans « ma journée ».
   def ouvertes
     to_follow = by_hub { |hub| UpNextItem.recordings_for(user, hub) }
     ids_to_follow = to_follow.map { |r, _| r.id }.to_set
@@ -92,8 +92,8 @@ class MyTasks
     ids_assigned = assigned.map { |r, _| r.id }.to_set
     outside_list = to_follow.reject { |r, _| ids_assigned.include?(r.id) }
 
-    tasks = (assigned + outside_list).map { |r, hub| ligne(r, hub, prioritaire: ids_to_follow.include?(r.id)) }
-    { taches: sort_rows(tasks), rappels: rappels(ouverts: true) }
+    tasks = (assigned + outside_list).map { |r, hub| ligne(r, hub, priority: ids_to_follow.include?(r.id)) }
+    { taches: sort_rows(tasks), reminders: reminders(ouverts: true) }
   end
 
   # Les dernières terminées, toutes origines, la plus récente en tête : la même
@@ -102,7 +102,7 @@ class MyTasks
     recs = by_hub { |hub| MyTasksQuery.new(user, hub).completed_recordings }
     recs = recs.sort_by { |r, _| r.recordable.completed_at || Time.at(0) }.reverse.first(MyTasksQuery::COMPLETED_LIMIT)
     { taches: recs.map { |r, hub| faite(r, hub) },
-      rappels: rappels(ouverts: false) }
+      reminders: reminders(ouverts: false) }
   end
 
   # « Assignées par moi » : groupées par la personne à qui JE l'ai confiée (la
@@ -139,9 +139,9 @@ class MyTasks
     end
   end
 
-  def ligne(recording, hub, prioritaire: false)
+  def ligne(recording, hub, priority: false)
     hub_project = recording.bucket&.hub_id
-    self.class.ligne(recording, prioritaire: prioritaire, hub_id: ids_member.include?(hub_project) ? hub_project : hub.id, detail: true)
+    self.class.ligne(recording, priority: priority, hub_id: ids_member.include?(hub_project) ? hub_project : hub.id, detail: true)
   end
 
   def faite(recording, hub) = ligne(recording, hub).merge(completed_at: recording.recordable.completed_at&.iso8601)
@@ -162,7 +162,7 @@ class MyTasks
 
   def sort_rows(rows) = rows.sort_by { |t| [ t[:due_on] || Date.new(9999), t[:id] ] }
 
-  def rappels(ouverts:)
+  def reminders(ouverts:)
     base = PersonalReminder.where(user: user, hub_id: hubs.map(&:id)).preload(:saved_message, :rich_text_notes)
     base = ouverts ? base.open.ordered : base.completed.order(completed_at: :desc).limit(MyTasksQuery::COMPLETED_LIMIT)
     base.map do |p|

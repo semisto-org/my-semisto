@@ -42,7 +42,7 @@ module Api
       # ── Structures ───────────────────────────────────────────────────────
 
       def structures
-        render json: { administratif_structures: screen.merge(vue.structures(current_hub)) }
+        render json: { administration_structures: screen.merge(vue.structures(current_hub)) }
       end
 
       def create_structure
@@ -71,12 +71,12 @@ module Api
       # ── Catégories ───────────────────────────────────────────────────────
 
       def categories
-        render json: { administratif_categories: screen.merge(vue.categories(current_hub)) }
+        render json: { administration_categories: screen.merge(vue.categories(current_hub)) }
       end
 
       def create_category
         c = current_hub.add_finance_category!(label: params[:label].to_s, kind: params[:kind].presence || "both")
-        render json: { categorie_id: c.id, message: I18n.t("flash.finance_categories.added") },
+        render json: { category_id: c.id, message: I18n.t("flash.finance_categories.added") },
                status: :created
       rescue ActiveRecord::RecordInvalid => e
         refus(e.record)
@@ -107,7 +107,7 @@ module Api
         return render_error("invalid", :unprocessable_content, messages: [ I18n.t("administratif_reglages.categories.sens_inconnu") ]) unless DIRECTIONS.include?(direction)
         moved = c.move!(direction)
         key = moved ? "deplacee_#{direction}" : "au_bout"
-        render json: { deplace: moved, message: I18n.t("administratif_reglages.categories.#{key}", label: c.label) }
+        render json: { moved: moved, message: I18n.t("administratif_reglages.categories.#{key}", label: c.label) }
       end
 
       def attach_label
@@ -126,7 +126,7 @@ module Api
       # ── Import CODA ──────────────────────────────────────────────────────
 
       def coda
-        render json: { administratif_coda: screen.merge(vue.coda(current_hub)) }
+        render json: { administration_coda: screen.merge(vue.coda(current_hub)) }
       end
 
       def coda_import
@@ -134,14 +134,14 @@ module Api
       end
 
       def coda_preview
-        account, text = extrait
+        account, text = excerpt
         return unless account
 
         render json: { apercu: vue.apercu(CodaImport.plan(account, text), account) }
       end
 
       def run_coda_import
-        account, text = extrait
+        account, text = excerpt
         return unless account
 
         import = CodaImport.import!(cash_account: account, text: text, filename: params[:filename].to_s, user: Current.user)
@@ -156,7 +156,7 @@ module Api
       # ── Journal des pièces ───────────────────────────────────────────────
 
       def journal
-        render json: { administratif_journal: screen.merge(vue.journal(current_hub, Current.user, params)) }
+        render json: { administration_journal: screen.merge(vue.journal(current_hub, Current.user, params)) }
       end
 
       private
@@ -176,7 +176,7 @@ module Api
       end
 
       # Le compte bancaire du hub et le texte de l'extrait, ou la réponse d'erreur.
-      def extrait
+      def excerpt
         account = vue.bank_accounts(current_hub).find(params.require(:cash_account_id))
         text = params[:content].to_s
         if text.blank?
@@ -192,7 +192,7 @@ module Api
 
       def refus(record)
         render_error("invalid", :unprocessable_content, messages: record.errors.full_messages,
-                                                        champs: record.errors.to_hash(true).transform_keys(&:to_s))
+                                                        fields: record.errors.to_hash(true).transform_keys(&:to_s))
       end
     end
   end

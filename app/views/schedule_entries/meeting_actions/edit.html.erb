@@ -21,8 +21,8 @@
           tout le monde : c'est elle qui efface. %>
       <div class="w-full" data-testid="meeting-action-edit-assignees">
         <%= hidden_field_tag "meeting_action[assignee_ids][]", "", id: nil %>
-        <% candidats = @entry.designatable_people %>
-        <%= render "shared/people_field", candidates: candidats, name: "meeting_action[assignee_ids][]",
+        <% candidates = @entry.designatable_people %>
+        <%= render "shared/people_field", candidates: candidates, name: "meeting_action[assignee_ids][]",
               selected: @action.assignees, testid: "meeting-action-edit-assignee",
               dom_key: "meeting-action-edit-assignee-#{@action.id}",
               placeholder: t("ui.assigner_ces_personnes") %>

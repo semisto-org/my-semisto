@@ -5,7 +5,7 @@
 # agent, une autre interface) reçoit ce qu'on lui sert. On sert donc le HTML
 # stocké PASSÉ AU CRIBLE D'ACTIONTEXT (mêmes balises et attributs que son rendu
 # à l'écran), sans l'enveloppe `trix-content` de la mise en page : c'est la
-# forme qu'un éditeur recharge, comme `corps_edition` de la Messagerie.
+# forme qu'un éditeur recharge, comme `edit_body` de la Messagerie.
 module RichHtml
   module_function
 

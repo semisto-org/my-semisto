@@ -15,7 +15,7 @@ class PreservedBlocksTest < ActiveSupport::TestCase
   def source(rich_text) = RichBodyWithAttachments.source_html(rich_text).to_str
 
   def retour(html, rich_text)
-    RichBodyWithAttachments.resolve(html, user: nil, hub: nil, existants: RichBodyWithAttachments.sgids_of(rich_text))
+    RichBodyWithAttachments.resolve(html, user: nil, hub: nil, existing: RichBodyWithAttachments.sgids_of(rich_text))
   end
 
   def jetons(html) = Nokogiri::HTML5.fragment(html).css(PreservedBlocks::TAG)

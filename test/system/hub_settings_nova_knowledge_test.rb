@@ -35,7 +35,7 @@ class HubSettingsNovaKnowledgeTest < ApplicationSystemTestCase
     fill_in "nova_skill[usage]", with: "quand on demande un prix"
     type_in_editor!("[data-testid=nova-skill-body] [contenteditable]",
                            "Un scion greffé : 12 €. Un porte-greffe : 4 €.",
-                           extrait: "Un scion greffé")
+                           excerpt: "Un scion greffé")
     screenshot_fullpage("777-nova-savoirs")
     click_button I18n.t("ui.ajouter")
 

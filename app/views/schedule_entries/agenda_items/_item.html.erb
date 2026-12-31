@@ -47,7 +47,7 @@
         commence après la marge (8 px), la poignée (14 px), la coche (17 px) et
         deux écarts (14 px) : 67 px — 66 sur une pause, dont l\x27icône fait 16 px.
         `retrait` est ce décalage, posé sur chaque ligne secondaire. %>
-    <% retrait = "pl-[67px]" %>
+    <% removal = "pl-[67px]" %>
     <div class="flex items-start gap-3.5 <%= item.pause? ? "px-2 py-2.5" : "px-2 pt-2.5 pb-0.5" %>">
       <%# ISC-1589→1592 — la poignée est aussi celle du DOIGT (retour iPad, 29/09).
           Le dessin reste 14 px, mais la cible fait 44 × 44 : `-m-[15px]` rend
@@ -159,7 +159,7 @@
     </div>
     <%# Retouche Michael (2026-09-21) : la pause a le même habit — « Modifier » en texte,
         droite, « Passer à ce point » sur la seconde ligne. %>
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-2 <%= retrait %>" data-testid="agenda-item-tools">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-2 <%= removal %>" data-testid="agenda-item-tools">
       <%# ISC-1065 (#1169) — LA PORTE DES NOTES DU POINT. Un lien, pas un bouton :
           il charge la modale dans la frame PAR UTILISATEUR de la section (ce
           HTML est aussi rendu par diffusion, où un jeton CSRF embarqué serait
@@ -219,14 +219,14 @@
         n'est rendu quand il n'y a rien à lire. `trix-content` : la typographie
         du projet, la même qu'à la saisie. %>
     <% if item.description? %>
-      <div class="-mt-1 px-2 pb-2.5 <%= retrait %> text-xs text-loam-500 trix-content"
+      <div class="-mt-1 px-2 pb-2.5 <%= removal %> text-xs text-loam-500 trix-content"
            data-testid="agenda-item-description"><%= item.description %></div>
     <% end %>
     <%# Retouche Michael (2026-09-21) : plus d'extrait de note sous le point —
         le lien « Notes du point » (plein quand la note existe) suffit, et la
         note se lit dans la colonne de droite. %>
     <% if current %>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-2 pb-3 <%= retrait %>" data-testid="agenda-current-row">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-2 pb-3 <%= removal %>" data-testid="agenda-current-row">
         <button type="button" data-action="agenda-current#finish"
                 class="agenda-outil tn-orga-link tn-orga-outline inline-flex items-center gap-1.5 rounded-full border-2 bg-white px-3 py-0.5 text-xs font-semibold transition"
                 data-testid="agenda-current-finish"><%= t("agenda.terminer_le_point") %>

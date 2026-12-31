@@ -55,8 +55,8 @@ class Transaction::ProposalsList
     srl sprl asbl scrl bvba vzw the and
   ].to_set.freeze
 
-  ProposalItem = Data.define(:kind, :record, :titre, :date, :ecart_jours, :tiers, :reference,
-                            :statut, :montant_cents, :ecart_cents, :raisons, :alertes, :score) do
+  ProposalItem = Data.define(:kind, :record, :titre, :date, :gap_days, :tiers, :reference,
+                            :statut, :amount_cents, :gap_cents, :reasons, :alerts, :score) do
     def niveau
       if score >= SAFE then :sur
       elsif score >= PROBABLE then :probable
@@ -66,7 +66,7 @@ class Transaction::ProposalsList
 
     def sur? = niveau == :sur
     # Montant différent (paiement partiel, frais déduits) : jamais « sûre ».
-    def approchante? = !ecart_cents.zero?
+    def approchante? = !gap_cents.zero?
     def faible? = niveau == :faible
     def document? = %i[expense revenue vat_declaration].include?(kind)
     def document_type = { expense: "Expense", revenue: "Revenue", vat_declaration: "VatDeclaration" }[kind]
@@ -121,7 +121,7 @@ class Transaction::ProposalsList
           near.(@to_settle_revenues).map { recette(_1, tx, text) } +
           @registrations.filter_map { |participant, du| inscription(participant, du, tx, text) }
       end
-      candidates.compact.sort_by { [ -_1.score, _1.ecart_jours || 99_999, -_1.record.id ] }
+      candidates.compact.sort_by { [ -_1.score, _1.gap_days || 99_999, -_1.record.id ] }
     end
   end
 
@@ -168,7 +168,7 @@ class Transaction::ProposalsList
           reference: e.external_ref.presence,
           mots: e.name,
           solde: e.paid? ? (e.payment_date || e.updated_at.to_date) : nil,
-          especes: e.cash?,
+          species: e.cash?,
           statut: I18n.t("administratio.reconciliation.statut.expense.#{e.status}", default: e.status))
   end
 
@@ -180,7 +180,7 @@ class Transaction::ProposalsList
           reference: r.external_ref.presence,
           mots: [ r.name, r.shop_sale&.note ].compact.join(" "),
           solde: r.received? ? (r.received_at || r.date) : nil,
-          especes: r.cash?,
+          species: r.cash?,
           statut: I18n.t("administratio.reconciliation.statut.revenue.#{r.status}", default: r.status))
   end
 
@@ -229,7 +229,7 @@ class Transaction::ProposalsList
           statut: I18n.t("administratio.reconciliation.statut.inscription", du: eur(du)),
           bonus: [ 10, I18n.t("administratio.reconciliation.raison.#{partial ? :inscription_partielle : :inscription_solde}",
                               reste: eur(du - amount)) ],
-          exige_tiers: true,
+          requires_third_party: true,
           plafond: partial || !full_name ? SAFE - 1 : nil)
   end
 
@@ -249,7 +249,7 @@ class Transaction::ProposalsList
   end
 
   def record_note(kind, record, tx, text, titre:, date:, tiers:, reference:, mots:, statut:, montant: nil,
-            solde: nil, especes: false, bonus: nil, exige_tiers: false, plafond: nil)
+            solde: nil, species: false, bonus: nil, requires_third_party: false, plafond: nil)
     t = ->(key, **vars) { I18n.t("administratio.reconciliation.raison.#{key}", **vars) }
     montant ||= tx.amount_cents.abs
     gap_cents = montant - tx.amount_cents.abs
@@ -285,7 +285,7 @@ class Transaction::ProposalsList
     end
     # Un autre montant ne se propose que si quelque chose RELIE la pièce au mouvement.
     return nil unless gap_cents.zero? || reference_read || same_third_party
-    return nil if exige_tiers && !same_third_party
+    return nil if requires_third_party && !same_third_party
 
     shared = (TextItem.new(mots.to_s).mots - word_third_party) & text.mots
     if shared.any?
@@ -308,15 +308,15 @@ class Transaction::ProposalsList
       end
     end
 
-    if especes
+    if species
       score -= 35
       alerts << I18n.t("administratio.reconciliation.alerte.especes")
     end
 
     score = [ score, SAFE - 1 ].min unless gap_cents.zero?
     score = [ score, plafond ].min if plafond
-    ProposalItem.new(kind:, record:, titre:, date:, ecart_jours: gap, tiers:, reference:, statut:,
-                    montant_cents: montant, ecart_cents: gap_cents, raisons: reasons, alertes: alerts, score:)
+    ProposalItem.new(kind:, record:, titre:, date:, gap_days: gap, tiers:, reference:, statut:,
+                    amount_cents: montant, gap_cents: gap_cents, reasons: reasons, alerts: alerts, score:)
   end
 
   # Un texte réduit à ce qui compte pour comparer : minuscules, sans accents,

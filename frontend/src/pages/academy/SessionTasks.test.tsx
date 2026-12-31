@@ -17,10 +17,10 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
 const task = (id: number, title: string, extra: Partial<ProjectTask> = {}): ProjectTask => ({
   id, title, completed: false, due_on: null, completable: true, recurrence: null,
-  assignees: [], sous_taches: null, commentaires: 0, notes: false, ...extra,
+  assignees: [], subtasks: null, commentaires: 0, notes: false, ...extra,
 });
 
 const WITH: SessionTasks = {
@@ -28,7 +28,7 @@ const WITH: SessionTasks = {
   entete: {
     session: {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
+      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: null,
     },
     onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("tasks", "Tâches", "/app/academy/sessions/4/tasks")],
     reglages: "/app/academy/sessions/4/settings",
@@ -36,17 +36,17 @@ const WITH: SessionTasks = {
   can_write: true,
   can_enable: false,
   personnes: [{ id: 5, nom: "Julie Exemple" }, { id: 6, nom: "Tom Exemple" }],
-  outil_url: "/app/projects/11/tasks",
+  tool_url: "/app/projects/11/tasks",
   date: "2026-12-01",
   projet: { id: 11, name: "Concevoir sa forêt comestible", hub_id: 1, archived: false, read_only: false, outils: {} },
   todoset: {
     id: 100, title: "Tâches", listes_terminees_affichees: false,
-    libres: { list_id: 101, taches: [task(11, "Réserver la salle")], terminees: [] },
-    listes: [{ id: 200, title: "Avant le week-end", description: null, terminee: false, taches: [task(21, "Imprimer les feuilles", { due_on: "2027-01-05" })], groupes: [], terminees: [] }],
+    free: { list_id: 101, taches: [task(11, "Réserver la salle")], terminees: [] },
+    lists: [{ id: 200, title: "Avant le week-end", description: null, finished: false, taches: [task(21, "Imprimer les feuilles", { due_on: "2027-01-05" })], groupes: [], terminees: [] }],
   },
 };
 
-const WITHOUT: SessionTasks = { ...WITH, can_enable: true, outil_url: null, todoset: null };
+const WITHOUT: SessionTasks = { ...WITH, can_enable: true, tool_url: null, todoset: null };
 
 type Call = { url: string; method: string; body: unknown };
 
@@ -67,11 +67,11 @@ function stub({ data = WITH, echec: failure = false }: { data?: SessionTasks; ec
         calls.push({ url: path, method, body });
         if (failure) return ok({ error: { code: "read_only_project" } }, 403);
         if (path.endsWith("/tasks/seed")) {
-          state = { ...structuredClone(WITH), todoset: { ...WITH.todoset!, libres: { list_id: null, taches: [], terminees: [] }, listes: [] } };
+          state = { ...structuredClone(WITH), todoset: { ...WITH.todoset!, free: { list_id: null, taches: [], terminees: [] }, lists: [] } };
           return ok({ todoset_id: 100 }, 201);
         }
         if (path === "/my/academy/sessions/4/tasks") {
-          state.todoset!.libres.taches.push(task(99, body.title));
+          state.todoset!.free.taches.push(task(99, body.title));
           const absent = body.assignee_ids?.includes(6) ? { avertissement: "Tom Exemple est absent·e, de retour le 9 janv." } : {};
           return ok({ tache: { id: 99, title: body.title }, ...absent }, 201);
         }

@@ -7,7 +7,7 @@
 # preuve — deux homonymes, un couple qui partage une boîte : c'est une liste à
 # relire, et chaque fusion se lance une à une (`adresses:fusionner`).
 class DuplicateAddresses
-  GroupItem = Data.define(:cle, :garder, :absorber)
+  GroupItem = Data.define(:cle, :garder, :absorb)
 
   def self.name_key(name)
     I18n.transliterate(name.to_s).downcase.scan(/[a-z]+/).sort.join(" ").presence
@@ -21,7 +21,7 @@ class DuplicateAddresses
            .sort_by(&:first)
            .map do |key, list|
              keep = list.min_by { |m| [ m.user ? 0 : 1, m.email.end_with?("@semisto.org") ? 0 : 1, m.created_at ] }
-             GroupItem.new(cle: key, garder: keep, absorber: list - [ keep ])
+             GroupItem.new(cle: key, garder: keep, absorb: list - [ keep ])
            end
   end
 
@@ -38,7 +38,7 @@ class DuplicateAddresses
     groups.map { |g|
       [ "• #{g.garder.name}",
         "    garder   : #{ligne(g.garder)}",
-        *g.absorber.map { "    absorber : #{ligne(_1)}" } ].join("\n")
+        *g.absorb.map { "    absorber : #{ligne(_1)}" } ].join("\n")
     }.join("\n") + "\n\n#{groups.size} groupe(s)."
   end
 end

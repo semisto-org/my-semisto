@@ -156,8 +156,8 @@ function Day({ day, program, onAdd, onOpen, onMove }: { day: ProgramDay; program
   const inSession = program.days.filter((d) => d.in_session);
   const rank = inSession.indexOf(day);
   const titleId = `program-day-${day.date}`;
-  const classSessions = day.seances.filter((s) => s.title && s.title !== program.entete.session.nom);
-  const written = day.seances.filter((s) => s.day_program_html);
+  const classSessions = day.class_sessions.filter((s) => s.title && s.title !== program.entete.session.nom);
+  const written = day.class_sessions.filter((s) => s.day_program_html);
 
   return (
     <section aria-labelledby={titleId} className={`${cardClass} grid gap-x-6 gap-y-3 p-[18px] sm:p-[22px] lg:grid-cols-[210px_1fr]`} data-testid="program-day">
@@ -188,7 +188,7 @@ function Day({ day, program, onAdd, onOpen, onMove }: { day: ProgramDay; program
             <p className="m-0 text-courant text-encre">Les séances ne couvrent plus ce jour.</p>
             {inSession.length > 0 && (
               <SearchableList
-                etiquette={`Déplacer tout le ${dayName(day.date).toLowerCase()} vers`}
+                label={`Déplacer tout le ${dayName(day.date).toLowerCase()} vers`}
                 compact
                 options={[{ valeur: "", libelle: "Tout déplacer vers…" }, ...inSession.map((d) => ({ valeur: d.date, libelle: dayName(d.date) }))]}
                 valeur=""

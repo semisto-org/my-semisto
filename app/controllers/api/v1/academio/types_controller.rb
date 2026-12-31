@@ -44,7 +44,7 @@ module Api
           attributes = params.permit(*TrainingType::EDITABLE_ATTRIBUTES)
           if attributes[:notes].present?
             attributes[:notes] = RichBodyWithAttachments.resolve(attributes[:notes].to_s, user: Current.user, hub: Current.hub,
-                                                              existants: RichBodyWithAttachments.sgids_of(type&.notes))
+                                                              existing: RichBodyWithAttachments.sgids_of(type&.notes))
           end
           attributes
         end

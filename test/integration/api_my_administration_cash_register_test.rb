@@ -26,7 +26,7 @@ class ApiMyAdministrationCashRegisterTest < ActionDispatch::IntegrationTest
   def read(params = {})
     get URL, params: params
     assert_response :success
-    response.parsed_body["administratif_caisse"]
+    response.parsed_body["administration_cash_register"]
   end
 
   def code = response.parsed_body.dig("error", "code")
@@ -51,10 +51,10 @@ class ApiMyAdministrationCashRegisterTest < ActionDispatch::IntegrationTest
     assert_equal({ "nombre" => 2, "entrees" => 10_010, "sorties" => 20, "net" => 9_990 }, c["totaux"])
     assert_equal [ -20, 10_010 ].sort, c["lignes"].map { _1["amount_cents"] }.sort
     assert_equal "caisse", c.dig("colonnes", "table")
-    assert_not_includes c.dig("colonnes", "ordre"), "account"
-    assert_equal "Entrée", c.dig("colonnes", "libelles", "credit")
+    assert_not_includes c.dig("colonnes", "order"), "account"
+    assert_equal "Entrée", c.dig("colonnes", "labels", "credit")
     assert_equal @structure.id, c.dig("contexte", "structure", "id"), "la barre montre la structure regardée"
-    assert_includes c["grand_livre_url"], "cash_account_id=#{@cash_register.id}"
+    assert_includes c["ledger_url"], "cash_account_id=#{@cash_register.id}"
 
     assert_equal 4, read(exercice: "tous").dig("totaux", "nombre"), "« tous » : toutes les dates"
   end
@@ -100,7 +100,7 @@ class ApiMyAdministrationCashRegisterTest < ActionDispatch::IntegrationTest
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31)).update_column(:status, "closed")
 
     c = read(exercice: 2025)
-    assert_equal [ { "du" => "2025-01-01", "au" => "2025-12-31", "libelle" => FiscalYear.last.label } ], c["clotures"]
+    assert_equal [ { "du" => "2025-01-01", "au" => "2025-12-31", "libelle" => FiscalYear.last.label } ], c["closings"]
     row = c["lignes"].sole
     assert row["fiscal_locked"]
     assert_not row["deletable"]

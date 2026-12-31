@@ -72,7 +72,7 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
   test "l'invitation accepte Prénom et Nom séparés" do
     assert_difference -> { User.count }, 1 do
       post hub_settings_people_path,
-           params: { invitees: [ { first_name: "Anne", last_name: "Lemercier", email_address: "anne-1063@terranova.test" } ], role: "member" }
+           params: { invited: [ { first_name: "Anne", last_name: "Lemercier", email_address: "anne-1063@terranova.test" } ], role: "member" }
     end
     invited = User.find_by(email_address: "anne-1063@terranova.test")
     assert_equal [ "Anne", "Lemercier" ], [ invited.first_name, invited.last_name ]
@@ -81,7 +81,7 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
   test "une ligne qui ne fournit qu'un nom complet continue de fonctionner" do
     assert_difference -> { User.count }, 1 do
       post hub_settings_people_path,
-           params: { invitees: [ { name: "Mohammad Weberling", email_address: "mohammad-1063@terranova.test" } ], role: "member" }
+           params: { invited: [ { name: "Mohammad Weberling", email_address: "mohammad-1063@terranova.test" } ], role: "member" }
     end
     invited = User.find_by(email_address: "mohammad-1063@terranova.test")
     assert_equal [ "Mohammad", "Weberling" ], [ invited.first_name, invited.last_name ],

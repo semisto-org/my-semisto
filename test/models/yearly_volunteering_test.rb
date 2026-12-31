@@ -16,9 +16,9 @@ class YearlyVolunteeringTest < ActiveSupport::TestCase
   end
 
   test "le barème : plafond voiture daté, forfaits de l'année, hors barème = nil" do
-    assert_equal BigDecimal("0.4761"), VolunteeringScale.km_voiture(Date.new(2026, 10, 24))
-    assert_equal BigDecimal("0.4449"), VolunteeringScale.km_voiture(Date.new(2026, 3, 1))
-    assert_nil VolunteeringScale.km_voiture(Date.new(2020, 1, 1))
+    assert_equal BigDecimal("0.4761"), VolunteeringScale.car_km(Date.new(2026, 10, 24))
+    assert_equal BigDecimal("0.4449"), VolunteeringScale.car_km(Date.new(2026, 3, 1))
+    assert_nil VolunteeringScale.car_km(Date.new(2020, 1, 1))
     assert_equal BigDecimal("1760.83"), VolunteeringScale.forfait(2026)[:an]
     assert_equal false, VolunteeringScale.rate_above?(47, Date.new(2026, 10, 24))
     assert_equal true, VolunteeringScale.rate_above?(45, Date.new(2026, 3, 1))

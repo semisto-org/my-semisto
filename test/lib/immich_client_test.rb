@@ -48,15 +48,15 @@ class ImmichClientTest < ActiveSupport::TestCase
   # `CHUNK_BYTES`, et le navigateur redemande la suite lui-même.
   test "une plage ouverte se borne à la tranche, une plage bornée reste bornée" do
     client = ImmichClient.new(url: "https://x.test", api_key: "k")
-    tranche = ImmichClient::CHUNK_BYTES
+    chunk = ImmichClient::CHUNK_BYTES
 
-    assert_equal "bytes=0-#{tranche - 1}", client.send(:bounded_range, "bytes=0-")
-    assert_equal "bytes=0-#{tranche - 1}", client.send(:bounded_range, nil),
+    assert_equal "bytes=0-#{chunk - 1}", client.send(:bounded_range, "bytes=0-")
+    assert_equal "bytes=0-#{chunk - 1}", client.send(:bounded_range, nil),
                  "sans en-tête Range, on demande quand même une tranche — jamais le fichier"
     assert_equal "bytes=1000-1999", client.send(:bounded_range, "bytes=1000-1999")
-    assert_equal "bytes=#{tranche}-#{(2 * tranche) - 1}", client.send(:bounded_range, "bytes=#{tranche}-"),
+    assert_equal "bytes=#{chunk}-#{(2 * chunk) - 1}", client.send(:bounded_range, "bytes=#{chunk}-"),
                  "la tranche suivante part d'où le navigateur le demande"
-    assert_equal "bytes=0-#{tranche - 1}", client.send(:bounded_range, "bytes=0-#{100 * tranche}"),
+    assert_equal "bytes=0-#{chunk - 1}", client.send(:bounded_range, "bytes=0-#{100 * chunk}"),
                  "une plage plus large que la tranche se REDUIT, elle ne l'élargit pas"
   end
 

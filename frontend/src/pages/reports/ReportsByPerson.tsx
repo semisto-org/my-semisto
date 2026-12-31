@@ -55,7 +55,7 @@ function PersonChoice({ id, choose }: { id: number | null; choose: (value: strin
   }
   return (
     <SearchableList
-      etiquette="Personne"
+      label="Personne"
       visibleLabel="text-sm font-bold text-encre"
       options={options.length > 0 ? options : [{ valeur: "", libelle: me?.display_name ?? "Moi" }]}
       valeur={id && people.data.some((p) => p.id === id && !p.me) ? String(id) : ""}

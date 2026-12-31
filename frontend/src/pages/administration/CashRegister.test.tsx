@@ -86,11 +86,11 @@ const CASH_REGISTER: CashRegister = {
   totaux: { nombre: 3, entrees: 10_000, sorties: 2_500, net: 7_500 },
   colonnes: {
     table: "caisse",
-    ordre: Object.keys(LABELS),
-    masquees: ["source"],
-    requises: ["counterpart"],
+    order: Object.keys(LABELS),
+    hidden: ["source"],
+    required: ["counterpart"],
     defaut: true,
-    libelles: LABELS,
+    labels: LABELS,
   },
   lignes: [
     row(1),
@@ -115,10 +115,10 @@ const CASH_REGISTER: CashRegister = {
     }),
   ],
   plafond: 5000,
-  tronque: false,
-  clotures: [{ du: "2025-01-01", au: "2025-12-31", libelle: "2025" }],
+  truncated: false,
+  closings: [{ du: "2025-01-01", au: "2025-12-31", libelle: "2025" }],
   categories: ["Fournitures", "Ventes"],
-  grand_livre_url: "/app/administration/transactions?cash_account_id=7",
+  ledger_url: "/app/administration/transactions?cash_account_id=7",
 };
 
 type Call = { url: string; method: string; body?: string };
@@ -133,7 +133,7 @@ function stub({
   refus?: {
     code: string;
     messages?: string[];
-    champs?: Record<string, string[]>;
+    fields?: Record<string, string[]>;
   };
 } = {}) {
   const calls: Call[] = [];
@@ -152,7 +152,7 @@ function stub({
         if (method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
         return ok({ transaction: cashRegister.lignes[0] }, method === "POST" ? 201 : 200);
       }
-      if (url.includes("/my/administration/cash")) return ok({ administratif_caisse: cashRegister });
+      if (url.includes("/my/administration/cash")) return ok({ administration_cash_register: cashRegister });
       return ok({});
     }),
   );

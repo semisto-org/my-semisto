@@ -50,7 +50,7 @@ module ParticipantLists
     end
 
     def require_writer
-      head :forbidden if lecture_seule?(@list)
+      head :forbidden if read_only?(@list)
     end
   end
 end

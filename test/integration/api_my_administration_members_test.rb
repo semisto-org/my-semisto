@@ -47,7 +47,7 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
     bruno = membre("bruno@exemple.org", nom: "bruno Exemple", montant: 35_00, type: "effectif")
     get URL
     assert_response :success
-    body = response.parsed_body["administratif_membres"]
+    body = response.parsed_body["administration_members"]
     assert_equal @hub.member_enrollments.count, body["total"]
     names = body["lignes"].map { _1["member"] }
     assert_equal names.sort_by(&:downcase), names
@@ -58,20 +58,20 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
     assert_equal 20_00, a["fee_due"]
     assert_equal "2026-03-01", a["joined_on"]
     assert_equal "members", body.dig("colonnes", "table")
-    assert_includes body.dig("colonnes", "requises"), "member"
+    assert_includes body.dig("colonnes", "required"), "member"
     entry = body.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "members" }
     assert_match %r{\A/app/administration/members\?}, entry["url"]
     assert_equal({ "promouvoir" => "/app/administration/members/promote", "bareme" => "/app/administration/members/fee-scale" }, body["liens"].slice("promouvoir", "bareme"))
     assert_equal %w[nouveau promouvoir bareme], body["liens"].keys
 
     get URL, params: { membership_type: "effectif" }
-    body = response.parsed_body["administratif_membres"]
+    body = response.parsed_body["administration_members"]
     assert_equal "effectif", body.dig("filtres", "membership_type")
     assert(body["lignes"].all? { _1.dig("type", "cle") == "effectif" })
     assert ligne(body, bruno.id)
 
     get URL, params: { fee_status: "pending", membership_type: "inconnu" }
-    body = response.parsed_body["administratif_membres"]
+    body = response.parsed_body["administration_members"]
     assert_nil body.dig("filtres", "membership_type"), "un type inconnu est ignoré"
     assert(body["lignes"].all? { _1.dig("fee", "cle") == "pending" })
     assert ligne(body, anna.id)
@@ -124,16 +124,16 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
     e = membre("gaston@exemple.org", nom: "Gaston Exemple", montant: 20_00)
     get "#{URL}/#{e.id}"
     to_settle = response.parsed_body.dig("membre", "a_regler")
-    assert_equal 20_00, to_settle["montant_cents"]
-    assert to_settle["rappel_possible"]
-    assert_nil to_settle["rappel_le"]
+    assert_equal 20_00, to_settle["amount_cents"]
+    assert to_settle["possible_reminder"]
+    assert_nil to_settle["reminder_on"]
 
     assert_enqueued_email_with MembershipMailer, :reminder, args: [ e.membership_fees.sole ] do
       post "#{ACTIONS}/#{e.id}/send_fee_reminder", as: :json, headers: SAME_ORIGIN
     end
     assert_response :success
     get "#{URL}/#{e.id}"
-    assert_equal Date.current.iso8601, response.parsed_body.dig("membre", "a_regler", "rappel_le")
+    assert_equal Date.current.iso8601, response.parsed_body.dig("membre", "a_regler", "reminder_on")
 
     # Une date qui n'est pas AAAA-MM-JJ est refusée, pas devinée (« 3 » n'est pas le 3 du mois).
     patch "#{ACTIONS}/#{e.id}/mark_fee_paid", params: { paid_on: "3" }, as: :json, headers: SAME_ORIGIN
@@ -144,7 +144,7 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
     get "#{URL}/#{e.id}"
     record = response.parsed_body["membre"]
     assert_nil record["a_regler"]
-    assert_equal "2026-10-15", record.dig("cotisations", 0, "payee_le")
+    assert_equal "2026-10-15", record.dig("cotisations", 0, "paid_on")
     assert_equal "current", record.dig("cotisation", "cle")
   end
 
@@ -172,12 +172,12 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body.dig("membre", "adresses", "refus")
     post "#{URL}/#{e.id}/addresses", params: { email: "ines.bis@exemple.org" }, as: :json, headers: SAME_ORIGIN
     assert_response :created
-    secondary = response.parsed_body.dig("membre", "adresses", "secondaires").sole
-    assert_equal({ "email" => "ines.bis@exemple.org", "confirmee" => false }, secondary.slice("email", "confirmee"))
+    secondary = response.parsed_body.dig("membre", "adresses", "secondary").sole
+    assert_equal({ "email" => "ines.bis@exemple.org", "confirmed" => false }, secondary.slice("email", "confirmed"))
 
     post "#{URL}/#{e.id}/addresses", params: { email: "pas-une-adresse" }, as: :json, headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert response.parsed_body.dig("error", "champs", "email").present?
+    assert response.parsed_body.dig("error", "fields", "email").present?
 
     post "#{URL}/#{e.id}/addresses/#{secondary['id']}/resend", as: :json, headers: SAME_ORIGIN
     assert_response :success
@@ -195,7 +195,7 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
     former = e.member.reload.secondary_emails.sole
     delete "#{URL}/#{e.id}/addresses/#{former.id}", as: :json, headers: SAME_ORIGIN
     assert_response :success
-    assert_empty response.parsed_body.dig("membre", "adresses", "secondaires")
+    assert_empty response.parsed_body.dig("membre", "adresses", "secondary")
   end
 
   # #98 (sécurité) — ajouter une adresse à quelqu'un qui a un compte, c'est
@@ -248,7 +248,7 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
   def liste(params = {})
     get URL, params: params
     assert_response :success
-    response.parsed_body["administratif_membres"]
+    response.parsed_body["administration_members"]
   end
 
   test "la liste ne porte que les adhésions du hub, sans pagination, et le filtre de cotisation lit current et none" do
@@ -286,9 +286,9 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
 
     body = liste
     a = ligne(body, waiting.id)["fee"]
-    assert_equal [ "pending", "À régler", nil, nil, nil ], a.values_at("cle", "libelle", "demande_le", "payee_le", "rappel_le")
+    assert_equal [ "pending", "À régler", nil, nil, nil ], a.values_at("cle", "libelle", "requested_on", "paid_on", "reminder_on")
     e = ligne(body, sent.id)["fee"]
-    assert_equal [ "2026-07-18", "2026-08-02" ], e.values_at("demande_le", "rappel_le")
+    assert_equal [ "2026-07-18", "2026-08-02" ], e.values_at("requested_on", "reminder_on")
     assert_equal "offered", ligne(body, offered.id).dig("fee", "cle")
     assert_nil ligne(body, offered.id)["fee_due"]
   end
@@ -302,20 +302,20 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
     e.membership_fees.sole.update!(requested_at: 1.month.ago)
     get "#{URL}/#{e.id}"
     r = response.parsed_body.dig("membre", "a_regler")
-    assert_equal [ 20_00, true, nil ], r.values_at("montant_cents", "rappel_possible", "rappel_le")
+    assert_equal [ 20_00, true, nil ], r.values_at("amount_cents", "possible_reminder", "reminder_on")
 
     post "#{ACTIONS}/#{e.id}/send_fee_reminder", params: { fee_status: "pending" }, as: :json, headers: SAME_ORIGIN
     assert_response :success
-    assert_equal Date.current.iso8601, liste(fee_status: "pending").then { |c| ligne(c, e.id).dig("fee", "rappel_le") }
+    assert_equal Date.current.iso8601, liste(fee_status: "pending").then { |c| ligne(c, e.id).dig("fee", "reminder_on") }
     get "#{URL}/#{e.id}"
-    assert_equal Date.current.iso8601, response.parsed_body.dig("membre", "a_regler", "rappel_le"), "la confirmation du second rappel dira qu'un rappel est déjà parti"
+    assert_equal Date.current.iso8601, response.parsed_body.dig("membre", "a_regler", "reminder_on"), "la confirmation du second rappel dira qu'un rappel est déjà parti"
   end
 
   test "un membre qui a des adresses confirmées le dit dans la liste ; une non confirmée ne compte pas" do
     e = membre("multi@exemple.org", nom: "Mu Lti")
     e.member.secondary_emails.create!(email: "multi.bis@exemple.org", confirmed_at: Time.current)
     e.member.secondary_emails.create!(email: "multi.ter@exemple.org")
-    assert_equal 1, ligne(liste, e.id)["autres_adresses"]
+    assert_equal 1, ligne(liste, e.id)["other_addresses"]
   end
 
   test "la structure de la barre filtre les adhésions, et l'écran ne fait de cet exercice aucun filtre" do
@@ -342,7 +342,7 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
     elsewhere = membre("demande.ailleurs@exemple.org", nom: "Ailleurs Demande", hub: hubs(:catalunya))
     other = EffectifRequest.create!(hub: hubs(:catalunya), member_enrollment: elsewhere, status: "pending")
     request_row = liste["demandes"].find { _1["id"] == d.id }
-    assert_equal [ "De Mande", "Je m'engage", Date.current.iso8601 ], request_row.values_at("nom", "motivation", "demandee_le")
+    assert_equal [ "De Mande", "Je m'engage", Date.current.iso8601 ], request_row.values_at("nom", "motivation", "requested_on")
     assert_not_includes liste["demandes"].map { _1["id"] }, other.id
   end
 
@@ -354,7 +354,7 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
     Membership.find_by!(user: @user, hub: @hub).update!(role: "admin")
 
     get URL
-    assert_nil ligne(response.parsed_body["administratif_membres"], elsewhere.id)
+    assert_nil ligne(response.parsed_body["administration_members"], elsewhere.id)
     get "#{URL}/#{elsewhere.id}"
     assert_response :not_found
     patch "#{URL}/#{elsewhere.id}/field", params: { field: "address", value: "Ici" }, as: :json, headers: SAME_ORIGIN

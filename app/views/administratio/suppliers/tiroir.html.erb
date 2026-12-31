@@ -11,7 +11,7 @@
   <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
     <div class="flex items-center gap-2 text-xs text-loam-600">
       <span data-testid="fournisseur-tiroir-role"><%= t("administratio.fournisseurs.role.#{role}") %></span>
-      <% if f.premiere_piece %><span>· <%= t("administratio.fournisseurs.page.derniere", date: l(f.derniere_piece, format: "%d/%m/%Y")) %></span><% end %>
+      <% if f.first_record %><span>· <%= t("administratio.fournisseurs.page.derniere", date: l(f.last_record, format: "%d/%m/%Y")) %></span><% end %>
       <span class="ml-auto flex flex-none items-center gap-1">
         <%= link_to url, title: t("administratio.fournisseurs.tiroir.page_complete"),
               class: "link-plain flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
@@ -34,8 +34,8 @@
 
     <%# Les chiffres de la période. %>
     <div class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-loam-100 bg-loam-100" data-testid="fournisseur-tiroir-kpis">
-      <% [ [ "depenses", f.depenses_ttc, t("administratio.liste.pieces", count: f.depenses_nb) ],
-           [ "recettes", f.recettes_ttc, t("administratio.liste.pieces", count: f.recettes_nb) ],
+      <% [ [ "depenses", f.expenses_incl_vat, t("administratio.liste.pieces", count: f.expenses_count) ],
+           [ "recettes", f.revenues_incl_vat, t("administratio.liste.pieces", count: f.revenues_count) ],
            [ "a_payer", f.to_pay_cents, nil ],
            [ "justificatifs", nil, nil ] ].each do |cle, cents, detail| %>
         <div class="bg-white p-4">

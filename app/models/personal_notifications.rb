@@ -39,8 +39,8 @@ class PersonalNotifications
   def as_json(*)
     {
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
-      a_toi: lignes(yours_scope),
-      du_nouveau: lignes(new_scope)
+      is_yours: lignes(yours_scope),
+      has_news: lignes(new_scope)
     }
   end
 
@@ -57,8 +57,8 @@ class PersonalNotifications
                        .includes(:actor, mail_conversation: :mailbox, mail_review: :mailbox, recording: [ :bucket, :recordable ]).recent
     {
       hub: { id: hub.id, name: hub.name },
-      nouveautes: base.unread.limit(MAX_HISTORY).map { |n| history_row(n) },
-      precedentes: base.read.limit(MAX_HISTORY).map { |n| history_row(n) }
+      news: base.unread.limit(MAX_HISTORY).map { |n| history_row(n) },
+      previous: base.read.limit(MAX_HISTORY).map { |n| history_row(n) }
     }
   end
 
@@ -129,10 +129,10 @@ class PersonalNotifications
     {
       ids: batch.map(&:id),
       kind: n.kind,
-      phrase: actors.size > 1 ? pluralized(sentence) : sentence,
+      sentence: actors.size > 1 ? pluralized(sentence) : sentence,
       complement: complement(n),
-      acteurs: actors.first(3),
-      acteurs_total: actors.size,
+      actors: actors.first(3),
+      actors_total: actors.size,
       title: n.title,
       recording_id: recording&.id,
       mail_conversation_id: n.mail_conversation_id,
@@ -149,14 +149,14 @@ class PersonalNotifications
   # groupe (le projet, comme « Nouveautés pour toi » en v1).
   def history_row(n)
     ligne([ n ]).merge(id: n.id, lue: n.read?, groupe: n.group_key, arretable: n.recording_id.present?,
-                       indice: indice(n), brief: brief(n))
+                       hint: hint(n), brief: brief(n))
   end
 
   # Le petit texte sous la ligne (`shared/_notification_item`) : la cause d'un
   # échec de transcription ou le geste qui reste, l'appel à sujets d'une
   # réunion, la note d'une demande qui n'est pas refusée (le refus la porte déjà
   # dans le complément). Dérivé à l'affichage, jamais copié.
-  def indice(n)
+  def hint(n)
     h = ApplicationController.helpers
     h.notification_transcript_hint(n).presence ||
       h.notification_upload_transcript_hint(n).presence ||
@@ -168,7 +168,7 @@ class PersonalNotifications
   def brief(n)
     h = ApplicationController.helpers
     b = h.notification_meeting_brief(n) or return nil
-    { phrase: h.meeting_brief_sentence(b),
+    { sentence: h.meeting_brief_sentence(b),
       url: Rails.application.routes.url_helpers.schedule_entry_path(n.recording, anchor: "ordre-du-jour") }
   end
 

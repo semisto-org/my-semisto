@@ -22,22 +22,22 @@ const JULIE = { id: 2, name: "Julie Dupont" };
 const TOM = { id: 3, name: "Tom Lambert" };
 
 const task = (n: number) => ({
-  recording_id: 100 + n, titre: `Tâche ${n}`, terminee_le: "2026-12-03", par: JULIE, lien: { v1: `/open/recording/${100 + n}` },
+  recording_id: 100 + n, titre: `Tâche ${n}`, finished_on: "2026-12-03", par: JULIE, lien: { v1: `/open/recording/${100 + n}` },
 });
 
 const BASE: Base = {
   periode: 7, periodes: [7, 14, 30], du: "2026-12-03", au: "2026-12-09", vide: false,
-  compteurs: { messages: 1, evenements: 1, taches: 8, heures: 5.5, heures_label: "5,5 h", personnes_heures: 2 },
-  taches_par_projet_max: 6,
+  compteurs: { messages: 1, evenements: 1, taches: 8, heures: 5.5, heures_label: "5,5 h", people_hours: 2 },
+  max_tasks_per_project: 6,
   messages: [
     {
-      recording_id: 10, titre: "Plantation samedi", auteur: JULIE, date: "2026-12-05", extrait: "On plante les fruitiers à 9 h.",
+      recording_id: 10, titre: "Plantation samedi", author: JULIE, date: "2026-12-05", excerpt: "On plante les fruitiers à 9 h.",
       commentaires: 2, projet: ERPENT, lien: { app: "/projects/7/messages/10" },
     },
   ],
   evenements: [
     {
-      recording_id: 20, titre: "Réunion d'équipe", date: "2026-12-04", toute_la_journee: false, debut: "09:00", fin: "10:00", lieu: "Salle des fêtes",
+      recording_id: 20, titre: "Réunion d'équipe", date: "2026-12-04", all_day: false, debut: "09:00", fin: "10:00", lieu: "Salle des fêtes",
       projet: HEDGE, personnes: [JULIE, TOM], presents: true, lien: { app: "/events/20" },
     },
   ],
@@ -84,7 +84,7 @@ function renderPage(entry: string) {
   return router;
 }
 
-const hub = (d: HubEssentials = HUB) => ({ hub_essentiel: d });
+const hub = (d: HubEssentials = HUB) => ({ hub_essentials: d });
 
 describe("L'essentiel du hub", () => {
   afterEach(() => {

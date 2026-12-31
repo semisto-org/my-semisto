@@ -32,13 +32,13 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
   class ProbeClient < ImmichClient
     def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @medias = media
+      @media = media
     end
 
     def configured? = true
-    def albums = [ { id: "album-123", name: "Chantier 2026", count: @medias.size } ]
+    def albums = [ { id: "album-123", name: "Chantier 2026", count: @media.size } ]
     def album(id) = albums.find { |a| a[:id] == id }
-    def album_media(_album_id) = [ @medias, false ]
+    def album_media(_album_id) = [ @media, false ]
     def thumbnail(_asset_id) = { body: PNG_64x48, content_type: "image/png" }
     def preview(_asset_id) = { body: PNG_64x48, content_type: "image/png" }
   end
@@ -60,7 +60,7 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
     ).recordable
   end
 
-  def medias
+  def media
     [ ImmichClient::Media.new(id: "asset-1", kind: "IMAGE", duration: nil, caption: "Le talus, mai",
                               taken_at: Time.zone.parse("2026-05-01 10:00"),
                               latitude: 50.3281, longitude: 4.8801),
@@ -76,7 +76,7 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
   end
 
   def with_immich_and_nova(plants, &block)
-    client = ProbeClient.new(medias)
+    client = ProbeClient.new(media)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) do
       stub_singleton(NovaBrain, :api_key, -> { "cle-de-banc" }) do
         stub_singleton(NovaBrain, :request, ->(_k, _b, **_kw) { tool_answer(plants) }, &block)

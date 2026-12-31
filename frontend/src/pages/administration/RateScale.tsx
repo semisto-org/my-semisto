@@ -93,7 +93,7 @@ function Content({ bareme: b }: { bareme: RateScaleData }) {
 
   const failure = (r: Refusal, defaultValue: string) => {
     setAnnouncement("");
-    const raw = r.code === "invalid_amount" ? "amount" : (r.field ?? Object.keys(r.champs ?? {})[0] ?? null);
+    const raw = r.code === "invalid_amount" ? "amount" : (r.field ?? Object.keys(r.fields ?? {})[0] ?? null);
     setRefusal({ message: refusalMessage(r, defaultValue), champ: raw === "amount_cents" ? "amount" : raw === "structure_id" ? "structure" : raw });
     setNbRefusal((n) => n + 1);
   };
@@ -193,11 +193,11 @@ function Content({ bareme: b }: { bareme: RateScaleData }) {
               <li key={l.id} className="flex min-w-0 flex-col gap-2 py-3" data-testid="periode">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">{l.type.libelle}</span>
-                  <span className="font-bold tabular-nums text-encre">{euros(l.montant_cents)} par an</span>
+                  <span className="font-bold tabular-nums text-encre">{euros(l.amount_cents)} par an</span>
                   <span className="text-sm text-encre-douce">{l.au ? `du ${day(l.du)} au ${day(l.au)}` : `à partir du ${day(l.du)}, sans échéance`}</span>
                   {multi && l.structure && <span className="text-sm text-texte-discret">{l.structure}</span>}
-                  {l.commencee && <span className="text-xs text-texte-discret">Commencée : ne se supprime plus</span>}
-                  {b.admin && !l.commencee && toDelete !== l.id && (
+                  {l.started && <span className="text-xs text-texte-discret">Commencée : ne se supprime plus</span>}
+                  {b.admin && !l.started && toDelete !== l.id && (
                     <button
                       id={`${titleId}-supprimer-${l.id}`}
                       type="button"
@@ -265,7 +265,7 @@ function PeriodForm({
     amount_euros: "",
     valid_from: b.nouvelle.du,
     valid_until: "",
-    structure_id: b.options.structure_defaut ?? "",
+    structure_id: b.options.default_structure ?? "",
   });
   const ref = useRef<HTMLFormElement>(null);
   const helpId = useId();

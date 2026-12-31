@@ -5,7 +5,7 @@ import { api } from "./client";
 // (`GET /api/v1/my/academy/sessions/:id`, `:id` = recording de la liste).
 // Types écrits d'après l'entrée OpenAPI `/my/academy/sessions/{id}`.
 
-export type SessionTab = { cle: string; libelle: string; url: string; compte: number | null; solde_cents: number | null };
+export type SessionTab = { cle: string; libelle: string; url: string; compte: number | null; balance_cents: number | null };
 
 export type PaymentState = "settled" | "partial" | "unpaid" | "covered" | "free" | "refund_due" | "activity_cancelled";
 
@@ -14,15 +14,15 @@ export type PaymentMethodKey = "bancontact" | "card" | "transfer" | "sepa_debit"
 export type DueDate = {
   id: number;
   libelle: string | null;
-  montant_cents: number;
+  amount_cents: number;
   echeance: string | null;
-  payee: boolean;
+  paid: boolean;
   etat: string;
-  etat_libelle: string;
+  state_label: string;
   // Ticked paid by hand (not through Stripe): it can be unticked.
   unmarkable: boolean;
   // Échéancier choisi par la personne : où en est le prélèvement automatique.
-  prelevement?: { etat: "processing" | "failed" | "succeeded"; libelle: string; motif: string | null } | null;
+  direct_debit?: { etat: "processing" | "failed" | "succeeded"; libelle: string; motif: string | null } | null;
 };
 
 export type RegistrationDetails = {
@@ -31,51 +31,51 @@ export type RegistrationDetails = {
   nom: string;
   fiche: string;
   statut: "registered" | "confirmed" | "waitlist" | "cancelled";
-  statut_libelle: string;
+  status_label: string;
   email: string | null;
   telephone: string | null;
-  covoiturage: { cle: string; libelle: string; depart: string | null } | null;
+  covoiturage: { cle: string; libelle: string; departure: string | null } | null;
   photos: boolean;
   // Said no on the public form (someone registered by hand was never asked).
   photo_refused?: boolean;
   tarif: string | null;
-  promo: { code: string; remise_cents: number; avant_cents: number } | null;
+  promo: { code: string; discount_cents: number; before_cents: number } | null;
   question: string | null;
   reponse: string | null;
   paiement: {
     etat: PaymentState;
     libelle: string | null;
-    attente_jours: number | null;
-    place_liberee: boolean;
-    echeance_en_retard: boolean;
-    paye_cents: number;
-    du_cents: number;
+    waiting_days: number | null;
+    place_released: boolean;
+    overdue_due_date: boolean;
+    paid_cents: number;
+    due_cents: number;
     // Le lien de paiement encore ouvert hors échéancier : à annuler quand
     // l'argent arrive autrement, sinon la personne peut payer deux fois.
-    lien_ouvert: { id: number; montant_cents: number } | null;
+    open_link: { id: number; amount_cents: number } | null;
     // How the last payment came in; while nothing is received, the method chosen
     // on the public form (`received_on` is then null). Null when nobody knows.
     method?: { key: PaymentMethodKey; label: string; received_on: string | null } | null;
     // Encaissé au-delà du dû (un lien annulé payé quand même) : à rembourser.
-    trop_percu_cents: number;
+    overpaid_cents: number;
   };
-  echeancier: { echeances: DueDate[]; reste_cents: number; total_cents: number;
+  echeancier: { echeances: DueDate[]; remainder_cents: number; total_cents: number;
     retard: ScheduleDelay | null;
     self_service?: boolean;
-    prelevement_auto?: { moyen: string | null } | null;
+    auto_direct_debit?: { moyen: string | null } | null;
   } | null;
 };
 
 // Où en est le retard d'un échéancier : montant en retard, depuis quand, relances parties et prochaine.
 export type ScheduleDelay = {
-  en_retard_cents: number;
+  overdue_cents: number;
   echeances: number;
   depuis: string;
   jours: number;
-  relances: number;
-  derniere_relance: string | null;
-  prochaine_relance: string | null;
-  relance_coupee: boolean;
+  follow_ups: number;
+  last_follow_up: string | null;
+  next_follow_up: string | null;
+  reminder_off: boolean;
 };
 
 export type PageSession = {
@@ -94,41 +94,41 @@ export type PageSession = {
     lieu: string | null;
     animateurs: string[];
     annulee: boolean;
-    jour_j: string | null;
+    day_of: string | null;
     // Les canaux de la Messagerie du projet de la session ([] si je ne peux pas les lire).
     salons?: { nom: string; url: string }[];
   };
   onglets: SessionTab[];
   reglages: string | null;
-  places: { prises: number; capacite: number | null; libres: number | null; en_attente_acompte: number };
-  prix: { base_cents: number | null; acompte_cents: number | null; tva: number | null; autres_tarifs: number; packs: number; modifier: string | null };
+  places: { taken: number; capacity: number | null; free: number | null; awaiting_deposit: number };
+  prix: { base_cents: number | null; deposit_cents: number | null; tva: number | null; other_rates: number; packs: number; modifier: string | null };
   resume: {
     inscriptions: number;
-    confirmees: number;
-    a_confirmer: number;
-    liste_attente: number;
-    encaisse_cents: number;
-    attendu_cents: number;
-    reste_cents: number;
-    reste_partiel: number;
-    reste_sans_paiement: number;
+    confirmed: number;
+    to_confirm: number;
+    waiting_list: number;
+    collected_cents: number;
+    expected_cents: number;
+    remainder_cents: number;
+    partial_remainder: number;
+    remainder_without_payment: number;
   };
   inscriptions: RegistrationDetails[];
   a_traiter: RegistrationDetails[];
-  liste_attente: RegistrationDetails[];
+  waiting_list: RegistrationDetails[];
   annulees: RegistrationDetails[];
-  jours_a_traiter: number;
-  inscription_publique: {
+  days_to_process: number;
+  public_registration: {
     mode: "" | "open" | "invite" | "closed" | "past";
-    mode_libelle: string;
+    mode_label: string;
     lien: string | null;
     apercu: string | null;
   };
-  emails_auto: { prevus: { genre: string; libelle: string; date: string }[]; url: string };
+  emails_auto: { planned: { genre: string; libelle: string; date: string }[]; url: string };
   formulaire: {
     tarifs: { id: number; libelle: string }[];
-    statuts: { cle: RegistrationDetails["statut"]; libelle: string }[];
-    genres_paiement: { cle: string; libelle: string }[];
+    statuses: { cle: RegistrationDetails["statut"]; libelle: string }[];
+    payment_kinds: { cle: string; libelle: string }[];
     // How a payment recorded by hand can have come in.
     payment_methods: { key: PaymentMethodKey; label: string }[];
     plan_reminder_days: { before: number; after: number };

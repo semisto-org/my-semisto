@@ -62,7 +62,7 @@ export function reattach<J extends SharedDay>(days: J[]): J[] {
 
 export function DayThread({
   jours: days,
-  etiquette: label,
+  label: label,
   vide: empty,
   suite: continuation,
   inProgress,
@@ -70,7 +70,7 @@ export function DayThread({
   seeMore,
 }: {
   jours: ThreadDay[];
-  etiquette: string;
+  label: string;
   vide: { titre: string; texte: string };
   suite: boolean;
   inProgress: boolean;
@@ -163,7 +163,7 @@ function Day({ jour: day }: { jour: ThreadDay }) {
         )}
       </div>
 
-      {day.pointage && <Clocking pointage={day.pointage} />}
+      {day.clocking && <Clocking clocking={day.clocking} />}
 
       {"projets" in day ? (
         day.projets.length === 0 ? (
@@ -208,7 +208,7 @@ function Rows({ lignes: rows }: { lignes: ActivityRow[] }) {
   );
 }
 
-function Clocking({ pointage: clocking }: { pointage: DayClocking }) {
+function Clocking({ clocking: clocking }: { clocking: DayClocking }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-ton-attention/20 bg-tuile-ble/60 px-4 py-3">
       <span className="text-xs font-bold uppercase tracking-[0.12em] text-ton-attention">Pointage</span>
@@ -248,7 +248,7 @@ function Row({ ligne: row }: { ligne: ActivityRow }) {
     return (
       <p className="m-0 flex min-h-11 items-center px-2 py-1.5 text-sm text-encre [overflow-wrap:anywhere]">
         <span>
-          {row.acteur && <strong className="font-semibold">{row.acteur} </strong>}
+          {row.actor && <strong className="font-semibold">{row.actor} </strong>}
           {row.texte}
         </span>
       </p>
@@ -258,11 +258,11 @@ function Row({ ligne: row }: { ligne: ActivityRow }) {
     return (
       <AppLink lien={row.lien}>
         <span className="text-sm font-bold text-encre [overflow-wrap:anywhere]">{row.texte}</span>
-        <span className="text-xs text-texte-discret [overflow-wrap:anywhere]">{row.acteurs}</span>
+        <span className="text-xs text-texte-discret [overflow-wrap:anywhere]">{row.actors}</span>
       </AppLink>
     );
   }
-  const detail = [row.resume, row.acteurs && `par ${row.acteurs}`].filter(Boolean).join(", ");
+  const detail = [row.resume, row.actors && `par ${row.actors}`].filter(Boolean).join(", ");
   return (
     <AppLink lien={row.lien}>
       <span className="text-sm [overflow-wrap:anywhere]">

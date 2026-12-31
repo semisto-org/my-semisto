@@ -16,16 +16,16 @@ const ME = {
 };
 
 const SESSION: AttendanceSession = {
-  id: 4, nom: "Concevoir sa forêt comestible", url: "/app/academy/sessions/4", presences_url: "/app/academy/sessions/4/attendance",
-  jour_j_url: "/app/academy/sessions/4/day-of", bascule_url: "/api/v1/participant_lists/4/attendance/toggle", lecture: false,
+  id: 4, nom: "Concevoir sa forêt comestible", url: "/app/academy/sessions/4", attendances_url: "/app/academy/sessions/4/attendance",
+  day_of_url: "/app/academy/sessions/4/day-of", toggle_url: "/api/v1/participant_lists/4/attendance/toggle", lecture: false,
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
 
 const HEADER: AttendancePage["entete"] = {
   session: {
     projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: "/app/academy/sessions/4/day-of?class=70",
+    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: "/app/academy/sessions/4/day-of?class=70",
   },
   onglets: [
     tab("overview", "Aperçu", "/app/academy/sessions/4/overview"),
@@ -40,10 +40,10 @@ const classSession = (id: number, day: string, hour: string | null) => ({ id, de
 const MATRIX: AttendancePage = {
   session: SESSION,
   entete: HEADER,
-  seances: [classSession(70, "2027-01-09", "09:00"), classSession(71, "2027-01-10", null)],
+  class_sessions: [classSession(70, "2027-01-09", "09:00"), classSession(71, "2027-01-10", null)],
   participants: [
-    { id: 101, nom: "Alice EXEMPLE", cases: ["present", "absent"] },
-    { id: 102, nom: "Bruno EXEMPLE", cases: ["unmarked", "unmarked"] },
+    { id: 101, nom: "Alice EXEMPLE", checkboxes: ["present", "absent"] },
+    { id: 102, nom: "Bruno EXEMPLE", checkboxes: ["unmarked", "unmarked"] },
   ],
 };
 
@@ -51,13 +51,13 @@ const DAY_OF: DayOfPage = {
   session: SESSION,
   entete: HEADER,
   seance: classSession(70, "2027-01-09", "09:00"),
-  seances: [classSession(70, "2027-01-09", "09:00"), classSession(71, "2027-01-10", null)],
+  class_sessions: [classSession(70, "2027-01-09", "09:00"), classSession(71, "2027-01-10", null)],
   personnes: [
-    { id: 101, nom: "Alice EXEMPLE", remarques: "Végétarienne", arrive: true },
-    { id: 102, nom: "Bruno EXEMPLE", remarques: null, arrive: false },
+    { id: 101, nom: "Alice EXEMPLE", remarks: "Végétarienne", arrived: true },
+    { id: 102, nom: "Bruno EXEMPLE", remarks: null, arrived: false },
   ],
-  arrives: 1,
-  ecrire_au_groupe: ["alice@exemple.org", "bruno@exemple.org"],
+  arrived: 1,
+  write_to_group: ["alice@exemple.org", "bruno@exemple.org"],
   formateurs: [{ id: 9, nom: "Fanny EXEMPLE", telephone: "+32 470 00 00 00", email: "fanny@exemple.org" }],
 };
 
@@ -70,13 +70,13 @@ function stub({ matrice: matrix = MATRIX, jourJ: dayOf = DAY_OF, bascule: toggle
   matrix = structuredClone(matrix);
   dayOf = structuredClone(dayOf);
   const apply = (classSessionId: number, personId: number) => {
-    const col = matrix.seances.findIndex((x) => x.id === classSessionId);
-    for (const p of matrix.participants) if (p.id === personId && col >= 0) p.cases[col] = p.cases[col] === "present" ? "absent" : "present";
+    const col = matrix.class_sessions.findIndex((x) => x.id === classSessionId);
+    for (const p of matrix.participants) if (p.id === personId && col >= 0) p.checkboxes[col] = p.checkboxes[col] === "present" ? "absent" : "present";
     if (dayOf.seance?.id === classSessionId)
       for (const p of dayOf.personnes)
         if (p.id === personId) {
-          p.arrive = !p.arrive;
-          dayOf.arrives += p.arrive ? 1 : -1;
+          p.arrived = !p.arrived;
+          dayOf.arrived += p.arrived ? 1 : -1;
         }
   };
   vi.stubGlobal(
@@ -167,7 +167,7 @@ describe("Academy, présences et Jour J", () => {
   });
 
   it("sans séance ni personne : le message de la v1, pas de Jour J", async () => {
-    stub({ matrice: { ...MATRIX, seances: [], participants: [] } });
+    stub({ matrice: { ...MATRIX, class_sessions: [], participants: [] } });
     renderPage("/academy/sessions/4/attendance");
     expect(await screen.findByTestId("presences-vide")).toHaveTextContent("Il faut au moins un participant et une séance planifiée");
     expect(screen.queryByRole("link", { name: "Jour J" })).toBeNull();
@@ -214,7 +214,7 @@ describe("Academy, présences et Jour J", () => {
   });
 
   it("le Jour J : ?class= est passé à l'API, et la recherche par nom apparaît pour un grand groupe", async () => {
-    const many = Array.from({ length: 10 }, (_, i) => ({ id: 200 + i, nom: `Personne ${i} EXEMPLE`, remarques: null, arrive: false }));
+    const many = Array.from({ length: 10 }, (_, i) => ({ id: 200 + i, nom: `Personne ${i} EXEMPLE`, remarks: null, arrived: false }));
     const { readings } = stub({ jourJ: { ...DAY_OF, personnes: [...DAY_OF.personnes, ...many] } });
     renderPage("/academy/sessions/4/day-of?class=71");
     await screen.findByTestId("personnes");
@@ -243,7 +243,7 @@ describe("Academy, présences et Jour J", () => {
   });
 
   it("le Jour J sans séance : le message de la v1", async () => {
-    stub({ jourJ: { ...DAY_OF, seance: null, seances: [], personnes: [], arrives: 0 } });
+    stub({ jourJ: { ...DAY_OF, seance: null, class_sessions: [], personnes: [], arrived: 0 } });
     renderPage("/academy/sessions/4/day-of");
     expect(await screen.findByText("Aucune séance n'est planifiée pour cette session.")).toBeInTheDocument();
   });

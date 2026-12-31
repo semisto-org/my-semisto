@@ -116,7 +116,7 @@ module Api
         return html if html.blank?
 
         existing = RichBodyWithAttachments.sgids_of(served, entry.public_send(field))
-        RichBodyWithAttachments.resolve(html.to_s, user: Current.user, hub: Current.hub, existants: existing)
+        RichBodyWithAttachments.resolve(html.to_s, user: Current.user, hub: Current.hub, existing: existing)
       end
 
       def organizers_only = render_error("organizers_only", :forbidden)

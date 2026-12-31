@@ -12,7 +12,7 @@
     titre, remplacé à l'ouverture par le champ. Même choix, mêmes raisons — le
     geste survit sans JavaScript. Un double-clic l'ouvre aussi : le premier
     clic suffit, le second tombe dans le champ. %>
-<% if lecture_seule?(@list) %>
+<% if read_only?(@list) %>
   <h1 class="<%= screen_title_class %> mt-4" data-testid="todolist-title"><%= @list.title %></h1>
 <% else %>
   <details class="mt-4 [&[open]>summary]:hidden" data-testid="todolist-title-edit">

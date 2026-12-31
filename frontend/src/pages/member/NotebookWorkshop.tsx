@@ -141,8 +141,8 @@ function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) 
           setConfirm(null);
           setProgress(null);
           const refusal = notebookRefusal(e);
-          if (refusal.code === "pdf_required" || refusal.champs.pdf) {
-            setPdfError(refusal.champs.pdf ?? refusal.message);
+          if (refusal.code === "pdf_required" || refusal.fields.pdf) {
+            setPdfError(refusal.fields.pdf ?? refusal.message);
             focus("pdf");
           } else {
             setAlert(refusal.message);
@@ -173,14 +173,14 @@ function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) 
       </div>
       <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-xs text-texte-discret" data-testid="workshop-author">
         <span>{c.propose}</span>
-        {c.auteur?.email && (
-          <a href={`mailto:${c.auteur.email}`} className="inline-flex min-h-11 items-center text-prune hover:underline">
-            {c.auteur.email}
+        {c.author?.email && (
+          <a href={`mailto:${c.author.email}`} className="inline-flex min-h-11 items-center text-prune hover:underline">
+            {c.author.email}
           </a>
         )}
-        {c.auteur?.telephone && (
-          <a href={`tel:${c.auteur.telephone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center text-prune hover:underline">
-            {c.auteur.telephone}
+        {c.author?.telephone && (
+          <a href={`tel:${c.author.telephone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center text-prune hover:underline">
+            {c.author.telephone}
           </a>
         )}
       </p>
@@ -197,9 +197,9 @@ function Proposal({ c, fait: done }: { c: WorkshopCard; fait: (message: string) 
           </span>
         </p>
       )}
-      {c.dernier_mot && (
+      {c.last_word && (
         <p className="m-0 mt-2 text-xs text-texte-discret">
-          <span className="font-semibold">Dernier mot du comité :</span> « {c.dernier_mot} »
+          <span className="font-semibold">Dernier mot du comité :</span> « {c.last_word} »
         </p>
       )}
 

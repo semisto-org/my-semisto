@@ -5,7 +5,7 @@ class ThreadRead < ApplicationRecord
   belongs_to :user
   belongs_to :root, polymorphic: true
 
-  def self.marquer!(user:, root:, at: Time.current)
+  def self.mark!(user:, root:, at: Time.current)
     reading = find_or_initialize_by(user: user, root_type: root.class.name, root_id: root.id)
     reading.update!(read_at: at) if reading.new_record? || reading.read_at < at
     reading

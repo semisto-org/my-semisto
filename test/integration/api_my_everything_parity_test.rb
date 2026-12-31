@@ -58,7 +58,7 @@ class ApiMyEverythingParityTest < ActionDispatch::IntegrationTest
     assert_equal true, mine["can_trash"]
     assert_equal true, mine["can_boost"]
     assert_equal [], mine["pieces"]
-    assert_equal @me.display_name, mine.dig("auteur", "name")
+    assert_equal @me.display_name, mine.dig("author", "name")
 
     other = e["items"].find { |i| i["id"] == one_other.id }["commentaire"]
     assert_equal false, other["can_edit"], "on ne corrige pas le commentaire d'un autre"
@@ -84,8 +84,8 @@ class ApiMyEverythingParityTest < ActionDispatch::IntegrationTest
 
     c = screen("comments")["items"].find { |i| i["id"] == row.id }["commentaire"]
     assert_equal "inbound", c["nature"]
-    assert_equal "client@exemple.org", c.dig("auteur", "name")
-    assert_nil c.dig("auteur", "id")
+    assert_equal "client@exemple.org", c.dig("author", "name")
+    assert_nil c.dig("author", "id")
     assert_equal [ "bon-de-commande.pdf" ], c["pieces"].map { |p| p["nom"] }
     assert_match %r{\A/rails/active_storage/blobs/}, c["pieces"].first["url"]
   end
@@ -100,10 +100,10 @@ class ApiMyEverythingParityTest < ActionDispatch::IntegrationTest
     assert_equal "upload", f["genre"]
     assert_equal "image", f["apercu"]
     assert_equal "Plan de la haie", f["legende"]
-    assert_equal true, f["peut_ecrire"]
-    assert_match %r{disposition=inline|/plan\.png}, f["url_apercu"]
-    assert_match %r{/plan\.png}, f["url_telechargement"]
-    assert_not_equal f["url_apercu"], f["url_telechargement"]
+    assert_equal true, f["can_write"]
+    assert_match %r{disposition=inline|/plan\.png}, f["preview_url"]
+    assert_match %r{/plan\.png}, f["download_url"]
+    assert_not_equal f["preview_url"], f["download_url"]
   end
 
   test "un PDF a un aperçu, un fichier quelconque n'en a pas" do
@@ -119,8 +119,8 @@ class ApiMyEverythingParityTest < ActionDispatch::IntegrationTest
     assert_equal "pdf", items.find { |i| i["id"] == a.id }.dig("fichier", "apercu")
     without = items.find { |i| i["id"] == b.id }["fichier"]
     assert_nil without["apercu"]
-    assert_nil without["url_apercu"]
-    assert without["url_telechargement"].present?, "le téléchargement reste offert"
+    assert_nil without["preview_url"]
+    assert without["download_url"].present?, "le téléchargement reste offert"
   end
 
   test "un document et un lien disent leur genre ; la couleur n'est offerte à aucun des trois" do
@@ -154,12 +154,12 @@ class ApiMyEverythingParityTest < ActionDispatch::IntegrationTest
   # (`readable_in_hub`) entrera dans « Tout », un projet lu mais non écrit y paraîtra : la
   # garde d'écriture est donc posée ici sur UN projet, sans toucher à ce qu'il montre.
   module ReadOnlyByProject
-    def writable_by?(user) = ApiMyEverythingParityTest.lecture_seule.include?(id) ? false : super
+    def writable_by?(user) = ApiMyEverythingParityTest.read_only.include?(id) ? false : super
   end
   Project.prepend(ReadOnlyByProject)
 
-  def self.lecture_seule = (@read_only ||= Set.new)
-  teardown { self.class.lecture_seule.clear }
+  def self.read_only = (@read_only ||= Set.new)
+  teardown { self.class.read_only.clear }
 
   test "les droits d'écriture se lisent projet par projet : un projet lu seulement ne donne ni réaction, ni correction, ni corbeille, ni menu, à côté d'un projet écrit" do
     read = projet("Verger voisin")
@@ -172,7 +172,7 @@ class ApiMyEverythingParityTest < ActionDispatch::IntegrationTest
     doc_read = element(read, outil(read, "vault"), Document.new(body: "<p>B</p>"), "Doc lu")
 
     # Posé APRÈS la création : la garde d'écriture du modèle refuserait de la bâtir.
-    self.class.lecture_seule << read.id
+    self.class.read_only << read.id
 
     items = screen("comments")["items"]
     first = items.find { |i| i["id"] == written.id }["commentaire"]
@@ -181,8 +181,8 @@ class ApiMyEverythingParityTest < ActionDispatch::IntegrationTest
     assert_equal [ false, false, false ], second.values_at("can_boost", "can_edit", "can_trash"), "un projet lu seulement n'ouvre aucun geste, même sur mon propre commentaire"
 
     files = screen("files")["items"]
-    assert_equal true, files.find { |i| i["id"] == doc_written.id }.dig("fichier", "peut_ecrire")
-    assert_equal false, files.find { |i| i["id"] == doc_read.id }.dig("fichier", "peut_ecrire")
+    assert_equal true, files.find { |i| i["id"] == doc_written.id }.dig("fichier", "can_write")
+    assert_equal false, files.find { |i| i["id"] == doc_read.id }.dig("fichier", "can_write")
   end
 
   def response_text(key)

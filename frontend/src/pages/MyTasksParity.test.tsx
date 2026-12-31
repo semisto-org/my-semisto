@@ -21,7 +21,7 @@ const HUBS = [{ id: 1, name: "Semisto Wallonie" }];
 
 const MANGO = { key: "nursery", label: "Nursery", color: "#ef9b0d", ink: "#8a5700" };
 const task = (id: number, title: string, extra: Partial<Task> = {}): Task => ({
-  id, title, type: "Todo", due_on: null, project: "Pépinière", project_id: 5, hub_id: 1, list: "Semis", prioritaire: false, completable: true,
+  id, title, type: "Todo", due_on: null, project: "Pépinière", project_id: 5, hub_id: 1, list: "Semis", priority: false, completable: true,
   assignees: [], carte: false, colonne: null, pole: MANGO, lieu: { id: 70, title: "Semis", url: "/projects/5/todolists/70" }, lien: `/projects/5/todos/${id}`, ...extra,
 });
 
@@ -30,10 +30,10 @@ const OPEN: Open = {
   hubs: HUBS,
   taches: [
     task(11, "Commander les greffons", { assignees: [{ id: 1, name: "Léa Martin", short: "Léa" }, { id: 2, name: "Julie Collin", short: "Julie" }] }),
-    task(12, "Répondre au devis", { project: "Verger nord", project_id: 6, list: "Devis", lieu: { id: 71, title: "Devis", url: "/projects/6/todolists/71" }, pole: null, prioritaire: true }),
+    task(12, "Répondre au devis", { project: "Verger nord", project_id: 6, list: "Devis", lieu: { id: 71, title: "Devis", url: "/projects/6/todolists/71" }, pole: null, priority: true }),
     task(13, "Fiche du pommier", { type: "Card", completable: false, carte: true, colonne: "À faire", list: null, lieu: { id: 80, title: "Fiches", url: "/projects/5/card-tables/80" }, lien: "/projects/5/cards/13" }),
   ],
-  rappels: [
+  reminders: [
     { id: 3, title: "Relire le message de Julie", due_on: null, hub_id: 1, completed_at: null, saved_message_id: 9 },
   ],
 };
@@ -41,7 +41,7 @@ const OPEN: Open = {
 const FINISHED: Finished = {
   hubs: HUBS,
   taches: [],
-  rappels: [{ id: 4, title: "Appeler le pépiniériste", due_on: null, hub_id: 1, completed_at: "2026-11-30T10:00:00Z", saved_message_id: null }],
+  reminders: [{ id: 4, title: "Appeler le pépiniériste", due_on: null, hub_id: 1, completed_at: "2026-11-30T10:00:00Z", saved_message_id: null }],
 };
 
 const ENTRUSTED: Entrusted = {
@@ -218,7 +218,7 @@ describe("Mes tâches : la parité de la v1", () => {
 
   it("Par projet : une carte sans colonne a pour sous-liste « Table de cartes », sans deux-points orphelin", async () => {
     const without = task(50, "Fiche du cerisier", { type: "Card", completable: false, carte: true, colonne: null, list: null, lieu: { id: 80, title: "Fiches", url: "/projects/5/card-tables/80" }, lien: "/projects/5/cards/50" });
-    stub({ ouvertes: { ...OPEN, taches: [without], rappels: [] } });
+    stub({ ouvertes: { ...OPEN, taches: [without], reminders: [] } });
     renderPage("/my/tasks?view=all&group=project");
     await screen.findByRole("link", { name: "Fiche du cerisier" });
     expect(screen.getAllByTestId("my-tasks-sublist").map((h) => h.textContent)).toEqual(["Table de cartes"]);

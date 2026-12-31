@@ -13,21 +13,21 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
     @owner = users(:one)
-    @lecteur = users(:two)
-    Membership.find_or_create_by!(user: @lecteur, hub: @hub) { |m| m.role = "member" }
+    @reader = users(:two)
+    Membership.find_or_create_by!(user: @reader, hub: @hub) { |m| m.role = "member" }
 
     @dossier = Folder.create!(hub: @hub, name: "Pôle Academy", icon: "🎓")
 
     @secret = creer("Academy 2026-2027", access: "invite_only", folder: @dossier)
     @open = creer("Place du village", access: "all_access")
     @mine = creer("Pépinière-école", access: "invite_only")
-    @mine.project_memberships.find_or_create_by!(user: @lecteur)
+    @mine.project_memberships.find_or_create_by!(user: @reader)
     @archive = creer("Hortifolies 2025", access: "invite_only")
     @archive.update!(status: "archived")
     @discarded = creer("Doublon", access: "all_access")
     @discarded.update!(status: "trashed", trashed_at: Time.current)
 
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
   end
 

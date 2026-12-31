@@ -26,7 +26,7 @@ module Api
         year = requested_fiscal_year
         structure = requested_structure
         view = ::Administratio::SalesView.new(hub: current_hub, user: Current.user, structure: structure, annee: year)
-        render json: { administratif_ventes: cadre(structure, year).merge(view.as_json) }
+        render json: { administration_sales: cadre(structure, year).merge(view.as_json) }
       end
 
       def show
@@ -37,13 +37,13 @@ module Api
       # TTC et taux figés à la vente), les taux du hub, les moyens de paiement.
       def formulaire
         products = current_hub.shop_products.active.ordered.map do |p|
-          { id: p.id, nom: p.name, prix_cents: p.price_cents.to_i, prix: ::Administratio::ExpensesView.saisie(p.price_cents.to_i),
-            taux: p.vat_rate.to_s, taux_libelle: ::Administratio::ProductsView::H.vat_rate_label(p.vat_rate), stock: p.stock_quantity.to_i }
+          { id: p.id, nom: p.name, price_cents: p.price_cents.to_i, prix: ::Administratio::ExpensesView.saisie(p.price_cents.to_i),
+            rate: p.vat_rate.to_s, rate_label: ::Administratio::ProductsView::H.vat_rate_label(p.vat_rate), stock: p.stock_quantity.to_i }
         end
         render json: { formulaire: {
           produits: products,
-          taux: ::Administratio::ProductsView.options(current_hub)[:taux],
-          taux_defaut: current_hub.default_vat_rate.to_s,
+          rate: ::Administratio::ProductsView.options(current_hub)[:rate],
+          default_rate: current_hub.default_vat_rate.to_s,
           paiements: ::Administratio::SalesView.paiements,
           date: Date.current.iso8601
         } }
@@ -110,7 +110,7 @@ module Api
       def fiche(sale) = ::Administratio::SaleRecord.new(sale).as_json
 
       # L'acheteur est l'un OU l'autre (v1 `without_label_if_contact`) :
-      # `acheteur` « comptoir » efface le contact, « contact » le nom libre.
+      # `purchaser` « comptoir » efface le contact, « contact » le nom libre.
       def sale_params(creation:)
         rows = creation ? %i[shop_product_id quantity] : %i[id shop_product_id product_name quantity unit_price_euros vat_rate _destroy]
         attrs = params.permit(:sold_at, :payment_method, :customer_label, :contact_id, :note, items_attributes: rows).to_h
@@ -119,9 +119,9 @@ module Api
         attrs["items_attributes"].to_a.each do |l|
           current_hub.shop_products.find(l["shop_product_id"]) if l["shop_product_id"].present?
         end
-        if params[:acheteur] == "comptoir"
+        if params[:purchaser] == "comptoir"
           attrs["contact_id"] = nil
-        elsif params[:acheteur] == "contact" || attrs["contact_id"].present?
+        elsif params[:purchaser] == "contact" || attrs["contact_id"].present?
           attrs["customer_label"] = nil
         end
         attrs
@@ -144,7 +144,7 @@ module Api
 
       def quantity_refusal(sale)
         sale.errors.add(:base, I18n.t("administratif.comptoir.quantite_illisible"))
-        render_error("invalid", :unprocessable_content, messages: sale.errors.full_messages, champs: { "quantity" => [ I18n.t("administratif.comptoir.quantite_illisible") ] })
+        render_error("invalid", :unprocessable_content, messages: sale.errors.full_messages, fields: { "quantity" => [ I18n.t("administratif.comptoir.quantite_illisible") ] })
       end
 
       def lock_refusal(sale, field: nil)

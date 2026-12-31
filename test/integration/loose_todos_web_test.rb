@@ -38,7 +38,7 @@ class LooseTodosWebTest < ActionDispatch::IntegrationTest
     assert list.recordable.loose?, "et porte le drapeau système"
     task = list.children.where(recordable_type: "Todo").first
     assert_equal "Appeler la commune", task.title
-    assert_redirected_to todoset_path(@todoset, tache_libre: 1)
+    assert_redirected_to todoset_path(@todoset, free_task: 1)
 
     # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
     get response.location, params: { ancienne: 1 }

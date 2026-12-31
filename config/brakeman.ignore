@@ -83,13 +83,13 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "6b3cbf71ae93c079d512d8a6b10dfa518bf170af4388aed7a0ff746c21e8b95e",
+      "fingerprint": "880eaead01e6b159fcb221ac9e387d3306723bb27e7e38ca92e8dcdecb31b24d",
       "check_name": "SQL",
       "message": "Possible SQL injection",
       "file": "app/helpers/administratio_bar_helper.rb",
       "line": 140,
       "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "ActiveRecord::Base.connection.select_one((\"SELECT \" + { :rapprocher => (if (fiscal_year_period(:marquer => false) or nil) then\n  Current.hub.transactions.to_reconcile.where(:date => ((fiscal_year_period(:marquer => false) or nil)))\nelse\n  Current.hub.transactions.to_reconcile\nend), :a_payer => Current.hub.expenses.where(:status => \"ready_for_payment\").for_period((fiscal_year_period(:marquer => false) or nil)), :km_a_valider => MileageClaim.visible_to(Current.user, Current.hub).where(:status => \"submitted\").where(:created_at => (((fiscal_year_period(:marquer => false) or nil).first.beginning_of_day..(fiscal_year_period(:marquer => false) or nil).last.end_of_day))), :peppol_a_traiter => Current.hub.billit_invoices.cost.pending }.map do\n \"(#{rel.unscope(:order).select(\"COUNT(*)\").to_sql}) AS #{key}\"\n end.join(\", \")))",
+      "code": "ActiveRecord::Base.connection.select_one((\"SELECT \" + { :rapprocher => (if (fiscal_year_period(:mark => false) or nil) then\n  Current.hub.transactions.to_reconcile.where(:date => ((fiscal_year_period(:mark => false) or nil)))\nelse\n  Current.hub.transactions.to_reconcile\nend), :a_payer => Current.hub.expenses.where(:status => \"ready_for_payment\").for_period((fiscal_year_period(:mark => false) or nil)), :km_a_valider => MileageClaim.visible_to(Current.user, Current.hub).where(:status => \"submitted\").where(:created_at => (((fiscal_year_period(:mark => false) or nil).first.beginning_of_day..(fiscal_year_period(:mark => false) or nil).last.end_of_day))), :peppol_a_traiter => Current.hub.billit_invoices.cost.pending }.map do\n \"(#{rel.unscope(:order).select(\"COUNT(*)\").to_sql}) AS #{key}\"\n end.join(\", \")))",
       "render_path": null,
       "location": {
         "type": "method",

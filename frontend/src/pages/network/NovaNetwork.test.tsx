@@ -55,7 +55,7 @@ const DATA: NovaNetwork = {
 
 type Call = { url: string; method: string; body: unknown };
 
-function stub({ lire: read = { status: 200, json: { network_nova: DATA } as unknown }, ecrire: write = { status: 200, json: {} as unknown } } = {}) {
+function stub({ lire: read = { status: 200, json: { network_nova: DATA } as unknown }, write: write = { status: 200, json: {} as unknown } } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -113,7 +113,7 @@ describe("Les savoirs de Nova du réseau", () => {
   });
 
   it("ajouter un savoir global : titre exigé, puis l'envoi et l'annonce ; le focus revient au bouton", async () => {
-    const calls = stub({ ecrire: { status: 201, json: { nova_skill: { id: 9 } } } });
+    const calls = stub({ write: { status: 201, json: { nova_skill: { id: 9 } } } });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Ajouter un savoir global" }));
     await waitFocus("heading", { name: "Nouveau savoir du réseau" });
@@ -135,7 +135,7 @@ describe("Les savoirs de Nova du réseau", () => {
   });
 
   it("un fichier se joint au savoir du réseau (envoi direct dans le hub de la session) ; encore en route, rien ne part", async () => {
-    const calls = stub({ ecrire: { status: 201, json: { nova_skill: { id: 9 } } } });
+    const calls = stub({ write: { status: 201, json: { nova_skill: { id: 9 } } } });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Ajouter un savoir global" }));
     await waitFocus("heading", { name: "Nouveau savoir du réseau" });
@@ -150,7 +150,7 @@ describe("Les savoirs de Nova du réseau", () => {
   });
 
   it("modifier puis retirer un savoir : la question se pose dans la page, le retrait vaut pour tous les hubs", async () => {
-    const calls = stub({ ecrire: { status: 204, json: null } });
+    const calls = stub({ write: { status: 204, json: null } });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Modifier « Comment fonctionne Terranova »" }));
     await waitFocus("heading", { name: "Modifier « Comment fonctionne Terranova »" });
@@ -164,7 +164,7 @@ describe("Les savoirs de Nova du réseau", () => {
   });
 
   it("ajouter un dépôt : une adresse https exigée, puis l'envoi avec son jeton", async () => {
-    const calls = stub({ ecrire: { status: 201, json: { nova_skill_repo: { id: 6 } } } });
+    const calls = stub({ write: { status: 201, json: { nova_skill_repo: { id: 6 } } } });
     renderPage();
     const url = await screen.findByLabelText("Adresse du dépôt");
     fireEvent.change(url, { target: { value: "github.com/x" } });
@@ -191,7 +191,7 @@ describe("Les savoirs de Nova du réseau", () => {
       { error: { code: "invalid", messages: ["Ce dépôt est déjà enregistré."] } },
       { error: { code: "repo_already_registered", message: "Ce dépôt est déjà enregistré." } },
     ]) {
-      stub({ ecrire: { status: 422, json } });
+      stub({ write: { status: 422, json } });
       renderPage();
       const url = await screen.findByLabelText("Adresse du dépôt");
       fireEvent.change(url, { target: { value: "https://github.com/semisto/nova-skills" } });
@@ -207,7 +207,7 @@ describe("Les savoirs de Nova du réseau", () => {
   });
 
   it("une adresse qui n'est pas celle d'un dépôt GitHub est refusée avant l'envoi", async () => {
-    const calls = stub({ ecrire: { status: 201, json: { nova_skill_repo: { id: 6 } } } });
+    const calls = stub({ write: { status: 201, json: { nova_skill_repo: { id: 6 } } } });
     renderPage();
     const url = await screen.findByLabelText("Adresse du dépôt");
     fireEvent.change(url, { target: { value: "https://exemple.org/semisto/nova" } });

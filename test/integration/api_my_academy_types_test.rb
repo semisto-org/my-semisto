@@ -49,18 +49,18 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_equal %w[Greffe Taille], c["types"].map { |t| t["nom"] }
     size = c["types"].last
     assert_equal "#EF4444", size["couleur"]
-    assert_equal "Rouge", size["couleur_nom"]
+    assert_equal "Rouge", size["name_color"]
     assert_equal "Tailler les fruitiers", size["description"], "le HTML importé est retiré, comme en v1"
-    assert_equal({ "libelle" => "Participation", "prix_cents" => 9500, "acompte_cents" => 3000 }, size["prix_base"])
+    assert_equal({ "libelle" => "Participation", "price_cents" => 9500, "deposit_cents" => 3000 }, size["base_price"])
     assert_equal "2 tarifs · 1 pack", size["resume"]
     assert_equal 1, size["a_venir"], "ni faites ni annulées"
     assert_equal 1, size["etapes"]
     assert_equal "/app/academy/types/#{@type.id}", size["url"]
     assert_equal "/app/academy/types/#{@type.id}/workflow", size["url_workflow"]
     registry = c["types"].first
-    assert_nil registry["prix_base"]
+    assert_nil registry["base_price"]
     assert_equal "Gabarit vide", registry["resume"]
-    assert_equal "/app/academy/types/new", c.dig("actions", "ajouter_type")
+    assert_equal "/app/academy/types/new", c.dig("actions", "add_type")
     assert_equal "/app/academy/types", c["sous_onglets"].find { |o| o["cle"] == "types" }["url"]
   end
 
@@ -81,19 +81,19 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     f = read("/api/v1/my/academy/types/#{@type.id}", "academy_type")
     assert_equal "Taille", f["nom"]
     assert_includes f["notes"], "<em>sécateurs</em>"
-    assert_equal({ "texte" => "Ton verger ?", "obligatoire" => true }, f["question"])
+    assert_equal({ "texte" => "Ton verger ?", "required" => true }, f["question"])
     assert_equal "https://www.semisto.org/taille", f["site_web"]
     assert_equal TrainingType::COLORS.size, f["couleurs"].size
     assert_equal({ "hex" => "#EF4444", "nom" => "Rouge" }, f["couleurs"].first)
-    assert_equal [ { "libelle" => "Participation", "prix_cents" => 9500, "acompte_cents" => 3000, "places" => nil },
-                   { "libelle" => "Tarif réduit", "prix_cents" => 6000, "acompte_cents" => nil, "places" => 4 } ], f["tarifs"]
-    assert_equal [ { "nom" => "Duo", "prix_cents" => 17000, "acompte_cents" => 5000 } ], f["packs"]
+    assert_equal [ { "libelle" => "Participation", "price_cents" => 9500, "deposit_cents" => 3000, "places" => nil },
+                   { "libelle" => "Tarif réduit", "price_cents" => 6000, "deposit_cents" => nil, "places" => 4 } ], f["tarifs"]
+    assert_equal [ { "nom" => "Duo", "price_cents" => 17000, "deposit_cents" => 5000 } ], f["packs"]
     assert_equal [ contact.id ], f["formateurs"]
-    assert_includes f["formateurs_proposables"], { "id" => contact.id, "nom" => contact.display_name }
+    assert_includes f["offerable_trainers"], { "id" => contact.id, "nom" => contact.display_name }
     assert_equal TrainingType::EMAIL_KINDS, f["emails"].map { |e| e["cle"] }
     assert_equal false, f["emails"].find { |e| e["cle"] == "feedback" }["actif"]
     assert_equal true, f["emails"].find { |e| e["cle"] == "confirmation" }["actif"]
-    assert_equal false, f.dig("modele_couts", "renseigne")
+    assert_equal false, f.dig("modele_couts", "filled")
     assert_equal 2, f["sessions_rattachees"], "les sessions actives du hub qui portent le type, comme la confirmation v1"
     assert_equal "/app/academy/types/#{@type.id}/costs", f.dig("liens", "modele_couts")
     assert_not f.fetch("liens").key?("edition_v1"), "plus de renvoi vers l'écran v1"
@@ -111,14 +111,14 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     the_step = before["etapes"].sole
     assert_equal "Infos pratiques", the_step["titre"]
     assert_equal "J-7 · 9h", the_step["moment"]
-    assert_equal "7 jours avant la 1re journée, à 9h", the_step["moment_phrase"]
-    assert_equal [ { "id" => step.actions.first.id, "genre" => "email", "genre_libelle" => "Email", "titre" => "Infos" } ],
-                 the_step["actions"].map { |a| a.slice("id", "genre", "genre_libelle", "titre") }
+    assert_equal "7 jours avant la 1re journée, à 9h", the_step["moment_sentence"]
+    assert_equal [ { "id" => step.actions.first.id, "genre" => "email", "kind_label" => "Email", "titre" => "Infos" } ],
+                 the_step["actions"].map { |a| a.slice("id", "genre", "kind_label", "titre") }
     assert_not the_step.key?("url_v1"), "plus de renvoi vers l'éditeur v1"
-    balance = before["deja_en_place"].find { |e| e["cle"] == "balance" }
+    balance = before["already_in_place"].find { |e| e["cle"] == "balance" }
     assert_equal false, balance["actif"]
-    reminder = before["deja_en_place"].find { |e| e["cle"] == "reminder" }
-    assert reminder["remplace"], "l'email du workflow aux participant·es remplace le rappel J-7"
+    reminder = before["already_in_place"].find { |e| e["cle"] == "reminder" }
+    assert reminder["replaced"], "l'email du workflow aux participant·es remplace le rappel J-7"
   end
 
   test "l'écran écrit par l'API existante : tarifs en lignes, formateurs vidés, emails, couleur" do
@@ -154,9 +154,9 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_equal [ trainer.id ], @type.trainer_ids
 
     f = read("/api/v1/my/academy/types/#{@type.id}", "academy_type")
-    assert_equal [ 12_000, 6000 ], f["tarifs"].map { |t| t["prix_cents"] }
+    assert_equal [ 12_000, 6000 ], f["tarifs"].map { |t| t["price_cents"] }
     assert_equal [ 8, 12 ].sort, f["tarifs"].filter_map { |t| t["places"] }.sort
-    assert_equal [ { "nom" => "Week-end", "prix_cents" => 24_000, "acompte_cents" => 6000 } ], f["packs"]
+    assert_equal [ { "nom" => "Week-end", "price_cents" => 24_000, "deposit_cents" => 6000 } ], f["packs"]
     assert_equal [ trainer.id ], f["formateurs"]
   end
 
@@ -180,7 +180,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     @type.reload
     assert_equal "Ton métier ?", @type.registration_question
     assert @type.registration_question_required
-    assert_equal({ "texte" => "Ton métier ?", "obligatoire" => true }, read("/api/v1/my/academy/types/#{@type.id}", "academy_type")["question"])
+    assert_equal({ "texte" => "Ton métier ?", "required" => true }, read("/api/v1/my/academy/types/#{@type.id}", "academy_type")["question"])
   end
 
   test "la page web du type s'enregistre sans ses espaces, et seule une adresse http(s) est acceptée" do
@@ -218,7 +218,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_empty n["packs"]
     assert_empty n["formateurs"]
     assert_equal "/app/academy/types/:id/sessions", n.dig("liens", "activite"), "où la v1 mène après la création, en v2"
-    assert_equal [ here.id ], n["formateurs_proposables"].map { |c| c["id"] }, "rien d'un autre hub"
+    assert_equal [ here.id ], n["offerable_trainers"].map { |c| c["id"] }, "rien d'un autre hub"
     assert_equal TrainingType::EMAIL_KINDS, n["emails"].map { |e| e["cle"] }
     assert n["emails"].all? { |e| e["actif"] }, "comme en v1, tous les emails sont actifs par défaut"
 

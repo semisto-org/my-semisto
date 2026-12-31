@@ -65,14 +65,14 @@ module Academio
       stopped = participant.contact&.email.blank? || participant.status == "cancelled" ||
                 !AcademyLifecycleEmailsJob.type_allows?(activity&.training_type, "installments")
       {
-        en_retard_cents: late.sum(&:remaining_cents),
+        overdue_cents: late.sum(&:remaining_cents),
         echeances: late.size,
         depuis: oldest.due_on.iso8601,
         jours: follow.days_late,
-        relances: follow.reminders_count,
-        derniere_relance: follow.last_reminded_on&.iso8601,
-        prochaine_relance: stopped ? nil : [ follow.next_on, today ].compact.max&.iso8601,
-        relance_coupee: stopped
+        follow_ups: follow.reminders_count,
+        last_follow_up: follow.last_reminded_on&.iso8601,
+        next_follow_up: stopped ? nil : [ follow.next_on, today ].compact.max&.iso8601,
+        reminder_off: stopped
       }
     end
   end

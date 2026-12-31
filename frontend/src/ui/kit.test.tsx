@@ -295,7 +295,7 @@ describe("Retours", () => {
 
   it("l'état vide invite à agir", () => {
     const onClick = vi.fn();
-    render(<EmptyState titre="Pas encore de carnet" phrase="Et si tu écrivais le premier ?" action={{ libelle: "Proposer un carnet", onClick }} />);
+    render(<EmptyState titre="Pas encore de carnet" sentence="Et si tu écrivais le premier ?" action={{ libelle: "Proposer un carnet", onClick }} />);
     fireEvent.click(screen.getByRole("button", { name: "Proposer un carnet" }));
     expect(onClick).toHaveBeenCalled();
   });

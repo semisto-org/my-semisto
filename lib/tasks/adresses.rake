@@ -24,7 +24,7 @@ namespace :adresses do
   task fusionner: :environment do
     actor = ENV["ACTEUR"].presence && (User.find_by_any_email(ENV["ACTEUR"]) or abort "ACTEUR : compte introuvable")
     merge = AddressMerge.new(garder_email: ENV.fetch("GARDER"), absorber_email: ENV.fetch("ABSORBER"),
-                                oublier: ENV["OUBLIER"] == "oui", acteur: actor)
+                                oublier: ENV["OUBLIER"] == "oui", actor: actor)
     puts merge.description
 
     if ENV["CONFIRM"] == "oui-fusionner"

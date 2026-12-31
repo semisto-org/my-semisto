@@ -74,9 +74,9 @@ class Administratio::ReconciliationController < Administratio::BaseController
     @file = file.slice((@page - 1) * PER_PAGE, PER_PAGE) || []
 
     # Le mouvement choisi : celui de l'adresse ; s'il vient d'être traité, celui
-    # qui le suivait dans la file (`suivant`) ; sinon le premier.
+    # qui le suivait dans la file (`following`) ; sinon le premier.
     ids = @file.map(&:id)
-    chosen = [ params[:tx], params[:suivant] ].map(&:to_i).find { ids.include?(_1) }
+    chosen = [ params[:tx], params[:following] ].map(&:to_i).find { ids.include?(_1) }
     @selected = chosen ? @file.find { _1.id == chosen } : @file.first
     return unless @selected
 

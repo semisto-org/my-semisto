@@ -28,7 +28,7 @@
 <%# Le nombre vit AUSSI dans le nom accessible, sinon la boule est muette pour
     qui ne la voit pas. À zéro, le libellé ne bouge pas d'un caractère — c'est
     ce que gardent `my_bar_icons_test` et `pings_sidebar_only_test`. %>
-<% etiquette = pings.positive? ? t("my_bar.pings_unread", count: pings) : t("ui.pings_2") %>
+<% label = pings.positive? ? t("my_bar.pings_unread", count: pings) : t("ui.pings_2") %>
 <%# 2026-10-05 — LA MESSAGERIE. Michael : « on a besoin d'une vue qui ressemble
     à Slack, avec le lien vers les pings dans la My Bar ». Le bouton redevient
     donc un LIEN — il mène à la Messagerie, où vivent les canaux et les messages
@@ -41,7 +41,7 @@
 <%# 2026-12 : la Messagerie est celle de l'app React (`/app/messaging`) : le bouton
     y mène, comme tout lien vers une conversation (`MessagingHub::Links`). %>
 <a href="<%= MessagingHub::Links.accueil %>" id="my_bar_pings"
-   title="<%= etiquette %>" aria-label="<%= etiquette %>"
+   title="<%= label %>" aria-label="<%= label %>"
    class="tn-my-bar-pings tn-my-bar-entree link-plain"
    data-non-lus="<%= pings %>"
    data-testid="my-bar-pings">

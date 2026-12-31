@@ -14,33 +14,33 @@ export type FiscalYearRow = {
   periode: string;
   annee: number;
   etat: State;
-  recettes_cents: number;
-  depenses_cents: number;
-  resultat_cents: number;
+  revenues_cents: number;
+  expenses_cents: number;
+  result_cents: number;
 };
 
 export type FiscalYearList = Pick<AdministrationHome, "contexte" | "barre"> & {
   structure: { id: number; nom: string };
-  sous_titre: string;
-  aide: string;
+  subtitle: string;
+  help: string;
   admin: boolean;
   exercices: FiscalYearRow[];
 };
 
 export type Check = {
   cle: string;
-  bloquant: boolean;
+  blocking: boolean;
   niveau: string;
   libelle: string;
-  aide: string;
+  help: string;
   nombre: number;
-  elements: { libelle: string; detail: string | null; url: string | null; exercice_id?: number }[];
+  elements: { libelle: string; detail: string | null; url: string | null; fiscal_year_id?: number }[];
   plus: string | null;
 };
 
 export type OpenRecords = {
   titre: string;
-  aide: string;
+  help: string;
   total_cents: number;
   elements: { id: number; reference: string | null; libelle: string; tiers: string | null; total_cents: number; url: string }[];
   plus: string | null;
@@ -49,53 +49,53 @@ export type OpenRecords = {
 export type LegalState = {
   cle: string;
   libelle: string;
-  lignes: { libelle: string; cents: number; precedent_cents: number | null }[];
-  total: { libelle: string; cents: number; precedent_cents: number | null };
+  lignes: { libelle: string; cents: number; previous_cents: number | null }[];
+  total: { libelle: string; cents: number; previous_cents: number | null };
 };
 
 export type FiscalYearRecord = FiscalYearRow & {
   structure: { id: number; nom: string };
-  cloture: { texte: string; effet: string; sceau: string | null } | null;
+  cloture: { texte: string; effect: string; seal: string | null } | null;
   base: string;
-  chiffres: { recettes_cents: number; depenses_cents: number; resultat_cents: number; tresorerie_cents: number; tresorerie_au: string };
+  chiffres: { revenues_cents: number; expenses_cents: number; result_cents: number; treasury_cents: number; treasury_on: string };
   controles: Check[] | null;
   cloturable: boolean;
   categories: { recettes: { categorie: string; cents: number }[]; depenses: { categorie: string; cents: number }[] };
   tresorerie: {
-    ouverture_au: string;
-    cloture_au: string;
-    comptes: { nom: string; ouverture_cents: number; entrees_cents: number; sorties_cents: number; cloture_cents: number }[];
+    opening_on: string;
+    closing_on: string;
+    comptes: { nom: string; opening_cents: number; entries_cents: number; outputs_cents: number; closing_cents: number }[];
   };
-  dettes_titre: string;
+  debts_title: string;
   dettes: OpenRecords;
   creances: OpenRecords;
   pieces: { libelle: string; texte: string }[];
-  comptes_annuels: {
-    aide: string;
-    colonnes: { exercice: string; precedent: string | null };
-    etats: LegalState[];
-    rubriques_aide: string;
+  annual_accounts: {
+    help: string;
+    colonnes: { exercice: string; previous: string | null };
+    states: LegalState[];
+    sections_help: string;
     patrimoine: { cle: string; libelle: string; total_cents: number; lignes: { libelle: string; cents: number }[] }[];
     pdf: { libelle: string; url: string };
   };
   annexe: {
     titre: string;
-    figee: boolean;
-    montant_au: string;
-    patrimoine: { cle: string; libelle: string; postes: { cle: string; libelle: string; calcule: boolean; cents: number }[] }[];
-    textes: { cle: string; libelle: string; valeur: string | null; aide: string | null }[];
+    frozen: boolean;
+    amount_to: string;
+    patrimoine: { cle: string; libelle: string; line_items: { cle: string; libelle: string; computed: boolean; cents: number }[] }[];
+    texts: { cle: string; libelle: string; valeur: string | null; help: string | null }[];
   };
   approbation: {
     etape: "running" | "to_close" | "to_approve" | "to_file" | "filed";
     en_retard: boolean;
     texte: string;
-    decharge: string | null;
-    aide: string;
-    assemblee_id: number | null;
-    decharge_accordee: boolean;
-    depose_le: string | null;
+    waiver: string | null;
+    help: string;
+    assembly_id: number | null;
+    waiver_granted: boolean;
+    submitted_on: string | null;
     assemblees: Option[];
-    nouvelle_assemblee: string;
+    new_assembly: string;
   };
   gestes: { cloturer: boolean; rouvrir: boolean; annexe: boolean; approbation: boolean };
   confirmations: { cloturer: string; rouvrir: string };
@@ -116,7 +116,7 @@ export function useFiscalYears(params: URLSearchParams, active: boolean) {
   const path = fiscalYearQuery(params);
   return useQuery<FiscalYearList>({
     queryKey: ["administratif", "exercices", path],
-    queryFn: ({ signal }) => api<{ administratif_exercices: FiscalYearList }>(path, { signal }).then((r) => r.administratif_exercices),
+    queryFn: ({ signal }) => api<{ administration_fiscal_years: FiscalYearList }>(path, { signal }).then((r) => r.administration_fiscal_years),
     enabled: active,
     placeholderData: keepPreviousData,
   });
@@ -136,5 +136,5 @@ export const closeFiscalYear = (id: number) => api<ActionResult>(`/my/administra
 export const reopenFiscalYear = (id: number, reason: string) => api<ActionResult>(`/my/administration/fiscal-years/${id}/reopen`, { method: "POST", body: { motif: reason } });
 export const saveAnnex = (id: number, annex: Record<string, unknown>) =>
   api<ActionResult>(`/my/administration/fiscal-years/${id}/annex`, { method: "PATCH", body: { annexe: annex } });
-export const saveApproval = (id: number, approval: { assemblee_id: string | null; decharge_accordee: boolean; depose_le: string | null }) =>
+export const saveApproval = (id: number, approval: { assembly_id: string | null; waiver_granted: boolean; submitted_on: string | null }) =>
   api<ActionResult>(`/my/administration/fiscal-years/${id}/approval`, { method: "PATCH", body: { approbation: approval } });

@@ -7,7 +7,7 @@
 class Transaction::RecordSearch
   LIMIT = 20
 
-  Outcome = Data.define(:kind, :record, :titre, :date, :ecart_jours, :tiers, :statut, :montant_cents, :ecart_cents) do
+  Outcome = Data.define(:kind, :record, :titre, :date, :gap_days, :tiers, :statut, :amount_cents, :gap_cents) do
     def document_type = kind == :expense ? "Expense" : "Revenue"
     def solde? = record.is_a?(Expense) ? record.paid? : record.received?
   end
@@ -23,7 +23,7 @@ class Transaction::RecordSearch
 
     records = @tx.debit? ? depenses : recettes
     records.map { resultat(_1) }
-          .sort_by { [ _1.solde? ? 1 : 0, _1.ecart_jours || 99_999 ] }
+          .sort_by { [ _1.solde? ? 1 : 0, _1.gap_days || 99_999 ] }
           .first(LIMIT)
   end
 
@@ -32,7 +32,7 @@ class Transaction::RecordSearch
   def motif = "%#{ActiveRecord::Base.sanitize_sql_like(@search_query)}%"
 
   # « 742,50 », « 742.50 », « 742 » → des centimes ; nil si ce n'est pas un montant.
-  def montant_cents
+  def amount_cents
     text = @search_query.delete(" €").tr(",", ".")
     return nil unless text.match?(/\A\d+(\.\d{1,2})?\z/)
     (BigDecimal(text) * 100).to_i
@@ -48,7 +48,7 @@ class Transaction::RecordSearch
     scope = ouvertes(Expense).left_joins(:supplier_contact)
     condition = scope.where("expenses.name ILIKE :q OR expenses.supplier ILIKE :q OR expenses.external_ref ILIKE :q " \
                             "OR contacts.organisation_name ILIKE :q OR contacts.last_name ILIKE :q OR contacts.first_name ILIKE :q", q: motif)
-    condition = condition.or(scope.where(total_incl_vat_cents: montant_cents)) if montant_cents
+    condition = condition.or(scope.where(total_incl_vat_cents: amount_cents)) if amount_cents
     condition.preload(:supplier_contact).order(invoice_date: :desc).limit(200)
   end
 
@@ -56,7 +56,7 @@ class Transaction::RecordSearch
     scope = ouvertes(Revenue).left_joins(:contact)
     condition = scope.where("revenues.name ILIKE :q OR revenues.external_ref ILIKE :q " \
                             "OR contacts.organisation_name ILIKE :q OR contacts.last_name ILIKE :q OR contacts.first_name ILIKE :q", q: motif)
-    condition = condition.or(scope.where(total_incl_vat_cents: montant_cents)) if montant_cents
+    condition = condition.or(scope.where(total_incl_vat_cents: amount_cents)) if amount_cents
     condition.preload(:contact).order(date: :desc).limit(200)
   end
 
@@ -65,8 +65,8 @@ class Transaction::RecordSearch
     date = expense ? (record.invoice_date || record.created_at.to_date) : (record.date || record.created_at.to_date)
     third_party = expense ? (record.supplier_contact&.display_name.presence || record.supplier.presence) : record.contact&.display_name.presence
     kind = expense ? :expense : :revenue
-    Outcome.new(kind:, record: record, titre: record.name.presence || "–", date:, ecart_jours: (@tx.date - date).to_i.abs,
+    Outcome.new(kind:, record: record, titre: record.name.presence || "–", date:, gap_days: (@tx.date - date).to_i.abs,
                  tiers: third_party, statut: I18n.t("administratio.reconciliation.statut.#{kind}.#{record.status}", default: record.status),
-                 montant_cents: record.total_incl_vat_cents, ecart_cents: record.total_incl_vat_cents - @tx.amount_cents.abs)
+                 amount_cents: record.total_incl_vat_cents, gap_cents: record.total_incl_vat_cents - @tx.amount_cents.abs)
   end
 end

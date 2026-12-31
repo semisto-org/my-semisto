@@ -298,9 +298,9 @@ export function TaskTool({
     const t = data.todoset!;
     const present = new Set<number>();
     const add = (l: ProjectTask[]) => l.forEach((x) => present.add(x.id));
-    add(t.libres.taches);
-    add(t.libres.terminees);
-    for (const l of t.listes) {
+    add(t.free.taches);
+    add(t.free.terminees);
+    for (const l of t.lists) {
       add(l.taches);
       add(l.terminees);
       l.groupes.forEach((g) => add(g.taches));
@@ -387,14 +387,14 @@ export function TaskTool({
         selection: groups ? selection : null,
         toggleSelection,
         personnes: data.projet.read_only ? [] : (data.todoset!.personnes ?? []),
-        otherLists: data.todoset!.listes.filter((l) => !l.terminee).map((l) => ({ id: l.id, title: l.title })),
+        otherLists: data.todoset!.lists.filter((l) => !l.finished).map((l) => ({ id: l.id, title: l.title })),
       }}
     >
       <p role="status" className="sr-only">
         {announcement}
       </p>
       <DragAndDrop data={data} projetId={projectId} actif={taskPage && !data.projet.read_only && !data.todoset!.filtre} announce={announce}>
-        {listPage ? <SingleList liste={data.todoset!.listes[0]!} /> : <Table data={data} onEmpty={() => setSelection([])} titre={title} />}
+        {listPage ? <SingleList liste={data.todoset!.lists[0]!} /> : <Table data={data} onEmpty={() => setSelection([])} titre={title} />}
       </DragAndDrop>
     </ScreenCtx.Provider>
   );
@@ -499,11 +499,11 @@ function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: (
   };
   // Sous un filtre, les listes terminées ne se replient plus (v1) : on montre ce qui correspond.
   const filter = !!todoset.filtre;
-  const nbFinished = filter ? 0 : todoset.listes.filter((l) => l.terminee).length;
-  const visible = showFinished || filter ? todoset.listes : todoset.listes.filter((l) => !l.terminee);
-  const free = todoset.libres;
+  const nbFinished = filter ? 0 : todoset.lists.filter((l) => l.finished).length;
+  const visible = showFinished || filter ? todoset.lists : todoset.lists.filter((l) => !l.finished);
+  const free = todoset.free;
   const withFree = free.taches.length > 0 || free.terminees.length > 0;
-  const nothing = todoset.listes.length === 0 && !withFree && !filter;
+  const nothing = todoset.lists.length === 0 && !withFree && !filter;
   // L'ordre des listes (v1 #738) : monter ou descendre parmi celles qu'on voit ;
   // les listes terminées repliées gardent leur place relative.
   const order = useOrderLists(screen.projetId);
@@ -512,7 +512,7 @@ function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: (
     if (order.isPending) return;
     const ids = visible.map((l) => l.id);
     const fresh = moveInOrder(
-      todoset.listes.map((l) => l.id),
+      todoset.lists.map((l) => l.id),
       ids,
       list.id,
       to,
@@ -552,7 +552,7 @@ function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: (
           apres={() => window.setTimeout(() => title.current?.focus())}
         />
       )}
-      {filter && todoset.listes.length === 0 && !withFree && (
+      {filter && todoset.lists.length === 0 && !withFree && (
         <p role="status" className="m-0 text-encre-douce">
           Aucune tâche ne correspond à « {todoset.filtre} ».
         </p>
@@ -562,7 +562,7 @@ function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: (
           todosetId={todoset.id}
           hubId={screen.hubId}
           projetId={screen.projetId}
-          nbLists={todoset.listes.length}
+          nbLists={todoset.lists.length}
           destinations={todoset.destinations ?? []}
           announce={screen.announce}
         />
@@ -583,7 +583,7 @@ function Table({ data, onEmpty, titre: title }: { data: ProjectTasks; onEmpty: (
       {!screen.singleReading && <Addition conteneur={{ kind: "libre", todosetId: todoset.id }} nom="les tâches libres" />}
 
       {nothing && screen.singleReading && (
-        <EmptyState titre="Pas encore de tâche" phrase={screen.collectif ? "Les tâches du collectif apparaîtront ici." : "Les tâches de ce projet apparaîtront ici."} />
+        <EmptyState titre="Pas encore de tâche" sentence={screen.collectif ? "Les tâches du collectif apparaîtront ici." : "Les tâches de ce projet apparaîtront ici."} />
       )}
 
       {nbFinished > 0 && (
@@ -1305,7 +1305,7 @@ function NewList({ data, vide: empty }: { data: TodosetProject; vide: boolean })
       <div ref={trigger}>
         <EmptyState
           titre="Pas encore de tâche"
-          phrase="Et si tu créais la première liste ? Tu peux aussi ajouter une tâche seule, juste en dessous."
+          sentence="Et si tu créais la première liste ? Tu peux aussi ajouter une tâche seule, juste en dessous."
           action={{ libelle: "Nouvelle liste", onClick: () => setOpen(true) }}
         />
       </div>
@@ -1385,7 +1385,7 @@ function NewList({ data, vide: empty }: { data: TodosetProject; vide: boolean })
 function Rows({ taches: tasks, fallbacks, conteneurId: containerId }: { taches: ProjectTask[]; fallbacks: string[]; conteneurId?: number }) {
   const g = useDrag();
   const upload = g.actif && containerId !== undefined;
-  const held = upload && g.ordre?.[containerId!];
+  const held = upload && g.order?.[containerId!];
   let shown = held ? held.map((id) => g.byId.get(id)).filter((t): t is ProjectTask => Boolean(t)) : tasks;
   if (upload && g.dragged) shown = shown.filter((t) => t.id !== g.dragged!.tache.id);
   const fingerprint = upload && g.dragged && g.cible?.conteneurId === containerId ? Math.min(g.cible.index, shown.length) : -1;
@@ -1625,7 +1625,7 @@ function Badges({ t, overdue }: { t: ProjectTask; overdue: boolean }) {
   const visible = t.assignees.slice(0, 2);
   const remainder = t.assignees.length - visible.length;
   const occurrence = t.recurrence?.role === "instance" && t.recurrence.series_id ? t.recurrence : null;
-  if (!t.due_on && t.assignees.length === 0 && !t.sous_taches && !occurrence && t.commentaires === 0 && !t.notes) return null;
+  if (!t.due_on && t.assignees.length === 0 && !t.subtasks && !occurrence && t.commentaires === 0 && !t.notes) return null;
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-xs">
       {occurrence && (
@@ -1677,13 +1677,13 @@ function Badges({ t, overdue }: { t: ProjectTask; overdue: boolean }) {
           {t.completed ? jjmm(t.due_on) : dueDate(t.due_on, screen.date)}
         </span>
       )}
-      {t.sous_taches && (
+      {t.subtasks && (
         <span className="rounded-full bg-tuile-lavande px-2 py-0.5 tabular-nums text-encre-douce">
           <span aria-hidden="true">
-            ✓ {t.sous_taches.done}/{t.sous_taches.total}
+            ✓ {t.subtasks.done}/{t.subtasks.total}
           </span>
           <span className="sr-only">
-            {t.sous_taches.done} sous-tâche{t.sous_taches.done > 1 ? "s" : ""} accomplie{t.sous_taches.done > 1 ? "s" : ""} sur {t.sous_taches.total}
+            {t.subtasks.done} sous-tâche{t.subtasks.done > 1 ? "s" : ""} accomplie{t.subtasks.done > 1 ? "s" : ""} sur {t.subtasks.total}
           </span>
         </span>
       )}
@@ -2116,7 +2116,7 @@ function MoveTask({ t, onClose }: { t: ProjectTask; onClose: () => void }) {
         <p className="m-0 text-encre-douce">Aucune autre liste où la déplacer.</p>
       ) : (
         <SearchableList
-          etiquette="Déplacer dans"
+          label="Déplacer dans"
           visibleLabel="text-sm font-bold text-encre"
           options={options}
           valeur={choice}

@@ -29,7 +29,7 @@
                 devant l'extrait (« Camille · Camille · … ») n'apprend rien. %>
             <span style="color:<%= tn_mail_color(:texte) %>;"><% if ligne.author && ligne.author.display_name != ligne.conversation.title_for(@user) %><strong><%= ligne.author.display_name %></strong> · <% end %><%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %></span>
             <br>
-            <span style="<%= tn_mail(:meta) %>"><%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %></span>
+            <span style="<%= tn_mail(:meta) %>"><%= t("mailers.digest.waiting_since", duration: time_ago_in_words(ligne.at)) %></span>
           </td>
         </tr>
       <% end %>
@@ -45,7 +45,7 @@
             <br>
             <span style="color:<%= tn_mail_color(:texte) %>;"><strong><%= ligne.author&.display_name %></strong> · <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %></span>
             <br>
-            <span style="<%= tn_mail(:meta) %>"><%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %></span>
+            <span style="<%= tn_mail(:meta) %>"><%= t("mailers.digest.waiting_since", duration: time_ago_in_words(ligne.at)) %></span>
           </td>
         </tr>
       <% end %>
@@ -64,12 +64,12 @@
     projet puis un lien vers son activité. Les autres projets du hub ne sont plus
     qu'une mention — une ligne, pas une liste. Le nom du hub n'est écrit que si
     la personne en a plusieurs. %>
-<% plusieurs_hubs = @digest.blocks.size > 1 %>
+<% several_hubs = @digest.blocks.size > 1 %>
 <% if @digest.touched_count.positive? %>
   <p style="<%= tn_mail(:section) %>margin-top:28px;"><%= t("mailers.digest.moved_heading") %> · <%= l(@digest.blocks.first[:date], format: :long) %></p>
 <% end %>
 <% @digest.blocks.each do |bloc| %>
-  <% if plusieurs_hubs && bloc[:projects].any? %>
+  <% if several_hubs && bloc[:projects].any? %>
     <p style="margin:16px 0 0;<%= tn_mail(:meta) %>font-weight:700;"><%= bloc[:hub].name %></p>
   <% end %>
   <% bloc[:projects].each do |projet| %>
@@ -104,7 +104,7 @@
   <% if bloc[:others].any? && @digest.touched_count.positive? %>
     <% montres = bloc[:others].first(6) %>
     <p style="margin:20px 0 0;<%= tn_mail(:meta) %>">
-      <%= t("mailers.digest.others_heading") %><%= " (#{bloc[:hub].name})" if plusieurs_hubs %> :
+      <%= t("mailers.digest.others_heading") %><%= " (#{bloc[:hub].name})" if several_hubs %> :
       <% montres.each_with_index do |autre, i| %><a href="<%= project_activity_url(autre[:project]) %>" style="color:<%= tn_mail_color(:doux) %>;"><%= autre[:project].name %></a> (<%= autre[:total] %>)<%= ", " unless i == montres.size - 1 %><% end %><% if bloc[:others].size > montres.size %> <%= t("mailers.digest.others_more", count: bloc[:others].size - montres.size) %><% end %>
     </p>
   <% end %>

@@ -2,7 +2,7 @@
     Michael, jouée en séance : chaque étape est une section, chaque champ
     s'enregistre seul (`retro-autosave`), les post-its se collent et se votent,
     les actions deviennent des tâches du projet. %>
-<% ro = lecture_seule?(@recording) %>
+<% ro = read_only?(@recording) %>
 <% perma_toolbar crumbs: recording_crumbs(@recording),
      recording: @recording,
      management: { url: retrospective_url(@recording), trash_confirm: t("retrospectives.show.trash_confirm") } %>

@@ -85,7 +85,7 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     projet("Hors dossier", dossier: nil)
 
     page = read("/my/folders/#{@dossier.id}")["my_folder"]
-    assert_equal({ "id" => @dossier.id, "hub_id" => @hub.id, "name" => "Chantiers 2026", "icon" => "🌱", "color" => "#6d7a00", "projets_total" => 2 }, page["dossier"])
+    assert_equal({ "id" => @dossier.id, "hub_id" => @hub.id, "name" => "Chantiers 2026", "icon" => "🌱", "color" => "#6d7a00", "projects_total" => 2 }, page["dossier"])
     assert_equal({ "id" => @hub.id, "name" => @hub.name }, page["hub"])
     assert_equal [ "Haie fruitière", "Verger des Sources" ], page["projets"].map { _1["name"] }
     orchard = page["projets"].last
@@ -112,7 +112,7 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
 
     page = read("/my/folders/#{@dossier.id}")["my_folder"]
     assert_equal [ "Actif" ], page["projets"].map { _1["name"] }
-    assert_equal 1, page["dossier"]["projets_total"]
+    assert_equal 1, page["dossier"]["projects_total"]
     assert_equal 1, page["archives_total"], "seul l'archivé est compté : ni le modèle ni le projet jeté"
 
     # La page des archivés filtrée par dossier lit la même chose.
@@ -132,7 +132,7 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
 
     page = read("/my/folders/#{@dossier.id}")["my_folder"]
     assert_equal [ "Cercle à moi", "Ouvert", "Ouvert bis" ], page["projets"].map { _1["name"] }
-    assert_equal 3, page["dossier"]["projets_total"]
+    assert_equal 3, page["dossier"]["projects_total"]
     assert_no_match(/Cercle secret|Plan secret/, response.body)
     assert_equal [ "Plan du cercle", "Plan ouvert" ], page["activite"].map { title_of(_1) }.sort
   end
@@ -170,7 +170,7 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     assert_match(/a mis à jour le document/, guide["texte"].gsub(/[[:space:]]+/, " "))
     assert_match(/a créé la tâche/, order["texte"].gsub(/[[:space:]]+/, " "))
     assert_match(/a commenté le message/, welcome["texte"].gsub(/[[:space:]]+/, " "))
-    assert_equal @other_one.display_name, guide["acteur"]
+    assert_equal @other_one.display_name, guide["actor"]
     assert_equal "Haie dedans", guide["contexte"]
     assert_in_delta 5.minutes.ago.to_f, Time.iso8601(guide["le"]).to_f, 30
     # L'élément que l'écran React lit s'y ouvre ; sinon la porte v1 (/ouvrir).
@@ -212,10 +212,10 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     fora = @elsewhere.folders.create!(name: "Fora")
     projet("Quatre", dossier: fora, hub: @elsewhere)
 
-    folders = read("/my/folders")["my_folders"]["dossiers"]
+    folders = read("/my/folders")["my_folders"]["folders"]
     order = folders.map { _1["name"] }
     assert_operator order.index("A"), :<, order.index("B")
-    assert_equal({ "A" => 2, "B" => 1, "Fora" => 1 }, folders.to_h { [ _1["name"], _1["projets_total"] ] }.slice("A", "B", "Fora"))
+    assert_equal({ "A" => 2, "B" => 1, "Fora" => 1 }, folders.to_h { [ _1["name"], _1["projects_total"] ] }.slice("A", "B", "Fora"))
     assert_equal @elsewhere.id, folders.find { _1["name"] == "Fora" }["hub_id"]
   end
 
@@ -227,7 +227,7 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     sign_out
     sign_in_as @other_one
 
-    names = read("/my/folders")["my_folders"]["dossiers"].map { _1["name"] }
+    names = read("/my/folders")["my_folders"]["folders"].map { _1["name"] }
     assert_includes names, "Chantiers 2026"
     assert_includes names, "Dossier sans projet"
     assert_not_includes names, "Dossier réservé"
@@ -237,7 +237,7 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
   test "un hub dont je ne suis pas membre n'apporte aucun dossier à la rangée" do
     forbidden = Hub.create!(name: "Flandre", slug: "flandre-#{SecureRandom.hex(4)}")
     forbidden.folders.create!(name: "Pas pour moi")
-    assert_not_includes read("/my/folders")["my_folders"]["dossiers"].map { _1["name"] }, "Pas pour moi"
+    assert_not_includes read("/my/folders")["my_folders"]["folders"].map { _1["name"] }, "Pas pour moi"
   end
 
   test "sans connexion, 401 ; avec un jeton sans le grant projecto, 403" do
@@ -339,7 +339,7 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
 
     r = read("/my/projects/#{p.id}/settings")["project_settings"]
     assert_equal @dossier.id, r["projet"]["folder_id"]
-    assert_equal [ first.id, @dossier.id ], r["dossiers"].map { _1["id"] }
-    assert_not_includes r["dossiers"].map { _1["name"] }, "Fora"
+    assert_equal [ first.id, @dossier.id ], r["folders"].map { _1["id"] }
+    assert_not_includes r["folders"].map { _1["name"] }, "Fora"
   end
 end

@@ -22,30 +22,30 @@ const ME = {
 };
 const TABLE_OF_CONTENTS = {
   hub: { id: 1, name: "Semisto Wallonie" }, non_lus: [], favoris: [], qg: null, sections: [], directs: [],
-  aucun_canal: false, aucun_direct: false, gardes_a_traiter: 0, fils_non_lus: null,
+  no_channel: false, no_direct_message: false, guards_to_process: 0, unread_threads: null,
 };
 const JULIE = { id: 2, name: "Julie Exemple" };
 
 const file = (id: number, name: string, kind: FileItem["genre"], extra: Partial<FileItem> = {}): FileItem => ({
   id, nom: name, type: kind === "image" ? "image/jpeg" : "application/pdf", taille: 34_000, genre: kind,
-  url: `/rails/active_storage/blobs/${id}/${name}?disposition=inline`, telechargement: `/rails/active_storage/blobs/${id}/${name}?disposition=attachment`, ...extra,
+  url: `/rails/active_storage/blobs/${id}/${name}?disposition=inline`, download: `/rails/active_storage/blobs/${id}/${name}?disposition=attachment`, ...extra,
 });
 const msg = (id: number, body: string, extra: Partial<Message> = {}): Message => ({
-  id, corps: body, corps_html: body ? `<p>${body}</p>` : null, corps_edition: null, auteur: JULIE, mien: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
-  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, fichiers: [], note_vocale: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false, ...extra,
+  id, corps: body, body_html: body ? `<p>${body}</p>` : null, edit_body: null, author: JULIE, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
+  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
+  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false, ...extra,
 });
-const CONVERSATION = { lieu: "canal" as const, id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false};
+const CONVERSATION = { lieu: "canal" as const, id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, sourdine: false};
 const CHANNEL: Pane = {
   conversation: CONVERSATION,
   messages: [
     msg(11, "Les photos du verger", { fichiers: [file(1, "pommier.jpg", "image"), file(2, "poirier.jpg", "image")] }),
-    msg(12, "", { fichiers: [file(3, "plan.pdf", "pdf")], note_vocale: { url: "/rails/active_storage/blobs/9/voice-note.webm", type: "audio/webm", taille: 9000 } }),
+    msg(12, "", { fichiers: [file(3, "plan.pdf", "pdf")], voice_note: { url: "/rails/active_storage/blobs/9/voice-note.webm", type: "audio/webm", taille: 9000 } }),
   ],
-  plus_anciens: false,
-  frontiere_id: null,
+  older: false,
+  boundary_id: null,
 };
-const DISCUSSION: DiscussionThread = { conversation: CONVERSATION, racine: CHANNEL.messages[0]!, reponses: [], suivi: true, concerne: false };
+const DISCUSSION: DiscussionThread = { conversation: CONVERSATION, racine: CHANNEL.messages[0]!, reponses: [], suivi: true, concerned: false };
 
 // Le PUT des octets : un XMLHttpRequest que le test fait aboutir.
 class FalseXHR {

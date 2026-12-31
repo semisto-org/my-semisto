@@ -5,11 +5,11 @@ import { record, renderPage, stub } from "../../test/contactsMerge";
 import { waitFocus } from "../../test/waitFor";
 
 const choice = (p: URLSearchParams): Comparison => ({
-  groupes_doublons: 2,
+  duplicate_groups: 2,
   q: p.get("q") ?? "",
-  perdant: null,
+  losing: null,
   suggestions: [],
-  candidats: p.get("q") ? [record(7, "Chloé AUTRE")] : [record(5, "Alice EXEMPLE"), record(6, "Bruno EXEMPLE")],
+  candidates: p.get("q") ? [record(7, "Chloé AUTRE")] : [record(5, "Alice EXEMPLE"), record(6, "Bruno EXEMPLE")],
   total: p.get("q") ? 1 : 140,
 });
 
@@ -17,11 +17,11 @@ const comparison = (p: URLSearchParams): Comparison | number => {
   if (!p.get("contact_id")) return choice(p);
   if (p.get("contact_id") === "999") return 404;
   return {
-    groupes_doublons: 2,
+    duplicate_groups: 2,
     q: p.get("q") ?? "",
-    perdant: { ...record(5, "Alice EXEMPLE", { porte: ["1 inscription"], poids: 1 }), transfert: { inscriptions: 1, etiquettes: 2, liens: 0 } },
+    losing: { ...record(5, "Alice EXEMPLE", { gate: ["1 inscription"], weight: 1 }), transfer: { inscriptions: 1, labels: 2, liens: 0 } },
     suggestions: [record(6, "Alice EXEMPLE", { email: "alice@exemple.org" })],
-    candidats: [record(8, "Denis EXEMPLE")],
+    candidates: [record(8, "Denis EXEMPLE")],
     total: 1,
   };
 };

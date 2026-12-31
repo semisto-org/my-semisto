@@ -22,13 +22,13 @@ module AcademyExperienceMessagesResource
 
     attribute :fils do |p|
       p.lignes.map do |l|
-        last = l[:dernier]
+        last = l[:latest]
         AcademyExperienceMessagesResource.entete(l[:relais]).merge(
-          extrait: last.body.to_s.squish.truncate(140),
-          a_repondre: last.to_trainer?,
+          excerpt: last.body.to_s.squish.truncate(140),
+          to_answer: last.to_trainer?,
           messages: l[:nombre],
-          messages_libelle: I18n.t("my_semisto.experience.registrants.messages", count: l[:nombre]),
-          dernier_le: last.created_at.iso8601,
+          messages_label: I18n.t("my_semisto.experience.registrants.messages", count: l[:nombre]),
+          last_on: last.created_at.iso8601,
           url: "#{ROOT}/#{l[:relais].id}"
         )
       end
@@ -59,8 +59,8 @@ module AcademyExperienceMessagesResource
         else trainer.to_s
         end
         {
-          id: m.id, sens: m.direction, de: de, coordination: m.by_coordination?, objet: m.subject.presence, corps: m.body.to_s,
-          pieces_jointes: m.attachments_count.positive? ? I18n.t("my_semisto.experience.messages.attachments", count: m.attachments_count) : nil,
+          id: m.id, direction: m.direction, de: de, coordination: m.by_coordination?, objet: m.subject.presence, corps: m.body.to_s,
+          attachments: m.attachments_count.positive? ? I18n.t("my_semisto.experience.messages.attachments", count: m.attachments_count) : nil,
           le: m.created_at.iso8601
         }
       end

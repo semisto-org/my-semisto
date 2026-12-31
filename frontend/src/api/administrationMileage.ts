@@ -30,11 +30,11 @@ export type MileageList = Pick<AdministrationHome, "contexte" | "barre"> & {
   lignes: KmNoteRow[];
   total: number;
   plafond: number;
-  tronque: boolean;
+  truncated: boolean;
   totaux: { amount: number; kilometers: number };
   admin: boolean;
   aucune: boolean;
-  avis: string;
+  review: string;
 };
 
 export type KmNoteRecord = {
@@ -75,7 +75,7 @@ export function useMileage(params: URLSearchParams, active: boolean) {
   const path = mileageQuery(params);
   return useQuery<MileageList>({
     queryKey: ["administratif", "frais-km", path],
-    queryFn: ({ signal }) => api<{ administratif_frais_km: MileageList }>(path, { signal }).then((r) => r.administratif_frais_km),
+    queryFn: ({ signal }) => api<{ administration_mileage: MileageList }>(path, { signal }).then((r) => r.administration_mileage),
     enabled: active,
     placeholderData: keepPreviousData,
   });

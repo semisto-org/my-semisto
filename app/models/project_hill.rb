@@ -18,23 +18,23 @@ class ProjectHill < ProjectTasks
         archived: projet.status == "archived", read_only: projet.read_only_for?(user)
       },
       todoset: { id: todoset.id, title: todoset.title },
-      listes: listes.map { |l| list_json(l) },
-      instantanes: instantanes,
-      abonnes: todoset.subscriptions.includes(:user).filter_map { |s| personne(s.user) },
+      lists: lists.map { |l| list_json(l) },
+      snapshots: snapshots,
+      subscribers: todoset.subscriptions.includes(:user).filter_map { |s| personne(s.user) },
       personnes: projet.assignable_users.map { |u| personne(u) }
     }
   end
 
   # Les listes ordinaires, actives, du todoset (la liste système des tâches
   # libres n'en est pas une), suivies ou non : l'écran des réglages les offre.
-  def listes
+  def lists
     @lists ||= todoset.children.where(recordable_type: "Todolist").without_loose_todolist
                        .active.includes(:recordable).order(:position, :created_at).to_a
   end
 
   # Une liste du todoset, active, ordinaire ; sinon RecordNotFound.
   def liste!(id)
-    listes.find { |l| l.id == id.to_i } or raise ActiveRecord::RecordNotFound
+    lists.find { |l| l.id == id.to_i } or raise ActiveRecord::RecordNotFound
   end
 
   private
@@ -48,7 +48,7 @@ class ProjectHill < ProjectTasks
 
   # Du plus récent au plus ancien ; chaque point se relit sur la liste, même
   # retirée du suivi depuis (l'historique reste fidèle, comme en v1).
-  def instantanes
+  def snapshots
     all = todoset.children.where(recordable_type: "Todolist").includes(:recordable).index_by(&:id)
     views = todoset.children.where(recordable_type: "HillChartSnapshot").active
                   .includes(:creator, recordable: :rich_text_note).order(created_at: :desc).to_a
@@ -64,12 +64,12 @@ class ProjectHill < ProjectTasks
     {
       id: s.id,
       created_at: s.created_at.iso8601,
-      auteur: personne(s.creator),
+      author: personne(s.creator),
       note_html: html(s.recordable.note, "h1" => "h3", "h2" => "h3"),
       commentaires: comments_count.fetch(s.id, 0),
       points: s.recordable.positions.filter_map do |list_id, position|
         l = all[list_id.to_i]
-        l && { liste_id: l.id, title: l.title, couleur: l.recordable.hill_color_or_default, position: position.to_i.clamp(0, 100) }
+        l && { list_id: l.id, title: l.title, couleur: l.recordable.hill_color_or_default, position: position.to_i.clamp(0, 100) }
       end
     }
   end

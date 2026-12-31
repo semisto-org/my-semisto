@@ -29,21 +29,21 @@ class Administratio::SupplierRecord
       contact_id: c&.id,
       nom: f.nom,
       role: { cle: role, libelle: I18n.t("administratio.fournisseurs.role.#{role}") },
-      premiere_piece: f.premiere_piece&.iso8601,
-      derniere_piece: f.derniere_piece&.iso8601,
+      first_record: f.first_record&.iso8601,
+      last_record: f.last_record&.iso8601,
       chiffres: {
-        depenses_ttc: f.depenses_ttc, depenses_ht: f.depenses_ht, depenses_nb: f.depenses_nb,
-        recettes_ttc: f.recettes_ttc, recettes_ht: f.recettes_ht, recettes_nb: f.recettes_nb,
+        expenses_incl_vat: f.expenses_incl_vat, depenses_ht: f.depenses_ht, expenses_count: f.expenses_count,
+        revenues_incl_vat: f.revenues_incl_vat, recettes_ht: f.recettes_ht, revenues_count: f.revenues_count,
         # Toutes périodes : ce qui reste dû aujourd'hui (comme la v1).
-        a_payer: f.to_pay_cents, a_payer_nb: f.a_payer.count, a_encaisser: f.to_collect_cents,
+        a_payer: f.to_pay_cents, to_pay_count: f.a_payer.count, to_collect: f.to_collect_cents,
         sans_justificatif: f.without_receipt_count
       },
-      facturation: c && facturation(c),
+      billing: c && billing(c),
       # Les valeurs de la fiche de facturation, pour le formulaire « Modifier ».
       contact: c && { kind: c.kind, **Administratio::SuppliersController::CONTACT_FIELDS.index_with { |k| c.public_send(k) } },
       pieces: pieces,
-      pieces_total: { depenses: f.depenses_nb, recettes: f.recettes_nb },
-      par_periode: par_periode,
+      records_total: { depenses: f.expenses_count, recettes: f.revenues_count },
+      by_period: by_period,
       repartition: { par_pole: par_pole, par_categorie: par_categorie },
       mouvements: { a_rapprocher: mouvements(f.transactions_to_reconcile), rapproches: mouvements(f.reconciled_transactions) },
       annees: f.annees,
@@ -60,7 +60,7 @@ class Administratio::SupplierRecord
 
   private
 
-  def facturation(c)
+  def billing(c)
     {
       vat_number: c.vat_number.presence,
       email: c.email.presence,
@@ -71,15 +71,15 @@ class Administratio::SupplierRecord
 
   # Par année, ou par trimestre quand un exercice est choisi (la clé de la ligne
   # est alors « T1 »…). La ligne « total » n'existe que s'il y a plusieurs lignes.
-  def par_periode
-    rows = @f.par_periode.map do |r|
+  def by_period
+    rows = @f.by_period.map do |r|
       { periode: r.annee.to_s, annee: (r.annee if r.annee.is_a?(Integer)),
-        depenses_ht: r.depenses_ht, depenses_tva: r.depenses_tva, depenses_ttc: r.depenses_ttc, depenses_nb: r.depenses_nb,
-        recettes_ttc: r.recettes_ttc, recettes_nb: r.recettes_nb }
+        depenses_ht: r.depenses_ht, depenses_tva: r.depenses_tva, expenses_incl_vat: r.expenses_incl_vat, expenses_count: r.expenses_count,
+        revenues_incl_vat: r.revenues_incl_vat, revenues_count: r.revenues_count }
     end
     { mode: (@f.annee ? "trimestre" : "annee"), annee: @f.annee, lignes: rows,
-      total: (rows.size > 1 ? { depenses_ht: @f.depenses_ht, depenses_tva: rows.sum { _1[:depenses_tva] }, depenses_ttc: @f.depenses_ttc,
-                                  recettes_ttc: @f.recettes_ttc, pieces: @f.depenses_nb + @f.recettes_nb } : nil) }
+      total: (rows.size > 1 ? { depenses_ht: @f.depenses_ht, depenses_tva: rows.sum { _1[:depenses_tva] }, expenses_incl_vat: @f.expenses_incl_vat,
+                                  revenues_incl_vat: @f.revenues_incl_vat, pieces: @f.expenses_count + @f.revenues_count } : nil) }
   end
 
   # HTVA ; une pièce sans pôle forme sa propre part (libellé « Sans pôle »).
@@ -103,7 +103,7 @@ class Administratio::SupplierRecord
       total: transactions.size,
       lignes: transactions.first(TRANSACTIONS).map do |tx|
         { id: tx.id, date: tx.date&.iso8601, contrepartie: tx.counterpart.presence, libelle: tx.memo.presence, compte: tx.cash_account&.name,
-          montant_cents: tx.amount_cents, url: Administratio::ReactLinks.rapprochement(record: tx.id, fiscal_year: "all", structure_id: @f.structure&.id) }
+          amount_cents: tx.amount_cents, url: Administratio::ReactLinks.rapprochement(record: tx.id, fiscal_year: "all", structure_id: @f.structure&.id) }
       end
     }
   end
@@ -122,7 +122,7 @@ class Administratio::SupplierRecord
           id: p.id,
           date: (expense ? p.invoice_date : p.date)&.iso8601,
           libelle: p.name.presence,
-          montant_cents: p.total_incl_vat_cents.to_i,
+          amount_cents: p.total_incl_vat_cents.to_i,
           url: expense ? Administratio::ReactLinks.depense(p.id) : Administratio::ReactLinks.recette(p.id)
         }
       end

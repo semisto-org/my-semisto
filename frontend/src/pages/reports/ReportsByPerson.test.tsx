@@ -39,7 +39,7 @@ function stub({ personnes: people = PEOPLE as unknown, activiteVide: emptyActivi
         urls.push(url);
         const id = Number(act[1]);
         const person = id === 1 ? me : camille;
-        const days = emptyActivity ? [] : [{ date: "2026-12-03", aujourdhui: false, suite: false, silence: 0, entrees: [{ id: "e1", at: "2026-12-03T10:00:00Z", heure: "10:00", phrase: id === 1 ? "as créé « Plan »" : "a créé « Taille »", contexte: "Jardin", extrait: null, lien: null, elements: [] }] }];
+        const days = emptyActivity ? [] : [{ date: "2026-12-03", today: false, suite: false, silence: 0, entrees: [{ id: "e1", at: "2026-12-03T10:00:00Z", heure: "10:00", sentence: id === 1 ? "as créé « Plan »" : "a créé « Taille »", contexte: "Jardin", excerpt: null, lien: null, elements: [] }] }];
         return ok({ person_activity: { jours: days, suite: null, person, days: 30 } });
       }
       return ok({});

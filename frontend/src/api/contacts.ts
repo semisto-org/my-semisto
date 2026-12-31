@@ -18,29 +18,29 @@ export type ContactRow = {
   ligne: string | null;
   url: string;
   organisations: string[];
-  etiquettes: string[];
+  labels: string[];
   acces: ContactAccess | null;
   derniere_visite: string | null;
-  jamais_venu: boolean;
+  never_came: boolean;
   mis_a_jour: string;
   // Of an organisation (null for a person, `logo_url` until one is found).
   logo_url: string | null;
   site: string | null;
-  ville: string | null;
+  city: string | null;
   personnes: number | null;
 };
 
 export type ContactList = {
   type: "person" | "organisation";
-  filtres: { q: string; tag_id: number | null; acces: "on" | "off" | null; tri: "name" | "updated"; sens: "asc" | "desc" };
-  etiquettes: { id: number; nom: string }[];
+  filtres: { q: string; tag_id: number | null; acces: "on" | "off" | null; tri: "name" | "updated"; direction: "asc" | "desc" };
+  labels: { id: number; nom: string }[];
   total: number;
   page: number;
   pages: number;
-  par_page: number;
+  per_page: number;
   // Au-delà, l'export CSV est refusé : l'écran le dit au lieu de proposer le lien.
   export_max: number;
-  autre_famille: number | null;
+  other_family: number | null;
   admin: boolean;
   liens: { nouveau: string; doublons: string; fusion: string };
   lignes: ContactRow[];
@@ -50,7 +50,7 @@ export function useContacts(params: URLSearchParams, enabled = true) {
   const query = params.toString();
   return useQuery<ContactList>({
     queryKey: ["contacts", "liste", query],
-    queryFn: ({ signal }) => api<{ contacts_liste: ContactList }>(`/my/contacts${query ? `?${query}` : ""}`, { signal }).then((r) => r.contacts_liste),
+    queryFn: ({ signal }) => api<{ contacts_list: ContactList }>(`/my/contacts${query ? `?${query}` : ""}`, { signal }).then((r) => r.contacts_list),
     // Filtrer, trier ou changer de page garde la liste affichée le temps de lire la suivante.
     placeholderData: keepPreviousData,
     enabled,
@@ -94,18 +94,18 @@ export type CrmContactRecord = {
     // Of an organisation: its website, its logo, and whether there is a place to look for one.
     site: string | null;
     logo_url: string | null;
-    logo_cherchable: boolean;
+    searchable_logo: boolean;
     region: string | null;
     derniere_visite: { le: string | null; libelle: string } | null;
     stage: string | null;
-    adhesion_declinee: string | null;
-    etiquettes: string[];
+    membership_declined: string | null;
+    labels: string[];
     liees: { titre: string; contacts: { id: number; nom: string; url: string; logo_url: string | null }[] };
     notes_html: string | null;
   };
   liens: { modifier: string; fusion: string };
   // L'onglet Accès (C4) : admins du hub, personnes seulement.
-  onglet_acces: boolean;
+  access_tab: boolean;
   academy: ContactRecord["historique"] | null;
   /** By me. */
   bookmarked: boolean;
@@ -119,7 +119,7 @@ export const crmRecordKey = (id: number) => ["contacts", "fiche", id] as const;
 export function useCrmRecord(id: number, enabled = true) {
   return useQuery<CrmContactRecord>({
     queryKey: crmRecordKey(id),
-    queryFn: ({ signal }) => api<{ contacts_fiche: CrmContactRecord }>(`/my/contacts/${id}`, { signal }).then((r) => r.contacts_fiche),
+    queryFn: ({ signal }) => api<{ contacts_record: CrmContactRecord }>(`/my/contacts/${id}`, { signal }).then((r) => r.contacts_record),
     enabled: enabled && Number.isInteger(id) && id > 0,
   });
 }
@@ -130,9 +130,9 @@ export function useCrmForm(id: number | null, kind: string | null, enabled = tru
   return useQuery<ContactForm>({
     queryKey: ["contacts", "formulaire", id ?? `nouveau-${kind ?? ""}`],
     queryFn: ({ signal }) =>
-      api<{ contacts_formulaire: ContactForm }>(id ? `/my/contacts/${id}/edit` : `/my/contacts/new${kind ? `?kind=${encodeURIComponent(kind)}` : ""}`, {
+      api<{ contacts_form: ContactForm }>(id ? `/my/contacts/${id}/edit` : `/my/contacts/new${kind ? `?kind=${encodeURIComponent(kind)}` : ""}`, {
         signal,
-      }).then((r) => r.contacts_formulaire),
+      }).then((r) => r.contacts_form),
     // Le formulaire ne se relit pas sous les doigts de qui le remplit.
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -231,18 +231,18 @@ export type AccessContact = {
     role?: "admin" | "member";
     // C0: « Ses projets » (own) or « Tous les projets » (all).
     projects_access?: "own" | "all";
-    seul_admin?: boolean;
+    only_admin?: boolean;
     moi?: boolean;
-    lentilles?: string[];
+    lenses?: string[];
   };
-  lentilles: { cle: string; libelle: string }[];
-  projets: { id: number; nom: string; url: string; archive: boolean; role: "admin" | "member"; dernier_humain: boolean; groupes: string[] }[];
-  projets_ajoutables: { id: number; nom: string }[];
-  activer: { possible: boolean; nouveau_compte: boolean };
+  lenses: { cle: string; libelle: string }[];
+  projets: { id: number; nom: string; url: string; archive: boolean; role: "admin" | "member"; last_human: boolean; groupes: string[] }[];
+  addable_projects: { id: number; nom: string }[];
+  activer: { possible: boolean; new_account: boolean };
   // `team` : la prise d'identité d'équipe (cet onglet) ; `member` : son espace
   // membre (nouvel onglet). `partielle` : active ici, mais seul son espace membre s'ouvre.
-  prise_identite: { possible: boolean; mode: "team" | "member"; partielle: boolean };
-  voit: { espace_membre: boolean; application: boolean; admin: boolean; projets: number; projets_lisibles: number; lentilles: string[] };
+  impersonation: { possible: boolean; mode: "team" | "member"; partielle: boolean };
+  sees: { espace_membre: boolean; application: boolean; admin: boolean; projets: number; readable_projects: number; lenses: string[] };
 };
 
 export const accessKey = (id: number) => ["hub-reglages", "contact-acces", id] as const;
@@ -250,19 +250,19 @@ export const accessKey = (id: number) => ["hub-reglages", "contact-acces", id] a
 export function useAccessContact(id: number, enabled = true) {
   return useQuery<AccessContact>({
     queryKey: accessKey(id),
-    queryFn: ({ signal }) => api<{ contact_acces: AccessContact }>(`/my/contacts/${id}/access`, { signal }).then((r) => r.contact_acces),
+    queryFn: ({ signal }) => api<{ contact_access: AccessContact }>(`/my/contacts/${id}/access`, { signal }).then((r) => r.contact_access),
     enabled: enabled && Number.isInteger(id) && id > 0,
   });
 }
 
 // Un geste de l'onglet rend l'état neuf : on le pose, puis on relit ce qui en
 // dépend (les Réglages du hub, `me`, la liste des contacts).
-function useAccessAction<V, R extends { contact_acces?: AccessContact }>(id: number, call: (v: V) => Promise<R>) {
+function useAccessAction<V, R extends { contact_access?: AccessContact }>(id: number, call: (v: V) => Promise<R>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: call,
     onSuccess: (r) => {
-      if (r.contact_acces) client.setQueryData(accessKey(id), r.contact_acces);
+      if (r.contact_access) client.setQueryData(accessKey(id), r.contact_access);
       void client.invalidateQueries({ queryKey: ["contacts", "liste"] });
       void client.invalidateQueries({ queryKey: ["me"] });
       return client.invalidateQueries({ queryKey: ["hub-reglages"] });
@@ -271,20 +271,20 @@ function useAccessAction<V, R extends { contact_acces?: AccessContact }>(id: num
 }
 
 export const useEnableInHub = (id: number) =>
-  useAccessAction<void, { contact_acces: AccessContact; invite: boolean }>(id, () => api(`/my/contacts/${id}/access/hub`, { method: "POST" }));
+  useAccessAction<void, { contact_access: AccessContact; invite: boolean }>(id, () => api(`/my/contacts/${id}/access/hub`, { method: "POST" }));
 
 export const useAddToProject = (id: number) =>
-  useAccessAction<number, { contact_acces: AccessContact }>(id, (projectId) =>
+  useAccessAction<number, { contact_access: AccessContact }>(id, (projectId) =>
     api(`/my/contacts/${id}/access/projects`, { method: "POST", body: { project_id: projectId } }),
   );
 
 export const useProjectRemove = (id: number) =>
-  useAccessAction<number, { contact_acces: AccessContact }>(id, (projectId) => api(`/my/contacts/${id}/access/projects/${projectId}`, { method: "DELETE" }));
+  useAccessAction<number, { contact_access: AccessContact }>(id, (projectId) => api(`/my/contacts/${id}/access/projects/${projectId}`, { method: "DELETE" }));
 
 // « Ouvrir My Semisto au nom de » : l'adresse d'un jeton de 5 minutes (espace
 // membre), ou la prise d'identité d'équipe déjà ouverte, à recharger (`redirect`).
 export type Impersonation =
-  | { mode: "member"; url: string; expire_dans: number }
+  | { mode: "member"; url: string; expires_in: number }
   | { mode: "team"; redirect: string; message: string };
 
 export function useImpersonation(id: number) {

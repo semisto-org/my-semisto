@@ -39,8 +39,8 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     PingConversation.one_on_one(hub: hub, users: [ @me, @other_one ])
   end
 
-  def ping!(conv = conversation, auteur: @other_one, corps: "Tu as vu le devis ?")
-    conv.ping_messages.create!(creator: auteur, body: corps)
+  def ping!(conv = conversation, author: @other_one, corps: "Tu as vu le devis ?")
+    conv.ping_messages.create!(creator: author, body: corps)
     conv
   end
 
@@ -78,7 +78,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   end
 
   test "nos PROPRES messages ne comptent jamais" do
-    ping!(conversation, auteur: @me, corps: "C'est moi qui parle")
+    ping!(conversation, author: @me, corps: "C'est moi qui parle")
 
     assert_equal 0, compteur.pings
   end

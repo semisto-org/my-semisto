@@ -296,7 +296,7 @@ function messageOf(err: unknown) {
   const e = err instanceof ApiError ? (err.details.error as { message?: unknown; fields?: unknown } | undefined) : undefined;
   return {
     message: typeof e?.message === "string" ? e.message : "L'e-mail n'est pas parti : réessaie dans un instant.",
-    champs: Array.isArray(e?.fields) ? (e.fields as string[]) : [],
+    fields: Array.isArray(e?.fields) ? (e.fields as string[]) : [],
   };
 }
 
@@ -343,7 +343,7 @@ function GroupEmail({ s }: { s: SessionExperience }) {
       sendButton.current?.focus();
     } catch (err) {
       setConfirm(false);
-      const { message: text, champs: fields } = messageOf(err);
+      const { message: text, fields: fields } = messageOf(err);
       refuse(text, fields);
     }
   };

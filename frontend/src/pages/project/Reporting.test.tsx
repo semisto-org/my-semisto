@@ -34,45 +34,45 @@ const REPORT: ProjectReporting = {
     academy: false,
   },
   onglets: { messages: true, taches: true, documents: false },
-  heures: { total: 9.5, dans_le_forfait: 6, hors_forfait: 2, benevoles: 1.5 },
+  heures: { total: 9.5, in_package: 6, hors_forfait: 2, volunteers: 1.5 },
   finances: { revenues_cents: 45_000, expenses_cents: 12_050 },
   academy: null,
-  pointages: [
+  clockings: [
     { id: 3, personne: "Léa Martin", date: "2026-12-02", description: null, heures: 1.5, nature: "benevole" },
     { id: 2, personne: "Tom Exemple", date: "2026-11-28", description: "Taille", heures: 2, nature: "hors_forfait" },
     { id: 1, personne: "Tom Exemple", date: "2026-11-02", description: null, heures: 6, nature: "facturable" },
   ],
-  suivi_du_temps: true,
+  time_tracking: true,
 };
 
 // Le rapport d'un projet de design, réduit à l'essentiel : sans offre ni recette.
 const DESIGN: DesignReport = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, interne: false, peut_ecrire: false, devis_saisi_cents: null },
+  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, interne: false, can_write: false, entered_quote_cents: null },
   argent: {
     offre: null,
-    devis_cents: null,
-    facture_cents: 0,
-    encaisse_cents: 0,
-    recettes_rattachees: false,
-    nombre_recettes: 0,
+    quote_cents: null,
+    invoice_cents: 0,
+    collected_cents: 0,
+    attached_revenues: false,
+    revenues_count: 0,
     contribution_cents: 0,
-    contribution_taux: 0,
+    contribution_rate: 0,
     prestations_cents: 0,
     alerte: null,
-    depenses_cents: 0,
+    expenses_cents: 0,
     depenses: [],
-    marge_base_cents: 0,
-    marge_cents: 0,
+    base_margin_cents: 0,
+    margin_cents: 0,
   },
   temps: {
     heures: { label: null, facturable: 0, hors_forfait: 0, semos: 0, total: 0 },
-    part_prevue: null,
-    par_heure_cents: null,
-    taux_reference_cents: 6_000,
-    valeur_hors_forfait_cents: 0,
-    par_personne: [],
-    par_phase: [],
-    par_mois: [],
+    planned_share: null,
+    per_hour_cents: null,
+    reference_rate_cents: 6_000,
+    beyond_package_value_cents: 0,
+    by_person: [],
+    by_phase: [],
+    by_month: [],
   },
 };
 
@@ -164,7 +164,7 @@ describe("Reporting d'un projet", () => {
   });
 
   it("sans pointage, et le suivi coupé : la phrase de la v1, pas de saisie", async () => {
-    stub({ ...REPORT, pointages: [], suivi_du_temps: false });
+    stub({ ...REPORT, clockings: [], time_tracking: false });
     renderPage();
     expect(await screen.findByText("Aucun temps enregistré.")).toBeTruthy();
     expect(screen.getByTestId("reporting-suivi-desactive").textContent).toBe(
@@ -198,11 +198,11 @@ describe("Reporting d'un projet", () => {
       projet: { ...REPORT.projet, academy: true },
       academy: {
         participants: 12,
-        encaisse_cents: 360_000,
-        adhesions: 3,
+        collected_cents: 360_000,
+        memberships: 3,
         categories: [
-          { label: "Plein tarif", prises: 8, quota: 10 },
-          { label: "Solidaire", prises: 4, quota: null },
+          { label: "Plein tarif", taken: 8, quota: 10 },
+          { label: "Solidaire", taken: 4, quota: null },
         ],
       },
     });
@@ -218,7 +218,7 @@ describe("Reporting d'un projet", () => {
   });
 
   it("une seule adhésion se dit au singulier", async () => {
-    stub({ ...REPORT, academy: { participants: 1, encaisse_cents: 0, adhesions: 1, categories: [] } });
+    stub({ ...REPORT, academy: { participants: 1, collected_cents: 0, memberships: 1, categories: [] } });
     renderPage();
     expect(await screen.findByText("dont adhésion ASBL : 1 × 1 €")).toBeTruthy();
   });

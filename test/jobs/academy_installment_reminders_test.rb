@@ -87,12 +87,12 @@ class AcademyInstallmentRemindersTest < ActiveJob::TestCase
     travel_to(Time.zone.local(2026, 12, 8, 6)) { AcademyLifecycleEmailsJob.perform_now(on: Date.new(2026, 12, 8)) }
     @plan.reload
     summary = Academio::InstallmentFollowUp.summary(@plan, today: Date.new(2026, 12, 10))
-    assert_equal 40_000, summary[:en_retard_cents]
+    assert_equal 40_000, summary[:overdue_cents]
     assert_equal 5, summary[:jours]
-    assert_equal 1, summary[:relances]
-    assert_equal "2026-12-08", summary[:derniere_relance]
-    assert_equal "2026-12-15", summary[:prochaine_relance]
-    assert_not summary[:relance_coupee]
+    assert_equal 1, summary[:follow_ups]
+    assert_equal "2026-12-08", summary[:last_follow_up]
+    assert_equal "2026-12-15", summary[:next_follow_up]
+    assert_not summary[:reminder_off]
     assert_nil Academio::InstallmentFollowUp.summary(@plan, today: Date.new(2026, 12, 5))
   end
 

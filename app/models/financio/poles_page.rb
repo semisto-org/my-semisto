@@ -81,7 +81,7 @@ module Financio
         billable_bar: (card.billable_hours / card.hours * 100).round(1), semos_bar: (card.semos_hours / card.hours * 100).round(1),
         per_hour_label: t("#{S}.card.per_hour"),
         per_hour: unlinked ? "–" : t("#{S}.card.per_hour_value", amount: eur(card.contribution_per_hour_cents)),
-        per_hour_calcul: (calculation_json(calculations.calcul_pole_par_heure(card)) unless unlinked) }
+        per_hour_calculation: (calculation_json(calculations.calcul_pole_par_heure(card)) unless unlinked) }
     end
 
     def common_json

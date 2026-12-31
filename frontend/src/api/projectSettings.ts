@@ -27,7 +27,7 @@ export type Tool = {
   reglages: ToolSetting[];
 };
 
-export type ToolSetting = { cle: string; actif: boolean; libelle: string; aide: string };
+export type ToolSetting = { cle: string; actif: boolean; libelle: string; help: string };
 
 export type ProjectSettings = {
   projet: {
@@ -51,18 +51,18 @@ export type ProjectSettings = {
     image_url: string | null;
   };
   // Les dossiers de projets du hub, dans l'ordre posé à la main (le select « Dossier » de la v1).
-  dossiers: { id: number; name: string }[];
+  folders: { id: number; name: string }[];
   poles: { id: number; label: string }[];
   outils: Tool[];
   // Le Chat (ses salons) et le Calendrier : hors des onglets, mais leurs réglages d'instance (nom, case propre au type,
   // retrait d'une instance vide) sont ceux de n'importe quel outil (`tools#edit` en v1).
-  outils_hors_onglets: Tool[];
+  tools_outside_tabs: Tool[];
   // Les outils qu'on peut encore ajouter : messages, tâches, documents (un
   // seul chacun) et les liens externes (autant qu'on veut).
-  ajoutables: { kind: string; label: string; url_required: boolean }[];
-  peut_archiver: boolean;
-  peut_jeter: boolean;
-  corbeille_jours: number;
+  addable: { kind: string; label: string; url_required: boolean }[];
+  can_archive: boolean;
+  can_trash: boolean;
+  trash_days: number;
 };
 
 const key = (id: number) => ["project-settings", id] as const;

@@ -83,7 +83,7 @@ class ConceptioWorksitePhotosTest < ActionDispatch::IntegrationTest
   test "le centre est la MÉDIANE, pas la moyenne — une photo prise sur la route ne déplace pas le jardin" do
     media_list = [ media("a", lat: 50.3280, lng: 4.8800), media("b", lat: 50.3281, lng: 4.8801),
                media("c", lat: 50.3282, lng: 4.8802), media("loin", lat: 50.5000, lng: 5.2000) ]
-    album = WorksiteAlbum.new(concept: @scene, medias: media_list)
+    album = WorksiteAlbum.new(concept: @scene, media: media_list)
 
     assert_in_delta 50.32815, album.center[:lat], 0.00001
     assert_in_delta 4.88015, album.center[:lng], 0.00001
@@ -95,7 +95,7 @@ class ConceptioWorksitePhotosTest < ActionDispatch::IntegrationTest
     media_list = [ media("ouest", lat: 50.3281, lng: 4.8801 - 0.000141),
                media("centre", lat: 50.3281, lng: 4.8801),
                media("est", lat: 50.3281, lng: 4.8801 + 0.000141) ]
-    pins = WorksiteAlbum.new(concept: @scene, medias: media_list).pins
+    pins = WorksiteAlbum.new(concept: @scene, media: media_list).pins
 
     center = pins.find { |p| p.media.id == "centre" }
     is = pins.find { |p| p.media.id == "est" }
@@ -108,7 +108,7 @@ class ConceptioWorksitePhotosTest < ActionDispatch::IntegrationTest
   test "un média hors de la scène est COMPTÉ, pas escamoté" do
     media_list = [ media("a", lat: 50.3281, lng: 4.8801), media("b", lat: 50.3281, lng: 4.8802),
                media("loin", lat: 50.4000, lng: 5.0000) ]
-    album = WorksiteAlbum.new(concept: @scene, medias: media_list)
+    album = WorksiteAlbum.new(concept: @scene, media: media_list)
 
     assert_equal 2, album.pins.size
     assert_equal 1, album.out_of_frame, "on dit qu'il en manque un — sinon le calage semble parfait"
@@ -116,19 +116,19 @@ class ConceptioWorksitePhotosTest < ActionDispatch::IntegrationTest
 
   test "sans scène calée, aucune épingle n'est fabriquée" do
     @scene.update!(width_m: nil, height_m: nil)
-    album = WorksiteAlbum.new(concept: @scene.reload, medias: [ media("a", lat: 50.3281, lng: 4.8801) ])
+    album = WorksiteAlbum.new(concept: @scene.reload, media: [ media("a", lat: 50.3281, lng: 4.8801) ])
     assert_empty album.pins
   end
 
   test "les médias sans GPS restent listés, à part" do
     album = WorksiteAlbum.new(concept: @scene,
-                              medias: [ media("a", lat: 50.3281, lng: 4.8801), media("b", lat: nil, lng: nil) ])
+                              media: [ media("a", lat: 50.3281, lng: 4.8801), media("b", lat: nil, lng: nil) ])
     assert_equal 1, album.located.size
     assert_equal 1, album.unlocated.size
   end
 
   test "les années disponibles sortent des dates de prise de vue, récentes d'abord" do
-    album = WorksiteAlbum.new(concept: @scene, medias: [
+    album = WorksiteAlbum.new(concept: @scene, media: [
       media("a", lat: 50.3281, lng: 4.8801, taken_at: Time.zone.parse("2024-05-01")),
       media("b", lat: 50.3281, lng: 4.8802, taken_at: Time.zone.parse("2026-05-01")),
       media("c", lat: 50.3281, lng: 4.8803, taken_at: Time.zone.parse("2024-09-01"))

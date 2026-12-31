@@ -11,7 +11,7 @@ export default class extends Controller {
                     "stage", "box"]
 
   connect() {
-    this.medias = JSON.parse(this.dataTarget.dataset.medias || "[]")
+    this.medias = JSON.parse(this.dataTarget.dataset.media || "[]")
     this.index = 0
     this.onKey = (e) => this.key(e)
     // Échap ferme un <dialog> EN DIRECT, sans passer par notre `close()` : la

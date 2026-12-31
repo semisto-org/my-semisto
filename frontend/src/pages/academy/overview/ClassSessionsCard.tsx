@@ -14,7 +14,7 @@ import { classSessionTime } from "./days";
 const SHOWN = 4;
 const footLink = `inline-flex min-h-11 items-center text-courant font-bold text-prune underline underline-offset-2 hover:text-encre ${FOCUS}`;
 
-export function ClassSessionsCard({ seances: classSessions, addUrl, programTo, heading }: { seances: PreviewClassSession[]; addUrl: string | null; programTo: string; heading: RefObject<HTMLSpanElement | null> }) {
+export function ClassSessionsCard({ class_sessions: classSessions, addUrl, programTo, heading }: { class_sessions: PreviewClassSession[]; addUrl: string | null; programTo: string; heading: RefObject<HTMLSpanElement | null> }) {
   const [all, setAll] = useState(false);
   const today = dayOf(new Date());
   const next = classSessions.filter((s) => dayOf(s.fin ?? s.debut) >= today);
@@ -81,7 +81,7 @@ function ClassSession({ s }: { s: PreviewClassSession }) {
       <span className="min-w-0 flex-1">
         <span className={`block text-base font-bold leading-snug [overflow-wrap:anywhere] group-hover:underline ${s.annulee ? "text-texte-discret line-through" : ""}`}>{s.titre}</span>
         {detail && <span className={`block ${muted}`}>{detail}</span>}
-        {s.point_rdv && <span className={`block ${muted}`}>{s.point_rdv}</span>}
+        {s.meeting_point && <span className={`block ${muted}`}>{s.meeting_point}</span>}
       </span>
       {s.annulee && <Chip tone="danger">Annulée</Chip>}
     </AppLink>

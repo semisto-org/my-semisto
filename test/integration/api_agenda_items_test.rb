@@ -10,10 +10,10 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
 
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
@@ -22,7 +22,7 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
     @entry = @recording.recordable
     @entry.designate_organizers!([ @organizer.id ])
     @auth_organizer = { "Authorization" => "Bearer #{ApiToken.create!(user: @organizer, hub: @hub, name: "cli-orga").raw_token}" }
-    @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @lecteur, hub: @hub, name: "cli-lecteur").raw_token}" }
+    @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @reader, hub: @hub, name: "cli-lecteur").raw_token}" }
   end
 
   def creer!(attrs)

@@ -18,7 +18,7 @@ class AcademySessionSettingsResource
       reglages: "/app/academy/sessions/#{ps.list.id}/settings" }
   end
 
-  attribute :champs do |r|
+  attribute :fields do |r|
     a = r[:activity]
     {
       nom: a.name, du: a.starts_on&.iso8601, au: a.ends_on&.iso8601,
@@ -37,24 +37,24 @@ class AcademySessionSettingsResource
 
   attribute(:types) { |r| r[:hub].training_types.order(:name).map { |t| { id: t.id, nom: t.name } } }
   attribute(:lieux) { |r| r[:hub].training_locations.order(:name).map { |l| { id: l.id, nom: l.name } } }
-  attribute :statuts do |_|
+  attribute :statuses do |_|
     Project::ACADEMY_STATUSES.map { |s| { cle: s, libelle: I18n.t("academio.status.#{s}", default: s.humanize) } }
   end
   attribute :modes do |_|
     Project::REGISTRATION_MODES.map { |m| { cle: m, libelle: I18n.t("academio.registration_mode.#{m}", default: m.humanize) } }
   end
-  attribute :animateurs_proposables do |r|
-    Contact.animateurs_proposables(r[:hub], r[:activity].facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
+  attribute :offerable_facilitators do |r|
+    Contact.offerable_facilitators(r[:hub], r[:activity].facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
   end
   # Comme la v1 : les contacts personnes du hub, plus ceux déjà choisis.
-  attribute :acces_proposables do |r|
+  attribute :offerable_access do |r|
     ids = r[:activity].access_contact_ids.presence || [ 0 ]
     r[:hub].contacts.where("kind = 'person' OR id = ANY(ARRAY[?]::bigint[])", ids)
            .order(:first_name, :last_name, :organisation_name).map { |c| { id: c.id, nom: c.display_name } }
   end
 
   attribute(:gabarit) { |r| r[:activity].training_type ? true : false }
-  attribute :checklist_progression do |r|
+  attribute :checklist_progress do |r|
     done, total = r[:activity].checklist_progress
     { faits: done, total: total }
   end
@@ -65,15 +65,15 @@ class AcademySessionSettingsResource
     vat = r[:activity].vat_rate.to_d
     {
       base_cents: base&.price_cents,
-      acompte_cents: base&.deposit_cents.to_i.positive? ? base.deposit_cents : nil,
+      deposit_cents: base&.deposit_cents.to_i.positive? ? base.deposit_cents : nil,
       tva: vat.positive? ? vat.to_f : nil,
-      autres_tarifs: [ ps.categories.size - 1, 0 ].max,
+      other_rates: [ ps.categories.size - 1, 0 ].max,
       packs: ps.packs,
       modifier: "/app/academy/sessions/#{ps.list.id}/pricing"
     }
   end
 
-  attribute(:seances_url) { |r| "/app/academy/sessions/#{r[:page_session].list.id}/overview" }
+  attribute(:class_sessions_url) { |r| "/app/academy/sessions/#{r[:page_session].list.id}/overview" }
 
   attribute :suppression do |r|
     registrants = r[:activity].academy_participants_count

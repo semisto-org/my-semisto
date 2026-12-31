@@ -32,7 +32,7 @@ export function mergeTicked(fromServer: HomeTask[], ticked: Ticked[]): { task: H
 
 export function TodayTasks({ home, hubName }: { home: Home; hubName: (id: number | null) => string | null }) {
   const actions = home.agir;
-  const fromServer = actions?.taches_du_jour ?? [];
+  const fromServer = actions?.day_tasks ?? [];
   const tick = useCheck();
   const [ticked, setTicked] = useState<Ticked[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
@@ -45,7 +45,7 @@ export function TodayTasks({ home, hubName }: { home: Home; hubName: (id: number
   // Open tasks that are not on a line. The lines ticked here have left the server's
   // count once it has been read again.
   const shownIds = new Set(lines.map((l) => l.task.id));
-  const others = (actions?.autres_taches ?? 0) + fromServer.filter((t) => !shownIds.has(t.id)).length;
+  const others = (actions?.other_tasks ?? 0) + fromServer.filter((t) => !shownIds.has(t.id)).length;
 
   const mark = (task: HomeTask, index: number, done: boolean) =>
     setTicked((all) => (all.some((t) => t.task.id === task.id) ? all.map((t) => (t.task.id === task.id ? { ...t, done } : t)) : [...all, { task, index, done }]));

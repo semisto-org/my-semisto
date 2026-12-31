@@ -18,7 +18,7 @@ module TodosetsHelper
   # 2026-10-09 — la tâche est-elle dans les « Tâches prioritaires » de la
   # personne ? Un seul aller-retour pour toute la page : le menu de chaque ligne
   # pose la question.
-  def prioritaire?(todo)
+  def priority?(todo)
     @priority_ids ||= UpNextItem.where(user: Current.user).pluck(:recording_id).to_set
     @priority_ids.include?(todo.id)
   end
@@ -42,7 +42,7 @@ module TodosetsHelper
   # chez eux : le Move l'exclut — la copie, elle, l'offre). Calculé à
   # l'ouverture du geste seulement, jamais sur un rendu ordinaire.
   def move_destinations_for(todo)
-    list_destinations(exclure: todo.parent_id)
+    list_destinations(exclude: todo.parent_id)
   end
 
   # 2026-08-28 — les tâches qui peuvent ACCUEILLIR celle-ci en sous-tâche. Le
@@ -67,9 +67,9 @@ module TodosetsHelper
   # entrer dans un groupe — seules les tâches à naître le pourraient, par la
   # ligne d'ajout du groupe. Le groupe se lit « Liste › Groupe » : sous le nom
   # du projet, deux entrées « Montée » de deux listes seraient indiscernables.
-  def list_destinations(exclure: nil)
+  def list_destinations(exclude: nil)
     # La matière vit dans `TodoDestinations`, que la page tâche v2 lit aussi.
-    TodoDestinations.new(Current.user, Current.hub).lists(exclude: exclure).map { |d| [ d[:label] || d[:project].name, d[:entries] ] }
+    TodoDestinations.new(Current.user, Current.hub).lists(exclude: exclude).map { |d| [ d[:label] || d[:project].name, d[:entries] ] }
   end
 
   # #647 — déplacer une LISTE : sa destination est un PROJET, pas une liste (elle
@@ -117,11 +117,11 @@ module TodosetsHelper
 
   # LE TIROIR DES SOUS-TÂCHES (2026-08-28) — même mécanique que le dépli des
   # accomplies, et pour la même raison : l'état vit dans l'URL, en tableau
-  # d'identifiants (`sous_taches[]=<id>`). Ouvrir le tiroir d'une tâche n'engage
+  # d'identifiants (`subtasks[]=<id>`). Ouvrir le tiroir d'une tâche n'engage
   # pas celui de la voisine, l'état survit à un partage de lien, et le lien
   # reste un lien — sans JavaScript, la page se recharge et le tiroir est là.
   def subtasks_unfolded_ids
-    raw = params[:sous_taches]
+    raw = params[:subtasks]
     (raw.is_a?(Array) ? raw : [ raw ]).compact_blank.map(&:to_s)
   end
 
@@ -167,14 +167,14 @@ module TodosetsHelper
   # L'état de vue complet, pour les liens ET les formulaires d'une ligne.
   def todo_view_state_params
     { q: @q, display: params[:display], completed: completed_unfolded_ids.presence,
-      sous_taches: subtasks_unfolded_ids.presence }.compact
+      subtasks: subtasks_unfolded_ids.presence }.compact
   end
 
   # La bascule d'UN tiroir, les autres conservés tels quels — `presence` écarte
   # le tableau vide, comme pour les accomplies.
   def toggle_subtasks_path(todo)
     ids = subtasks_unfolded?(todo) ? subtasks_unfolded_ids - [ todo.id.to_s ] : subtasks_unfolded_ids + [ todo.id.to_s ]
-    todo_screen_path(sous_taches: ids.presence, anchor: "todo_line_#{todo.id}")
+    todo_screen_path(subtasks: ids.presence, anchor: "todo_line_#{todo.id}")
   end
 
   # La bascule d'UNE liste, les autres conservées telles quelles. `presence`

@@ -17,19 +17,19 @@ export type VolunteerRow = {
   paiements: number;
   forfait_cents: number | null;
   km: number;
-  montant_cents: number;
+  amount_cents: number;
   controles: Check[];
 };
 
 export type VolunteeringRateScale = {
-  km_voiture: string | null;
-  km_voiture_du: string | null;
-  km_voiture_au: string | null;
-  taux_hub_cents: number;
-  taux_hub_au_dessus: boolean | null;
-  forfait: { jour_cents: number; an_cents: number; an_majore_cents: number; velo: string | null } | null;
-  forfait_inconnu: string | null;
-  km_cumul_max: number;
+  car_km: string | null;
+  car_km_from: string | null;
+  car_km_to: string | null;
+  hub_rate_cents: number;
+  hub_rate_above: boolean | null;
+  forfait: { day_cents: number; an_cents: number; an_majore_cents: number; bike: string | null } | null;
+  unknown_flat_rate: string | null;
+  max_cumulated_km: number;
   cumul: string;
 };
 
@@ -37,15 +37,15 @@ export type FlatRateForm = {
   membres: { id: number; nom: string }[];
   structures: { id: number; nom: string }[];
   structure_id: number | null;
-  jour_cents: number | null;
+  day_cents: number | null;
 };
 
 export type VolunteerList = Pick<AdministrationHome, "contexte" | "barre"> & {
   annee: number;
-  sous_titre: string;
+  subtitle: string;
   bareme: VolunteeringRateScale;
   obligations: string[];
-  totaux: { personnes: number; km: number; montant_cents: number; forfait_cents: number; paiements: number };
+  totaux: { personnes: number; km: number; amount_cents: number; forfait_cents: number; paiements: number };
   colonnes: Columns;
   lignes: VolunteerRow[];
   vide: string | null;
@@ -60,12 +60,12 @@ export type VolunteerPayment = {
   regime: "km" | "forfait";
   jours: number | null;
   km: number | null;
-  taux_cents: number | null;
-  montant_cents: number;
-  au_dessus: boolean;
+  rate_cents: number | null;
+  amount_cents: number;
+  above: boolean;
   objet: string | null;
-  categorie_speciale: boolean | null;
-  forfait_id: number | null;
+  special_category: boolean | null;
+  flat_rate_id: number | null;
   retirable: boolean;
 };
 
@@ -74,7 +74,7 @@ export type VolunteerRecord = {
   nom: string;
   email: string | null;
   annee: number;
-  faits: { km: number; montant_cents: number; forfait_cents: number | null; paiements: number };
+  faits: { km: number; amount_cents: number; forfait_cents: number | null; paiements: number };
   controles: Check[];
   paiements: VolunteerPayment[];
 };
@@ -95,7 +95,7 @@ export function useVolunteers(params: URLSearchParams, active: boolean) {
   const path = `/my/administration/volunteers${q ? `?${q}` : ""}`;
   return useQuery<VolunteerList>({
     queryKey: ["administratif", "volontaires", path],
-    queryFn: ({ signal }) => api<{ administratif_volontaires: VolunteerList }>(path, { signal }).then((r) => r.administratif_volontaires),
+    queryFn: ({ signal }) => api<{ administration_volunteers: VolunteerList }>(path, { signal }).then((r) => r.administration_volunteers),
     enabled: active,
     placeholderData: keepPreviousData,
   });

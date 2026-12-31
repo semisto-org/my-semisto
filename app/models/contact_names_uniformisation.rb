@@ -6,7 +6,7 @@ require "set"
 # Ici on fait les trois choses qu'une passe sur des DONNÉES RÉELLES doit faire, et
 # qu'aucune d'elles ne se laisse promettre en commentaire :
 #
-# 1. **Elle se relit avant d'écrire.** `rapport` ne touche à RIEN. C'est ce qu'on
+# 1. **Elle se relit avant d'écrire.** `report` ne touche à RIEN. C'est ce qu'on
 #    colle dans la PR et ce que Michael relit avant de confirmer — il a saisi une
 #    partie de ces valeurs à la main, il doit pouvoir vérifier le découpage.
 #    Écrire demande un geste explicite (`CONFIRM=oui-corriger` côté rake).
@@ -26,17 +26,17 @@ require "set"
 # jamais à décider du CRM d'un autre.
 class ContactNamesUniformisation
   Row = Struct.new(
-    :id, :hub, :prenom_avant, :nom_avant, :prenom_apres, :nom_apres,
-    :regle, :etat, :ambigu, :erreur, keyword_init: true
+    :id, :hub, :first_name_before, :name_before, :first_name_after, :name_after,
+    :rule, :etat, :ambiguous, :erreur, keyword_init: true
   ) do
     def change? = %w[redressée recasée].include?(etat)
-    def ambigu? = !!ambigu
-    def avant = [ prenom_avant, nom_avant ].map { |v| v.presence || "∅" }.join(" / ")
-    def apres = [ prenom_apres, nom_apres ].map { |v| v.presence || "∅" }.join(" / ")
+    def ambiguous? = !!ambiguous
+    def avant = [ first_name_before, name_before ].map { |v| v.presence || "∅" }.join(" / ")
+    def apres = [ first_name_after, name_after ].map { |v| v.presence || "∅" }.join(" / ")
   end
 
   # Le rapport, SANS rien écrire (ISC-1102).
-  def self.rapport(hubs: Hub.all) = new(hubs: hubs).lignes
+  def self.report(hubs: Hub.all) = new(hubs: hubs).lignes
 
   # Le rapport, ET l'écriture. N'est appelé que derrière `CONFIRM=oui-corriger`.
   def self.perform!(hubs: Hub.all) = new(hubs: hubs).perform!
@@ -45,13 +45,13 @@ class ContactNamesUniformisation
   # reste ambiguë, puis les totaux. Les fiches déjà justes ne sont pas imprimées —
   # un rapport de 300 lignes « inchangée » ne se relit pas.
   def self.to_text(rows)
-    interesting = rows.select { |l| l.change? || l.ambigu? || l.etat == "refusée" }
+    interesting = rows.select { |l| l.change? || l.ambiguous? || l.etat == "refusée" }
     body =
       if interesting.empty?
         "(rien à corriger)"
       else
         interesting.map { |l|
-          detail = l.erreur.presence || l.regle.to_s
+          detail = l.erreur.presence || l.rule.to_s
           "##{l.id.to_s.ljust(6)} #{l.avant.ljust(40)} → #{l.apres.ljust(40)} [#{l.etat} · #{detail}]"
         }.join("\n")
       end
@@ -66,13 +66,13 @@ class ContactNamesUniformisation
     by_state = rows.group_by(&:etat).transform_values(&:size)
     "#{by_state['redressée'].to_i} redressée(s), #{by_state['recasée'].to_i} recasée(s), " \
       "#{by_state['inchangée'].to_i} inchangée(s), #{by_state['refusée'].to_i} refusée(s) " \
-      "— dont #{rows.count(&:ambigu?)} ambiguë(s) — sur #{rows.size} fiche(s) examinée(s)."
+      "— dont #{rows.count(&:ambiguous?)} ambiguë(s) — sur #{rows.size} fiche(s) examinée(s)."
   end
 
   # La liste des fiches que l'heuristique n'a pas su trancher : c'est le travail
   # manuel qui restera, et il a sa place dans la PR.
   def self.ambiguous_to_text(rows)
-    ambiguous = rows.select(&:ambigu?)
+    ambiguous = rows.select(&:ambiguous?)
     return "(aucune fiche ambiguë)" if ambiguous.empty?
 
     ambiguous.map { |l| "##{l.id.to_s.ljust(6)} #{l.avant}  (hub #{l.hub})" }.join("\n")
@@ -92,7 +92,7 @@ class ContactNamesUniformisation
       next if contact.nil?
 
       begin
-        contact.update!(first_name: row.prenom_apres, last_name: row.nom_apres)
+        contact.update!(first_name: row.first_name_after, last_name: row.name_after)
       rescue ActiveRecord::RecordInvalid => e
         # Une fiche refusée par une validation (doublon d'e-mail historique, par
         # exemple) ne doit PAS arrêter la passe : on la nomme et on continue.
@@ -113,9 +113,9 @@ class ContactNamesUniformisation
       verdict = normalizer.verdict(first_name: first_name, last_name: name)
       Row.new(
         id: id, hub: hub.slug,
-        prenom_avant: first_name, nom_avant: name,
-        prenom_apres: verdict.prenom, nom_apres: verdict.nom,
-        regle: verdict.regle, ambigu: verdict.ambigu?,
+        first_name_before: first_name, name_before: name,
+        first_name_after: verdict.prenom, name_after: verdict.nom,
+        rule: verdict.rule, ambiguous: verdict.ambiguous?,
         etat: state_for(verdict, first_name, name)
       )
     end
@@ -130,13 +130,13 @@ class ContactNamesUniformisation
 
   # LE LEXIQUE DU HUB (ISC-1100, règle 2).
   #
-  # `mots_ambigus` — les mots qui figurent des DEUX côtés du CRM. « Martin »,
+  # `ambiguous_words` — les mots qui figurent des DEUX côtés du CRM. « Martin »,
   # « Simon », « Laurent » sont des prénoms ET des noms de famille courants :
   # c'est exactement là que la règle 2 produirait un faux positif, donc elle
   # s'abstient. On le déduit du CRM lui-même plutôt que d'une liste écrite à la
   # main, qui serait fausse dès le premier hub suivant.
   #
-  # `prenoms_connus` — les prénoms déjà présents ET non ambigus. On n'apprend
+  # `known_first_names` — les prénoms déjà présents ET non ambigus. On n'apprend
   # QUE des fiches dont l'ordre est prouvé par la casse : nom de famille en
   # capitales, prénom non. C'est le seul auto-témoignage fiable du CRM, et c'est
   # lui qui fait entrer « Maëlle » ou « Mohammad » dans le lexique, là où une
@@ -166,6 +166,6 @@ class ContactNamesUniformisation
     end
 
     ambiguous = first_name_side & name_side
-    { prenoms_connus: (learned - ambiguous).to_a, mots_ambigus: ambiguous.to_a }
+    { known_first_names: (learned - ambiguous).to_a, ambiguous_words: ambiguous.to_a }
   end
 end

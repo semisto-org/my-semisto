@@ -28,9 +28,9 @@
       <p class="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-loam-400" data-testid="proposal-meta">
         <%= render "shared/avatar", user: proposal.author, size: "h-[18px] w-[18px] text-glyph" %>
         <span data-testid="proposal-author"><%= t("agenda_proposals.propose_par", name: proposal.author.display_name) %></span>
-        <% if (origine = proposal.postponed_from) && origine.starts_at %>
+        <% if (origin = proposal.postponed_from) && origin.starts_at %>
           <span aria-hidden="true">·</span>
-          <span class="italic" data-testid="proposal-postponed-from"><%= t("agenda_proposals.reporte_de", date: l(origine.starts_at.to_date, format: :long)) %></span>
+          <span class="italic" data-testid="proposal-postponed-from"><%= t("agenda_proposals.reporte_de", date: l(origin.starts_at.to_date, format: :long)) %></span>
         <% end %>
       </p>
     </div>

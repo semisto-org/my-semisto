@@ -11,10 +11,10 @@ class AgendaCoverWebTest < ActionDispatch::IntegrationTest
 
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.hours.ago, ends_at: 2.hours.from_now),
@@ -89,7 +89,7 @@ class AgendaCoverWebTest < ActionDispatch::IntegrationTest
   test "un participant qui forge le POST reçoit 403 — masquer un bouton n'est pas une frontière" do
     @budget.cover!(@organizer)
     @weather.uncover!(@organizer)
-    connected @lecteur
+    connected @reader
 
     post cover_schedule_entry_agenda_item_path(@recording, @weather)
     assert_response :forbidden

@@ -137,7 +137,7 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
     form = JSON.parse(response.body)["new_project"]
     kinds = form["outils"].map { _1["kind"] }
     assert_not_includes kinds, "campfire"
-    assert_not_includes form["outils_toujours"], "campfire"
+    assert_not_includes form["always_tools"], "campfire"
 
     post projects_path, params: { project: { name: "Neuf", kind: "circle" }, tools: %w[message_board campfire] }
     new = Project.find_by!(name: "Neuf")

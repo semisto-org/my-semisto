@@ -97,7 +97,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # journée, il ne traverse pas minuit.
   test "le repli ne traverse pas une frontière de journée" do
     weather = sujet("Point météo", il_y_a: 40.minutes)
-    eve = commentaire(weather, @user, quand: 1.day.ago.middle_of_day)
+    eve = commentaire(weather, @user, at_time: 1.day.ago.middle_of_day)
 
     days = @engine.build_days(fil)
 
@@ -162,8 +162,8 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # le fil. Un plan édité à quatre mains reste une ligne, à deux noms.
   test "la ligne du plan porte tous ses acteurs" do
     plan = project_plan
-    plan_object(plan, 0, acteur: @user)
-    plan_object(plan, 1, acteur: @other_one)
+    plan_object(plan, 0, actor: @user)
+    plan_object(plan, 1, actor: @other_one)
 
     fallback = resume(fold_ancestors: true)[:folds].first
 
@@ -269,10 +269,10 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
 
   # Un objet POSÉ sur le plan (ou sur l'un de ses patches) : c'est le geste que
   # Michael répète quinze fois d'affilée en dessinant une composition.
-  def plan_object(parent, rank, acteur: @user)
+  def plan_object(parent, rank, actor: @user)
     recording = Recording.compose!(bucket: @project, creator: @user, parent: parent,
                                    recordable: PlantMarker.new(x: 0.1, y: 0.1, number: rank + 1), title: nil)
-    horodate(recording.record_event!(actor: acteur, action: "created"),
+    horodate(recording.record_event!(actor: actor, action: "created"),
              Time.current.middle_of_day - (60 - rank).minutes)
   end
 
@@ -308,9 +308,9 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     recording
   end
 
-  def commentaire(recording, actor, il_y_a: nil, quand: nil)
+  def commentaire(recording, actor, il_y_a: nil, at_time: nil)
     event = recording.record_event!(actor: actor, action: "commented")
-    horodate(event, quand || Time.current.middle_of_day - il_y_a)
+    horodate(event, at_time || Time.current.middle_of_day - il_y_a)
     event
   end
 

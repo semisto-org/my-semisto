@@ -19,7 +19,7 @@ class AcademySessionTasksResource
           can_write: !lecture && offered,
           can_enable: !lecture && offered && !installed,
           personnes: lecture ? [] : personnes(activity).map { |u| { id: u.id, nom: u.full_name } },
-          outil_url: ("/app/projects/#{activity.id}/tasks" if tasks[:todoset]),
+          tool_url: ("/app/projects/#{activity.id}/tasks" if tasks[:todoset]),
           **tasks
         }
       }

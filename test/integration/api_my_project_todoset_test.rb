@@ -57,7 +57,7 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["project_todoset"]
   end
 
-  def ecrire(verb, path, body, hub: @hub)
+  def write(verb, path, body, hub: @hub)
     send(verb, path, params: body.to_json,
                         headers: { "Content-Type" => "application/json", "Origin" => ORIGIN, "X-Hub-Id" => hub.id.to_s })
   end
@@ -82,33 +82,33 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
 
     t = body["todoset"]
     assert_equal @todoset.id, t["id"]
-    assert_equal %w[Printemps Hiver], t["listes"].map { _1["title"] }
-    l = t["listes"].first
+    assert_equal %w[Printemps Hiver], t["lists"].map { _1["title"] }
+    l = t["lists"].first
     assert_equal [ "Tailler les pommiers" ], titres(l["taches"])
     assert_equal [ "Semis" ], l["groupes"].map { _1["title"] }
     assert_equal [ "Semer les fèves" ], titres(l["groupes"].first["taches"])
     assert_equal [ "Pailler" ], titres(l["terminees"])
-    assert_not l["terminee"]
-    assert t["listes"].last["terminee"], "une liste toute cochée est signalée comme en v1"
+    assert_not l["finished"]
+    assert t["lists"].last["finished"], "une liste toute cochée est signalée comme en v1"
 
     row = l["taches"].first
     assert_equal (Date.current - 2).iso8601, row["due_on"]
     assert_equal [ @other_one.display_name ], row["assignees"].map { _1["name"] }
-    assert_equal({ "total" => 1, "done" => 0 }, row["sous_taches"])
+    assert_equal({ "total" => 1, "done" => 0 }, row["subtasks"])
     assert row["completable"]
     assert_not row["completed"]
   end
 
   test "les tâches libres : absentes tant que rien n'est jeté, puis en tête" do
-    assert_nil read["todoset"]["libres"]["list_id"]
+    assert_nil read["todoset"]["free"]["list_id"]
     free = @todoset.loose_todolist!(creator: @other_one)
     tache(free, "Arroser")
     tache(free, "Commander le compost", completed: true)
-    the_free = read["todoset"]["libres"]
+    the_free = read["todoset"]["free"]
     assert_equal free.id, the_free["list_id"]
     assert_equal [ "Arroser" ], titres(the_free["taches"])
     assert_equal [ "Commander le compost" ], titres(the_free["terminees"])
-    assert_not_includes read["todoset"]["listes"].map { _1["id"] }, free.id, "la liste système n'est pas une liste"
+    assert_not_includes read["todoset"]["lists"].map { _1["id"] }, free.id, "la liste système n'est pas une liste"
   end
 
   test "l'en-tête porte les racines des onglets voisins, ouverts dans la v1" do
@@ -128,20 +128,20 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     spring = liste("Printemps")
     resize = tache(spring, "Tailler")
 
-    ecrire :patch, "/api/v1/recordings/#{resize.id}", { completed: true }
+    write :patch, "/api/v1/recordings/#{resize.id}", { completed: true }
     assert_response :success
     assert resize.recordable.reload.completed?
-    ecrire :patch, "/api/v1/recordings/#{resize.id}", { completed: false }
+    write :patch, "/api/v1/recordings/#{resize.id}", { completed: false }
     assert_response :success
     assert_not resize.recordable.reload.completed?
 
-    ecrire :post, "/api/v1/todolists/#{spring.id}/todos", { title: "Récolter" }
+    write :post, "/api/v1/todolists/#{spring.id}/todos", { title: "Récolter" }
     assert_response :created
-    assert_equal %w[Tailler Récolter], titres(read["todoset"]["listes"].first["taches"]), "la tâche naît en fin de liste"
+    assert_equal %w[Tailler Récolter], titres(read["todoset"]["lists"].first["taches"]), "la tâche naît en fin de liste"
 
-    ecrire :post, "/api/v1/todosets/#{@todoset.id}/todos", { title: "Jeter une idée" }
+    write :post, "/api/v1/todosets/#{@todoset.id}/todos", { title: "Jeter une idée" }
     assert_response :created
-    assert_equal [ "Jeter une idée" ], titres(read["todoset"]["libres"]["taches"])
+    assert_equal [ "Jeter une idée" ], titres(read["todoset"]["free"]["taches"])
   end
 
   test "projet sur invitation dont je ne suis pas membre : lecture seule, toute écriture refusée" do
@@ -151,18 +151,18 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
 
     body = read(closed.id)
     assert body["projet"]["read_only"]
-    assert_equal [ "Repiquer" ], titres(body["todoset"]["listes"].first["taches"])
+    assert_equal [ "Repiquer" ], titres(body["todoset"]["lists"].first["taches"])
 
-    ecrire :patch, "/api/v1/recordings/#{t.id}", { completed: true }
+    write :patch, "/api/v1/recordings/#{t.id}", { completed: true }
     assert_response :forbidden
     assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
     assert_not t.recordable.reload.completed?
 
-    ecrire :post, "/api/v1/todolists/#{l.id}/todos", { title: "Intrus" }
+    write :post, "/api/v1/todolists/#{l.id}/todos", { title: "Intrus" }
     assert_response :forbidden
     assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
 
-    ecrire :post, "/api/v1/todosets/#{todoset.id}/todos", { title: "Intrus" }
+    write :post, "/api/v1/todosets/#{todoset.id}/todos", { title: "Intrus" }
     assert_response :forbidden
     assert_equal 1, Recording.where(bucket: closed, recordable_type: "Todo").count
   end
@@ -181,9 +181,9 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     assert body["projet"]["archived"]
     assert_not body["projet"]["read_only"]
 
-    ecrire :patch, "/api/v1/recordings/#{resize.id}", { completed: true }
+    write :patch, "/api/v1/recordings/#{resize.id}", { completed: true }
     assert_response :success
-    ecrire :post, "/api/v1/todolists/#{spring.id}/todos", { title: "Récolter" }
+    write :post, "/api/v1/todolists/#{spring.id}/todos", { title: "Récolter" }
     assert_response :created
   end
 
@@ -201,7 +201,7 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
       TodoSeries.new(rec.recordable).seed!
     end
 
-    l = read["todoset"]["listes"].first
+    l = read["todoset"]["lists"].first
     assert_equal %w[Semer Pailler], titres(l["terminees"]), "position puis création, groupes compris, comme la v1"
     row = l["taches"].find { _1["title"] == "Noter" }
     assert_equal 2, row["commentaires"]
@@ -226,14 +226,14 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
 
   test "retenir « Afficher les listes terminées » : écrit la clé de l'écran v1, par personne, et se relit" do
     key = "todoset:#{@todoset.id}:completed_lists"
-    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    write :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
     assert_response :success
     assert_equal({ "id" => @todoset.id, "listes_terminees_affichees" => true }, JSON.parse(response.body)["project_todoset"])
     assert_equal "1", @me.reload.view_preference(key)
     assert read["todoset"]["listes_terminees_affichees"]
     assert_nil @other_one.reload.view_preference(key), "le choix est celui de la personne"
 
-    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: false }
+    write :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: false }
     assert_response :success
     assert_equal "0", @me.reload.view_preference(key)
     assert_not read["todoset"]["listes_terminees_affichees"]
@@ -241,32 +241,32 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
 
   test "retenir « Afficher les listes terminées » : un lecteur le peut, une valeur étrangère est refusée" do
     closed, todoset = projet("Pépinière", access: "invite_only")
-    ecrire :patch, "/api/v1/my/projects/#{closed.id}/todoset", { listes_terminees_affichees: true }
+    write :patch, "/api/v1/my/projects/#{closed.id}/todoset", { listes_terminees_affichees: true }
     assert_response :success
     assert_equal "1", @me.reload.view_preference("todoset:#{todoset.id}:completed_lists")
 
-    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: "peut-être" }
+    write :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: "peut-être" }
     assert_response :unprocessable_content
     assert_equal "invalid_value", JSON.parse(response.body).dig("error", "code")
-    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", {}
+    write :patch, "/api/v1/my/projects/#{@projet.id}/todoset", {}
     assert_response :unprocessable_content
   end
 
   test "retenir « Afficher les listes terminées » : session Academy fermée, projet inconnu, outil éteint : 404 ; sans session : 401" do
     session, todoset = projet("Session fermée", kind: "academy", access: "invite_only")
-    ecrire :patch, "/api/v1/my/projects/#{session.id}/todoset", { listes_terminees_affichees: true }
+    write :patch, "/api/v1/my/projects/#{session.id}/todoset", { listes_terminees_affichees: true }
     assert_response :not_found
     assert_nil @me.reload.view_preference("todoset:#{todoset.id}:completed_lists")
 
-    ecrire :patch, "/api/v1/my/projects/0/todoset", { listes_terminees_affichees: true }
+    write :patch, "/api/v1/my/projects/0/todoset", { listes_terminees_affichees: true }
     assert_response :not_found
 
     @hub.disable_tool!("todoset")
-    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    write :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
     assert_response :not_found
 
     delete session_path
-    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    write :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
     assert_response :unauthorized
   end
 
@@ -276,7 +276,7 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     sign_in_as admin
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: @me.id, hub_id: @hub.id }
-    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    write :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
     assert_response :forbidden
     assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
     assert_nil @me.reload.view_preference("todoset:#{@todoset.id}:completed_lists")
@@ -312,16 +312,16 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   test "déplacer l'outil vers une destination offerte, puis les groupes et l'ordre des listes passent par leurs portes" do
     a = liste("Printemps")
     b = liste("Hiver")
-    ecrire :post, "/api/v1/todolists/#{a.id}/todo_groups", { title: "Semis" }
+    write :post, "/api/v1/todolists/#{a.id}/todo_groups", { title: "Semis" }
     assert_response :created
-    ecrire :patch, "/api/v1/todosets/#{@todoset.id}/todolists/reorder", { order: [ { id: b.id, position: 1 }, { id: a.id, position: 2 } ] }
+    write :patch, "/api/v1/todosets/#{@todoset.id}/todolists/reorder", { order: [ { id: b.id, position: 1 }, { id: a.id, position: 2 } ] }
     assert_response :no_content
-    assert_equal %w[Hiver Printemps], titres(read["todoset"]["listes"])
+    assert_equal %w[Hiver Printemps], titres(read["todoset"]["lists"])
     target, = projet("Potager", membre: true)
     assert_includes read["todoset"]["destinations"].map { _1["id"] }, target.id
-    ecrire :post, "/api/v1/todosets/#{@todoset.id}/move", { target_project_id: target.id }
+    write :post, "/api/v1/todosets/#{@todoset.id}/move", { target_project_id: target.id }
     assert_response :success
-    assert_empty read["todoset"]["listes"]
+    assert_empty read["todoset"]["lists"]
   end
 
   test "un jeton sans le scope projecto est refusé" do
@@ -340,7 +340,7 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   test "cocher une tâche d'un autre de mes hubs sous le X-Hub-Id du mien : introuvable" do
     elsewhere, todoset = projet("Cat", hub: hubs(:catalunya), membre: true)
     t = tache(liste("Là-bas", parent: todoset, projet: elsewhere), "Tailler", projet: elsewhere)
-    ecrire :patch, "/api/v1/recordings/#{t.id}", { completed: true }
+    write :patch, "/api/v1/recordings/#{t.id}", { completed: true }
     assert_response :not_found
     assert_not t.recordable.reload.completed?
   end
@@ -355,9 +355,9 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects/#{project_elsewhere.id}/todoset"
     assert_response :not_found
 
-    ecrire :post, "/api/v1/todolists/#{l.id}/todos", { title: "Intrus" }, hub: elsewhere
+    write :post, "/api/v1/todolists/#{l.id}/todos", { title: "Intrus" }, hub: elsewhere
     assert_response :unprocessable_content # hub_required : je n'en suis pas membre
-    ecrire :post, "/api/v1/todolists/#{l.id}/todos", { title: "Intrus" }
+    write :post, "/api/v1/todolists/#{l.id}/todos", { title: "Intrus" }
     assert_response :not_found
   end
 
@@ -389,8 +389,8 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
 
     body = read_filter("paillé").dig("todoset")
     assert_equal "paillé", body["filtre"]
-    assert_equal [ "Printemps" ], titres(body["listes"])
-    assert_equal [ "Pailler les buttes" ], titres(body["listes"].first["taches"])
+    assert_equal [ "Printemps" ], titres(body["lists"])
+    assert_equal [ "Pailler les buttes" ], titres(body["lists"].first["taches"])
   end
 
   test "?q= : une liste trouvée par son titre reste entière, ses groupes aussi" do
@@ -401,9 +401,9 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     liste("Hiver")
 
     body = read_filter("printemps")["todoset"]
-    assert_equal [ "Printemps" ], titres(body["listes"])
-    assert_equal [ "Pailler les buttes" ], titres(body["listes"].first["taches"])
-    assert_equal [ "Semer les fèves" ], titres(body["listes"].first["groupes"].first["taches"])
+    assert_equal [ "Printemps" ], titres(body["lists"])
+    assert_equal [ "Pailler les buttes" ], titres(body["lists"].first["taches"])
+    assert_equal [ "Semer les fèves" ], titres(body["lists"].first["groupes"].first["taches"])
   end
 
   test "?q= : un groupe sans tâche retenue n'est pas montré, les accomplies sont filtrées aussi" do
@@ -413,7 +413,7 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     tache(spring, "Pailler les buttes")
     tache(spring, "Pailler la serre", completed: true)
 
-    filtered_list = read_filter("paill")["todoset"]["listes"].first
+    filtered_list = read_filter("paill")["todoset"]["lists"].first
     assert_equal [], filtered_list["groupes"]
     assert_equal [ "Pailler les buttes" ], titres(filtered_list["taches"])
     assert_equal [ "Pailler la serre" ], titres(filtered_list["terminees"])
@@ -424,13 +424,13 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     tache(spring, "Pailler les buttes")
 
     body = read_filter("zzzz")["todoset"]
-    assert_equal [], body["listes"]
-    assert_equal [], body["libres"]["taches"]
+    assert_equal [], body["lists"]
+    assert_equal [], body["free"]["taches"]
 
     [ "   ", "" ].each do |empty|
       body = read_filter(empty)["todoset"]
       assert_nil body["filtre"]
-      assert_equal [ "Printemps" ], titres(body["listes"])
+      assert_equal [ "Printemps" ], titres(body["lists"])
     end
     get "/api/v1/my/projects/#{@projet.id}/todoset", params: { q: [ "x" ] }
     assert_response :success
@@ -438,17 +438,17 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
   end
 
   test "?q= : les tâches libres sont filtrées aussi" do
-    ecrire :post, "/api/v1/todosets/#{@todoset.id}/todos", { title: "Appeler la commune" }
-    ecrire :post, "/api/v1/todosets/#{@todoset.id}/todos", { title: "Commander le bois" }
-    assert_equal [ "Appeler la commune" ], titres(read_filter("commune")["todoset"]["libres"]["taches"])
+    write :post, "/api/v1/todosets/#{@todoset.id}/todos", { title: "Appeler la commune" }
+    write :post, "/api/v1/todosets/#{@todoset.id}/todos", { title: "Commander le bois" }
+    assert_equal [ "Appeler la commune" ], titres(read_filter("commune")["todoset"]["free"]["taches"])
   end
 
   test "abonne : mon abonnement à l'outil (POST puis DELETE /recordings/:id/subscription)" do
     assert_equal false, read["todoset"]["abonne"]
-    ecrire :post, "/api/v1/recordings/#{@todoset.id}/subscription", {}
+    write :post, "/api/v1/recordings/#{@todoset.id}/subscription", {}
     assert_response :success
     assert_equal true, read["todoset"]["abonne"]
-    ecrire :delete, "/api/v1/recordings/#{@todoset.id}/subscription", {}
+    write :delete, "/api/v1/recordings/#{@todoset.id}/subscription", {}
     assert_response :success
     assert_equal false, read["todoset"]["abonne"]
   end
@@ -461,8 +461,8 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     body = read["todoset"]
     assert_includes body["personnes"].map { _1["id"] }, @me.id
     assert_equal [ [ "Printemps", nil ], [ "Semis", "Printemps" ], [ "Hiver", nil ] ].sort,
-                 body["cibles"].map { [ _1["title"], _1["liste"] ] }.sort
-    assert_includes body["cibles"].map { _1["id"] }, seedling.id
+                 body["targets"].map { [ _1["title"], _1["liste"] ] }.sort
+    assert_includes body["targets"].map { _1["id"] }, seedling.id
   end
 
   test "personnes et cibles : vides pour un lecteur (projet sur invitation dont je ne suis pas membre)" do
@@ -471,6 +471,6 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
 
     body = read(closed.id)["todoset"]
     assert_equal [], body["personnes"]
-    assert_equal [], body["cibles"]
+    assert_equal [], body["targets"]
   end
 end

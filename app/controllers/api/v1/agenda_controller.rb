@@ -17,7 +17,7 @@ module Api
         agenda = PersonalAgenda.new(Current.user, debut: start, fin: finish, scope: params[:scope].to_s, show: params[:show].to_s,
                                      person_id: params[:person_id].to_s, q: params[:q].to_s,
                                      project_ids: params.permit(project_ids: [])[:project_ids].to_a.first(300), starred: params[:starred].present?,
-                                     avec_abonnements: screen_session?,
+                                     with_subscriptions: screen_session?,
                                      visio_notes: @current_api_token.scope?(:projecto, Current.hub), annee: year, mail_hubs: mail_hubs)
         # Comme l'écran v1 : le choix Événements / Tâches se retient, par personne (jamais depuis l'année, qui l'impose).
         Current.user.remember_view_preference!("general", agenda.show) if !year && PersonalAgenda::SHOWS.include?(params[:show].to_s)

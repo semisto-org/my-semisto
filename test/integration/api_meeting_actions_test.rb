@@ -14,10 +14,10 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
 
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)   # membre simple — c'est LUI qui borne les tests
+    @reader = users(:two)   # membre simple — c'est LUI qui borne les tests
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
@@ -26,7 +26,7 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
     @entry = @recording.recordable
     @entry.designate_organizers!([ @organizer.id ])
     @auth_organizer = { "Authorization" => "Bearer #{ApiToken.create!(user: @organizer, hub: @hub, name: "cli-orga").raw_token}" }
-    @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @lecteur, hub: @hub, name: "cli-lecteur").raw_token}" }
+    @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @reader, hub: @hub, name: "cli-lecteur").raw_token}" }
   end
 
   def base = "/api/v1/recordings/#{@recording.id}/meeting_actions"
@@ -55,7 +55,7 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
     action = JSON.parse(response.body)["meeting_action"]
     assert_equal "Demander un second devis", action["body"]
     assert_equal @organizer.id, action["owner_id"]
-    assert_equal @lecteur.id, action["created_by_id"], "l'auteur est le PORTEUR DU JETON"
+    assert_equal @reader.id, action["created_by_id"], "l'auteur est le PORTEUR DU JETON"
     assert_nil action["done_inline_at"]
     assert_nil action["todo_recording_id"]
 
@@ -91,7 +91,7 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
   end
 
   test "2026-11-11 — project_id : la tâche naît dans les « Tâches libres » du projet ; hors accès, 422" do
-    project, _list = target_project(membres: [ @lecteur ])
+    project, _list = target_project(membres: [ @reader ])
     post base, params: { body: "Commander les tuteurs", project_id: project.id }, headers: @auth_reader, as: :json
     assert_response :created
     todo = Recording.find(response.parsed_body["todo_recording_id"])
@@ -126,11 +126,11 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
 
   test "promote crée un VRAI to-do de la spine, lié dans les deux sens" do
     target, list = target_project
-    action = creer!(owner: @lecteur)
+    action = creer!(owner: @reader)
 
     assert_difference -> { Todo.count } => 1 do
       post "#{base}/#{action.id}/promote", headers: @auth_reader,
-           params: { todolist_recording_id: list.id, assignee_id: @lecteur.id, due_on: "2026-10-15" }
+           params: { todolist_recording_id: list.id, assignee_id: @reader.id, due_on: "2026-10-15" }
     end
     assert_response :created
     body = JSON.parse(response.body)
@@ -140,7 +140,7 @@ class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
     assert_equal list, todo_recording.parent
     assert_equal "Demander un second devis", todo_recording.title
     assert_equal Date.new(2026, 10, 15), todo_recording.recordable.due_on
-    assert_equal [ @lecteur.id ], todo_recording.recordable.assignee_ids
+    assert_equal [ @reader.id ], todo_recording.recordable.assignee_ids
     assert_includes todo_recording.recordable.notes.body.to_html, schedule_entry_path(@recording),
                     "le to-do garde la trace de sa réunion d'origine (lien retour)"
   end

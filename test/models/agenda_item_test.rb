@@ -8,10 +8,10 @@ require "test_helper"
 class AgendaItemTest < ActiveSupport::TestCase
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
@@ -59,7 +59,7 @@ class AgendaItemTest < ActiveSupport::TestCase
     assert_not item.valid?
     assert item.errors[:owner].any?
 
-    ok = @entry.agenda_items.new(kind: "point", title: "Point porté", owner_id: @lecteur.id)
+    ok = @entry.agenda_items.new(kind: "point", title: "Point porté", owner_id: @reader.id)
     assert ok.valid?
   end
 
@@ -76,7 +76,7 @@ class AgendaItemTest < ActiveSupport::TestCase
     Current.user = @organizer
     item = @entry.agenda_items.create!(kind: "point", title: "Météo et tour d'ouverture", duration_minutes: 15)
 
-    Current.user = @lecteur
+    Current.user = @reader
     assert_raises(AgendaItem::NotOrganizer) { @entry.agenda_items.create!(kind: "point", title: "Intrusion") }
     assert_raises(AgendaItem::NotOrganizer) { item.update!(title: "Réécrit") }
     assert_raises(AgendaItem::NotOrganizer) { item.destroy! }
@@ -95,7 +95,7 @@ class AgendaItemTest < ActiveSupport::TestCase
     a = @entry.agenda_items.create!(kind: "point", title: "A", position: 0)
     b = @entry.agenda_items.create!(kind: "point", title: "B", position: 1)
 
-    Current.user = @lecteur
+    Current.user = @reader
     assert_raises(AgendaItem::NotOrganizer) do
       AgendaItem.reorder!(@entry, [ { id: b.id, position: 0 }, { id: a.id, position: 1 } ])
     end
@@ -170,11 +170,11 @@ class AgendaItemTest < ActiveSupport::TestCase
   test "cover! / uncover! par un NON-organisateur lèvent l'exception dédiée" do
     point, = three_points
 
-    assert_raises(AgendaItem::NotOrganizer) { point.cover!(@lecteur) }
+    assert_raises(AgendaItem::NotOrganizer) { point.cover!(@reader) }
     assert_not point.reload.covered?
 
     point.cover!(@organizer)
-    assert_raises(AgendaItem::NotOrganizer) { point.uncover!(@lecteur) }
+    assert_raises(AgendaItem::NotOrganizer) { point.uncover!(@reader) }
     assert point.reload.covered?
   end
 
@@ -354,7 +354,7 @@ class AgendaItemTest < ActiveSupport::TestCase
     Current.user = @organizer
     item = @entry.agenda_items.create!(kind: "point", title: "Budget 2026")
 
-    Current.user = @lecteur
+    Current.user = @reader
     assert_raises(AgendaItem::NotOrganizer) { item.update!(description: "<p>Intrusion.</p>") }
     Current.user = nil
     assert_not item.reload.description?

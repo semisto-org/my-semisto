@@ -150,8 +150,8 @@ function Categories({ lignes: rows }: { lignes: NonNullable<FinancesLedger["line
         ))}
       </ul>
       {rows.coverage && <p className="mb-0 mt-3 rounded-lg bg-tuile-ble px-3 py-2 text-sm leading-snug text-ton-attention">{rows.coverage}</p>}
-      <AppLink url={rows.all_pieces_url} className={`mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-prune hover:text-encre ${focus}`}>
-        {rows.all_pieces}
+      <AppLink url={rows.all_records_url} className={`mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-prune hover:text-encre ${focus}`}>
+        {rows.all_records}
       </AppLink>
     </section>
   );
@@ -190,8 +190,8 @@ function Team({ team }: { team: NonNullable<FinancesLedger["team"]> }) {
                     {r.name}
                     {!r.member && <span className="ml-2 text-xs font-normal text-texte-discret">{team.not_member}</span>}
                   </th>
-                  <td className={`px-3 py-1 text-right tabular-nums ${r.paid_calcul ? "font-semibold text-encre" : "text-texte-discret"}`}>
-                    <PopoverCalculation calcul={r.paid_calcul} value={r.paid} />
+                  <td className={`px-3 py-1 text-right tabular-nums ${r.paid_calculation ? "font-semibold text-encre" : "text-texte-discret"}`}>
+                    <PopoverCalculation calcul={r.paid_calculation} value={r.paid} />
                   </td>
                   <td className="px-3 py-1 text-right tabular-nums text-encre-douce">{r.billable}</td>
                   <td className="py-1 pl-3 text-right tabular-nums text-ton-attention">{r.semos}</td>

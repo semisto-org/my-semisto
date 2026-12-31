@@ -130,7 +130,7 @@ export function BudgetLineForm({
       </div>
 
       <SearchableList
-        etiquette="Catégorie (facultatif)"
+        label="Catégorie (facultatif)"
         visibleLabel={labelClass}
         compact
         options={[{ valeur: "", libelle: "Sans catégorie" }, ...categories.map((c) => ({ valeur: c, libelle: c }))]}
@@ -150,7 +150,7 @@ export function BudgetLineForm({
             search={searchContacts}
             creer={createContact}
             vide="Aucun fournisseur"
-            etiquette="Fournisseur (facultatif)"
+            label="Fournisseur (facultatif)"
             onChoose={(id, name) => setSupplier({ id, name: name ?? "" })}
           />
         </div>
@@ -158,7 +158,7 @@ export function BudgetLineForm({
         <TextField label="Fournisseur (facultatif)" value={supplier.name} onChange={(e) => setSupplier({ id: "", name: e.target.value })} maxLength={200} autoComplete="off" />
       )}
 
-      <TextField id={`${ids}-due_on`} label="Quand ? (facultatif)" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} erreur={errors.due_on} aide="La trésorerie prévue en tiendra compte à cette date." />
+      <TextField id={`${ids}-due_on`} label="Quand ? (facultatif)" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} erreur={errors.due_on} help="La trésorerie prévue en tiendra compte à cette date." />
 
       <div className="mt-auto flex flex-col gap-5">
         <p className="m-0 rounded-vide bg-tuile-lavande px-4 py-3.5 text-courant text-encre" data-testid="budget-line-effect">

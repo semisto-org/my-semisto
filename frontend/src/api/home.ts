@@ -12,7 +12,7 @@ export type HomeTask = {
   project: string | null;
   project_id: number | null;
   hub_id: number;
-  prioritaire: boolean;
+  priority: boolean;
   // A card has no box to tick. Absent on older payloads: a to-do.
   completable?: boolean;
 };
@@ -67,9 +67,9 @@ export type HomeEvent = {
 // What moved in a project in the last 7 days, by others: at most two items.
 export type HomeProjectMove = { kind: "messages" | "todos" | "documents"; count: number; by?: string | null };
 
-export type HomeProject = { id: number; name: string; hub_id: number; evenements: number; dernier: string | null; detail: HomeProjectMove[] };
+export type HomeProject = { id: number; name: string; hub_id: number; evenements: number; latest: string | null; detail: HomeProjectMove[] };
 
-export type HomeNews = { recording_id: number; titre: string; auteur: string | null; publie_le: string; hub_id: number | null };
+export type HomeNews = { recording_id: number; titre: string; author: string | null; published_on: string; hub_id: number | null };
 // Directory newcomers (ex HubPage): role + commune, Annuaire door.
 export type HomeNewcomer = { id: number; name: string; role: string; commune: string | null; hub_id: number };
 export type HomeThanks = { note: string; from: string | null; mission_id: number; at: string; hub_id: number };
@@ -109,20 +109,20 @@ export type Home = {
   // Garden holder who is not an ASBL member → redirect to /my/designs.
   vers_designs?: true | null;
   agir: {
-    messages_non_lus: number;
+    unread_messages: number;
     messages_directs: number;
-    taches_du_jour: HomeTask[];
-    taches_pour_aujourdhui: number;
-    taches_en_retard: number;
-    taches_ouvertes: number;
-    autres_taches: number;
+    day_tasks: HomeTask[];
+    tasks_for_today: number;
+    overdue_tasks: number;
+    open_tasks: number;
+    other_tasks: number;
     mentions: HomeMention[];
-    mentions_non_lues: number;
+    unread_mentions: number;
     waiting: HomeWaiting[];
     waiting_others: number;
   } | null;
   semaine: HomeEvent[] | null;
-  projets: { a_bouge: HomeProject[]; total: number } | null;
+  projets: { has_moved: HomeProject[]; total: number } | null;
   hub: {
     news: HomeNews | null;
     welcome: HomeNewcomer[] | null;

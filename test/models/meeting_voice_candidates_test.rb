@@ -28,8 +28,8 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
     ])
   end
 
-  def present_person!(user, quand: Time.current)
-    @entry.meeting_presences.create!(user: user, last_seen_at: quand, attended_at: quand)
+  def present_person!(user, at_time: Time.current)
+    @entry.meeting_presences.create!(user: user, last_seen_at: at_time, attended_at: at_time)
   end
 
   def noms = @transcript.reload.candidates.map(&:id).sort

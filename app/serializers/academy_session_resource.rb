@@ -26,12 +26,12 @@ class AcademySessionResource
   attribute(:reglages) { |p| params[:lecture] || !p.activity.academy? ? nil : "/app/academy/sessions/#{p.list.id}/settings" }
 
   attribute :places do |p|
-    capacity = p.capacite
+    capacity = p.capacity
     {
-      prises: p.places.taken,
-      capacite: capacity,
-      libres: capacity && [ capacity - p.places.occupied, 0 ].max,
-      en_attente_acompte: p.places.awaiting
+      taken: p.places.taken,
+      capacity: capacity,
+      free: capacity && [ capacity - p.places.occupied, 0 ].max,
+      awaiting_deposit: p.places.awaiting
     }
   end
 
@@ -40,9 +40,9 @@ class AcademySessionResource
     vat = p.activity.vat_rate.to_d
     {
       base_cents: base&.price_cents,
-      acompte_cents: base&.deposit_cents.to_i.positive? ? base.deposit_cents : nil,
+      deposit_cents: base&.deposit_cents.to_i.positive? ? base.deposit_cents : nil,
       tva: vat.positive? ? vat.to_f : nil,
-      autres_tarifs: [ p.categories.size - 1, 0 ].max,
+      other_rates: [ p.categories.size - 1, 0 ].max,
       packs: p.packs,
       modifier: params[:lecture] || !p.activity.academy? ? nil : "/app/academy/sessions/#{p.list.id}/pricing"
     }
@@ -51,22 +51,22 @@ class AcademySessionResource
   attribute :resume do |p|
     {
       inscriptions: p.recs.size,
-      confirmees: p.groupes.fetch("confirmed", []).size,
-      a_confirmer: p.groupes.fetch("registered", []).size,
-      liste_attente: p.liste_attente.size,
-      encaisse_cents: p.encaisse_cents,
-      attendu_cents: p.attendu_cents,
-      reste_cents: p.attendu_cents - p.encaisse_cents,
-      reste_partiel: p.reste_partiel,
-      reste_sans_paiement: p.reste_sans_paiement
+      confirmed: p.groupes.fetch("confirmed", []).size,
+      to_confirm: p.groupes.fetch("registered", []).size,
+      waiting_list: p.waiting_list.size,
+      collected_cents: p.collected_cents,
+      expected_cents: p.expected_cents,
+      remainder_cents: p.expected_cents - p.collected_cents,
+      partial_remainder: p.partial_remainder,
+      remainder_without_payment: p.remainder_without_payment
     }
   end
 
   attribute(:inscriptions) { |p| self.class.lignes(p, p.inscriptions) }
   attribute(:a_traiter) { |p| self.class.lignes(p, p.a_traiter) }
-  attribute(:liste_attente) { |p| self.class.lignes(p, p.liste_attente) }
+  attribute(:waiting_list) { |p| self.class.lignes(p, p.waiting_list) }
   attribute(:annulees) { |p| self.class.lignes(p, p.annulees) }
-  attribute(:jours_a_traiter) { |_| Participant::STALE_DEPOSIT_DAYS }
+  attribute(:days_to_process) { |_| Participant::STALE_DEPOSIT_DAYS }
 
   # Ce que les gestes de la page proposent (A2b), avec les libellés de la v1 :
   # les tarifs (id de RECORDING, comme le formulaire v1), les statuts d'une
@@ -76,8 +76,8 @@ class AcademySessionResource
 
     {
       tarifs: p.categories.map { |c| { id: c.id, libelle: c.recordable.label } },
-      statuts: Participant::STATUSES.map { |st| { cle: st, libelle: I18n.t("academio.participant_status.#{st}") } },
-      genres_paiement: Payment::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.payments.kind.#{k}") } },
+      statuses: Participant::STATUSES.map { |st| { cle: st, libelle: I18n.t("academio.participant_status.#{st}") } },
+      payment_kinds: Payment::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.payments.kind.#{k}") } },
       payment_methods: Payment::ENTRY_METHODS.map { |m| { key: m, label: I18n.t("academio.payment_methods.#{m}") } },
       # The automatic reminders of a payment plan, as the v1 hint says them.
       plan_reminder_days: { before: PaymentInstallment::UPCOMING_LEAD_DAYS, after: PaymentInstallment::OVERDUE_LAG_DAYS },
@@ -86,10 +86,10 @@ class AcademySessionResource
     }
   end
 
-  attribute :inscription_publique do |p|
+  attribute :public_registration do |p|
     # Un outil Participants hors session n'a ni mode ni lien d'inscription publique : rien n'est lu, rien n'est écrit
     # (`registration_list` pose son jeton à la demande).
-    next { mode: "", mode_libelle: "", lien: nil, apercu: nil } unless p.activity.academy?
+    next { mode: "", mode_label: "", lien: nil, apercu: nil } unless p.activity.academy?
 
     list = p.registration_list
     open = list.registration_open?
@@ -102,17 +102,17 @@ class AcademySessionResource
     token = open ? list.registration_token.presence : nil
     {
       mode: mode,
-      mode_libelle: mode == "past" ? I18n.t("academio.registration.past_status") : I18n.t("academio.registration_mode.#{mode}", default: mode),
+      mode_label: mode == "past" ? I18n.t("academio.registration.past_status") : I18n.t("academio.registration_mode.#{mode}", default: mode),
       lien: token && "#{params[:base_url]}#{PATHS.public_inscription_path(token)}",
       apercu: token && PATHS.public_inscription_path(token)
     }
   end
 
   attribute :emails_auto do |p|
-    next { prevus: [], url: "" } unless p.activity.academy?
+    next { planned: [], url: "" } unless p.activity.academy?
 
     {
-      prevus: p.header.upcoming_emails.map do |e|
+      planned: p.header.upcoming_emails.map do |e|
         { genre: e.kind.to_s, libelle: I18n.t("academio.session.auto_emails.kinds.#{e.kind}"), date: e.date.iso8601 }
       end,
       url: "/app/academy/sessions/#{p.list.id}/emails"
@@ -131,7 +131,7 @@ class AcademySessionResource
   def self.session_without_path(page)
     a = page.activity
     { projet_id: a.id, nom: a.name, parcours: { cle: "", libelle: "" }, type: nil, du: nil, au: nil, lieu: nil,
-      animateurs: [], annulee: false, jour_j: nil, salons: [] }
+      animateurs: [], annulee: false, day_of: nil, salons: [] }
   end
 
   def self.session(page)
@@ -149,7 +149,7 @@ class AcademySessionResource
       lieu: a.training_location&.name,
       animateurs: h.facilitators.map(&:display_name),
       annulee: a.academy_cancelled?,
-      jour_j: today && "/app/academy/sessions/#{page.list.id}/day-of?class=#{today.id}",
+      day_of: today && "/app/academy/sessions/#{page.list.id}/day-of?class=#{today.id}",
       salons: salons(a)
     }
   end
@@ -172,25 +172,25 @@ class AcademySessionResource
     l = page.list
     h = page.header
     o = [
-      onglet(:overview, I18n.t("academio.session.tabs.overview"), "/app/academy/sessions/#{l.id}/overview"),
-      onglet(:program, I18n.t("session_program.tab"), "/app/academy/sessions/#{l.id}/program"),
-      onglet(:inscrits, I18n.t("academio.session.tabs.inscrits"), "/app/academy/sessions/#{l.id}"),
-      onglet(:tasks, I18n.t("academio.session.tabs.tasks"), "/app/academy/sessions/#{l.id}/tasks", compte: h.open_tasks_count),
-      onglet(:workflow, I18n.t("academio.workflow.session.tab"), "/app/academy/sessions/#{l.id}/workflow"),
-      onglet(:attendance, I18n.t("training.attendance.link"), "/app/academy/sessions/#{l.id}/attendance"),
-      onglet(:feedbacks, I18n.t("training.feedbacks.link"), "/app/academy/sessions/#{l.id}/feedback"),
-      onglet(:documents, I18n.t("training.documents.link"), "/app/academy/sessions/#{l.id}/documents", compte: h.documents_count),
-      onglet(:emails, I18n.t("training.emails.link"), "/app/academy/sessions/#{l.id}/emails", compte: h.emails_count)
+      tab(:overview, I18n.t("academio.session.tabs.overview"), "/app/academy/sessions/#{l.id}/overview"),
+      tab(:program, I18n.t("session_program.tab"), "/app/academy/sessions/#{l.id}/program"),
+      tab(:inscrits, I18n.t("academio.session.tabs.inscrits"), "/app/academy/sessions/#{l.id}"),
+      tab(:tasks, I18n.t("academio.session.tabs.tasks"), "/app/academy/sessions/#{l.id}/tasks", compte: h.open_tasks_count),
+      tab(:workflow, I18n.t("academio.workflow.session.tab"), "/app/academy/sessions/#{l.id}/workflow"),
+      tab(:attendance, I18n.t("training.attendance.link"), "/app/academy/sessions/#{l.id}/attendance"),
+      tab(:feedbacks, I18n.t("training.feedbacks.link"), "/app/academy/sessions/#{l.id}/feedback"),
+      tab(:documents, I18n.t("training.documents.link"), "/app/academy/sessions/#{l.id}/documents", compte: h.documents_count),
+      tab(:emails, I18n.t("training.emails.link"), "/app/academy/sessions/#{l.id}/emails", compte: h.emails_count)
     ]
     answers = h.answers_count
-    o << onglet(:answers, I18n.t("training.answers.link"), "/app/academy/sessions/#{l.id}/answers", compte: answers) if answers
-    o << onglet(:budget, I18n.t("session_budget.tab"), "/app/academy/sessions/#{l.id}/budget")
-    o << onglet(:finances, I18n.t("training.finances.link"), "/app/academy/sessions/#{l.id}/finances", solde_cents: h.finances.net_cents)
+    o << tab(:answers, I18n.t("training.answers.link"), "/app/academy/sessions/#{l.id}/answers", compte: answers) if answers
+    o << tab(:budget, I18n.t("session_budget.tab"), "/app/academy/sessions/#{l.id}/budget")
+    o << tab(:finances, I18n.t("training.finances.link"), "/app/academy/sessions/#{l.id}/finances", balance_cents: h.finances.net_cents)
     o
   end
 
-  def self.onglet(key, label, url, compte: nil, solde_cents: nil)
-    { cle: key.to_s, libelle: label, url: url, compte: compte, solde_cents: solde_cents }
+  def self.tab(key, label, url, compte: nil, balance_cents: nil)
+    { cle: key.to_s, libelle: label, url: url, compte: compte, balance_cents: balance_cents }
   end
 
   def self.lignes(page, recs)
@@ -211,30 +211,30 @@ class AcademySessionResource
       nom: contact.display_name,
       fiche: fiche(rec, academy),
       statut: pa.status,
-      statut_libelle: I18n.t("academio.participant_status.#{pa.status}", default: pa.status.to_s),
+      status_label: I18n.t("academio.participant_status.#{pa.status}", default: pa.status.to_s),
       email: contact.email.presence,
       telephone: contact.phone.presence,
-      covoiturage: pa.carpooling? ? { cle: pa.carpooling, libelle: I18n.t("academio.carpooling.#{pa.carpooling}", default: pa.carpooling), depart: pa.departure.presence } : nil,
+      covoiturage: pa.carpooling? ? { cle: pa.carpooling, libelle: I18n.t("academio.carpooling.#{pa.carpooling}", default: pa.carpooling), departure: pa.departure.presence } : nil,
       photos: pa.photo_consent ? true : false,
       # Refused on the public form. Someone registered by hand was never asked.
       photo_refused: pa.source == "form" && !pa.photo_consent,
       tarif: visible_rate ? pa.participant_category&.label.presence : nil,
-      promo: pa.promo_code && { code: pa.promo_code.code, remise_cents: pa.discount_cents.to_i, avant_cents: pa.gross_expected_cents },
+      promo: pa.promo_code && { code: pa.promo_code.code, discount_cents: pa.discount_cents.to_i, before_cents: pa.gross_expected_cents },
       question: pa.registration_answer.present? ? pa.registration_question : nil,
       reponse: pa.registration_answer.presence,
       paiement: {
         etat: state.to_s,
         libelle: state == :free ? nil : payment_label(pa, state),
-        attente_jours: pa.awaiting_deposit? ? pa.awaiting_deposit_days : nil,
-        place_liberee: pa.awaiting_deposit? && !pa.seat_held?,
-        echeance_en_retard: pa.payment_plan&.overdue? ? true : false,
-        paye_cents: pa.paid_cents,
-        du_cents: pa.expected_cents,
-        lien_ouvert: lien_ouvert(pa),
+        waiting_days: pa.awaiting_deposit? ? pa.awaiting_deposit_days : nil,
+        place_released: pa.awaiting_deposit? && !pa.seat_held?,
+        overdue_due_date: pa.payment_plan&.overdue? ? true : false,
+        paid_cents: pa.paid_cents,
+        due_cents: pa.expected_cents,
+        open_link: open_link(pa),
         # How the last payment came in, or the method chosen on the public form
         # while nothing has been received (`received_on` is then null).
         method: payment_method(pa),
-        trop_percu_cents: trop_percu_cents(pa, state)
+        overpaid_cents: overpaid_cents(pa, state)
       },
       echeancier: echeancier(pa.payment_plan)
     }
@@ -250,17 +250,17 @@ class AcademySessionResource
   # Le lien de paiement encore payable hors échéancier (`Payment#cancel!` le
   # retire) : un encaissement saisi à la main pendant qu'il est ouvert ferait
   # payer deux fois si la personne le règle aussi. Les échéances gardent les leurs.
-  def self.lien_ouvert(pa)
+  def self.open_link(pa)
     due_dates = pa.payment_plan ? pa.payment_plan.payment_installments.filter_map(&:payment_id) : []
     pay = pa.payments.select { |p| p.payable? && !due_dates.include?(p.id) }.max_by(&:created_at)
-    pay && { id: pay.id, montant_cents: pay.amount_cents }
+    pay && { id: pay.id, amount_cents: pay.amount_cents }
   end
 
   # Ce qui a été encaissé au-delà du dû, à rembourser : typiquement un lien
   # annulé que la personne a payé quand même (le webhook l'encaisse, l'argent
   # reçu ne se perd jamais). Nul quand rien ne dépasse ; une inscription
   # annulée a déjà son état « à rembourser » (`refund_due`).
-  def self.trop_percu_cents(pa, state)
+  def self.overpaid_cents(pa, state)
     return 0 unless state == :settled
 
     [ pa.paid_cents - pa.expected_cents, 0 ].max
@@ -307,28 +307,28 @@ class AcademySessionResource
         {
           id: inst.id,
           libelle: inst.label.presence,
-          montant_cents: inst.amount_cents,
+          amount_cents: inst.amount_cents,
           echeance: inst.due_on&.iso8601,
-          payee: inst.paid?,
+          paid: inst.paid?,
           etat: state.to_s,
-          etat_libelle: state == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{state}"),
+          state_label: state == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{state}"),
           # A paid installment that was ticked by hand (not paid through Stripe)
           # can be unticked (`PaymentInstallment#unmarkable?`).
           unmarkable: inst.unmarkable?,
           # Self-service plans: where the automatic debit of this installment
           # stands (processing | failed | succeeded, null before any attempt).
-          prelevement: plan.auto_debit? && inst.debit_status.present? ? {
+          direct_debit: plan.auto_debit? && inst.debit_status.present? ? {
             etat: inst.debit_status,
             libelle: I18n.t("echeancier.debit_state.#{inst.debit_status}", count: inst.debit_attempts),
             motif: inst.debit_status == "failed" ? inst.debit_failure_reason.presence : nil
           } : nil
         }
       end,
-      reste_cents: [ plan.outstanding_cents, 0 ].max,
+      remainder_cents: [ plan.outstanding_cents, 0 ].max,
       total_cents: plan.total_cents,
       retard: Academio::InstallmentFollowUp.summary(plan),
       self_service: plan.self_service?,
-      prelevement_auto: plan.auto_debit? ? { moyen: plan.payment_method_label.presence } : nil
+      auto_direct_debit: plan.auto_debit? ? { moyen: plan.payment_method_label.presence } : nil
     }
   end
 end

@@ -28,7 +28,7 @@ describe("les calculs de la vue réunion", () => {
     // 40 minutes sur un point de 30 : il reste 30 minutes, à partir de maintenant.
     const p = plannedEnd({ agenda, starts_at: new Date(T0).toISOString(), planned_minutes: 60 }, T0 + min(40));
     expect(p?.fin.getTime()).toBe(T0 + min(70));
-    expect(p?.decalage).toBe(10);
+    expect(p?.offset).toBe(10);
   });
 
   it("place les heures de la suite après le point en cours, ou maintenant s'il déborde", () => {

@@ -239,7 +239,7 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
     follow_redirect! # la liste est l'écran React, le filtre l'accompagne ; la date du rappel est lue par l'API
     assert_redirected_to "/app/administration/members?fee_status=pending"
     get "/api/v1/my/administration/members", params: { fee_status: "pending" }
-    assert_equal Date.current.iso8601, response.parsed_body.dig("administratif_membres", "lignes").find { _1["id"] == enrollment.id }.dig("fee", "rappel_le")
+    assert_equal Date.current.iso8601, response.parsed_body.dig("administration_members", "lignes").find { _1["id"] == enrollment.id }.dig("fee", "reminder_on")
     get administratio_member_path(enrollment), headers: { "Turbo-Frame" => "document_modal" }
     # Un second rappel reste possible, mais la confirmation dit qu'un rappel est déjà parti.
     assert_select "form[data-turbo-confirm*='déjà été envoyé'] [data-testid=send-fee-reminder]"
@@ -273,8 +273,8 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
       amount_cents: 0, source: "offered_manual", status: "paid", paid_at: Time.current)
 
     get "/api/v1/my/administration/members" # les deux envois et ce que chacun toucherait, lus par l'écran React
-    assert_operator response.parsed_body.dig("administratif_membres", "envois", "valeur"), :>=, 1
-    assert_equal 0, response.parsed_body.dig("administratif_membres", "envois", "invitation")
+    assert_operator response.parsed_body.dig("administration_members", "sendings", "valeur"), :>=, 1
+    assert_equal 0, response.parsed_body.dig("administration_members", "sendings", "invitation")
 
     expected = OfferedMembershipConversion.new(@hub).value_pending.size
     assert_operator expected, :>=, 1

@@ -19,7 +19,7 @@ module Api
 
           ProjectFolders.new(Current.user, hub).rangee
         end
-        render json: { my_folders: { dossiers: folders } }
+        render json: { my_folders: { folders: folders } }
       end
 
       def show

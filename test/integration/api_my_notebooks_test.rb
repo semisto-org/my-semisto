@@ -63,23 +63,23 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
     n = read
     assert_equal [ "Creuser une mare", "La greffe pas à pas" ], n["carnets"].map { _1["titre"] }
     first, second = n["carnets"]
-    assert_nil first["auteurs"]
-    assert_equal "Par Patrick Essai", second["auteurs"]
+    assert_nil first["authors"]
+    assert_equal "Par Patrick Essai", second["authors"]
     assert_equal "En ligne depuis le 23 octobre 2026", second["en_ligne"]
     assert_includes second["description_html"], "Pas à pas, au printemps."
     assert_equal registry.id, second["id"]
     assert_equal ponds.id, first["id"]
-    assert_equal 0, n["demandes_ouvertes"]
-    assert_not n["gerer"], "pas admin"
+    assert_equal 0, n["open_requests"]
+    assert_not n["manage"], "pas admin"
 
     p = n["propositions"].sole
     assert_equal proposal.id, p["id"]
     assert_equal "topic_approved", p["etape"]
     assert_match(/\ASujet validé le 24 octobre 2026[[:space:]]! Écris ton carnet/, p["etat"])
     assert_equal [ "Sujet", "Document", "Mise en forme", "En ligne" ], p["etapes"]
-    assert_equal 1, p["atteinte"]
+    assert_equal 1, p["reached"]
     assert p["retirer"], "un sujet validé se retire encore"
-    assert_equal({ "bouton" => "Envoyer mon document", "aide" => I18n.t("carnets.proposals.manuscript_hint"),
+    assert_equal({ "bouton" => "Envoyer mon document", "help" => I18n.t("carnets.proposals.manuscript_hint"),
                    "accept" => Carnet::Editorial::MANUSCRIPT_ACCEPT }, p["envoi"])
     assert_equal [ { "id" => @hub.id, "nom" => @hub.name } ], n["hubs"].select { _1["id"] == @hub.id }
   end
@@ -111,7 +111,7 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
     thanks = read("/api/v1/my/notebooks/#{registry.id}")["merci"]
     assert_equal "ouvert", thanks["etat"]
     assert_equal "Remercier Patrick", thanks["bouton"]
-    assert_match(/\AEnvoyer 0,1 Semos à Patrick pour ce carnet[[:space:]]\?\z/, thanks["confirmer"])
+    assert_match(/\AEnvoyer 0,1 Semos à Patrick pour ce carnet[[:space:]]\?\z/, thanks["confirm"])
 
     before = SemosAccount.wallet_of(@patrick).balance_cents
     post "/api/v1/my/notebooks/#{registry.id}/thank", headers: ORIGIN
@@ -158,7 +158,7 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
     post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     assert_equal target, ImpersonationSession.order(:id).last.target_user
 
-    assert_not read["gerer"]
+    assert_not read["manage"]
     assert_no_difference -> { registry.reads.count } do
       read("/api/v1/my/notebooks/#{registry.id}")
     end
@@ -171,7 +171,7 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
 
   test "réservé aux membres de l'association ; sans fiche 404 ; sans session 401 ; un jeton sans projecto 403" do
     @user.memberships.update_all(role: "admin")
-    assert read["gerer"], "un admin d'un de ses hubs gère les carnets"
+    assert read["manage"], "un admin d'un de ses hubs gère les carnets"
 
     @member.member_enrollments.destroy_all
     get "/api/v1/my/notebooks"

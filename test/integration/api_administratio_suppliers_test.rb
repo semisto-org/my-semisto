@@ -49,7 +49,7 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
                  brico.values_at("name", "role", "expenses_count", "expenses_excl_vat_cents", "expenses_incl_vat_cents", "to_pay_cents", "email")
     stationery = lignes.find { |l| l["name"] == "Papeterie Exemple" }
     assert_nil stationery["contact_id"]
-    assert_equal "2026-03-10", stationery["last_piece_on"]
+    assert_equal "2026-03-10", stationery["last_record_on"]
   end
 
   test "filtres : année, structure, recherche, rôle et tri" do
@@ -101,7 +101,7 @@ class ApiAdministratioSuppliersTest < ActionDispatch::IntegrationTest
                  f.values_at("contact_id", "name", "role", "expenses_incl_vat_cents", "to_pay_cents", "expenses_count",
                              "revenues_incl_vat_cents", "revenues_count")
     assert_equal "compta@brico.exemple.org", f.dig("contact", "email")
-    assert_equal [ "revenue", "expense" ], f["recent_pieces"].map { _1["type"] }
+    assert_equal [ "revenue", "expense" ], f["recent_records"].map { _1["type"] }
     assert_equal [ 2026 ], f["years"]
 
     other = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")

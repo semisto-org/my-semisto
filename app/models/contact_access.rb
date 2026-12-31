@@ -11,12 +11,12 @@
 # Le chemin du contact au compte est celui de la v1 : Contact → Member (relié,
 # ou retrouvé par e-mail, adresses secondaires comprises) → User.
 class ContactAccess
-  attr_reader :contact, :hub, :lecteur
+  attr_reader :contact, :hub, :reader
 
-  def initialize(contact:, hub:, lecteur:)
+  def initialize(contact:, hub:, reader:)
     @contact = contact
     @hub = hub
-    @lecteur = lecteur
+    @reader = reader
   end
 
   def membre
@@ -48,8 +48,8 @@ class ContactAccess
   # la même que « Prendre l'identité » du réseau, réservée aux superadmins, avec
   # ses refus écrits une fois (`ImpersonationSession.refus`) et son journal.
   def possible_team_impersonation?
-    adhesion.present? && lecteur.superadmin? &&
-      ImpersonationSession.refus(superadmin: lecteur, target: compte, hub: hub).nil?
+    adhesion.present? && reader.superadmin? &&
+      ImpersonationSession.refus(superadmin: reader, target: compte, hub: hub).nil?
   end
 
   def possible_impersonation? = possible_team_impersonation? || possible_portal_impersonation?
@@ -60,12 +60,12 @@ class ContactAccess
       my_semisto: my_semisto,
       compte: compte.present?,
       hub: hub_block,
-      lentilles: InterfaceGrant::MANAGEABLE_FROM_HUB.map { |key| { cle: key, libelle: I18n.t("interface.#{key}") } },
+      lenses: InterfaceGrant::MANAGEABLE_FROM_HUB.map { |key| { cle: key, libelle: I18n.t("interface.#{key}") } },
       projets: adhesion ? projets : [],
-      projets_ajoutables: adhesion ? projets_ajoutables : [],
-      activer: { possible: invitation_address.present?, nouveau_compte: compte.nil? },
-      prise_identite: prise_identite,
-      voit: voit
+      addable_projects: adhesion ? addable_projects : [],
+      activer: { possible: invitation_address.present?, new_account: compte.nil? },
+      impersonation: impersonation,
+      sees: sees
     }
   end
 
@@ -75,7 +75,7 @@ class ContactAccess
   # espace membre (nouvel onglet). `partielle` : la personne est active ici mais
   # le lecteur n'a que l'espace membre à ouvrir (il n'est pas superadmin) : l'écran
   # le dit, pour que personne ne prenne ce menu réduit pour le sien.
-  def prise_identite
+  def impersonation
     team = possible_team_impersonation?
     { possible: possible_impersonation?, mode: team ? "team" : "member",
       partielle: !team && adhesion.present? && possible_portal_impersonation? }
@@ -95,8 +95,8 @@ class ContactAccess
     return base unless adhesion
 
     base.merge(membership_id: adhesion.id, user_id: compte.id, role: adhesion.role, projects_access: adhesion.projects_access,
-               seul_admin: adhesion.last_admin?,
-               moi: compte.id == lecteur.id, lentilles: governed_lenses)
+               only_admin: adhesion.last_admin?,
+               moi: compte.id == reader.id, lenses: governed_lenses)
   end
 
   def governed_lenses
@@ -116,27 +116,27 @@ class ContactAccess
     their_projects.map do |p|
       holders = p.holder_groups(compte).pluck(:name)
       { id: p.id, nom: p.name, url: "/app/projects/#{p.id}", archive: p.status == "archived",
-        role: roles[p.id], dernier_humain: p.last_human_member?(compte), groupes: holders }
+        role: roles[p.id], last_human: p.last_human_member?(compte), groupes: holders }
     end
   end
 
   # Un admin du hub ajoute à N'IMPORTE QUEL projet actif du hub, même sans en
   # être membre : les projets de l'étape « dans quels projets ? » (`HubInvitation.affecter!`).
-  def projets_ajoutables
+  def addable_projects
     hub.projects.active.where(is_template: false).where.not(id: their_projects.map(&:id)).order(:name).map { |p| { id: p.id, nom: p.name } }
   end
 
   # « Ce que X voit » : l'espace membre, l'application de l'équipe dans ce hub,
   # ses projets (et la lecture des autres projets du hub quand son niveau est
   # « Tous les projets », C0), ses lentilles et les réglages du hub s'il en est admin.
-  def voit
+  def sees
     {
       espace_membre: my_semisto[:etat] == "membre",
       application: adhesion.present?,
       admin: adhesion&.admin? || false,
       projets: adhesion ? their_projects.size : 0,
-      projets_lisibles: adhesion ? Project.readable_in_hub(compte, hub).count : 0,
-      lentilles: adhesion ? governed_lenses.map { |key| I18n.t("interface.#{key}") } : []
+      readable_projects: adhesion ? Project.readable_in_hub(compte, hub).count : 0,
+      lenses: adhesion ? governed_lenses.map { |key| I18n.t("interface.#{key}") } : []
     }
   end
 end

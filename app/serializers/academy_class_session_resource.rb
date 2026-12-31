@@ -24,7 +24,7 @@ class AcademyClassSessionResource
   attribute(:session_id) { |p| p.list.id }
   attribute(:projet_id) { |p| p.activity.id }
   attribute(:lecture) { |p| p.lecture }
-  attribute(:calendrier_id) { |p| p.calendrier&.id }
+  attribute(:calendar_id) { |p| p.calendrier&.id }
 
   attribute :entete do |p|
     { session: AcademySessionResource.session(p), onglets: AcademySessionResource.onglets(p, p.lecture),
@@ -35,44 +35,44 @@ class AcademyClassSessionResource
 
   attribute :liens do |p|
     if p.recording
-      { plus_options: Academio::ReactLinks.event_to_edit(p.recording.id), fiche: Academio::ReactLinks.evenement(p.recording.id) }
+      { more_options: Academio::ReactLinks.event_to_edit(p.recording.id), fiche: Academio::ReactLinks.evenement(p.recording.id) }
     else
-      { plus_options: Academio::ReactLinks.new_event(projet_id: p.activity.id), fiche: nil }
+      { more_options: Academio::ReactLinks.new_event(projet_id: p.activity.id), fiche: nil }
     end
   end
 
-  attribute :champs do |p|
+  attribute :fields do |p|
     e = p.entry
     start = e.starts_at&.in_time_zone
     finish = e.ends_at&.in_time_zone
     {
       titre: p.recording&.title.to_s,
-      debut_date: start&.strftime("%Y-%m-%d"),
-      debut_heure: start&.strftime("%H:%M"),
-      fin_date: finish&.strftime("%Y-%m-%d"),
-      fin_heure: finish&.strftime("%H:%M"),
+      start_date: start&.strftime("%Y-%m-%d"),
+      start_time: start&.strftime("%H:%M"),
+      end_date: finish&.strftime("%Y-%m-%d"),
+      end_time: finish&.strftime("%H:%M"),
       journee: e.all_day ? true : false,
-      point_rdv: e.meeting_point.to_s,
+      meeting_point: e.meeting_point.to_s,
       # Un texte que l'éditeur sait relire se rend en source (pièces et blocs gardés
       # compris) ; sinon il se lit assaini, sans se modifier.
-      deroule: AcademyClassSessionResource.rich_text(e.day_program),
-      deroule_editable: RichEditor.readable_back_with_attachments?(e.day_program),
-      hebergement: AcademyClassSessionResource.rich_text(e.accommodation_info),
-      hebergement_editable: RichEditor.readable_back_with_attachments?(e.accommodation_info),
+      unrolled: AcademyClassSessionResource.rich_text(e.day_program),
+      unrolled_editable: RichEditor.readable_back_with_attachments?(e.day_program),
+      accommodation: AcademyClassSessionResource.rich_text(e.accommodation_info),
+      accommodation_editable: RichEditor.readable_back_with_attachments?(e.accommodation_info),
       repas: AcademyClassSessionResource.rich_text(e.meals_info),
-      repas_editable: RichEditor.readable_back_with_attachments?(e.meals_info),
-      a_emporter: e.packing_list.join("\n"),
+      meal_editable: RichEditor.readable_back_with_attachments?(e.meals_info),
+      to_take: e.packing_list.join("\n"),
       animateurs: e.facilitator_ids.map(&:to_i)
     }
   end
 
-  # La place de la séance dans une série : `serie` ouvre le choix de la portée
-  # (« Appliquer la modification à »), `regle` dit qu'il s'agit de la règle
+  # La place de la séance dans une série : `series` ouvre le choix de la portée
+  # (« Appliquer la modification à »), `rule` dit qu'il s'agit de la règle
   # elle-même, qu'on n'annule pas (v1 `_cancel_gesture`).
-  attribute(:serie) { |p| p.entry.recurring? ? true : false }
-  attribute(:regle) { |p| p.entry.series? ? true : false }
+  attribute(:series) { |p| p.entry.recurring? ? true : false }
+  attribute(:rule) { |p| p.entry.series? ? true : false }
 
-  attribute :annulation do |p|
+  attribute :cancellation do |p|
     e = p.entry
     next nil if p.recording.nil?
 
@@ -84,10 +84,10 @@ class AcademyClassSessionResource
     }
   end
 
-  attribute :animateurs_proposables do |p|
+  attribute :offerable_facilitators do |p|
     next [] if p.lecture
 
-    Contact.animateurs_proposables(p.activity.hub, p.entry.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
+    Contact.offerable_facilitators(p.activity.hub, p.entry.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
   end
 
   def self.rich_text(rich)

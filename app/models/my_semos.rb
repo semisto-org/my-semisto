@@ -57,7 +57,7 @@ class MySemos
   def as_json(*)
     {
       etat: etat,
-      aujourdhui: Date.current,
+      today: Date.current,
       portefeuille: (portefeuille if wallet),
       activation: (activation if etat == "activation")
     }
@@ -82,14 +82,14 @@ class MySemos
       held_hours_cents: Semos::Emission.held_for(wallet),
       pending_client_share_cents: Semos::InvoiceShares.pending_for(wallet),
       next_demurrage: demurrage && { on: demurrage.on, amount_cents: demurrage.amount_cents },
-      historique_reconnu: historique_reconnu,
+      recognized_history: recognized_history,
       # La v1 demande l'accord à une nouvelle version seulement si la règle du
       # hub du portefeuille est en vigueur (`@needs_acceptance && @charter`).
-      nouvelle_charte: (charter.version if charter && Semos::Wallet.needs_acceptance?(member))
+      new_charter: (charter.version if charter && Semos::Wallet.needs_acceptance?(member))
     }
   end
 
-  def historique_reconnu
+  def recognized_history
     plan = Semos::History.plan_for(wallet)
     return nil unless plan
     { cutoff_on: plan.cutoff_on, hours_cents: plan.hours_cents, total_cents: plan.total_cents,

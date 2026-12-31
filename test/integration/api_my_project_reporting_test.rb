@@ -25,16 +25,16 @@ class ApiMyProjectReportingTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def projet(name, membres: [ @me ], hub: @hub, createur: @other_one, kind: "circle", **attrs)
-    Current.set(user: createur, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: kind, creator: createur, access: "invite_only", **attrs)
-      ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      %w[message_board todoset].each { |k| p.install_tool!(kind: k, creator: createur) unless p.tools.exists?(kind: k) }
+  def projet(name, membres: [ @me ], hub: @hub, creator: @other_one, kind: "circle", **attrs)
+    Current.set(user: creator, hub: hub) do
+      p = Project.create!(hub: hub, name: name, kind: kind, creator: creator, access: "invite_only", **attrs)
+      ([ creator ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      %w[message_board todoset].each { |k| p.install_tool!(kind: k, creator: creator) unless p.tools.exists?(kind: k) }
       p
     end
   end
 
-  def pointage(project, heures:, facturable:, hors_forfait: false, qui: @other_one, le: Date.current, description: nil, il_y_a: 0)
+  def clocking(project, heures:, facturable:, hors_forfait: false, qui: @other_one, le: Date.current, description: nil, il_y_a: 0)
     Current.set(user: qui, hub: project.hub) do
       Recording.compose!(bucket: project, creator: qui, parent: nil,
                          recordable: Timesheet.new(user: qui, hours: heures, billable: facturable, beyond_package: hors_forfait,
@@ -51,18 +51,18 @@ class ApiMyProjectReportingTest < ActionDispatch::IntegrationTest
 
   test "les quatre chiffres d'heures, comme l'écran v1, et les natures des pointages" do
     p = projet("Verger des Sources", time_tracking_enabled: true)
-    pointage(p, heures: 6, facturable: true, description: "Taille", il_y_a: 30, le: Date.new(2026, 11, 2))
-    pointage(p, heures: 2, facturable: true, hors_forfait: true, il_y_a: 20)
-    pointage(p, heures: 1.5, facturable: false, qui: @me, il_y_a: 10)
-    pointage(p, heures: 40, facturable: true).update_columns(status: "trashed")
+    clocking(p, heures: 6, facturable: true, description: "Taille", il_y_a: 30, le: Date.new(2026, 11, 2))
+    clocking(p, heures: 2, facturable: true, hors_forfait: true, il_y_a: 20)
+    clocking(p, heures: 1.5, facturable: false, qui: @me, il_y_a: 10)
+    clocking(p, heures: 40, facturable: true).update_columns(status: "trashed")
 
     body = read(p)
-    assert_equal({ "total" => 9.5, "dans_le_forfait" => 6.0, "hors_forfait" => 2.0, "benevoles" => 1.5 }, body["heures"])
-    assert body["suivi_du_temps"]
+    assert_equal({ "total" => 9.5, "in_package" => 6.0, "hors_forfait" => 2.0, "volunteers" => 1.5 }, body["heures"])
+    assert body["time_tracking"]
     assert_equal "Verger des Sources", body.dig("projet", "name")
     assert_equal({ "messages" => true, "taches" => true, "documents" => false }, body["onglets"])
 
-    rows = body["pointages"]
+    rows = body["clockings"]
     assert_equal %w[benevole hors_forfait facturable], rows.map { _1["nature"] }, "du plus récent au plus ancien, sans le pointage jeté"
     assert_equal [ 1.5, 2.0, 6.0 ], rows.map { _1["heures"] }
     assert_equal @me.display_name, rows.first["personne"]
@@ -73,9 +73,9 @@ class ApiMyProjectReportingTest < ActionDispatch::IntegrationTest
   test "un projet sans pointage : des zéros et une liste vide ; le suivi coupé se dit" do
     p = projet("Haie fruitière")
     body = read(p)
-    assert_equal({ "total" => 0.0, "dans_le_forfait" => 0.0, "hors_forfait" => 0.0, "benevoles" => 0.0 }, body["heures"])
-    assert_equal [], body["pointages"]
-    assert_equal false, body["suivi_du_temps"]
+    assert_equal({ "total" => 0.0, "in_package" => 0.0, "hors_forfait" => 0.0, "volunteers" => 0.0 }, body["heures"])
+    assert_equal [], body["clockings"]
+    assert_equal false, body["time_tracking"]
     assert_nil body["academy"]
   end
 
@@ -113,9 +113,9 @@ class ApiMyProjectReportingTest < ActionDispatch::IntegrationTest
 
     academy = read(p)["academy"]
     assert_equal 1, academy["participants"]
-    assert_equal 10_000, academy["encaisse_cents"], "seuls les paiements reçus"
-    assert_equal 0, academy["adhesions"]
-    assert_equal [ { "label" => "Plein tarif", "prises" => category.spots_taken, "quota" => 12 } ], academy["categories"]
+    assert_equal 10_000, academy["collected_cents"], "seuls les paiements reçus"
+    assert_equal 0, academy["memberships"]
+    assert_equal [ { "label" => "Plein tarif", "taken" => category.spots_taken, "quota" => 12 } ], academy["categories"]
   end
 
   test "la porte de la v1 : un projet sur invitation dont je ne suis pas se lit" do

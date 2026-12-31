@@ -13,11 +13,11 @@ require "test_helper"
 class MeetingFinishingsWebTest < ActionDispatch::IntegrationTest
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer,
                                access: "all_access")
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
   end
 
@@ -27,7 +27,7 @@ class MeetingFinishingsWebTest < ActionDispatch::IntegrationTest
                                    title: title)
     entry = recording.recordable
     entry.designate_organizers!([ @organizer.id ])
-    entry.designate_participants!([ @organizer.id, @lecteur.id ])
+    entry.designate_participants!([ @organizer.id, @reader.id ])
     entry
   end
 

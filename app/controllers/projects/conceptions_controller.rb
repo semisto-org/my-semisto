@@ -33,7 +33,7 @@ module Projects
     # donc à la garde, au lieu de laisser deux décisions se contredire.
     def concept_recording
       root = @design.tools.find_by(kind: "plan")&.root_recording
-      root ||= ProjectWriteGuarded.geste_gouverne_ailleurs do
+      root ||= ProjectWriteGuarded.action_governed_elsewhere do
         @design.install_tool!(kind: "plan", creator: Current.user).root_recording
       end
       raise ActiveRecord::RecordNotFound unless root&.recordable_type == "Concept"

@@ -31,8 +31,8 @@ export function Journal() {
       setWaiting(null);
     }
   }, [waiting, key, arrived]);
-  const go = (changements: Record<string, string | null>) => {
-    const url = withIt(BASE, params, changements);
+  const go = (changes: Record<string, string | null>) => {
+    const url = withIt(BASE, params, changes);
     setWaiting(url.split("?")[1] ?? "");
     navigate(url);
   };
@@ -58,16 +58,16 @@ export function Journal() {
             </p>
           ) : (
             <p className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur" data-testid="chaine">
-              La chaîne d'empreintes est rompue à la ligne n° {v.chaine.premiere_rompue} : une ligne du journal a été réécrite hors de My Semisto.
+              La chaîne d'empreintes est rompue à la ligne n° {v.chaine.first_broken} : une ligne du journal a été réécrite hors de My Semisto.
             </p>
           )}
           <section aria-labelledby="journal-resultats" className="flex min-w-0 flex-col gap-3">
             <h2 id="journal-resultats" ref={results} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
               {v.total === 0 ? "Aucun geste" : v.total === 1 ? "1 geste" : `${v.total} gestes`}
-              {v.total > v.page.par_page && (
+              {v.total > v.page.per_page && (
                 <span className="ml-2 text-sm font-bold text-texte-discret">
                   {" "}
-                  {v.page.offset + 1} à {Math.min(v.page.offset + v.page.par_page, v.total)}
+                  {v.page.offset + 1} à {Math.min(v.page.offset + v.page.per_page, v.total)}
                 </span>
               )}
             </h2>
@@ -84,15 +84,15 @@ export function Journal() {
                 ))}
               </ol>
             )}
-            {(v.page.precedent !== null || v.page.suivant !== null) && (
+            {(v.page.previous !== null || v.page.following !== null) && (
               <nav aria-label="Pages du journal" className="flex flex-wrap gap-2">
-                {v.page.precedent !== null && (
-                  <button type="button" onClick={() => go({ offset: v.page.precedent ? String(v.page.precedent) : null })} className={secondaryButtonClass}>
+                {v.page.previous !== null && (
+                  <button type="button" onClick={() => go({ offset: v.page.previous ? String(v.page.previous) : null })} className={secondaryButtonClass}>
                     Plus récents
                   </button>
                 )}
-                {v.page.suivant !== null && (
-                  <button type="button" onClick={() => go({ offset: String(v.page.suivant) })} className={secondaryButtonClass}>
+                {v.page.following !== null && (
+                  <button type="button" onClick={() => go({ offset: String(v.page.following) })} className={secondaryButtonClass}>
                     Plus anciens
                   </button>
                 )}
@@ -168,7 +168,7 @@ function Filters({ v, go }: { v: JournalView; go: (c: Record<string, string | nu
 }
 
 function Event({ ev }: { ev: RecordEvent }) {
-  const record = [ev.piece.type_libelle, ev.piece.reference ?? `n° ${ev.piece.id}`].join(" ");
+  const record = [ev.piece.type_label, ev.piece.reference ?? `n° ${ev.piece.id}`].join(" ");
   return (
     <article className={`${cardClass} flex flex-col gap-1 p-3 text-sm`} data-testid="evenement" data-action={ev.action}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -186,10 +186,10 @@ function Event({ ev }: { ev: RecordEvent }) {
         </h3>
         <span className="text-xs tabular-nums text-texte-discret">n° {ev.sequence}</span>
       </div>
-      <p className="m-0 text-xs text-texte-discret">{[instant(ev.quand), ev.qui, ev.source, ev.structure].filter(Boolean).join(" · ")}</p>
-      {ev.changements.length > 0 && (
+      <p className="m-0 text-xs text-texte-discret">{[instant(ev.at_time), ev.qui, ev.source, ev.structure].filter(Boolean).join(" · ")}</p>
+      {ev.changes.length > 0 && (
         <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-xs text-encre-douce">
-          {ev.changements.map((c, i) => (
+          {ev.changes.map((c, i) => (
             <li key={i}>
               <span className="text-texte-discret">{c.champ} :</span> <del className="decoration-encre/40">{c.avant}</del> <span aria-hidden="true">→ </span>
               <span className="sr-only">devient </span>

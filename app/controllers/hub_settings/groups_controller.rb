@@ -60,7 +60,7 @@ module HubSettings
       group = current_hub.groups.find(params[:id])
       batch = group.add_members!(params[:user_ids])
 
-      redirect_to hub_settings_groups_path, **batch_message(batch.trouves, batch.inconnus, batch.demandes)
+      redirect_to hub_settings_groups_path, **batch_message(batch.found, batch.unknown, batch.demandes)
     end
 
     # #1021 (ISC-861) — sortir quelqu'un du groupe lui ferme les projets où il

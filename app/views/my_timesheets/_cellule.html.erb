@@ -13,7 +13,7 @@
 <% vient_detre_enregistre = a_moi.(local_assigns[:enregistre]) %>
 <% libelle = t("ui.mes_heures_champs.#{field}") %>
 <% if local_assigns[:verrou] %>
-  <td class="<%= td_class %> group/cellule" title="<%= verrou %>" data-testid="<%= testid %>" data-verrouillee="true">
+  <td class="<%= td_class %> group/cellule" title="<%= verrou %>" data-testid="<%= testid %>" data-locked="true">
     <span class="inline-flex items-center gap-1"><%= affichage %><span class="text-loam-300 transition group-hover/cellule:text-loam-500" aria-hidden="true"><%= dash_icon("lock", size: 11) %></span></span>
   </td>
 <% else %>

@@ -14,45 +14,45 @@ export type SummaryPoll = {
   id: number;
   titre: string;
   sorte: Kind;
-  sorte_libelle: string;
+  kind_label: string;
   ouvert: boolean;
-  etat_libelle: string;
-  lignes_libelle: string;
-  jusqu_au: string | null;
+  state_label: string;
+  rows_label: string;
+  until_date: string | null;
   reponses: number;
-  reponses_libelle: string;
+  answers_label: string;
   url: string;
 };
 
 export type PollList = {
   compte: string;
-  sous_titre: string;
+  subtitle: string;
   actions: { nouveau: string; outils: string };
   sondages: SummaryPoll[];
 };
 
-export type Column = { id: number; jour: string; date: string; heures: string | null; en_tete: boolean; oui: number; peut_etre: number };
+export type Column = { id: number; jour: string; date: string; heures: string | null; en_tete: boolean; oui: number; maybe: number };
 
 export type Poll = {
   id: number;
   titre: string;
   sorte: Kind;
-  sorte_libelle: string;
+  kind_label: string;
   ouvert: boolean;
-  etat_libelle: string;
+  state_label: string;
   description: string | null;
   reponses: number;
-  reponses_libelle: string;
+  answers_label: string;
   echeance: string | null;
-  lien_public: string;
+  public_link: string;
   // La personne connectée a déjà répondu : le grand bouton devient « Modifier ma réponse ».
-  j_ai_repondu: boolean;
-  gerable: boolean;
+  i_answered: boolean;
+  manageable: boolean;
   liens: { modifier: string; outils: string };
   suppression: { titre: string; impact: string };
   dates: { colonnes: Column[]; lignes: { id: number; nom: string; choix: Choice[] }[] } | null;
   questions: { id: number; libelle: string; reponses: { id: number; nom: string; texte: string }[] }[] | null;
-  invites: { id: number; nom: string; a_repondu: boolean }[];
+  invites: { id: number; nom: string; has_answered: boolean }[];
 };
 
 export function usePolls() {
@@ -100,16 +100,16 @@ export type Row = { id: number | null; date: string | null; debut: string; fin: 
 export type Form = {
   id: number | null;
   sorte: Kind | null;
-  sorte_libelle: string | null;
+  kind_label: string | null;
   titre: string;
   description: string;
-  date_limite: string | null;
+  limit_date: string | null;
   lignes: Row[];
   invites: number[];
-  candidats: { id: number; libelle: string }[];
+  candidates: { id: number; libelle: string }[];
   avertissement: string | null;
-  sortes: { cle: Kind; libelle: string; aide: string }[];
-  textes: { titre_exemple: string; lignes: string; lignes_aide: string; ajouter: string } | null;
+  sortes: { cle: Kind; libelle: string; help: string }[];
+  texts: { example_title: string; lignes: string; rows_help: string; ajouter: string } | null;
   liens: { retour: string; outils: string };
 };
 

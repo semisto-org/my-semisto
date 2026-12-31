@@ -26,7 +26,7 @@ type Line = { kind: "task"; t: Task } | { kind: "reminder"; r: { id: number; tit
 
 const dueOf = (l: Line) => (l.kind === "task" ? l.t.due_on : l.r.due_on);
 const keyOf = (l: Line) => (l.kind === "task" ? `t${l.t.id}` : `r${l.r.id}`);
-const priorityTask = (l: Line): l is { kind: "task"; t: Task } => l.kind === "task" && l.t.prioritaire;
+const priorityTask = (l: Line): l is { kind: "task"; t: Task } => l.kind === "task" && l.t.priority;
 
 export function inTab(l: Line, tab: TaskTab, today: string): boolean {
   if (tab === "all") return true;
@@ -72,11 +72,11 @@ export function TasksPanel({ onDone }: { onDone: () => void }) {
 
   const today = open.data?.date ?? new Date().toISOString().slice(0, 10);
   const lines: Line[] = useMemo(
-    () => [...(open.data?.taches ?? []).map((t) => ({ kind: "task" as const, t })), ...(open.data?.rappels ?? []).map((r) => ({ kind: "reminder" as const, r }))],
+    () => [...(open.data?.taches ?? []).map((t) => ({ kind: "task" as const, t })), ...(open.data?.reminders ?? []).map((r) => ({ kind: "reminder" as const, r }))],
     [open.data],
   );
   const priority = lines.filter(priorityTask);
-  const rest = lines.filter((l) => l.kind !== "task" || !l.t.prioritaire);
+  const rest = lines.filter((l) => l.kind !== "task" || !l.t.priority);
   const counts = Object.fromEntries(TABS.map((x) => [x.id, rest.filter((l) => inTab(l, x.id, today)).length])) as Record<TaskTab, number>;
   const inChip = rest.filter((l) => inTab(l, tab, today));
   const shown = tab === "all" ? [...inChip].sort(byDue) : inChip;
@@ -263,7 +263,7 @@ function TaskLine({ line, today, hub, announce, onDone }: { line: Line; today: s
 // The v1 ↑ / ↓ of « Tâches prioritaires » (POST or DELETE /recordings/:id/up_next).
 function Promote({ task, announce, onDone }: { task: Task; announce: (m: string) => void; onDone: () => void }) {
   const move = useMyDay();
-  const inside = task.prioritaire;
+  const inside = task.priority;
   const sentence = inside ? `Retirer « ${task.title} » des tâches prioritaires` : `Mettre « ${task.title} » dans les tâches prioritaires`;
   return (
     <button

@@ -250,22 +250,22 @@ module DesignMethodology
       "Terre & nature", "Habitat & construction", "Outils & technologie",
       "Culture & éducation", "Santé & spiritualité", "Finance & économie", "Patrimoine & communauté"
     ],
-    echelle_de_permanence: [
+    permanence_scale: [
       "(Climat et) microclimats", "Relief", "Eau", "Accès / impétrants",
       "Structures", "Plantations", "Parcelles / animaux", "Sol"
     ],
-    carte_secteurs: [
+    sectors_card: [
       "Ensoleillement", "Vent", "Pente", "Faune", "Vues / intimité", "Nuisances", "Pollutions"
     ],
-    carte_zones: [ "Zone 00", "Zone 0", "Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5" ],
-    principes_mollison: [
+    zones_card: [ "Zone 00", "Zone 0", "Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5" ],
+    mollison_principles: [
       "Prévoir l'efficacité énergétique", "Relativiser en fonction du lieu",
       "Créer la circulation d'énergie", "Utiliser l'effet de bordure",
       "Chaque élément doit avoir plusieurs fonctions", "Chaque fonction est remplie par plusieurs éléments",
       "Travailler avec la nature plutôt que contre elle",
       "Faire le plus petit effort pour le plus grand changement", "Le problème est la solution"
     ],
-    principes_holmgren: [
+    holmgren_principles: [
       "Observer et interagir", "Capter et stocker l'énergie", "Obtenir une production",
       "Appliquer l'autorégulation et accepter la rétroaction",
       "Utiliser et valoriser des ressources et services renouvelables", "Ne pas produire de déchets",

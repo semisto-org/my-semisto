@@ -119,12 +119,12 @@ function Content({ ctx }: { ctx: Ctx }) {
         <Title ctx={ctx} />
         <p className="m-0 mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-encre-douce">
           Ajoutée par
-          {card.auteur && (
+          {card.author && (
             <span aria-hidden="true">
-              <Avatar name={card.auteur.name} size={20} />
+              <Avatar name={card.author.name} size={20} />
             </span>
           )}
-          <span className="font-bold text-encre">{card.auteur?.name ?? "quelqu'un"}</span>
+          <span className="font-bold text-encre">{card.author?.name ?? "quelqu'un"}</span>
           le <time dateTime={card.created_at}>{dateAndHour(card.created_at)}</time>
         </p>
         {card.done && card.completed_at && (
@@ -166,7 +166,7 @@ function useSave(ctx: Ctx) {
   const correct = useCorrectCard(ctx.projetId);
   const save = (fields: CardFields, says: string, ok?: () => void, ko?: (t: string) => void) =>
     correct.mutate(
-      { hubId: ctx.hubId, id: ctx.page.carte.id, champs: fields },
+      { hubId: ctx.hubId, id: ctx.page.carte.id, fields: fields },
       {
         onSuccess: () => {
           ctx.announce(says);
@@ -542,7 +542,7 @@ function History({ ctx }: { ctx: Ctx }) {
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {events.map((e) => (
           <li key={e.id} className="text-sm text-encre">
-            <span className="font-bold">{e.auteur?.name ?? "Quelqu'un"}</span> {sentence(e)} · <time dateTime={e.created_at}>{dateAndHour(e.created_at)}</time>
+            <span className="font-bold">{e.author?.name ?? "Quelqu'un"}</span> {sentence(e)} · <time dateTime={e.created_at}>{dateAndHour(e.created_at)}</time>
           </li>
         ))}
       </ul>

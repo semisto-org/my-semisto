@@ -56,7 +56,7 @@ class OrganisationLogo::Finder
 
   def home_page(site)
     [ site, with_www(site), site.sub(/\Ahttps:/, "http:") ].compact.uniq.each do |url|
-      return @fetcher.get(url, accepte: ->(type) { type.in?(%w[text/html application/xhtml+xml]) }, max_octets: MAX_PAGE_BYTES)
+      return @fetcher.get(url, accepte: ->(type) { type.in?(%w[text/html application/xhtml+xml]) }, max_bytes: MAX_PAGE_BYTES)
     rescue LinkPreview::Fetcher::Refusal
       next
     end
@@ -74,7 +74,7 @@ class OrganisationLogo::Finder
   end
 
   def read(candidate)
-    bytes = candidate.bytes || @fetcher.get(candidate.url, accepte: ->(type) { self.class.picture?(type) }, max_octets: MAX_PICTURE_BYTES).corps
+    bytes = candidate.bytes || @fetcher.get(candidate.url, accepte: ->(type) { self.class.picture?(type) }, max_bytes: MAX_PICTURE_BYTES).corps
     picture = OrganisationLogo::Picture.new(bytes)
     # A small icon, enlarged, is worse than the organisation's initials.
     picture if candidate.score > 60 || [ picture.width, picture.height ].max >= 48

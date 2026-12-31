@@ -12,7 +12,7 @@
 class ChatGallery
   LIMIT = 200
 
-  def self.pour(chat, limite: LIMIT)
+  def self.pour(chat, limit: LIMIT)
     reach =
       case chat
       when Campfire
@@ -27,7 +27,7 @@ class ChatGallery
           .where("active_storage_blobs.content_type LIKE ?", "image/%")
           .includes(:blob)
           .order(created_at: :desc, id: :desc)
-          .limit(limite)
+          .limit(limit)
           .to_a
           .reverse
   end

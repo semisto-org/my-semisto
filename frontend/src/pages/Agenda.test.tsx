@@ -21,7 +21,7 @@ const ev = (id: number, title: string, extra: Partial<Event> = {}): Event => ({
 });
 
 const WEEK: Agenda = {
-  debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events_tasks", date: "2026-12-01", personne_id: null, q: null, favoris: false,
+  debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events_tasks", date: "2026-12-01", person_id: null, q: null, favoris: false,
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   poles: [
     { key: "academy", label: "Academy", color: "#b01a19" },
@@ -36,7 +36,7 @@ const WEEK: Agenda = {
   ],
   taches: [],
   conges: [{ hub_id: 1, du: "2026-12-04", au: "2026-12-06", label: "Congé d'hiver" }],
-  anniversaires: [{ date: "2026-12-02", name: "Julie Collin" }],
+  birthdays: [{ date: "2026-12-02", name: "Julie Collin" }],
   total: 5,
   a_venir: {
     cette_semaine: [{ ...ev(1, "Réunion des bénévoles", { mine: true }), jour: "2026-12-02" }],
@@ -110,7 +110,7 @@ function renderPage(entry: string) {
 describe("Agenda", () => {
   it("shows the invitations accepted by email among the events, and opens their email", async () => {
     const accepted = { id: 5, title: "Visite de la cour", starts_at: "2026-12-02T13:00:00Z", ends_at: "2026-12-02T14:00:00Z", all_day: false, location: null, video_url: null, organizer: "Hélène Marchal", tentative: false, hub_id: 1, mailbox: "Wallonie", personal: false, url: "/app/mail/conversations/10" };
-    stub({ ...WEEK, invitations: [accepted], invitations_a_venir: { cette_semaine: [{ ...accepted, jour: "2026-12-02" }], semaine_prochaine: [], plus_tard: [{ ...accepted, tentative: true, starts_at: "2027-01-14T13:00:00Z", ends_at: "2027-01-14T14:00:00Z", jour: "2027-01-14" }] } });
+    stub({ ...WEEK, invitations: [accepted], upcoming_invitations: { cette_semaine: [{ ...accepted, jour: "2026-12-02" }], semaine_prochaine: [], plus_tard: [{ ...accepted, tentative: true, starts_at: "2027-01-14T13:00:00Z", ends_at: "2027-01-14T14:00:00Z", jour: "2027-01-14" }] } });
     renderPage("/agenda?date=2026-12-01");
     const links = await screen.findAllByRole("link", { name: /Visite de la cour/ });
     expect(links.length).toBeGreaterThan(1);
@@ -184,7 +184,7 @@ describe("Agenda", () => {
   });
 
   it("mon agenda : la portée part dans la requête", async () => {
-    const urls = stub({ ...WEEK, scope: "mine", evenements: [] , anniversaires: []});
+    const urls = stub({ ...WEEK, scope: "mine", evenements: [] , birthdays: []});
     renderPage("/agenda?view=week&date=2026-12-02&scope=mine");
     expect(await screen.findByText("Rien à ton agenda cette semaine.")).toBeInTheDocument();
     expect(urls.some((u) => u.endsWith("scope=mine"))).toBe(true);
@@ -264,7 +264,7 @@ describe("Agenda", () => {
   });
 
   it("les tâches seules : rien d'autre que des tâches, et le vide le dit", async () => {
-    stub({ ...WEEK, show: "tasks", evenements: [], anniversaires: [], taches: [], total: 0 });
+    stub({ ...WEEK, show: "tasks", evenements: [], birthdays: [], taches: [], total: 0 });
     renderPage("/agenda?view=week&date=2026-12-02&show=tasks");
     expect(await screen.findByText("Aucune tâche datée cette semaine.")).toBeInTheDocument();
   });

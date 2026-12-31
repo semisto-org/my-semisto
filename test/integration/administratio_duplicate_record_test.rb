@@ -82,15 +82,15 @@ class AdministratioDuplicateRecordTest < ActionDispatch::IntegrationTest
     ex = @hub.expenses.create!(name: "X", amount_excl_vat_euros: "10", vat_rate: "0", payment_type: "bank_transfer", status: "processing")
     rev = @hub.revenues.create!(name: "Y", amount_excl_vat_euros: "10", vat_rate: "0", status: "draft")
     get administratio_expense_path(ex), headers: { "Turbo-Frame" => "document_modal" }
-    assert_select "a[data-testid=expense-detail-duplicate][href=?]", new_administratio_expense_path(dupliquer: ex.id)
+    assert_select "a[data-testid=expense-detail-duplicate][href=?]", new_administratio_expense_path(duplicate: ex.id)
     get administratio_revenue_path(rev), headers: { "Turbo-Frame" => "document_modal" }
-    assert_select "a[data-testid=revenue-detail-duplicate][href=?]", new_administratio_revenue_path(dupliquer: rev.id)
+    assert_select "a[data-testid=revenue-detail-duplicate][href=?]", new_administratio_revenue_path(duplicate: rev.id)
   end
 
   test "on ne duplique pas la pièce d'un autre hub" do
     other = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "10", vat_rate: "0",
                                               payment_type: "bank_transfer", status: "processing")
-    get new_administratio_expense_path(dupliquer: other.id)
+    get new_administratio_expense_path(duplicate: other.id)
     assert_response :not_found
   end
 end

@@ -142,7 +142,7 @@ function Content({ listing: l }: { listing: ListingClients }) {
             </>
           ) : (
             <p className={`m-0 text-sm ${l.nihil && l.blockers.length === 1 ? "text-texte-discret" : "text-ton-erreur"}`} data-testid="listing-blocages">
-              {l.blocages.join(" ")}{" "}
+              {l.locks.join(" ")}{" "}
               {!(l.nihil && l.blockers.length === 1) && (
                 <AppLink url="/app/administration/structures" className={`inline-flex min-h-11 items-center ${linkClass}`}>
                   Compléter la structure

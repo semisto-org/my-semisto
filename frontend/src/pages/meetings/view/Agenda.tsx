@@ -94,15 +94,15 @@ export function Agenda({
       {segments.length > 0 && (
         <div className="mx-2 mt-3 mb-1 flex h-1.5 gap-[3px]" aria-hidden="true" data-testid="focus-budget">
           {segments.map((s) => (
-            <span key={s.id} className="rounded-[3px]" style={{ flex: `${s.poids} 1 0`, background: YOUR_SEGMENT[s.ton] }} />
+            <span key={s.id} className="rounded-[3px]" style={{ flex: `${s.weight} 1 0`, background: YOUR_SEGMENT[s.ton] }} />
           ))}
         </div>
       )}
       {forecast && (
         <p className="m-0 mx-2 mb-3.5 text-xs text-texte-discret" data-testid="focus-planned-end">
           Fin prévue {hour(forecast.fin)}
-          {forecast.decalage != null && forecast.decalage > 0 && (
-            <b className={forecast.decalage > 5 ? "text-ton-erreur" : "text-ton-attention"}> (+{duration(forecast.decalage)})</b>
+          {forecast.offset != null && forecast.offset > 0 && (
+            <b className={forecast.offset > 5 ? "text-ton-erreur" : "text-ton-attention"}> (+{duration(forecast.offset)})</b>
           )}
         </p>
       )}

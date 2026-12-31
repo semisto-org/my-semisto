@@ -52,7 +52,7 @@ module Api
             text = params[:description].to_s
             # La description garde ses fichiers joints, comme celle d'un projet.
             attributes[:description] = text.present? ? RichBodyWithAttachments.resolve(text, user: Current.user, hub: Current.hub,
-                                                                                    existants: RichBodyWithAttachments.sgids_of(@template.description)) : ""
+                                                                                    existing: RichBodyWithAttachments.sgids_of(@template.description)) : ""
           end
           @template.update!(attributes)
           render json: { template: template_json(@template) }
@@ -102,7 +102,7 @@ module Api
             description_editable: editable,
             description_source_html: (RichBodyWithAttachments.source_html(template.description) if editable),
             todoset_id: todoset&.id,
-            listes: todoset ? lists_json(todoset) : []
+            lists: todoset ? lists_json(todoset) : []
           }
         end
 

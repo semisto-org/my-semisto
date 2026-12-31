@@ -27,12 +27,12 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def publish(project, title, acteur:, il_y_a:)
-    Current.set(user: acteur, hub: @hub) do
+  def publish(project, title, actor:, il_y_a:)
+    Current.set(user: actor, hub: @hub) do
       table = Recording.find_by!(bucket: project, recordable_type: "MessageBoard")
-      r = Recording.compose!(bucket: project, creator: acteur, parent: table, recordable: Message.new(body: "Texte."), title: title)
+      r = Recording.compose!(bucket: project, creator: actor, parent: table, recordable: Message.new(body: "Texte."), title: title)
       Event.where(target: r).delete_all
-      Event.create!(bucket: project, target: r, actor: acteur, action: "created", details: {}).tap { _1.update_columns(created_at: il_y_a.ago) }
+      Event.create!(bucket: project, target: r, actor: actor, action: "created", details: {}).tap { _1.update_columns(created_at: il_y_a.ago) }
       r
     end
   end
@@ -43,14 +43,14 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["person_activity"]
   end
 
-  def sentences(thread) = thread["jours"].flat_map { |j| j["entrees"].map { |e| "#{e["phrase"]} #{e["contexte"]}" } }
+  def sentences(thread) = thread["jours"].flat_map { |j| j["entrees"].map { |e| "#{e["sentence"]} #{e["contexte"]}" } }
 
   test "ce que la personne a fait, dans les projets que je vois ; rien de ce que fait quelqu'un d'autre" do
     shared = projet("Verger des Sources", membres: [ @me ])
     closed = projet("Cercle fermé", membres: [])
-    publish(shared, "Plan de taille", acteur: @other_one, il_y_a: 2.hours)
-    publish(closed, "Secret du cercle", acteur: @other_one, il_y_a: 1.hour)
-    publish(shared, "Mon message", acteur: @me, il_y_a: 3.hours)
+    publish(shared, "Plan de taille", actor: @other_one, il_y_a: 2.hours)
+    publish(closed, "Secret du cercle", actor: @other_one, il_y_a: 1.hour)
+    publish(shared, "Mon message", actor: @me, il_y_a: 3.hours)
 
     thread = read(@other_one)
     assert_equal({ "id" => @other_one.id, "name" => @other_one.full_name, "display_name" => @other_one.display_name, "me" => false }, thread["person"])
@@ -63,17 +63,17 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
 
   test "le filtre q et ma propre fiche" do
     shared = projet("Verger des Sources", membres: [ @me ])
-    publish(shared, "Plan de taille", acteur: @other_one, il_y_a: 2.hours)
-    publish(shared, "Haie fruitière", acteur: @other_one, il_y_a: 3.hours)
+    publish(shared, "Plan de taille", actor: @other_one, il_y_a: 2.hours)
+    publish(shared, "Haie fruitière", actor: @other_one, il_y_a: 3.hours)
     assert_equal 1, read(@other_one, q: "Haie")["jours"].sum { |j| j["entrees"].size }
     assert_equal true, read(@me)["person"]["me"]
   end
 
   test "la période de la v1 : 30 jours par défaut, `days` au choix (borné à 1..365)" do
     shared = projet("Verger des Sources", membres: [ @me ])
-    publish(shared, "Plan de taille", acteur: @other_one, il_y_a: 3.days)
-    publish(shared, "Haie fruitière", acteur: @other_one, il_y_a: 20.days)
-    publish(shared, "Mare tampon", acteur: @other_one, il_y_a: 60.days)
+    publish(shared, "Plan de taille", actor: @other_one, il_y_a: 3.days)
+    publish(shared, "Haie fruitière", actor: @other_one, il_y_a: 20.days)
+    publish(shared, "Mare tampon", actor: @other_one, il_y_a: 60.days)
     account = ->(the_thread) { the_thread["jours"].sum { |j| j["entrees"].size } }
 
     thread = read(@other_one)

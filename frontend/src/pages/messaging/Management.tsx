@@ -107,13 +107,13 @@ export function OnlineBadge({ enLigne: online, visible = false }: { enLigne: boo
 // `withoutBack` est levé : celui qui ferme pose alors le focus ailleurs.
 export function Dialog({
   titre: title,
-  fermer: close,
+  close: close,
   retour: back,
   withoutBack,
   children,
 }: {
   titre: string;
-  fermer: () => void;
+  close: () => void;
   retour?: RefObject<HTMLElement | null>;
   withoutBack?: RefObject<boolean>;
   children: ReactNode;
@@ -402,12 +402,12 @@ export function NewDirect({ hubId, lien: link, compact = false }: { hubId: numbe
           Nouveau message direct
         </button>
       )}
-      {open && <NewDirectDialog hubId={hubId} lien={link} fermer={() => setOpen(false)} retour={trigger} />}
+      {open && <NewDirectDialog hubId={hubId} lien={link} close={() => setOpen(false)} retour={trigger} />}
     </>
   );
 }
 
-function NewDirectDialog({ hubId, lien: link, fermer: close, retour: back }: { hubId: number | null; lien: (id: number) => string; fermer: () => void; retour: RefObject<HTMLElement | null> }) {
+function NewDirectDialog({ hubId, lien: link, close: close, retour: back }: { hubId: number | null; lien: (id: number) => string; close: () => void; retour: RefObject<HTMLElement | null> }) {
   const withoutBack = useRef(false);
   const open = useOpenDirect(hubId);
   const navigate = useNavigate();
@@ -438,7 +438,7 @@ function NewDirectDialog({ hubId, lien: link, fermer: close, retour: back }: { h
     );
   };
   return (
-    <Dialog titre="Nouveau message direct" fermer={close} retour={back} withoutBack={withoutBack}>
+    <Dialog titre="Nouveau message direct" close={close} retour={back} withoutBack={withoutBack}>
       <form onSubmit={send} className="flex flex-col gap-3">
         <PeopleChoice hubId={hubId} chosen={chosen} toggle={toggle} />
         {chosen.length > 1 && (
@@ -489,12 +489,12 @@ export function NewChannel({ hubId, lien: link, compact = false }: { hubId: numb
           Nouveau canal
         </button>
       )}
-      {open && <NewChannelDialog hubId={hubId} lien={link} fermer={() => setOpen(false)} retour={trigger} />}
+      {open && <NewChannelDialog hubId={hubId} lien={link} close={() => setOpen(false)} retour={trigger} />}
     </>
   );
 }
 
-function NewChannelDialog({ hubId, lien: link, fermer: close, retour: back }: { hubId: number | null; lien: (id: number) => string; fermer: () => void; retour: RefObject<HTMLElement | null> }) {
+function NewChannelDialog({ hubId, lien: link, close: close, retour: back }: { hubId: number | null; lien: (id: number) => string; close: () => void; retour: RefObject<HTMLElement | null> }) {
   const projects = useProjectsForChannel(hubId, true);
   const create = useCreateChannel(hubId);
   const navigate = useNavigate();
@@ -529,20 +529,20 @@ function NewChannelDialog({ hubId, lien: link, fermer: close, retour: back }: { 
     );
   };
   return (
-    <Dialog titre="Nouveau canal" fermer={close} retour={back} withoutBack={withoutBack}>
+    <Dialog titre="Nouveau canal" close={close} retour={back} withoutBack={withoutBack}>
       {projects.isPending ? (
         <p className="m-0 text-sm text-texte-discret">Chargement des projets…</p>
       ) : projects.isError ? (
         <p role="alert" className="m-0 text-sm font-bold text-alerte">
           Impossible de charger les projets.
         </p>
-      ) : list.length === 0 || !projects.data?.offert ? (
+      ) : list.length === 0 || !projects.data?.offered ? (
         <p className="m-0 text-[15px] text-encre-douce">Tu n'es membre d'aucun projet actif. Pour créer un canal, il faut d'abord faire partie du projet.</p>
       ) : (
         <form onSubmit={send} className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <SearchableList
-              etiquette="Projet"
+              label="Projet"
               visibleLabel="text-sm font-bold text-encre-douce"
               inputId="nouveau-canal-projet"
               describedBy="nouveau-canal-projet-aide"
@@ -592,7 +592,7 @@ function NewChannelDialog({ hubId, lien: link, fermer: close, retour: back }: { 
 // ── Le menu ··· d'une conversation ────────────────────────────────────────
 type Item = { cle: string; libelle: string; agir: () => void; danger?: boolean };
 
-function MenuInPortal({ etiquette: label, items }: { etiquette: string; items: Item[] }) {
+function MenuInPortal({ label: label, items }: { label: string; items: Item[] }) {
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
@@ -803,9 +803,9 @@ export function OptionsConversation({
   }
   // Un canal : renommer (membre du projet ou admin du hub) et supprimer
   // (créateur ou admin du hub) ; le serveur dit ce qui m'est permis.
-  if (!direct && c.renommable) items.push({ cle: "renommer-canal", libelle: "Renommer le canal", agir: () => setDialog("renommer-canal") });
-  if (!direct && c.supprimable) {
-    const name = c.nom_du_canal || c.nom;
+  if (!direct && c.renamable) items.push({ cle: "renommer-canal", libelle: "Renommer le canal", agir: () => setDialog("renommer-canal") });
+  if (!direct && c.deletable) {
+    const name = c.channel_name || c.nom;
     items.push({
       cle: "supprimer",
       libelle: "Supprimer le canal",
@@ -826,19 +826,19 @@ export function OptionsConversation({
 
   return (
     <>
-      <MenuInPortal etiquette="Options de la conversation" items={items} />
-      {dialog === "renommer" && <RenameDialog hubId={hubId} c={c} say={say} fermer={() => setDialog(null)} />}
-      {dialog === "ajouter" && <AddDialog hubId={hubId} c={c} say={say} fermer={() => setDialog(null)} />}
-      {dialog === "renommer-canal" && <ChannelRenameDialog hubId={hubId} c={c} say={say} fermer={() => setDialog(null)} />}
-      {dialog === "couverture" && <CoverDialog hubId={hubId} c={c} say={say} fermer={() => setDialog(null)} />}
-      {dialog === "fichiers" && <FileDialog hubId={hubId} c={c} fermer={() => setDialog(null)} />}
+      <MenuInPortal label="Options de la conversation" items={items} />
+      {dialog === "renommer" && <RenameDialog hubId={hubId} c={c} say={say} close={() => setDialog(null)} />}
+      {dialog === "ajouter" && <AddDialog hubId={hubId} c={c} say={say} close={() => setDialog(null)} />}
+      {dialog === "renommer-canal" && <ChannelRenameDialog hubId={hubId} c={c} say={say} close={() => setDialog(null)} />}
+      {dialog === "couverture" && <CoverDialog hubId={hubId} c={c} say={say} close={() => setDialog(null)} />}
+      {dialog === "fichiers" && <FileDialog hubId={hubId} c={c} close={() => setDialog(null)} />}
     </>
   );
 }
 
-function RenameDialog({ hubId, c, say, fermer: close }: { hubId: number | null; c: Conversation; say: (p: string) => void; fermer: () => void }) {
+function RenameDialog({ hubId, c, say, close: close }: { hubId: number | null; c: Conversation; say: (p: string) => void; close: () => void }) {
   const manage = useManageDirect(hubId, c.id);
-  const [name, setName] = useState(c.nom_du_groupe ?? "");
+  const [name, setName] = useState(c.group_name ?? "");
   const [error, setError] = useState<string | null>(null);
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -855,7 +855,7 @@ function RenameDialog({ hubId, c, say, fermer: close }: { hubId: number | null; 
     );
   };
   return (
-    <Dialog titre="Renommer la conversation" fermer={close}>
+    <Dialog titre="Renommer la conversation" close={close}>
       <form onSubmit={send} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
           Nom du groupe
@@ -880,9 +880,9 @@ function RenameDialog({ hubId, c, say, fermer: close }: { hubId: number | null; 
   );
 }
 
-function ChannelRenameDialog({ hubId, c, say, fermer: close }: { hubId: number | null; c: Conversation; say: (p: string) => void; fermer: () => void }) {
+function ChannelRenameDialog({ hubId, c, say, close: close }: { hubId: number | null; c: Conversation; say: (p: string) => void; close: () => void }) {
   const channel = useManageChannel(hubId, c.id);
-  const [name, setName] = useState(c.nom_du_canal ?? "");
+  const [name, setName] = useState(c.channel_name ?? "");
   const [error, setError] = useState<string | null>(null);
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -900,7 +900,7 @@ function ChannelRenameDialog({ hubId, c, say, fermer: close }: { hubId: number |
     );
   };
   return (
-    <Dialog titre="Renommer le canal" fermer={close}>
+    <Dialog titre="Renommer le canal" close={close}>
       <form onSubmit={send} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
           Nom du canal
@@ -924,7 +924,7 @@ function ChannelRenameDialog({ hubId, c, say, fermer: close }: { hubId: number |
   );
 }
 
-function AddDialog({ hubId, c, say, fermer: close }: { hubId: number | null; c: Conversation; say: (p: string) => void; fermer: () => void }) {
+function AddDialog({ hubId, c, say, close: close }: { hubId: number | null; c: Conversation; say: (p: string) => void; close: () => void }) {
   const manage = useManageDirect(hubId, c.id);
   const already = useMemo(() => new Set((c.participants ?? []).map((p) => p.id)), [c.participants]);
   const chosenName = useRef("");
@@ -947,7 +947,7 @@ function AddDialog({ hubId, c, say, fermer: close }: { hubId: number | null; c: 
     );
   };
   return (
-    <Dialog titre="Ajouter quelqu'un" fermer={close}>
+    <Dialog titre="Ajouter quelqu'un" close={close}>
       <form onSubmit={send} className="flex flex-col gap-3">
         <PeopleChoice
           hubId={hubId}

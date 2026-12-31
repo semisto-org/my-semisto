@@ -26,10 +26,10 @@ type State = {
   sourceId: number | null;
   apercu: Transaction | null;
   invalid: boolean;
-  cibles: string[];
+  targets: string[];
 };
 
-const REST: State = { sourceId: null, apercu: null, invalid: false, cibles: [] };
+const REST: State = { sourceId: null, apercu: null, invalid: false, targets: [] };
 
 export function useDragWeek(days: string[], hStart: number, endHour: number) {
   const move = useMoveEvent();
@@ -166,7 +166,7 @@ export function useDragWeek(days: string[], hStart: number, endHour: number) {
         sourceId: current.evenement.id,
         apercu: invalid ? null : transaction,
         invalid,
-        cibles: transaction && !invalid ? targetDays(transaction, week, header(current.evenement)) : [],
+        targets: transaction && !invalid ? targetDays(transaction, week, header(current.evenement)) : [],
       });
     };
 

@@ -52,7 +52,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
   // Les fichiers et la note vocale de la réponse à venir, comme au canal.
   const pj = useRecordsToSend(hubId, say);
   const note = useVoiceNote(hubId, say);
-  const upload = useUpload(pj.ajouter, Boolean(data && !data.conversation.lecture_seule));
+  const upload = useUpload(pj.ajouter, Boolean(data && !data.conversation.read_only));
   // Un fichier en cours, en échec, ou un enregistrement ouvert : rien ne part.
   const blocked = notReady(pj, note);
   const waiting = blocked !== null;
@@ -85,7 +85,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
       views.current = new Set(ids);
       return;
     }
-    const news = data.reponses.filter((m) => !views.current!.has(m.id) && !m.mien);
+    const news = data.reponses.filter((m) => !views.current!.has(m.id) && !m.mine);
     for (const i of ids) views.current.add(i);
     if (news.length === 0 || document.visibilityState === "hidden") return;
     setNewsAnnouncement("");
@@ -239,9 +239,9 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
 
   const guardAction = useGuardAction(hubId);
   const keep = (m: Message) =>
-    guardAction.mutate(m.garde_id !== null ? { quoi: "retirer", garde: m.garde_id } : { quoi: "garder", lieu: venue, message: m.id }, {
+    guardAction.mutate(m.guard_id !== null ? { quoi: "retirer", garde: m.guard_id } : { quoi: "garder", lieu: venue, message: m.id }, {
       onSuccess: () => {
-        say(m.garde_id !== null ? "Message retiré des gardés de côté." : "Message gardé de côté.");
+        say(m.guard_id !== null ? "Message retiré des gardés de côté." : "Message gardé de côté.");
         setFocusAfter({ id: m.id, menu: true });
       },
       onError: () => say("Ça n'a pas marché. Réessaie."),
@@ -252,7 +252,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
     keep: () => keep(m),
     react: (emoji) => {
       // Le même emoji déjà posé par moi se retire, comme un clic sur sa pastille chez Slack.
-      const mine = m.boosts.find((b) => b.mien && b.contenu === emoji);
+      const mine = m.boosts.find((b) => b.mine && b.contenu === emoji);
       void launch(
         m,
         mine ? { quoi: "retirer_reaction", reaction: mine.id } : { quoi: "reagir", emoji },
@@ -266,9 +266,9 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
     },
     modifier: (html) => launch(m, { quoi: "modifier", html }, "Message modifié.", { id: m.id, menu: true }),
     supprimer: () => {
-      const question = m.mien
+      const question = m.mine
         ? "Supprimer ce message pour tout le monde ?"
-        : `Supprimer définitivement le message de ${m.auteur?.name ?? "quelqu'un"} ? Il disparaîtra pour tout le monde, sans corbeille ni rattrapage.`;
+        : `Supprimer définitivement le message de ${m.author?.name ?? "quelqu'un"} ? Il disparaîtra pour tout le monde, sans corbeille ni rattrapage.`;
       if (!window.confirm(question)) return;
       const neighbour = all[i + 1] ?? all[i - 1] ?? null;
       void launch(m, { quoi: "supprimer" }, "Message supprimé.", { id: i === 0 ? null : (neighbour?.id ?? null), menu: false });
@@ -303,7 +303,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
           </p>
         )}
       </div>
-      {data?.concerne && (
+      {data?.concerned && (
         <button
           type="button"
           onClick={toggleFollowed}
@@ -362,7 +362,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
   const row = (m: Message, i: number) => (
     <ThreadRow
       m={m}
-      ecriture={!c.lecture_seule}
+      ecriture={!c.read_only}
       busy={action.isPending}
       actions={actionsFor(m, i)}
       mentionnables={mentionables.data}
@@ -395,7 +395,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
         ref={zone}
         tabIndex={0}
         role="region"
-        aria-label={`Fil de ${d.racine.mien ? "ton message" : `${d.racine.auteur?.name ?? "quelqu'un"}`}`}
+        aria-label={`Fil de ${d.racine.mine ? "ton message" : `${d.racine.author?.name ?? "quelqu'un"}`}`}
         onScroll={() => {
           const z = zone.current;
           if (z) toBottom.current = z.scrollHeight - z.scrollTop - z.clientHeight < 48;
@@ -431,7 +431,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
         {newsAnnouncement}
       </p>
 
-      {c.lecture_seule ? (
+      {c.read_only ? (
         <p className="m-0 border-t border-encre/10 bg-tuile-ble px-4 py-3 text-encre">
           {c.archive ? "Ce projet est archivé, son canal est en lecture seule." : "Tu n'es pas membre de ce projet : son canal est en lecture seule."}
         </p>
@@ -464,7 +464,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
                 <SendButton
                   inactive={write.isPending || waiting || (!textOf(html) && pj.signedIds.length === 0 && !note.signedId)}
                   envoi={write.isPending}
-                  aide={touch ? undefined : "Entrée envoie, Maj + Entrée passe à la ligne ou ajoute un élément dans une liste."}
+                  help={touch ? undefined : "Entrée envoie, Maj + Entrée passe à la ligne ou ajoute un élément dans une liste."}
                 />
               </>
             )}

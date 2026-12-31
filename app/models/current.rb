@@ -7,18 +7,18 @@ class Current < ActiveSupport::CurrentAttributes
   # le cookie signé DÉDIÉ (`my_semisto_session`) par MySemisto::BaseController.
   # STRICTEMENT distinct de :user/:session (auth de l'app interne) : le portail et
   # l'app interne ne partagent NI cookie NI sujet — aucune passerelle.
-  # :projets_ecrivables — ISC-1072 (#1170) : mémo de requête de la garde
+  # :writable_projects — ISC-1072 (#1170) : mémo de requête de la garde
   # d'écriture (`ProjectWriteGuarded`). Une décision d'accès y est CACHÉE, jamais
   # CONSERVÉE : `CurrentAttributes` est remis à zéro à chaque requête, donc le
   # cache meurt avec elle et ne peut pas survivre à un changement d'appartenance.
-  # :geste_gouverne_ailleurs — ISC-1072 (#1170) : drapeau de bloc, posé par
-  # `ProjectWriteGuarded.geste_gouverne_ailleurs`, pour les rares gestes dont la
+  # :action_governed_elsewhere — ISC-1072 (#1170) : drapeau de bloc, posé par
+  # `ProjectWriteGuarded.action_governed_elsewhere`, pour les rares gestes dont la
   # règle d'accès est écrite AILLEURS et décidée avant (le passage de phase d'un
   # design, #1059/ISC-950). Remis à zéro à chaque requête comme le reste.
-  attribute :session, :hub, :user, :interface, :impersonation, :member, :projets_ecrivables,
-            :geste_gouverne_ailleurs, :liens_v2
+  attribute :session, :hub, :user, :interface, :impersonation, :member, :writable_projects,
+            :action_governed_elsewhere, :v2_links
 
-  # :liens_v2 : mémo de requête de `LinkV2.contexte` (todoset lisible et outils
+  # :v2_links : mémo de requête de `LinkV2.contexte` (todoset lisible et outils
   # affichés, par projet). Caché le temps d'une requête, jamais conservé.
 
   # Web requests set :session (user derived from it); API requests set :user

@@ -23,9 +23,9 @@ const ME = {
 const RECORD_URL = "/app/projects/11/participants/4/registrations";
 
 const registered = (id: number, name: string, x: Partial<RegistrationDetails> = {}): RegistrationDetails => ({
-  id, participant_id: id + 1000, nom: name, fiche: `${RECORD_URL}/${id}`, statut: "registered", statut_libelle: "Inscrit",
+  id, participant_id: id + 1000, nom: name, fiche: `${RECORD_URL}/${id}`, statut: "registered", status_label: "Inscrit",
   email: null, telephone: null, covoiturage: null, photos: false, tarif: null, promo: null, question: null, reponse: null,
-  paiement: { etat: "unpaid", libelle: "Rien reçu", attente_jours: null, place_liberee: false, echeance_en_retard: false, paye_cents: 0, du_cents: 30000, lien_ouvert: null, trop_percu_cents: 0 },
+  paiement: { etat: "unpaid", libelle: "Rien reçu", waiting_days: null, place_released: false, overdue_due_date: false, paid_cents: 0, due_cents: 30000, open_link: null, overpaid_cents: 0 },
   echeancier: null,
   ...x,
 });
@@ -34,23 +34,23 @@ const PAGE: PageSession = {
   id: 4,
   lecture: false,
   outil: { projet: { id: 11, nom: "Cercle jardinage" }, titre: "Participants" },
-  session: { projet_id: 11, nom: "Cercle jardinage", parcours: { cle: "", libelle: "" }, type: null, du: null, au: null, lieu: null, animateurs: [], annulee: false, jour_j: null },
+  session: { projet_id: 11, nom: "Cercle jardinage", parcours: { cle: "", libelle: "" }, type: null, du: null, au: null, lieu: null, animateurs: [], annulee: false, day_of: null },
   onglets: [],
   reglages: null,
-  places: { prises: 1, capacite: 8, libres: 7, en_attente_acompte: 0 },
-  prix: { base_cents: 25000, acompte_cents: null, tva: null, autres_tarifs: 0, packs: 0, modifier: null },
-  resume: { inscriptions: 2, confirmees: 1, a_confirmer: 1, liste_attente: 0, encaisse_cents: 0, attendu_cents: 60000, reste_cents: 60000, reste_partiel: 0, reste_sans_paiement: 2 },
-  inscriptions: [registered(101, "Alice EXEMPLE", { statut: "confirmed", statut_libelle: "Confirmé" }), registered(102, "Bruno EXEMPLE")],
+  places: { taken: 1, capacity: 8, free: 7, awaiting_deposit: 0 },
+  prix: { base_cents: 25000, deposit_cents: null, tva: null, other_rates: 0, packs: 0, modifier: null },
+  resume: { inscriptions: 2, confirmed: 1, to_confirm: 1, waiting_list: 0, collected_cents: 0, expected_cents: 60000, remainder_cents: 60000, partial_remainder: 0, remainder_without_payment: 2 },
+  inscriptions: [registered(101, "Alice EXEMPLE", { statut: "confirmed", status_label: "Confirmé" }), registered(102, "Bruno EXEMPLE")],
   a_traiter: [],
-  liste_attente: [],
+  waiting_list: [],
   annulees: [],
-  jours_a_traiter: 30,
-  inscription_publique: { mode: "", mode_libelle: "", lien: null, apercu: null },
-  emails_auto: { prevus: [], url: "" },
+  days_to_process: 30,
+  public_registration: { mode: "", mode_label: "", lien: null, apercu: null },
+  emails_auto: { planned: [], url: "" },
   formulaire: {
     tarifs: [{ id: 31, libelle: "Plein tarif" }],
-    statuts: [{ cle: "registered", libelle: "Inscrit" }, { cle: "confirmed", libelle: "Confirmé" }],
-    genres_paiement: [{ cle: "full", libelle: "Total" }],
+    statuses: [{ cle: "registered", libelle: "Inscrit" }, { cle: "confirmed", libelle: "Confirmé" }],
+    payment_kinds: [{ cle: "full", libelle: "Total" }],
     payment_methods: [{ key: "transfer", label: "Virement" }, { key: "cash", label: "Espèces" }, { key: "bancontact", label: "Bancontact" }, { key: "other", label: "Autre" }],
     plan_reminder_days: { before: 7, after: 3 },
     plan_cc_email: "formations@exemple.org",
@@ -74,10 +74,10 @@ const RECORD: Registration = {
 
 const WITH_SCHEDULE: RegistrationDetails["echeancier"] = {
   echeances: [
-    { id: 1, libelle: "Acompte", montant_cents: 10000, echeance: "2026-11-01", etat: "paid", payee: true, etat_libelle: "Payée", unmarkable: true },
-    { id: 2, libelle: "Solde", montant_cents: 20000, echeance: "2026-12-01", etat: "upcoming", payee: false, etat_libelle: "À venir", unmarkable: false },
+    { id: 1, libelle: "Acompte", amount_cents: 10000, echeance: "2026-11-01", etat: "paid", paid: true, state_label: "Payée", unmarkable: true },
+    { id: 2, libelle: "Solde", amount_cents: 20000, echeance: "2026-12-01", etat: "upcoming", paid: false, state_label: "À venir", unmarkable: false },
   ],
-  reste_cents: 20000,
+  remainder_cents: 20000,
   total_cents: 30000,
   retard: null,
 };

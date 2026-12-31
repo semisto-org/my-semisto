@@ -35,8 +35,8 @@ module GoogleCalendar
       run_code(uri, query)
     end
 
-    def post_json(url, body, bearer:) = ecrire(Net::HTTP::Post, url, body, bearer)
-    def patch_json(url, body, bearer:) = ecrire(Net::HTTP::Patch, url, body, bearer)
+    def post_json(url, body, bearer:) = write(Net::HTTP::Post, url, body, bearer)
+    def patch_json(url, body, bearer:) = write(Net::HTTP::Patch, url, body, bearer)
 
     # DELETE : Google répond 204 sans corps. Un `204` n'est pas une réponse
     # illisible, c'est une réponse vide — d'où le chemin à part.
@@ -44,12 +44,12 @@ module GoogleCalendar
       uri = URI(url)
       query = Net::HTTP::Delete.new(uri)
       query["authorization"] = "Bearer #{bearer}"
-      run_code(uri, query, vide_permis: true)
+      run_code(uri, query, empty_allowed: true)
     end
 
     private
 
-    def ecrire(klass, url, body, bearer)
+    def write(klass, url, body, bearer)
       uri = URI(url)
       query = klass.new(uri)
       query["authorization"] = "Bearer #{bearer}"
@@ -58,7 +58,7 @@ module GoogleCalendar
       run_code(uri, query)
     end
 
-    def run_code(uri, query, vide_permis: false)
+    def run_code(uri, query, empty_allowed: false)
       http = Net::HTTP.new(uri.host, uri.port)
       http.use_ssl = uri.scheme == "https"
       http.open_timeout = OPEN_TIMEOUT
@@ -68,7 +68,7 @@ module GoogleCalendar
       # jeton porte le secret client et le jeton de rafraîchissement, et celle
       # d'un événement porte les adresses e-mail de tout le monde.
       raise ApiError.new(detail(answer), code: refus(answer)) unless answer.is_a?(Net::HTTPSuccess)
-      return {} if vide_permis && answer.body.to_s.strip.empty?
+      return {} if empty_allowed && answer.body.to_s.strip.empty?
 
       JSON.parse(answer.body.to_s)
     rescue JSON::ParserError

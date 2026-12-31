@@ -114,8 +114,8 @@ export function Messages() {
   // Une catégorie qui n'existe pas (ou plus) dans ce projet ne filtre rien.
   const category = data?.categories.find((c) => String(c.id) === chosen) ?? null;
   const visible = (data?.messages ?? []).filter((m) => !category || m.category?.id === category.id);
-  const pinned = visible.filter((m) => m.epingle);
-  const other = visible.filter((m) => !m.epingle);
+  const pinned = visible.filter((m) => m.pinned);
+  const other = visible.filter((m) => !m.pinned);
 
   const choose = (c: number | null, { rendreFocus: renderFocus = false } = {}) => {
     setChosen(c === null ? null : String(c));
@@ -371,12 +371,12 @@ function Drafts({ brouillons: drafts, lien: link }: { brouillons: ProjectMessage
           <li key={b.id} className="flex flex-wrap items-baseline gap-x-2">
             <Link
               to={link(b.id)}
-              aria-describedby={b.extrait ? `brouillon-${b.id}-extrait` : undefined}
+              aria-describedby={b.excerpt ? `brouillon-${b.id}-extrait` : undefined}
               className="inline-flex min-h-11 items-center text-sm font-bold text-prune [overflow-wrap:anywhere] hover:text-encre focus-visible:outline-2 focus-visible:outline-prune">
               {b.title ?? "Brouillon sans titre"}
             </Link>
             {b.publish_at && <span className="text-xs text-prune">Publication le {datePublication(b.publish_at)}</span>}
-            {b.extrait && <span id={`brouillon-${b.id}-extrait`} className="line-clamp-1 min-w-0 text-xs text-texte-discret [overflow-wrap:anywhere]">{b.extrait}</span>}
+            {b.excerpt && <span id={`brouillon-${b.id}-extrait`} className="line-clamp-1 min-w-0 text-xs text-texte-discret [overflow-wrap:anywhere]">{b.excerpt}</span>}
           </li>
         ))}
       </ul>
@@ -426,15 +426,15 @@ function List({ messages, selection, toggle }: { messages: TableMessage[]; selec
   return (
     <ul className="m-0 list-none p-0">
       {messages.map((m) => (
-        <Row key={m.id} m={m} coche={selection ? selection.has(m.id) : null} toggle={() => toggle(m.id)} />
+        <Row key={m.id} m={m} checkmark={selection ? selection.has(m.id) : null} toggle={() => toggle(m.id)} />
       ))}
     </ul>
   );
 }
 
-function Row({ m, coche: checkmark, toggle }: { m: TableMessage; coche: boolean | null; toggle: () => void }) {
+function Row({ m, checkmark: checkmark, toggle }: { m: TableMessage; checkmark: boolean | null; toggle: () => void }) {
   const { id: projectId } = useParams();
-  const author = m.auteur?.name ?? "Quelqu'un";
+  const author = m.author?.name ?? "Quelqu'un";
   return (
     <li className="relative flex gap-3 border-b border-encre/10 pb-4 pt-5 last:border-b-0">
       {checkmark !== null && (
@@ -462,7 +462,7 @@ function Row({ m, coche: checkmark, toggle }: { m: TableMessage; coche: boolean 
         <p className="m-0 mt-0.5 text-xs text-texte-discret [overflow-wrap:anywhere]">
           {author} · <time dateTime={m.created_at}>{messageDate(m.created_at)}</time>
         </p>
-        {m.extrait && <p className="m-0 mt-1.5 line-clamp-2 text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{m.extrait}</p>}
+        {m.excerpt && <p className="m-0 mt-1.5 line-clamp-2 text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{m.excerpt}</p>}
       </div>
       {m.commentaires > 0 && (
         <span className="flex flex-none items-start gap-1 pt-0.5 text-xs text-texte-discret">

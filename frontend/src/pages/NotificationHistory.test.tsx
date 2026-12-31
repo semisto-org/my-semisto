@@ -16,19 +16,19 @@ const ME = {
 };
 
 const row = (id: number, title: string, extra: Partial<HistoryRow> = {}): HistoryRow => ({
-  id, ids: [id], kind: "comment", phrase: "a commenté", complement: null, acteurs: ["Julie"], acteurs_total: 1, title,
+  id, ids: [id], kind: "comment", sentence: "a commenté", complement: null, actors: ["Julie"], actors_total: 1, title,
   recording_id: 100 + id, project: "Verger", hub_id: 1, created_at: new Date(Date.now() - 3_600_000).toISOString(), count: 1,
   lue: false, groupe: "7", arretable: true, ...extra,
 });
 
 const DATA: History = {
   hub: { id: 1, name: "Semisto Wallonie" },
-  nouveautes: [
+  news: [
     row(1, "Tailler les pommiers"),
     row(2, "Semer", { groupe: "8", project: "Potager" }),
-    row(3, "Rappel", { groupe: "none", project: null, recording_id: null, arretable: false, kind: "hub_export_ready", phrase: "Ton export est prêt", acteurs: [], acteurs_total: 0 }),
+    row(3, "Rappel", { groupe: "none", project: null, recording_id: null, arretable: false, kind: "hub_export_ready", sentence: "Ton export est prêt", actors: [], actors_total: 0 }),
   ],
-  precedentes: [row(4, "Déjà vu", { lue: true })],
+  previous: [row(4, "Déjà vu", { lue: true })],
 };
 
 function stub(initial: History | null = DATA, action500 = false) {
@@ -50,19 +50,19 @@ function stub(initial: History | null = DATA, action500 = false) {
         if (action500) return ok({}, 500);
         if (state && read) {
           const id = Number(read[1]);
-          const a = state.nouveautes.find((l) => l.id === id);
-          const b = state.precedentes.find((l) => l.id === id);
+          const a = state.news.find((l) => l.id === id);
+          const b = state.previous.find((l) => l.id === id);
           if (a && body?.read !== "0") {
-            state.nouveautes = state.nouveautes.filter((l) => l.id !== id);
-            state.precedentes = [{ ...a, lue: true }, ...state.precedentes];
+            state.news = state.news.filter((l) => l.id !== id);
+            state.previous = [{ ...a, lue: true }, ...state.previous];
           } else if (b && body?.read === "0") {
-            state.precedentes = state.precedentes.filter((l) => l.id !== id);
-            state.nouveautes = [{ ...b, lue: false }, ...state.nouveautes];
+            state.previous = state.previous.filter((l) => l.id !== id);
+            state.news = [{ ...b, lue: false }, ...state.news];
           }
         } else if (state && url.endsWith("/read_all")) {
-          const seen = state.nouveautes.filter((l) => !body?.group || l.groupe === body.group).map((l) => ({ ...l, lue: true }));
-          state.nouveautes = state.nouveautes.filter((l) => body?.group && l.groupe !== body.group);
-          state.precedentes = [...seen, ...state.precedentes];
+          const seen = state.news.filter((l) => !body?.group || l.groupe === body.group).map((l) => ({ ...l, lue: true }));
+          state.news = state.news.filter((l) => body?.group && l.groupe !== body.group);
+          state.previous = [...seen, ...state.previous];
         }
         return ok({ marked_read: 1 });
       }
@@ -113,9 +113,9 @@ describe("Historique des notifications", () => {
   it("l'en-tête d'un groupe mène au projet et compte ses lignes ; la ligne garde son indice et son brief hors du lien", async () => {
     const data: History = {
       ...DATA,
-      nouveautes: [
-        row(1, "Tailler les pommiers", { indice: "3 voix à attribuer" }),
-        row(5, "Réunion du cercle", { kind: "reminder", phrase: "Rappel", acteurs: [], acteurs_total: 0, brief: { phrase: "3 tâches encore ouvertes de la dernière fois · 5 points à l'ordre du jour", url: "/schedule_entries/105#ordre-du-jour" } }),
+      news: [
+        row(1, "Tailler les pommiers", { hint: "3 voix à attribuer" }),
+        row(5, "Réunion du cercle", { kind: "reminder", sentence: "Rappel", actors: [], actors_total: 0, brief: { sentence: "3 tâches encore ouvertes de la dernière fois · 5 points à l'ordre du jour", url: "/schedule_entries/105#ordre-du-jour" } }),
       ],
     };
     stub(data);
@@ -185,7 +185,7 @@ describe("Historique des notifications", () => {
   });
 
   it("rien : tu es à jour, rien de plus ancien ; un échec de lecture se relance", async () => {
-    stub({ hub: DATA.hub, nouveautes: [], precedentes: [] });
+    stub({ hub: DATA.hub, news: [], previous: [] });
     renderPage();
     expect(await screen.findByText("Tu es à jour.")).toBeInTheDocument();
     expect(screen.getByText("Rien de plus ancien.")).toBeInTheDocument();
@@ -200,7 +200,7 @@ describe("Historique des notifications", () => {
       "fetch",
       vi.fn().mockImplementation((url: string) => {
         if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
-        if (url.endsWith("/my/notifications")) return Promise.resolve(new Response(JSON.stringify({ my_notifications: { hubs: [], a_toi: [], du_nouveau: [] } }), { status: 200 }));
+        if (url.endsWith("/my/notifications")) return Promise.resolve(new Response(JSON.stringify({ my_notifications: { hubs: [], is_yours: [], has_news: [] } }), { status: 200 }));
         return Promise.resolve(new Response("{}", { status: 200 }));
       }),
     );

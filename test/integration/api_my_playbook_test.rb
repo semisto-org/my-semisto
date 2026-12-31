@@ -46,19 +46,19 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
   test "l'équipe lit l'accueil : chapitres, pages publiées, pages clés à lire ; ni brouillon ni lien d'écriture" do
     sign_in @member
     d = read("")["playbook"]
-    chapter = d["sommaire"]["chapitres"].sole
+    chapter = d["sommaire"]["chapters"].sole
     assert_equal "Notre gouvernance", chapter["titre"]
     assert_equal "/app/playbook/chapters/#{@chapter.id}", chapter["lien"]
     assert_equal [ "Prise de décision", "Nos valeurs" ], chapter["pages"].map { _1["titre"] }
-    assert_equal [ "Nos valeurs" ], d["a_lire"].map { _1["titre"] }
-    assert_equal "Une page clé à lire", d["a_lire_titre"]
+    assert_equal [ "Nos valeurs" ], d["to_read"].map { _1["titre"] }
+    assert_equal "Une page clé à lire", d["to_read_title"]
     assert_equal false, d["gestion"]
     assert_equal false, d["sommaire"]["gestion"]
 
     c = read("/chapters/#{@chapter.id}")["playbook_chapter"]
     assert_equal [ "Prise de décision", "Nos valeurs" ], c["pages"].map { _1["titre"] }
     assert RecordingVisit.exists?(user: @member, recording: @chapter), "ouvrir un chapitre compte une visite, comme la v1"
-    assert_equal({ "ecrire" => false, "modifier" => false }, c["gestes"])
+    assert_equal({ "write" => false, "modifier" => false }, c["gestes"])
 
     get "/api/v1/my/playbook/pages/#{@draft.id}"
     assert_response :not_found
@@ -69,12 +69,12 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
   test "l'admin voit les brouillons avec leur statut, et ses gestes d'écriture" do
     sign_in @admin
     d = read("")["playbook"]
-    pages = d["sommaire"]["chapitres"].sole["pages"]
+    pages = d["sommaire"]["chapters"].sole["pages"]
     assert_equal({ "cle" => "draft", "libelle" => "Brouillon" }, pages.find { _1["titre"] == "Rôles en chantier" }["statut"])
     assert d["gestion"]
 
     c = read("/chapters/#{@chapter.id}")["playbook_chapter"]
-    assert_equal({ "ecrire" => true, "modifier" => true }, c["gestes"])
+    assert_equal({ "write" => true, "modifier" => true }, c["gestes"])
 
     p = read("/pages/#{@draft.id}")["playbook_page"]
     assert_equal "Brouillon", p["statut"]["libelle"]
@@ -85,8 +85,8 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     @chapter.recordable.coauthorships.create!(user: @member, granted_by: @admin)
     sign_in @member
     c = read("/chapters/#{@chapter.id}")["playbook_chapter"]
-    assert_equal({ "ecrire" => true, "modifier" => false }, c["gestes"])
-    assert_equal [ @member.display_name ], c["coauteurs"].map { _1["nom"] }
+    assert_equal({ "write" => true, "modifier" => false }, c["gestes"])
+    assert_equal [ @member.display_name ], c["coauthors"].map { _1["nom"] }
     assert read("/pages/#{@draft.id}")["playbook_page"]["gestes"]["modifier"]
   end
 
@@ -94,15 +94,15 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     sign_in @member
     p = read("/pages/#{@published.id}")["playbook_page"]
     assert_equal "Prise de décision", p["titre"]
-    assert_includes p["corps_html"], "Nous décidons par consentement."
-    assert_equal [ @admin.display_name ], p["auteurs"].map { _1["nom"] }
+    assert_includes p["body_html"], "Nous décidons par consentement."
+    assert_equal [ @admin.display_name ], p["authors"].map { _1["nom"] }
     assert_equal({ "id" => @chapter.id, "titre" => "Notre gouvernance", "lien" => "/app/playbook/chapters/#{@chapter.id}" }, p["chapitre"])
-    assert_nil p["precedente"]
-    assert_equal "Nos valeurs", p["suivante"]["titre"]
-    assert_nil p["page_cle"]
+    assert_nil p["previous"]
+    assert_equal "Nos valeurs", p["following"]["titre"]
+    assert_nil p["page_key"]
     assert_nil p["revision"]
     assert_equal false, p["gestes"]["modifier"]
-    assert p["fil_ouvert"]
+    assert p["open_thread"]
     assert_equal @hub.id, p["hub_id"]
     assert p.key?("fil")
     assert RecordingVisit.exists?(user: @member, recording: @published)
@@ -117,10 +117,10 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     assert thread["abonne"]
 
     v = read("/pages/#{@key.id}")["playbook_page"]
-    assert_equal "Prise de décision", v["precedente"]["titre"]
-    assert_nil v["suivante"], "le brouillon n'est pas une voisine pour qui ne peut pas l'écrire"
-    assert_nil v["page_cle"]["lue"]
-    assert_nil v["page_cle"]["lecteurs"]
+    assert_equal "Prise de décision", v["previous"]["titre"]
+    assert_nil v["following"], "le brouillon n'est pas une voisine pour qui ne peut pas l'écrire"
+    assert_nil v["page_key"]["lue"]
+    assert_nil v["page_key"]["lecteurs"]
   end
 
   test "« J'ai lu » sur une page clé : elle quitte « à lire » ; l'admin voit qui l'a lue" do
@@ -128,15 +128,15 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/playbook/pages/#{@key.id}/read", headers: ORIGIN
     assert_response :success
     assert_equal "Merci, c'est noté.", json["notice"]
-    assert_match "Tu as lu cette page le", json["playbook_page"]["page_cle"]["lue"]
-    assert_equal [], read("")["playbook"]["a_lire"]
+    assert_match "Tu as lu cette page le", json["playbook_page"]["page_key"]["lue"]
+    assert_equal [], read("")["playbook"]["to_read"]
 
     post "/api/v1/my/playbook/pages/#{@published.id}/read", headers: ORIGIN
     assert_response :unprocessable_content
     assert_equal "not_a_key_page", json.dig("error", "code")
 
     sign_in @admin
-    readers = read("/pages/#{@key.id}")["playbook_page"]["page_cle"]["lecteurs"]
+    readers = read("/pages/#{@key.id}")["playbook_page"]["page_key"]["lecteurs"]
     assert_equal "Lue par une personne", readers["titre"]
     assert_equal @member.display_name, readers["noms"]
   end
@@ -169,7 +169,7 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     version = h["versions"].sole
     assert_equal({ "avant" => "Prise de décision", "apres" => "Décider ensemble" }, version["titre"])
     assert_match @admin.display_name, version["libelle"]
-    assert(version["morceaux"].any? { _1["genre"] == "ajoute" })
+    assert(version["chunks"].any? { _1["genre"] == "ajoute" })
   end
 
   test "isolation : rien d'un autre hub ; sans QG, pas de Playbook ; sans session : 401 ; sans projecto : 403" do
@@ -208,7 +208,7 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     @hub.hq_project.update_columns(access: "invite_only")
     sign_in @member
     p = read("/pages/#{@published.id}")["playbook_page"]
-    assert_equal false, p["fil_ouvert"]
+    assert_equal false, p["open_thread"]
     post "/api/v1/recordings/#{@published.id}/comments", params: { body: "<p>Et si ?</p>" }, headers: ORIGIN, as: :json
     assert_response :forbidden
     assert_equal "read_only_project", json.dig("error", "code")
@@ -217,6 +217,6 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     assert_equal 0, @published.comments.count
 
     @hub.hq_project.project_memberships.create!(user: @member)
-    assert read("/pages/#{@published.id}")["playbook_page"]["fil_ouvert"]
+    assert read("/pages/#{@published.id}")["playbook_page"]["open_thread"]
   end
 end

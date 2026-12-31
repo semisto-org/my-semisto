@@ -518,7 +518,7 @@ function FolderPage({ data }: { data: LibraryFolder }) {
                       >
                         <FolderRow
                           item={d}
-                          gestes={data.writable ? { choisi: chosen.has(d.id), onToggle: toggle, onAction: action, onDrag: startDragged(d) } : undefined}
+                          gestes={data.writable ? { chosen: chosen.has(d.id), onToggle: toggle, onAction: action, onDrag: startDragged(d) } : undefined}
                         />
                       </li>
                     ))}
@@ -547,7 +547,7 @@ function FolderPage({ data }: { data: LibraryFolder }) {
                         <FileRow
                           item={f}
                           nouveau={fresh.has(f.id)}
-                          gestes={data.writable ? { choisi: chosen.has(f.id), onToggle: toggle, onAction: action, onDrag: startDragged(f) } : undefined}
+                          gestes={data.writable ? { chosen: chosen.has(f.id), onToggle: toggle, onAction: action, onDrag: startDragged(f) } : undefined}
                         />
                       </li>
                     ))}
@@ -576,7 +576,7 @@ function MenuItem({ onClick, icon, children }: { onClick: () => void; icon: "fol
   );
 }
 
-type RowActions = { choisi: boolean; onToggle: (id: number) => void; onAction: (g: Action, item: LibraryItem) => void; onDrag: (e: React.DragEvent) => void };
+type RowActions = { chosen: boolean; onToggle: (id: number) => void; onAction: (g: Action, item: LibraryItem) => void; onDrag: (e: React.DragEvent) => void };
 
 // Dossiers et fichiers partagent la même liste. Pas d'overflow-hidden : il
 // couperait le menu « ··· » des dernières rangées ; ce sont elles qui s'arrondissent.
@@ -588,9 +588,9 @@ function FolderRow({ item, gestes: actions }: { item: LibraryItem; gestes?: RowA
     <div
       draggable={!!actions}
       onDragStart={actions?.onDrag}
-      className={`flex items-center gap-3 px-4 py-2 transition-colors ${actions?.choisi ? "bg-tuile-lavande" : "hover:bg-canevas/60"}`}
+      className={`flex items-center gap-3 px-4 py-2 transition-colors ${actions?.chosen ? "bg-tuile-lavande" : "hover:bg-canevas/60"}`}
     >
-      {actions && <ChoiceCheckbox item={item} choisi={actions.choisi} onToggle={actions.onToggle} />}
+      {actions && <ChoiceCheckbox item={item} chosen={actions.chosen} onToggle={actions.onToggle} />}
       <Link
         to={`/library/folders/${item.id}`}
         draggable={false}
@@ -651,9 +651,9 @@ function FileRow({
     <div
       draggable={!!actions}
       onDragStart={actions?.onDrag}
-      className={`flex items-center gap-3 px-4 py-3 ${actions?.choisi ? "bg-tuile-lavande" : fresh ? "bg-carte-journee" : ""}`}
+      className={`flex items-center gap-3 px-4 py-3 ${actions?.chosen ? "bg-tuile-lavande" : fresh ? "bg-carte-journee" : ""}`}
     >
-      {actions && <ChoiceCheckbox item={item} choisi={actions.choisi} onToggle={actions.onToggle} />}
+      {actions && <ChoiceCheckbox item={item} chosen={actions.chosen} onToggle={actions.onToggle} />}
       {item.type === "vault" ? <YellowFolder /> : <Badge item={item} />}
       <Link to={linkOf(item)} draggable={false} className="min-w-0 flex-1 text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
         <span className="block truncate font-bold">{item.title}</span>

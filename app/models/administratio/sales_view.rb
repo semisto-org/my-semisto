@@ -25,7 +25,7 @@ class Administratio::SalesView
       lignes: rows.map { |s| self.class.ligne(s, locks) },
       total: total,
       plafond: plafond,
-      tronque: total > plafond,
+      truncated: total > plafond,
       totaux: { total: filtre.sum(:total_cents) },
       aucune: !hub.shop_sales.exists?,
       options: { paiements: self.class.paiements }
@@ -44,14 +44,14 @@ class Administratio::SalesView
   # Les exercices clôturés du hub, lus une fois pour toute la liste (la règle
   # de `Shop::Sale#closed_fiscal_year`, sans une requête par rangée).
   # Une vente sans recette retombe sur la structure par défaut du hub.
-  Locks = Struct.new(:exercices, :structure_defaut)
+  Locks = Struct.new(:exercices, :default_structure)
 
   def self.locks(hub)
     Locks.new(FiscalYear.closed.where(structure_id: hub.structures.select(:id)).includes(:structure).to_a, Structure.default_for(hub)&.id)
   end
 
   def self.verrou(sale, locks)
-    structure_id = sale.revenues.min_by(&:id)&.structure_id || locks.structure_defaut
+    structure_id = sale.revenues.min_by(&:id)&.structure_id || locks.default_structure
     locks.exercices.find { |y| y.structure_id == structure_id && y.range.cover?(sale.sold_at) }
   end
 
@@ -59,7 +59,7 @@ class Administratio::SalesView
 
   # L'acheteur : le contact lié (sa fiche s'ouvre), sinon « Vente comptoir » et
   # le nom libre éventuel.
-  def self.acheteur(s)
+  def self.purchaser(s)
     if s.contact
       { contact: true, nom: s.contact.display_name.to_s, url: Administratio::ReactLinks.fournisseur(contact_id: s.contact.id) }
     else
@@ -76,12 +76,12 @@ class Administratio::SalesView
       id: s.id,
       date: s.sold_at&.iso8601,
       articles: s.summary,
-      buyer: acheteur(s),
+      buyer: purchaser(s),
       payment_method: I18n.t("administratio.sales.payment_label.#{s.payment_method}", default: s.payment_method.to_s),
       note: s.note.presence,
       total: s.total_cents.to_i,
       # Exercice clôturé : la vente ne se corrige plus (ni en ligne, ni dans le tiroir).
-      figee: lock_message(lock),
+      frozen: lock_message(lock),
       # Une note sur plusieurs lignes se corrige dans le tiroir (v1 `note_fiche`).
       note_multiligne: s.note.to_s.include?("\n"),
       valeurs: { sold_at: s.sold_at&.iso8601, payment_method: s.payment_method.to_s, note: s.note.to_s }

@@ -106,7 +106,7 @@ module Academio
     # What the registrations commit to, or what was already paid when it is more
     # (someone who withdrew after paying), then the places still to fill.
     def scenario(key, count)
-      committed = [ report.expected_cents, report.inscriptions_cents ].max
+      committed = [ report.expected_cents, report.registrations_cents ].max
       to_fill = [ count - enrolled_count, 0 ].max
       incl = committed + to_fill * unit_price_incl_vat_cents
       Scenario.new(key: key, count: count, revenue_cents: report.excl_vat(incl) + report.other_revenue_excl_vat_cents,

@@ -61,7 +61,7 @@ const SCREEN: Screen = {
   vide: "Le grand livre se remplira au fur et à mesure des mouvements.",
   masculin: true,
 };
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(SCREEN.base, params, changements);
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
 
 // Pourquoi une cellule ne bouge pas, dit en texte.
 const FREEZE: Record<string, string> = {
@@ -134,7 +134,7 @@ export function Transactions() {
             <EmptyState liste={l} />
           ) : (
             <>
-              {l.tronque && l.plafond && (
+              {l.truncated && l.plafond && (
                 <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} mouvements les plus récents sont affichés, sur {l.totaux.count.toLocaleString("fr-BE")}. Affine les filtres pour voir les autres. Les totaux portent sur tout le filtre.
                 </p>
@@ -158,7 +158,7 @@ export function Transactions() {
               id={record}
               liste={l}
               titre={l.lignes.find((d) => d.id === record) ?? null}
-              go={(changements) => navigate(withIt(params, changements), { replace: true })}
+              go={(changes) => navigate(withIt(params, changes), { replace: true })}
               announce={t.setAnnouncement}
               onClose={t.closeDrawer}
               onDeleted={t.deleted}
@@ -175,7 +175,7 @@ export function Transactions() {
 
 // « Réinitialiser les filtres » disparaît avec eux : le focus va au champ de
 // recherche, à défaut au titre de la page (comme Dépenses et Recettes).
-const reinitialisation = { demandee: false };
+const reinitialisation = { requested: false };
 
 // La recherche et le compte (v1 `liste_filtres`) s'appliquent au bouton « Filtrer ».
 function Filters({ liste: list }: { liste: TransactionList }) {
@@ -189,8 +189,8 @@ function Filters({ liste: list }: { liste: TransactionList }) {
   useEffect(() => setV(initial()), [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!reinitialisation.demandee || f.actifs) return;
-    reinitialisation.demandee = false;
+    if (!reinitialisation.requested || f.actifs) return;
+    reinitialisation.requested = false;
     (search.current ?? document.querySelector<HTMLElement>("main h1"))?.focus();
   }, [f.actifs]);
   const send = (e: FormEvent) => {
@@ -224,7 +224,7 @@ function Filters({ liste: list }: { liste: TransactionList }) {
           Filtrer
         </button>
         {f.actifs && (
-          <Link to={withIt(params, { q: null, cash_account_id: null, record: null })} onClick={() => (reinitialisation.demandee = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${linkClass}`}>
+          <Link to={withIt(params, { q: null, cash_account_id: null, record: null })} onClick={() => (reinitialisation.requested = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${linkClass}`}>
             Réinitialiser les filtres
           </Link>
         )}
@@ -250,7 +250,7 @@ function EmptyState({ liste: list }: { liste: TransactionList }) {
         <>
           <p className="m-0 text-encre-douce">Aucun mouvement dans ce filtre.</p>
           {list.filtres.actifs && (
-            <Link to={withIt(params, { q: null, cash_account_id: null })} onClick={() => (reinitialisation.demandee = true)} className={`mt-2 inline-flex min-h-11 items-center ${linkClass}`}>
+            <Link to={withIt(params, { q: null, cash_account_id: null })} onClick={() => (reinitialisation.requested = true)} className={`mt-2 inline-flex min-h-11 items-center ${linkClass}`}>
               Réinitialiser les filtres
             </Link>
           )}
@@ -270,7 +270,7 @@ function Account({ compte: account }: { compte: AccountTransaction | null }) {
 // libellé, catégorie, entrée et sortie. Une cellule que le mouvement garde
 // (`edit_fields` ne la nomme pas) se lit sans se modifier, et dit pourquoi.
 function definitions(list: TransactionList, params: URLSearchParams, cell: Cells<TransactionRow, TransactionList>): Record<string, DefinitionColumn<TransactionRow>> {
-  const editable = editableFields<TransactionRow>(list.colonnes.libelles, cell);
+  const editable = editableFields<TransactionRow>(list.colonnes.labels, cell);
   const guard = (field: string) => (d: TransactionRow) => (d.edit_fields.includes(field) ? null : (freezeReason(d) ?? "ne se modifie pas"));
   const accounts = list.comptes.map((c) => ({ cle: String(c.id), libelle: c.name }));
   // Entrée et sortie : la colonne dit le sens ; taper dans la colonne vide
@@ -286,16 +286,16 @@ function definitions(list: TransactionList, params: URLSearchParams, cell: Cells
         ) : null,
       (d) => (d.direction === direction ? toInput(d.amount_cents) : ""),
       { type: "montant" },
-      { figee: guard(column) },
+      { frozen: guard(column) },
     );
     return (d: TransactionRow) => (d.direction !== direction && !d.edit_fields.includes(column) ? null : render(d));
   };
 
   return {
-    date: { render: editable("date", "date", (d) => day(d.date), (d) => d.date ?? "", { type: "date" }, { figee: guard("date") }) },
+    date: { render: editable("date", "date", (d) => day(d.date), (d) => d.date ?? "", { type: "date" }, { frozen: guard("date") }) },
     account: {
       render: editable("account", "cash_account_id", (d) => <Account compte={d.cash_account} />, (d) => String(d.cash_account_id), { type: "choix", options: accounts }, {
-        figee: guard("cash_account_id"),
+        frozen: guard("cash_account_id"),
       }),
     },
     counterpart: {
@@ -312,10 +312,10 @@ function definitions(list: TransactionList, params: URLSearchParams, cell: Cells
         ),
         (d) => d.counterpart ?? "",
         { type: "texte" },
-        { trigger: "crayon", figee: guard("counterpart") },
+        { trigger: "crayon", frozen: guard("counterpart") },
       ),
     },
-    memo: { render: editable("memo", "memo", (d) => d.memo && <span className="block max-w-72 truncate text-xs text-encre-douce">{d.memo}</span>, (d) => d.memo ?? "", { type: "texte" }, { figee: guard("memo") }) },
+    memo: { render: editable("memo", "memo", (d) => d.memo && <span className="block max-w-72 truncate text-xs text-encre-douce">{d.memo}</span>, (d) => d.memo ?? "", { type: "texte" }, { frozen: guard("memo") }) },
     category: {
       render: editable(
         "category",
@@ -323,7 +323,7 @@ function definitions(list: TransactionList, params: URLSearchParams, cell: Cells
         (d) => d.category && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">{d.category}</span>,
         (d) => d.category ?? "",
         { type: "texte", suggestions: list.categories },
-        { figee: guard("category") },
+        { frozen: guard("category") },
       ),
     },
     reconciliation: { render: (d) => <Reconciliation ligne={d} /> },
@@ -420,7 +420,7 @@ function TransactionFields({
   uid: string;
   premier?: React.Ref<HTMLSelectElement>;
 }) {
-  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.champs?.[c]?.length ?? 0) > 0);
+  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.fields?.[c]?.length ?? 0) > 0);
   const aria = (...keys: string[]) => (invalid(...keys) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
   const grey = "border-encre/10 disabled:bg-fond-vide disabled:text-texte-discret";
   return (

@@ -53,11 +53,11 @@ const km = (n: number) => `${new Intl.NumberFormat("fr-BE", { maximumFractionDig
 const rate = (cents: number) => `${euros(cents)} par km`;
 const today = () => new Date().toISOString().slice(0, 10);
 
-function withIt(params: URLSearchParams, changements: Record<string, string | null>) {
+function withIt(params: URLSearchParams, changes: Record<string, string | null>) {
   const p = new URLSearchParams(params);
   // Le geste d'un lien v1 (`geste=corriger`) ne vaut que pour la note qu'il ouvre : aucun autre lien ne le porte.
   p.delete("intent");
-  for (const [key, value] of Object.entries(changements)) {
+  for (const [key, value] of Object.entries(changes)) {
     if (value === null || value === "") p.delete(key);
     else p.set(key, value);
   }
@@ -88,7 +88,7 @@ export function Mileage() {
   const cell: Cells = {
     edition: editing,
     ouvrir: (id, field) => setEditing({ id, champ: field }),
-    fermer: () => setEditing(null),
+    close: () => setEditing(null),
     enregistrer: async (n, field, column, value) => {
       setAnnouncement("");
       await correctCell(n.id, field, String(value));
@@ -119,7 +119,7 @@ export function Mileage() {
           <p role="status" className="sr-only" data-testid="annonce">
             {announcement}
           </p>
-          <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce">{l.avis}</p>
+          <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce">{l.review}</p>
           <Tabs liste={l} />
           {l.lignes.length === 0 ? (
             <div className={`${cardClass} p-6`} data-testid="liste-vide">
@@ -134,7 +134,7 @@ export function Mileage() {
             </div>
           ) : (
             <>
-              {l.tronque && (
+              {l.truncated && (
                 <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} notes les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Les totaux portent sur tout le filtre.
                 </p>
@@ -230,7 +230,7 @@ function Status({ cle: key, libelle: label }: { cle: string; libelle?: string })
 type Cells = {
   edition: { id: number; champ: string } | null;
   ouvrir: (id: number, field: string) => void;
-  fermer: () => void;
+  close: () => void;
   enregistrer: (n: KmNoteRow, field: string, column: string, value: Value) => Promise<unknown>;
 };
 
@@ -243,7 +243,7 @@ function definitions(list: MileageList, params: URLSearchParams, cell: Cells): R
   // La cellule figée dit pourquoi au survol (comme la v1) : note décidée, ou kilomètres d'une note liée à sa dépense.
   const editable = (field: string, display: (n: KmNoteRow) => ReactNode, value: (n: KmNoteRow) => string, editor: Editor, frozen?: (n: KmNoteRow) => string) => (n: KmNoteRow) => {
     if (!n.edit_fields.includes(field)) return frozen ? <span title={frozen(n)}>{display(n)}</span> : display(n);
-    const column = list.colonnes.libelles[field] ?? field;
+    const column = list.colonnes.labels[field] ?? field;
     return (
       <EditableCell
         colonne={column}
@@ -252,7 +252,7 @@ function definitions(list: MileageList, params: URLSearchParams, cell: Cells): R
         editor={editor}
         ouvert={cell.edition?.id === n.id && cell.edition.champ === field}
         onOpen={() => cell.ouvrir(n.id, field)}
-        onClose={cell.fermer}
+        onClose={cell.close}
         onSave={(v) => cell.enregistrer(n, field, column, v)}
       />
     );

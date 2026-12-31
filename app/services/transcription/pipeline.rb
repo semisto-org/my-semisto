@@ -52,7 +52,7 @@ module Transcription
     def call
       raise Failure.new(:no_audio, "aucun audio attaché") unless @transcript.audio.attached?
 
-      start = maintenant
+      start = now
       @slice_seconds = 0
       @transcript.start_processing!
 
@@ -60,10 +60,10 @@ module Transcription
         source = telecharger(folder)
         wav = convertir(source, folder)
         plan = @transcript.slice_plan.presence || schedule!(wav)
-        plan.each do |tranche|
-          next if @transcript.slice_done?(tranche["index"])
+        plan.each do |chunk|
+          next if @transcript.slice_done?(chunk["index"])
 
-          process(tranche, wav, folder)
+          process(chunk, wav, folder)
         end
         assemble!(plan, start)
       end
@@ -142,32 +142,32 @@ module Transcription
     # Extraite, transcrite, diarisée, PERSISTÉE — puis effacée du disque. Les
     # temps sont ramenés à l'absolu ici, à la persistance, pour que tout ce qui
     # suit (recousage, fusion, écran) ignore qu'il y a eu des tranches.
-    def process(tranche, wav, folder)
-      top = maintenant
-      offset = tranche["start"].to_f
-      path = extraire(wav, tranche, folder)
-      segments = transcribe(path, folder, tranche["index"]).map { |s| decaler(s, offset) }
+    def process(chunk, wav, folder)
+      top = now
+      offset = chunk["start"].to_f
+      path = extraire(wav, chunk, folder)
+      segments = transcribe(path, folder, chunk["index"]).map { |s| shift_lines(s, offset) }
       diarisation = diariser(path)
-      tours = Array(diarisation["turns"]).map { |t| decaler(t, offset) }
-      seconds = (maintenant - top).round
+      tours = Array(diarisation["turns"]).map { |t| shift_lines(t, offset) }
+      seconds = (now - top).round
       @slice_seconds += seconds
-      @transcript.slice_done!(tranche["index"], segments: segments, turns: tours,
+      @transcript.slice_done!(chunk["index"], segments: segments, turns: tours,
                               embeddings: diarisation["embeddings"] || {}, seconds: seconds)
     ensure
       File.delete(path) if path && File.exist?(path)
     end
 
-    def extraire(wav, tranche, folder)
-      path = File.join(folder, "tranche-#{tranche['index']}.wav")
-      run_code([ Chain.ffmpeg, "-y", "-i", wav, "-ss", tranche["start"].to_s,
-                 "-t", (tranche["end"].to_f - tranche["start"].to_f).to_s, "-c:a", "pcm_s16le", path ],
+    def extraire(wav, chunk, folder)
+      path = File.join(folder, "tranche-#{chunk['index']}.wav")
+      run_code([ Chain.ffmpeg, "-y", "-i", wav, "-ss", chunk["start"].to_s,
+                 "-t", (chunk["end"].to_f - chunk["start"].to_f).to_s, "-c:a", "pcm_s16le", path ],
                code: :ffmpeg_failed)
-      raise Failure.new(:ffmpeg_failed, "tranche #{tranche['index']} vide") unless File.size?(path)
+      raise Failure.new(:ffmpeg_failed, "tranche #{chunk['index']} vide") unless File.size?(path)
 
       path
     end
 
-    def decaler(item, offset)
+    def shift_lines(item, offset)
       item.merge("start" => item["start"].to_f + offset, "end" => item["end"].to_f + offset)
     end
 
@@ -221,7 +221,7 @@ module Transcription
       )
       segments = tranches.flat_map { |t| Array(t["segments"]) }
       rows = Merge.call(segments: segments, turns: consolidated["turns"])
-      outside_tranche = (maintenant - start).round - @slice_seconds
+      outside_tranche = (now - start).round - @slice_seconds
       @transcript.mark_ready!(
         lines: rows,
         embeddings: consolidated["embeddings"],
@@ -238,7 +238,7 @@ module Transcription
       raise Failure.new(code, e.message)
     end
 
-    def maintenant = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
     # Tout shell-out passe ici : `nice -n 19`, pas de shell (tableau d'argv,
     # donc aucune injection possible par un nom de fichier), et un code d'échec

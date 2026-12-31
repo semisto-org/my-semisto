@@ -1,5 +1,5 @@
 <%# #1204 — voir `_todo_line_menu` : la porte unique décide, pas la vue. %>
-<% return if lecture_seule?(group) %>
+<% return if read_only?(group) %>
 <%# #649 — le grip d'un GROUPE, au registre de celui d'une liste (T-l) : même
     gouttière, même panneau, mêmes gestes qui EXISTENT. Deux seulement ici —
     Modifier (renommer) et Archiver (spine, EN BLOC : un groupe archivé emmène

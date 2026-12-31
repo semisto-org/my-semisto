@@ -390,9 +390,9 @@ class ScheduleEntry < ApplicationRecord
   end
 
   # Le titre que l'humain lit : « Weekly Academy du 9 septembre 2026 ». Avant
-  # décembre 2026 il portait un tiret cadratin : `separateur:` sert à retrouver ces listes-là.
-  def meeting_todolist_title(separateur: " du ")
-    [ recording&.title, starts_at && I18n.l(starts_at.to_date, format: :long) ].compact.join(separateur)
+  # décembre 2026 il portait un tiret cadratin : `separator:` sert à retrouver ces listes-là.
+  def meeting_todolist_title(separator: " du ")
+    [ recording&.title, starts_at && I18n.l(starts_at.to_date, format: :long) ].compact.join(separator)
   end
 
   # ── ANNULATION (ISC-1038→1045, #1161) ───────────────────────────────────────
@@ -1846,7 +1846,7 @@ class ScheduleEntry < ApplicationRecord
                                          recordable_id: Todolist.where(schedule_entry_id: id).select(:id)).first
     return by_column if by_column
 
-    by_title = todoset.children.active.where(recordable_type: "Todolist", title: [ meeting_todolist_title, meeting_todolist_title(separateur: " \u2014 ") ]).first
+    by_title = todoset.children.active.where(recordable_type: "Todolist", title: [ meeting_todolist_title, meeting_todolist_title(separator: " \u2014 ") ]).first
     by_title&.tap { |l| l.recordable.update!(schedule_entry_id: id) }
   end
 

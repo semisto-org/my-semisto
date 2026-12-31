@@ -56,7 +56,7 @@ BasesOfTest.alert_if_disque_full
 # chargement. Par défaut il « ne répond pas » ; un test qui veut une réponse pose
 # la sienne et remet celle-ci après.
 SILENT_LIVES = ->(_uri) { [ 503, "" ] }
-ClientLives.default_http = SILENT_LIVES
+ViesClient.default_http = SILENT_LIVES
 
 module ActiveSupport
   class TestCase

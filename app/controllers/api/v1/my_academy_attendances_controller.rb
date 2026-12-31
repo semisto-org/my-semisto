@@ -19,7 +19,7 @@ module Api
         render json: AcademyAttendancesResource.new(page, params: { lecture: lecture? }).serialize
       end
 
-      def jour_j
+      def day_of
         page = ::Academio::AttendancePage.new(liste!, scope: visible_recordings, seance: params[:class])
         render json: AcademyEventDayResource.new(page, params: { lecture: lecture? }).serialize
       end

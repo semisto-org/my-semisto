@@ -10,11 +10,11 @@ import type { Tab } from "./academy";
 
 export type DueDate = {
   id: number;
-  montant_cents: number;
+  amount_cents: number;
   echeance: string | null;
   libelle: string | null;
   etat: "paid" | "overdue" | "partial" | "upcoming";
-  etat_libelle: string;
+  state_label: string;
 };
 
 export type FollowedSession = {
@@ -22,15 +22,15 @@ export type FollowedSession = {
   du: string | null;
   au: string | null;
   statut: string;
-  statut_libelle: string;
+  status_label: string;
   retours: number;
-  paye_cents: number;
-  reste_cents: number;
+  paid_cents: number;
+  remainder_cents: number;
   echeancier: DueDate[] | null;
   encaisser_url: string | null;
 };
 
-export type ContactComment = { id: number; auteur: { id: number; nom: string } | null; cree_le: string; body_html: string | null };
+export type ContactComment = { id: number; author: { id: number; nom: string } | null; created_on: string; body_html: string | null };
 
 export type ContactRecord = {
   onglets: Tab[];
@@ -46,21 +46,21 @@ export type ContactRecord = {
     region: string | null;
     derniere_visite: { le: string | null; libelle: string } | null;
     stage: string | null;
-    adhesion_declinee: string | null;
-    etiquettes: string[];
+    membership_declined: string | null;
+    labels: string[];
     liees: { titre: string; contacts: { id: number; nom: string; url: string | null }[] };
     notes_html: string | null;
-    modifier_url: string;
+    edit_url: string;
   };
   historique: {
-    suivies: FollowedSession[];
-    animees: { id: number; nom: string; url: string; du: string | null; au: string | null }[];
+    followed: FollowedSession[];
+    led: { id: number; nom: string; url: string; du: string | null; au: string | null }[];
   };
   /** By me. */
   bookmarked: boolean;
   commentable: boolean;
   commentaires: ContactComment[];
-  activite: { id: number; acteur: string | null; action: string; le: string }[];
+  activite: { id: number; actor: string | null; action: string; le: string }[];
 };
 
 export const contactRecordKey = (id: number) => ["academy", "contact", id] as const;
@@ -101,10 +101,10 @@ export type ContactForm = {
   onglets: Tab[];
   titre: string;
   role: "facilitator" | null;
-  aide: string;
+  help: string;
   retour: { libelle: string; url: string };
   valeurs: ContactValues & Partial<Omit<NewContact, keyof ContactValues>>;
-  etiquettes_du_hub: string[];
+  hub_labels: string[];
   // Le formulaire de modification (GET /my/academy/contacts/:id/edit) seulement.
   contact_id?: number;
   notes_html?: string;
@@ -112,7 +112,7 @@ export type ContactForm = {
   notes_editable?: boolean;
   notes_source_html?: string | null;
   organisations?: { id: number; nom: string }[];
-  organisations_liees?: number[];
+  linked_organisations?: number[];
 };
 
 export function useContactForm(params: URLSearchParams, enabled = true) {

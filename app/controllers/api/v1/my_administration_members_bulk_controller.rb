@@ -18,17 +18,17 @@ module Api
       include ::Administratio::ScreenV2
 
       def contacts
-        admin = admin_du_hub?
+        admin = hub_admin?
         list = if admin
           Contact.promotable_to_membership(current_hub).order(:organisation_name, :last_name, :first_name)
                  .map { |c| { id: c.id, nom: c.display_name, email: c.email } }
         end
-        render json: { administratif_promotion: cadre(nil, requested_fiscal_year).merge(admin: admin, contacts: list,
-                                                                                     offerte_jusqu_au: Contact.offered_membership_end.iso8601) }
+        render json: { administration_promotion: cadre(nil, requested_fiscal_year).merge(admin: admin, contacts: list,
+                                                                                     offered_until: Contact.offered_membership_end.iso8601) }
       end
 
       def bareme
-        admin = admin_du_hub?
+        admin = hub_admin?
         structures = current_hub.structures.ordered.to_a
         default = Structure.default_for(current_hub)
         rows = current_hub.membership_fee_rates.includes(:structure).order(valid_from: :desc, membership_type: :asc).map do |r|
@@ -36,19 +36,19 @@ module Api
             id: r.id,
             type: { cle: r.membership_type, libelle: ::Administratio::MembersView.type_label(r.membership_type) },
             structure: r.structure&.name,
-            montant_cents: r.amount_cents,
+            amount_cents: r.amount_cents,
             du: r.valid_from.iso8601,
             au: r.valid_until&.iso8601,
-            commencee: r.started?
+            started: r.started?
           }
         end
-        render json: { administratif_bareme: cadre(nil, requested_fiscal_year).merge(
+        render json: { administration_rate_scale: cadre(nil, requested_fiscal_year).merge(
           admin: admin,
           lignes: rows,
           options: {
             types: ::Administratio::MembersView.options[:types],
             structures: structures.map { |s| { cle: s.id.to_s, libelle: s.name } },
-            structure_defaut: default&.id&.to_s
+            default_structure: default&.id&.to_s
           },
           # La v1 propose une période qui commence au 1er janvier prochain.
           nouvelle: { type: "adherent", du: Date.current.beginning_of_year.next_year.iso8601 }
@@ -57,7 +57,7 @@ module Api
 
       private
 
-      def admin_du_hub? = Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? || false
+      def hub_admin? = Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? || false
     end
   end
 end

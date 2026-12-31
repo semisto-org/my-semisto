@@ -45,8 +45,8 @@ class Calendar::SingleCalendarTest < ActiveSupport::TestCase
     assert_equal @pole.id, single.recordable.reload.pole_id
     assert_equal "Academy", already.recordable.reload.pole.label, "un pôle déjà posé n'est pas écrasé"
     assert_nil archive.recordable.reload.pole_id, "un pôle éteint n'est jamais recopié"
-    assert_equal 3, r.deplaces
-    assert_equal 0, service.a_deplacer.count, "rejouée, la reprise ne trouve plus rien"
+    assert_equal 3, r.moved
+    assert_equal 0, service.to_move.count, "rejouée, la reprise ne trouve plus rien"
   end
 
   test "une série part avec toutes ses occurrences, qui restent attachées et reçoivent le pôle" do

@@ -80,7 +80,7 @@ class ApiMyProjectFoldersTest < ActionDispatch::IntegrationTest
     get "#{base(p)}/#{plans.id}/destinations"
     assert_equal [ "Photos" ], corps["destinations"].map { _1["title"] }
     get "#{base(p)}/#{former.id}/destinations"
-    assert_equal [ [ @vault.id, true ] ], corps["destinations"].map { [ _1["id"], _1["plus_haut"] ] }
+    assert_equal [ [ @vault.id, true ] ], corps["destinations"].map { [ _1["id"], _1["higher"] ] }
 
     patch "#{base(p)}/#{plans.id}/move", params: { target_id: far.id }, headers: ORIGIN, as: :json
     assert_equal "invalid_destination", erreur

@@ -35,7 +35,7 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
     # et `current_membership` retient le premier par id — le banc porterait
     # alors sur Catalunya sans le dire, et prouverait autre chose que ce qu'il
     # annonce.
-    sign_in_as admin_du_hub
+    sign_in_as hub_admin
     patch hub_settings_welcome_screen_path, params: { enabled: "1" }
     assert WelcomeScreen.enabled?(@hub.reload)
 
@@ -160,7 +160,7 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
 
   def turn_on!(hub = @hub) = WelcomeScreen.store!(hub, true)
 
-  def admin_du_hub
+  def hub_admin
     @hub_admin ||= User.create!(email_address: "admin-wallonie@example.com", full_name: "Gaby Admin",
                                    password: SecureRandom.hex(16)).tap do |user|
       Membership.create!(user: user, hub: @hub, role: "admin")

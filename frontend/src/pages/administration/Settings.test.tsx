@@ -54,7 +54,7 @@ const STRUCTURES: StructureView = {
       depenses: 3,
       recettes: 1,
       manquant: ["l'adresse", "l'IBAN"],
-      supprimable: false,
+      deletable: false,
     },
     {
       id: 2,
@@ -73,14 +73,14 @@ const STRUCTURES: StructureView = {
       depenses: 0,
       recettes: 0,
       manquant: ["le n° d'entreprise"],
-      supprimable: true,
+      deletable: true,
     },
   ],
   regimes: [
     { cle: "normal", libelle: "Assujettie (normal)" },
     { cle: "franchise", libelle: "Franchise de la taxe" },
   ],
-  liens: { messages_factures: "/app/administration/invoice-templates" },
+  liens: { invoice_messages: "/app/administration/invoice-templates" },
 };
 
 const cat = (id: number, label: string, extra = {}) => ({
@@ -92,16 +92,16 @@ const cat = (id: number, label: string, extra = {}) => ({
   depenses: 0,
   recettes: 0,
   premier: false,
-  dernier: false,
+  latest: false,
   ...extra,
 });
 
 const CATEGORIES: CategoryView = {
   ...FRAME,
-  actives: [cat(10, "Plants", { premier: true, depenses: 4 }), cat(11, "Frais kilométriques", { system: true, dernier: true })],
-  archivees: [cat(12, "Ancienne", { enabled: false, premier: true, dernier: true })],
-  hors_liste: [{ libelle: "Divers atelier", depenses: 2, recettes: 0, cote: "expense" }],
-  cotes: [
+  actives: [cat(10, "Plants", { premier: true, depenses: 4 }), cat(11, "Frais kilométriques", { system: true, latest: true })],
+  archivees: [cat(12, "Ancienne", { enabled: false, premier: true, latest: true })],
+  outside_list: [{ libelle: "Divers atelier", depenses: 2, recettes: 0, cote: "expense" }],
+  sides: [
     { cle: "expense", libelle: "Dépenses" },
     { cle: "revenue", libelle: "Recettes" },
     { cle: "both", libelle: "Dépenses et recettes" },
@@ -114,12 +114,12 @@ const CODA: CodaView = {
   imports: [
     {
       id: 30,
-      quand: "2026-11-02T10:00:00+01:00",
+      at_time: "2026-11-02T10:00:00+01:00",
       compte: "Banque Exemple",
       fichier: "extrait.cod",
       periode: { du: "2026-10-01", au: "2026-10-31" },
       resultat: "2 créés · 0 reconnu · 0 déjà là",
-      controle: { etat: "ok", ecart_cents: 0, grand_livre_cents: 10_750 },
+      controle: { etat: "ok", gap_cents: 0, ledger_cents: 10_750 },
       par: "Léa Martin",
       defait: false,
     },
@@ -128,20 +128,20 @@ const CODA: CodaView = {
 
 const RECORD = {
   ...CODA.imports[0],
-  soldes: { ancien_le: "2026-10-01", ancien_cents: 0, nouveau_le: "2026-10-31", nouveau_cents: 10_750 },
+  balances: { former_on: "2026-10-01", former_cents: 0, new_on: "2026-10-31", new_cents: 10_750 },
   cree: 2,
   bloquants: 0,
-  fichier_url: "/rails/active_storage/blobs/x/extrait.cod",
+  file_url: "/rails/active_storage/blobs/x/extrait.cod",
   mouvements: [
     {
       id: 70,
       date: "2026-10-02",
-      montant_cents: 15_000,
+      amount_cents: 15_000,
       contrepartie: "JEANNE EXEMPLE",
       memo: null,
       cree: true,
-      rapproche: false,
-      ecarte: false,
+      reconciled: false,
+      dismissed: false,
       url: "/app/administration/transactions?record=70",
     },
   ],
@@ -150,13 +150,13 @@ const RECORD = {
 const PREVIEW = {
   compte: { id: 5, nom: "Banque Exemple" },
   iban: "BE26112233445529",
-  iban_pose: true,
+  iban_set: true,
   periode: { du: "2026-10-01", au: "2026-10-31" },
-  soldes: { ancien_cents: 0, nouveau_cents: 10_750 },
+  balances: { former_cents: 0, new_cents: 10_750 },
   comptes: { create: 2, adopt: 0, skip: 0, ignored: 0 },
   mouvements: [
-    { date: "2026-10-02", montant_cents: 15_000, contrepartie: "JEANNE EXEMPLE", memo: null, action: "create", libelle: "Créé" },
-    { date: "2026-10-06", montant_cents: -4_250, contrepartie: "PEPINIERE EXEMPLE", memo: "Facture F-118", action: "create", libelle: "Créé" },
+    { date: "2026-10-02", amount_cents: 15_000, contrepartie: "JEANNE EXEMPLE", memo: null, action: "create", libelle: "Créé" },
+    { date: "2026-10-06", amount_cents: -4_250, contrepartie: "PEPINIERE EXEMPLE", memo: "Facture F-118", action: "create", libelle: "Créé" },
   ],
 };
 
@@ -173,21 +173,21 @@ const JOURNAL: JournalView = {
       { cle: "updated", libelle: "Modification" },
     ],
   },
-  chaine: { intacte: true, premiere_rompue: null },
+  chaine: { intacte: true, first_broken: null },
   total: 150,
-  page: { offset: 0, par_page: 100, precedent: null, suivant: 100 },
+  page: { offset: 0, per_page: 100, previous: null, following: 100 },
   evenements: [
     {
       id: 1,
       sequence: 150,
       action: "updated",
       libelle: "Modification",
-      quand: "2026-11-03T09:30:00+01:00",
+      at_time: "2026-11-03T09:30:00+01:00",
       qui: "Léa Martin",
       source: "écran",
-      piece: { type: "Expense", type_libelle: "Dépense", reference: "D-2026-0042", id: 42, url: "/app/administration/expenses?record=42" },
+      piece: { type: "Expense", type_label: "Dépense", reference: "D-2026-0042", id: 42, url: "/app/administration/expenses?record=42" },
       structure: "Semisto ASBL",
-      changements: [{ champ: "Montant HTVA", avant: "100,00 €", apres: "120,00 €" }],
+      changes: [{ champ: "Montant HTVA", avant: "100,00 €", apres: "120,00 €" }],
       motif: null,
       documents: [],
     },
@@ -196,12 +196,12 @@ const JOURNAL: JournalView = {
       sequence: 149,
       action: "deleted",
       libelle: "Suppression",
-      quand: "2026-11-02T09:30:00+01:00",
+      at_time: "2026-11-02T09:30:00+01:00",
       qui: "Système",
       source: "automatique",
-      piece: { type: "Transaction", type_libelle: "Mouvement", reference: null, id: 9, url: null },
+      piece: { type: "Transaction", type_label: "Mouvement", reference: null, id: 9, url: null },
       structure: null,
-      changements: [],
+      changes: [],
       motif: "Annulation de l'import CODA n° 3",
       documents: [],
     },
@@ -226,18 +226,18 @@ function stub({ grants = ["administratio"], refus: refusal }: { grants?: string[
       if (method === "POST" && url.endsWith("/my/administration/coda")) return ok({ import_id: 30, message: "Extrait importé : 2 mouvements créés." }, 201);
       if (method === "DELETE" && url.includes("/my/administration/coda/")) return ok({ message: "Import défait : ses mouvements sont retirés du grand livre." });
       if (url.includes("/my/administration/coda/30")) return ok({ import: RECORD });
-      if (url.includes("/my/administration/coda")) return ok({ administratif_coda: CODA });
-      if (url.includes("/my/administration/structures") && method === "GET") return ok({ administratif_structures: STRUCTURES });
+      if (url.includes("/my/administration/coda")) return ok({ administration_coda: CODA });
+      if (url.includes("/my/administration/structures") && method === "GET") return ok({ administration_structures: STRUCTURES });
       if (url.includes("/my/administration/structures"))
         return ok({
           structure_id: 2,
           message: method === "DELETE" ? "Structure supprimée." : method === "POST" ? "Structure créée." : "Structure mise à jour.",
         });
-      if (url.includes("/my/administration/categories") && method === "GET") return ok({ administratif_categories: CATEGORIES });
-      if (url.includes("/move")) return ok({ deplace: true, message: "« Frais kilométriques » monte d'un cran." });
+      if (url.includes("/my/administration/categories") && method === "GET") return ok({ administration_categories: CATEGORIES });
+      if (url.includes("/move")) return ok({ moved: true, message: "« Frais kilométriques » monte d'un cran." });
       if (url.includes("/my/administration/categories"))
-        return ok({ message: "Catégorie mise à jour. 4 pièces ont suivi.", resultat: "deleted", categorie_id: 13 });
-      if (url.includes("/my/administration/journal")) return ok({ administratif_journal: JOURNAL });
+        return ok({ message: "Catégorie mise à jour. 4 pièces ont suivi.", resultat: "deleted", category_id: 13 });
+      if (url.includes("/my/administration/journal")) return ok({ administration_journal: JOURNAL });
       return ok({});
     }),
   );
@@ -297,7 +297,7 @@ describe("Administratif, Réglages", () => {
   it("structures : un refus par champ prend le focus et se lit", async () => {
     stub({
       refus: {
-        error: { code: "invalid", messages: ["Le nom doit être rempli(e)"], champs: { terms_url: ["L'adresse des conditions générales n'est pas valide"] } },
+        error: { code: "invalid", messages: ["Le nom doit être rempli(e)"], fields: { terms_url: ["L'adresse des conditions générales n'est pas valide"] } },
       },
     });
     renderPage("/administration/structures");

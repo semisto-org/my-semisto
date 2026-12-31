@@ -23,26 +23,26 @@ class AcademyTypeResource
   attribute(:notes_editable) { |f| RichEditor.readable_back_with_attachments?(f.type.notes) }
   attribute(:notes_source_html) { |f| RichBodyWithAttachments.source_html(f.type.notes) if RichEditor.readable_back_with_attachments?(f.type.notes) }
   attribute(:site_web) { |f| f.type.website_url.to_s }
-  attribute(:question) { |f| { texte: f.type.registration_question.to_s, obligatoire: f.type.registration_question_required } }
+  attribute(:question) { |f| { texte: f.type.registration_question.to_s, required: f.type.registration_question_required } }
   attribute(:experience) { |f| f.type.experience }
   attribute(:couleur) { |f| f.type.color }
   attribute(:couleurs) do |_|
-    TrainingType::COLORS.map { |hex| { hex: hex, nom: AcademyTypesResource.couleur_nom(hex) } }
+    TrainingType::COLORS.map { |hex| { hex: hex, nom: AcademyTypesResource.name_color(hex) } }
   end
 
   # Le premier tarif est le prix de base (`ParticipantList#base_category`), les
   # suivants les « autres tarifs » (enfant, bourse…).
   attribute(:tarifs) do |f|
     f.type.default_categories.map do |c|
-      { libelle: c[:label].to_s, prix_cents: c[:price_cents], acompte_cents: c[:deposit_cents], places: c[:max_spots] }
+      { libelle: c[:label].to_s, price_cents: c[:price_cents], deposit_cents: c[:deposit_cents], places: c[:max_spots] }
     end
   end
   attribute(:packs) do |f|
-    f.type.default_packs.map { |p| { nom: p[:name].to_s, prix_cents: p[:price_cents], acompte_cents: p[:deposit_cents] } }
+    f.type.default_packs.map { |p| { nom: p[:name].to_s, price_cents: p[:price_cents], deposit_cents: p[:deposit_cents] } }
   end
 
   attribute(:formateurs) { |f| f.type.hub_trainer_ids } # durcissement : sans les contacts disparus
-  attribute(:formateurs_proposables) { |f| f.proposables.map { |c| { id: c.id, nom: c.display_name } } }
+  attribute(:offerable_trainers) { |f| f.proposable.map { |c| { id: c.id, nom: c.display_name } } }
 
   attribute(:emails) do |f|
     TrainingType::EMAIL_KINDS.map do |kind|
@@ -68,14 +68,14 @@ class AcademyTypeResource
   # Le modèle de coûts en lecture : les résultats que l'écran v1 affiche.
   def self.modele_couts(estimation)
     {
-      renseigne: estimation.source == "type",
+      filled: estimation.source == "type",
       participants: estimation.participants,
-      marge_pourcent: estimation.margin_percent.to_f,
-      cout_total_cents: estimation.total_cost_cents,
-      cout_par_place_cents: estimation.cost_per_participant_cents,
-      prix_conseille_cents: estimation.price_incl_vat_cents,
-      prix_pratique_cents: estimation.practiced_price_incl_vat_cents,
-      seuil_participants: estimation.break_even_participants
+      margin_percent: estimation.margin_percent.to_f,
+      total_cost_cents: estimation.total_cost_cents,
+      cost_per_seat_cents: estimation.cost_per_participant_cents,
+      advised_price_cents: estimation.price_incl_vat_cents,
+      charged_price_cents: estimation.practiced_price_incl_vat_cents,
+      participant_threshold: estimation.break_even_participants
     }
   end
 end

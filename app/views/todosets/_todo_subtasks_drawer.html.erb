@@ -30,7 +30,7 @@
 <% subtasks = todo.children.where(recordable_type: "Todo").active.order(:position, :created_at).includes(recordable: :assignees) %>
 <%# #1204 — le tiroir se LIT toujours ; ses gestes (cocher, sortir, ajouter)
     n'existent que pour qui peut écrire sur le projet. %>
-<% lecture = lecture_seule?(todo) %>
+<% lecture = read_only?(todo) %>
 <li id="todo_subtasks_<%= todo.id %>" data-testid="todo-subtasks-drawer" class="scroll-mt-24">
   <div class="ml-13 border-l-2 border-loam-200 pb-2 pl-3">
     <ul>

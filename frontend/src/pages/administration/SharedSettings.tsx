@@ -36,22 +36,22 @@ export function Announcement({ texte: text }: { texte: string }) {
 // répété ; avec un champ, c'est le champ, qui la cite par aria-describedby.
 export function useError() {
   const id = useId();
-  const [error, setError] = useState<{ texte: string; champs: Record<string, string[]>; tour: number } | null>(null);
+  const [error, setError] = useState<{ texte: string; fields: Record<string, string[]>; tour: number } | null>(null);
   const message = useRef<HTMLParagraphElement>(null);
   const fields = useRef<Record<string, HTMLElement | null>>({});
   useEffect(() => {
     if (!error) return;
-    const faulty = Object.keys(error.champs)
+    const faulty = Object.keys(error.fields)
       .map((c) => fields.current[c])
       .find(Boolean);
     (faulty ?? message.current)?.focus();
   }, [error]);
   const set = useCallback((text: string | null, byField: Record<string, string[]> = {}) => {
-    setError((e) => (text ? { texte: text, champs: byField, tour: (e?.tour ?? 0) + 1 } : null));
+    setError((e) => (text ? { texte: text, fields: byField, tour: (e?.tour ?? 0) + 1 } : null));
   }, []);
   // Les attributs d'un champ : sa référence (pour le focus) et son erreur.
   const attributes = (name: string) => {
-    const faulty = !!error?.champs[name]?.length;
+    const faulty = !!error?.fields[name]?.length;
     return {
       ref: (el: HTMLElement | null) => {
         fields.current[name] = el;
@@ -61,9 +61,9 @@ export function useError() {
     };
   };
   const under = (name: string) =>
-    error?.champs[name]?.length ? (
+    error?.fields[name]?.length ? (
       <span id={`${id}-${name}`} className="text-xs font-bold text-alerte">
-        {error.champs[name].join(" ")}
+        {error.fields[name].join(" ")}
       </span>
     ) : null;
   const block = error ? (
@@ -76,7 +76,7 @@ export function useError() {
 
 // Une section titrée d'un écran Réglages ; le titre peut prendre le focus
 // (retour après un geste dont le déclencheur a disparu).
-export function Section({ titre: title, id, compte: account, aide: help, children }: { titre: string; id: string; compte?: number; aide?: ReactNode; children: ReactNode }) {
+export function Section({ titre: title, id, compte: account, help: help, children }: { titre: string; id: string; compte?: number; help?: ReactNode; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div>

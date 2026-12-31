@@ -40,9 +40,9 @@ const toDate = (iso: string) => {
 export const day = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("fr-BE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(toDate(iso)) : null;
 
-function withIt(params: URLSearchParams, changements: Record<string, string | null>) {
+function withIt(params: URLSearchParams, changes: Record<string, string | null>) {
   const p = new URLSearchParams(params);
-  for (const [key, value] of Object.entries(changements)) {
+  for (const [key, value] of Object.entries(changes)) {
     if (value === null || value === "") p.delete(key);
     else p.set(key, value);
   }
@@ -105,7 +105,7 @@ export function Peppol() {
             </div>
           ) : (
             <>
-              {l.tronque && (
+              {l.truncated && (
                 <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} factures les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Le total porte sur toutes.
                 </p>
@@ -290,7 +290,7 @@ function definitionsToProcess(l: PeppolList, params: URLSearchParams): Record<st
           <Link to={withIt(params, { invoice: String(f.id) })} className={`inline-flex min-h-11 items-center ${linkClass}`}>
             {f.fournisseur}
           </Link>
-          {f.note_de_credit && <CreditNote />}
+          {f.credit_note && <CreditNote />}
         </>
       ),
     },
@@ -298,7 +298,7 @@ function definitionsToProcess(l: PeppolList, params: URLSearchParams): Record<st
     numero: { render: (f) => f.numero },
     objet: { render: (f) => f.objet },
     paiement: {
-      render: (f) => <span className={`${badgeClass} ${f.paiement.payee ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{f.paiement.libelle}</span>,
+      render: (f) => <span className={`${badgeClass} ${f.paiement.paid ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{f.paiement.libelle}</span>,
     },
     pdf: { render: (f) => (f.pdf ? "Oui" : "Sans PDF") },
     ttc: { right: true, render: (f) => euros(f.ttc_cents), total: euros(l.totaux.ttc_cents) },
@@ -320,7 +320,7 @@ function definitionsProcessed(
           <Link to={withIt(params, { invoice: String(f.id) })} className={`inline-flex min-h-11 items-center ${linkClass}`}>
             {f.nom}
           </Link>
-          {f.note_de_credit && <CreditNote />}
+          {f.credit_note && <CreditNote />}
         </>
       ),
     },
@@ -527,9 +527,9 @@ function RecordView({
           <span className={`${badgeClass} bg-tuile-lavande text-encre`} data-testid="statut">
             {record.statut.libelle}
           </span>
-          {record.recue && <span className={`${badgeClass} bg-tuile-lavande text-prune`}>{record.recue}</span>}
-          {record.note_de_credit && <span className={`${badgeClass} bg-tuile-ble text-ton-attention`}>Note de crédit</span>}
-          <span className={`${badgeClass} ${record.paiement.payee ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{record.paiement.libelle}</span>
+          {record.received && <span className={`${badgeClass} bg-tuile-lavande text-prune`}>{record.received}</span>}
+          {record.credit_note && <span className={`${badgeClass} bg-tuile-ble text-ton-attention`}>Note de crédit</span>}
+          <span className={`${badgeClass} ${record.paiement.paid ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{record.paiement.libelle}</span>
         </div>
       </header>
 
@@ -552,7 +552,7 @@ function RecordView({
           <div className="min-w-0">
             <dt className="text-xs font-bold text-texte-discret">TVA selon la facture</dt>
             <dd className="m-0 mt-0.5">
-              {record.groupes_tva.length > 0 ? (
+              {record.vat_groups.length > 0 ? (
                 <table className="w-full text-xs tabular-nums text-encre" data-testid="groupes-tva">
                   <thead className="text-texte-discret">
                     <tr>
@@ -568,18 +568,18 @@ function RecordView({
                     </tr>
                   </thead>
                   <tbody>
-                    {record.groupes_tva.map((g, i) => (
+                    {record.vat_groups.map((g, i) => (
                       <tr key={i}>
-                        <td className="py-0.5">{g.taux}</td>
+                        <td className="py-0.5">{g.rate}</td>
                         <td className="py-0.5 text-right">{euros(g.ht_cents)}</td>
-                        <td className="py-0.5 text-right">{euros(g.tva_cents)}</td>
+                        <td className="py-0.5 text-right">{euros(g.vat_cents)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               ) : (
                 <span className="text-xs tabular-nums text-encre">
-                  HT {euros(record.ht_cents)} · TVA {euros(record.tva_cents)}
+                  HT {euros(record.ht_cents)} · TVA {euros(record.vat_cents)}
                 </span>
               )}
             </dd>
@@ -623,17 +623,17 @@ function RecordView({
                 La dépense est créée aux montants et aux taux de la facture, au nom du fournisseur (créé s'il n'existe pas), avec la facture en justificatif. Tu complètes ensuite le
                 pôle et la catégorie.
               </p>
-              {record.verrou_creation && (
+              {record.creation_lock && (
                 <p id={`${titleId}-verrou`} className="m-0 text-xs font-bold text-ton-attention">
-                  {record.verrou_creation}
+                  {record.creation_lock}
                 </p>
               )}
               <div>
                 <button
                   type="button"
-                  onClick={() => !record.verrou_creation && act("create", "create")}
-                  aria-disabled={Boolean(record.verrou_creation) || inProgress !== null || undefined}
-                  aria-describedby={record.verrou_creation ? `${titleId}-verrou` : undefined}
+                  onClick={() => !record.creation_lock && act("create", "create")}
+                  aria-disabled={Boolean(record.creation_lock) || inProgress !== null || undefined}
+                  aria-describedby={record.creation_lock ? `${titleId}-verrou` : undefined}
                   className={secondaryClass}
                 >
                   {inProgress === "create" ? "Création…" : "Créer la dépense"}
@@ -705,7 +705,7 @@ function Candidate({
   rattacher: () => void;
 }) {
   const id = useId();
-  const gap = d.ecart_cents !== 0 ? `écart ${d.ecart_cents > 0 ? "+" : "−"}${euros(Math.abs(d.ecart_cents))}` : null;
+  const gap = d.gap_cents !== 0 ? `écart ${d.gap_cents > 0 ? "+" : "−"}${euros(Math.abs(d.gap_cents))}` : null;
   const details = [d.date && `${day(d.date)}${d.ecart ? ` (${d.ecart})` : ""}`, d.fournisseur, d.reference, d.statut.libelle].filter(Boolean).join(" · ");
   return (
     <div
@@ -717,14 +717,14 @@ function Candidate({
           {d.nom}
         </AppLink>
         <span className="text-xs text-encre-douce">{details}</span>
-        {p && (p.raisons.length > 0 || p.alertes.length > 0) && (
+        {p && (p.reasons.length > 0 || p.alerts.length > 0) && (
           <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-            {p.raisons.map((r) => (
+            {p.reasons.map((r) => (
               <li key={r} className={`${badgeClass} bg-tuile-pousse text-ton-succes`}>
                 {r}
               </li>
             ))}
-            {p.alertes.map((a) => (
+            {p.alerts.map((a) => (
               <li key={a} className={`${badgeClass} bg-tuile-ble text-ton-attention`}>
                 Attention : {a}
               </li>

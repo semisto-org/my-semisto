@@ -174,7 +174,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
 
     assert_equal 0, statement["svg"],
       "le chevron du balisage est encore là — avec celui de `.select-sm` en fond, cela fait deux"
-    assert statement["fond"], "le chevron de fond de `.select-sm` a disparu : c'est le mauvais des deux qui a cédé"
+    assert statement["background"], "le chevron de fond de `.select-sm` a disparu : c'est le mauvais des deux qui a cédé"
 
     expected = statement["attendu"]
     assert_equal expected["pr"], statement["pr"],

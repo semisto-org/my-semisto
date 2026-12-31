@@ -106,18 +106,18 @@ class MeetingRecap
   # actions sans porteur ferment la marche. Un ordre explicable vaut mieux
   # qu'un ordre naturel de base de données, qui changerait sous les yeux.
   def tallies
-    @tallies ||= suivies.group_by(&:owner).map { |owner, list|
+    @tallies ||= followed.group_by(&:owner).map { |owner, list|
       Tally.new(owner: owner, total: list.size,
                 settled: list.count(&:settled?), outstanding: list.count(&:outstanding?))
     }.sort_by { |t| [ t.owner ? 0 : 1, -t.outstanding, -t.total, t.owner&.display_name.to_s ] }
   end
 
-  def total = suivies.size
+  def total = followed.size
   def settled_count = actions.count(&:settled?)
   def outstanding_count = outstanding_actions.size
 
   # Une action abandonnée n'est ni faite ni à faire : elle sort du bilan.
-  def suivies = actions.reject(&:abandoned?)
+  def followed = actions.reject(&:abandoned?)
 
   # SEULES les actions restées ouvertes — jamais les trente. C'est la liste que
   # l'encart montre en clair, et la seule qu'on propose de reprendre.
@@ -150,7 +150,7 @@ class MeetingRecap
 
   private
 
-  def textes(nodes) = nodes.map { |n| n.text.squish }.reject(&:blank?)
+  def texts(nodes) = nodes.map { |n| n.text.squish }.reject(&:blank?)
 
   # LE REPLI. Les paragraphes du compte rendu d'abord (`<p>`) ; à défaut, les
   # lignes du texte brut — un CR fait de puces seules n'a aucun `<p>`, et il
@@ -159,11 +159,11 @@ class MeetingRecap
   def summary_fallback
     fragment = Nokogiri::HTML.fragment(previous.minutes.body.to_html)
     fragment.css("h1, h2, h3, h4, h5, h6").each(&:remove)
-    blocks = textes(fragment.css("p"))
-    blocks = textes(fragment.css("li")) if blocks.empty?
+    blocks = texts(fragment.css("p"))
+    blocks = texts(fragment.css("li")) if blocks.empty?
     blocks = previous.minutes.body.to_plain_text.split(/\r?\n+/).map(&:squish).reject(&:blank?) if blocks.empty?
 
-    borner(blocks.first(SUMMARY_PARAGRAPHS))
+    clamp(blocks.first(SUMMARY_PARAGRAPHS))
   end
 
   def decouper(text) = text.split(/\r?\n{2,}|\r?\n/).map(&:squish).reject(&:blank?)
@@ -172,7 +172,7 @@ class MeetingRecap
   # milieu d'un mot. Quand la coupe tombe avant la première fin de phrase, on
   # recule jusqu'au dernier espace et on pose des points de suspension : mieux
   # vaut un paragraphe visiblement tronqué qu'un mot amputé.
-  def borner(paragraphs)
+  def clamp(paragraphs)
     remaining = SUMMARY_LENGTH
     paragraphs.filter_map do |block|
       next if remaining <= 0

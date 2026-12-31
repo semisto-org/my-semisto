@@ -56,10 +56,10 @@
           dans le cadre : centrée à 5 % de la largeur, elle déborderait la page —
           et un débordement horizontal à 390 px est un défaut, pas un détail. %>
       <% unless compact %>
-        <% ancre = if p < 20 then "translate-x-0 items-start"
+        <% anchor = if p < 20 then "translate-x-0 items-start"
                    elsif p > 80 then "-translate-x-full items-end"
                    else "-translate-x-1/2 items-center" end %>
-        <%= tag.div class: "pointer-events-none absolute flex -translate-y-full flex-col #{ancre}",
+        <%= tag.div class: "pointer-events-none absolute flex -translate-y-full flex-col #{anchor}",
               style: "left: #{p}%; top: #{top}%",
               data: { hill_pager_target: ("dotLabel" if pager), hill_chart_target: ("label" if draggable),
                       list_id: pt[:id], testid: "hill-dot-label" }.compact do %>

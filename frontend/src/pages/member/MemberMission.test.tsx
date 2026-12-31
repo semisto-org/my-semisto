@@ -131,7 +131,7 @@ describe("Une mission de l'Espace Membre", () => {
     stub({
       ...BASE,
       interest: null,
-      assignment: { state: "pending", engagement_href: "/my/missions/7/engagement", manage_href: "/my/missions/7#kit", welcome: "", project: null, referent: "", mentor: null, renewal_due: false, paused_until: null, active: false, paused: false, can_act: true, pause_min: "2026-12-10", pause_max: "2027-03-09", pause_default: "2027-01-09" },
+      assignment: { state: "pending", commitment_href: "/my/missions/7/engagement", manage_href: "/my/missions/7#kit", welcome: "", project: null, referent: "", mentor: null, renewal_due: false, paused_until: null, active: false, paused: false, can_act: true, pause_min: "2026-12-10", pause_max: "2027-03-09", pause_default: "2027-01-09" },
     });
     renderPage("/member/missions/7");
     expect(await screen.findByRole("link", { name: "Voir mon engagement" })).toHaveAttribute("href", "/member/missions/7/engagement");

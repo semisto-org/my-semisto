@@ -25,25 +25,25 @@ const DATA: ProjectMessage = {
   projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
   tableau: { id: 72, title: "Tableau de messages", premier: true },
   message: {
-    id: 101, title: "Plantation samedi", status: "active", category: null, auteur: JULIE,
-    created_at: "2026-11-20T10:00:00Z", body_html: "<p>On commence à 9 h.</p>", epingle: false, note_vocale: null,
+    id: 101, title: "Plantation samedi", status: "active", category: null, author: JULIE,
+    created_at: "2026-11-20T10:00:00Z", body_html: "<p>On commence à 9 h.</p>", pinned: false, voice_note: null,
   },
   commentaires: [
     {
-      id: 201, auteur: LEA, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les bêches.</p>", nature: "internal", note_vocale: null,
+      id: 201, author: LEA, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les bêches.</p>", nature: "internal", voice_note: null,
       ...MENU, can_edit: true, can_trash: true, source_html: "<p>J'apporte les bêches.</p>",
     },
     {
-      id: 202, auteur: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: "<p>Moi, les gants.</p>", nature: "internal", note_vocale: null,
+      id: 202, author: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: "<p>Moi, les gants.</p>", nature: "internal", voice_note: null,
       ...MENU, can_edit: false, can_trash: false, source_html: null,
     },
   ],
   boosts: [],
-  abonnes: [],
+  subscribers: [],
   abonne: false,
   lecteurs: {
-    vus: [{ id: 1, name: "Léa Martin", first_seen_at: "2026-11-20T11:00:00Z" }],
-    pas_vus: [{ id: 3, name: "Tom Exemple" }],
+    seen: [{ id: 1, name: "Léa Martin", first_seen_at: "2026-11-20T11:00:00Z" }],
+    not_seen: [{ id: 3, name: "Tom Exemple" }],
   },
   edit: null,
 };
@@ -190,7 +190,7 @@ describe("Fil d'un message : menu d'un commentaire et « Vu par »", () => {
     expect(screen.getByRole("region", { name: "Pas encore vu" })).toHaveTextContent("Tom Exemple");
     cleanup();
     vi.unstubAllGlobals();
-    stub({ ...structuredClone(DATA), lecteurs: { vus: [], pas_vus: [] } });
+    stub({ ...structuredClone(DATA), lecteurs: { seen: [], not_seen: [] } });
     renderPage();
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(screen.queryByTestId("lecteurs")).toBeNull();

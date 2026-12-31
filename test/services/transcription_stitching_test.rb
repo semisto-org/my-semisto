@@ -12,7 +12,7 @@ class TranscriptionStitchingTest < ActiveSupport::TestCase
   B  = [ 0.0, 1.0, 0.0, 0.0 ].freeze      # cos(A, B) = 0
   C  = [ 0.6, 0.8, 0.0, 0.0 ].freeze      # cos(A, C) = 0,6 — la zone où le seuil décide
 
-  def tranche(index, start, voice)
+  def chunk(index, start, voice)
     tours = []
     embeddings = {}
     t = start
@@ -30,10 +30,10 @@ class TranscriptionStitchingTest < ActiveSupport::TestCase
 
   test "la même voix en tranche 1 et en tranche 4 compte pour UNE voix, pas deux" do
     result = recoudre([
-      tranche(0, 0.0, "speaker_0" => [ A, 30.0 ]),
-      tranche(1, 900.0, "speaker_0" => [ B, 30.0 ]),
-      tranche(2, 1800.0, "speaker_0" => [ B, 30.0 ]),
-      tranche(3, 2700.0, "speaker_0" => [ A2, 30.0 ])
+      chunk(0, 0.0, "speaker_0" => [ A, 30.0 ]),
+      chunk(1, 900.0, "speaker_0" => [ B, 30.0 ]),
+      chunk(2, 1800.0, "speaker_0" => [ B, 30.0 ]),
+      chunk(3, 2700.0, "speaker_0" => [ A2, 30.0 ])
     ])
 
     assert_equal 2, result["embeddings"].size, "deux personnes ont parlé, pas quatre étiquettes locales"
@@ -44,7 +44,7 @@ class TranscriptionStitchingTest < ActiveSupport::TestCase
   end
 
   test "deux tranches dont les empreintes divergent rendent deux voix" do
-    result = recoudre([ tranche(0, 0.0, "speaker_0" => [ A, 20.0 ]), tranche(1, 900.0, "speaker_0" => [ B, 20.0 ]) ])
+    result = recoudre([ chunk(0, 0.0, "speaker_0" => [ A, 20.0 ]), chunk(1, 900.0, "speaker_0" => [ B, 20.0 ]) ])
 
     assert_equal 2, result["embeddings"].size
     assert_equal %w[speaker_0 speaker_1], result["turns"].map { |t| t["speaker"] }
@@ -53,8 +53,8 @@ class TranscriptionStitchingTest < ActiveSupport::TestCase
   test "une étiquette locale ne vaut JAMAIS d'une tranche à l'autre : c'est l'empreinte qui décide" do
     # `speaker_1` en tranche 0 est la voix A ; `speaker_0` en tranche 1 est aussi A.
     result = recoudre([
-      tranche(0, 0.0, "speaker_0" => [ B, 10.0 ], "speaker_1" => [ A, 40.0 ]),
-      tranche(1, 900.0, "speaker_0" => [ A2, 40.0 ], "speaker_1" => [ B, 10.0 ])
+      chunk(0, 0.0, "speaker_0" => [ B, 10.0 ], "speaker_1" => [ A, 40.0 ]),
+      chunk(1, 900.0, "speaker_0" => [ A2, 40.0 ], "speaker_1" => [ B, 10.0 ])
     ])
 
     assert_equal 2, result["embeddings"].size
@@ -64,14 +64,14 @@ class TranscriptionStitchingTest < ActiveSupport::TestCase
   end
 
   test "le seuil décide : à 0,6 de cosinus, 0,55 recoud et 0,7 sépare" do
-    tranches = [ tranche(0, 0.0, "speaker_0" => [ A, 20.0 ]), tranche(1, 900.0, "speaker_0" => [ C, 20.0 ]) ]
+    tranches = [ chunk(0, 0.0, "speaker_0" => [ A, 20.0 ]), chunk(1, 900.0, "speaker_0" => [ C, 20.0 ]) ]
 
     assert_equal 1, recoudre(tranches, threshold: 0.55)["embeddings"].size
     assert_equal 2, recoudre(tranches, threshold: 0.7)["embeddings"].size
   end
 
   test "l'empreinte globale est la moyenne pondérée par la durée, renormalisée" do
-    result = recoudre([ tranche(0, 0.0, "speaker_0" => [ A, 30.0 ]), tranche(1, 900.0, "speaker_0" => [ A2, 10.0 ]) ])
+    result = recoudre([ chunk(0, 0.0, "speaker_0" => [ A, 30.0 ]), chunk(1, 900.0, "speaker_0" => [ A2, 10.0 ]) ])
 
     vector = result["embeddings"]["speaker_0"]
     assert_in_delta 1.0, Math.sqrt(vector.sum { |x| x * x }), 1e-9, "normalisée"
@@ -82,8 +82,8 @@ class TranscriptionStitchingTest < ActiveSupport::TestCase
 
   test "une voix locale SANS empreinte reste orpheline, étiquetée par sa tranche" do
     result = recoudre([
-      tranche(0, 0.0, "speaker_0" => [ A, 20.0 ]),
-      tranche(2, 1800.0, "speaker_0" => [ A2, 20.0 ], "speaker_1" => [ nil, 0.8 ])
+      chunk(0, 0.0, "speaker_0" => [ A, 20.0 ]),
+      chunk(2, 1800.0, "speaker_0" => [ A2, 20.0 ], "speaker_1" => [ nil, 0.8 ])
     ])
 
     assert_equal 1, result["embeddings"].size
@@ -92,7 +92,7 @@ class TranscriptionStitchingTest < ActiveSupport::TestCase
   end
 
   test "les tours sortent triés dans le temps, quelle que soit l'ordre des tranches" do
-    result = recoudre([ tranche(1, 900.0, "speaker_0" => [ A, 5.0 ]), tranche(0, 0.0, "speaker_0" => [ A2, 5.0 ]) ])
+    result = recoudre([ chunk(1, 900.0, "speaker_0" => [ A, 5.0 ]), chunk(0, 0.0, "speaker_0" => [ A2, 5.0 ]) ])
 
     assert_equal [ 0.0, 900.0 ], result["turns"].map { |t| t["start"] }
   end

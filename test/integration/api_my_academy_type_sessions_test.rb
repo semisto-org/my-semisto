@@ -65,8 +65,8 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     assert_equal({ "catalogue" => "/app/academy/types", "fiche" => "/app/academy/types/#{@type.id}",
                    "workflow" => "/app/academy/types/#{@type.id}/workflow",
                    "modele_couts" => "/app/academy/types/#{@type.id}/costs",
-                   "organiser" => "/app/academy/sessions/new?type=#{@type.id}" }, p["liens"])
-    assert_nil p.dig("modele_couts", "prix_cents"), "sans modèle de coûts, pas de prix (v1)"
+                   "organize" => "/app/academy/sessions/new?type=#{@type.id}" }, p["liens"])
+    assert_nil p.dig("modele_couts", "price_cents"), "sans modèle de coûts, pas de prix (v1)"
     assert_equal "/app/academy/types", p["sous_onglets"].find { |o| o["cle"] == "types" }["url"]
   end
 
@@ -86,8 +86,8 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
   test "le modèle de coûts renseigné : son prix TVAC, celui de la v1" do
     estimation = @type.save_cost_model!("participants" => 12, "margin_percent" => 30,
                                         "lines" => [ { "kind" => "trainer", "per" => "session", "quantity" => "2", "unit_euros" => "300" } ])
-    assert_equal estimation.price_incl_vat_cents, read.dig("modele_couts", "prix_cents")
-    assert read.dig("modele_couts", "prix_cents").positive?
+    assert_equal estimation.price_incl_vat_cents, read.dig("modele_couts", "price_cents")
+    assert read.dig("modele_couts", "price_cents").positive?
   end
 
   test "ses sessions seulement : à venir par date, passées (faites ou annulées) à part, inscrits et places" do
@@ -106,7 +106,7 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     assert_nil p["a_venir"].last["du"], "« date à fixer » : pas de date"
     assert_equal [ cancelled.id, done.id ].sort, p["passees"].map { |s| s["id"] }.sort
     spring = p["a_venir"].find { |s| s["id"] == late.id }
-    assert_equal [ 2, 12 ], spring.values_at("inscrits", "capacite")
+    assert_equal [ 2, 12 ], spring.values_at("inscrits", "capacity")
     assert_equal({ "id" => @type.id, "nom" => "Taille" }, spring["type"])
     assert p["passees"].find { |s| s["id"] == cancelled.id }["annulee"]
   end
@@ -116,7 +116,7 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:role, "member")
     p = read
     assert_empty p["a_venir"]
-    assert_empty p["prochaines_seances"]
+    assert_empty p["next_class_sessions"]
   end
 
   test "les prochaines séances : cinq au plus, par date, ni passées ni d'une session annulée, ni d'un autre type" do
@@ -126,7 +126,7 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     session!("Greffe", jours: [ Date.current + 2 ], type: @graft)
     day = session!("Taille d'un jour", jours: [ Date.current + 8 ], journee: true)
 
-    class_sessions = read["prochaines_seances"]
+    class_sessions = read["next_class_sessions"]
     assert_equal 5, class_sessions.size
     assert_equal [ "Taille longue", "Taille d'un jour", "Taille longue", "Taille longue", "Taille longue" ], class_sessions.map { |s| s["session"] }
     first = class_sessions.first

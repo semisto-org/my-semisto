@@ -82,7 +82,7 @@
             <% end %>
             <ul class="mt-2 divide-y divide-loam-100" data-testid="group-timesheets-people">
               <% @entry.group_timesheet_people.each do |personne| %>
-                <% deja = already_clocked.include?(personne.id) %>
+                <% already = already_clocked.include?(personne.id) %>
                 <%# DEUX RANGÉES, et c'est une correction mesurée : sur une seule
                     rangée, à 390 px, le nom se faisait écraser à zéro par les
                     kilomètres et le segment (vu en capture — il ne restait que
@@ -97,7 +97,7 @@
                     <%= render "shared/avatar", user: personne, size: "h-7 w-7 text-xs" %>
                     <span class="min-w-0 flex-1 truncate text-sm text-loam-900"
                           data-testid="group-timesheets-name"><%= personne.display_name %></span>
-                    <% if deja %>
+                    <% if already %>
                       <%# Déjà une ligne sur cette réunion : DITE, et cochée — c'est
                           SA ligne qui sera corrigée ; la décocher la met à la
                           corbeille (ISC-1449). %>

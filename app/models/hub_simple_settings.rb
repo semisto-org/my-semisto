@@ -86,7 +86,7 @@ class HubSimpleSettings
   # Le tarif kilométrique s'affiche comme à l'écran v1 (« 0,42 ») ; le plafond
   # légal en vigueur dit s'il est dépassé.
   def taxes
-    ceiling = VolunteeringScale.km_voiture
+    ceiling = VolunteeringScale.car_km
     {
       vat_rates: hub.vat_rates_text,
       mileage_rate: format("%.2f", hub.mileage_rate_euros).tr(".", ","),

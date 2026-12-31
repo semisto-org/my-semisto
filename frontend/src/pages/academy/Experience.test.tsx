@@ -19,8 +19,8 @@ const me = (grants: string[]) => ({
 const o = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
 
 const date = (id: number, day: string, x: Partial<CalendarDate> = {}): CalendarDate => ({
-  id, date: day, debut: "09:30", fin: "15:30", etat: "open", etat_libelle: "Ouverte", theme: null, lieu: "Jardins d'ici",
-  propositions: 0, session: null, date_limite: "2026-12-13", url: `/app/academy/experience/${id}`, ...x,
+  id, date: day, debut: "09:30", fin: "15:30", etat: "open", state_label: "Ouverte", theme: null, lieu: "Jardins d'ici",
+  propositions: 0, session: null, limit_date: "2026-12-13", url: `/app/academy/experience/${id}`, ...x,
 });
 
 function calendar(year: number, dates: CalendarDate[], x: Partial<Calendar> = {}): Calendar {
@@ -35,32 +35,32 @@ function calendar(year: number, dates: CalendarDate[], x: Partial<Calendar> = {}
     types: [{ id: 3, nom: "Semisto Experience" }],
     lieux: [{ id: 9, nom: "Jardins d'ici" }, { id: 10, nom: "Naninne" }],
     liens: { types: "/app/academy/types" },
-    deuxiemes_samedis: true,
-    modele: { date: "2027-01-09", debut: "09:30", fin: "15:30", type_id: 3, lieu_id: 9 },
+    second_saturdays: true,
+    modele: { date: "2027-01-09", debut: "09:30", fin: "15:30", type_id: 3, venue_id: 9 },
     dates,
     ...x,
   };
 }
 
 const proposal = (id: number, title: string, x: Partial<Proposal> = {}): Proposal => ({
-  id, titre: title, formateur: "Julie EXEMPLE", adhesion: { cle: "none", libelle: "Pas encore membre" }, statut: "submitted", statut_libelle: "À examiner",
+  id, titre: title, formateur: "Julie EXEMPLE", adhesion: { cle: "none", libelle: "Pas encore membre" }, statut: "submitted", status_label: "À examiner",
   resume: "Une journée au jardin.", details: [{ libelle: "Déroulé", texte: "10h théorie" }], minimum: 6, maximum: 14,
-  prix_cents: 5000, frais_cents: 4250, frais: [{ libelle: "Porte-greffes", montant_cents: 4250 }], remuneration: "Facture",
-  facturation_nom: "Julie Exemple", facturation_numero: "BE0000000000", contact: "email masqué", telephone: null,
+  price_cents: 5000, fees_cents: 4250, frais: [{ libelle: "Porte-greffes", amount_cents: 4250 }], remuneration: "Facture",
+  billing_name: "Julie Exemple", billing_number: "BE0000000000", contact: "email masqué", telephone: null,
   convention: "Convention v1 acceptée le 07/10/2026", minimum_reglable: true, retenable: true, declinable: true, ...x,
 });
 
 const PAGE = (x: Partial<PageDate> = {}): PageDate => ({
   date: {
-    id: 21, date: "2027-03-13", debut: "09:30", fin: "15:30", etat: "open", etat_libelle: "Ouverte", type_id: 3, lieu_id: 9,
-    theme: "Greffe", notes: "", date_limite: "2026-12-13", statut: "open", fermable: true,
+    id: 21, date: "2027-03-13", debut: "09:30", fin: "15:30", etat: "open", state_label: "Ouverte", type_id: 3, venue_id: 9,
+    theme: "Greffe", notes: "", limit_date: "2026-12-13", statut: "open", closable: true,
   },
   types: [{ id: 3, nom: "Semisto Experience" }],
   lieux: [{ id: 9, nom: "Jardins d'ici" }],
   session: null,
   session_retenue: null,
   propositions: [proposal(31, "Greffer ses fruitiers"), proposal(32, "Tailler en hiver")],
-  supprimable: false,
+  deletable: false,
   liens: { calendrier: "/app/academy/experience?year=2027" },
   ...x,
 });
@@ -114,8 +114,8 @@ describe("Academy, Semisto Experience", () => {
       calendars: {
         defaut: calendar(2027, [
           date(21, "2027-03-13", { theme: "Greffe", propositions: 2 }),
-          date(22, "2027-03-27", { etat: "closed", etat_libelle: "Fermée", date_limite: null, lieu: null }),
-          date(23, "2027-04-10", { etat: "assigned", etat_libelle: "Attribuée", session: { nom: "Tailler en hiver" }, date_limite: null }),
+          date(22, "2027-03-27", { etat: "closed", state_label: "Fermée", limit_date: null, lieu: null }),
+          date(23, "2027-04-10", { etat: "assigned", state_label: "Attribuée", session: { nom: "Tailler en hiver" }, limit_date: null }),
         ]),
       },
       page: PAGE(),
@@ -235,12 +235,12 @@ describe("Academy, Semisto Experience", () => {
 
     // La relecture : la date est attribuée, la session existe.
     state.page = PAGE({
-      date: { ...PAGE().date, etat: "assigned", etat_libelle: "Attribuée", statut: "assigned", fermable: false },
+      date: { ...PAGE().date, etat: "assigned", state_label: "Attribuée", statut: "assigned", closable: false },
       session: { nom: "Greffer ses fruitiers", url: "/app/academy/sessions/77" },
-      session_retenue: { proposition_id: 31, titre: "Greffer ses fruitiers", annulee_le: null, annulable: true, inscrits: 2, minimum: 6, sous_minimum: true },
+      session_retenue: { proposal_id: 31, titre: "Greffer ses fruitiers", cancelled_on: null, cancellable: true, inscrits: 2, minimum: 6, under_minimum: true },
       propositions: [
-        proposal(31, "Greffer ses fruitiers", { statut: "selected", statut_libelle: "Retenue", retenable: false, declinable: false }),
-        proposal(32, "Tailler en hiver", { statut: "declined", statut_libelle: "Non retenue", retenable: false, declinable: false }),
+        proposal(31, "Greffer ses fruitiers", { statut: "selected", status_label: "Retenue", retenable: false, declinable: false }),
+        proposal(32, "Tailler en hiver", { statut: "declined", status_label: "Non retenue", retenable: false, declinable: false }),
       ],
     });
     fireEvent.click(within(registry!).getByRole("button", { name: "Retenir « Greffer ses fruitiers »" }));
@@ -285,8 +285,8 @@ describe("Academy, Semisto Experience", () => {
       calendars: { defaut: calendar(2027, []) },
       page: PAGE({
         session: { nom: "Greffer ses fruitiers", url: "/app/academy/sessions/77" },
-        session_retenue: { proposition_id: 31, titre: "Greffer ses fruitiers", annulee_le: null, annulable: true, inscrits: 2, minimum: 6, sous_minimum: true },
-        propositions: [proposal(31, "Greffer ses fruitiers", { statut: "selected", statut_libelle: "Retenue", retenable: false, declinable: false })],
+        session_retenue: { proposal_id: 31, titre: "Greffer ses fruitiers", cancelled_on: null, cancellable: true, inscrits: 2, minimum: 6, under_minimum: true },
+        propositions: [proposal(31, "Greffer ses fruitiers", { statut: "selected", status_label: "Retenue", retenable: false, declinable: false })],
       }),
     };
     const calls = stub(state);
@@ -303,7 +303,7 @@ describe("Academy, Semisto Experience", () => {
   });
 
   it("modifier la date : fermer, enregistrer, retour au calendrier sur sa ligne", async () => {
-    const state: State = { calendars: { defaut: calendar(2027, [date(21, "2027-03-13", { etat: "closed", etat_libelle: "Fermée" })]) }, page: PAGE() };
+    const state: State = { calendars: { defaut: calendar(2027, [date(21, "2027-03-13", { etat: "closed", state_label: "Fermée" })]) }, page: PAGE() };
     state.reponses = { "PATCH /api/v1/academio/experience_slots/21": [{ experience_slot: { id: 21, date: "2027-03-13" } }, 200] };
     const calls = stub(state);
     const router = renderPage("/academy/experience/21");
@@ -318,7 +318,7 @@ describe("Academy, Semisto Experience", () => {
   });
 
   it("supprimer une date sans proposition, après confirmation", async () => {
-    const state: State = { calendars: { defaut: calendar(2027, []) }, page: PAGE({ propositions: [], supprimable: true }) };
+    const state: State = { calendars: { defaut: calendar(2027, []) }, page: PAGE({ propositions: [], deletable: true }) };
     state.reponses = { "DELETE /api/v1/academio/experience_slots/21": [null, 204] };
     const calls = stub(state);
     const router = renderPage("/academy/experience/21");

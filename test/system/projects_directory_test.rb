@@ -19,9 +19,9 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     # `switch_hub_path` (il n'a pas de `post`), donc il le choisit ici.
     @user = users(:one)
     @hub = hubs(:wallonie)
-    @lecteur = users(:two)
+    @reader = users(:two)
     Membership.find_or_create_by!(user: @user, hub: @hub) { |m| m.role = "admin" }
-    Membership.find_or_create_by!(user: @lecteur, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @reader, hub: @hub) { |m| m.role = "member" }
 
     Current.user = @user
     @dossier = Folder.create!(hub: @hub, name: "Pôle Academy", icon: "🎓")
@@ -29,7 +29,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     @secret.update!(description: "Le cursus long, de la conception à la pépinière.")
     creer("Place du village", access: "all_access")
     @mine = creer("Pépinière-école", access: "invite_only")
-    @mine.project_memberships.find_or_create_by!(user: @lecteur)
+    @mine.project_memberships.find_or_create_by!(user: @reader)
     creer("Hortifolies 2025", access: "invite_only").update!(status: "archived")
 
     # Une tâche, pas un message : la page v1 d'un message d'un projet ordinaire est celle de l'app React
@@ -47,7 +47,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
   # ses règles sont tenues par `api_my_projects_test` et `Projets.test.tsx`. Ce qui reste ici, et que seul
   # un navigateur prouve, est la lecture seule d'un projet dont on n'est pas membre, sur sa page v1.
   test "un projet lu sans en être membre s'ouvre en lecture seule, sans aucune affordance d'écriture" do
-    sign_in_as @lecteur
+    sign_in_as @reader
 
     visit project_path(@secret, ancienne: 1)
     assert_selector "[data-testid=project-readonly-banner]"
@@ -59,7 +59,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
   end
 
   test "le bookmark, lui, passe — la seule écriture tolérée" do
-    sign_in_as @lecteur
+    sign_in_as @reader
 
     visit todo_path(@task, ancienne: 1)
     assert_text "Réunion Academy du 9 septembre"
@@ -71,7 +71,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     js_click "[data-testid=pt-bookmark] button, [data-testid=pt-bookmark]"
     assert_selector "[data-testid=pt-bookmark][data-state=on]"
     screenshot_responsive("1170-bookmark-lecture-seule")
-    assert @task.reload.bookmarked?(@lecteur)
+    assert @task.reload.bookmarked?(@reader)
   end
 
   private

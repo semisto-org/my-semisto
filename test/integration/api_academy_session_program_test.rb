@@ -44,7 +44,7 @@ class ApiAcademySessionProgramTest < ActionDispatch::IntegrationTest
     connect!(@member)
     p = read_program
     assert_equal %w[2027-03-15 2027-03-16 2027-03-17 2027-03-18 2027-03-19], p["days"].map { |d| d["date"] }
-    assert_equal [ "<p>Accueil à 8h30</p>", nil ], p["days"].first(2).map { |d| d["seances"].sole["day_program_html"] }
+    assert_equal [ "<p>Accueil à 8h30</p>", nil ], p["days"].first(2).map { |d| d["class_sessions"].sole["day_program_html"] }
     assert_equal [ true, false ], p.values_at("writable", "shared")
     assert_equal "/app/academy/sessions/#{@list.id}/program", p.dig("entete", "onglets")[1]["url"]
   end

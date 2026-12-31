@@ -110,7 +110,7 @@ export function HubActivity() {
         <form role="search" aria-label="Filtrer l'activité" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">
             <SearchableList
-              etiquette="Projet"
+              label="Projet"
               visibleLabel="text-sm font-bold text-encre-douce"
               options={choice.current.projets}
               valeur={project}
@@ -120,7 +120,7 @@ export function HubActivity() {
           </div>
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">
             <SearchableList
-              etiquette="Personne"
+              label="Personne"
               visibleLabel="text-sm font-bold text-encre-douce"
               options={choice.current.personnes}
               valeur={person}
@@ -165,7 +165,7 @@ export function HubActivity() {
         </p>
       ) : (
         <DayThread
-          etiquette="Activité du hub"
+          label="Activité du hub"
           vide={
             filter
               ? { titre: "Aucune activité pour ces filtres", texte: "Essaie un autre projet, une autre personne, ou efface les filtres." }

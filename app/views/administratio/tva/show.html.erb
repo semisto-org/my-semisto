@@ -24,7 +24,7 @@
 
 <% locals = { vat: @vat, quarter: @quarter, structure: @structure } %>
 <%= render "administratio/tva/synthese", **locals %>
-<%= render "administratio/tva/pieces", **locals, onglet: @tab, a_corriger: @to_correct %>
+<%= render "administratio/tva/pieces", **locals, tab: @tab, to_fix: @to_correct %>
 <%= render "administratio/tva/grilles", **locals %>
 
 <%# Réceptacle de la modale de rapprochement in-situ. %>

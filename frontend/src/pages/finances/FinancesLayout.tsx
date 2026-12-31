@@ -114,7 +114,7 @@ export function FinanceFrame<T extends { frame: FinancesFrame; title: string; su
 export function PillChoice({ label, options, value, onChoose, testId, className = "" }: { label: string; options: { valeur: string; libelle: string }[]; value: string; onChoose: (value: string) => void; testId: string; className?: string }) {
   return (
     <SearchableList
-      etiquette={label}
+      label={label}
       options={options}
       valeur={value}
       onChoose={onChoose}

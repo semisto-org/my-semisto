@@ -14,10 +14,10 @@ class OpenReactTypesTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def set_up_project(hub:, createur:)
-    Current.set(user: createur, hub: hub) do
-      project = Project.create!(hub: hub, name: "Verger des types", kind: "circle", creator: createur, access: "invite_only")
-      project.project_memberships.create!(user: createur)
+  def set_up_project(hub:, creator:)
+    Current.set(user: creator, hub: hub) do
+      project = Project.create!(hub: hub, name: "Verger des types", kind: "circle", creator: creator, access: "invite_only")
+      project.project_memberships.create!(user: creator)
       yield project
     end
   end
@@ -30,7 +30,7 @@ class OpenReactTypesTest < ActionDispatch::IntegrationTest
 
   test "un commentaire s'ouvre dans le fil de son message, à son ancre" do
     comment = project = nil
-    set_up_project(hub: @hub, createur: @me) do |p|
+    set_up_project(hub: @hub, creator: @me) do |p|
       project = p
       _, message = set_message(p, @me)
       comment = Recording.compose!(bucket: p, creator: @me, parent: message, recordable: Comment.new(body: "Bravo"), title: "Bravo")
@@ -42,7 +42,7 @@ class OpenReactTypesTest < ActionDispatch::IntegrationTest
 
   test "un commentaire d'un élément sans écran React garde sa page v1 : pas d'ancre vers le vide" do
     target = nil
-    set_up_project(hub: @hub, createur: @me) do |p|
+    set_up_project(hub: @hub, creator: @me) do |p|
       palette = p.install_tool!(kind: "palette", creator: @me).root_recording
       target = Recording.compose!(bucket: p, creator: @me, parent: palette, recordable: Comment.new(body: "Teinte"), title: "Teinte")
     end
@@ -51,7 +51,7 @@ class OpenReactTypesTest < ActionDispatch::IntegrationTest
 
   test "un groupe de tâches s'ouvre sur la page de sa liste" do
     group = list = project = nil
-    set_up_project(hub: @hub, createur: @me) do |p|
+    set_up_project(hub: @hub, creator: @me) do |p|
       project = p
       todoset = p.install_tool!(kind: "todoset", creator: @me).root_recording
       list = Recording.compose!(bucket: p, creator: @me, parent: todoset, recordable: Todolist.new, title: "Chantier")
@@ -76,7 +76,7 @@ class OpenReactTypesTest < ActionDispatch::IntegrationTest
   test "un outil Participants d'un projet ordinaire s'ouvre sur son écran React" do
     list = nil
     project = nil
-    set_up_project(hub: @hub, createur: @me) do |p|
+    set_up_project(hub: @hub, creator: @me) do |p|
       project = p
       list = p.install_tool!(kind: "participant_list", name: "Participants", creator: @me).root_recording
     end
@@ -97,7 +97,7 @@ class OpenReactTypesTest < ActionDispatch::IntegrationTest
     memberships(:one_catalunya).delete
     elsewhere.memberships.create!(user: @other_one, role: "admin")
     comment = group = list = nil
-    set_up_project(hub: elsewhere, createur: @other_one) do |p|
+    set_up_project(hub: elsewhere, creator: @other_one) do |p|
       _, message = set_message(p, @other_one)
       comment = Recording.compose!(bucket: p, creator: @other_one, parent: message, recordable: Comment.new(body: "Secret"), title: "Secret")
       todoset = p.install_tool!(kind: "todoset", creator: @other_one).root_recording

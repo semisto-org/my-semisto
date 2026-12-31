@@ -24,6 +24,6 @@ fr:
         # Le nom de la catégorie du fil du QG qui porte les nouvelles du mois.
         categorie: Nouvelles du mois
         titre: Les nouvelles du mois
-        par: "%{date} · par %{auteur}"
+        par: "%{date} · par %{author}"
         lire_la_suite: Lire la suite
         retour: Retour à l'accueil

@@ -101,7 +101,7 @@ class Draft < ApplicationRecord
     recording.subscribe!(user)
     recording.record_event!(actor: user, action: "created")
     recording.notify!(kind: kind, actor: user, recipients: notify_recipients(recording) - [ user ])
-    MySemisto::MonthlyNews.envoyer!(recording) if message?
+    MySemisto::MonthlyNews.send_out!(recording) if message?
     destroy
     recording
   end

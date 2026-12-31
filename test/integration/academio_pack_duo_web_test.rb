@@ -32,7 +32,7 @@ class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
     @pack.training_pack_items.create!(participant_category: @cat, quantity: 2)
     @token = @list.ensure_registration_token!
 
-    register_alone("Jules Hautecoeur", "jules@example.com", payee: 10_000)   # acompte reçu
+    register_alone("Jules Hautecoeur", "jules@example.com", paid: 10_000)   # acompte reçu
     register_alone("Valère Svensson", "valere@example.com")                   # rien reçu
     register_duo                                                            # Patricia + Octave, duo réglé
     register_alone("Cécile Wenders", "cecile@example.com")                     # rien reçu
@@ -81,7 +81,7 @@ class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
   test "le bilan de l'activité attend 4 640 € et non 6 600 €" do
     report = Academio::ActivityFinancialReport.for(@activity)
     assert_equal 464_000, report.expected_cents
-    assert_equal 180_000, report.inscriptions_cents
+    assert_equal 180_000, report.registrations_cents
     assert_equal 284_000, report.outstanding_cents
     # Les lignes du tableau retombent sur le chiffre de tête (invariant #1017).
     assert_equal report.expected_cents, report.registration_rows.sum { |r| r[:expected_cents] }
@@ -107,15 +107,15 @@ class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
   def patricia = Participant.joins(:contact).find_by(contacts: { first_name: "Patricia" })
   def olivier = Participant.joins(:contact).find_by(contacts: { first_name: "Octave" })
 
-  def register_alone(name, email, payee: nil)
+  def register_alone(name, email, paid: nil)
     post public_inscription_path(@token), params: { participant: {
       contact_name: name, email: email, phone: "0470 12 34 56", terms: "1",
       pricing: "cat-#{@cat.id}", payment_type: "deposit"
     } }
-    return if payee.nil?
+    return if paid.nil?
 
     participant = Contact.find_by(email: email).participants.last
-    participant.payments.last.update!(amount_cents: payee)
+    participant.payments.last.update!(amount_cents: paid)
     participant.payments.last.mark_paid!
   end
 

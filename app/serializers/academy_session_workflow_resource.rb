@@ -27,11 +27,11 @@ class AcademySessionWorkflowResource
   attribute :type do |h|
     type = h[:activity].training_type
     type && { nom: type.name, workflow_url: Academio::ReactLinks.type_workflow(type.id),
-              sous_titre: I18n.t("#{WF}.session.subtitle", type: type.name) }
+              subtitle: I18n.t("#{WF}.session.subtitle", type: type.name) }
   end
 
-  attribute(:lance_le) { |h| h[:activity].workflow_started_at&.to_date&.iso8601 }
-  attribute(:publiee_le) { |h| h[:activity].workflow_published_at&.to_date&.iso8601 }
+  attribute(:launched_on) { |h| h[:activity].workflow_started_at&.to_date&.iso8601 }
+  attribute(:published_on) { |h| h[:activity].workflow_published_at&.to_date&.iso8601 }
 
   # Avant le lancement : les étapes du type, leur moment et ce qu'elles créent.
   attribute :etapes do |h|
@@ -44,7 +44,7 @@ class AcademySessionWorkflowResource
     end
   end
 
-  attribute :verifications do |h|
+  attribute :checks do |h|
     ::Academio::SessionWorkflow.checks(h[:activity]).map do |key, ok|
       { cle: key.to_s, libelle: I18n.t("#{WF}.auto_checks.#{key}"), ok: ok ? true : false }
     end
@@ -57,8 +57,8 @@ class AcademySessionWorkflowResource
       default = ::Academio::WorkflowRoles.holder(a, role, session: false)
       {
         cle: role, libelle: I18n.t("#{WF}.roles.#{role}"),
-        titulaire: holder&.full_name,
-        choisi_id: ::Academio::WorkflowRoles.chosen_id(a, role),
+        holder: holder&.full_name,
+        chosen_id: ::Academio::WorkflowRoles.chosen_id(a, role),
         defaut: I18n.t("#{WF}.session.role_default", name: default&.full_name)
       }
     end
@@ -96,37 +96,37 @@ class AcademySessionWorkflowResource
     {
       id: run.id,
       genre: run.kind,
-      genre_libelle: I18n.t("#{WF}.kinds.#{run.kind}"),
+      kind_label: I18n.t("#{WF}.kinds.#{run.kind}"),
       titre: run.title,
-      quand: quand(run),
+      at_time: at_time(run),
       echeance: run.due_at&.iso8601,
       en_retard: run.overdue?,
       statut: run.display_status,
-      statut_libelle: I18n.t("#{WF}.session.statuses.#{run.display_status}"),
+      status_label: I18n.t("#{WF}.session.statuses.#{run.display_status}"),
       detail: detail,
-      decale: (I18n.t("#{WF}.session.shifted", count: run.shift_days) if run.shift_days.nonzero?),
-      remarque: remarque(run),
+      shifted: (I18n.t("#{WF}.session.shifted", count: run.shift_days) if run.shift_days.nonzero?),
+      remark: remark(run),
       apercu: (apercu(run) if run.review? && action),
-      tache_id: task&.id,
+      task_id: task&.id,
       message_url: message && "/app/academy/sessions/#{h[:list].id}/messages/#{message.id}",
       gestes: {
-        envoyer: (if run.review? then "send" elsif run.failed? then "retry" end),
-        decaler: (run.planned? || run.review? || run.blocked?) && run.due_at.present?,
-        passer: run.open?,
+        send_out: (if run.review? then "send" elsif run.failed? then "retry" end),
+        shift_lines: (run.planned? || run.review? || run.blocked?) && run.due_at.present?,
+        pass: run.open?,
         retablir: run.skipped?
       }
     }
   end
 
   # « sam. 14 nov. · 9h » ; sans date, ce qu'on attend pour en avoir une (v1 `workflow_run_when`).
-  def self.quand(run)
+  def self.at_time(run)
     return I18n.t("#{WF}.session.waiting.#{run.step&.anchor == 'published' ? 'published' : 'dates'}") if run.due_at.nil?
 
     time = run.due_at.in_time_zone
     "#{I18n.l(time.to_date, format: :workflow_run)} · #{time.hour}h#{format('%02d', time.min) unless time.min.zero?}"
   end
 
-  def self.remarque(run)
+  def self.remark(run)
     if run.blocked? then I18n.t("#{WF}.session.missing", missing: run.error)
     elsif run.failed? then run.error
     elsif run.done? && run.kind == "task" && run.todo_recording.nil? then I18n.t("#{WF}.session.already_done")
@@ -139,6 +139,6 @@ class AcademySessionWorkflowResource
     vars = ::Academio::WorkflowVariables.new(run)
     first_name = I18n.t("#{WF}.session.example_first_name")
     { sujet: vars.subject(run.action, first_name: first_name),
-      corps_html: ActionController::Base.helpers.sanitize(vars.body(run.action, first_name: first_name)) }
+      body_html: ActionController::Base.helpers.sanitize(vars.body(run.action, first_name: first_name)) }
   end
 end

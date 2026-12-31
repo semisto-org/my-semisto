@@ -17,7 +17,7 @@ export type HubDay = {
   silence: number;
   actifs: number;
   personnes: { id: number; name: string }[];
-  pointage: DayClocking | null;
+  clocking: DayClocking | null;
   projets: DayProject[];
 };
 

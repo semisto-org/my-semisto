@@ -42,7 +42,7 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
   teardown { CityGeocoder.transport = nil }
 
   def body = JSON.parse(response.body)
-  def ecrire(verb, path, params = {}) = send(verb, path, params: params, headers: SAME_ORIGIN, as: :json)
+  def write(verb, path, params = {}) = send(verb, path, params: params, headers: SAME_ORIGIN, as: :json)
 
   def read
     get "/api/v1/my/profile"
@@ -72,7 +72,7 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
   end
 
   test "enregistrer : noms (le compte suit), bio réduite, compétences propres, ville géocodée, LinkedIn" do
-    ecrire :patch, "/api/v1/my/profile", first_name: " Ada ", last_name: "Lovelace", bio: "<h2>Moi</h2><p>Je <strong>greffe</strong><script>x</script></p>",
+    write :patch, "/api/v1/my/profile", first_name: " Ada ", last_name: "Lovelace", bio: "<h2>Moi</h2><p>Je <strong>greffe</strong><script>x</script></p>",
                                          city: "Namur", linkedin_url: "https://www.linkedin.com/in/ada-exemple", expertise: [ " Greffe ", "", "Greffe", "Mares" ],
                                          phone: "+32 470 00 00 00"
     assert_response :success
@@ -89,7 +89,7 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     assert_equal "https://www.linkedin.com/in/ada-exemple", p["linkedin_url"]
 
     # Une clé absente ne change rien.
-    ecrire :patch, "/api/v1/my/profile", phone: "+32 471 11 11 11"
+    write :patch, "/api/v1/my/profile", phone: "+32 471 11 11 11"
     assert_response :success
     assert_equal "Ada Lovelace", @member.reload.name
     assert_equal [ "Greffe", "Mares" ], @member.expertise
@@ -97,82 +97,82 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
 
   test "changer de ville vers une commune inconnue enfile la passe des communes, comme le formulaire v1" do
     assert_enqueued_with(job: MunicipalityGeocodeJob) do
-      ecrire :patch, "/api/v1/my/profile", city: "Rue du Bois 12, Namur"
+      write :patch, "/api/v1/my/profile", city: "Rue du Bois 12, Namur"
     end
     assert_response :success
 
     CommunePosition.create!(key: "namur", name: "Namur", latitude: 50.4628, longitude: 4.8682, geocoded_at: Time.current)
     assert_no_enqueued_jobs(only: MunicipalityGeocodeJob) do
-      ecrire :patch, "/api/v1/my/profile", city: "Rue du Bois 14, Namur" # commune connue
-      ecrire :patch, "/api/v1/my/profile", phone: "+32 471 11 11 11" # ville inchangée
+      write :patch, "/api/v1/my/profile", city: "Rue du Bois 14, Namur" # commune connue
+      write :patch, "/api/v1/my/profile", phone: "+32 471 11 11 11" # ville inchangée
     end
   end
 
   test "les refus au champ : e-mail pris, prénom vide, LinkedIn qui n'est pas une adresse web, types" do
     Member.create!(name: "Autre Personne", email: "autre@exemple.org")
-    ecrire :patch, "/api/v1/my/profile", email: "AUTRE@exemple.org"
+    write :patch, "/api/v1/my/profile", email: "AUTRE@exemple.org"
     assert_response :unprocessable_content
     assert_equal [ I18n.t("my_semisto.profile.email_taken") ], body.dig("error", "fields", "email")
 
-    ecrire :patch, "/api/v1/my/profile", first_name: "  "
+    write :patch, "/api/v1/my/profile", first_name: "  "
     assert_response :unprocessable_content
     assert body.dig("error", "fields", "first_name").present?
 
-    ecrire :patch, "/api/v1/my/profile", linkedin_url: "javascript:alert(1)"
+    write :patch, "/api/v1/my/profile", linkedin_url: "javascript:alert(1)"
     assert_response :unprocessable_content
     assert body.dig("error", "fields", "linkedin_url").present?
     assert_equal "Camille Essai", @member.reload.name
 
-    ecrire :patch, "/api/v1/my/profile", expertise: "Greffe"
+    write :patch, "/api/v1/my/profile", expertise: "Greffe"
     assert_response :unprocessable_content
-    ecrire :patch, "/api/v1/my/profile", bio: { "x" => 1 }
+    write :patch, "/api/v1/my/profile", bio: { "x" => 1 }
     assert_response :unprocessable_content
   end
 
   test "la photo : mon envoi direct, une vraie image, 5 Mo au plus ; elle se retire" do
-    ecrire :patch, "/api/v1/my/profile", avatar: envoi(PNG)
+    write :patch, "/api/v1/my/profile", avatar: envoi(PNG)
     assert_response :success
     assert @member.reload.avatar_image.attached?
     assert_match %r{/rails/}, body.dig("member_profile", "avatar", "url")
 
-    ecrire :patch, "/api/v1/my/profile", avatar: envoi("pas une image", nom: "photo.png")
+    write :patch, "/api/v1/my/profile", avatar: envoi("pas une image", nom: "photo.png")
     assert_response :unprocessable_content
     assert_equal [ I18n.t("my_semisto.profile.avatar.invalid") ], body.dig("error", "fields", "avatar")
 
-    ecrire :patch, "/api/v1/my/profile", avatar: envoi(PNG, user: users(:two))
+    write :patch, "/api/v1/my/profile", avatar: envoi(PNG, user: users(:two))
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", body.dig("error", "code")
 
-    ecrire :delete, "/api/v1/my/profile/avatar"
+    write :delete, "/api/v1/my/profile/avatar"
     assert_response :success
     assert_nil body.dig("member_profile", "avatar", "url")
   end
 
   test "les interrupteurs : annuaire, « Qui a semé », stage pour une personne invitée et localisée" do
-    ecrire :patch, "/api/v1/my/profile/visibility", visible_in_directory: true
+    write :patch, "/api/v1/my/profile/visibility", visible_in_directory: true
     assert_response :success
     assert @member.reload.visible_in_directory?
     assert_equal I18n.t("my_semisto.profile.visibility.visible"), body["notice"]
-    ecrire :patch, "/api/v1/my/profile/visibility", visible_in_directory: "oui"
+    write :patch, "/api/v1/my/profile/visibility", visible_in_directory: "oui"
     assert_response :unprocessable_content
 
-    ecrire :patch, "/api/v1/my/profile/heroes", shown: false
+    write :patch, "/api/v1/my/profile/heroes", shown: false
     assert_response :success
     assert @member.reload.hide_from_heroes?
     assert_equal false, body.dig("member_profile", "heroes", "shown")
 
-    ecrire :patch, "/api/v1/my/profile/internship", available: true
+    write :patch, "/api/v1/my/profile/internship", available: true
     assert_response :forbidden
     assert_equal "not_invited", body.dig("error", "code")
 
     @hub.contacts.create!(kind: "person", first_name: "Camille", last_name: "Essai", email: @member.email, member: @member, internship_invited: true)
     assert read["internship"]["location_missing"]
-    ecrire :patch, "/api/v1/my/profile/internship", available: true
+    write :patch, "/api/v1/my/profile/internship", available: true
     assert_response :unprocessable_content
     assert_not @member.reload.internship_available?
 
     @member.update!(city: "Namur", latitude: 50.46, longitude: 4.87)
-    ecrire :patch, "/api/v1/my/profile/internship", available: true
+    write :patch, "/api/v1/my/profile/internship", available: true
     assert_response :success
     assert body.dig("member_profile", "internship", "available")
     assert_equal I18n.t("internships.profile.enabled"), body["notice"]
@@ -184,12 +184,12 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     p = read
     assert_nil p["heroes"]
     assert_not p["asbl_member"]
-    ecrire :patch, "/api/v1/my/profile/heroes", shown: false
+    write :patch, "/api/v1/my/profile/heroes", shown: false
     assert_response :forbidden
   end
 
   test "les portes : hors du portail 403, sans fiche 404, sans session 401, jeton sans projecto 403, autre origine 403" do
-    ecrire :patch, "/api/v1/my/profile", phone: "1" # même origine : passe
+    write :patch, "/api/v1/my/profile", phone: "1" # même origine : passe
     assert_response :success
     patch "/api/v1/my/profile", params: { phone: "2" }, as: :json
     assert_response :forbidden
@@ -235,7 +235,7 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     assert_equal "+32 470 99 99 99", @member.reload.phone
 
     # L'écran, lui, la change.
-    ecrire :patch, "/api/v1/my/profile", email: "ailleurs@exemple.org"
+    write :patch, "/api/v1/my/profile", email: "ailleurs@exemple.org"
     assert_response :success
     assert_equal "ailleurs@exemple.org", @member.reload.email
   end
@@ -247,7 +247,7 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     assert_equal target.member.id, read["id"]
-    ecrire :patch, "/api/v1/my/profile", phone: "+32 472 22 22 22"
+    write :patch, "/api/v1/my/profile", phone: "+32 472 22 22 22"
     assert_response :success
     assert_equal "+32 472 22 22 22", target.member.reload.phone
   end

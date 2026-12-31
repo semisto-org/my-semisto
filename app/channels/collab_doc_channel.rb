@@ -87,7 +87,7 @@ class CollabDocChannel < ApplicationCable::Channel
 
   def writable?(recording)
     case recording.bucket
-    when Library then LibraryAccess.peut_ecrire?(current_user, recording)
+    when Library then LibraryAccess.can_write?(current_user, recording)
     else recording.bucket.writable_by?(current_user)
     end
   end

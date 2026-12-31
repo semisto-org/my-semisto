@@ -121,7 +121,7 @@ class TodoCompletionWatchersTest < ActionDispatch::IntegrationTest
   # ── L'écran : formulaire de création ───────────────────────────────────────
 
   test "le formulaire de création porte la rangée « Quand c'est fait » en DEUXIÈME position" do
-    get todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@set, new_task: @selected_list.id, ancienne: 1)
     assert_response :success
 
     form = css_select("[data-testid=todo-add-form]").first

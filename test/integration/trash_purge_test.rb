@@ -417,7 +417,7 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
     message.trash!
     get "/api/v1/my/projects/#{@project.id}/trash"
     assert_response :success
-    assert_equal TrashPurgeJob::RETENTION.in_days.to_i, JSON.parse(response.body)["project_trash"]["retention_jours"],
+    assert_equal TrashPurgeJob::RETENTION.in_days.to_i, JSON.parse(response.body)["project_trash"]["retention_days"],
       "sans l'échéance, la purge serait une surprise destructive"
   end
 end

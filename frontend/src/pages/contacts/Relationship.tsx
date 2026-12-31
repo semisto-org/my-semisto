@@ -172,10 +172,10 @@ function RelationshipView({ r, d }: { r: Relationship; d: CrmContactRecord }) {
         .filter((p) => p.id !== r.me)
         .map((p) => ({
           nom: p.name,
-          inserer: p.handle,
+          insert: p.handle,
           cherche: `${p.name} ${p.handle}`,
           nombre: null,
-          etiquette: null,
+          label: null,
           genre: "personne",
         })),
     [r.people, r.me],
@@ -920,7 +920,7 @@ function CardLead({ r }: { r: Relationship }) {
       </h2>
       {changing ? (
         <SearchableList
-          etiquette="Qui suit la relation"
+          label="Qui suit la relation"
           visibleLabel={LABEL}
           compact
           options={[
@@ -1204,7 +1204,7 @@ function NextActionForm({
           }
         />
         <SearchableList
-          etiquette="Où"
+          label="Où"
           visibleLabel={LABEL}
           compact
           options={seats.map((p) => ({
@@ -1225,7 +1225,7 @@ function NextActionForm({
             <Skeleton lignes={1} label="Chargement des personnes" />
           ) : (
             <SearchableList
-              etiquette="Pour qui"
+              label="Pour qui"
               visibleLabel={LABEL}
               compact
               options={[

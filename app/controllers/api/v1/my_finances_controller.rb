@@ -30,7 +30,7 @@ module Api
       def pieces
         page = ::Financio::RecordsPage.new(hub: current_hub, structure_id: params[:structure_id], period: params[:period], kind: params[:kind],
                                           category: params[:category], pole: params[:pole], common: params[:common], page: params[:page])
-        render json: { finances_pieces: page.as_json }
+        render json: { finances_records: page.as_json }
       end
 
       # GET /my/finances/poles?structure_id=&period= (F4)

@@ -22,8 +22,8 @@ export function groupReactions(m: Message): Group[] {
   for (const b of m.boosts) {
     let g = groups.find((x) => x.emoji === b.contenu);
     if (!g) groups.push((g = { emoji: b.contenu, noms: [], mine: false }));
-    g.noms.push(b.mien ? "toi" : b.auteur.name);
-    if (b.mien) g.mine = true;
+    g.noms.push(b.mine ? "toi" : b.author.name);
+    if (b.mine) g.mine = true;
   }
   return groups;
 }
@@ -84,7 +84,7 @@ export function ReactionBadges({ m, ecriture: writing, react }: { m: Message; ec
           </button>
           {choice && (
             <ReactionChoice
-              ancre={more}
+              anchor={more}
               onChoose={(e) => {
                 setChoice(false);
                 react!(e);
@@ -106,7 +106,7 @@ const smallScreen = () => typeof window.matchMedia === "function" && window.matc
 
 // Le sélecteur complet d'une réaction, en portail, calé sur `ancre` ; une
 // feuille en bas de l'écran sur un téléphone.
-export function ReactionChoice({ ancre: anchor, onChoose, onClose }: { ancre: RefObject<HTMLElement | null>; onChoose: (emoji: string) => void; onClose: () => void }) {
+export function ReactionChoice({ anchor: anchor, onChoose, onClose }: { anchor: RefObject<HTMLElement | null>; onChoose: (emoji: string) => void; onClose: () => void }) {
   const [sheet] = useState(smallScreen);
   const keyboard = useKeyboardHeight();
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });

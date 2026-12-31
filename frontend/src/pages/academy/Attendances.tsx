@@ -109,7 +109,7 @@ function Grid({ page, id }: { page: AttendancePage; id: string | undefined }) {
   const [error, setError] = useState<string | null>(null);
   const inProgress = useRef(new Set<string>());
   const reading = page.session.lecture;
-  const empty = page.participants.length === 0 || page.seances.length === 0;
+  const empty = page.participants.length === 0 || page.class_sessions.length === 0;
 
   const click = (s: PresenceClassSession, p: AttendancePage["participants"][number], state: PresenceState) => {
     const key = `${s.id}-${p.id}`;
@@ -144,7 +144,7 @@ function Grid({ page, id }: { page: AttendancePage; id: string | undefined }) {
               : "Qui était là, séance par séance. Une case se bascule d'un clic : présent·e, absent·e, ou pas encore saisi."}
           </p>
         </div>
-        {page.seances.length > 0 && (
+        {page.class_sessions.length > 0 && (
           <Link to={`/academy/sessions/${id}/day-of`} className={`${buttonClass} bg-encre text-white`}>
             Jour J
           </Link>
@@ -183,7 +183,7 @@ function Grid({ page, id }: { page: AttendancePage; id: string | undefined }) {
                   <th scope="col" className="sticky left-0 z-10 bg-white px-3 py-2.5 text-left font-semibold">
                     Participant·e
                   </th>
-                  {page.seances.map((s) => (
+                  {page.class_sessions.map((s) => (
                     <th key={s.id} scope="col" className="whitespace-nowrap px-1 py-2.5 text-center font-semibold" data-testid="colonne-seance">
                       <span className="block text-encre-douce">{classSessionDay(s.jour)}</span>
                       {s.heure && <span className="block text-xs font-normal text-texte-discret">{s.heure}</span>}
@@ -197,8 +197,8 @@ function Grid({ page, id }: { page: AttendancePage; id: string | undefined }) {
                     <th scope="row" className="sticky left-0 z-10 max-w-[45vw] bg-white px-3 py-1 text-left font-semibold text-encre sm:max-w-none">
                       <span className="block break-words">{p.nom}</span>
                     </th>
-                    {page.seances.map((s, i) => {
-                      const state = p.cases[i] ?? "unmarked";
+                    {page.class_sessions.map((s, i) => {
+                      const state = p.checkboxes[i] ?? "unmarked";
                       const name = `${p.nom}, ${classSessionDay(s.jour)}${s.heure ? ` ${s.heure}` : ""} : ${STATE_LABEL[state]}`;
                       return (
                         <td key={s.id} className="px-1 py-1 text-center align-middle" data-testid="case" data-condition={state}>

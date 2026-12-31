@@ -1,7 +1,7 @@
 <%# #1204 — un menu de gestes d'écriture ne se rend pas à qui ne peut pas les
     faire. La question est posée à la porte unique (`lecture_seule?`), qui
     consomme `Project#writable_by?` (#1170). %>
-<% return if lecture_seule?(todo) %>
+<% return if read_only?(todo) %>
 <%# Le GRIP d'une ligne de tâche — en gouttière GAUCHE.
 
     Mesuré sur le vrai Basecamp le 2026-08-03 (VISUAL-SPEC §15), à la vraie
@@ -93,11 +93,11 @@
           `my_tasks/_up_next_toggle` (même route, même modèle). Une tâche cochée
           quitte la liste des prioritaires : le geste ne s'offre pas sur elle. %>
       <% unless todo.recordable.completed? || todo.recordable.series? %>
-        <% prioritaire = prioritaire?(todo) %>
-        <%= button_to (prioritaire ? t("ui.up_next_remove") : t("ui.up_next_add")),
+        <% priority = priority?(todo) %>
+        <%= button_to (priority ? t("ui.up_next_remove") : t("ui.up_next_add")),
               toggle_up_next_path(todo), method: :patch, role: "menuitem",
               class: overflow_menu_item_class, form: { class: "block" },
-              data: { testid: prioritaire ? "todo-line-up-next-remove" : "todo-line-up-next-add" } %>
+              data: { testid: priority ? "todo-line-up-next-remove" : "todo-line-up-next-add" } %>
       <% end %>
     </div>
     <%# Groupe 3 — « Insérer une tâche », seul dans son groupe comme leur

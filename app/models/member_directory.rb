@@ -14,7 +14,7 @@
 #     PRECISION décimales. Les coordonnées d'un membre n'entrent jamais dans le
 #     calcul ni dans la réponse, pas même les siennes dans `moi` ; sans commune
 #     connue, pas d'épingle ;
-#   · `cle_commune` : le nom de la commune normalisé par le serveur, seule clé
+#   · `municipality_key` : le nom de la commune normalisé par le serveur, seule clé
 #     de regroupement des deux cartes (v1 et v2) ;
 #   · compétences populaires, communes, initiales, couleurs et dates sont les
 #     helpers de la v1 (`MySemistoHelper`).
@@ -56,15 +56,15 @@ class MemberDirectory
   def as_json(*)
     members = self.class.scope.with_attached_avatar_image.to_a
     {
-      stats: { membres: members.size, communes: my_semisto_municipalities_count(members) },
+      stats: { membres: members.size, municipalities: my_semisto_municipalities_count(members) },
       invitation_annuaire: !@impersonation && member.directory_invite?,
       moi: {
         id: member.id,
         commune: my_semisto_municipality(member.city),
-        cle_commune: CommunePosition.key_for_city(member.city),
+        municipality_key: CommunePosition.key_for_city(member.city),
         position: self.class.position_of(member, municipality_positions)
       },
-      populaires: my_semisto_popular_skills(members).map { |label, number, key| { libelle: label, nombre: number, cle: key } },
+      popular: my_semisto_popular_skills(members).map { |label, number, key| { libelle: label, nombre: number, cle: key } },
       membres: members.map { carte(_1) }
     }
   end
@@ -102,10 +102,10 @@ class MemberDirectory
     {
       id: m.id,
       nom: m.name,
-      lettre: my_semisto_directory_letter(m),
-      ville: m.city.presence,
+      letter: my_semisto_directory_letter(m),
+      city: m.city.presence,
       commune: my_semisto_municipality(m.city),
-      cle_commune: CommunePosition.key_for_city(m.city),
+      municipality_key: CommunePosition.key_for_city(m.city),
       bio: m.bio.present? ? m.bio_text : nil,
       competences: skills,
       couleur: my_semisto_avatar_color(m),

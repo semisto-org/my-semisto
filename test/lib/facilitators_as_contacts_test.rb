@@ -21,7 +21,7 @@ class FacilitatorsAsContactsTest < ActiveSupport::TestCase
     FacilitatorsAsContacts.call
 
     assert_equal [ existing.id ], project.reload.facilitator_ids
-    assert_includes Contact.animateurs_proposables(@hub), existing
+    assert_includes Contact.offerable_facilitators(@hub), existing
   end
 
   test "retrouvé par le lien membre avant l'e-mail ; créé s'il n'existe pas ; l'ordre est gardé, un id mort tombe" do

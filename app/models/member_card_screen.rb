@@ -27,7 +27,7 @@ class MemberCardScreen
       avatar_url: avatar_url,
       plant: member.card_plant,
       fruit: member.card_fruit,
-      phrase: member.card_phrase,
+      sentence: member.card_phrase,
       show_stamps: member.card_show_stamps?,
       show_semos: member.card_show_semos?,
       status: t(@card.effectif? ? "my_semisto.card.effectif" : "my_semisto.card.adherent"),
@@ -41,7 +41,7 @@ class MemberCardScreen
       choices: {
         plants: MySemisto::MemberCard::PLANTS.map { { key: _1, label: t("my_semisto.card.plants.#{_1}") } },
         fruits: MySemisto::MemberCard::FRUITS.map { { key: _1, label: t("my_semisto.card.fruits.#{_1}") } },
-        phrase_max: MySemisto::MemberCard::MAX_SENTENCE
+        max_sentence: MySemisto::MemberCard::MAX_SENTENCE
       },
       can_edit: !@impersonation
     }

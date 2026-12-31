@@ -30,10 +30,10 @@ const FORM: SemosTransferForm = {
 };
 
 const WALLET: MySemos = {
-  etat: "portefeuille", aujourdhui: "2026-10-20", activation: null,
+  etat: "portefeuille", today: "2026-10-20", activation: null,
   portefeuille: {
     status: "active", balance_cents: 123200, floor_cents: -500, pending_hours_cents: 0, held_hours_cents: 0,
-    pending_client_share_cents: 0, next_demurrage: null, historique_reconnu: null, nouvelle_charte: null,
+    pending_client_share_cents: 0, next_demurrage: null, recognized_history: null, new_charter: null,
   },
 };
 

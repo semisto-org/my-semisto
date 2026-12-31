@@ -61,7 +61,7 @@ export function Activities() {
         </h1>
         {home.data && (
           <div data-page-actions="" className="flex flex-wrap items-center gap-2">
-            <AppLink url={home.data.actions.ajouter_activite} className={createButtonClass}>
+            <AppLink url={home.data.actions.add_activity} className={createButtonClass}>
               <span aria-hidden="true">+</span>Nouvelle activité
             </AppLink>
           </div>
@@ -95,8 +95,8 @@ export function Activities() {
           <Tabs onglets={home.data.onglets} under={home.data.sous_onglets} />
           <SeasonTimeline frise={home.data.frise} chargement={home.isPlaceholderData} />
           <ThisWeek {...home.data.cette_semaine} />
-          <OverduePayments inscriptions={home.data.echeances_en_retard ?? []} />
-          <Sessions upcoming={home.data.a_venir} passees={home.data.passees} ajouter={home.data.actions.ajouter_activite} />
+          <OverduePayments inscriptions={home.data.overdue_due_dates ?? []} />
+          <Sessions upcoming={home.data.a_venir} passees={home.data.passees} ajouter={home.data.actions.add_activity} />
         </>
       ) : null}
     </div>
@@ -138,7 +138,7 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
   };
   const today = dayOf(new Date());
   const withToday = today >= first && today <= timeline.fin;
-  const [bubble, setBubble] = useState<{ seance: ClassSession; ancre: HTMLElement; x: number; y: number; top: number } | null>(null);
+  const [bubble, setBubble] = useState<{ seance: ClassSession; anchor: HTMLElement; x: number; y: number; top: number } | null>(null);
   // WCAG 1.4.13 : la bulle se survole. Quitter la séance la ferme après un
   // court délai, que l'entrée du pointeur sur la bulle annule.
   const closing = useRef<number | undefined>(undefined);
@@ -154,11 +154,11 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
     // La bulle est fixe : au défilement (y compris celui que le focus provoque
     // pour amener la séance à l'écran), elle suit sa séance, et ne se ferme que
     // si la séance sort de la vue.
-    const anchor = bubble.ancre;
+    const anchor = bubble.anchor;
     const follow = () => {
       const r = anchor.getBoundingClientRect();
       const visible = r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
-      setBubble((b) => (b && b.ancre === anchor ? (visible ? { ...b, x: r.left, y: r.bottom, top: r.top } : null) : b));
+      setBubble((b) => (b && b.anchor === anchor ? (visible ? { ...b, x: r.left, y: r.bottom, top: r.top } : null) : b));
     };
     document.addEventListener("keydown", escape);
     window.addEventListener("scroll", follow, true);
@@ -168,13 +168,13 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
       window.removeEventListener("scroll", follow, true);
       window.removeEventListener("resize", follow);
     };
-  }, [bubble?.ancre]);
+  }, [bubble?.anchor]);
   const show = (classSession: ClassSession, el: HTMLElement) => {
     cancelClosing();
     const r = el.getBoundingClientRect();
-    setBubble({ seance: classSession, ancre: el, x: r.left, y: r.bottom, top: r.top });
+    setBubble({ seance: classSession, anchor: el, x: r.left, y: r.bottom, top: r.top });
   };
-  const inConflict = timeline.lignes.flatMap((l) => l.seances).filter((s) => s.conflits.length > 0);
+  const inConflict = timeline.lignes.flatMap((l) => l.class_sessions).filter((s) => s.conflicts.length > 0);
 
   const grid = "grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]";
 
@@ -185,13 +185,13 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
           {period(first, timeline.fin)}
         </h2>
         <div className="-ml-3 flex flex-wrap items-center sm:ml-0">
-          <Link to={`/academy?start=${timeline.precedent}`} className={`${buttonClass} px-3 text-sm text-prune`}>
+          <Link to={`/academy?start=${timeline.previous}`} className={`${buttonClass} px-3 text-sm text-prune`}>
             <span aria-hidden="true">‹</span>&nbsp;Précédent
           </Link>
           <Link to="/academy" className={`${buttonClass} px-3 text-sm text-prune`}>
             Aujourd'hui
           </Link>
-          <Link to={`/academy?start=${timeline.suivant}`} className={`${buttonClass} px-3 text-sm text-prune`}>
+          <Link to={`/academy?start=${timeline.following}`} className={`${buttonClass} px-3 text-sm text-prune`}>
             Suivant&nbsp;<span aria-hidden="true">›</span>
           </Link>
         </div>
@@ -224,7 +224,7 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
                   <span className="truncate">{row.nom}</span>
                 </AppLink>
                 <ul className="relative m-0 h-11 list-none rounded bg-encre/7 p-0">
-                  {row.seances.map((s) => {
+                  {row.class_sessions.map((s) => {
                     const dates = shortRange(s.du, s.au);
                     const open = bubble?.seance.id === s.id;
                     return (
@@ -232,18 +232,18 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
                         <AppLink
                           url={s.url}
                           data-testid="frise-seance"
-                          data-conflict={s.conflits.length > 0 || undefined}
+                          data-conflict={s.conflicts.length > 0 || undefined}
                           aria-describedby={open ? "frise-bulle" : undefined}
                           onMouseEnter={(e: MouseEvent<HTMLElement>) => show(s, e.currentTarget)}
                           onMouseLeave={closeSoon}
                           onFocus={(e: FocusEvent<HTMLElement>) => show(s, e.currentTarget)}
                           onBlur={() => setBubble(null)}
-                          className={`block h-full rounded-sm hover:opacity-80 ${focus} ${s.conflits.length ? "ring-2 ring-alerte ring-offset-1" : ""}`}
+                          className={`block h-full rounded-sm hover:opacity-80 ${focus} ${s.conflicts.length ? "ring-2 ring-alerte ring-offset-1" : ""}`}
                           style={{ background: s.couleur }}
                         >
                           <span className="sr-only">
                             {s.session}, {dates}
-                            {s.conflits.length > 0 ? ", en conflit" : ""}
+                            {s.conflicts.length > 0 ? ", en conflit" : ""}
                           </span>
                         </AppLink>
                       </li>
@@ -302,7 +302,7 @@ function SeasonTimeline({ frise: timeline, chargement: loading }: { frise: Timel
                 <AppLink url={s.url} className={`font-bold text-encre underline ${focus}`}>
                   {s.session}
                 </AppLink>
-                , {shortRange(s.du, s.au)} : <span className="text-ton-erreur">{s.conflits.join(" · ")}</span>
+                , {shortRange(s.du, s.au)} : <span className="text-ton-erreur">{s.conflicts.join(" · ")}</span>
               </li>
             ))}
           </ul>
@@ -322,7 +322,7 @@ function Bubble({ seance: s, x, y, top, onMouseEnter, onMouseLeave }: { seance: 
   const below = y + 260 < window.innerHeight;
   const sameDay = s.du === s.au;
   const hours = !s.journee && s.fin && sameDay ? `, ${hourOf(s.debut)} à ${hourOf(s.fin)}` : "";
-  const session = s.session_du && (s.session_du !== s.du || (s.session_au ?? s.session_du) !== s.au) ? shortRange(s.session_du, s.session_au) : null;
+  const session = s.session_from && (s.session_from !== s.du || (s.session_to ?? s.session_from) !== s.au) ? shortRange(s.session_from, s.session_to) : null;
   return (
     <div
       id="frise-bulle"
@@ -348,12 +348,12 @@ function Bubble({ seance: s, x, y, top, onMouseEnter, onMouseLeave }: { seance: 
         {session && <Done term="Session">{session}</Done>}
         {s.lieu && <Done term="Lieu">{s.lieu}</Done>}
         <Done term="Animateur·rices">{s.animateurs.length ? s.animateurs.join(", ") : "Aucun·e animateur·rice"}</Done>
-        <Done term="Inscrit·es">{seats(s.inscrits, s.capacite)}</Done>
+        <Done term="Inscrit·es">{seats(s.inscrits, s.capacity)}</Done>
         {s.workflow && <Done term="Workflow">{workflowSummary(s.workflow)}</Done>}
       </dl>
-      {s.conflits.length > 0 && (
+      {s.conflicts.length > 0 && (
         <ul className="m-0 mt-2 list-none space-y-0.5 border-t border-encre/7 p-0 pt-2 text-ton-erreur">
-          {s.conflits.map((c) => (
+          {s.conflicts.map((c) => (
             <li key={c}>{c}</li>
           ))}
         </ul>
@@ -383,7 +383,7 @@ function workflowSummary(w: WorkflowStep) {
   if (w.etat === "termine") return "Workflow terminé";
   const next = w.prochaine ? `, ${w.prochaine.titre}${w.prochaine.echeance ? ` (${dueDateDay(w.prochaine.echeance)})` : ""}` : "";
   const toProcess = w.a_traiter > 0 ? `, ${w.a_traiter} à traiter` : "";
-  return `${w.phase_libelle ?? ""}${next}${toProcess}`;
+  return `${w.phase_label ?? ""}${next}${toProcess}`;
 }
 
 // ── Cette semaine ───────────────────────────────────────────────────────────
@@ -416,12 +416,12 @@ function ThisWeek({ total, echeances: dueDates }: { total: number; echeances: Wo
               <span className={`w-24 flex-none text-xs font-bold tabular-nums ${e.en_retard ? "text-ton-erreur" : "text-texte-discret"}`}>
                 {e.en_retard ? "En retard" : e.echeance ? dueDateDay(e.echeance) : ""}
               </span>
-              <span className="flex-none text-xs text-texte-discret">{e.genre_libelle}</span>
+              <span className="flex-none text-xs text-texte-discret">{e.kind_label}</span>
               <span className="min-w-0 flex-[1_1_12rem] font-bold [overflow-wrap:anywhere]">
                 {e.titre}
-                {e.statut_libelle && (
+                {e.status_label && (
                   <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${RUN_BADGES[e.statut] ?? "bg-encre/7 text-encre-douce"}`}>
-                    {e.statut_libelle}
+                    {e.status_label}
                   </span>
                 )}
               </span>
@@ -445,7 +445,7 @@ function ThisWeek({ total, echeances: dueDates }: { total: number; echeances: Wo
 
 function OverduePayments({ inscriptions: registrations }: { inscriptions: OverdueRegistration[] }) {
   if (registrations.length === 0) return null;
-  const total = registrations.reduce((sum, i) => sum + i.retard.en_retard_cents, 0);
+  const total = registrations.reduce((sum, i) => sum + i.retard.overdue_cents, 0);
   return (
     <section aria-labelledby="retards-titre">
       <h2 id="retards-titre" className="m-0 mb-1 flex items-baseline gap-2 text-[19px] font-black text-encre">
@@ -461,7 +461,7 @@ function OverduePayments({ inscriptions: registrations }: { inscriptions: Overdu
               url={i.url}
               className={`grid min-h-11 grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 px-4 py-3 text-encre no-underline hover:bg-survol-liste sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] ${focus}`}
             >
-              <span className="text-[15px] font-bold tabular-nums text-ton-erreur">{euros(i.retard.en_retard_cents)}</span>
+              <span className="text-[15px] font-bold tabular-nums text-ton-erreur">{euros(i.retard.overdue_cents)}</span>
               <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
                 <span className="font-bold">{i.nom}</span>
                 <span className="inline-flex items-baseline gap-1.5 text-xs text-texte-discret">
@@ -558,7 +558,7 @@ function Venues({ lieu: venue }: { lieu: string | null }) {
 }
 
 function SessionRow({ s }: { s: SessionAcademy }) {
-  const fill = s.capacite ? Math.min(s.inscrits / s.capacite, 1) : null;
+  const fill = s.capacity ? Math.min(s.inscrits / s.capacity, 1) : null;
   const full = fill !== null && fill >= 1;
   return (
     <AppLink url={s.url} data-testid="session" className={`grid min-h-11 grid-cols-1 items-center gap-x-4 gap-y-1.5 px-4 py-3 text-encre no-underline hover:bg-survol-liste ${GRID_CLASS} ${focus}`}>
@@ -575,10 +575,10 @@ function SessionRow({ s }: { s: SessionAcademy }) {
       </span>
       <span className="text-xs">
         <span className="flex items-baseline gap-1.5">
-          {s.capacite ? (
+          {s.capacity ? (
             <>
               <span className={`font-bold tabular-nums ${full ? "text-prune" : "text-encre"}`}>
-                {s.inscrits} / {s.capacite}
+                {s.inscrits} / {s.capacity}
               </span>
               <span className="sr-only"> inscrits</span>
               {full && <span className="text-prune">complet</span>}
@@ -623,7 +623,7 @@ function WorkflowStepView({ w }: { w: WorkflowStep }) {
           <span className="text-ton-succes">Workflow terminé</span>
         ) : (
           <>
-            <span className="flex-none font-bold text-encre">{w.phase_libelle}</span>
+            <span className="flex-none font-bold text-encre">{w.phase_label}</span>
             {w.prochaine && (
               <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">
                 {w.prochaine.titre}

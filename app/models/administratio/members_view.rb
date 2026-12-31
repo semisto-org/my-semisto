@@ -39,8 +39,8 @@ class Administratio::MembersView
       options: self.class.options,
       admin: admin?,
       demandes: demandes,
-      prochaine_ag: GeneralAssembly.next_for(hub)&.held_on&.iso8601,
-      envois: admin? ? envois : nil,
+      next_ag: GeneralAssembly.next_for(hub)&.held_on&.iso8601,
+      sendings: admin? ? sendings : nil,
       liens: {
         nouveau: Administratio::ReactLinks.vers("members", record: "new"),
         promouvoir: "#{V2}/promote",
@@ -57,20 +57,20 @@ class Administratio::MembersView
   # tout le hub ; seul un admin les décide (`admin`).
   def demandes
     hub.effectif_requests.pending.includes(member_enrollment: :member).order(:created_at).map do |r|
-      { id: r.id, nom: self.class.nom(r.member_enrollment.member), demandee_le: r.created_at.to_date.iso8601, motivation: r.motivation.presence }
+      { id: r.id, nom: self.class.nom(r.member_enrollment.member), requested_on: r.created_at.to_date.iso8601, motivation: r.motivation.presence }
     end
   end
 
   # A17 : les envois groupés et combien chacun toucherait aujourd'hui, lus
   # aux mêmes règles que l'envoi (`MembershipFeeCampaign#cibles`,
   # `OfferedMembershipConversion`) : le nombre annoncé est celui qui partirait.
-  def envois
+  def sendings
     conversion = OfferedMembershipConversion.new(hub)
     {
-      campagne: { jusqu_au: MembershipFeeCampaign::PERIOD_END.iso8601, nombre: MembershipFeeCampaign.new(hub).cibles.size },
+      campagne: { until_date: MembershipFeeCampaign::PERIOD_END.iso8601, nombre: MembershipFeeCampaign.new(hub).targets.size },
       valeur: conversion.value_pending.size,
       invitation: conversion.invitation_ready.size,
-      invitation_en_attente: conversion.invitation_waiting.size
+      invitation_pending: conversion.invitation_waiting.size
     }
   end
 
@@ -106,9 +106,9 @@ class Administratio::MembersView
     waiting = a_regler(e)
     paid = e.membership_fees.select { |f| f.status == "paid" && f.source.to_s.start_with?("paid") && f.paid_at }.max_by(&:paid_at)
     {
-      demande_le: waiting&.requested_at&.to_date&.iso8601,
-      payee_le: (waiting&.requested_at ? nil : paid&.paid_at&.to_date&.iso8601),
-      rappel_le: waiting&.reminded_at&.to_date&.iso8601
+      requested_on: waiting&.requested_at&.to_date&.iso8601,
+      paid_on: (waiting&.requested_at ? nil : paid&.paid_at&.to_date&.iso8601),
+      reminder_on: waiting&.reminded_at&.to_date&.iso8601
     }
   end
 
@@ -119,7 +119,7 @@ class Administratio::MembersView
     {
       id: e.id,
       member: nom(m),
-      autres_adresses: m.secondary_emails.count(&:confirmed?),
+      other_addresses: m.secondary_emails.count(&:confirmed?),
       email: m.email,
       type: { cle: e.membership_type, libelle: type_label(e.membership_type) },
       joined_on: e.joined_on&.iso8601,

@@ -29,13 +29,13 @@ export type Me = {
   // Membre actif du hub courant : les entrées Agenda, Projets, Bibliothèque, Tâches, Playbook et Outils du menu.
   active_member?: boolean;
   // L'entrée « Espace formateur » (v1 `academy_trainer_only`) : j'anime une activité Academy.
-  espace_formateur?: boolean;
+  trainer_space?: boolean;
   // L'entrée « Semisto Experience » (v1 `trainer_only`) : formateur·rice Experience invité·e.
-  espace_experience?: boolean;
+  experience_space?: boolean;
   // Superadmin : portes réseau / prise d'identité (Adminland), pas la rail.
   superadmin?: boolean;
   // L'entrée « Rapports » (aperçu du menu v1, comptes de préversion).
-  apercu_rapports?: boolean;
+  reports_preview?: boolean;
   // ISC-239 : pendant une prise d'identité : pour qui l'on agit, dans quel hub,
   // et si le bandeau est replié en languette (même état de session que la v1).
   impersonation?: { target_name: string; hub_name: string; collapsed: boolean } | null;

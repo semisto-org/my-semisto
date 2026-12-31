@@ -96,7 +96,7 @@ class HiddenToolsTest < ActionDispatch::IntegrationTest
     kinds = form["outils"].map { _1["kind"] }
     assert_not_includes Project::PICKABLE_TOOLS.keys, "questionnaire"
     assert_not_includes kinds, "questionnaire"
-    assert_not_includes form["outils_toujours"], "questionnaire"
+    assert_not_includes form["always_tools"], "questionnaire"
     assert_includes kinds, "todoset"
 
     # Et le filtre du contrôleur tient même si la case est FORGÉE dans la requête :

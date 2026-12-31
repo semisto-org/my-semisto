@@ -19,8 +19,8 @@ class AcademyPlacesResource
       # Des descriptions importées du legacy contiennent du HTML (v1 `strip_tags`).
       description: ActionController::Base.helpers.strip_tags(l.description.to_s).squish.presence,
       type: l.location_type.presence,
-      capacite: l.capacity,
-      hebergement: l.has_accommodation ? true : false,
+      capacity: l.capacity,
+      accommodation: l.has_accommodation ? true : false,
       url: "/app/academy/directory/venues/#{l.id}"
     }
   end

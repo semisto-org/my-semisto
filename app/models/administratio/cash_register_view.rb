@@ -8,7 +8,7 @@
 # sommé en base : aucun calcul en virgule flottante.
 #
 # Le verrou d'exercice : chaque ligne dit si elle est dans un exercice clôturé
-# (`fiscal_locked`) et ce qui s'y modifie encore ; `clotures` donne les plages
+# (`fiscal_locked`) et ce qui s'y modifie encore ; `closings` donne les plages
 # fermées de la structure, pour que l'écran prévienne avant d'envoyer une
 # saisie que le modèle refuserait (`FiscalYearGuarded`).
 class Administratio::CashRegisterView
@@ -32,7 +32,7 @@ class Administratio::CashRegisterView
     transactions = periode ? all.where(date: periode) : all
     total = transactions.count
     balance = all.sum(:amount_cents)
-    closings = Administratio::TransactionRow.clotures(hub)
+    closings = Administratio::TransactionRow.closings(hub)
     {
       caisse: { id: caisse.id, nom: caisse.name, structure_id: caisse.structure_id },
       solde: { cents: balance, entrees: all.credits.sum(:amount_cents), sorties: all.debits.sum(:amount_cents).abs, negatif: balance.negative? },
@@ -43,11 +43,11 @@ class Administratio::CashRegisterView
       lignes: transactions.recent.includes(:cash_account, :reconciled_document).limit(@cap)
                         .map { |tx| Administratio::TransactionRow.as_json(tx, closings) },
       plafond: @cap,
-      tronque: total > @cap,
-      clotures: hub.fiscal_years.closed.where(structure_id: caisse.structure_id).order(:starts_on)
+      truncated: total > @cap,
+      closings: hub.fiscal_years.closed.where(structure_id: caisse.structure_id).order(:starts_on)
                    .map { |fy| { du: fy.starts_on.iso8601, au: fy.ends_on.iso8601, libelle: fy.label } },
       categories: hub.transactions.where.not(category: [ nil, "" ]).distinct.order(:category).limit(200).pluck(:category),
-      grand_livre_url: Administratio::ReactLinks.vers("transactions", cash_account_id: caisse.id)
+      ledger_url: Administratio::ReactLinks.vers("transactions", cash_account_id: caisse.id)
     }
   end
 end

@@ -336,7 +336,7 @@
         <%# Même sélecteur à jetons que organisateurs/participants ci-dessus
             (mandat Michael 2026-08-29) ; champ caché vide pour tout retirer. %>
         <%= hidden_field_tag "schedule_entry[facilitator_ids][]", "" %>
-        <%= render "shared/people_field", candidates: Contact.animateurs_proposables(event_bucket.hub, entry.facilitator_ids),
+        <%= render "shared/people_field", candidates: Contact.offerable_facilitators(event_bucket.hub, entry.facilitator_ids),
               selected: entry.facilitators, name: "schedule_entry[facilitator_ids][]", testid: "session-facilitators" %>
       </div>
     </div>

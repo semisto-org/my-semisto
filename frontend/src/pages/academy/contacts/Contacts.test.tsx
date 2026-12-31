@@ -26,50 +26,50 @@ const record = (comments: ContactRecord["commentaires"] = []): ContactRecord => 
   contact: {
     id: 5, nom: "Alice EXEMPLE", initiales: "AE", organisation: false, email: "alice@exemple.org", telephone: "0470 00 00 00",
     tva: null, linkedin: null, region: "Namur", derniere_visite: { le: null, libelle: "Jamais" }, stage: null,
-    adhesion_declinee: "A décliné l'adhésion le 3 oct. 2026", etiquettes: ["academy", "Botanique"],
+    membership_declined: "A décliné l'adhésion le 3 oct. 2026", labels: ["academy", "Botanique"],
     liees: { titre: "Organisations liées", contacts: [{ id: 8, nom: "Ferme Exemple", url: null }, { id: 9, nom: "Asbl Exemple", url: "/app/academy/contacts/9" }] },
-    notes_html: "<div>Préfère le <strong>matin</strong></div>", modifier_url: "/app/academy/contacts/5/edit",
+    notes_html: "<div>Préfère le <strong>matin</strong></div>", edit_url: "/app/academy/contacts/5/edit",
   },
   historique: {
-    suivies: [
+    followed: [
       {
         session: { id: 3, nom: "Concevoir sa forêt comestible", url: "/app/academy/sessions/30" }, du: "2026-12-12", au: "2026-12-13",
-        statut: "registered", statut_libelle: "inscrit·e", retours: 2, paye_cents: 3000, reste_cents: 6000,
+        statut: "registered", status_label: "inscrit·e", retours: 2, paid_cents: 3000, remainder_cents: 6000,
         echeancier: [
-          { id: 1, montant_cents: 3000, echeance: "2026-11-20", libelle: "Acompte", etat: "paid", etat_libelle: "Payée" },
-          { id: 2, montant_cents: 6000, echeance: "2027-01-10", libelle: "Solde", etat: "upcoming", etat_libelle: "À venir" },
+          { id: 1, amount_cents: 3000, echeance: "2026-11-20", libelle: "Acompte", etat: "paid", state_label: "Payée" },
+          { id: 2, amount_cents: 6000, echeance: "2027-01-10", libelle: "Solde", etat: "upcoming", state_label: "À venir" },
         ],
         encaisser_url: "/participant_lists/30?collect=77#participant-77",
       },
       {
         session: { id: 4, nom: "Taille d'hiver", url: "/app/academy/sessions/40" }, du: null, au: null,
-        statut: "confirmed", statut_libelle: "confirmé·e", retours: 0, paye_cents: 0, reste_cents: 4000, echeancier: null,
+        statut: "confirmed", status_label: "confirmé·e", retours: 0, paid_cents: 0, remainder_cents: 4000, echeancier: null,
         encaisser_url: "/participant_lists/40?collect=78#participant-78",
       },
     ],
-    animees: [{ id: 6, nom: "Greffe", url: "/app/academy/sessions/60", du: "2027-02-01", au: null }],
+    led: [{ id: 6, nom: "Greffe", url: "/app/academy/sessions/60", du: "2027-02-01", au: null }],
   },
   bookmarked: false,
   commentable: true,
   commentaires: comments,
-  activite: [{ id: 1, acteur: "Léa Martin", action: "a commenté", le: "2026-11-30T10:00:00Z" }],
+  activite: [{ id: 1, actor: "Léa Martin", action: "a commenté", le: "2026-11-30T10:00:00Z" }],
 });
 
 const FORM: ContactForm = {
   onglets: TABS,
   titre: "Ajouter un·e formateur·rice",
   role: "facilitator",
-  aide: "La fiche entre dans le Réseau Academy avec l'étiquette « formateur·rice » : elle apparaît tout de suite parmi les Formateur·rices.",
+  help: "La fiche entre dans le Réseau Academy avec l'étiquette « formateur·rice » : elle apparaît tout de suite parmi les Formateur·rices.",
   retour: { libelle: "Formateur·rices", url: "/app/academy/directory/trainers" },
   valeurs: { kind: "person", organisation_name: "", first_name: "Zoé", last_name: "Exemple", email: "", phone: "", tag_list: "academy, formateur·rice" },
-  etiquettes_du_hub: ["academy", "Botanique", "formateur·rice"],
+  hub_labels: ["academy", "Botanique", "formateur·rice"],
 };
 
 const EDITING: ContactForm = {
   onglets: TABS,
   titre: "Modifier le contact",
   role: null,
-  aide: "",
+  help: "",
   retour: { libelle: "Alice EXEMPLE", url: "/app/academy/contacts/5" },
   contact_id: 5,
   valeurs: {
@@ -79,8 +79,8 @@ const EDITING: ContactForm = {
   },
   notes_html: "<div>Préfère le <strong>matin</strong></div>",
   organisations: [{ id: 8, nom: "Ferme Exemple" }, { id: 9, nom: "Asbl Exemple" }],
-  organisations_liees: [8],
-  etiquettes_du_hub: ["academy", "Botanique"],
+  linked_organisations: [8],
+  hub_labels: ["academy", "Botanique"],
 };
 
 const REGISTRE: RegistreVat = {
@@ -116,17 +116,17 @@ function stub({
       if (url.includes("/my/academy/contacts/vat?")) return ok({ vat_lookup: registre });
       if (url.endsWith("/my/academy/contacts/5/edit")) return ok({ academy_contact_form: editing });
       if (url.endsWith("/my/academy/contacts/5") && method === "PATCH") {
-        if (edit === 422) return ok({ error: { code: "invalid", messages: ["Email n'est pas valide"], champs: { email: ["Email n'est pas valide"] } } }, 422);
+        if (edit === 422) return ok({ error: { code: "invalid", messages: ["Email n'est pas valide"], fields: { email: ["Email n'est pas valide"] } } }, 422);
         return ok({ contact: { id: 5, nom: "Alice EXEMPLE", url: "/app/academy/contacts/5" }, message: "Contact mis à jour." });
       }
       if (url.endsWith("/my/academy/contacts") && method === "POST") {
-        if (create === 4220) return ok({ error: { code: "invalid", messages: ["Organisation doit être rempli(e)"], champs: { organisation_name: ["Organisation doit être rempli(e)"] } } }, 422);
-        if (create === 422) return ok({ error: { code: "invalid", messages: ["Email est déjà utilisé"], champs: { email: ["Email est déjà utilisé"] } } }, 422);
+        if (create === 4220) return ok({ error: { code: "invalid", messages: ["Organisation doit être rempli(e)"], fields: { organisation_name: ["Organisation doit être rempli(e)"] } } }, 422);
+        if (create === 422) return ok({ error: { code: "invalid", messages: ["Email est déjà utilisé"], fields: { email: ["Email est déjà utilisé"] } } }, 422);
         return ok({ contact: { id: 12, nom: "Zoé EXEMPLE", url: "/app/academy/contacts/12" }, message: "Contact créé." }, 201);
       }
       if (url.endsWith("/comments") && method === "POST") {
         if (comment !== 201) return ok({ error: { code: "invalid" } }, comment);
-        comments = [{ id: 50, auteur: { id: 1, nom: "Léa Martin" }, cree_le: "2026-12-01T09:00:00Z", body_html: body.body }];
+        comments = [{ id: 50, author: { id: 1, nom: "Léa Martin" }, created_on: "2026-12-01T09:00:00Z", body_html: body.body }];
         return ok({ commentaire: comments[0], message: "Commentaire ajouté." }, 201);
       }
       const m = url.match(/\/my\/academy\/contacts\/(\d+)$/);
@@ -358,7 +358,7 @@ describe("Academy, nouveau contact", () => {
     const organisations = ["Ferme Exemple", "Asbl Exemple", "Coop Alpha", "Coop Beta", "Coop Gamma", "Coop Delta", "Coop Epsilon", "Coop Zeta", "Coop Eta"].map(
       (name, i) => ({ id: 20 + i, nom: name }),
     );
-    stub({ edition: { ...EDITING, organisations, organisations_liees: [20] } });
+    stub({ edition: { ...EDITING, organisations, linked_organisations: [20] } });
     renderPage("/academy/contacts/5/edit");
     const linked = await screen.findByRole("group", { name: "Organisations liées" });
     const filter = within(linked).getByLabelText("Filtrer les organisations");
@@ -377,7 +377,7 @@ describe("Academy, nouveau contact", () => {
   });
 
   it("modifier une organisation : ni organisations liées, ni champs d'une personne qui partent (ils restent en base)", async () => {
-    const calls = stub({ edition: { ...EDITING, valeurs: { ...EDITING.valeurs, kind: "organisation", organisation_name: "Ferme Exemple" }, organisations: [], organisations_liees: [] } });
+    const calls = stub({ edition: { ...EDITING, valeurs: { ...EDITING.valeurs, kind: "organisation", organisation_name: "Ferme Exemple" }, organisations: [], linked_organisations: [] } });
     renderPage("/academy/contacts/5/edit");
     expect(await screen.findByLabelText("Organisation")).toHaveValue("Ferme Exemple");
     expect(screen.queryByRole("group", { name: "Organisations liées" })).toBeNull();

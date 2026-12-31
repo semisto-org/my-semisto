@@ -22,8 +22,8 @@ module Calendar
   # identique à celui du premier. Il n'y a pas de marqueur à poser — l'état de
   # la donnée EST le marqueur.
   class HqConsolidation
-    Outcome = Struct.new(:source, :cible, :avant_source, :avant_cible, :deplaces,
-                          :restants, :apres_cible, :corbeille, keyword_init: true) do
+    Outcome = Struct.new(:source, :cible, :before_source, :before_target, :moved,
+                          :remaining, :after_target, :corbeille, keyword_init: true) do
       def to_h = super.transform_values { |v| v.respond_to?(:name) ? v.name : v }
     end
 
@@ -63,8 +63,8 @@ module Calendar
 
       trash = @trash_source && moved >= 0 ? move_to_trash!(source) : false
 
-      Outcome.new(source: source, cible: target, avant_source: before_source, avant_cible: before_target,
-                   deplaces: moved, restants: remaining, apres_cible: after, corbeille: trash)
+      Outcome.new(source: source, cible: target, before_source: before_source, before_target: before_target,
+                   moved: moved, remaining: remaining, after_target: after, corbeille: trash)
     end
 
     private

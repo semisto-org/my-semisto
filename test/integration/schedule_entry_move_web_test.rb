@@ -25,7 +25,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
                                     title: "Journée plantation")
   end
 
-  def champs(overrides = {})
+  def fields(overrides = {})
     { schedule_entry: { title: "Journée plantation", starts_at: "2026-10-01T10:00" } }.deep_merge(overrides)
   end
 
@@ -47,7 +47,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
   # d'un événement ». Enregistrer depuis l'ancien écran avec un autre
   # projet range l'événement dans l'Agenda du hub, jamais dans ce projet.
   test "calendrier unique : enregistrer avec un autre projet range l'événement dans l'Agenda du hub" do
-    patch schedule_entry_path(@recording), params: champs.merge(target_project_id: @target.id)
+    patch schedule_entry_path(@recording), params: fields.merge(target_project_id: @target.id)
 
     qg = @hub.ensure_hq!(@user)
     @recording.reload
@@ -57,7 +57,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
   end
 
   test "laisser le projet actuel ne déplace rien" do
-    patch schedule_entry_path(@recording), params: champs(schedule_entry: { title: "Renommée" }).merge(target_project_id: @source.id)
+    patch schedule_entry_path(@recording), params: fields(schedule_entry: { title: "Renommée" }).merge(target_project_id: @source.id)
 
     assert_equal @source.id, @recording.reload.bucket_id
     assert_equal "Renommée", @recording.title
@@ -75,7 +75,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
     assert_operator occurrences.size, :>, 1
 
     patch schedule_entry_path(occurrences.first),
-          params: champs(schedule_entry: { title: "Point hebdo", starts_at: "2026-10-05T09:00" })
+          params: fields(schedule_entry: { title: "Point hebdo", starts_at: "2026-10-05T09:00" })
                     .merge(target_project_id: @target.id, recurring_scope: "all")
 
     qg = @hub.ensure_hq!(@user)
@@ -96,7 +96,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
     get edit_schedule_entry_path(@recording, ancienne: 1)
     assert_select "[data-testid=event-project-select] option[value='#{secret.id}']", 0
 
-    patch schedule_entry_path(@recording), params: champs(schedule_entry: { title: "Piratée" }).merge(target_project_id: secret.id)
+    patch schedule_entry_path(@recording), params: fields(schedule_entry: { title: "Piratée" }).merge(target_project_id: secret.id)
     assert_response :not_found
     assert_equal @source.id, @recording.reload.bucket_id
     assert_equal "Journée plantation", @recording.title

@@ -5,7 +5,7 @@ module MySemisto
   # porteur »), là où elles servent. Une réponse porte QUI a répondu et QUAND —
   # sans quoi le designer ne saurait pas d'où sort la phrase qu'il lit.
   #
-  # Successeur du legacy `design_client_contributions` (terrain_questionnaire,
+  # Successeur du legacy `design_client_contributions` (land_questionnaire,
   # wishlist, plant_journal), dont les 35 lignes de prod sont des coquilles vides.
   class HolderQuestionnaire
     SECTION = "client_observations".freeze

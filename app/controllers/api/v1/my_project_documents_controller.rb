@@ -105,7 +105,7 @@ module Api
           note = requested_voice_note(hub)
           body = if params.key?(:body)
             # Les fichiers joints : gardés, neufs (envoi direct) ou retirés.
-            RichBodyWithAttachments.resolve(params[:body].to_s, user: Current.user, hub: hub, existants: RichBodyWithAttachments.sgids_of(doc.body))
+            RichBodyWithAttachments.resolve(params[:body].to_s, user: Current.user, hub: hub, existing: RichBodyWithAttachments.sgids_of(doc.body))
           else
             doc.body&.body
           end

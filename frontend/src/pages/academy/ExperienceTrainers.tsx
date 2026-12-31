@@ -50,11 +50,11 @@ export function ExperienceTrainers() {
     >
       {p && (
         <>
-          <PublicLink publicPage={p.lien_public} />
+          <PublicLink publicPage={p.public_link} />
           {isOpen && (
             <Invite
-              candidats={p.candidats}
-              fermer={close}
+              candidates={p.candidates}
+              close={close}
               invite={(id, name) => {
                 setOpen(false);
                 setAnnouncement(`${name} est invité·e. Copie son lien ou envoie-le par email.`);
@@ -135,7 +135,7 @@ function PublicLink({ publicPage }: { publicPage: string }) {
   );
 }
 
-function Invite({ candidats: candidates, fermer: close, invite: guest }: { candidats: { id: number; nom: string }[]; fermer: () => void; invite: (id: number, name: string) => void }) {
+function Invite({ candidates: candidates, close: close, invite: guest }: { candidates: { id: number; nom: string }[]; close: () => void; invite: (id: number, name: string) => void }) {
   const invite = useInvite();
   const title = useRef<HTMLHeadingElement>(null);
   const firstNameRef = useRef<HTMLInputElement>(null);
@@ -340,11 +340,11 @@ function Row({ f, announce, focus: focusOn }: { f: Trainer; announce: (s: string
           {f.nom}
         </h2>
         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${BADGE[f.adhesion.cle]}`}>{f.adhesion.libelle}</span>
-        {f.propositions_libelle && <span className="text-sm text-texte-discret">{f.propositions_libelle}</span>}
+        {f.proposals_label && <span className="text-sm text-texte-discret">{f.proposals_label}</span>}
       </div>
       <p className="m-0 break-words text-sm text-texte-discret">
         {f.email ?? "Pas d'email : copie le lien et transmets-le."}
-        {f.invitation_envoyee_le && ` · lien envoyé le ${longDay(f.invitation_envoyee_le)}`}
+        {f.invitation_sent_on && ` · lien envoyé le ${longDay(f.invitation_sent_on)}`}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={`formateur-lien-${f.id}`} className="sr-only">

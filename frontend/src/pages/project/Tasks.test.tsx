@@ -17,7 +17,7 @@ const ME = {
 
 const task = (id: number, title: string, extra: Partial<ProjectTask> = {}): ProjectTask => ({
   id, title, completed: false, due_on: null, completable: true, recurrence: null,
-  assignees: [], sous_taches: null, commentaires: 0, notes: false, ...extra,
+  assignees: [], subtasks: null, commentaires: 0, notes: false, ...extra,
 });
 
 const BASE: ProjectTasks = {
@@ -32,12 +32,12 @@ const BASE: ProjectTasks = {
       { id: 9, name: "Potager collectif", hq: false },
       { id: 12, name: "Verger de Namur", hq: false },
     ],
-    libres: { list_id: 101, taches: [task(11, "Arroser les semis")], terminees: [] },
-    listes: [
+    free: { list_id: 101, taches: [task(11, "Arroser les semis")], terminees: [] },
+    lists: [
       {
-        id: 200, title: "Printemps", description: "Avant la reprise de végétation.", terminee: false,
+        id: 200, title: "Printemps", description: "Avant la reprise de végétation.", finished: false,
         taches: [
-          task(21, "Tailler les pommiers", { due_on: "2026-11-28", assignees: [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Exemple" }, { id: 8, name: "Zoé Exemple" }], sous_taches: { total: 3, done: 1 } }),
+          task(21, "Tailler les pommiers", { due_on: "2026-11-28", assignees: [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Exemple" }, { id: 8, name: "Zoé Exemple" }], subtasks: { total: 3, done: 1 } }),
           task(22, "Pailler les buttes", { due_on: "2026-12-10" }),
           task(23, "Commander les plants"),
         ],
@@ -45,7 +45,7 @@ const BASE: ProjectTasks = {
         terminees: [task(25, "Nettoyer les outils", { completed: true })],
       },
       {
-        id: 300, title: "Hiver", description: null, terminee: true,
+        id: 300, title: "Hiver", description: null, finished: true,
         taches: [], groupes: [], terminees: [task(31, "Protéger les jeunes plants", { completed: true })],
       },
     ],
@@ -64,7 +64,7 @@ function stub(options: { data?: ProjectTasks; statut?: number; writingFailure?: 
   let status = options.statut ?? 200;
   const all = () => {
     const t = state.todoset!;
-    return [t.libres, ...t.listes, ...t.listes.flatMap((l) => l.groupes)];
+    return [t.free, ...t.lists, ...t.lists.flatMap((l) => l.groupes)];
   };
   vi.stubGlobal(
     "fetch",
@@ -88,8 +88,8 @@ function stub(options: { data?: ProjectTasks; statut?: number; writingFailure?: 
             const j = finished.findIndex((t) => t.id === id);
             if (j >= 0 && !body.completed) block.taches.push({ ...finished.splice(j, 1)[0]!, completed: false });
           }
-          for (const l of state.todoset!.listes) {
-            l.terminee = l.terminees.length > 0 && l.taches.length === 0 && l.groupes.every((g) => g.taches.length === 0);
+          for (const l of state.todoset!.lists) {
+            l.finished = l.terminees.length > 0 && l.taches.length === 0 && l.groupes.every((g) => g.taches.length === 0);
           }
           return answer({});
         });
@@ -106,7 +106,7 @@ function stub(options: { data?: ProjectTasks; statut?: number; writingFailure?: 
       }
       const archive = url.match(/\/recordings\/(\d+)\/archive$/);
       if (archive && method === "POST") {
-        for (const l of state.todoset!.listes) l.groupes = l.groupes.filter((g) => g.id !== Number(archive[1]));
+        for (const l of state.todoset!.lists) l.groupes = l.groupes.filter((g) => g.id !== Number(archive[1]));
         return answer({}, 201);
       }
       if (url.endsWith("/my/projects/7/todoset") && method === "PATCH") {
@@ -116,12 +116,12 @@ function stub(options: { data?: ProjectTasks; statut?: number; writingFailure?: 
       const group = url.match(/\/todolists\/(\d+)\/todo_groups$/);
       if (group && method === "POST") {
         const id = 600 + calls.length;
-        state.todoset!.listes.find((l) => l.id === Number(group[1]))?.groupes.push({ id, title: body.title, taches: [] });
+        state.todoset!.lists.find((l) => l.id === Number(group[1]))?.groupes.push({ id, title: body.title, taches: [] });
         return answer({ recording: { id, recordable_type: "TodoGroup", title: body.title } }, 201);
       }
       const renamed = url.match(/\/todo_groups\/(\d+)$/);
       if (renamed && method === "PATCH") {
-        for (const l of state.todoset!.listes) for (const g of l.groupes) if (g.id === Number(renamed[1])) g.title = body.title;
+        for (const l of state.todoset!.lists) for (const g of l.groupes) if (g.id === Number(renamed[1])) g.title = body.title;
         return answer({});
       }
       const assigned = url.match(/\/todos\/(\d+)$/);
@@ -130,31 +130,31 @@ function stub(options: { data?: ProjectTasks; statut?: number; writingFailure?: 
       }
       const promoted = url.match(/\/todo_groups\/(\d+)\/promote$/);
       if (promoted && method === "POST") {
-        for (const l of [...state.todoset!.listes]) {
+        for (const l of [...state.todoset!.lists]) {
           const g = l.groupes.find((x) => x.id === Number(promoted[1]));
           if (!g) continue;
           l.groupes = l.groupes.filter((x) => x !== g);
-          state.todoset!.listes.push({ id: g.id, title: g.title, description: null, terminee: false, taches: g.taches, groupes: [], terminees: [] });
+          state.todoset!.lists.push({ id: g.id, title: g.title, description: null, finished: false, taches: g.taches, groupes: [], terminees: [] });
         }
         return answer({ recording: { id: Number(promoted[1]), recordable_type: "Todolist" } });
       }
       const demote = url.match(/\/todolists\/(\d+)\/demote$/);
       if (demote && method === "POST") {
-        const l = state.todoset!.listes.find((x) => x.id === Number(demote[1]))!;
-        state.todoset!.listes = state.todoset!.listes.filter((x) => x !== l);
-        state.todoset!.listes.find((x) => x.id === body.target_todolist_id)!.groupes.push({ id: l.id, title: l.title, taches: l.taches }, ...l.groupes);
+        const l = state.todoset!.lists.find((x) => x.id === Number(demote[1]))!;
+        state.todoset!.lists = state.todoset!.lists.filter((x) => x !== l);
+        state.todoset!.lists.find((x) => x.id === body.target_todolist_id)!.groupes.push({ id: l.id, title: l.title, taches: l.taches }, ...l.groupes);
         return answer({ recording: { id: l.id, recordable_type: "TodoGroup" } });
       }
       const groupOrder = url.match(/\/todolists\/(\d+)\/todo_groups\/reorder$/);
       if (groupOrder && method === "PATCH") {
-        const l = state.todoset!.listes.find((x) => x.id === Number(groupOrder[1]))!;
+        const l = state.todoset!.lists.find((x) => x.id === Number(groupOrder[1]))!;
         const ids = (body as { order: { id: number }[] }).order.map((o) => o.id);
         l.groupes.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
         return new Promise((ok) => ok(new Response(null, { status: 204 })));
       }
       if (url.match(/\/todosets\/\d+\/todolists\/reorder$/) && method === "PATCH") {
         const ids = (body as { order: { id: number }[] }).order.map((o) => o.id);
-        state.todoset!.listes.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+        state.todoset!.lists.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
         return new Promise((ok) => ok(new Response(null, { status: 204 })));
       }
       if (url.match(/\/todosets\/\d+\/move$/) && method === "POST") {
@@ -163,11 +163,11 @@ function stub(options: { data?: ProjectTasks; statut?: number; writingFailure?: 
       }
       if (url.match(/\/todosets\/\d+\/todolists$/) && method === "POST") {
         const id = 400 + calls.length;
-        state.todoset!.listes.push({ id, title: body.title, description: null, terminee: false, taches: [], groupes: [], terminees: [] });
+        state.todoset!.lists.push({ id, title: body.title, description: null, finished: false, taches: [], groupes: [], terminees: [] });
         return answer({ recording: { id, recordable_type: "Todolist", title: body.title } }, 201);
       }
       if (url.match(/\/todosets\/\d+\/todos$/)) {
-        state.todoset!.libres.taches.push(task(950 + calls.length, body.title));
+        state.todoset!.free.taches.push(task(950 + calls.length, body.title));
         return answer({}, 201);
       }
       if (url.includes("/my/projects/7/todoset")) {
@@ -266,7 +266,7 @@ describe("Tâches d'un projet", () => {
 
   it("la liste qui devient terminée se replie : le focus va à la bascule des listes terminées", async () => {
     const data = structuredClone(BASE);
-    data.todoset!.listes.push({ id: 500, title: "Taille", description: null, terminee: false, taches: [task(51, "Tailler la haie")], groupes: [], terminees: [] });
+    data.todoset!.lists.push({ id: 500, title: "Taille", description: null, finished: false, taches: [task(51, "Tailler la haie")], groupes: [], terminees: [] });
     stub({ data });
     renderPage();
     fireEvent.click(await screen.findByRole("checkbox", { name: "Tailler la haie" }));
@@ -363,11 +363,11 @@ describe("Tâches d'un projet", () => {
   it("les listes terminées : la bascule au-dessus des listes, puis l'ordre v1 sans mise à part", async () => {
     const data = structuredClone(BASE);
     // Une liste terminée AVANT une active : dépliée, elle garde sa place.
-    data.todoset!.listes.unshift({
+    data.todoset!.lists.unshift({
       id: 400,
       title: "Automne",
       description: null,
-      terminee: true,
+      finished: true,
       taches: [],
       groupes: [],
       terminees: [task(41, "Ramasser les feuilles", { completed: true, due_on: "2026-10-03" })],
@@ -396,7 +396,7 @@ describe("Tâches d'un projet", () => {
 
   it("commentaires et notes se disent aux lecteurs d'écran", async () => {
     const data = structuredClone(BASE);
-    data.todoset!.listes[0]!.taches[1] = task(22, "Pailler les buttes", { commentaires: 3, notes: true });
+    data.todoset!.lists[0]!.taches[1] = task(22, "Pailler les buttes", { commentaires: 3, notes: true });
     stub({ data });
     renderPage();
     const spring = await screen.findByRole("region", { name: "Printemps" });
@@ -417,7 +417,7 @@ describe("Tâches d'un projet", () => {
 
   it("sans tâche libre, pas de section vide : seul le bouton d'ajout reste", async () => {
     const data = structuredClone(BASE);
-    data.todoset!.libres = { list_id: null, taches: [], terminees: [] };
+    data.todoset!.free = { list_id: null, taches: [], terminees: [] };
     stub({ data });
     renderPage();
     await screen.findByRole("region", { name: "Printemps" });
@@ -441,7 +441,7 @@ describe("Tâches d'un projet", () => {
 
   it("une série récurrente ne se coche pas", async () => {
     const series = structuredClone(BASE);
-    series.todoset!.listes[0]!.taches.push(
+    series.todoset!.lists[0]!.taches.push(
       task(26, "Arroser chaque semaine", { completable: false, recurrence: { role: "series", label: "Chaque semaine", series_id: null } }),
       task(27, "Arroser (cette semaine)", { recurrence: { role: "instance", label: "Chaque semaine", series_id: 26 } }),
     );
@@ -482,8 +482,8 @@ describe("Tâches d'un projet", () => {
     vi.unstubAllGlobals();
 
     const empty = structuredClone(BASE);
-    empty.todoset!.listes = [];
-    empty.todoset!.libres = { list_id: null, taches: [], terminees: [] };
+    empty.todoset!.lists = [];
+    empty.todoset!.free = { list_id: null, taches: [], terminees: [] };
     stub({ data: empty });
     renderPage();
     expect(await screen.findByText("Pas encore de tâche")).toBeInTheDocument();
@@ -710,8 +710,8 @@ describe("Tâches d'un projet", () => {
 
     it("transformer une liste en groupe d'une autre liste : on choisit la liste, elle devient un groupe", async () => {
       const data = structuredClone(BASE);
-      data.todoset!.listes[1]!.terminee = false;
-      data.todoset!.listes[1]!.taches = [task(32, "Tailler les arbres nus")];
+      data.todoset!.lists[1]!.finished = false;
+      data.todoset!.lists[1]!.taches = [task(32, "Tailler les arbres nus")];
       const { calls } = stub({ data });
       renderPage();
       const hiver = await listMenu("Hiver");
@@ -749,9 +749,9 @@ describe("Tâches d'un projet", () => {
 
     it("monter et descendre : l'ordre complet est envoyé, annoncé, et le focus reste sur le bouton", async () => {
       const data = structuredClone(BASE);
-      data.todoset!.listes[1]!.terminee = false;
-      data.todoset!.listes[1]!.taches = [task(32, "Tailler les arbres nus")];
-      data.todoset!.listes[1]!.terminees = [];
+      data.todoset!.lists[1]!.finished = false;
+      data.todoset!.lists[1]!.taches = [task(32, "Tailler les arbres nus")];
+      data.todoset!.lists[1]!.terminees = [];
       const { calls } = stub({ data });
       renderPage();
       await screen.findByRole("heading", { level: 2, name: "Hiver" });
@@ -776,7 +776,7 @@ describe("Tâches d'un projet", () => {
 
     it("l'ordre des groupes passe par la liste", async () => {
       const data = structuredClone(BASE);
-      data.todoset!.listes[0]!.groupes.push({ id: 211, title: "Plantations", taches: [] });
+      data.todoset!.lists[0]!.groupes.push({ id: 211, title: "Plantations", taches: [] });
       const { calls } = stub({ data });
       renderPage();
       await screen.findByRole("heading", { level: 3, name: "Plantations" });

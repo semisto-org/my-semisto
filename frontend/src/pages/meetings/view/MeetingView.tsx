@@ -310,7 +310,7 @@ export function MeetingView({ m, feedback, onLeave }: { m: MeetingPage; feedback
           point={poster}
           deck={deck}
           feedback={feedback}
-          onglet={slideTab}
+          tab={slideTab}
           setTab={setSlideTab}
           onClose={() => setSlides(false)}
           onProcessed={finishPoint}

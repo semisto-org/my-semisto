@@ -26,17 +26,17 @@ class ContactDuplicates
   LEGAL_FORMS = %w[asbl vzw aisbl ivzw sa nv srl bv sprl bvba scrl cvba sc cv scs sca snc sas sarl gmbh ltd fondation stichting].freeze
 
   RecordView = Struct.new(:contact, :liens, keyword_init: true) do
-    def poids = liens.values.sum
+    def weight = liens.values.sum
   end
 
-  GroupItem = Struct.new(:kind, :fiches, :raisons, keyword_init: true) do
+  GroupItem = Struct.new(:kind, :fiches, :reasons, keyword_init: true) do
     # La fiche à garder : celle qui porte le plus (inscriptions, pièces,
     # étiquettes…), puis celle qui a une adresse, puis la plus ancienne.
-    def a_garder
-      fiches.max_by { |f| [ f.poids, f.contact.email.present? ? 1 : 0, f.contact.member_id ? 1 : 0, -f.contact.id ] }
+    def to_keep
+      fiches.max_by { |f| [ f.weight, f.contact.email.present? ? 1 : 0, f.contact.member_id ? 1 : 0, -f.contact.id ] }
     end
 
-    def to_absorb = fiches - [ a_garder ]
+    def to_absorb = fiches - [ to_keep ]
   end
 
   def self.of_the_hub(hub) = new(hub).groupes
@@ -114,9 +114,9 @@ class ContactDuplicates
       GroupItem.new(
         kind: members.first.kind,
         fiches: members.sort_by(&:id).map { |c| RecordView.new(contact: c, liens: links[c.id]) },
-        raisons: members.flat_map { |c| reasons[c.id].to_a }.uniq.sort
+        reasons: members.flat_map { |c| reasons[c.id].to_a }.uniq.sort
       )
-    }.sort_by { |g| g.a_garder.contact.display_name.to_s.downcase }
+    }.sort_by { |g| g.to_keep.contact.display_name.to_s.downcase }
   end
 
   # Ce que chaque fiche porte — ce que la fusion déplacera. Une requête groupée
@@ -129,7 +129,7 @@ class ContactDuplicates
       depenses: merge_counts(account.(Expense.all, :supplier_contact_id), account.(Expense.all, :beneficiary_contact_id)),
       ventes: account.(Shop::Sale.all),
       projets: account.(ProjectHolder.all),
-      etiquettes: account.(ContactTag.all),
+      labels: account.(ContactTag.all),
       liens: merge_counts(account.(ContactLink.all, :person_contact_id), account.(ContactLink.all, :organisation_contact_id)),
       # C3 (v2) : ce que la fusion déplace aussi, pour que la fiche proposée
       # soit bien celle qui porte le plus.

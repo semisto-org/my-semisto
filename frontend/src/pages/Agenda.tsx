@@ -70,8 +70,8 @@ export function Agenda() {
   const choice = useAgendaFilters();
   const [announcement, announce] = useAnnouncer();
   // #381 : l'événement ouvert dans le panneau latéral (feuille plein écran au téléphone).
-  const [isOpen, setOpen] = useState<{ e: Event; origine: HTMLElement | null } | null>(null);
-  const openPanel = (e: Event, origin: HTMLElement | null) => setOpen({ e, origine: origin });
+  const [isOpen, setOpen] = useState<{ e: Event; origin: HTMLElement | null } | null>(null);
+  const openPanel = (e: Event, origin: HTMLElement | null) => setOpen({ e, origin: origin });
   const [composer, setComposer] = useState<ComposerOpening | null>(null);
   const openComposer = (date: string | null, origin: HTMLElement | null, extra?: Pick<ComposerOpening, "hubId" | "targetProjectId" | "nextFrom" | "retour">) => {
     setOpen(null);
@@ -81,7 +81,7 @@ export function Agenda() {
       targetProjectId: extra?.targetProjectId ?? null,
       nextFrom: extra?.nextFrom ?? null,
       retour: extra?.retour ?? null,
-      origine: origin,
+      origin: origin,
     });
   };
   const closeComposer = () => setComposer(null);
@@ -306,7 +306,7 @@ export function Agenda() {
                   <span aria-hidden="true">›</span>
                 </button>
               )}
-              {view !== "year" && <GoToMonth ancre={anchor} onChoice={(date) => applyChange({ date })} />}
+              {view !== "year" && <GoToMonth anchor={anchor} onChoice={(date) => applyChange({ date })} />}
             </div>
           </div>
           {/* The year view always reads events only (the API imposes it). */}
@@ -344,7 +344,7 @@ export function Agenda() {
         )}
 
         {view === "year" && !agenda.isError ? (
-          <Year annee={anchor.slice(0, 4)} data={readyYear ? data! : null} evenements={readyYear ? visible : []} aujourdhui={today} hubName={hubName} currentMonth={currentMonth} onOpenMonth={openMonth} />
+          <Year annee={anchor.slice(0, 4)} data={readyYear ? data! : null} evenements={readyYear ? visible : []} today={today} hubName={hubName} currentMonth={currentMonth} onOpenMonth={openMonth} />
         ) : agenda.isPending ? (
           <p role="status" className="text-texte-discret">
             Chargement de l'agenda…
@@ -357,11 +357,11 @@ export function Agenda() {
             </button>
           </div>
         ) : view === "week" && wideScreen ? (
-          <WeekGrid jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} aujourdhui={today} hubName={hubName} onAdd={(day, origin) => openComposer(day, origin)} />
+          <WeekGrid jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} today={today} hubName={hubName} onAdd={(day, origin) => openComposer(day, origin)} />
         ) : view === "week" ? (
-          <Week jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} aujourdhui={today} hubName={hubName} onAdd={openComposer} />
+          <Week jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} today={today} hubName={hubName} onAdd={openComposer} />
         ) : (
-          <Month ancre={anchor} jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} aujourdhui={today} hubName={hubName} onAdd={openComposer} />
+          <Month anchor={anchor} jours={daysBetween(start, end)} data={data!} evenements={visible} taches={visibleTasks} today={today} hubName={hubName} onAdd={openComposer} />
         )}
 
         {data && <Upcoming data={data} colorOf={colorOf} hubName={hubName} polesBeds={polesBeds} hubsOff={hubsOff} />}
@@ -369,7 +369,7 @@ export function Agenda() {
           <EventPanel
             key={isOpen.e.id}
             e={isOpen.e}
-            origine={isOpen.origine}
+            origin={isOpen.origin}
             hubName={hubName}
             poleLabel={(key) => data?.poles.find((p) => p.key === key)?.label}
             onClose={() => setOpen(null)}
@@ -432,11 +432,11 @@ function leaveOf(data: AgendaData, day: string) {
   return data.conges.find((c) => day >= c.du && day <= c.au) ?? null;
 }
 
-type Layer = { data: AgendaData; evenements: Event[]; taches: DatedTask[]; aujourdhui: string; hubName: HubName };
+type Layer = { data: AgendaData; evenements: Event[]; taches: DatedTask[]; today: string; hubName: HubName };
 
 type AddEvent = (date: string | null, origin: HTMLElement | null) => void;
 
-function Week({ jours: days, data, evenements: events, taches: tasks, aujourdhui: today, hubName, onAdd }: { jours: string[]; onAdd: AddEvent } & Layer) {
+function Week({ jours: days, data, evenements: events, taches: tasks, today: today, hubName, onAdd }: { jours: string[]; onAdd: AddEvent } & Layer) {
   const map = byDay(events, days);
   const byTask = tasksByDay(tasks, days);
   const empty = emptyWeek(data, events, tasks);
@@ -444,7 +444,7 @@ function Week({ jours: days, data, evenements: events, taches: tasks, aujourdhui
     <div className="flex flex-col gap-3" data-help="agenda-days">
       {empty && <p className={`${cardClass} m-0 bg-surface px-6 py-5 text-texte-discret`}>{emptyWeekMessage(data)}</p>}
       {days.map((j) => (
-        <Day key={j} jour={j} evenements={map.get(j)!} taches={byTask.get(j)!} data={data} aujourdhui={today} hubName={hubName} hideEmpty={empty} onAdd={onAdd} />
+        <Day key={j} jour={j} evenements={map.get(j)!} taches={byTask.get(j)!} data={data} today={today} hubName={hubName} hideEmpty={empty} onAdd={onAdd} />
       ))}
     </div>
   );
@@ -455,7 +455,7 @@ function Day({
   evenements: events,
   taches: tasks,
   data,
-  aujourdhui: today,
+  today: today,
   hubName,
   hideEmpty = false,
   onAdd,
@@ -464,12 +464,12 @@ function Day({
   evenements: Event[];
   taches: DatedTask[];
   data: AgendaData;
-  aujourdhui: string;
+  today: string;
   hubName: HubName;
   hideEmpty?: boolean;
   onAdd: AddEvent;
 }) {
-  const birthdays = data.anniversaires.filter((a) => a.date === day);
+  const birthdays = data.birthdays.filter((a) => a.date === day);
   const leave = leaveOf(data, day);
   if (hideEmpty && events.length === 0 && tasks.length === 0 && birthdays.length === 0) return null;
   const isToday = day === today;
@@ -608,7 +608,7 @@ const MONTH_NAMES = ["janvier", "février", "mars", "avril", "mai", "juin", "jui
 // Deux listes (mois, année) plutôt qu'un champ « month » : Safari et Firefox
 // ordinateur le rendent en texte libre, et Chrome naviguerait à chaque chiffre
 // tapé. L'année de l'ancre est toujours proposée, même hors de la plage.
-function GoToMonth({ ancre: anchor, onChoice }: { ancre: string; onChoice: (date: string) => void }) {
+function GoToMonth({ anchor: anchor, onChoice }: { anchor: string; onChoice: (date: string) => void }) {
   const year = Number(anchor.slice(0, 4));
   const month = Number(anchor.slice(5, 7));
   const current = new Date().getFullYear();
@@ -647,7 +647,7 @@ function GoToMonth({ ancre: anchor, onChoice }: { ancre: string; onChoice: (date
   );
 }
 
-function Month({ ancre: anchor, jours: days, data, evenements: events, taches: tasks, aujourdhui: today, hubName, onAdd }: { ancre: string; jours: string[]; onAdd: AddEvent } & Layer) {
+function Month({ anchor: anchor, jours: days, data, evenements: events, taches: tasks, today: today, hubName, onAdd }: { anchor: string; jours: string[]; onAdd: AddEvent } & Layer) {
   const map = byDay(events, days);
   const byTask = tasksByDay(tasks, days);
   const month = anchor.slice(0, 7);
@@ -670,7 +670,7 @@ function Month({ ancre: anchor, jours: days, data, evenements: events, taches: t
             const dayTasks = byTask.get(j)!;
             const outsideMonth = j.slice(0, 7) !== month;
             const leave = leaveOf(data, j);
-            const birthday = data.anniversaires.some((a) => a.date === j);
+            const birthday = data.birthdays.some((a) => a.date === j);
             const isToday = j === today;
             const past = !outsideMonth && j < today;
             const weekEnd = rank % 7 >= 5;
@@ -735,7 +735,7 @@ function Month({ ancre: anchor, jours: days, data, evenements: events, taches: t
           })}
         </div>
       </div>
-      <Day jour={chosenDay} evenements={map.get(chosenDay) ?? []} taches={byTask.get(chosenDay) ?? []} data={data} aujourdhui={today} hubName={hubName} onAdd={onAdd} />
+      <Day jour={chosenDay} evenements={map.get(chosenDay) ?? []} taches={byTask.get(chosenDay) ?? []} data={data} today={today} hubName={hubName} onAdd={onAdd} />
     </div>
   );
 }

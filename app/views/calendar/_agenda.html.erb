@@ -81,16 +81,16 @@
               <% end %>
               <% items.each do |item| %>
                 <% if item[:kind] == :event %>
-                  <% mien = item[:mine] %>
+                  <% mine = item[:mine] %>
                   <% orgas = Array(item[:organizers]) %>
                   <%# 2026-11-27 (Michael) — l'événement EN COURS ressort : fond
                       feuille, anneau, mention « En cours » (`ScheduleEntry#ongoing?`). %>
                   <% en_cours = !item[:cancelled] && item[:entry].respond_to?(:ongoing?) && item[:entry].ongoing? %>
                   <%= link_to item[:href] || "#",
-                        class: "flex items-center gap-3 rounded-none border px-3 py-2 text-sm transition #{en_cours ? "border-feuille-500 bg-feuille-50 ring-1 ring-feuille-500 hover:border-feuille-600" : "border-loam-200 hover:border-loam-300 #{mien ? "bg-brand-50" : "bg-white"}"} #{"opacity-70" if item[:archived]}",
+                        class: "flex items-center gap-3 rounded-none border px-3 py-2 text-sm transition #{en_cours ? "border-feuille-500 bg-feuille-50 ring-1 ring-feuille-500 hover:border-feuille-600" : "border-loam-200 hover:border-loam-300 #{mine ? "bg-brand-50" : "bg-white"}"} #{"opacity-70" if item[:archived]}",
                         style: "border-left: 3px solid #{item[:color]};",
                         title: item[:recording]&.title,
-                        data: { testid: "agenda-event", mine: mien.to_s, calendar_item: "", ongoing: (true if en_cours),
+                        data: { testid: "agenda-event", mine: mine.to_s, calendar_item: "", ongoing: (true if en_cours),
                                 action: "calendar-bubble#open", calendar_bubble_id_param: item[:recording].id } do %>
                     <span class="w-14 flex-none font-bold text-loam-700" data-testid="agenda-time">
                       <% if item[:spans] && item[:starts_here] && item[:entry] %>

@@ -243,7 +243,7 @@ function NewForm({ data, boardId, fail }: { data: RetrospectivesPage; boardId: n
           Facilitateur·rice
         </span>
         <SearchableList
-          etiquette="Facilitateur·rice"
+          label="Facilitateur·rice"
           inputId="retro-facilitator"
           options={[{ valeur: "", libelle: "À désigner" }, ...data.members.map((m) => ({ valeur: String(m.id), libelle: m.name }))]}
           valeur={facilitator}

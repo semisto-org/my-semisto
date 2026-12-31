@@ -74,7 +74,7 @@ export function TypeSessions() {
 
 function Content({ page, titre: title }: { page: PageType; titre: RefObject<HTMLHeadingElement | null> }) {
   const t = page.type;
-  const price = euros(page.modele_couts.prix_cents);
+  const price = euros(page.modele_couts.price_cents);
   return (
     <>
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -90,7 +90,7 @@ function Content({ page, titre: title }: { page: PageType; titre: RefObject<HTML
           </h1>
           {t.description && <p className="m-0 max-w-2xl text-encre-douce [overflow-wrap:anywhere]">{t.description}</p>}
         </div>
-        <AppLink url={page.liens.organiser} className={createButtonClass}>
+        <AppLink url={page.liens.organize} className={createButtonClass}>
           <span aria-hidden="true">+</span>Organiser une session
         </AppLink>
       </header>
@@ -133,7 +133,7 @@ function Content({ page, titre: title }: { page: PageType; titre: RefObject<HTML
           <Sessions page={page} />
         </div>
         <aside aria-label="À côté des sessions" className="flex min-w-0 flex-col gap-8">
-          {page.prochaines_seances.length > 0 && <Next seances={page.prochaines_seances} />}
+          {page.next_class_sessions.length > 0 && <Next class_sessions={page.next_class_sessions} />}
           {t.notes_html && (
             <section aria-labelledby="notes-titre" data-testid="notes">
               <h2 id="notes-titre" className="m-0 mb-3 text-[19px] font-black text-encre">
@@ -157,7 +157,7 @@ function Sessions({ page }: { page: PageType }) {
           Aucune session pour l'instant
         </h2>
         <p className="m-0 text-encre-douce">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
-        <AppLink url={page.liens.organiser} className={createButtonClass}>
+        <AppLink url={page.liens.organize} className={createButtonClass}>
           <span aria-hidden="true">+</span>Organiser une session
         </AppLink>
       </section>
@@ -192,7 +192,7 @@ const shortDay = (iso: string) => {
 };
 const hour = (iso: string) => new Intl.DateTimeFormat("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: TIMEZONE }).format(new Date(iso));
 
-function Next({ seances: classSessions }: { seances: NextClassSession[] }) {
+function Next({ class_sessions: classSessions }: { class_sessions: NextClassSession[] }) {
   return (
     <section aria-labelledby="prochaines-titre">
       <h2 id="prochaines-titre" className="m-0 mb-3 text-[19px] font-black text-encre">

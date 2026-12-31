@@ -19,9 +19,9 @@ class MemberHerbarium
       titre: stamp.title,
       date: stamp.to_collect ? I18n.t("my_semisto.herbarium.collect_on", date: date) : date,
       annee: stamp.year,
-      plante: stamp.plant,
+      plant: stamp.plant,
       inclinaison: stamp.tilt,
-      a_cueillir: stamp.to_collect,
+      to_pick: stamp.to_collect,
       lien: lien(stamp.href)
     }
   end
@@ -50,9 +50,9 @@ class MemberHerbarium
     buffer = ->(s) { self.class.buffer(s, today: @today) }
     {
       vide: herbarium.empty?,
-      compteurs: { cueillis: herbarium.collected.size, depuis: herbarium.since_year, a_cueillir: herbarium.to_collect.size },
-      a_cueillir: herbarium.to_collect.map(&buffer),
-      annees: herbarium.by_year.map { |year, stamps| { annee: year, tampons: stamps.map(&buffer) } },
+      compteurs: { cueillis: herbarium.collected.size, depuis: herbarium.since_year, to_pick: herbarium.to_collect.size },
+      to_pick: herbarium.to_collect.map(&buffer),
+      annees: herbarium.by_year.map { |year, stamps| { annee: year, stamps: stamps.map(&buffer) } },
       # « Voir mes activités » de l'herbier vide : pas pour qui n'est que formateur (`my_semisto_trainings_entry?`).
       activites: !MySemisto::TrainerActivities.for(member).any? || MySemisto::AccessibleActivities.for(member).beyond_training_any?
     }

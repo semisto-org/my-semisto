@@ -63,8 +63,8 @@ module Administratio::FiscalYearScope
 
   # La plage de dates de l'exercice choisi (nil : aucun filtre). `structure`
   # défaut : celle que l'écran regarde.
-  def fiscal_year_period(structure: screen_structure, marquer: true)
-    @fiscal_year_read = true if marquer
+  def fiscal_year_period(structure: screen_structure, mark: true)
+    @fiscal_year_read = true if mark
     year = fiscal_year_year or return nil
     @fiscal_year_periods ||= {}
     @fiscal_year_periods[structure&.id] ||= begin

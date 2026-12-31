@@ -124,7 +124,7 @@ begin
   q = d.execute_script("const t=document.querySelector('input[name=title]'); const d0=document.querySelector('tbody tr input'); return { titre: t && t.value, coupe: t ? t.scrollWidth > t.clientWidth + 1 : null, desc: d0 && d0.value, unite: [...document.querySelectorAll('input')].map(i=>i.value).find(v => v === 'plants') }")
   checked("568 titre ne bégaie pas", !q["titre"].to_s.scan("Jardin-forêt").size.>(1), q["titre"])
   checked("563 désignation complète", q["desc"].to_s.include?("(") && q["desc"].to_s.include?("—"), q["desc"])
-  checked("563 unité accordée", q["unite"] == "plants")
+  checked("563 unité accordée", q["unit"] == "plants")
 
   # 564 + 567 — plan PDF et liste
   uri = URI("#{BASE}/conceptio/designs/#{DESIGN}/plan.pdf")

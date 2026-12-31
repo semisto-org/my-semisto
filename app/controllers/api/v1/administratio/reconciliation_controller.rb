@@ -63,8 +63,8 @@ module Api
             transaction_id: tx.id, q: q,
             results: results.map do |r|
               {
-                kind: r.kind, id: r.record.id, title: r.titre, date: r.date&.iso8601, days_apart: r.ecart_jours,
-                counterparty: r.tiers, status: r.statut, amount_cents: r.montant_cents, amount_gap_cents: r.ecart_cents,
+                kind: r.kind, id: r.record.id, title: r.titre, date: r.date&.iso8601, days_apart: r.gap_days,
+                counterparty: r.tiers, status: r.statut, amount_cents: r.amount_cents, amount_gap_cents: r.gap_cents,
                 settled: r.solde?, url: record_link(r.record),
                 action: { method: "POST", path: "/administratio/transactions/#{tx.id}/reconcile",
                           params: { document_type: r.document_type, document_id: r.record.id } }
@@ -94,15 +94,15 @@ module Api
         end
 
         def compte = (@account ||= params[:account_id].presence && current_hub.cash_accounts.find_by(id: params[:account_id]))
-        def sens = params[:direction].presence_in(%w[in out])
+        def direction = params[:direction].presence_in(%w[in out])
         def recherche = params[:q].to_s.strip.presence
         def mois(months) = months.detect { _1.strftime("%Y-%m") == params[:month] }
-        def active_filter?(months) = [ recherche, compte, sens, mois(months) ].any?
+        def active_filter?(months) = [ recherche, compte, direction, mois(months) ].any?
 
         # Les filtres de l'écran : compte, sens, mois, recherche (contrepartie, communication).
         def filter(scope, months)
           scope = scope.where(cash_account_id: compte.id) if compte
-          scope = (sens == "in" ? scope.credits : scope.debits) if sens
+          scope = (direction == "in" ? scope.credits : scope.debits) if direction
           if (m = mois(months))
             scope = scope.where(date: m..m.end_of_month)
           end
@@ -169,10 +169,10 @@ module Api
           else { document_type: p.document_type, document_id: p.record.id }
           end
           {
-            kind: p.kind, id: p.record.id, title: p.titre, date: p.date&.iso8601, days_apart: p.ecart_jours,
+            kind: p.kind, id: p.record.id, title: p.titre, date: p.date&.iso8601, days_apart: p.gap_days,
             counterparty: p.tiers, reference: p.reference, status: p.statut,
-            amount_cents: p.montant_cents, amount_gap_cents: p.ecart_cents,
-            level: p.niveau, score: p.score, reasons: p.raisons, warnings: p.alertes,
+            amount_cents: p.amount_cents, amount_gap_cents: p.gap_cents,
+            level: p.niveau, score: p.score, reasons: p.reasons, warnings: p.alerts,
             obvious: obvious&.cle == p.cle, url: (p.kind == :inscription ? ::Administratio::ReactLinks.inscription(p.record) : (record_link(p.record) if p.document?)),
             action: { method: "POST", path: "/administratio/transactions/#{tx.id}/#{ACTIONS.fetch(p.kind)}", params: parameters }
           }

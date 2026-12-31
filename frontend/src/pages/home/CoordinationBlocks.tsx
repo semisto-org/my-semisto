@@ -67,7 +67,7 @@ function SessionCard({ sessions }: { sessions: SessionAcademy[] }) {
                 <span className="block text-secondaire text-texte-discret">{s.lieu ?? "Lieu à préciser"}</span>
               </span>
               <span className="flex-none text-right text-secondaire font-bold text-encre-douce">
-                {s.capacite ? `${s.inscrits} sur ${s.capacite} places` : `${s.inscrits} inscrit${s.inscrits > 1 ? "s" : ""}`}
+                {s.capacity ? `${s.inscrits} sur ${s.capacity} places` : `${s.inscrits} inscrit${s.inscrits > 1 ? "s" : ""}`}
               </span>
             </AppLink>
           </li>
@@ -96,8 +96,8 @@ export function AdministrationToProcess({ lignes: rows, autres: other }: { ligne
               <span className={`${tileClass} ${YOUR[l.ton]}`}>{l.nombre}</span>{" "}
               <span className="min-w-0 flex-1">
                 <b className="block text-corps font-bold leading-snug group-hover:underline">{l.libelle}</b>
-                {(l.montant_cents || l.indice) && (
-                  <span className="block text-secondaire text-texte-discret">{[l.montant_cents ? euros(l.montant_cents) : null, l.indice].filter(Boolean).join(" · ")}</span>
+                {(l.amount_cents || l.hint) && (
+                  <span className="block text-secondaire text-texte-discret">{[l.amount_cents ? euros(l.amount_cents) : null, l.hint].filter(Boolean).join(" · ")}</span>
                 )}
               </span>
               <span className={actionLook}>Traiter</span>

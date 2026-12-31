@@ -10,10 +10,10 @@ export const EMPTY_TABLE_OF_CONTENTS: { messagerie: TableOfContents } = {
     qg: null,
     sections: [],
     directs: [],
-    aucun_canal: true,
-    aucun_direct: true,
-    gardes_a_traiter: 0,
-    fils_non_lus: null,
+    no_channel: true,
+    no_direct_message: true,
+    guards_to_process: 0,
+    unread_threads: null,
   },
 };
 

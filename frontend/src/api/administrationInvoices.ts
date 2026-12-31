@@ -43,8 +43,8 @@ export type InvoiceList = Shell & {
   onglets: InvoiceTab[];
   total: number;
   plafond: number;
-  tronque: boolean;
-  totaux: { ht_cents: number; ttc_cents: number; emis_ttc_cents: number };
+  truncated: boolean;
+  totaux: { ht_cents: number; ttc_cents: number; issued_ttc_cents: number };
   aucune: boolean;
 };
 
@@ -87,8 +87,8 @@ export type Buyer = {
   organisation_name: string;
   first_name: string;
   last_name: string;
-  adresse_complete: boolean;
-  adresse_requise: boolean;
+  complete_address: boolean;
+  address_required: boolean;
 };
 
 export type Actions = {
@@ -148,16 +148,16 @@ export type InvoiceRecord = {
   edit_fields: string[];
   actions: Actions;
   valeurs: InvoiceValues;
-  acheteur: Buyer | null;
+  purchaser: Buyer | null;
 };
 
 export type InvoiceForm = {
   structures: Option[];
   poles: Option[];
-  taux: Option[];
-  taux_defaut: string;
+  rate: Option[];
+  default_rate: string;
   valeurs: InvoiceValues;
-  acheteur: Buyer | null;
+  purchaser: Buyer | null;
 };
 
 export type Deposit = {
@@ -182,7 +182,7 @@ export function useInvoices(params: URLSearchParams, active: boolean) {
   const c = path(params);
   return useQuery<InvoiceList>({
     queryKey: ["administratif", "factures", c],
-    queryFn: ({ signal }) => api<{ administratif_factures: InvoiceList }>(c, { signal }).then((r) => r.administratif_factures),
+    queryFn: ({ signal }) => api<{ administration_invoices: InvoiceList }>(c, { signal }).then((r) => r.administration_invoices),
     enabled: active,
     placeholderData: keepPreviousData,
   });
@@ -196,10 +196,10 @@ export function useInvoice(id: number | null) {
   });
 }
 
-export function useInvoiceForm(source: { recette?: string | null; dupliquer?: string | null }, active: boolean) {
+export function useInvoiceForm(source: { recette?: string | null; duplicate?: string | null }, active: boolean) {
   const p = new URLSearchParams();
   if (source.recette) p.set("revenue", source.recette);
-  if (source.dupliquer) p.set("duplicate", source.dupliquer);
+  if (source.duplicate) p.set("duplicate", source.duplicate);
   const q = p.toString();
   return useQuery<InvoiceForm>({
     queryKey: ["administratif", "facture-formulaire", q],
@@ -210,7 +210,7 @@ export function useInvoiceForm(source: { recette?: string | null; dupliquer?: st
 }
 
 export function readBuyer(id: string, signal?: AbortSignal) {
-  return api<{ acheteur: Buyer }>(`/my/administration/invoices/buyers/${id}`, { signal }).then((r) => r.acheteur);
+  return api<{ purchaser: Buyer }>(`/my/administration/invoices/buyers/${id}`, { signal }).then((r) => r.purchaser);
 }
 
 export function readDeposits(contactId: string, includesVat: boolean, invoiceId: number | null, signal?: AbortSignal) {
@@ -255,7 +255,7 @@ export type TemplateList = Shell & {
 
 export type Preview = { subject: string; html: string; facture: string | null };
 
-export type TemplateRecord = { structure_id: number; pole_id: number | null; propre: boolean; subject: string; body: string; apercu: Preview };
+export type TemplateRecord = { structure_id: number; pole_id: number | null; own: boolean; subject: string; body: string; apercu: Preview };
 
 export function useTemplates(params: URLSearchParams, active: boolean) {
   const p = new URLSearchParams();
@@ -267,7 +267,7 @@ export function useTemplates(params: URLSearchParams, active: boolean) {
   return useQuery<TemplateList>({
     queryKey: ["administratif", "modeles-factures", q],
     queryFn: ({ signal }) =>
-      api<{ administratif_modeles_factures: TemplateList }>(`/my/administration/invoice-templates${q ? `?${q}` : ""}`, { signal }).then((r) => r.administratif_modeles_factures),
+      api<{ administration_invoice_templates: TemplateList }>(`/my/administration/invoice-templates${q ? `?${q}` : ""}`, { signal }).then((r) => r.administration_invoice_templates),
     enabled: active,
     placeholderData: keepPreviousData,
   });

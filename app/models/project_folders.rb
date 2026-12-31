@@ -21,12 +21,12 @@ class ProjectFolders
     @hub = hub
   end
 
-  # La rangée : `[{ id, hub_id, name, icon, color, projets_total }]`, dans l'ordre posé à la main.
+  # La rangée : `[{ id, hub_id, name, icon, color, projects_total }]`, dans l'ordre posé à la main.
   def rangee
     accounts = visible.where.not(folder_id: nil).group(:folder_id).count
     populated = hub.projects.active.where(is_template: false).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
     hub.folders.ordered.reject { |f| populated.include?(f.id) && !accounts.key?(f.id) }
-       .map { |f| entete(f).merge(projets_total: accounts[f.id].to_i) }
+       .map { |f| entete(f).merge(projects_total: accounts[f.id].to_i) }
   end
 
   # La page d'un dossier du hub : son en-tête, ses projets (la ligne de la liste
@@ -35,7 +35,7 @@ class ProjectFolders
     projects = visible.where(folder_id: folder.id)
     rows = PersonalProjects.new(user, vue: "all").hub_rows(hub, projects).sort_by { |l| l[:name].downcase }
     {
-      dossier: entete(folder).merge(projets_total: rows.size),
+      dossier: entete(folder).merge(projects_total: rows.size),
       hub: { id: hub.id, name: hub.name },
       projets: rows,
       activite: activite(rows.map { |l| l[:id] }),
@@ -58,7 +58,7 @@ class ProjectFolders
     Event.where(bucket_id: ids).recent.includes(:actor, :bucket, :target).limit(MAX_ACTIVITY).map do |e|
       {
         id: e.id,
-        acteur: e.actor&.display_name,
+        actor: e.actor&.display_name,
         texte: ProjectActivity.texte(helps.activity_summary(e)),
         contexte: helps.activity_context_label(e),
         le: e.created_at.iso8601,

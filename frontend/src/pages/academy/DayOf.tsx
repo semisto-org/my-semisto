@@ -65,7 +65,7 @@ function Panel({ page, id }: { page: DayOfPage; id: string | undefined }) {
   const [classSessionAnnouncement, setClassSessionAnnouncement] = useState("");
   if ((s?.id ?? null) !== announcedClassSession) {
     setAnnouncedClassSession(s?.id ?? null);
-    setClassSessionAnnouncement(s ? `Séance du ${longDay(s.jour)} : ${page.arrives} sur ${total} arrivé·es.` : "");
+    setClassSessionAnnouncement(s ? `Séance du ${longDay(s.jour)} : ${page.arrived} sur ${total} arrivé·es.` : "");
   }
 
   return (
@@ -85,9 +85,9 @@ function Panel({ page, id }: { page: DayOfPage; id: string | undefined }) {
         {classSessionAnnouncement}
       </p>
 
-      {page.seances.length > 1 && (
+      {page.class_sessions.length > 1 && (
         <nav aria-label="Séances" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          {page.seances.map((x) => {
+          {page.class_sessions.map((x) => {
             const current = x.id === s?.id;
             return (
               <Link
@@ -112,7 +112,7 @@ function Panel({ page, id }: { page: DayOfPage; id: string | undefined }) {
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="m-0 text-2xl font-extrabold tabular-nums" data-testid="compteur">
-              {page.arrives} / {total} <span className="text-base font-semibold text-white/75">arrivé·es</span>
+              {page.arrived} / {total} <span className="text-base font-semibold text-white/75">arrivé·es</span>
             </p>
             {page.session.lecture && <span className="text-sm text-white/75">Lecture seule</span>}
           </div>
@@ -145,12 +145,12 @@ function Panel({ page, id }: { page: DayOfPage; id: string | undefined }) {
         </>
       )}
 
-      {page.ecrire_au_groupe.length > 0 && (
+      {page.write_to_group.length > 0 && (
         <a
-          href={`mailto:?bcc=${encodeURIComponent(page.ecrire_au_groupe.join(","))}&subject=${encodeURIComponent(page.session.nom)}`}
+          href={`mailto:?bcc=${encodeURIComponent(page.write_to_group.join(","))}&subject=${encodeURIComponent(page.session.nom)}`}
           className={`${buttonClass} w-full bg-encre text-white hover:bg-encre-douce ${focusLight}`}
         >
-          {page.ecrire_au_groupe.length === 1 ? "Écrire au groupe (1 personne)" : `Écrire au groupe (${page.ecrire_au_groupe.length} personnes)`}
+          {page.write_to_group.length === 1 ? "Écrire au groupe (1 personne)" : `Écrire au groupe (${page.write_to_group.length} personnes)`}
         </a>
       )}
 
@@ -198,8 +198,8 @@ function People({ page, visible, id }: { page: DayOfPage; visible: DayOfPerson[]
     inProgress.current.add(p.id);
     setError(null);
     setAnnouncement("");
-    const hasArrived = !p.arrive;
-    const arrived = page.arrives + (hasArrived ? 1 : -1);
+    const hasArrived = !p.arrived;
+    const arrived = page.arrived + (hasArrived ? 1 : -1);
     toggle.mutate(
       { seance: classSession.id, participant: p.id },
       {
@@ -231,29 +231,29 @@ function People({ page, visible, id }: { page: DayOfPage; visible: DayOfPerson[]
               <>
                 <span
                   aria-hidden="true"
-                  className={`flex h-10 w-10 flex-none items-center justify-center rounded-full text-lg font-bold ${p.arrive ? "bg-ton-succes text-white" : "text-white/40 ring-2 ring-inset ring-white/30"}`}
+                  className={`flex h-10 w-10 flex-none items-center justify-center rounded-full text-lg font-bold ${p.arrived ? "bg-ton-succes text-white" : "text-white/40 ring-2 ring-inset ring-white/30"}`}
                 >
                   ✓
                 </span>
                 <span className="min-w-0 flex-1 text-left">
                   <span className="block break-words font-bold">{p.nom}</span>
-                  {p.remarques && (
+                  {p.remarks && (
                     <span className="mt-0.5 block text-sm text-white/70">
                       <span className="sr-only">, </span>
-                      {p.remarques}
+                      {p.remarks}
                     </span>
                   )}
                 </span>
-                <span aria-hidden="true" className={`flex-none text-sm font-semibold ${p.arrive ? "text-tuile-pousse" : "text-white/60"}`}>{p.arrive ? "Arrivé·e" : "Attendu·e"}</span>
+                <span aria-hidden="true" className={`flex-none text-sm font-semibold ${p.arrived ? "text-tuile-pousse" : "text-white/60"}`}>{p.arrived ? "Arrivé·e" : "Attendu·e"}</span>
               </>
             );
-            const row = `flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-3 ${p.arrive ? "bg-ton-succes/40" : "bg-white/10"}`;
+            const row = `flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-3 ${p.arrived ? "bg-ton-succes/40" : "bg-white/10"}`;
             return (
-              <li key={p.id} data-testid="personne" data-arrived={p.arrive}>
+              <li key={p.id} data-testid="personne" data-arrived={p.arrived}>
                 {page.session.lecture ? (
                   <div className={row}>{content}</div>
                 ) : (
-                  <button type="button" aria-pressed={p.arrive} onClick={() => check(p)} className={`${row} text-white transition hover:bg-white/15 ${focusLight}`}>
+                  <button type="button" aria-pressed={p.arrived} onClick={() => check(p)} className={`${row} text-white transition hover:bg-white/15 ${focusLight}`}>
                     {content}
                   </button>
                 )}

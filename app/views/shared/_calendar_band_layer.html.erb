@@ -40,7 +40,7 @@
         sur la couleur du projet : l'atténuation passe donc par l'opacité, et le
         marqueur est une pastille BLANCHE — poser du prune sur un fond qui peut
         être prune ne dirait rien. %>
-    <% mien = b[:mine] %>
+    <% mine = b[:mine] %>
     <%# ISC-1337 (#1273) — « ce chantier est rangé ». Même mécanique que la puce :
         le drapeau vient de `build_bands`, jamais d'un `project.archived?` en vue.
         Sur un bandeau l'encre est déjà blanche sur la couleur du projet, donc
@@ -63,13 +63,13 @@
         hauteur ne bouge pas — `leading-[18px]` tient toujours la ligne, et
         `CalendarBands::BAND_LANE_HEIGHT` reste à 20. %>
     <%= link_to (tache ? todo_path(b[:recording]) : (b.key?(:href) ? (b[:href] || "#") : schedule_entry_path(b[:recording]))),
-          class: "pointer-events-auto flex items-center overflow-hidden px-2 text-xs leading-[18px] #{doux ? "" : "text-white"} transition hover:brightness-110 #{"opacity-60" if archive} #{ends} #{mien ? "font-bold ring-1 ring-inset ring-white/70" : "font-medium"} #{"opacity-60" if mien == false} #{"line-through opacity-60" if annule}",
+          class: "pointer-events-auto flex items-center overflow-hidden px-2 text-xs leading-[18px] #{doux ? "" : "text-white"} transition hover:brightness-110 #{"opacity-60" if archive} #{ends} #{mine ? "font-bold ring-1 ring-inset ring-white/70" : "font-medium"} #{"opacity-60" if mine == false} #{"line-through opacity-60" if annule}",
           style: "grid-column: #{b[:col]} / span #{b[:span]}; grid-row: #{b[:lane]}; " +
                  (doux ? (lambda { |c| "background-color: color-mix(in srgb, #{c} 14%, white); color: color-mix(in srgb, #{c} 80%, black);" }).call(annule ? "var(--color-loam-400)" : (b[:color] || "var(--color-brand-600)"))
                        : "background-color: #{annule ? 'var(--color-loam-400)' : (b[:color] || 'var(--color-brand-600)')}"),
           title: b[:recording]&.title,
           data: { calendar_item: "", testid: tache ? "cal-band-todo" : "cal-event-span",
-                  mine: (bulle && !tache ? mien.to_s : nil),
+                  mine: (bulle && !tache ? mine.to_s : nil),
                   action: (bulle && !tache ? "calendar-bubble#open" : nil),
                   calendar_bubble_id_param: (bulle && !tache ? b[:recording]&.id : nil) } do %>
       <% unless b[:starts_here] %>
@@ -79,7 +79,7 @@
           qui reprend en haut de la semaine suivante sans son nom n'est qu'une
           barre de couleur. %>
       <span class="min-w-0 flex-1 truncate">
-        <% if mien %>
+        <% if mine %>
           <span class="mr-1 inline-block h-1.5 w-1.5 flex-none rounded-full <%= doux ? "bg-current" : "bg-white" %> align-middle"
                 data-testid="cal-event-mine" title="<%= t("ui.cal_event_mine") %>"
                 aria-label="<%= t("ui.cal_event_mine") %>"></span>

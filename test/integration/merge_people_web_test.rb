@@ -107,7 +107,7 @@ class MergePeopleWebTest < ActionDispatch::IntegrationTest
     get new_contacto_merge_path(contact_id: twin.id, q: "lea")
     assert_redirected_to "/app/contacts/merge?contact_id=#{twin.id}&q=lea" # les suggestions viennent de l'API
 
-    post contacto_merges_path, params: { loser_id: twin.id, winner_id: @winner.id, autre_winner_id: "" }
+    post contacto_merges_path, params: { loser_id: twin.id, winner_id: @winner.id, other_winner_id: "" }
     assert_not Contact.exists?(twin.id)
   end
 end

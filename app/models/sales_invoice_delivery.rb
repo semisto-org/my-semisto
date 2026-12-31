@@ -82,7 +82,7 @@ class SalesInvoiceDelivery
     failure = nil
     @invoice.with_lock do
       raise NotSendable, I18n.t("administratio.sales_invoices.delivery.blockers.already_sent") if timestamp(@invoice.sent_at) != seen
-      envoyer!(user)
+      send_out!(user)
     rescue EmailFailed => e
       failure = e # `delivery_error` est écrit : la transaction doit le garder, on relève après
     end
@@ -134,7 +134,7 @@ class SalesInvoiceDelivery
 
   private
 
-  def envoyer!(user)
+  def send_out!(user)
     reasons = blockers
     raise NotSendable, reasons if reasons.any?
     return deliver_by_email!(user) if direct_email?

@@ -60,7 +60,7 @@ const TRANSFER: ProjectTransfer = {
   can_reply: true,
   commentaires: [],
   boosts: [],
-  abonnes: [JULIE],
+  subscribers: [JULIE],
   abonne: false,
 };
 
@@ -85,11 +85,11 @@ type Call = { url: string; method: string; body?: Record<string, unknown>; hub?:
 
 function stub({
   box = BOX,
-  transfert: transfer = TRANSFER,
+  transfer: transfer = TRANSFER,
   statut: statusValue = 200,
   echecs: failures = 0,
   gestes: actions = ACTIONS,
-}: { box?: ProjectBox; transfert?: ProjectTransfer; statut?: number; echecs?: number; gestes?: RecordingActions } = {}) {
+}: { box?: ProjectBox; transfer?: ProjectTransfer; statut?: number; echecs?: number; gestes?: RecordingActions } = {}) {
   const calls: Call[] = [];
   let remaining = failures;
   vi.stubGlobal(
@@ -204,7 +204,7 @@ describe("Les transferts d'e-mails d'un projet", () => {
   });
 
   it("sans expéditeur connu, ou en lecture seule, pas de réponse : un commentaire interne", async () => {
-    const calls = stub({ transfert: { ...TRANSFER, can_reply: false } });
+    const calls = stub({ transfer: { ...TRANSFER, can_reply: false } });
     renderPage("/projects/7/forwards/61");
     await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
     expect(screen.queryByRole("group", { name: "Ce commentaire" })).toBeNull();
@@ -264,7 +264,7 @@ describe("Les transferts d'e-mails d'un projet", () => {
   });
 
   it("un e-mail archivé propose « Restaurer cet e-mail »", async () => {
-    const calls = stub({ transfert: { ...TRANSFER, forward: { ...TRANSFER.forward, status: "archived" } } });
+    const calls = stub({ transfer: { ...TRANSFER, forward: { ...TRANSFER.forward, status: "archived" } } });
     renderPage("/projects/7/forwards/61");
     await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
     fireEvent.click(screen.getByRole("button", { name: "Restaurer cet e-mail" }));
@@ -274,7 +274,7 @@ describe("Les transferts d'e-mails d'un projet", () => {
 
   it("en lecture seule : ni archiver ni corbeille, mais le signet, le lien et l'historique restent", async () => {
     stub({
-      transfert: { ...TRANSFER, project: { ...PROJECT, writable: false }, can_reply: false },
+      transfer: { ...TRANSFER, project: { ...PROJECT, writable: false }, can_reply: false },
       gestes: { ...ACTIONS, writable: false, movable: false, copyable: false, spotlightable: false, notified: null, bookmarked: true },
     });
     renderPage("/projects/7/forwards/61");

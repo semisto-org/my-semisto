@@ -10,28 +10,28 @@
 #     sinon RecordNotFound, et l'appelant garde la v1.
 #   · les commentaires s'écrivent par la spine (`POST /recordings/:id/comments`).
 class HillSnapshot < ProjectHill
-  attr_reader :instantane
+  attr_reader :snapshot
 
   def initialize(user, project, snapshot_id)
     super(user, project)
     raise ActiveRecord::RecordNotFound unless todoset
 
-    @instantane = Recording.where(bucket: project, recordable_type: "HillChartSnapshot", parent_id: todoset.id)
+    @snapshot = Recording.where(bucket: project, recordable_type: "HillChartSnapshot", parent_id: todoset.id)
                            .where(status: %w[active archived])
                            .includes(:creator, recordable: :rich_text_note).find(snapshot_id)
   end
 
   def as_json(*)
     all = todoset.children.where(recordable_type: "Todolist").includes(:recordable).index_by(&:id)
-    nb = Recording.active.where(parent_id: instantane.id, recordable_type: "Comment").count
+    nb = Recording.active.where(parent_id: snapshot.id, recordable_type: "Comment").count
     {
       projet: {
         id: projet.id, name: projet.name, hub_id: projet.hub_id,
         archived: projet.status == "archived", writable: projet.writable_by?(user)
       },
       todoset: { id: todoset.id, title: todoset.title },
-      instantane: snapshot_json(instantane, all, instantane.id => nb),
-      **fil(instantane, user)
+      snapshot: snapshot_json(snapshot, all, snapshot.id => nb),
+      **fil(snapshot, user)
     }
   end
 end

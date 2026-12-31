@@ -72,7 +72,7 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
       report = Academio::ActivityFinancialReport.for(activity)
       assert_not_nil row, "la lentille ne liste pas #{activity.name}"
 
-      assert_equal row[:inscriptions_cents],  report.inscriptions_cents,  "encaissé — #{activity.name}"
+      assert_equal row[:registrations_cents],  report.registrations_cents,  "encaissé — #{activity.name}"
       assert_equal row[:pending_cents],       report.pending_cents,       "en attente — #{activity.name}"
       assert_equal row[:other_revenue_cents], report.other_revenue_cents, "autres recettes — #{activity.name}"
       assert_equal row[:expenses_cents],      report.expenses_cents,      "dépenses — #{activity.name}"
@@ -93,11 +93,11 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
 
   test "les chiffres de tête sont la somme des tableaux qu'ils coiffent" do
     r = Academio::ActivityFinancialReport.for(@activity)
-    assert_equal r.inscriptions_cents, r.registration_rows.sum { |row| row[:paid_cents] }
+    assert_equal r.registrations_cents, r.registration_rows.sum { |row| row[:paid_cents] }
     assert_equal r.expected_cents,     r.registration_rows.sum { |row| row[:expected_cents] }
     assert_equal r.other_revenue_cents, r.revenue_rows.sum(&:amount_incl_vat_cents) # lignes = ventilations
     assert_equal r.expenses_cents,      r.expense_rows.sum(&:amount_cents)
-    assert_equal 40_000, r.inscriptions_cents          # 300 + 100
+    assert_equal 40_000, r.registrations_cents          # 300 + 100
     assert_equal 50_000, r.other_revenue_cents         # subside 500 € (TTC, TVA 0)
     assert_equal 20_000, r.expenses_cents              # la part de la salle
     assert_equal 70_000, r.net_cents                   # 400 + 500 − 200

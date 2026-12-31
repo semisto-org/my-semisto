@@ -57,7 +57,7 @@ export function failureMessage(g: WorkflowAction, e: unknown, page: PageWorkflow
     if (e.code === "no_steps") return "Le workflow de l'activité est vide.";
     if (e.code === "prerequisites_missing") {
       const missing = ((e.details as { error?: { missing?: string[] } }).error?.missing ?? [])
-        .map((c) => page?.verifications.find((v) => v.cle === c)?.libelle ?? c)
+        .map((c) => page?.checks.find((v) => v.cle === c)?.libelle ?? c)
         .join(", ");
       return `Pas encore. À compléter d'abord : ${missing}.`;
     }
@@ -168,7 +168,7 @@ function Content({ page, id }: { page: PageWorkflow; id: string | undefined }) {
           <p className="m-0 mt-1 text-sm text-texte-discret">
             {page.type ? (
               <>
-                {page.type.sous_titre}{" "}
+                {page.type.subtitle}{" "}
                 <AppLink url={page.type.workflow_url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                   Modifier le workflow de l'activité
                 </AppLink>
@@ -178,10 +178,10 @@ function Content({ page, id }: { page: PageWorkflow; id: string | undefined }) {
             )}
           </p>
         </div>
-        {page.lance_le && <p className="m-0 text-sm text-texte-discret">Lancé le {shortDay(page.lance_le)}</p>}
+        {page.launched_on && <p className="m-0 text-sm text-texte-discret">Lancé le {shortDay(page.launched_on)}</p>}
       </div>
 
-      {!page.lance_le ? (
+      {!page.launched_on ? (
         <Launch page={page} busy={busy} refus={refusal("start")} onLaunch={() => act({ geste: "start" }, "")} />
       ) : (
         <>
@@ -257,18 +257,18 @@ function Launch({ page, busy, refus: refusal, onLaunch }: { page: PageWorkflow; 
 }
 
 function Publication({ page, busy, refus: refusal, onPublish }: { page: PageWorkflow; busy: boolean; refus: string | null; onPublish: () => void }) {
-  const ready = page.verifications.every((v) => v.ok);
+  const ready = page.checks.every((v) => v.ok);
   return (
     <section aria-labelledby="titre-publier" className={`${cardClass} flex flex-col gap-2 p-5`}>
       <h3 id="titre-publier" className="m-0 text-lg font-bold text-encre">
         Publier
       </h3>
-      {page.publiee_le ? (
-        <p className="m-0 text-sm font-semibold text-ton-succes">Publiée le {shortDay(page.publiee_le)}</p>
+      {page.published_on ? (
+        <p className="m-0 text-sm font-semibold text-ton-succes">Publiée le {shortDay(page.published_on)}</p>
       ) : (
         <>
           <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
-            {page.verifications.map((v) => (
+            {page.checks.map((v) => (
               <li key={v.cle} className={`flex items-center gap-2 ${v.ok ? "text-encre-douce" : "text-texte-discret"}`}>
                 <span
                   aria-hidden="true"
@@ -317,7 +317,7 @@ function Roles({
   refus: string | null;
   onSave: (roles: Record<string, string>) => void;
 }) {
-  const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(page.roles.map((r) => [r.cle, r.choisi_id ? String(r.choisi_id) : ""])));
+  const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(page.roles.map((r) => [r.cle, r.chosen_id ? String(r.chosen_id) : ""])));
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (!busy) onSave(choice);
@@ -332,7 +332,7 @@ function Roles({
           {page.roles.map((r) => (
             <div key={r.cle} className="contents">
               <dt className="text-texte-discret">{r.libelle}</dt>
-              <dd className="m-0 text-encre">{r.titulaire ?? "Personne"}</dd>
+              <dd className="m-0 text-encre">{r.holder ?? "Personne"}</dd>
             </div>
           ))}
         </dl>
@@ -385,33 +385,33 @@ function DueDate({
 }) {
   const g = e.gestes;
   const name = `« ${e.titre} »`;
-  const actions = !reading && (g.envoyer || g.decaler || g.passer || g.retablir);
+  const actions = !reading && (g.send_out || g.shift_lines || g.pass || g.retablir);
   return (
     <li className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3 sm:px-5" data-standing={e.statut}>
       <p className={`m-0 w-36 flex-none text-sm tabular-nums ${e.en_retard ? "font-semibold text-ton-erreur" : "text-texte-discret"}`}>
         {e.en_retard && <span className="sr-only">En retard, </span>}
-        {e.quand}
+        {e.at_time}
       </p>
       <div className="min-w-0 flex-1 basis-56">
         <p id={`echeance-${e.id}`} tabIndex={-1} className="m-0 flex flex-wrap items-center gap-2 outline-none">
-          <span className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${KIND[e.genre] ?? KIND.task}`}>{e.genre_libelle}</span>
+          <span className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${KIND[e.genre] ?? KIND.task}`}>{e.kind_label}</span>
           <span className="font-semibold text-encre [overflow-wrap:anywhere]">{e.titre}</span>
-          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[e.statut] ?? "bg-encre/7 text-encre-douce"}`}>{e.statut_libelle}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[e.statut] ?? "bg-encre/7 text-encre-douce"}`}>{e.status_label}</span>
         </p>
-        {(e.detail || e.decale) && <p className="m-0 mt-0.5 text-sm text-texte-discret">{[e.detail, e.decale].filter(Boolean).join(" · ")}</p>}
-        {e.remarque && <p className={`m-0 mt-1 text-sm ${e.statut === "done" ? "text-texte-discret" : "text-ton-erreur"}`}>{e.remarque}</p>}
+        {(e.detail || e.shifted) && <p className="m-0 mt-0.5 text-sm text-texte-discret">{[e.detail, e.shifted].filter(Boolean).join(" · ")}</p>}
+        {e.remark && <p className={`m-0 mt-1 text-sm ${e.statut === "done" ? "text-texte-discret" : "text-ton-erreur"}`}>{e.remark}</p>}
         {e.apercu && (
           <details className="mt-2 rounded-lg border border-encre/10 bg-fond-vide px-3 text-sm">
             <summary className={`flex min-h-11 cursor-pointer items-center font-bold text-encre ${focus}`}>Aperçu de l'email</summary>
             <p className="m-0 font-semibold text-encre">{e.apercu.sujet}</p>
-            <div className={richBodyClass} dangerouslySetInnerHTML={{ __html: sanitize(e.apercu.corps_html) }} />
+            <div className={richBodyClass} dangerouslySetInnerHTML={{ __html: sanitize(e.apercu.body_html) }} />
           </details>
         )}
       </div>
-      {(e.tache_id || e.message_url || actions) && (
+      {(e.task_id || e.message_url || actions) && (
         <div className="flex flex-wrap items-center gap-1.5">
-          {e.tache_id && (
-            <a href={openRecording(e.tache_id)} aria-label={`Voir la tâche ${name}`} className={`${smallClass} text-prune underline`}>
+          {e.task_id && (
+            <a href={openRecording(e.task_id)} aria-label={`Voir la tâche ${name}`} className={`${smallClass} text-prune underline`}>
               Voir la tâche
             </a>
           )}
@@ -420,19 +420,19 @@ function DueDate({
               Voir l'email
             </AppLink>
           )}
-          {!reading && g.envoyer && (
+          {!reading && g.send_out && (
             <button
               type="button"
               aria-disabled={busy}
-              aria-label={`${g.envoyer === "send" ? "Envoyer" : "Réessayer"} ${name}`}
+              aria-label={`${g.send_out === "send" ? "Envoyer" : "Réessayer"} ${name}`}
               onClick={() => act({ geste: "deliver", run: e.id }, name)}
               className={`${smallClass} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
             >
-              {g.envoyer === "send" ? "Envoyer" : "Réessayer"}
+              {g.send_out === "send" ? "Envoyer" : "Réessayer"}
             </button>
           )}
           {!reading &&
-            g.decaler &&
+            g.shift_lines &&
             ([-1, 1] as const).map((days) => (
               <button
                 key={days}
@@ -445,15 +445,15 @@ function DueDate({
                 {days < 0 ? "1 jour plus tôt" : "1 jour plus tard"}
               </button>
             ))}
-          {!reading && (g.passer || g.retablir) && (
+          {!reading && (g.pass || g.retablir) && (
             <button
               type="button"
               aria-disabled={busy}
-              aria-label={`${g.passer ? "Passer" : "Rétablir"} ${name}`}
-              onClick={() => act({ geste: g.passer ? "skip" : "restore", run: e.id }, name)}
+              aria-label={`${g.pass ? "Passer" : "Rétablir"} ${name}`}
+              onClick={() => act({ geste: g.pass ? "skip" : "restore", run: e.id }, name)}
               className={`${smallClass} border border-encre/14 bg-white text-encre-douce aria-disabled:cursor-wait aria-disabled:opacity-70`}
             >
-              {g.passer ? "Passer" : "Rétablir"}
+              {g.pass ? "Passer" : "Rétablir"}
             </button>
           )}
         </div>

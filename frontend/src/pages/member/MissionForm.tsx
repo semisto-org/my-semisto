@@ -210,7 +210,7 @@ function Body({ f, id }: { f: Form; id: string | null }) {
     } catch (e) {
       const refusal = notebookRefusal(e, "La mission n'a pas pu être enregistrée. Réessaie.");
       const own: Record<string, string> = {};
-      for (const [key, message] of Object.entries(refusal.champs)) if (key in FIELDS) own[key] = message;
+      for (const [key, message] of Object.entries(refusal.fields)) if (key in FIELDS) own[key] = message;
       setErrors(own);
       const first = Object.keys(FIELDS).find((c) => own[c]);
       if (first === "description") editor.current?.focus();
@@ -240,7 +240,7 @@ function Body({ f, id }: { f: Form; id: string | null }) {
 
       {!id && f.hubs.length > 1 && (
         <SearchableList
-          etiquette="Hub"
+          label="Hub"
           visibleLabel="text-sm font-semibold text-encre"
           options={hubs}
           valeur={String(hub)}
@@ -396,7 +396,7 @@ function Body({ f, id }: { f: Form; id: string | null }) {
 
       <div className="flex flex-col gap-2">
         <SearchableList
-          etiquette="Référent"
+          label="Référent"
           visibleLabel="text-sm font-semibold text-encre"
           options={leads}
           valeur={lead ? String(lead) : ""}
@@ -428,7 +428,7 @@ function Body({ f, id }: { f: Form; id: string | null }) {
 
       <Rows
         legende="Résultats attendus"
-        aide="Un ou plusieurs. Coche-les quand ils sont atteints."
+        help="Un ou plusieurs. Coche-les quand ils sont atteints."
         ajouter="Ajouter un résultat"
         testId="mission-outcomes-fieldset"
         lignes={results}
@@ -452,7 +452,7 @@ function Body({ f, id }: { f: Form; id: string | null }) {
 
       <Rows
         legende="Indicateurs d'impact (facultatif)"
-        aide="Pour une mission qui se compte : arbres plantés, graines récoltées. Une mission de coordination n'en a pas besoin."
+        help="Pour une mission qui se compte : arbres plantés, graines récoltées. Une mission de coordination n'en a pas besoin."
         ajouter="Ajouter un indicateur"
         testId="mission-indicators-fieldset"
         lignes={indicators}
@@ -472,7 +472,7 @@ function Body({ f, id }: { f: Form; id: string | null }) {
 
       <Rows
         legende="Photos"
-        aide={`JPEG, PNG, WebP ou HEIC, 10 Mo maximum chacune. Une légende par photo ; la première sert de couverture. ${f.limits.max_photos} photos au plus.`}
+        help={`JPEG, PNG, WebP ou HEIC, 10 Mo maximum chacune. Une légende par photo ; la première sert de couverture. ${f.limits.max_photos} photos au plus.`}
         ajouter="Ajouter une photo"
         testId="mission-photos-fieldset"
         lignes={photos}
@@ -547,7 +547,7 @@ function FieldIndicator({ libelle: label, valeur: value, example, onChange, wide
 // avec des boutons de 44 px et le focus rendu à la ligne voisine après un geste.
 function Rows<T extends { cle: string }>({
   legende: caption,
-  aide: help,
+  help: help,
   ajouter: add,
   testId,
   lignes: rows,
@@ -558,7 +558,7 @@ function Rows<T extends { cle: string }>({
   children,
 }: {
   legende: string;
-  aide: string;
+  help: string;
   ajouter: string;
   testId: string;
   lignes: T[];

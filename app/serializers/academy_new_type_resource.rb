@@ -15,16 +15,16 @@ class AcademyNewTypeResource
   attribute(:description) { |_| "" }
   attribute(:notes) { |_| "" }
   attribute(:site_web) { |_| "" }
-  attribute(:question) { |_| { texte: "", obligatoire: false } }
+  attribute(:question) { |_| { texte: "", required: false } }
   attribute(:experience) { |f| f.type.experience }
   attribute(:couleur) { |f| f.type.color }
   attribute(:couleurs) do |_|
-    TrainingType::COLORS.map { |hex| { hex: hex, nom: AcademyTypesResource.couleur_nom(hex) } }
+    TrainingType::COLORS.map { |hex| { hex: hex, nom: AcademyTypesResource.name_color(hex) } }
   end
   attribute(:tarifs) { |_| [] }
   attribute(:packs) { |_| [] }
   attribute(:formateurs) { |_| [] }
-  attribute(:formateurs_proposables) { |f| f.proposables.map { |c| { id: c.id, nom: c.display_name } } }
+  attribute(:offerable_trainers) { |f| f.proposable.map { |c| { id: c.id, nom: c.display_name } } }
   attribute(:emails) do |f|
     TrainingType::EMAIL_KINDS.map do |kind|
       { cle: kind, libelle: I18n.t("academio.types.emails.#{kind}"), actif: f.type.email_enabled?(kind) }

@@ -82,7 +82,7 @@ export function Projects() {
   const hubOn = <T extends { hub_id: number }>(l: T[] | undefined) => (l ?? []).filter((x) => !hubsOff.has(x.hub_id));
   const banners = view === "mine";
   const qgs = banners ? hubOn(home?.qg) : [];
-  const featured = banners ? hubOn(home?.mis_en_avant) : [];
+  const featured = banners ? hubOn(home?.featured) : [];
   const onTop = new Set([...qgs, ...featured].map((p) => p.id));
   const templates = view === "mine" ? hubOn(home?.modeles) : [];
   const recent = banners ? hubOn(home?.recents) : [];
@@ -116,7 +116,7 @@ export function Projects() {
     if (pin.isPending) return;
     setFocusStar({ id: p.id, starred: !p.starred });
     pin.mutate(
-      { id: p.id, hubId: p.hub_id, epingle: !p.starred },
+      { id: p.id, hubId: p.hub_id, pinned: !p.starred },
       {
         onSuccess: () => setAnnouncement(p.starred ? `${p.name} désépinglé.` : `${p.name} épinglé.`),
         onError: () => setAnnouncement(`Impossible de modifier l'épingle de ${p.name}.`),
@@ -175,7 +175,7 @@ export function Projects() {
         setFilingError(null);
         setOpenFiling(id);
       },
-      fermer: (id) => {
+      close: (id) => {
         setOpenFiling(null);
         requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-filing="${id}"]`)?.focus());
       },
@@ -344,7 +344,7 @@ export function Projects() {
           {view === "all" ? (
             <DirectoryGroups
               projets={visible.filter((p) => !p.archived)}
-              dossiers={(data?.dossiers ?? []).filter((f) => !hubsOff.has(f.hub_id))}
+              folders={(data?.folders ?? []).filter((f) => !hubsOff.has(f.hub_id))}
               types={data?.types ?? []}
               hubName={hubName}
               shared={shared}
@@ -386,7 +386,7 @@ export function Projects() {
 // L'annuaire des projets (v1 `projects#directory`, « Tous les projets ») : les projets actifs que je
 // lis, rangés par dossier (alphabétique fr) puis, pour ceux qui n'ont pas de dossier, par type
 // (dans l'ordre des types). Un groupe vide n'existe pas ; le compte est dans son titre.
-function DirectoryGroups({ projets: projects, dossiers: folders, types, hubName, shared }: { projets: Project[]; dossiers: { id: number; hub_id: number; name: string; icon: string | null }[]; types: { key: string; label: string }[]; hubName: (id: number) => string | null; shared: Shared }) {
+function DirectoryGroups({ projets: projects, folders: folders, types, hubName, shared }: { projets: Project[]; folders: { id: number; hub_id: number; name: string; icon: string | null }[]; types: { key: string; label: string }[]; hubName: (id: number) => string | null; shared: Shared }) {
   const groups: { cle: string; titre: string; icon: string | null; projets: Project[] }[] = [];
   for (const f of folders.slice().sort(byName)) {
     const batch = projects.filter((p) => p.hub_id === f.hub_id && p.folder_id === f.id);
@@ -464,7 +464,7 @@ function FolderCard({ dossier: f, hub, cible: target, onDropped }: { dossier: Ro
       <span className="min-w-0">
         <span className="block break-words text-sm font-bold text-encre [overflow-wrap:anywhere]">{f.name}</span>
         <span className="block text-xs text-texte-discret">
-          {f.projets_total} projet{f.projets_total > 1 ? "s" : ""}
+          {f.projects_total} projet{f.projects_total > 1 ? "s" : ""}
           {hub ? ` · ${hub}` : ""}
         </span>
       </span>
@@ -518,7 +518,7 @@ function NewFolder({ hubs, onFinished, onCancel }: { hubs: { id: number; name: s
     >
       {hubs.length > 1 && (
         <SearchableList
-          etiquette="Hub du dossier"
+          label="Hub du dossier"
           visibleLabel="text-sm font-bold text-encre"
           options={hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))}
           valeur={hub}
@@ -580,7 +580,7 @@ function NewFolder({ hubs, onFinished, onCancel }: { hubs: { id: number; name: s
 export type Filing = {
   ouvert: number | null;
   ouvrir: (id: number) => void;
-  fermer: (id: number) => void;
+  close: (id: number) => void;
   hubFolders: (hubId: number) => RowFolder[];
   file: (p: Project, folder: RowFolder | null) => void;
   busy: boolean;
@@ -681,12 +681,12 @@ function Card({ p, hubName, vue: view, togglePinned, busy, filing }: { p: Projec
               data-filing={p.id}
               aria-expanded={filing.ouvert === p.id}
               aria-label={`Ranger ${p.name} dans un dossier`}
-              onClick={() => (filing.ouvert === p.id ? filing.fermer(p.id) : filing.ouvrir(p.id))}
+              onClick={() => (filing.ouvert === p.id ? filing.close(p.id) : filing.ouvrir(p.id))}
               className="inline-flex min-h-11 items-center rounded-full border border-encre/14 bg-white px-3 text-sm font-bold text-encre focus-visible:outline-2 focus-visible:outline-prune"
             >
               Ranger dans…
             </button>
-            {filing.ouvert === p.id && <FilingPanel p={p} dossiers={folders} filing={filing} />}
+            {filing.ouvert === p.id && <FilingPanel p={p} folders={folders} filing={filing} />}
           </div>
         )}
 
@@ -702,7 +702,7 @@ function Card({ p, hubName, vue: view, togglePinned, busy, filing }: { p: Projec
 
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-encre/10 pt-3">
           <Faces p={p} />
-          <span className="flex-none text-xs text-texte-discret">A bougé {itYa(p.derniere_activite)}</span>
+          <span className="flex-none text-xs text-texte-discret">A bougé {itYa(p.last_activity)}</span>
         </div>
       </div>
     </li>
@@ -711,7 +711,7 @@ function Card({ p, hubName, vue: view, togglePinned, busy, filing }: { p: Projec
 
 // « Ranger dans… » : une liste cherchable des dossiers du hub du projet, et
 // « Sans dossier » pour l'en sortir. Échap referme et rend le focus au bouton.
-function FilingPanel({ p, dossiers: folders, filing }: { p: Project; dossiers: RowFolder[]; filing: Filing }) {
+function FilingPanel({ p, folders: folders, filing }: { p: Project; folders: RowFolder[]; filing: Filing }) {
   const options = [{ valeur: "", libelle: "Sans dossier" }, ...folders.map((f) => ({ valeur: String(f.id), libelle: f.name }))];
   const errorId = `rangement-erreur-${p.id}`;
   const field = `rangement-champ-${p.id}`;
@@ -724,13 +724,13 @@ function FilingPanel({ p, dossiers: folders, filing }: { p: Project; dossiers: R
       onKeyDown={(e) => {
         if (e.key === "Escape" && !e.defaultPrevented) {
           e.preventDefault();
-          filing.fermer(p.id);
+          filing.close(p.id);
         }
       }}
       className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide p-3"
     >
       <SearchableList
-        etiquette="Dossier"
+        label="Dossier"
         visibleLabel="text-sm font-bold text-encre"
         options={options}
         valeur={p.folder_id === null ? "" : String(p.folder_id)}
@@ -749,7 +749,7 @@ function FilingPanel({ p, dossiers: folders, filing }: { p: Project; dossiers: R
       )}
       <button
         type="button"
-        onClick={() => filing.fermer(p.id)}
+        onClick={() => filing.close(p.id)}
         className="inline-flex min-h-11 items-center self-start rounded-lg px-3 text-sm font-bold text-encre-douce underline focus-visible:outline-2 focus-visible:outline-prune"
       >
         Fermer
@@ -759,8 +759,8 @@ function FilingPanel({ p, dossiers: folders, filing }: { p: Project; dossiers: R
 }
 
 function Faces({ p }: { p: Project }) {
-  if (p.membres_total === 0) return <span className="text-xs text-texte-discret">Personne pour l'instant</span>;
-  const remainder = p.membres_total - p.membres.length;
+  if (p.members_total === 0) return <span className="text-xs text-texte-discret">Personne pour l'instant</span>;
+  const remainder = p.members_total - p.membres.length;
   const names = p.membres.map((m) => m.name).join(", ");
   const label = remainder > 0 ? `${names} et ${remainder} autre${remainder > 1 ? "s" : ""}` : names;
   return (

@@ -14,7 +14,7 @@ describe("ChoixCherche, la liste tient dans la fenêtre", () => {
 
   it("assez de place dessous : la liste s'ouvre dessous, bornée à la fenêtre", async () => {
     place(100, 700);
-    render(<SearchedChoice valeur="" libelle={null} search={search} onChoose={() => {}} etiquette="Client" />);
+    render(<SearchedChoice valeur="" libelle={null} search={search} onChoose={() => {}} label="Client" />);
     fireEvent.click(screen.getByRole("combobox", { name: "Client" }));
     const list = await screen.findByRole("listbox", { name: "Client" });
     await waitFor(() => expect(list.dataset.heading).toBe("bas"));
@@ -23,7 +23,7 @@ describe("ChoixCherche, la liste tient dans la fenêtre", () => {
 
   it("au bas de la fenêtre (dernière rangée) : elle s'ouvre au-dessus du champ", async () => {
     place(600, 700);
-    render(<SearchedChoice valeur="" libelle={null} search={search} onChoose={() => {}} etiquette="Client" />);
+    render(<SearchedChoice valeur="" libelle={null} search={search} onChoose={() => {}} label="Client" />);
     fireEvent.click(screen.getByRole("combobox", { name: "Client" }));
     const list = await screen.findByRole("listbox", { name: "Client" });
     await waitFor(() => expect(list.dataset.heading).toBe("haut"));
@@ -38,7 +38,7 @@ describe("ChoixCherche, créer à la volée (v1 : créer un fournisseur)", () =>
   it("propose « Créer le contact » quand rien ne porte ce nom, puis choisit le contact créé", async () => {
     const create = vi.fn().mockResolvedValue({ cle: "9", libelle: "Pépinière Neuve" });
     const onChoose = vi.fn();
-    render(<SearchedChoice valeur="" libelle={null} search={search} creer={create} onChoose={onChoose} etiquette="Fournisseur" />);
+    render(<SearchedChoice valeur="" libelle={null} search={search} creer={create} onChoose={onChoose} label="Fournisseur" />);
     const field = screen.getByRole("combobox", { name: "Fournisseur" });
     fireEvent.change(field, { target: { value: "Pépinière Neuve" } });
     const proposal = await screen.findByRole("option", { name: "Créer le contact « Pépinière Neuve »" });
@@ -49,7 +49,7 @@ describe("ChoixCherche, créer à la volée (v1 : créer un fournisseur)", () =>
 
   it("ne le propose pas pour un nom déjà dans la liste, ni sans le prop creer", async () => {
     const create = vi.fn();
-    render(<SearchedChoice valeur="" libelle={null} search={search} creer={create} onChoose={() => {}} etiquette="Fournisseur" />);
+    render(<SearchedChoice valeur="" libelle={null} search={search} creer={create} onChoose={() => {}} label="Fournisseur" />);
     fireEvent.change(screen.getByRole("combobox", { name: "Fournisseur" }), { target: { value: "Ferme Exemple" } });
     await screen.findByRole("option", { name: "Ferme Exemple" });
     expect(screen.queryByRole("option", { name: /Créer le contact/ })).toBeNull();
@@ -60,7 +60,7 @@ describe("ChoixCherche, créer à la volée (v1 : créer un fournisseur)", () =>
     const create = vi.fn().mockReturnValue(new Promise((ok) => (end = ok)));
     const onChoose = vi.fn();
     const no = () => Promise.resolve([{ libelle: null, options: [] }]);
-    render(<SearchedChoice valeur="" libelle={null} search={no} creer={create} onChoose={onChoose} etiquette="Fournisseur" />);
+    render(<SearchedChoice valeur="" libelle={null} search={no} creer={create} onChoose={onChoose} label="Fournisseur" />);
     const field = screen.getByRole("combobox", { name: "Fournisseur" });
     fireEvent.change(field, { target: { value: "Pépinière Neuve" } });
     const proposal = await screen.findByRole("option", { name: "Créer le contact « Pépinière Neuve »" });
@@ -79,7 +79,7 @@ describe("ChoixCherche, créer à la volée (v1 : créer un fournisseur)", () =>
     const create = vi.fn().mockRejectedValueOnce(new Error("refus")).mockResolvedValue({ cle: "9", libelle: "Pépinière Neuve" });
     const onChoose = vi.fn();
     const no = () => Promise.resolve([{ libelle: null, options: [] }]);
-    render(<SearchedChoice valeur="" libelle={null} search={no} creer={create} onChoose={onChoose} etiquette="Fournisseur" />);
+    render(<SearchedChoice valeur="" libelle={null} search={no} creer={create} onChoose={onChoose} label="Fournisseur" />);
     const field = screen.getByRole("combobox", { name: "Fournisseur" });
     fireEvent.change(field, { target: { value: "Pépinière Neuve" } });
     const proposal = await screen.findByRole("option", { name: "Créer le contact « Pépinière Neuve »" });
@@ -92,13 +92,13 @@ describe("ChoixCherche, créer à la volée (v1 : créer un fournisseur)", () =>
   it("le compte annoncé ne compte pas l'option « Créer »", async () => {
     const two = () => Promise.resolve([{ libelle: null, options: [{ cle: "1", libelle: "Ferme Exemple" }, { cle: "2", libelle: "Ferme Autre" }] }]);
     const no = () => Promise.resolve([{ libelle: null, options: [] }]);
-    const { unmount } = render(<SearchedChoice valeur="" libelle={null} search={two} creer={vi.fn()} onChoose={() => {}} etiquette="Fournisseur" />);
+    const { unmount } = render(<SearchedChoice valeur="" libelle={null} search={two} creer={vi.fn()} onChoose={() => {}} label="Fournisseur" />);
     fireEvent.change(screen.getByRole("combobox", { name: "Fournisseur" }), { target: { value: "Ferme X" } });
     await screen.findByRole("option", { name: "Créer le contact « Ferme X »" });
     expect(screen.getByRole("status")).toHaveTextContent(/^2 résultats$/);
     unmount();
 
-    render(<SearchedChoice valeur="" libelle={null} search={no} creer={vi.fn()} onChoose={() => {}} etiquette="Fournisseur" />);
+    render(<SearchedChoice valeur="" libelle={null} search={no} creer={vi.fn()} onChoose={() => {}} label="Fournisseur" />);
     fireEvent.change(screen.getByRole("combobox", { name: "Fournisseur" }), { target: { value: "Ferme X" } });
     await screen.findByRole("option", { name: "Créer le contact « Ferme X »" });
     expect(screen.getByRole("status")).toHaveTextContent(/^Aucun résultat$/);

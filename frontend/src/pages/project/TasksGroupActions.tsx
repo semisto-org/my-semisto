@@ -63,9 +63,9 @@ export function GroupedBar({
   const targets = useMemo(
     () => [
       { valeur: "", libelle: "Choisir une liste" },
-      ...(todoset.cibles ?? []).map((c) => ({ valeur: String(c.id), libelle: c.liste ? `${c.liste} : ${c.title}` : c.title })),
+      ...(todoset.targets ?? []).map((c) => ({ valeur: String(c.id), libelle: c.liste ? `${c.liste} : ${c.title}` : c.title })),
     ],
-    [todoset.cibles],
+    [todoset.targets],
   );
 
   const launch = (action: GroupAction, extra: { personne?: number; echeance?: string; jours?: number; cible?: number } = {}) => {
@@ -120,7 +120,7 @@ export function GroupedBar({
 
       {people.length > 1 && (
         <div className="flex flex-wrap items-end gap-2">
-          <SearchableList etiquette="Assigner à" visibleLabel="text-xs font-bold text-encre-douce" options={people} valeur={person} onChoose={setPerson}
+          <SearchableList label="Assigner à" visibleLabel="text-xs font-bold text-encre-douce" options={people} valeur={person} onChoose={setPerson}
             className="w-56"
             inputId={fieldId("personne")}
             invalid={inMistake === "personne" && !!error}
@@ -173,7 +173,7 @@ export function GroupedBar({
 
       {targets.length > 1 && (
         <div className="flex flex-wrap items-end gap-2">
-          <SearchableList etiquette="Déplacer vers" visibleLabel="text-xs font-bold text-encre-douce" options={targets} valeur={target} onChoose={setTarget}
+          <SearchableList label="Déplacer vers" visibleLabel="text-xs font-bold text-encre-douce" options={targets} valeur={target} onChoose={setTarget}
             className="w-64"
             inputId={fieldId("cible")}
             invalid={inMistake === "cible" && !!error}

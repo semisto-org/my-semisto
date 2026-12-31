@@ -23,19 +23,19 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def projet(name, membres: [ @me ], hub: @hub, createur: @other_one, **attrs)
-    Current.set(user: createur, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: "circle", creator: createur, access: "invite_only", **attrs)
-      ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      @table = p.install_tool!(kind: "message_board", creator: createur).root_recording
+  def projet(name, membres: [ @me ], hub: @hub, creator: @other_one, **attrs)
+    Current.set(user: creator, hub: hub) do
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: creator, access: "invite_only", **attrs)
+      ([ creator ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      @table = p.install_tool!(kind: "message_board", creator: creator).root_recording
       p
     end
   end
 
-  def poster(project, title, corps: "<p>Rendez-vous samedi au verger.</p>", auteur: @other_one)
-    Current.set(user: auteur, hub: project.hub) do
+  def poster(project, title, corps: "<p>Rendez-vous samedi au verger.</p>", author: @other_one)
+    Current.set(user: author, hub: project.hub) do
       table = Recording.find_by!(bucket: project, recordable_type: "MessageBoard")
-      r = Recording.compose!(bucket: project, creator: auteur, parent: table, recordable: Message.new, title: title)
+      r = Recording.compose!(bucket: project, creator: author, parent: table, recordable: Message.new, title: title)
       r.recordable.update!(body: corps)
       r
     end
@@ -73,21 +73,21 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     message = body["message"]
     assert_equal "Taille d'hiver", message["title"]
     assert_equal announcement.label, message.dig("category", "label")
-    assert_equal @other_one.display_name, message.dig("auteur", "name")
+    assert_equal @other_one.display_name, message.dig("author", "name")
     assert_includes message["body_html"], %(<a href="https://exemple.org/guide">le guide</a>)
     assert_not_includes message["body_html"], "<script"
     assert_not_includes message["body_html"], "javascript:"
 
     assert_equal 1, body["commentaires"].size
     c = body["commentaires"].first
-    assert_equal @other_one.display_name, c.dig("auteur", "name")
+    assert_equal @other_one.display_name, c.dig("author", "name")
     assert_includes c["body_html"], "<strong>samedi</strong>"
     assert_not_includes c["body_html"], "onerror"
     assert_equal "internal", c["nature"]
 
     assert_equal [ "👏" ], body["boosts"].map { _1["content"] }
     assert_equal [ false ], body["boosts"].map { _1["mine"] } # le boost d'un autre ne se retire pas
-    assert_includes body["abonnes"].map { _1["id"] }, @other_one.id
+    assert_includes body["subscribers"].map { _1["id"] }, @other_one.id
     assert_not body["abonne"]
   end
 
@@ -223,8 +223,8 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
       c.recordable.voice_note.attach(io: file_fixture("voice-note.webm").open, filename: "note.webm", content_type: "audio/webm")
     end
     body = read(p, m)
-    assert body["commentaires"].first["note_vocale"]
-    assert_not body.dig("message", "note_vocale")
+    assert body["commentaires"].first["voice_note"]
+    assert_not body.dig("message", "voice_note")
   end
 
   test "un @identifiant posté comme le fait l'écran crée la mention et la notification" do

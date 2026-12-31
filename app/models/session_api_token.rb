@@ -13,9 +13,9 @@ class SessionApiToken
 
   attr_reader :session
 
-  def initialize(session, hub_choisi: nil)
+  def initialize(session, chosen_hub: nil)
     @session = session
-    @chosen_hub = hub_choisi
+    @chosen_hub = chosen_hub
   end
 
   def user = session.user

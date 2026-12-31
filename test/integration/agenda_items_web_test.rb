@@ -10,10 +10,10 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
 
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
@@ -95,7 +95,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     item = @entry.agenda_items.create!(kind: "point", title: "Météo", duration_minutes: 15)
     Current.user = nil
 
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
 
     assert_no_difference -> { @entry.agenda_items.count } do
@@ -147,7 +147,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     assert_equal [ a.id, b.id, c.id ], starts.keys, "après un point sans durée, plus d'heure inventée"
     assert_equal %w[09:30 09:45 09:55], starts.values.map { |t| t.strftime("%H:%M") }
 
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
 
     @entry.update!(all_day: true)
@@ -241,7 +241,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     item = @entry.agenda_items.create!(kind: "point", title: "Budget 2026")
     Current.user = nil
 
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
 
     patch schedule_entry_agenda_item_path(@recording, item),

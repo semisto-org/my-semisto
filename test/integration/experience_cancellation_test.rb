@@ -83,8 +83,8 @@ class ExperienceCancellationTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/academy/experience/#{@slot.id}"
     get "/api/v1/my/academy/experience/#{@slot.id}"
     retained = JSON.parse(response.body).dig("academy_experience_date", "session_retenue")
-    assert retained["annulable"]
-    assert retained["sous_minimum"], "2 inscrits pour un minimum de 3"
+    assert retained["cancellable"]
+    assert retained["under_minimum"], "2 inscrits pour un minimum de 3"
     assert_equal [ 2, 3 ], retained.values_at("inscrits", "minimum")
 
     refund = Struct.new(:id, :charge, :amount).new("re_1", "ch_1", 6000)
@@ -103,8 +103,8 @@ class ExperienceCancellationTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/academy/experience/#{@slot.id}"
     retained = JSON.parse(response.body).dig("academy_experience_date", "session_retenue")
-    assert retained["annulee_le"].present?
-    assert_not retained["annulable"]
+    assert retained["cancelled_on"].present?
+    assert_not retained["cancellable"]
     # Annuler une seconde fois ne refait rien.
     assert_no_enqueued_emails { post cancel_academio_experience_proposal_path(@proposal) }
 

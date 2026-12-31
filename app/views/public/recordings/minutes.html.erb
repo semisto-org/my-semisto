@@ -25,12 +25,12 @@
   signature =
     if entry.nova_minutes? || entry.nova_minutes_retouched?
       if entry.nova_minutes_retouched? && entry.minutes_edited_by
-        t("public_links.minutes.nova_retouche", quand: quand_de.(entry.nova_minutes_at), qui: entry.minutes_edited_by.display_name)
+        t("public_links.minutes.nova_retouche", at_time: quand_de.(entry.nova_minutes_at), qui: entry.minutes_edited_by.display_name)
       else
-        t("public_links.minutes.nova", quand: quand_de.(entry.nova_minutes_at))
+        t("public_links.minutes.nova", at_time: quand_de.(entry.nova_minutes_at))
       end
     elsif entry.minutes_edited_at.present? && entry.minutes_edited_by
-      t("public_links.minutes.by_hand", qui: entry.minutes_edited_by.display_name, quand: quand_de.(entry.minutes_edited_at))
+      t("public_links.minutes.by_hand", qui: entry.minutes_edited_by.display_name, at_time: quand_de.(entry.minutes_edited_at))
     end
 %>
 

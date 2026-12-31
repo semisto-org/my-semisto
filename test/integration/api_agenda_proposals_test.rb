@@ -7,10 +7,10 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
     @organizer = users(:one)
     @participant = users(:two)
     @hub = hubs(:wallonie)
-    @lecteur = User.create!(email_address: "lecteur-api-prop@example.com", password: "password", full_name: "Lou Lecteur")
-    Membership.create!(user: @lecteur, hub: @hub, role: "member")
+    @reader = User.create!(email_address: "lecteur-api-prop@example.com", password: "password", full_name: "Lou Lecteur")
+    Membership.create!(user: @reader, hub: @hub, role: "member")
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @participant, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @participant, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @type = @hub.meeting_types.create!(name: "Semisto Day")
     @entry = reunion!("Semisto Day — automne", 3.days.from_now)
@@ -19,7 +19,7 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
     @entry.designate_participants!([ @participant.id ])
     @auth_organizer = jeton(@organizer)
     @auth_participant = jeton(@participant)
-    @auth_reader = jeton(@lecteur)
+    @auth_reader = jeton(@reader)
   end
 
   def jeton(u) = { "Authorization" => "Bearer #{ApiToken.create!(user: u, hub: @hub, name: "cli-#{u.id}").raw_token}" }

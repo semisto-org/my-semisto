@@ -25,10 +25,10 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   setup do
     travel_to TODAY
     @hub       = hubs(:wallonie)
-    @lecteur   = users(:two) # membre du hub, pas admin
+    @reader   = users(:two) # membre du hub, pas admin
     @patron    = users(:one) # admin du hub
     @patron.update!(first_name: "Paul") if @patron.first_name.blank?
-    @lecteur.update!(first_name: "Lou")
+    @reader.update!(first_name: "Lou")
 
     # #1382 — LES VRAIS PÔLES DU HUB (`Pole`), et des types VOLONTAIREMENT
     # croisés : si la couleur, la pastille ou la bulle lisaient encore
@@ -43,7 +43,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     @design      = projet("Design Labs", kind: "academy", pole: @pole_design, color: "#abcdef")
     @cross_cutting = projet("Semisto HQ", kind: "design")
 
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
   end
 
@@ -56,11 +56,11 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   def as_boss
     previous = Current.user
     Current.user = @patron
-    Current.projets_ecrivables = nil
+    Current.writable_projects = nil
     yield
   ensure
     Current.user = previous
-    Current.projets_ecrivables = nil
+    Current.writable_projects = nil
   end
 
   def projet(name, kind:, color: nil, pole: nil)
@@ -269,7 +269,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     evenement(@training, titre: "Weekly Academy", starts_at: a(9))
     evenement(@design, titre: "Design Morning", starts_at: a(10))
     as_boss do
-      [ @training, @design ].each { |p| ProjectMembership.create!(project: p, user: @lecteur, starred: true) }
+      [ @training, @design ].each { |p| ProjectMembership.create!(project: p, user: @reader, starred: true) }
     end
 
     get calendar_path(view: "calendar", month: "2026-09", starred: "1", poles: [ @pole_design.id ], ancienne: 1)
@@ -419,10 +419,10 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   # ── ISC-1464 — la teinte = participant ──────────────────────────────────────
 
   test "ISC-1464 data-mine vrai pour un participant, faux pour un organisateur qui ne participe pas" do
-    evenement(@training, titre: "J'y vais", starts_at: a(9), participants: [ @lecteur ])
-    evenement(@training, titre: "Je l'organise", starts_at: a(10), organisateurs: [ @lecteur ])
+    evenement(@training, titre: "J'y vais", starts_at: a(9), participants: [ @reader ])
+    evenement(@training, titre: "Je l'organise", starts_at: a(10), organisateurs: [ @reader ])
     evenement(@design, titre: "Chantier long", starts_at: a(14).beginning_of_day,
-              ends_at: a(16).beginning_of_day, all_day: true, organisateurs: [ @lecteur ])
+              ends_at: a(16).beginning_of_day, all_day: true, organisateurs: [ @reader ])
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
     assert_equal "true",  bullet_of("J'y vais")["data-mine"]
@@ -438,7 +438,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1464 « Ce qui me concerne » retient toujours l'organisateur non participant" do
-    evenement(@training, titre: "Je l'organise", starts_at: a(10), organisateurs: [ @lecteur ])
+    evenement(@training, titre: "Je l'organise", starts_at: a(10), organisateurs: [ @reader ])
     evenement(@training, titre: "Pas pour moi", starts_at: a(11))
 
     get calendar_path(view: "calendar", month: "2026-09", scope: "mine", ancienne: 1)
@@ -470,7 +470,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   test "ISC-1465 la bulle dit pôle · projet, titre, date, rôle, organisateurs, participants, projet — et un seul bouton" do
     organization = membre("Olga")
     rec = evenement(@training, titre: "Weekly Academy", starts_at: a(9, 9),
-                    organisateurs: [ organization, @lecteur ], participants: [ @lecteur, membre("Ana") ])
+                    organisateurs: [ organization, @reader ], participants: [ @reader, membre("Ana") ])
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
     b = bubble_of(rec)

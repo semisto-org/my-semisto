@@ -77,7 +77,7 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
     assert_includes r.recordable.notes.to_s, "Le relevé"
     page = read(p, r)
     assert_equal [ "google_drive", "Google Drive", "https://drive.google.com/file/d/abc" ],
-                 page["lien"].values_at("service_effectif", "service_libelle", "url_sure")
+                 page["lien"].values_at("effective_service", "service_label", "url_sure")
     assert page.dig("edit", "notes_editable")
   end
 
@@ -111,7 +111,7 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
     assert_equal "Récap", page["references"].first["titre"]
     assert_not_includes page.to_json, "Confidentiel"
     assert_not_includes page.to_json, "Cercle fermé"
-    assert_kind_of Array, page["abonnes"]
+    assert_kind_of Array, page["subscribers"]
   end
 
   test "ajouter : une adresse manquante, qui n'est pas web, ou un service inconnu est refusé" do

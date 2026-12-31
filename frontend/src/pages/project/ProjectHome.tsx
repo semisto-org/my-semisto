@@ -131,7 +131,7 @@ export function ProjectHome() {
           {data && <Star projet={data.projet} announce={announceArrival} />}
           {data?.projet.read_only && <span className={`${badgeClass} bg-tuile-ble text-ton-attention`}>Lecture seule</span>}
           {data?.projet.archived && <span className={`${badgeClass} bg-encre/7 text-encre-douce`}>Archivé</span>}
-          {data?.projet.archived && data.projet.gerer && !data.projet.read_only && (
+          {data?.projet.archived && data.projet.manage && !data.projet.read_only && (
             <Unarchive projet={data.projet} announce={announceArrival} titre={title} />
           )}
         </div>
@@ -172,7 +172,7 @@ export function ProjectHome() {
 }
 
 function Content({ data }: { data: Data }) {
-  const { projet: project, outils: tools, mis_en_avant: featured_put, membres: members } = data;
+  const { projet: project, outils: tools, featured: featured_put, membres: members } = data;
   return (
     <>
       {project.read_only && (
@@ -182,8 +182,8 @@ function Content({ data }: { data: Data }) {
             {project.name}
             {" "}».
           </p>
-          {project.demande_acces && (
-            <a href={project.demande_acces} className={`${underlinedLinkClass} inline-flex min-h-11 items-center text-ton-attention`}>
+          {project.access_request && (
+            <a href={project.access_request} className={`${underlinedLinkClass} inline-flex min-h-11 items-center text-ton-attention`}>
               Demander l'accès
             </a>
           )}
@@ -228,7 +228,7 @@ function Content({ data }: { data: Data }) {
                 outil={o}
                 projetId={project.id}
                 premier={tools.find((x) => x.kind === o.kind)?.id === o.id}
-                ecrire={!project.read_only}
+                write={!project.read_only}
               />
             ))}
           </ul>
@@ -311,7 +311,7 @@ const FULL_WIDTH_KINDS = ["vault", "retrospective"];
 // A 29 px or 38 px button keeps its look but gets a hit area of at least 44 px (WCAG 2.5.5).
 const hitArea = "relative after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']";
 
-function ToolCard({ outil: tool, projetId: projectId, premier: first, ecrire: write }: { outil: HomeTool; projetId: number; premier: boolean; ecrire: boolean }) {
+function ToolCard({ outil: tool, projetId: projectId, premier: first, write: write }: { outil: HomeTool; projetId: number; premier: boolean; write: boolean }) {
   const target = toolTarget(tool, projectId, first);
   const empty = EMPTY[tool.kind];
   const rich = RICH_CARD_KINDS.includes(tool.kind) && tool.racine !== null;
@@ -338,7 +338,7 @@ function ToolCard({ outil: tool, projetId: projectId, premier: first, ecrire: wr
         <p className={`m-0 line-clamp-2 text-sm [overflow-wrap:anywhere] ${retro ? "text-encre-douce" : "text-texte-discret"}`}>{tool.description}</p>
       )}
       {rich ? (
-        <RichCardBody outil={tool} projetId={projectId} premier={first} ecrire={write} vide={empty} />
+        <RichCardBody outil={tool} projetId={projectId} premier={first} write={write} vide={empty} />
       ) : tool.apercu.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {tool.apercu.map((l) => (
@@ -393,8 +393,8 @@ function createGesture(o: HomeTool, projectId: number, first: boolean): { to: st
   return null;
 }
 
-function RichCardBody({ outil: tool, projetId: projectId, premier: first, ecrire: write, vide: empty }: { outil: HomeTool; projetId: number; premier: boolean; ecrire: boolean; vide?: string }) {
-  if (tool.kind === "retrospective") return <RetroInvitation outil={tool} projetId={projectId} premier={first} ecrire={write} />;
+function RichCardBody({ outil: tool, projetId: projectId, premier: first, write: write, vide: empty }: { outil: HomeTool; projetId: number; premier: boolean; write: boolean; vide?: string }) {
+  if (tool.kind === "retrospective") return <RetroInvitation outil={tool} projetId={projectId} premier={first} write={write} />;
   const forMe = tool.kind === "todoset" ? (tool.for_me ?? []) : [];
   if (tool.apercu.length === 0 && forMe.length === 0) return empty ? <p className="m-0 text-sm text-texte-discret">{empty}</p> : null;
   if (tool.kind === "message_board") return <MessagesPreview rows={tool.apercu} projetId={projectId} />;
@@ -556,7 +556,7 @@ function DocumentsPreview({ rows, projetId: projectId }: { rows: PreviewRow[]; p
   );
 }
 
-function RetroInvitation({ outil: tool, projetId: projectId, premier: first, ecrire: write }: { outil: HomeTool; projetId: number; premier: boolean; ecrire: boolean }) {
+function RetroInvitation({ outil: tool, projetId: projectId, premier: first, write: write }: { outil: HomeTool; projetId: number; premier: boolean; write: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <p className="m-0 max-w-xl flex-[1_1_320px] text-base text-encre-douce">
@@ -595,7 +595,7 @@ function Star({ projet: project, announce }: { projet: Data["projet"]; announce:
   const [inFailure, setInFailure] = useState(false);
   const errorId = useId();
   if (project.read_only) return null;
-  const label = project.etoile ? "Retirer des favoris" : "Ajouter aux favoris";
+  const label = project.star ? "Retirer des favoris" : "Ajouter aux favoris";
   return (
     <>
       <button
@@ -608,24 +608,24 @@ function Star({ projet: project, announce }: { projet: Data["projet"]; announce:
         onClick={() => {
           if (star.isPending) return;
           setInFailure(false);
-          star.mutate(!project.etoile, {
-            onSuccess: () => announce(project.etoile ? `${project.name} retiré des favoris.` : `${project.name} ajouté aux favoris.`),
+          star.mutate(!project.star, {
+            onSuccess: () => announce(project.star ? `${project.name} retiré des favoris.` : `${project.name} ajouté aux favoris.`),
             onError: () => {
               setFailures((n) => n + 1);
               setInFailure(true);
             },
           });
         }}
-        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-prune ${project.etoile ? "text-point-miel" : "text-texte-discret hover:bg-canevas"}`}
+        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-prune ${project.star ? "text-point-miel" : "text-texte-discret hover:bg-canevas"}`}
       >
         {/* Starred: honey fill outlined in ink, the outline carries the 3:1 contrast (DESIGN.md). */}
-        <svg viewBox="0 0 24 24" className="size-6" fill={project.etoile ? "currentColor" : "none"} stroke={project.etoile ? "var(--color-encre)" : "currentColor"} strokeWidth={project.etoile ? 1.5 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="size-6" fill={project.star ? "currentColor" : "none"} stroke={project.star ? "var(--color-encre)" : "currentColor"} strokeWidth={project.star ? 1.5 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
         </svg>
       </button>
       {inFailure && (
         <p key={failures} id={errorId} role="alert" data-testid="project-header-star-error" className="order-last m-0 basis-full text-sm font-bold text-alerte">
-          {project.etoile ? "Le projet n'a pas pu être retiré des favoris." : "Le projet n'a pas pu être ajouté aux favoris."} Réessaie.
+          {project.star ? "Le projet n'a pas pu être retiré des favoris." : "Le projet n'a pas pu être ajouté aux favoris."} Réessaie.
         </p>
       )}
     </>
@@ -665,7 +665,7 @@ function ProjectBar({ data, announce, chatButton }: { data: Data; announce: (t: 
         </Link>
       )}
       <ChatButton projet={project} chat={data.chat ?? WITHOUT_CHAT} announce={announce} chatButton={chatButton} />
-      {project.gerer && written && <AddAPageTool projet={project} announce={announce} />}
+      {project.manage && written && <AddAPageTool projet={project} announce={announce} />}
     </div>
   );
 }
@@ -673,7 +673,7 @@ function ProjectBar({ data, announce, chatButton }: { data: Data; announce: (t: 
 // Le bouton « Chat » (v1 `projects/_chat_button`) : éteint, une pastille en pointillé qui s'allume d'un clic pour qui peut régler
 // le projet. Allumé : rien dans cette barre (pas de liens par salon). Rien si le hub n'offre pas le Chat.
 // Un accueil sans bloc `chat` (réponse d'une version antérieure) : pas de Chat à montrer.
-const WITHOUT_CHAT: Data["chat"] = { offert: false, actif: false, peut_gerer: false, salons: [] };
+const WITHOUT_CHAT: Data["chat"] = { offered: false, actif: false, can_manage: false, salons: [] };
 
 function ChatButton({
   projet: project,
@@ -687,9 +687,9 @@ function ChatButton({
   chatButton: RefObject<HTMLButtonElement | null>;
 }) {
   const toggle = useProjectChat(project.id, project.hub_id);
-  if (!chat.offert) return null;
+  if (!chat.offered) return null;
   if (chat.actif) return null;
-  if (!chat.peut_gerer) {
+  if (!chat.can_manage) {
     return (
       <span data-testid="project-chat" data-state="off" className="inline-flex min-h-11 items-center rounded-full border border-dashed border-filet-champ px-3 text-sm text-encre-douce">
         Chat désactivé
@@ -760,7 +760,7 @@ function AddAPageTool({ projet: project, announce }: { projet: Data["projet"]; a
             <p role="alert" className="m-0 text-sm font-bold text-alerte">
               Impossible de charger les outils.
             </p>
-          ) : settings.data.ajoutables.length === 0 ? (
+          ) : settings.data.addable.length === 0 ? (
             <p className="m-0 text-sm text-encre-douce">Tous les outils proposés sont déjà dans ce projet.</p>
           ) : (
             <AddATool r={settings.data} announce={announce} renderToTitle={() => trigger.current?.focus()} />
@@ -880,14 +880,14 @@ function ProjectActions({
 
   return (
     <div data-testid="project-gestes" className="flex flex-col items-end gap-2">
-      {project.design && ((project.conception_url ?? "") !== "" || (project.outils_anciens ?? []).length > 0) && (
+      {project.design && ((project.conception_url ?? "") !== "" || (project.former_tools ?? []).length > 0) && (
         <nav aria-label="Outils anciens du projet design" data-testid="project-design-anciens" className="flex flex-wrap justify-end gap-x-2">
           {project.conception_url && (
             <a href={project.conception_url} data-testid="project-conception-ancien" className={buttonAction}>
               Conception (ancien)
             </a>
           )}
-          {(project.outils_anciens ?? []).map((o) => (
+          {(project.former_tools ?? []).map((o) => (
             <a key={o.url} href={o.url} data-testid="project-outil-ancien" className={buttonAction}>
               {o.nom}
             </a>
@@ -918,7 +918,7 @@ function ProjectActions({
             onKeyDown={onKey}
             className="absolute right-0 top-full z-20 mt-1 w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-encre/10 bg-white p-1 shadow-lg"
           >
-            {project.gerer && (
+            {project.manage && (
               <Link to={`/projects/${project.id}/settings`} role="menuitem" className={itemMenu}>
                 Réglages du projet
               </Link>
@@ -932,7 +932,7 @@ function ProjectActions({
             <button type="button" role="menuitem" data-testid="project-copy-link" onClick={() => void copy()} className={itemMenu}>
               Copier le lien
             </button>
-            {project.peut_modele && (
+            {project.can_make_template && (
               <button
                 type="button"
                 role="menuitem"
@@ -943,7 +943,7 @@ function ProjectActions({
                 Enregistrer comme modèle
               </button>
             )}
-            {chat.offert && chat.actif && chat.peut_gerer && (
+            {chat.offered && chat.actif && chat.can_manage && (
               <button
                 type="button"
                 role="menuitem"
@@ -960,14 +960,14 @@ function ProjectActions({
                 type="button"
                 role="menuitem"
                 data-testid="project-nova-sharing"
-                aria-pressed={project.nova_partage === true}
+                aria-pressed={project.nova_sharing === true}
                 onClick={() => openConfirmation("nova")}
                 className={itemMenu}
               >
-                {project.nova_partage ? "Partagé au réseau Nova ✓" : "Partager au réseau Nova"}
+                {project.nova_sharing ? "Partagé au réseau Nova ✓" : "Partager au réseau Nova"}
               </button>
             )}
-            {project.peut_quitter && (
+            {project.can_leave && (
               <button
                 type="button"
                 role="menuitem"
@@ -1021,13 +1021,13 @@ function ProjectActions({
       )}
       {confirmation === "nova" && (
         <ConfirmationOnline
-          texte={project.nova_partage ? "Retirer ce projet du réseau Nova ?" : "Exposer les données de ce projet à Nova pour les autres hubs ?"}
-          libelle={project.nova_partage ? "Retirer du réseau Nova" : "Partager au réseau Nova"}
-          danger={project.nova_partage}
+          texte={project.nova_sharing ? "Retirer ce projet du réseau Nova ?" : "Exposer les données de ce projet à Nova pour les autres hubs ?"}
+          libelle={project.nova_sharing ? "Retirer du réseau Nova" : "Partager au réseau Nova"}
+          danger={project.nova_sharing}
           envoi={nova.isPending}
           onConfirm={() => {
             if (nova.isPending) return;
-            const share = !project.nova_partage;
+            const share = !project.nova_sharing;
             nova.mutate(share, {
               onSuccess: () => {
                 setConfirmation(null);

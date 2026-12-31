@@ -46,8 +46,8 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
 
   def charge_of(diffusions) = diffusions.last.to_s
 
-  def ligne(auteur: @other_one, corps: "Une ligne")
-    @chat.recordable.lines.create!(creator: auteur, body: corps)
+  def ligne(author: @other_one, corps: "Une ligne")
+    @chat.recordable.lines.create!(creator: author, body: corps)
   end
 
   test "une ligne de salon rafraîchit le compteur des MEMBRES du projet" do
@@ -63,7 +63,7 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
 
   test "l'AUTEUR ne reçoit rien — sa propre ligne ne lui est pas non lue" do
     assert_no_broadcasts flux(@other_one) do
-      ligne(auteur: @other_one)
+      ligne(author: @other_one)
     end
   end
 

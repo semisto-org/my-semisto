@@ -28,7 +28,7 @@ class MissionWriting
     {
       hubs: hub_ids.size > 1 ? Hub.where(id: hub_ids).order(:name).map { { id: _1.id, nom: _1.name } } : [],
       chantiers: Mission::CATEGORIES.map { { cle: _1, libelle: t("missions.categories.#{_1}") } },
-      durees: Mission::DURATION_KINDS.map { { cle: _1, libelle: t("missions.form.duration_kinds.#{_1}") } },
+      durations: Mission::DURATION_KINDS.map { { cle: _1, libelle: t("missions.form.duration_kinds.#{_1}") } },
       intro: t("missions.proposals.form_intro")
     }
   end
@@ -46,7 +46,7 @@ class MissionWriting
   end
 
   # ── Mon positionnement ──────────────────────────────────────────────────
-  def positionnement(lecture_seule: false)
+  def positionnement(read_only: false)
     profile = HeroProfile.new(member)
     {
       path: profile.path,
@@ -55,10 +55,10 @@ class MissionWriting
       duration: profile.duration,
       **HeroProfile::TEXTS.to_h { [ _1.to_sym, profile.text(_1) ] },
       hero_alerts: member.hero_alerts?,
-      max_chantiers: HeroProfile::MAX_WORKSITES,
+      max_worksites: HeroProfile::MAX_WORKSITES,
       text_limit: HeroProfile::TEXT_LIMIT,
-      lecture_seule: lecture_seule,
-      textes: TEXTS.to_h { [ _1, t("missions.positioning.#{_1}") ] }.merge(
+      read_only: read_only,
+      texts: TEXTS.to_h { [ _1, t("missions.positioning.#{_1}") ] }.merge(
         %w[path chantiers time duration].to_h { [ "#{_1}_label", t("missions.positioning.#{_1}.label") ] },
         chantiers_hint: t("missions.positioning.chantiers.hint")
       ),

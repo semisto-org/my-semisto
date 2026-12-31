@@ -68,7 +68,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     row = col["cartes"].first
     assert_equal "Tailler les pommiers", row["title"]
     assert_equal "2026-12-20", row["due_on"]
-    assert_equal({ "total" => 2, "done" => 1 }, row["sous_taches"])
+    assert_equal({ "total" => 2, "done" => 1 }, row["subtasks"])
     assert_equal [ @me.id ], row["assignees"].map { _1["id"] }
     assert_equal [ "Idée en vrac" ], page["colonnes"].first["cartes"].map { _1["title"] }
     assert_includes page["personnes"].map { _1["id"] }, @me.id
@@ -93,7 +93,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
 
     page = read
     assert_equal 1, page["archivees"]
-    archived = page["colonnes_archivees"].sole
+    archived = page["archived_columns"].sole
     assert_equal [ extra.id, "Hiver", 2 ], archived.values_at("id", "name", "cartes")
     assert archived["archived_at"].present?
     assert_not_includes page["colonnes"].map { _1["id"] }, extra.id
@@ -102,7 +102,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_response :success
     page = read
     assert_equal 0, page["archivees"]
-    assert_empty page["colonnes_archivees"]
+    assert_empty page["archived_columns"]
     reopened = page["colonnes"].find { _1["id"] == extra.id }
     assert_equal %w[Tailler Pailler].sort, reopened["cartes"].map { _1["title"] }.sort
   end
@@ -117,7 +117,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     card(other, "Arroser")
     backstage { other.archive_with_children! }
 
-    rows = read["colonnes_archivees"].to_h { [ _1["name"], _1["cartes"] ] }
+    rows = read["archived_columns"].to_h { [ _1["name"], _1["cartes"] ] }
     assert_equal({ "Hiver" => 1, "Été" => 1 }, rows)
   end
 
@@ -126,8 +126,8 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     extra = backstage { CardColumn.add_to!(other_table, creator: @other, title: "Secrète") }
     backstage { extra.archive_with_children! }
 
-    assert_empty read["colonnes_archivees"]
-    assert_equal 1, read(other_table, project: other_project)["colonnes_archivees"].size
+    assert_empty read["archived_columns"]
+    assert_equal 1, read(other_table, project: other_project)["archived_columns"].size
   end
 
   test "on hold cards carry their state, and the collapse is mine alone" do
@@ -165,9 +165,9 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     page = JSON.parse(response.body)["project_card_column"]
     assert_equal "done", page.dig("colonne", "kind")
     assert_equal [ "Une idée" ], page.dig("colonne", "cartes").map { _1["title"] }
-    assert_equal @other.display_name, page.dig("colonne", "cartes").first.dig("auteur", "name")
+    assert_equal @other.display_name, page.dig("colonne", "cartes").first.dig("author", "name")
     assert page.dig("colonne", "cartes").first["completed_at"]
-    assert page.dig("colonne", "cartes").first["termine_le"]
+    assert page.dig("colonne", "cartes").first["finished_on"]
     assert_includes page["commentaires"].first["body_html"], "Bravo"
     assert_equal @table.id, page.dig("tableau", "id")
   end
@@ -181,7 +181,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_response :success
     the_card = JSON.parse(response.body).dig("project_card_column", "colonne", "cartes").first
     assert_nil the_card["completed_at"]
-    assert the_card["termine_le"].present?
+    assert the_card["finished_on"].present?
   end
 
   test "the card page: fields, notes rendered and sanitized, destinations, subtasks, dated moves, thread" do
@@ -208,7 +208,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_includes values, done.id.to_s
     assert_includes values, "#{work.id}:hold"
     assert_not_includes values, "#{triage.id}:hold"
-    assert_equal [ "Choisir le porte-greffe" ], page["sous_taches"].map { _1["title"] }
+    assert_equal [ "Choisir le porte-greffe" ], page["subtasks"].map { _1["title"] }
     assert page["evenements"].any? { _1["action"] == "moved" && _1["colonne"].present? }
     assert_equal 1, page["commentaires"].size
   end
@@ -317,8 +317,8 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
     page = JSON.parse(response.body)["project_card"]
     assert_includes page["personnes"].map { _1["id"] }, @me.id
-    assert_equal [ "Creuser", "Arroser" ], page["sous_taches"].map { _1["title"] }
-    assert_equal "2026-12-05", page["sous_taches"].first["due_on"]
+    assert_equal [ "Creuser", "Arroser" ], page["subtasks"].map { _1["title"] }
+    assert_equal "2026-12-05", page["subtasks"].first["due_on"]
 
     write :patch, "/api/v1/todos/#{dig.id}", { title: "Creuser les trous", due_on: "", assignee_ids: [] }
     assert_response :success
@@ -330,7 +330,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
           { order: [ { id: water.id, position: 0 }, { id: dig.id, position: 1 } ] }
     assert_response :no_content
     get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
-    assert_equal [ "Arroser", "Creuser les trous" ], JSON.parse(response.body).dig("project_card", "sous_taches").map { _1["title"] }
+    assert_equal [ "Arroser", "Creuser les trous" ], JSON.parse(response.body).dig("project_card", "subtasks").map { _1["title"] }
   end
 
   test "les étapes d'une carte d'un projet qu'on ne fait que lire : ni édition, ni ajout, ni ordre" do

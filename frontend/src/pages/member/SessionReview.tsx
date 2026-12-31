@@ -29,7 +29,7 @@ function Star({ full, size }: { full: boolean; size: number }) {
   );
 }
 
-export function SessionReview({ activityId, sessionId, avis: review }: { activityId: number; sessionId: number; avis: Review | null }) {
+export function SessionReview({ activityId, sessionId, review: review }: { activityId: number; sessionId: number; review: Review | null }) {
   const thanks = useRef<HTMLDivElement>(null);
   const [comesBeGiven, setBeGivenComes] = useState(false);
   const [announcement, announce] = useAnnouncer();

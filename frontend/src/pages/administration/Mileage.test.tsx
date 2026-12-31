@@ -48,27 +48,27 @@ const LIST: MileageList = {
   ],
   colonnes: {
     table: "mileage_claims",
-    ordre: ["reference", "requester", "period", "journey", "kilometers", "rate", "amount", "status", "expense", "created"],
-    masquees: ["journey", "rate", "expense", "created"],
-    requises: ["reference"],
+    order: ["reference", "requester", "period", "journey", "kilometers", "rate", "amount", "status", "expense", "created"],
+    hidden: ["journey", "rate", "expense", "created"],
+    required: ["reference"],
     defaut: true,
-    libelles: LABELS,
+    labels: LABELS,
   },
   lignes: [row(1), row(2, { status: STATUS.approved, kilometers: 120, amount_cents: 5_040, edit_fields: ["period", "journey", "kilometers"] })],
   total: 2,
   plafond: 5000,
-  tronque: false,
+  truncated: false,
   totaux: { amount: 9_051, kilometers: 215.5 },
   admin: true,
   aucune: false,
-  avis: "Le remboursement des kilomètres suit le circuit habituel.",
+  review: "Le remboursement des kilomètres suit le circuit habituel.",
 };
 
 const record = (extra: Partial<KmNoteRecord> = {}): KmNoteRecord => ({
   id: 1, reference: "KM-1", requester: "Tom Exemple", requester_display_name: "Tom Exemple", period: "01-03/2026", journey: "Ciney vers Namur\nNamur vers Ciney",
   kilometers: 95.5, rate_cents: 42, amount_cents: 4_011, status: "submitted", decision_reason: null, decided_at: null, decided_by_name: null,
   decided_by_system: false, paid_on: null, amount_locked: false, expense: null,
-  journal: [{ id: 7, action: "updated", libelle: "Modifiée", quand: "2026-11-21T10:15:00Z", qui: "Léa Martin", source: "Écran", changements: [{ champ: "Kilomètres", avant: "100", apres: "95,5" }], motif: null, documents: [] }],
+  journal: [{ id: 7, action: "updated", libelle: "Modifiée", at_time: "2026-11-21T10:15:00Z", qui: "Léa Martin", source: "Écran", changes: [{ champ: "Kilomètres", avant: "100", apres: "95,5" }], motif: null, documents: [] }],
   can: { edit: true, decide: true, pay: false, delete: true, edit_fields: ["period", "kilometers"] }, ...extra,
 });
 
@@ -89,7 +89,7 @@ function stub({ grants = ["administratio"], liste: list = LIST, note = record(),
       if (url.includes("/administratio/mileage_claims/") && method === "DELETE" && !refusal) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.includes("/administratio/mileage_claims/") && method !== "GET") return refusal ? ok({ error: refusal }, 422) : ok({ mileage_claim: note });
       if (/\/administratio\/mileage_claims\/\d+/.test(url)) return ok({ mileage_claim: note });
-      if (url.includes("/my/administration/mileage")) return ok({ administratif_frais_km: list });
+      if (url.includes("/my/administration/mileage")) return ok({ administration_mileage: list });
       return ok({});
     }),
   );

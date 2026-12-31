@@ -16,7 +16,7 @@
 #    sans qu'on ait à se souvenir de ce qui a déjà été corrigé.
 # 3. **Elle produit un RAPPORT** (ancien nom → prénom / nom, une ligne par
 #    compte), parce qu'un découpage qu'on ne relit pas est un découpage qu'on
-#    croit. `rapport` le rend sans rien écrire (`bin/rails users:noms:rapport`).
+#    croit. `report` le rend sans rien écrire (`bin/rails users:noms:rapport`).
 #
 # Tout passe par du SQL brut et JAMAIS par le modèle `User` : `name` y est dans
 # `ignored_columns` dès cette même PR, donc l'attribut n'existe plus côté Ruby.
@@ -40,7 +40,7 @@ class UserNameBackfill
   def self.perform! = new.perform!
 
   # Le même rapport, SANS écrire — pour relire un découpage avant de le poser.
-  def self.rapport = new.rapport
+  def self.report = new.report
 
   # Le rapport rendu en texte, une ligne par compte : c'est ce qu'on colle.
   def self.to_text(rows)
@@ -53,7 +53,7 @@ class UserNameBackfill
   end
 
   def perform!
-    rows = rapport
+    rows = report
     rows.each do |row|
       next unless row.etat == "repris"
       connection.update(
@@ -66,7 +66,7 @@ class UserNameBackfill
     rows
   end
 
-  def rapport
+  def report
     rows.map do |row|
       first_name, name = self.class.split(row["name"])
       already = row["first_name"].present? || row["last_name"].present?

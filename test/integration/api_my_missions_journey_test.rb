@@ -49,12 +49,12 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
   test "sans mission : bientôt une Graine, et ce qui manque" do
     p = parcours
     assert_equal({ "cle" => nil, "nom" => "Bientôt une Graine", "texte" => "Accepte ta première mission pour planter ta Graine." }, p["niveau"])
-    assert_equal [ "Graine", "Pousse", "Jeune arbre", "Arbre", "Forêt comestible" ], p["niveaux"].map { _1["nom"] }
-    assert p["niveaux"].none? { _1["atteint"] }
-    assert_equal "Prochain niveau, Graine : encore 1 mission.", texte(p["prochain"])
+    assert_equal [ "Graine", "Pousse", "Jeune arbre", "Arbre", "Forêt comestible" ], p["levels"].map { _1["nom"] }
+    assert p["levels"].none? { _1["reached"] }
+    assert_equal "Prochain niveau, Graine : encore 1 mission.", texte(p["upcoming"])
     assert_equal 0, p.dig("compteur", "nombre")
     assert_equal [], p["missions"]
-    assert_equal [ 0, MemberBadge::KEYS.size ], p["badges"].values_at("gagnes", "total")
+    assert_equal [ 0, MemberBadge::KEYS.size ], p["badges"].values_at("won", "total")
     assert_includes p["prive"], "n'apparaît pas dans l'annuaire"
   end
 
@@ -68,12 +68,12 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
       parcours
     end
     assert_equal [ "pousse", "Pousse" ], @p["niveau"].values_at("cle", "nom")
-    assert_equal [ true, true, false, false, false ], @p["niveaux"].map { _1["atteint"] }
-    assert_equal "Prochain niveau, Jeune arbre : encore 2 mois.", texte(@p["prochain"])
+    assert_equal [ true, true, false, false, false ], @p["levels"].map { _1["reached"] }
+    assert_equal "Prochain niveau, Jeune arbre : encore 2 mois.", texte(@p["upcoming"])
     assert_equal %w[Instagram Grainothèque], @p["missions"].map { _1["titre"] }
     assert_match(/\Adepuis le /, @p["missions"].first["periode"])
     assert_match(/\Adu .* au /, @p["missions"].second["periode"])
-    won = @p.dig("badges", "liste").select { _1["gagne"] }
+    won = @p.dig("badges", "liste").select { _1["won"] }
     assert_equal %w[premier_pas relais], won.map { _1["cle"] }.sort
     assert_equal "Gagné le 18 novembre 2026", won.first["le"]
   end
@@ -91,11 +91,11 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
     patch "/api/v1/my/missions/week", headers: ORIGIN, as: :json, params: { week_intention: "  Trier les graines  ", heroes_weekly_email: true }
     assert_response :success
     assert_equal "C'est noté.", json["notice"]
-    assert_equal({ "intention" => "Trier les graines", "email_du_lundi" => true }, json.dig("member_journey", "semaine"))
+    assert_equal({ "intent" => "Trier les graines", "monday_email" => true }, json.dig("member_journey", "semaine"))
     assert_equal Date.current, @member.reload.week_intention_on
 
     travel 1.week
-    assert_nil parcours.dig("semaine", "intention"), "l'intention d'une autre semaine ne se montre plus"
+    assert_nil parcours.dig("semaine", "intent"), "l'intention d'une autre semaine ne se montre plus"
 
     patch "/api/v1/my/missions/week", headers: ORIGIN, as: :json, params: { heroes_weekly_email: false }
     assert_not @member.reload.heroes_weekly_email?

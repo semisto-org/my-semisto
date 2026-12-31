@@ -112,7 +112,7 @@ class UploadTranscription < ApplicationRecord
     # Le document AVANT la notification, jamais après : la ligne « prête » est un
     # lien vers lui, et elle n'aurait rien à pointer.
     build_document!
-    notify_end!(notification_kind("ready"), changement: change)
+    notify_end!(notification_kind("ready"), change: change)
   end
 
   # Les VOIX, numérotées dans leur ordre d'apparition. La diarisation rend des
@@ -198,8 +198,8 @@ class UploadTranscription < ApplicationRecord
   # le recording du FICHIER : c'est là qu'on relance.
   def notification_kind(issue) = "upload_transcript_#{issue}"
 
-  def notify_end!(kind, changement: saved_change_to_status?)
-    return unless changement
+  def notify_end!(kind, change: saved_change_to_status?)
+    return unless change
 
     rec = (document&.recording if ready?) || upload.recording
     return if rec.nil?

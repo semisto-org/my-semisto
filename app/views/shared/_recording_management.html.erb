@@ -71,7 +71,7 @@
       Michael le cherchait, sans rien retirer de là où il était.
       Même gate que le contrôle, lu à la source : une entrée qui mènerait à un
       partage impossible serait une promesse rompue de plus. %>
-  <% if Public::RecordingsController.shareable?(recording) && !lecture_seule?(recording) %>
+  <% if Public::RecordingsController.shareable?(recording) && !read_only?(recording) %>
     <%# En compact, l'ancre nue ne pointe RIEN (on est dans une liste, pas sur la
         page de l'élément) : elle mène à la page, à son contrôle de lien public. %>
     <%= link_to t("public_links.send_to_someone"), (compact ? "#{url}#public-link" : "#public-link"),

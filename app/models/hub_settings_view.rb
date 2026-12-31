@@ -8,11 +8,11 @@
 class HubSettingsView
   PATHS = Rails.application.routes.url_helpers
 
-  attr_reader :hub, :lecteur
+  attr_reader :hub, :reader
 
-  def initialize(hub:, lecteur:)
+  def initialize(hub:, reader:)
     @hub = hub
-    @lecteur = lecteur
+    @reader = reader
   end
 
   # La navigation de réglages à gauche (maquette HubReglages), par groupes. Tous
@@ -74,16 +74,16 @@ class HubSettingsView
                    .order("users.first_name", "users.last_name")
     admins = memberships.count(&:admin?)
     {
-      personnes: memberships.map { |m| personne(m, seul_admin: m.admin? && admins == 1) },
-      lentilles: InterfaceGrant::MANAGEABLE_FROM_HUB.map { |key| { cle: key, libelle: I18n.t("interface.#{key}") } },
+      personnes: memberships.map { |m| personne(m, only_admin: m.admin? && admins == 1) },
+      lenses: InterfaceGrant::MANAGEABLE_FROM_HUB.map { |key| { cle: key, libelle: I18n.t("interface.#{key}") } },
       projets: allocatable_projects,
       # ISC-614 : pendant la période calme, l'invitation crée les comptes sans
       # envoyer d'e-mail ; l'écran le dit avant qu'on invite.
-      periode_calme: User.quiet_email_period?
+      quiet_period: User.quiet_email_period?
     }
   end
 
-  def personne(membership, seul_admin: membership.last_admin?)
+  def personne(membership, only_admin: membership.last_admin?)
     user = membership.user
     {
       membership_id: membership.id,
@@ -92,11 +92,11 @@ class HubSettingsView
       email: user.email_address,
       role: membership.role,
       projects_access: membership.projects_access,
-      seul_admin: seul_admin,
-      moi: user.id == lecteur.id,
+      only_admin: only_admin,
+      moi: user.id == reader.id,
       avatar_url: avatar_url(user),
       vu: vu(user),
-      lentilles: InterfaceGrant::MANAGEABLE_FROM_HUB.select { |key| gouverne?(user, key) }
+      lenses: InterfaceGrant::MANAGEABLE_FROM_HUB.select { |key| gouverne?(user, key) }
     }
   end
 
@@ -122,8 +122,8 @@ class HubSettingsView
     {
       poles: hub.poles.order(:position, :id).map do |p|
         { id: p.id, cle: p.canonical_key, libelle: p.label, actif: p.enabled,
-          regles: Array(rules[p.id]).map do |r|
-            { id: r.id, taux: r.rate_percent, taux_pole: r.pole_rate_percent, a_partir_du: r.effective_from.iso8601,
+          rules: Array(rules[p.id]).map do |r|
+            { id: r.id, rate: r.rate_percent, pole_rate: r.pole_rate_percent, starting_on: r.effective_from.iso8601,
               retirable: r.closings.empty? }
           end }
       end
@@ -137,11 +137,11 @@ class HubSettingsView
     usage = hub.projects_using_tool_counts
     {
       outils: Tool::KINDS.map do |kind|
-        basculable = Tool.togglable_kinds.include?(kind)
-        { cle: kind, nom: hub.tool_name_for(kind), nom_defaut: hub.default_tool_name_for(kind),
-          nom_personnalise: hub.custom_tool_names[kind].presence,
-          basculable: basculable, actif: !hub.tool_disabled?(kind),
-          projets: basculable ? usage[kind].to_i : nil,
+        togglable = Tool.togglable_kinds.include?(kind)
+        { cle: kind, nom: hub.tool_name_for(kind), default_name: hub.default_tool_name_for(kind),
+          custom_name: hub.custom_tool_names[kind].presence,
+          togglable: togglable, actif: !hub.tool_disabled?(kind),
+          projets: togglable ? usage[kind].to_i : nil,
           consequence: I18n.t("ui.tools_consequence_#{kind}", default: "").presence }
       end
     }
@@ -152,12 +152,12 @@ class HubSettingsView
   # hub, avec le côté de chacune (dépenses, recettes, les deux). Les gestes passent par `/hub_settings/finance_categories`.
   def financial_categories
     { categories: hub.finance_categories.ordered.map { |c| { id: c.id, libelle: c.label, cote: c.kind, actif: c.enabled } },
-      cotes: FinanceCategory::KINDS }
+      sides: FinanceCategory::KINDS }
   end
 
   def categories_messages
     { categories: hub.seed_message_categories, personnalisees: hub.custom_message_categories?,
-      origine: MessageCategory.coded_defaults }
+      origin: MessageCategory.coded_defaults }
   end
 
   # Les types de réunion, leurs liens utiles (dans l'ordre) et le nombre de
@@ -168,9 +168,9 @@ class HubSettingsView
     {
       types: types.map do |t|
         { id: t.id, nom: t.name, description: t.description.to_s,
-          appel_sujets: t.topics_call_enabled, rappel_organisateurs: t.organizer_reminder_enabled,
-          rappel_taches: t.tasks_reminder_enabled,
-          reunions: meetings[t.id].to_i, page: "/app/meetings/types/#{t.id}",
+          topics_call: t.topics_call_enabled, organizers_reminder: t.organizer_reminder_enabled,
+          tasks_reminder: t.tasks_reminder_enabled,
+          meetings: meetings[t.id].to_i, page: "/app/meetings/types/#{t.id}",
           liens: t.links.map { |l| { id: l.id, libelle: l.label, url: l.url, interne: l.internal?(host) } } }
       end
     }
@@ -250,11 +250,11 @@ class HubSettingsView
     humans = p.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase }
     roles = p.project_memberships.to_h { |pm| [ pm.user_id, pm.role ] }
     {
-      id: p.id, nom: p.name, page: "/app/projects/#{p.id}", reglages_url: "/app/projects/#{p.id}/settings", pole: p.pole&.label,
+      id: p.id, nom: p.name, page: "/app/projects/#{p.id}", settings_url: "/app/projects/#{p.id}/settings", pole: p.pole&.label,
       acces: p.access, membres: humans.map { |u| { id: u.id, nom: u.display_name, role: roles[u.id] } },
-      nova_watch: p.nova_watch, suivi_temps: p.time_tracking_enabled,
+      nova_watch: p.nova_watch, time_tracking: p.time_tracking_enabled,
       # Le QG a déjà son bandeau d'accueil : pas de mise en avant (null).
-      mis_en_avant: p.hq? ? nil : p.featured,
+      featured: p.hq? ? nil : p.featured,
       archivable: !p.hq?
     }
   end
@@ -389,7 +389,7 @@ class HubSettingsView
   # supprimer, rattacher) ; tout autre admin du hub ouvre l'écran des Réglages, qui offre exactement ce que la page v1
   # `/hub_settings/finance_categories` offrait (lister, ajouter, renommer, changer de côté, activer ou désactiver).
   def financial_categories_url
-    lecteur&.granted?("administratio", hub: hub) ? "/app/administration/categories" : "/app/hub/settings/finance-categories"
+    reader&.granted?("administratio", hub: hub) ? "/app/administration/categories" : "/app/hub/settings/finance-categories"
   end
 
   def entree(key, url) = { cle: key, libelle: I18n.t("hub_reglages.entrees.#{key}"), url: url }

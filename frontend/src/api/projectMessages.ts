@@ -10,11 +10,11 @@ export type TableMessage = {
   id: number;
   title: string;
   category: MessageCategory | null;
-  auteur: { id: number; name: string } | null;
+  author: { id: number; name: string } | null;
   created_at: string;
-  extrait: string | null;
+  excerpt: string | null;
   commentaires: number;
-  epingle: boolean;
+  pinned: boolean;
   lu: boolean;
 };
 
@@ -23,7 +23,7 @@ export type ProjectMessages = {
   outils: { taches: number | null; documents: number | null };
   tableaux: { id: number; title: string }[];
   tableau: { id: number; title: string } | null;
-  brouillons: { id: number; title: string | null; publish_at: string | null; extrait: string | null }[];
+  brouillons: { id: number; title: string | null; publish_at: string | null; excerpt: string | null }[];
   categories: { id: number; label: string }[];
   messages: TableMessage[];
 };

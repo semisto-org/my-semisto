@@ -22,7 +22,7 @@ export type DirectoryContext = {
   toggleSkill: (key: string, label: string) => void;
 };
 
-const search = (m: MemberCard) => [m.nom, m.ville, m.bio, m.competences.join(" ")].join(" ").toLowerCase();
+const search = (m: MemberCard) => [m.nom, m.city, m.bio, m.competences.join(" ")].join(" ").toLowerCase();
 
 const THREAD = [{ libelle: "Annuaire" }];
 
@@ -58,8 +58,8 @@ export function Directory() {
   const groups = useMemo(() => {
     const by = new Map<string, MemberCard[]>();
     visible.forEach((m) => {
-      if (!by.has(m.lettre)) by.set(m.lettre, []);
-      by.get(m.lettre)!.push(m);
+      if (!by.has(m.letter)) by.set(m.letter, []);
+      by.get(m.letter)!.push(m);
     });
     return [...by.entries()].sort(([a], [b]) => (a === "#" ? 1 : b === "#" ? -1 : a.localeCompare(b)));
   }, [visible]);
@@ -135,7 +135,7 @@ export function Directory() {
             <>
               <span data-testid="dir-stat-members">{d.stats.membres <= 1 ? `${d.stats.membres} membre` : `${d.stats.membres} membres`}</span>
               <span aria-hidden="true"> · </span>
-              <span data-testid="dir-stat-cities">{d.stats.communes <= 1 ? `${d.stats.communes} commune` : `${d.stats.communes} communes`}</span>
+              <span data-testid="dir-stat-cities">{d.stats.municipalities <= 1 ? `${d.stats.municipalities} commune` : `${d.stats.municipalities} communes`}</span>
             </>
           }
         />
@@ -173,11 +173,11 @@ export function Directory() {
               />
             </div>
 
-            {d.populaires.length > 1 && (
+            {d.popular.length > 1 && (
               <div className="mt-5" data-testid="dir-popular-skills">
                 <h2 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--mh-ink-50)]">Compétences populaires</h2>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {d.populaires.map((p) => (
+                  {d.popular.map((p) => (
                     <button
                       key={p.cle}
                       ref={(el) => {
@@ -286,10 +286,10 @@ function FaceCard({ m, skill, toggle }: { m: MemberCard; skill: string | null; t
           <span className="sr-only">, ouvrir sa fiche</span>
         </Link>
         {m.bio && <p className="m-0 mt-0.5 truncate text-sm text-[var(--mh-ink-70)]">{m.bio}</p>}
-        {m.ville && (
+        {m.city && (
           <p className="m-0 mt-1 inline-flex items-center gap-1 text-xs text-[var(--mh-ink-50)]">
             <Pinned taille={13} />
-            {m.ville}
+            {m.city}
           </p>
         )}
         {m.competences.length > 0 && (

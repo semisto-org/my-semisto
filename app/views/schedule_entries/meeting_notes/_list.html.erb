@@ -29,9 +29,9 @@
             </span>
             <svg class="h-3.5 w-3.5 flex-none text-loam-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           </span>
-          <% extrait = note.body.to_plain_text.strip.truncate(140) %>
-          <% if extrait.present? %>
-            <span class="mt-1.5 block text-sm text-loam-500"><%= extrait %></span>
+          <% excerpt = note.body.to_plain_text.strip.truncate(140) %>
+          <% if excerpt.present? %>
+            <span class="mt-1.5 block text-sm text-loam-500"><%= excerpt %></span>
           <% end %>
         </button>
       <% end %>

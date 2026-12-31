@@ -17,7 +17,7 @@ const cardClass = "rounded-2xl border border-encre/10 bg-white shadow-sm";
 
 export function countForYou(d: ForYou | undefined): number {
   if (!d) return 0;
-  return d.a_toi.length + d.du_nouveau.length;
+  return d.is_yours.length + d.has_news.length;
 }
 
 export function ForYouContent() {
@@ -88,18 +88,18 @@ export function ForYouContent() {
             <h2 id="t-a-toi" tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
               À toi de jouer
             </h2>
-            {data!.a_toi.length === 0 ? (
+            {data!.is_yours.length === 0 ? (
               <p className="m-0 text-encre-douce">Rien ne t'attend.</p>
             ) : (
               <ul className={`${cardClass} m-0 list-none p-0`}>
-                {data!.a_toi.map((l, i) => (
+                {data!.is_yours.map((l, i) => (
                   <Row key={key(l)} l={l} hub={hubName(l.hub_id)}>
                     <button
                       type="button"
                       data-done={key(l)}
                       aria-disabled={mark.isPending}
                       aria-label={`Fait : ${l.title ?? completeSentence(l)}`}
-                      onClick={() => done(l, data!.a_toi[i + 1] ?? data!.a_toi[i - 1])}
+                      onClick={() => done(l, data!.is_yours[i + 1] ?? data!.is_yours[i - 1])}
                       className={`${buttonClass} relative z-10 flex-none border border-encre/14 bg-white text-encre hover:bg-survol-liste aria-disabled:cursor-wait`}
                     >
                       Fait
@@ -115,7 +115,7 @@ export function ForYouContent() {
               <h2 id="t-du-nouveau" tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
                 Du nouveau
               </h2>
-              {data!.du_nouveau.length > 0 && (
+              {data!.has_news.length > 0 && (
                 <button
                   type="button"
                   aria-disabled={mark.isPending}
@@ -126,11 +126,11 @@ export function ForYouContent() {
                 </button>
               )}
             </div>
-            {data!.du_nouveau.length === 0 ? (
+            {data!.has_news.length === 0 ? (
               <p className="m-0 text-encre-douce">Rien de neuf cette semaine.</p>
             ) : (
               <ul className={`${cardClass} m-0 list-none p-0`}>
-                {data!.du_nouveau.map((l) => (
+                {data!.has_news.map((l) => (
                   // Opening means seeing: the line leaves as read, even if the page changes.
                   <Row key={key(l)} l={l} hub={hubName(l.hub_id)} onOpen={() => void markRead(l.ids, true).catch(() => undefined)} />
                 ))}
@@ -147,14 +147,14 @@ const key = (l: NotifRow) => String(l.ids[0]);
 
 // « Julie », « Julie et Tom », « Julie, Tom et 2 autres ».
 function who(l: NotifRow) {
-  if (l.acteurs.length === 0) return "";
-  const remainder = l.acteurs_total - l.acteurs.length;
-  if (remainder > 0) return `${l.acteurs.join(", ")} et ${remainder} autre${remainder > 1 ? "s" : ""}`;
-  if (l.acteurs.length === 1) return l.acteurs[0]!;
-  return `${l.acteurs.slice(0, -1).join(", ")} et ${l.acteurs[l.acteurs.length - 1]}`;
+  if (l.actors.length === 0) return "";
+  const remainder = l.actors_total - l.actors.length;
+  if (remainder > 0) return `${l.actors.join(", ")} et ${remainder} autre${remainder > 1 ? "s" : ""}`;
+  if (l.actors.length === 1) return l.actors[0]!;
+  return `${l.actors.slice(0, -1).join(", ")} et ${l.actors[l.actors.length - 1]}`;
 }
 
-const completeSentence = (l: NotifRow) => [who(l), l.phrase].filter(Boolean).join(" ");
+const completeSentence = (l: NotifRow) => [who(l), l.sentence].filter(Boolean).join(" ");
 
 function Row({ l, hub, onOpen, children }: { l: NotifRow; hub: string | null; onOpen?: () => void; children?: ReactNode }) {
   const address = l.recording_id ? openRecording(l.recording_id) : l.mail_conversation_id ? openMailConversation(l.mail_conversation_id, l.kind) : l.mail_review_id ? openMailReview(l.mail_review_id) : null;

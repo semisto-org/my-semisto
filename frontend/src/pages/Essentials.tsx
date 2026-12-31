@@ -85,7 +85,7 @@ export function Essentials() {
         <form role="search" aria-label="Filtrer l'essentiel" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">
             <SearchableList
-              etiquette="Projet"
+              label="Projet"
               visibleLabel="text-sm font-bold text-encre-douce"
               options={projects}
               valeur={project}
@@ -95,7 +95,7 @@ export function Essentials() {
           </div>
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">
             <SearchableList
-              etiquette="Personne"
+              label="Personne"
               visibleLabel="text-sm font-bold text-encre-douce"
               options={people}
               valeur={person}

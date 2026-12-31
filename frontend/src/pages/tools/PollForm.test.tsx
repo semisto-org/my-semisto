@@ -16,28 +16,28 @@ const me = {
 };
 
 const KINDS: Form["sortes"] = [
-  { cle: "dates", libelle: "Trouver une date", aide: "Tu proposes des dates ; chacun répond oui, peut-être ou non, comme sur Doodle." },
-  { cle: "questions", libelle: "Réponses libres", aide: "Tu poses une ou plusieurs questions ; chacun répond en quelques mots." },
+  { cle: "dates", libelle: "Trouver une date", help: "Tu proposes des dates ; chacun répond oui, peut-être ou non, comme sur Doodle." },
+  { cle: "questions", libelle: "Réponses libres", help: "Tu poses une ou plusieurs questions ; chacun répond en quelques mots." },
 ];
 const DATES_TEXTS = {
-  titre_exemple: "Ex. : Quelle date pour la journée de greffe ?", lignes: "Les dates proposées",
-  lignes_aide: "Une ligne par date ; les heures sont facultatives.", ajouter: "Ajouter une date",
+  example_title: "Ex. : Quelle date pour la journée de greffe ?", lignes: "Les dates proposées",
+  rows_help: "Une ligne par date ; les heures sont facultatives.", ajouter: "Ajouter une date",
 };
 const QUESTIONS_TEXTS = {
-  titre_exemple: "Ex. : Ton avis sur la saison 2027", lignes: "Les questions",
-  lignes_aide: "Une ligne par question ; chacun y répond en texte libre.", ajouter: "Ajouter une question",
+  example_title: "Ex. : Ton avis sur la saison 2027", lignes: "Les questions",
+  rows_help: "Une ligne par question ; chacun y répond en texte libre.", ajouter: "Ajouter une question",
 };
 
 const blank = (x: Partial<Form> = {}): Form => ({
-  id: null, sorte: null, sorte_libelle: null, titre: "", description: "", date_limite: null,
-  lignes: [], invites: [], candidats: [{ id: 3, libelle: "Alice Dupont" }, { id: 4, libelle: "Bruno Leroy" }],
-  avertissement: null, sortes: KINDS, textes: null,
+  id: null, sorte: null, kind_label: null, titre: "", description: "", limit_date: null,
+  lignes: [], invites: [], candidates: [{ id: 3, libelle: "Alice Dupont" }, { id: 4, libelle: "Bruno Leroy" }],
+  avertissement: null, sortes: KINDS, texts: null,
   liens: { retour: "/app/tools/polls", outils: "/app/tools" },
   ...x,
 });
 
 const newDates = blank({
-  sorte: "dates", sorte_libelle: "Trouver une date", textes: DATES_TEXTS,
+  sorte: "dates", kind_label: "Trouver une date", texts: DATES_TEXTS,
   lignes: [
     { id: null, date: null, debut: "", fin: "", libelle: "" },
     { id: null, date: null, debut: "", fin: "", libelle: "" },
@@ -45,16 +45,16 @@ const newDates = blank({
 });
 
 const editing = blank({
-  id: 7, sorte: "questions", sorte_libelle: "Réponses libres", textes: QUESTIONS_TEXTS, titre: "Ton avis",
+  id: 7, sorte: "questions", kind_label: "Réponses libres", texts: QUESTIONS_TEXTS, titre: "Ton avis",
   lignes: [{ id: 21, date: null, debut: "", fin: "", libelle: "Quel thème ?" }], invites: [4],
   avertissement: "Des personnes ont déjà répondu : une date ou une question retirée efface les réponses qui la concernent.",
   liens: { retour: "/app/tools/polls/7", outils: "/app/tools" },
 });
 
 const record = (x: Partial<Poll> = {}): Poll => ({
-  id: 9, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
-  description: "", reponses: 0, reponses_libelle: "Aucune réponse", echeance: null,
-  lien_public: "http://localhost/poll/abc123", j_ai_repondu: false, gerable: true,
+  id: 9, titre: "Journée de greffe", sorte: "dates", kind_label: "Trouver une date", ouvert: true, state_label: "Ouvert",
+  description: "", reponses: 0, answers_label: "Aucune réponse", echeance: null,
+  public_link: "http://localhost/poll/abc123", i_answered: false, manageable: true,
   liens: { modifier: "/app/tools/polls/9/edit", outils: "/app/tools" },
   suppression: { titre: "Supprimer ?", impact: "" },
   dates: { colonnes: [], lignes: [] }, questions: null, invites: [],

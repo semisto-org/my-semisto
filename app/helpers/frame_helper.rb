@@ -62,7 +62,7 @@ module FrameHelper
     @navigation_frame ||= begin
       user = user_frame
       hub = Current.hub || (user && (user.memberships.find_by(hub_id: session[:hub_id]) || user.memberships.order(:created_at, :id).first)&.hub)
-      Frame::Navigation.new(user: user, member: user&.member, hub: hub, portail: method(:portal_frame), mode: mode_frame)
+      Frame::Navigation.new(user: user, member: user&.member, hub: hub, portal: method(:portal_frame), mode: mode_frame)
     end
   end
 

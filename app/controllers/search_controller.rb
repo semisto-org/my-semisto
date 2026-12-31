@@ -193,7 +193,7 @@ class SearchController < ApplicationController
       channel = row.campfire.recording
       next unless channel # un salon sans recording n'a pas d'écran où mener
 
-      { kind: "chat", texte: row.body.to_s, auteur: row.creator, at: row.created_at,
+      { kind: "chat", texte: row.body.to_s, author: row.creator, at: row.created_at,
         lieu: "#{channel.title} · #{channel.bucket.name}",
         url: MessagingHub::Links.salon(channel, message: row.id) }
     end
@@ -209,7 +209,7 @@ class SearchController < ApplicationController
             .map do |message|
       conversation = message.ping_conversation
       other = conversation.participants.reject { |u| u.id == Current.user&.id }
-      { kind: "ping", texte: message.body.to_s, auteur: message.creator, at: message.created_at,
+      { kind: "ping", texte: message.body.to_s, author: message.creator, at: message.created_at,
         lieu: other.map(&:display_name).join(", ").presence || t("ui.search_ping_seul"),
         url: MessagingHub::Links.direct(conversation, message: message.id) }
     end

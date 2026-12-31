@@ -31,9 +31,9 @@ const COSTS: TypeCosts = {
       price_incl_vat_cents: 16500,
     },
     source: "Pré-rempli depuis le modèle de coûts de « Concevoir sa forêt comestible ». Rien n'est enregistré tant que tu n'enregistres pas.",
-    repartir: false,
-    taux_pot_commun: null,
-    genres: { trainer: { libelle: "Animation", unite: "jours" }, meals: { libelle: "Repas", unite: "repas" }, other: { libelle: "Autre coût", unite: "×" } },
+    distribute: false,
+    shared_pot_rate: null,
+    kinds: { trainer: { libelle: "Animation", unit: "jours" }, meals: { libelle: "Repas", unit: "repas" }, other: { libelle: "Autre coût", unit: "×" } },
   },
   liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/4", activite: "/app/academy/types/4/sessions" },
 };

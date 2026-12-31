@@ -111,7 +111,7 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
     get "/api/v1/administratio/billit_invoices/#{@invoice.id}", headers: bearer
     body = JSON.parse(response.body)["billit_invoice"]
     assert_equal [ @bank.id ], body["candidates"].map { |c| c["id"] }
-    assert body["candidates"].first["raisons"].any?
+    assert body["candidates"].first["reasons"].any?
     assert_equal 1, body["vat_groups"].size
 
     post "/api/v1/administratio/billit_invoices/#{@invoice.id}/attach", headers: bearer, params: { expense_id: @bank.id }

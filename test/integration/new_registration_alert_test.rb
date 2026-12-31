@@ -38,10 +38,10 @@ class NewRegistrationAlertTest < ActionDispatch::IntegrationTest
     assert_equal "Alice MARTIN", notif.recording.title
     assert_equal @hub.id, notif.hub_id
 
-    row = PersonalNotifications.new(@admin).as_json[:du_nouveau].find { _1[:kind] == "registration" }
+    row = PersonalNotifications.new(@admin).as_json[:has_news].find { _1[:kind] == "registration" }
     assert row, "la ligne arrive dans « Du nouveau »"
-    assert_equal "Nouvelle inscription :", row[:phrase]
-    assert_equal [], row[:acteurs]
+    assert_equal "Nouvelle inscription :", row[:sentence]
+    assert_equal [], row[:actors]
     assert_equal "Focus forêt comestible", row[:project]
   end
 

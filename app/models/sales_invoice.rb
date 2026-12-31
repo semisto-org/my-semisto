@@ -344,12 +344,12 @@ class SalesInvoice < ApplicationRecord
   # Les lignes d'acompte tirées d'une recette : une par taux de TVA, pour ce
   # qui RESTE à déduire, au HT (ou au TTC si la facture est saisie TVAC),
   # libellées d'après la pièce.
-  # `restes` : `advance_remaining` déjà lu pour toute une liste (une requête).
-  def self.advance_lines_for(revenue, prices_include_vat: false, restes: nil)
-    restes ||= advance_remaining([ revenue ])
+  # `leftovers` : `advance_remaining` déjà lu pour toute une liste (une requête).
+  def self.advance_lines_for(revenue, prices_include_vat: false, leftovers: nil)
+    leftovers ||= advance_remaining([ revenue ])
     label = advance_label(revenue)
     advance_bases(revenue).filter_map do |rate, net, vat|
-      remainder = restes[[ revenue.id, rate ]].to_i
+      remainder = leftovers[[ revenue.id, rate ]].to_i
       next unless remainder.positive?
       ttc = remainder == net ? net + vat : (remainder * (net + vat).to_r / net).round
       { kind: "advance", description: label, quantity: 1, vat_rate: rate, advance_revenue_id: revenue.id,

@@ -64,25 +64,25 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
 
     s = t["synthese"]
     assert_equal [ v.revenues_ht_total, v.revenues_ttc_total, v.expenses_ht_total, v.expenses_ttc_total, v.balance ],
-                 s.values_at("recettes_ht", "recettes_ttc", "depenses_ht", "depenses_ttc", "solde")
-    assert_equal v.revenues_ht_total - v.expenses_ht_total, s["resultat_ht"]
-    assert_equal (v.balance.positive? ? "a_payer" : "a_recuperer"), s["sens"]
+                 s.values_at("recettes_ht", "revenues_incl_vat", "depenses_ht", "expenses_incl_vat", "solde")
+    assert_equal v.revenues_ht_total - v.expenses_ht_total, s["result_excl_vat"]
+    assert_equal (v.balance.positive? ? "a_payer" : "a_recuperer"), s["direction"]
 
-    grids = (t["grilles"]["sorties"] + t["grilles"]["entrees"] + t["grilles"]["soldes"]).to_h { |g| [ g["code"], g["montant"] ] }
+    grids = (t["grids"]["sorties"] + t["grids"]["entrees"] + t["grids"]["balances"]).to_h { |g| [ g["code"], g["montant"] ] }
     grids.each { |code, amount| assert_equal v.public_send(:"grid_#{code}"), amount, "grille #{code}" }
-    assert_equal %w[00 01 02 03 44 54], t["grilles"]["sorties"].map { |g| g["code"] }, "61, 64 et 49 n'y sont que non nulles"
-    assert_equal %w[81 82 86 88 87 55 56 59], t["grilles"]["entrees"].map { |g| g["code"] }
+    assert_equal %w[00 01 02 03 44 54], t["grids"]["sorties"].map { |g| g["code"] }, "61, 64 et 49 n'y sont que non nulles"
+    assert_equal %w[81 82 86 88 87 55 56 59], t["grids"]["entrees"].map { |g| g["code"] }
     assert_equal 20_001, grids["01"] # la base HT à 6 %
     assert_equal 1200, grids["54"] # 6 % de 200,01, arrondi au cent
-    assert_equal v.out_of_scope_total, t["grilles"]["hors_champ"]["montant"]
-    assert_equal 5000, t["grilles"]["hors_champ"]["montant"]
+    assert_equal v.out_of_scope_total, t["grids"]["out_of_scope"]["montant"]
+    assert_equal 5000, t["grids"]["out_of_scope"]["montant"]
 
-    rows = t["ventilation"]["lignes"].index_by { |l| l["taux"] }
+    rows = t["ventilation"]["lignes"].index_by { |l| l["rate"] }
     nd = rows.fetch("non_deductible")
     assert_equal [ "TVA non déductible", 1799, 0 ], nd.values_at("libelle", "depenses_ht", "depenses_tva")
-    assert_equal v.rate_breakdown.map { |r| r[:rate] }, t["ventilation"]["lignes"].map { |l| l["taux"] }
+    assert_equal v.rate_breakdown.map { |r| r[:rate] }, t["ventilation"]["lignes"].map { |l| l["rate"] }
     assert_equal [ v.expenses_ht_total, v.expenses.sum(&:vat_cents), v.revenues_ht_total, v.grid_54 ],
-                 t["ventilation"]["total"].values_at("depenses_ht", "depenses_tva", "recettes_ht", "recettes_tva")
+                 t["ventilation"]["total"].values_at("depenses_ht", "depenses_tva", "recettes_ht", "revenues_vat")
     assert_not_includes response.body, "—", "jamais de tiret cadratin"
   end
 
@@ -96,37 +96,37 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     sign_in(@member)
 
     t = read
-    assert_equal false, t["completude"]["prete"]
-    assert_equal vat.completeness_checks.map { |c| c[:key].to_s }, t["completude"]["controles"].map { |c| c["cle"] }
+    assert_equal false, t["completeness"]["prete"]
+    assert_equal vat.completeness_checks.map { |c| c[:key].to_s }, t["completeness"]["controles"].map { |c| c["cle"] }
     assert_equal [ 2, 1, 1 ], t["pieces"]["onglets"].map { |o| o["nombre"] }
-    assert_equal [ 1, 1, 0 ], t["pieces"]["onglets"].map { |o| o["a_corriger"] }
+    assert_equal [ 1, 1, 0 ], t["pieces"]["onglets"].map { |o| o["to_fix"] }
 
     g = t["pieces"]["lignes"].find { |p| p["id"] == foreign.id }
     assert_equal %w[missing_document reverse_charge supplier_vat_number], g["manques"].map { |m| m["cle"] }
     assert_equal [ "bloque", "bloque", "a_verifier" ], g["manques"].map { |m| m["niveau"] }
-    assert_equal %w[eu_vat_rate], g["manques"].find { |m| m["cle"] == "reverse_charge" }["champs"]
-    assert_equal Administratio::VatRecordsWriting::FIELDS["expense"], g["champs"]
-    assert_equal [ "depense", "Google Ireland", false ], g.values_at("sorte", "contrepartie", "verrouillee")
+    assert_equal %w[eu_vat_rate], g["manques"].find { |m| m["cle"] == "reverse_charge" }["fields"]
+    assert_equal Administratio::VatRecordsWriting::FIELDS["expense"], g["fields"]
+    assert_equal [ "depense", "Google Ireland", false ], g.values_at("sorte", "contrepartie", "locked")
     belgian = t["pieces"]["lignes"].find { |p| p["id"] == ok.id }
-    assert_not_includes belgian["champs"], "supply_nature", "la nature ne compte que pour une pièce étrangère"
+    assert_not_includes belgian["fields"], "supply_nature", "la nature ne compte que pour une pièce étrangère"
     doc = ok.documents.attachments.first
     assert_equal [ { "id" => doc.id, "nom" => "f.pdf",
                      "url" => Rails.application.routes.url_helpers.rails_blob_path(doc, disposition: "inline", only_path: true) } ], belgian["documents"]
-    assert_equal [ [], true, nil ], g.values_at("documents", "justificatif_requis", "origine_interne")
+    assert_equal [ [], true, nil ], g.values_at("documents", "receipt_required", "origine_interne")
 
-    t = read(a_corriger: "1")
+    t = read(to_fix: "1")
     assert_equal [ foreign.id ], t["pieces"]["lignes"].map { |p| p["id"] }
     t = read(tab: "shop")
     assert_equal [ "shop", "Caragana" ], t["pieces"]["lignes"].first.values_at("sorte", "libelle")
-    assert_equal false, t["gestes"]["deposer"], "un membre corrige, seul un admin inscrit le dépôt"
+    assert_equal false, t["gestes"]["submit"], "un membre corrige, seul un admin inscrit le dépôt"
   end
 
   test "la cellule Pièce : une recette interne porte son origine (badge « Interne »), sans justificatif requis" do
     recette(name: "Inscription", origine_interne: "inscription")
     sign_in(@member)
     p = read(tab: "recettes")["pieces"]["lignes"].first
-    assert_equal [ [], false, "inscription" ], p.values_at("documents", "justificatif_requis", "origine_interne")
-    assert_equal I18n.t("administratio.liste.justificatif.interne_titre.inscription"), p["origine_interne_libelle"]
+    assert_equal [ [], false, "inscription" ], p.values_at("documents", "receipt_required", "origine_interne")
+    assert_equal I18n.t("administratio.liste.justificatif.interne_titre.inscription"), p["internal_origin_label"]
   end
 
   test "autoliquidation : vide se dit « à vérifier » hors Belgique, « aucune » pour une pièce belge, comme la cellule v1" do
@@ -145,11 +145,11 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     r = read["depot"]["regularisations"]
     assert_equal [ [ a.id, "61", 2950, "Écart du T2" ], [ b.id, "62", 1000, "Trop déclaré" ] ],
                  r["lignes"].map { |l| l.values_at("id", "grille", "montant", "motif") }
-    assert_equal %w[61 62], r["grilles"].map { |g| g["code"] }
-    assert_equal true, r["modifiables"]
+    assert_equal %w[61 62], r["grids"].map { |g| g["code"] }
+    assert_equal true, r["editable"]
     assert_equal vat.grid_61, 2950
     sign_in(@member)
-    assert_equal false, read["depot"]["regularisations"]["modifiables"]
+    assert_equal false, read["depot"]["regularisations"]["editable"]
   end
 
   test "l'écran v2 : la coquille d'Administratif, les colonnes du tableau des pièces (par personne), et la barre mène ici" do
@@ -160,17 +160,17 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     vat = t["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "tva" }
     assert_match %r{\A/app/administration/vat\?}, vat["url"]
     assert_equal [ "tva_depenses", Administratio::TableColumns::TABLES.dig("tva_depenses", :columns), %w[repere name] ],
-                 t["pieces"]["colonnes"].values_at("table", "ordre", "requises")
-    assert_equal "Fournisseur", t["pieces"]["colonnes"]["libelles"]["contrepartie"]
+                 t["pieces"]["colonnes"].values_at("table", "order", "required")
+    assert_equal "Fournisseur", t["pieces"]["colonnes"]["labels"]["contrepartie"]
     r = read(tab: "shop")["pieces"]["colonnes"]
-    assert_equal [ "tva_recettes", "Client" ], [ r["table"], r["libelles"]["contrepartie"] ]
+    assert_equal [ "tva_recettes", "Client" ], [ r["table"], r["labels"]["contrepartie"] ]
 
     patch "/api/v1/my/administration/columns/tva_depenses", params: { order: %w[name repere], hidden: %w[numero repere] },
                                                             as: :json, headers: { "Origin" => "http://www.example.com" }
     assert_response :success
     c = read["pieces"]["colonnes"]
-    assert_equal "name", c["ordre"].first
-    assert_equal %w[numero], c["masquees"], "une colonne requise ne se masque pas"
+    assert_equal "name", c["order"].first
+    assert_equal %w[numero], c["hidden"], "une colonne requise ne se masque pas"
     assert_equal "/app/administration/expenses?fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}", read["liens"]["depenses"]
   end
 
@@ -180,14 +180,14 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     base = "/api/v1/administratio/vat/intervat?quarter=2026-T3&structure_id=#{@structure.id}"
     with = "/api/v1/administratio/vat/intervat?quarter=2026-T3&refund=1&structure_id=#{@structure.id}"
     l = read["liens"]
-    assert_equal [ base, with ], l.values_at("intervat", "intervat_restitution")
+    assert_equal [ base, with ], l.values_at("intervat", "intervat_refund")
 
     VatDeclaration.file!(vat, filed_on: Date.new(2026, 10, 20), restitution: true, user: @admin)
-    assert_equal [ with, nil ], read["liens"].values_at("intervat", "intervat_restitution")
+    assert_equal [ with, nil ], read["liens"].values_at("intervat", "intervat_refund")
 
     VatDeclaration.where(hub: @hub).destroy_all
     recette(amount_excl_vat_euros: "1000", vat_rate: "21") # solde à payer : pas de restitution
-    assert_equal [ base, nil ], read["liens"].values_at("intervat", "intervat_restitution")
+    assert_equal [ base, nil ], read["liens"].values_at("intervat", "intervat_refund")
     VatDeclaration.file!(vat, filed_on: Date.new(2026, 10, 20), user: @admin)
     assert_equal base, read["liens"]["intervat"], "un dépôt sans restitution retélécharge sans elle"
   end
@@ -200,7 +200,7 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
 
     t = read(fiscal_year: 2025, quarter: nil)
     assert_equal 2025, t["filtres"]["exercice"]
-    assert t["filtres"]["trimestres"].all? { |q| q["cle"].start_with?("2025-") }
+    assert t["filtres"]["quarters"].all? { |q| q["cle"].start_with?("2025-") }
     assert_equal "2025-T4", t["filtres"]["trimestre"]["cle"]
     assert_equal "2026-01-25", t["filtres"]["trimestre"]["echeance"]
 
@@ -208,16 +208,16 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     assert_equal [ 2026, "2026-T3" ], [ t["filtres"]["exercice"], t["filtres"]["trimestre"]["cle"] ]
     t = read(fiscal_year: "tous")
     assert_nil t["filtres"]["exercice"]
-    assert_includes t["filtres"]["trimestres"].map { |q| q["cle"] }, "2025-T1"
+    assert_includes t["filtres"]["quarters"].map { |q| q["cle"] }, "2025-T1"
     assert_includes t["filtres"]["exercices"].map { |e| e["annee"] }, 2025
-    assert_equal true, t["gestes"]["deposer"]
+    assert_equal true, t["gestes"]["submit"]
   end
 
   test "une structure en franchise : pas de grilles ni de dépôt, la ventilation reste" do
     depense(structure: structures(:yggdrasil))
     sign_in(@admin)
     t = read(structure_id: structures(:yggdrasil).id)
-    assert_nil t["grilles"]
+    assert_nil t["grids"]
     assert_nil t["depot"]
     assert_match "franchise", t["franchise"]["titre"]
     assert_equal 1, t["ventilation"]["lignes"].size
@@ -231,7 +231,7 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     body = JSON.parse(response.body)
     assert_equal 2100, ex.reload.eu_vat_cents
     assert_equal [ "21", "Enregistré." ], [ body["piece"]["autoliquidation"], body["message"] ]
-    grids = (body["tva"]["grilles"]["entrees"]).to_h { |g| [ g["code"], g["montant"] ] }
+    grids = (body["tva"]["grids"]["entrees"]).to_h { |g| [ g["code"], g["montant"] ] }
     assert_equal [ 10_000, 2100 ], grids.values_at("87", "56")
 
     correct(ex, "contrepartie", "Technologue SA")
@@ -260,9 +260,9 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     assert_equal "2026", t["verrou"]["exercice"]
     assert_match "clôturé", t["verrou"]["message"]
     row = t["pieces"]["lignes"].first
-    assert_equal [ true, %w[vat_number pole_ids status] ], row.values_at("verrouillee", "champs"), "le verrou laisse libres le statut, les pôles et le n° TVA du contact"
+    assert_equal [ true, %w[vat_number pole_ids status] ], row.values_at("locked", "fields"), "le verrou laisse libres le statut, les pôles et le n° TVA du contact"
     assert_equal true, t["filtres"]["exercices"].find { |e| e["annee"] == 2026 }["cloture"]
-    assert_equal false, t["depot"]["regularisations"]["modifiables"], "un admin ne régularise pas un trimestre d'un exercice clôturé"
+    assert_equal false, t["depot"]["regularisations"]["editable"], "un admin ne régularise pas un trimestre d'un exercice clôturé"
 
     correct(ex, "vat_rate", "6")
     assert_response :unprocessable_content
@@ -296,20 +296,20 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
 
     d = read["depot"]
     assert_nil d["declaration"], "v1 : data-filed=false"
-    assert_equal [ "2026-10-25", Date.new(2026, 10, 25) < Date.current ], d.values_at("echeance", "echeance_passee"), "v1 : « 25 octobre 2026 »"
+    assert_equal [ "2026-10-25", Date.new(2026, 10, 25) < Date.current ], d.values_at("echeance", "past_due_date"), "v1 : « 25 octobre 2026 »"
     assert_equal [ true, [], "/api/v1/administratio/vat/intervat?quarter=2026-T3&structure_id=#{@structure.id}" ], d["intervat"].values_at("pret", "manques", "url")
 
     VatDeclaration.file!(vat, filed_on: Date.new(2026, 10, 20), notes: "Accusé 123", user: @admin)
     declaration = read["depot"]["declaration"]
     assert_equal [ 21_000, "2026-10-20", "Accusé 123", "2026-10-25", false, true, false, nil, [] ],
-                 declaration.values_at("balance_cents", "filed_on", "notes", "due_on", "en_retard", "a_payer", "payee", "paid_on", "ecarts"), "v1 : data-filed=true, sans écart"
+                 declaration.values_at("balance_cents", "filed_on", "notes", "due_on", "en_retard", "a_payer", "paid", "paid_on", "ecarts"), "v1 : data-filed=true, sans écart"
 
     @hub.vat_declarations.sole.update!(paid_on: Date.new(2026, 10, 22))
     recette(name: "Oubliée", amount_excl_vat_euros: "100", date: Date.new(2026, 9, 1))
     declaration = read["depot"]["declaration"]
-    assert_equal [ true, "2026-10-22" ], declaration.values_at("payee", "paid_on"), "v1 : tva-paid « 22 octobre 2026 »"
+    assert_equal [ true, "2026-10-22" ], declaration.values_at("paid", "paid_on"), "v1 : tva-paid « 22 octobre 2026 »"
     gap = declaration["ecarts"].find { |e| e["code"] == "03" }
-    assert_equal [ 100_000, 110_000, I18n.t("administratio.tva.grids.g03") ], gap.values_at("depose", "calcule", "libelle"), "v1 : tva-drift « 1 000,00 € → 1 100,00 € »"
+    assert_equal [ 100_000, 110_000, I18n.t("administratio.tva.grids.g03") ], gap.values_at("depose", "computed", "libelle"), "v1 : tva-drift « 1 000,00 € → 1 100,00 € »"
 
     @hub.vat_declarations.destroy_all
     VatDeclaration.file!(vat, filed_on: Date.new(2026, 10, 30), user: @admin)
@@ -336,10 +336,10 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     t = read
     row = t["depot"]["regularisations"]["lignes"].sole
     assert_equal [ adj.id, "61", 2_950, "Écart du T2 2026" ], row.values_at("id", "grille", "montant", "motif"), "v1 : tva-regularisation « 29,50 … Écart du T2 2026 »"
-    assert_equal 2_950, t["grilles"]["sorties"].find { |g| g["code"] == "61" }["montant"], "v1 : tva-grid-61"
+    assert_equal 2_950, t["grids"]["sorties"].find { |g| g["code"] == "61" }["montant"], "v1 : tva-grid-61"
     assert_equal vat.balance, t["synthese"]["solde"]
     adj.destroy!
-    assert_nil read["grilles"]["sorties"].find { |g| g["code"] == "61" }, "la grille 61 n'apparaît que non nulle"
+    assert_nil read["grids"]["sorties"].find { |g| g["code"] == "61" }, "la grille 61 n'apparaît que non nulle"
     assert_empty read["depot"]["regularisations"]["lignes"]
   end
 
@@ -350,7 +350,7 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     sign_in(@admin)
     r = read["depot"]["regularisations"]
     assert_equal [ "Écart du T2 2026" ], r["lignes"].map { |l| l["motif"] }, "v1 : tva-regularisation visible"
-    assert_equal false, r["modifiables"], "v1 : ni tva-regularisation-form ni bouton Retirer"
+    assert_equal false, r["editable"], "v1 : ni tva-regularisation-form ni bouton Retirer"
   end
 
   # AdministratioClientListingTest « la page du listing mène à l'écran React » (le lien de la page TVA).
@@ -388,7 +388,7 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     ex = depense(name: "Anthropic", billing_zone: "extra_eu", vat_rate: "0", supplier: "Anthropic")
     sign_in(@member)
     correct(ex, "eu_vat_rate", "21")
-    grids = ->(the_body) { the_body["tva"]["grilles"]["entrees"].to_h { |g| [ g["code"], g["montant"] ] } }
+    grids = ->(the_body) { the_body["tva"]["grids"]["entrees"].to_h { |g| [ g["code"], g["montant"] ] } }
     body = JSON.parse(response.body)
     assert_equal [ 10_000, 2_100 ], grids.(body).values_at("87", "56"), "v1 : tva-grid-87 « 100,00 », tva-grid-56 « 21,00 »"
     correct(ex, "billing_zone", "intra_eu")
@@ -456,18 +456,18 @@ class ApiMyAdministrationVatTest < ActionDispatch::IntegrationTest
     depense(name: "Godets NL", supplier: "PotsEU", amount_excl_vat_euros: "100", vat_rate: "intracom", expense_type: "merchandise", billing_zone: "intra_eu", invoice_date: day)
     sign_in(@admin)
     t = read
-    g = (t["grilles"]["sorties"] + t["grilles"]["entrees"]).to_h { |x| [ x["code"], x["montant"] ] }
+    g = (t["grids"]["sorties"] + t["grids"]["entrees"]).to_h { |x| [ x["code"], x["montant"] ] }
     assert_equal [ 100_000, 50_000, 21_000 ], g.values_at("03", "00", "54")
     assert_equal [ 40_000, 0, 0 ], g.values_at("81", "86", "55"), "terreau + godets intracom en 81 ; rien d'autoliquidé sans taux"
     # Un ticket de caisse en TVA non déductible : sa ligne de ventilation porte tout le coût, la grille 59 ne bouge pas.
     depense(name: "Ticket de caisse", amount_excl_vat_euros: "24,20", vat_rate: "non_deductible", invoice_date: day)
     after = read
-    assert_equal [ 2_420, 0 ], after["ventilation"]["lignes"].find { |l| l["taux"] == "non_deductible" }.values_at("depenses_ht", "depenses_tva")
-    assert_equal g["59"], after["grilles"]["entrees"].find { |x| x["code"] == "59" }["montant"], "rien du ticket non déductible en grille 59"
-    assert_equal false, t["completude"]["prete"], "justificatifs manquants et pièce étrangère sans taux"
-    assert_equal [ true, false ], [ t["completude"]["controles"].any?, t["depot"].nil? ]
+    assert_equal [ 2_420, 0 ], after["ventilation"]["lignes"].find { |l| l["rate"] == "non_deductible" }.values_at("depenses_ht", "depenses_tva")
+    assert_equal g["59"], after["grids"]["entrees"].find { |x| x["code"] == "59" }["montant"], "rien du ticket non déductible en grille 59"
+    assert_equal false, t["completeness"]["prete"], "justificatifs manquants et pièce étrangère sans taux"
+    assert_equal [ true, false ], [ t["completeness"]["controles"].any?, t["depot"].nil? ]
     assert_match(/TVA à (payer|récupérer)/, t["synthese"]["verdict"]["texte"])
-    if t["synthese"]["sens"] == "a_payer"
+    if t["synthese"]["direction"] == "a_payer"
       assert_equal I18n.t("administratio.tva.callout_pay_account"), t["synthese"]["verdict"]["compte"]
     else
       assert_nil t["synthese"]["verdict"]["compte"]

@@ -71,7 +71,7 @@ export function WriteEmail() {
             f={page.data}
             sessionId={Number(id)}
             aimToMount={resumed}
-            repartir={(v) => {
+            distribute={(v) => {
               setResumed(true);
               setParams(
                 (p) => {
@@ -92,7 +92,7 @@ export function WriteEmail() {
 
 type Error = { texte: string; cible: "alerte" | "destinataires" | "objet" | "message" | "fichiers"; n: number };
 
-function Form({ f, sessionId, repartir: distribute, aimToMount }: { f: MessageForm; sessionId: number; repartir: (from: string) => void; aimToMount: boolean }) {
+function Form({ f, sessionId, distribute: distribute, aimToMount }: { f: MessageForm; sessionId: number; distribute: (from: string) => void; aimToMount: boolean }) {
   const ids = useId();
   const navigate = useNavigate();
   const write = useWrite(sessionId);
@@ -233,7 +233,7 @@ function Form({ f, sessionId, repartir: distribute, aimToMount }: { f: MessageFo
                 Repartir d'un e-mail déjà envoyé
               </span>
               <SearchableList
-                etiquette="Repartir d'un e-mail déjà envoyé"
+                label="Repartir d'un e-mail déjà envoyé"
                 options={[
                   { valeur: "", libelle: "Aucun, partir d'une page blanche" },
                   ...(f.source ? [{ valeur: String(f.source.id), libelle: f.source.subject }] : []),

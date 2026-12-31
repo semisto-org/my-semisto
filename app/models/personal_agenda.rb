@@ -41,11 +41,11 @@ class PersonalAgenda
 
   attr_reader :user, :debut, :fin, :scope, :show
 
-  def initialize(user, debut:, fin:, scope: "all", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false, visio_notes: false, annee: false, mail_hubs: [])
+  def initialize(user, debut:, fin:, scope: "all", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, with_subscriptions: false, visio_notes: false, annee: false, mail_hubs: [])
     @user = user
     @annee = annee ? true : false
     # Le jeton iCal est PERMANENT : il ne sort que vers la session de l'écran, jamais vers un jeton Bearer.
-    @with_subscriptions = avec_abonnements
+    @with_subscriptions = with_subscriptions
     # The notes of an event (where a video link may live) are read on the meeting
     # page, which requires projecto: without it, only the location gives a link.
     @visio_notes = visio_notes
@@ -82,12 +82,12 @@ class PersonalAgenda
     a_venir
     {
       debut: debut.iso8601, fin: fin.iso8601, scope: scope, show: show, date: Date.current.iso8601, annee: @annee,
-      personne_id: @person_id, q: @q.presence, favoris: @starred,
+      person_id: @person_id, q: @q.presence, favoris: @starred,
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
       poles: poles, evenements: evenements, taches: taches, conges: conges,
       # The year view does not show birthdays: a whole year of them is not sent for nothing.
-      anniversaires: (@annee ? [] : anniversaires),
-      invitations: invitations, invitations_a_venir: invitations_a_venir,
+      birthdays: (@annee ? [] : birthdays),
+      invitations: invitations, upcoming_invitations: upcoming_invitations,
       total: total, a_venir: a_venir, abonnements: (@with_subscriptions ? abonnements : [])
     }
   end
@@ -97,7 +97,7 @@ class PersonalAgenda
   def filtres
     {
       personnes: personnes.map { |u| { id: u.id, name: u.display_name } },
-      projets: hubs.flat_map { |hub| projets_lisibles(hub).includes(:pole).order(:name).map { |p| filter_project(p, hub) } }
+      projets: hubs.flat_map { |hub| readable_projects(hub).includes(:pole).order(:name).map { |p| filter_project(p, hub) } }
                    .uniq { _1[:id] }
     }
   end
@@ -118,14 +118,14 @@ class PersonalAgenda
   def total
     return evenements.size unless server_filters?
 
-    @total ||= hubs.flat_map { |hub| period_events(hub, projets_lisibles(hub), filtre: false).pluck("recordings.id") }.uniq.size
+    @total ||= hubs.flat_map { |hub| period_events(hub, readable_projects(hub), filtre: false).pluck("recordings.id") }.uniq.size
   end
 
   # The meetings accepted from an email (`MailAgenda`). Neither in the overview of a
   # year, nor when the screen asks for a project or for someone else.
   def invitations = invitations_shown? ? mail_agenda.between(debut, fin) : []
 
-  def invitations_a_venir
+  def upcoming_invitations
     today = Date.current
     next_week = today.end_of_week(:monday) + 7
     groups = { cette_semaine: [], semaine_prochaine: [], plus_tard: [] }
@@ -150,9 +150,9 @@ class PersonalAgenda
         near, late = [], []
         hubs.each do |hub|
           coordination = Project.accessible_to(user, hub).pluck(:id).to_set
-          base = base_events(hub, selection(hub), fenetre: today..next_end).where("se.cancelled_at IS NULL")
+          base = base_events(hub, selection(hub), pane: today..next_end).where("se.cancelled_at IS NULL")
           near += base.reorder("se.starts_at ASC", "recordings.id ASC").limit(NEAR_UPCOMING).map { evenement(_1, hub, coordination) }
-          far = base_events(hub, selection(hub), fenetre: (next_end + 1)..(today + 1.year)).where("se.cancelled_at IS NULL")
+          far = base_events(hub, selection(hub), pane: (next_end + 1)..(today + 1.year)).where("se.cancelled_at IS NULL")
                    .where("se.starts_at > ?", next_end.end_of_day)
           late += far.reorder("se.starts_at ASC", "recordings.id ASC").limit(UPCOMING_LATER).map { evenement(_1, hub, coordination) }
         end
@@ -176,7 +176,7 @@ class PersonalAgenda
 
     today = Date.current
     coordination = Project.accessible_to(user, hub).pluck(:id).to_set
-    base_events(hub, projets_lisibles(hub), fenetre: today..(today + 1.year), filtre: false)
+    base_events(hub, readable_projects(hub), pane: today..(today + 1.year), filtre: false)
       .where("se.cancelled_at IS NULL")
       .reorder("se.starts_at ASC", "recordings.id ASC").limit(limit)
       .map do |r|
@@ -227,13 +227,13 @@ class PersonalAgenda
 
   def mail_agenda = @mail_agenda ||= MailAgenda.new(user, @mail_hubs, query: @q, mine: person_filter_id.present?)
 
-  def projets_lisibles(hub)
+  def readable_projects(hub)
     Project.readable_in_hub(user, hub).or(Project.academy_showcase_in_hub(hub)).with_calendar
   end
 
   # Les projets lus sous les filtres de projet (jamais un id que je ne lis pas).
   def selection(hub)
-    projects = projets_lisibles(hub)
+    projects = readable_projects(hub)
     projects = projects.where(id: @requested_projects) if @requested_projects
     projects = projects.where(id: ProjectMembership.where(user: user, starred: true).select(:project_id)) if @starred
     projects
@@ -255,14 +255,14 @@ class PersonalAgenda
 
   # Les événements du hub : `filtre: false` les lit sans personne, recherche ni
   # « moi » (le compte de ce que la vue cache).
-  def base_events(hub, projects, fenetre: debut..fin, filtre: true)
+  def base_events(hub, projects, pane: debut..fin, filtre: true)
     rel = Recording.on_hub_calendar_for(user, hub).active.not_in_cancelled_activity
                    .where(recordable_type: "ScheduleEntry", bucket_id: projects.select(:id))
                    .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
                    .where("se.starts_at IS NOT NULL")
                    .where("se.recurrence_role != 'series'")
                    .where("se.starts_at <= :fin AND COALESCE(se.ends_at, se.starts_at) >= :debut",
-                          fin: fenetre.last.end_of_day, debut: fenetre.first.beginning_of_day)
+                          fin: pane.last.end_of_day, debut: pane.first.beginning_of_day)
                    .preload(bucket: [ :pole, :training_type ], recordable: [ :pole, :organizers, :participants, :rich_text_notes ])
     return rel unless filtre
 
@@ -349,7 +349,7 @@ class PersonalAgenda
       # Started and not finished (`meeting_running?`). Distinct from `en_cours`,
       # which is the clock window and is never true for an all-day event: a
       # meeting started before its planned days still reads as live.
-      reunion_en_cours: e.meeting_running? && !e.cancelled?,
+      in_progress_meeting: e.meeting_running? && !e.cancelled?,
       # Marked over before its planned end (« Terminer la réunion »).
       ended: e.meeting_ended?,
       mine: e.participants.any? { _1.id == user.id },
@@ -388,7 +388,7 @@ class PersonalAgenda
     taches
     # Une pastille par pôle des projets que je lis (comme la v1), même sans événement
     # dans la période : son compteur dit zéro, et on peut l'allumer ou l'éteindre.
-    hubs.each { |hub| projets_lisibles(hub).includes(:pole).each { pole_key(_1.pole, hub) } }
+    hubs.each { |hub| readable_projects(hub).includes(:pole).each { pole_key(_1.pole, hub) } }
     keys = (@labels || {}).keys
     order = Pole::CANONICAL_KEYS + [ CROSS_CUTTING ]
     keys.sort_by { |k| order.index(k) || order.size }.map { @labels[_1] }
@@ -401,7 +401,7 @@ class PersonalAgenda
     end
   end
 
-  def anniversaires
+  def birthdays
     people = User.where(id: Membership.where(hub_id: hubs.map(&:id)).select(:user_id)).where(kind: "human")
     User.birthdays_by_day(people, debut..fin).flat_map do |day, people_list|
       people_list.map { |p| { date: day.iso8601, name: p.display_name } }

@@ -28,19 +28,19 @@ class WorksiteAlbum
     def manual? = manual
   end
 
-  attr_reader :medias, :truncated, :error
+  attr_reader :media, :truncated, :error
 
-  def initialize(concept:, medias: [], truncated: false, error: nil, offset: nil, positions: nil)
+  def initialize(concept:, media: [], truncated: false, error: nil, offset: nil, positions: nil)
     @concept = concept
-    @medias = medias
+    @media = media
     @truncated = truncated
     @error = error
     @offset = offset || {}
     @positions = positions || {}
   end
 
-  def located = medias.select(&:located?)
-  def unlocated = medias.reject(&:located?)
+  def located = media.select(&:located?)
+  def unlocated = media.reject(&:located?)
 
   # ── ISC-930 (#1051) — ce qui est posé à la main, et ce qui manque ──────────
   #
@@ -49,8 +49,8 @@ class WorksiteAlbum
   # parce que c'est lui qui décrit le travail restant — `unlocated` compte aussi
   # celles qu'on vient de placer, et le tiroir ne baisserait jamais.
   def manual?(media) = @positions.key?(media.id.to_s)
-  def placed = medias.select { |m| manual?(m) }
-  def unplaced = medias.reject { |m| manual?(m) || m.located? }
+  def placed = media.select { |m| manual?(m) }
+  def unplaced = media.reject { |m| manual?(m) || m.located? }
 
   # Ce que la visionneuse doit connaître : tout ce qui est cliquable sur cet
   # écran. Une photo posée à la main y entre — sans quoi cliquer son épingle
@@ -108,7 +108,7 @@ class WorksiteAlbum
   # d'être un problème de calage.
   def out_of_frame = located.count { |m| !manual?(m) } - geo_pins.size
 
-  def years = medias.filter_map { |m| m.taken_at&.year }.uniq.sort.reverse
+  def years = media.filter_map { |m| m.taken_at&.year }.uniq.sort.reverse
 
   # ── ISC-932 (#1051) — LES POINTS DE VUE, ET CEUX QUI SE COMPARENT ─────────
   #

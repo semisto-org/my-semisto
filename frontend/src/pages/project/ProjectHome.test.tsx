@@ -24,10 +24,10 @@ const DATA: ProjectHome = {
   projet: {
     id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "Cercle",
     pole: { key: "heroes", label: "Food Forest Heroes", color: "#2f7d4f" },
-    description: "Plantation participative au printemps.", archived: false, read_only: false, access: "invite_only", demande_acces: null, gerer: true,
-    etoile: false, membre: true, moi: 1, peut_quitter: true, peut_modele: true, hq: false,
+    description: "Plantation participative au printemps.", archived: false, read_only: false, access: "invite_only", access_request: null, manage: true,
+    star: false, membre: true, moi: 1, can_leave: true, can_make_template: true, hq: false,
   },
-  chat: { offert: true, actif: true, peut_gerer: true, salons: [{ id: 500, nom: "Général", non_lus: 3 }] },
+  chat: { offered: true, actif: true, can_manage: true, salons: [{ id: 500, nom: "Général", non_lus: 3 }] },
   outils: [
     tool(1, "message_board", "Messages", { apercu: [{ id: 101, title: "Plantation samedi", detail: "Odile" }] }),
     tool(2, "todoset", "Tâches", { apercu: [{ id: 201, title: "Préparer le terrain", faites: 1, total: 3 }] }),
@@ -40,7 +40,7 @@ const DATA: ProjectHome = {
     tool(10, "retrospective", "Rétrospectives"),
     tool(11, "inbox", "Transferts d'e-mails"),
   ],
-  mis_en_avant: [{ id: 300, title: "Règles du chantier", type: "Message" }],
+  featured: [{ id: 300, title: "Règles du chantier", type: "Message" }],
   membres: [{ id: 2, name: "Odile" }, { id: 3, name: "Tom" }],
 };
 
@@ -275,7 +275,7 @@ describe("Accueil d'un projet", () => {
 
   it("Mis en avant et les personnes du projet", async () => {
     const data = structuredClone(DATA);
-    data.mis_en_avant.push({ id: 301, title: null, type: "Fichier" });
+    data.featured.push({ id: 301, title: null, type: "Fichier" });
     stub(data);
     renderPage("/projects/7");
     const before = await screen.findByRole("region", { name: "Mis en avant" });
@@ -291,12 +291,12 @@ describe("Accueil d'un projet", () => {
   it("lecture seule et archivé : pastilles et bandeau, rien à écrire", async () => {
     const data = structuredClone(DATA);
     data.projet = {
-      ...data.projet, read_only: true, archived: true, access: "all_access", gerer: false,
-      demande_acces: "mailto:odile@exemple.org?subject=Acc%C3%A8s",
-      peut_modele: false, peut_quitter: false,
+      ...data.projet, read_only: true, archived: true, access: "all_access", manage: false,
+      access_request: "mailto:odile@exemple.org?subject=Acc%C3%A8s",
+      can_make_template: false, can_leave: false,
     };
-    data.chat = { ...data.chat, peut_gerer: false };
-    data.mis_en_avant = [];
+    data.chat = { ...data.chat, can_manage: false };
+    data.featured = [];
     stub(data);
     renderPage("/projects/7");
     await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });

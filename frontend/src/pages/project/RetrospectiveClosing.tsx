@@ -316,7 +316,7 @@ function ActionForm({ data, feedback, refocus }: { data: RetrospectivePage; feed
           </span>
           <div data-focus="retro-action-assignee" className="min-w-0">
             <SearchableList
-              etiquette="Responsable"
+              label="Responsable"
               inputId="retro-action-assignee"
               options={[{ valeur: "", libelle: "Personne" }, ...data.members.map((m) => ({ valeur: String(m.id), libelle: m.name }))]}
               valeur={assigned}

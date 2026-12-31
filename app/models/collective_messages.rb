@@ -49,9 +49,9 @@ class CollectiveMessages
     MessageCategory.where(bucket: library).ordered.to_a
   end
 
-  def self.groupes_du_hub(hub, user)
+  def self.hub_groups(hub, user)
     my_groups = GroupMembership.where(user_id: user.id).pluck(:group_id).to_set
-    Group.where(hub_id: hub.id).order(Arel.sql("LOWER(name)")).map { |g| { id: g.id, name: g.name, mien: my_groups.include?(g.id) } }
+    Group.where(hub_id: hub.id).order(Arel.sql("LOWER(name)")).map { |g| { id: g.id, name: g.name, mine: my_groups.include?(g.id) } }
   end
 
   def as_json(*)
@@ -61,7 +61,7 @@ class CollectiveMessages
       admin: self.class.admin?(user, hub),
       archives: @archives,
       categories: self.class.categories(library).map { |c| { id: c.id, label: c.label } },
-      groupes: self.class.groupes_du_hub(hub, user),
+      groupes: self.class.hub_groups(hub, user),
       messages: messages
     }
   end
@@ -90,11 +90,11 @@ class CollectiveMessages
       id: recording.id,
       title: recording.title,
       category: label && { id: message.message_category&.id, label: label },
-      auteur: recording.creator && { id: recording.creator.id, name: recording.creator.display_name },
+      author: recording.creator && { id: recording.creator.id, name: recording.creator.display_name },
       created_at: recording.created_at.iso8601,
-      extrait: message.body.to_plain_text.to_s.squish.truncate(MAX_EXCERPT).presence,
+      excerpt: message.body.to_plain_text.to_s.squish.truncate(MAX_EXCERPT).presence,
       commentaires: comments,
-      epingle: message.pinned?,
+      pinned: message.pinned?,
       lu: read,
       groupes: grants.map { |g| { id: g.group_id, name: g.group.name } }.sort_by { |g| g[:name].to_s.downcase }
     }

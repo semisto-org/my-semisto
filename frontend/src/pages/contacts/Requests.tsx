@@ -397,7 +397,7 @@ function Filters({
         <div className="sm:w-44">
           <SearchableList
             compact
-            etiquette="Pôle"
+            label="Pôle"
             options={[
               { valeur: "", libelle: "Pôle : tous" },
               ...d.options.poles.map((p) => ({
@@ -412,7 +412,7 @@ function Filters({
         <div className="sm:w-48">
           <SearchableList
             compact
-            etiquette="Porteur·euse"
+            label="Porteur·euse"
             options={[
               { valeur: "", libelle: "Porteur·euse : tous" },
               { valeur: String(d.options.me), libelle: "À moi" },
@@ -432,7 +432,7 @@ function Filters({
         <div className="col-span-2 sm:w-44">
           <SearchableList
             compact
-            etiquette="Origine"
+            label="Origine"
             options={[
               { valeur: "", libelle: "Origine : toutes" },
               ...d.options.origins.map((o) => ({
@@ -833,7 +833,7 @@ function RequestBody({
         {noting && <NoteFollowUp r={r} onDone={() => setNoting(false)} />}
         <div className="grid gap-4 sm:grid-cols-2">
           <SearchableList
-            etiquette="Statut"
+            label="Statut"
             visibleLabel={LABEL}
             compact
             options={options.statuses
@@ -845,7 +845,7 @@ function RequestBody({
             }
           />
           <SearchableList
-            etiquette="Porteur·euse"
+            label="Porteur·euse"
             visibleLabel={LABEL}
             compact
             options={[
@@ -859,7 +859,7 @@ function RequestBody({
             onChoose={(v) => change({ owner_id: v ? Number(v) : null })}
           />
           <SearchableList
-            etiquette="Origine"
+            label="Origine"
             visibleLabel={LABEL}
             compact
             options={options.origins.map((o) => ({
@@ -881,7 +881,7 @@ function RequestBody({
           />
           <div className="sm:col-span-2">
             <SearchableList
-              etiquette="Pôle"
+              label="Pôle"
               visibleLabel={LABEL}
               compact
               options={[
@@ -1283,7 +1283,7 @@ function NewRequestDrawer({
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 md:px-7 md:py-6">
           <Field label="Qui demande">
             <SearchedChoice
-              etiquette="Qui demande"
+              label="Qui demande"
               valeur={contact.id}
               libelle={contact.label}
               search={searchContacts}
@@ -1310,7 +1310,7 @@ function NewRequestDrawer({
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <SearchableList
-              etiquette="Origine"
+              label="Origine"
               visibleLabel={LABEL}
               compact
               options={options.origins.map((o) => ({
@@ -1321,7 +1321,7 @@ function NewRequestDrawer({
               onChoose={setOrigin}
             />
             <SearchableList
-              etiquette="Pôle"
+              label="Pôle"
               visibleLabel={LABEL}
               compact
               options={[
@@ -1336,7 +1336,7 @@ function NewRequestDrawer({
             />
           </div>
           <SearchableList
-            etiquette="Porteur·euse"
+            label="Porteur·euse"
             visibleLabel={LABEL}
             compact
             options={[

@@ -146,7 +146,7 @@ function NewTask({ m, me, feedback, onAddition, champ: fieldWhat }: { m: Meeting
       {more && projects.length > 0 && (
         <div className="mt-3">
           <SearchableList
-            etiquette="Projet où la ranger"
+            label="Projet où la ranger"
             visibleLabel="Projet"
             options={[{ valeur: "", libelle: "La liste de cet événement" }, ...projects.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
             valeur={project}

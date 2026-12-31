@@ -114,7 +114,7 @@ class MailCommentsTest < ActionDispatch::IntegrationTest
   test "giving a conversation tells the person, taking it back withdraws the line" do
     write(:patch, "/conversations/#{@conversation.id}", assignee_id: @colleague.id)
     assert_equal [ "assignment" ], told(@colleague).map(&:first)
-    assert_equal "t'a attribué", PersonalNotifications.new(@colleague, mail: true).as_json[:a_toi].sole[:phrase]
+    assert_equal "t'a attribué", PersonalNotifications.new(@colleague, mail: true).as_json[:is_yours].sole[:sentence]
     write(:patch, "/conversations/#{@conversation.id}", assignee_id: @colleague.id)
     assert_equal 1, told(@colleague).size
     write(:patch, "/conversations/#{@conversation.id}", assignee_id: @me.id)
@@ -145,12 +145,12 @@ class MailCommentsTest < ActionDispatch::IntegrationTest
   test "whoever has the conversation on screen is not told, and opening it reads the lines" do
     comment("@Lucas tu regardes ?")
     enter(@colleague)
-    line = bell["a_toi"].sole
+    line = bell["is_yours"].sole
     assert_equal [ "mention", "La cour de l'école", @conversation.id, "Wallonie", nil ], line.values_at("kind", "title", "mail_conversation_id", "project", "recording_id")
 
     write(:put, "/conversations/#{@conversation.id}/presence", writing: false)
     assert_equal 1, json["notifications_read"]
-    assert_empty bell["a_toi"]
+    assert_empty bell["is_yours"]
     write(:put, "/conversations/#{@conversation.id}/presence", writing: false)
     assert_equal 0, json["notifications_read"]
 
@@ -176,7 +176,7 @@ class MailCommentsTest < ActionDispatch::IntegrationTest
     @conversation.update!(assignee: @me)
     write_in
     MailNotice.tell(@conversation, kind: "comment", to: @me, actor: @colleague)
-    line = bell["a_toi"].sole
+    line = bell["is_yours"].sole
     assert_equal 2, Notification.unread.where(recipient: @me).count
     post "/api/v1/my/notifications/read", params: { ids: line["ids"] }, headers: ORIGIN, as: :json
     assert_equal 0, Notification.unread.where(recipient: @me).count
@@ -184,7 +184,7 @@ class MailCommentsTest < ActionDispatch::IntegrationTest
 
   test "losing the lens, or coming with a token that does not carry it, hides every subject" do
     MailNotice.tell(@conversation, kind: "mention", to: @me, actor: @colleague)
-    assert_equal 1, bell["a_toi"].size
+    assert_equal 1, bell["is_yours"].size
 
     token = ApiToken.create!(user: @me, hub: @hub, name: "outside").raw_token
     get "/api/v1/notifications", headers: { "Authorization" => "Bearer #{token}" }
@@ -198,7 +198,7 @@ class MailCommentsTest < ActionDispatch::IntegrationTest
     InterfaceGrant.where(user: @me, hub: @hub, interface: "mail").delete_all
     assert_not_includes home.call.to_s, "La cour"
     assert_equal 0, Notification.unread_count_for(@me, @hub)
-    assert_empty bell["a_toi"]
+    assert_empty bell["is_yours"]
     get "/api/v1/my/notifications/history"
     assert_not_includes response.body, "La cour"
     assert_empty DailyDigest.new(user: @me).unread_notifications

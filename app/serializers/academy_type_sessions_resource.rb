@@ -32,7 +32,7 @@ class AcademyTypeSessionsResource
 
   # Le prix TVAC du modèle de coûts, quand le type en a un (v1 : `cost_model.present?`).
   attribute :modele_couts do |p|
-    { prix_cents: (PriceEstimate.for_type(p.type).price_incl_vat_cents if p.type.cost_model.present?) }
+    { price_cents: (PriceEstimate.for_type(p.type).price_incl_vat_cents if p.type.cost_model.present?) }
   end
 
   attribute :liens do |p|
@@ -43,15 +43,15 @@ class AcademyTypeSessionsResource
       workflow: "/app/academy/types/#{t.id}/workflow",
       # Le calculateur du modèle de coûts a son écran v2 (comme sur la fiche).
       modele_couts: "/app/academy/types/#{t.id}/costs",
-      organiser: "/app/academy/sessions/new?type=#{t.id}"
+      organize: "/app/academy/sessions/new?type=#{t.id}"
     }
   end
 
   attribute(:a_venir) { |p| p.accueil.a_venir.map { |s| AcademyActivitiesResource.session(p.accueil, s) } }
   attribute(:passees) { |p| p.accueil.passees.map { |s| AcademyActivitiesResource.session(p.accueil, s) } }
 
-  attribute :prochaines_seances do |p|
-    p.accueil.prochaines_seances.map do |rec|
+  attribute :next_class_sessions do |p|
+    p.accueil.next_class_sessions.map do |rec|
       entry = rec.recordable
       {
         id: rec.id,

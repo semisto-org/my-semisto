@@ -127,10 +127,10 @@ function Content({
       )}
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {d.ville && (
+        {d.city && (
           <span className="an-coord" data-testid="dir-fiche-city">
             <Pinned taille={15} />
-            {d.ville}
+            {d.city}
           </span>
         )}
         <a href={`mailto:${d.email}`} className="an-coord link-plain" data-testid="dir-fiche-email">

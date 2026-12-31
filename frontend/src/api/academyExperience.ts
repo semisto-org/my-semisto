@@ -19,12 +19,12 @@ export type CalendarDate = {
   debut: string;
   fin: string;
   etat: DateState;
-  etat_libelle: string;
+  state_label: string;
   theme: string | null;
   lieu: string | null;
   propositions: number;
   session: { nom: string } | null;
-  date_limite: string | null;
+  limit_date: string | null;
   url: string;
 };
 
@@ -37,8 +37,8 @@ export type Calendar = {
   types: Choice[];
   lieux: Choice[];
   liens: { types: string };
-  deuxiemes_samedis: boolean;
-  modele: { date: string | null; debut: string; fin: string; type_id: number | null; lieu_id: number | null };
+  second_saturdays: boolean;
+  modele: { date: string | null; debut: string; fin: string; type_id: number | null; venue_id: number | null };
   dates: CalendarDate[];
 };
 
@@ -48,17 +48,17 @@ export type Proposal = {
   formateur: string;
   adhesion: { cle: string; libelle: string };
   statut: "submitted" | "selected" | "declined" | "withdrawn";
-  statut_libelle: string;
+  status_label: string;
   resume: string;
   details: { libelle: string; texte: string }[];
   minimum: number;
   maximum: number;
-  prix_cents: number;
-  frais_cents: number;
-  frais: { libelle: string; montant_cents: number }[];
+  price_cents: number;
+  fees_cents: number;
+  frais: { libelle: string; amount_cents: number }[];
   remuneration: string;
-  facturation_nom: string;
-  facturation_numero: string | null;
+  billing_name: string;
+  billing_number: string | null;
   contact: string;
   telephone: string | null;
   convention: string;
@@ -74,29 +74,29 @@ export type PageDate = {
     debut: string;
     fin: string;
     etat: DateState;
-    etat_libelle: string;
+    state_label: string;
     type_id: number;
-    lieu_id: number | null;
+    venue_id: number | null;
     theme: string;
     notes: string;
-    date_limite: string | null;
+    limit_date: string | null;
     statut: string;
-    fermable: boolean;
+    closable: boolean;
   };
   types: Choice[];
   lieux: Choice[];
   session: { nom: string; url: string } | null;
   session_retenue: {
-    proposition_id: number;
+    proposal_id: number;
     titre: string;
-    annulee_le: string | null;
-    annulable: boolean;
+    cancelled_on: string | null;
+    cancellable: boolean;
     inscrits: number | null;
     minimum: number;
-    sous_minimum: boolean;
+    under_minimum: boolean;
   } | null;
   propositions: Proposal[];
-  supprimable: boolean;
+  deletable: boolean;
   liens: { calendrier: string };
 };
 

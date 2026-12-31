@@ -58,7 +58,7 @@ module RichBodyWithAttachments
 
   # Lève `ApiDirectUpload::Refused` (invalid_signed_id, upload_incomplete) si un
   # fichier neuf n'est pas celui de cette personne dans ce hub.
-  def self.resolve(html, user:, hub:, existants: [])
+  def self.resolve(html, user:, hub:, existing: [])
     # Normaliser comme ActionText AVANT de trier : une figure `data-trix-attachment`
     # devient une balise `action-text-attachment`, la casse et les formes
     # alternatives disparaissent. Sans cela, ce que le tri ne voit pas est tout de
@@ -70,18 +70,18 @@ module RichBodyWithAttachments
     # Un bloc refusé brut n'est gardé que s'il est un exemplaire du corps stocké ; les
     # jetons reprennent leur nœud d'origine après le tri des pièces (le nœud a déjà été
     # jugé quand le corps a été stocké). Une seule réserve pour les deux : pas de duplication.
-    reserve = PreservedBlocks.reserve(existants.respond_to?(:blocs) ? existants.blocs : nil)
+    reserve = PreservedBlocks.reserve(existing.respond_to?(:blocs) ? existing.blocs : nil)
     PreservedBlocks.remove_raw(fragment, reserve)
     fragment.css(TAG).each do |node|
       if node["signed-id"].present?
         blob = ApiDirectUpload.blob_for!(node["signed-id"], user: user, hub: hub)
         record = ActionText::Attachment.from_attachable(blob, caption: node["caption"].presence)
         node.replace(Nokogiri::HTML5.fragment(record.to_html))
-      elsif node["sgid"].present? && existants.include?(node["sgid"])
+      elsif node["sgid"].present? && existing.include?(node["sgid"])
         # Gardée : seuls le sgid, la légende et la présentation survivent, le
         # reste (url, content, filename…) se relit du fichier à l'enregistrement.
         node.attribute_nodes.each { node.remove_attribute(_1.name) unless GUARDS.include?(_1.name) }
-      elsif node["sgid"].blank? && node["signed-id"].blank? && existants.include?(key_of(node))
+      elsif node["sgid"].blank? && node["signed-id"].blank? && existing.include?(key_of(node))
         node.attribute_nodes.each { node.remove_attribute(_1.name) unless CONTENT_GUARDS.include?(_1.name) }
       else
         node.remove

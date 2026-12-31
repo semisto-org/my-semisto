@@ -210,7 +210,7 @@ module Api
       # GET /my/library/groups — les groupes du hub, pour restreindre un dossier
       def groups
         page = HubLibrary.new(Current.user, current_hub)
-        render json: { groups: page.groupes_du_hub }
+        render json: { groups: page.hub_groups }
       end
 
       # POST /my/library/uploads
@@ -342,7 +342,7 @@ module Api
       end
 
       def refute_read_only!(recording)
-        raise LibraryAccess::AccessDenied, recording.bucket unless LibraryAccess.peut_ecrire?(Current.user, recording)
+        raise LibraryAccess::AccessDenied, recording.bucket unless LibraryAccess.can_write?(Current.user, recording)
       end
 
       def render_access_denied

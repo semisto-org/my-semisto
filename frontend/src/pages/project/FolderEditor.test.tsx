@@ -34,8 +34,8 @@ const COMPOSER: DocumentComposer = {
 const DESTINATIONS: Destinations = {
   folder: { id: 102, title: "Archives", parent_id: 101 },
   destinations: [
-    { id: 100, title: "Docs & fichiers", plus_haut: true },
-    { id: 103, title: "Photos", plus_haut: false },
+    { id: 100, title: "Docs & fichiers", higher: true },
+    { id: 103, title: "Photos", higher: false },
   ],
 };
 

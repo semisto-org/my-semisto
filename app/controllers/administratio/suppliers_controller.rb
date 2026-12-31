@@ -32,11 +32,11 @@ class Administratio::SuppliersController < Administratio::BaseController
     @query = params[:q].presence
     @annee = chosen_year
     @years = hub_years
-    # 2026-11-01 — filtre multi-rôles (`roles[]`) et tri par colonne (`tri`, `sens`).
+    # 2026-11-01 — filtre multi-rôles (`roles[]`) et tri par colonne (`tri`, `direction`).
     @roles = Array(params[:roles]).map { |role| LegacyPathRedirect.current_value("roles", role.to_s) } & AdministratioSupplier::ROLES
     @tri = LegacyPathRedirect.current_value("sort", params[:tri]).presence_in(AdministratioSupplier::SORTS.keys)
-    @sens = @tri && params[:sens] == "asc" ? "asc" : "desc"
-    redirects_to_react(structure_id: @filter_structure&.id, fiscal_year: (@annee || Administratio::FiscalYearScope::ALL), sort: @tri, direction: (@sens if @tri),
+    @direction = @tri && params[:direction] == "asc" ? "asc" : "desc"
+    redirects_to_react(structure_id: @filter_structure&.id, fiscal_year: (@annee || Administratio::FiscalYearScope::ALL), sort: @tri, direction: (@direction if @tri),
                         record: current_hub.contacts.find_by(id: params[:piece])&.id)
   end
 

@@ -3,7 +3,7 @@
     consomme `Project#writable_by?` (#1170) : une seule vérité, jamais un calcul
     parallèle. Les branches gardées par un `params[…]` le sont aussi — forger le
     paramètre ne doit pas déplier un formulaire dont l'envoi répondra 403. %>
-<% lecture = lecture_seule?(@todoset) %>
+<% lecture = read_only?(@todoset) %>
 <%# `?ancienne=1` (la page v1 que lisent les sondes et les bancs) se propage à ses propres liens et au filtre : sans lui,
     un clic quitterait la v1 pour l'écran React. %>
 <% ancienne = params[:ancienne].presence %>

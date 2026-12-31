@@ -65,24 +65,24 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
     membre("Élise Accent", city: "Yvoir", expertise: [ "greffe" ])
     d = read
     ali = d["membres"].find { _1["nom"] == "Ali Exemple" }
-    assert_equal "A", ali["lettre"]
+    assert_equal "A", ali["letter"]
     assert_equal "Yvoir", ali["commune"]
-    assert_equal "Les 4 Sources, Yvoir", ali["ville"]
+    assert_equal "Les 4 Sources, Yvoir", ali["city"]
     assert_equal [ 50.32, 4.88 ], ali["position"]
     assert_equal [ "Greffe", "Mares" ], ali["competences"]
     assert_equal "Je greffe tout.", ali["bio"]
-    assert_equal "E", d["membres"].find { _1["nom"] == "Élise Accent" }["lettre"]
+    assert_equal "E", d["membres"].find { _1["nom"] == "Élise Accent" }["letter"]
     # Sans coordonnées à elle, Élise est tout de même dans sa commune : seul son nom compte.
     assert_equal [ 50.32, 4.88 ], d["membres"].find { _1["nom"] == "Élise Accent" }["position"]
     assert_not ali.key?("email"), "l'adresse ne sort que sur la fiche, comme la v1"
 
     total = Member.where(visible_in_directory: true).where.not(email: [ nil, "" ]).count
     assert_equal total, d["stats"]["membres"]
-    assert_operator d["stats"]["communes"], :>=, 2
-    registry = d["populaires"].find { _1["cle"] == "greffe" }
+    assert_operator d["stats"]["municipalities"], :>=, 2
+    registry = d["popular"].find { _1["cle"] == "greffe" }
     assert_equal 2, registry["nombre"]
-    assert_equal({ "id" => @member.id, "commune" => "Namur", "cle_commune" => "namur", "position" => [ 50.46, 4.87 ] }, d["moi"])
-    assert_equal "yvoir", ali["cle_commune"]
+    assert_equal({ "id" => @member.id, "commune" => "Namur", "municipality_key" => "namur", "position" => [ 50.46, 4.87 ] }, d["moi"])
+    assert_equal "yvoir", ali["municipality_key"]
   end
 
   PRECISE = %w[50.466912 4.867531 50.472345 4.873456 50.327891 4.881234 50.611111 5.522222 50.4669 50.4723 4.8675 4.8735 50.3279 4.8812].freeze

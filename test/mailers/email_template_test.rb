@@ -52,7 +52,7 @@ test "les couleurs du registre sont CELLES du thème, pas une copie qui a dériv
   # clé du registre => variable du thème
   {
     canvas: "canvas", encre: "loam-900", texte: "loam-700", doux: "loam-500",
-    filet: "loam-200", marque: "brand-600", alerte: "danger-700", feuille: "feuille-600"
+    rule: "loam-200", marque: "brand-600", alerte: "danger-700", feuille: "feuille-600"
   }.each do |key, variable|
     expected = theme[/^\s*--color-#{Regexp.escape(variable)}:\s*(#[0-9a-fA-F]{3,8})/, 1]
     assert expected, "le thème ne définit pas --color-#{variable} — la table de correspondance est périmée"
@@ -62,7 +62,7 @@ test "les couleurs du registre sont CELLES du thème, pas une copie qui a dériv
 end
 
   test "aucune vue d'e-mail ne recopie une couleur d'identité" do
-    identity = MailerStylesHelper::COLORS.values_at(:canvas, :carte, :marque, :filet, :encre)
+    identity = MailerStylesHelper::COLORS.values_at(:canvas, :carte, :marque, :rule, :encre)
 
     offenders = views_in_scope.select do |f|
       src = File.read(f)

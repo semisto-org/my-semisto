@@ -10,14 +10,14 @@ class AcademyAttendancesResource
 
   attribute(:session) { |page| AcademyAttendancesSupport.session(page, params[:lecture]) }
   attribute(:entete) { |page| AcademyAttendancesSupport.entete(page, params[:lecture]) }
-  attribute(:seances) { |page| page.seances.map { |rec| AcademyAttendancesSupport.seance(page, rec) } }
+  attribute(:class_sessions) { |page| page.class_sessions.map { |rec| AcademyAttendancesSupport.seance(page, rec) } }
 
   attribute :participants do |page|
     page.inscriptions.map do |rec|
       {
         id: rec.id,
         nom: rec.recordable.contact.display_name,
-        cases: page.seances.map { |class_session| page.etat(class_session, rec) }
+        checkboxes: page.class_sessions.map { |class_session| page.etat(class_session, rec) }
       }
     end
   end

@@ -48,14 +48,14 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
     body = read["my_semos"]
     assert_response :success
     assert_equal "portefeuille", body["etat"]
-    assert_equal "2026-10-20", body["aujourdhui"]
+    assert_equal "2026-10-20", body["today"]
     assert_nil body["activation"]
     p = body["portefeuille"]
     assert_equal [ "active", 250, -500 ], p.values_at("status", "balance_cents", "floor_cents")
     # 3 % de 2,5 Semos = 7,5 centi-Semos, arrondi par MonthEnd.amount_for.
     assert_equal({ "on" => "2026-11-01", "amount_cents" => 8 }, p["next_demurrage"])
     assert_equal [ 0, 0, 0 ], p.values_at("pending_hours_cents", "held_hours_cents", "pending_client_share_cents")
-    assert_nil p["nouvelle_charte"]
+    assert_nil p["new_charter"]
 
     statement = read("/api/v1/my/semos/wallet/entries")["my_semos_entries"]
     assert_equal 2, statement["total"]
@@ -166,7 +166,7 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
     activer!(@me)
     SemosCharterAcceptance.where(member_id: @me.member.id).delete_all
     sign_in_as @me
-    assert_equal SemosCharter::VERSION, read["my_semos"]["portefeuille"]["nouvelle_charte"]
+    assert_equal SemosCharter::VERSION, read["my_semos"]["portefeuille"]["new_charter"]
   end
 
   test "un portefeuille gelé le dit" do

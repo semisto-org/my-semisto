@@ -9,42 +9,42 @@ import type { Tab, SessionAcademy } from "./academy";
 // existantes : POST /academio/types, PATCH et DELETE /academio/types/:id. Les types suivent les
 // entrées OpenAPI des mêmes routes.
 
-export type BasePrice = { libelle: string; prix_cents: number | null; acompte_cents: number | null };
+export type BasePrice = { libelle: string; price_cents: number | null; deposit_cents: number | null };
 
 export type CatalogueType = {
   id: number;
   nom: string;
   couleur: string;
-  couleur_nom: string;
+  name_color: string;
   description: string;
   resume: string;
-  prix_base: BasePrice | null;
+  base_price: BasePrice | null;
   etapes: number;
   a_venir: number;
   url: string;
   url_workflow: string;
-  url_activite: string;
+  activity_url: string;
 };
 
 export type Catalogue = {
   onglets: Tab[];
   sous_onglets: Tab[];
-  actions: { ajouter_type: string };
+  actions: { add_type: string };
   types: CatalogueType[];
 };
 
-export type Rate = { libelle: string; prix_cents: number | null; acompte_cents: number | null; places: number | null };
-export type Pack = { nom: string; prix_cents: number | null; acompte_cents: number | null };
+export type Rate = { libelle: string; price_cents: number | null; deposit_cents: number | null; places: number | null };
+export type Pack = { nom: string; price_cents: number | null; deposit_cents: number | null };
 
 export type CostTemplate = {
-  renseigne: boolean;
+  filled: boolean;
   participants: number | null;
-  marge_pourcent: number;
-  cout_total_cents: number | null;
-  cout_par_place_cents: number | null;
-  prix_conseille_cents: number | null;
-  prix_pratique_cents: number | null;
-  seuil_participants: number | null;
+  margin_percent: number;
+  total_cost_cents: number | null;
+  cost_per_seat_cents: number | null;
+  advised_price_cents: number | null;
+  charged_price_cents: number | null;
+  participant_threshold: number | null;
 };
 
 export type TypeRecord = {
@@ -58,14 +58,14 @@ export type TypeRecord = {
   notes_editable?: boolean;
   notes_source_html?: string | null;
   site_web: string;
-  question: { texte: string; obligatoire: boolean };
+  question: { texte: string; required: boolean };
   experience: boolean;
   couleur: string;
   couleurs: { hex: string; nom: string }[];
   tarifs: Rate[];
   packs: Pack[];
   formateurs: number[];
-  formateurs_proposables: { id: number; nom: string }[];
+  offerable_trainers: { id: number; nom: string }[];
   emails: { cle: string; libelle: string; actif: boolean }[];
   modele_couts: CostTemplate;
   sessions_rattachees: number;
@@ -92,22 +92,22 @@ export type PageType = {
   onglets: Tab[];
   sous_onglets: Tab[];
   type: { id: number; nom: string; couleur: string; description: string; site_web: string | null; notes_html: string | null; etapes: number };
-  modele_couts: { prix_cents: number | null };
-  liens: { catalogue: string; fiche: string; workflow: string; modele_couts: string; organiser: string };
+  modele_couts: { price_cents: number | null };
+  liens: { catalogue: string; fiche: string; workflow: string; modele_couts: string; organize: string };
   a_venir: SessionAcademy[];
   passees: SessionAcademy[];
-  prochaines_seances: NextClassSession[];
+  next_class_sessions: NextClassSession[];
 };
 
 export type Kind = "task" | "email" | "event";
 export type ActionWorkflow = {
   id: number;
   genre: Kind;
-  genre_libelle: string;
+  kind_label: string;
   titre: string;
   role: string | null;
-  echeance_jours: number | null;
-  verification: string | null;
+  due_in_days: number | null;
+  check: string | null;
   destinataires: string[];
   objet: string;
   message: string;
@@ -116,38 +116,38 @@ export type ActionWorkflow = {
   message_source_html?: string | null;
   envoi: string;
   rattrapage: boolean;
-  duree_minutes: number | null;
-  variables_inconnues: string[];
+  duration_minutes: number | null;
+  unknown_variables: string[];
 };
 export type StepType = {
   id: number;
   titre: string;
   phase: string;
-  ancre: string;
-  decalage: number;
+  anchor: string;
+  offset: number;
   heure: string;
   moment: string;
-  moment_phrase: string;
+  moment_sentence: string;
   actions: ActionWorkflow[];
 };
-export type AlreadyInPlace = { cle: string; libelle: string; moment: string; texte: string; actif: boolean; remplace: boolean };
-export type PhaseWorkflow = { cle: string; libelle: string; indice: string; etapes: StepType[]; deja_en_place: AlreadyInPlace[] };
+export type AlreadyInPlace = { cle: string; libelle: string; moment: string; texte: string; actif: boolean; replaced: boolean };
+export type PhaseWorkflow = { cle: string; libelle: string; hint: string; etapes: StepType[]; already_in_place: AlreadyInPlace[] };
 export type Choice = { cle: string; libelle: string };
 
 export type WorkflowOfType = {
-  type: { id: number; nom: string; couleur: string; url: string; url_activite: string };
-  copier_depuis: { id: number; nom: string }[];
-  roles: { cle: string; libelle: string; choisi: number | null; vide: string }[];
+  type: { id: number; nom: string; couleur: string; url: string; activity_url: string };
+  copy_from: { id: number; nom: string }[];
+  roles: { cle: string; libelle: string; chosen: number | null; vide: string }[];
   personnes: { id: number; nom: string }[];
   options: {
     phases: Choice[];
-    ancres: Choice[];
-    ancres_par_phase: Record<string, string>;
-    genres: Choice[];
+    anchors: Choice[];
+    anchors_by_phase: Record<string, string>;
+    kinds: Choice[];
     roles: Choice[];
     destinataires: Choice[];
-    verifications: Choice[];
-    envois: Choice[];
+    checks: Choice[];
+    sendings: Choice[];
     variables: string[];
   };
   phases: PhaseWorkflow[];
@@ -317,7 +317,7 @@ export const useDeleteStep = (typeId: number) =>
   useWorkflowWriting<number>((id) => api(`${base(typeId)}/steps/${id}`, { method: "DELETE" }));
 
 export const useMoveStep = (typeId: number) =>
-  useWorkflowWriting<{ id: number; sens: "up" | "down" }>(({ id, sens: direction }) =>
+  useWorkflowWriting<{ id: number; direction: "up" | "down" }>(({ id, direction: direction }) =>
     api(`${base(typeId)}/steps/${id}/move`, { method: "PATCH", body: { direction: direction } }),
   );
 

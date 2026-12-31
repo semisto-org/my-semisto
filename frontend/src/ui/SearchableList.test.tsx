@@ -18,7 +18,7 @@ function Form({ onSubmit }: { onSubmit: () => void }) {
         onSubmit();
       }}
     >
-      <SearchableList etiquette="Porteur" options={OPTIONS} valeur={v} onChoose={setV} />
+      <SearchableList label="Porteur" options={OPTIONS} valeur={v} onChoose={setV} />
     </form>
   );
 }
@@ -56,7 +56,7 @@ describe("ListeCherchable", () => {
     ];
     function WithGroups() {
       const [v, setV] = useState("");
-      return <SearchableList etiquette="Session" options={options} valeur={v} onChoose={setV} />;
+      return <SearchableList label="Session" options={options} valeur={v} onChoose={setV} />;
     }
     render(<WithGroups />);
     fireEvent.click(screen.getByRole("combobox", { name: "Session" }));

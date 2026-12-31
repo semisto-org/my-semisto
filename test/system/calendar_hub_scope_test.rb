@@ -102,7 +102,7 @@ class CalendarHubScopeSystemTest < ApplicationSystemTestCase
         return { mienne: lire(puce("Weekly Academy")), autrui: lire(puce("Comite de pilotage")) }
       })()
     JS
-    assert_not_equal colors["autrui"]["fond"], colors["mienne"]["fond"],
+    assert_not_equal colors["autrui"]["background"], colors["mienne"]["background"],
       "le fond distingue les deux (#{colors.inspect})"
     assert_not_equal colors["autrui"]["encre"], colors["mienne"]["encre"],
       "l'encre du titre distingue les deux (#{colors.inspect})"

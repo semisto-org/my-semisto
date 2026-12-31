@@ -8,12 +8,12 @@ import { api } from "./client";
 
 export type NewProjectForm = {
   hub: { id: number; name: string };
-  plusieurs_hubs: boolean;
+  several_hubs: boolean;
   types: { value: string; label: string }[];
-  type_par_defaut: string;
-  types_avec_timesheets: string[];
+  default_type: string;
+  types_with_timesheets: string[];
   outils: { kind: string; label: string }[];
-  outils_toujours: string[];
+  always_tools: string[];
   modeles: { id: number; name: string }[];
 };
 

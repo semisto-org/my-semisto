@@ -26,7 +26,7 @@ module Api
           emails = Array(params[:emails]).map { |e| e.to_s.strip.downcase }.reject(&:blank?).uniq
           return render_error("invitees_required", :unprocessable_content) if ids.empty? && emails.empty?
 
-          result = ProjectInvitation.new(project: @project, hub: Current.hub, inviter: Current.user,
+          result = ProjectInvitation.new(project: @project, hub: Current.hub, invite: Current.user,
                                            role: params[:role].to_s).call(user_ids: ids, emails: emails)
           render json: { added: result.added.map(&:id), failed: result.failed },
                  status: result.added.any? ? :created : :ok

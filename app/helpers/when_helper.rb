@@ -5,16 +5,16 @@
 #
 # Le relatif se lit sans calcul ; passé une semaine, la date reprend la main.
 # La date complète est toujours dans le `title` (« vendredi 23 octobre 2026 à
-# 9 h 18 ») et dans `datetime`. Calculé depuis `maintenant`, jamais depuis la
+# 9 h 18 ») et dans `datetime`. Calculé depuis `now`, jamais depuis la
 # requête : la même ligne est rendue hors requête par la diffusion Turbo.
 module WhenHelper
-  def quand(moment, maintenant: Time.current)
+  def at_time(moment, now: Time.current)
     return "" if moment.blank?
 
     zone = when_timezone
     moment = moment.in_time_zone(zone)
-    maintenant = maintenant.in_time_zone(zone)
-    tag.time(when_text(moment, maintenant), datetime: moment.iso8601, title: when_long(moment))
+    now = now.in_time_zone(zone)
+    tag.time(when_text(moment, now), datetime: moment.iso8601, title: when_long(moment))
   end
 
   def when_text(moment, now = Time.current)
@@ -42,7 +42,7 @@ module WhenHelper
   end
 
   # « 2 h 15 », « 45 min », « 3 h ». Les heures arrivent en décimal (Timesheet#hours).
-  def duree(hours)
+  def duration(hours)
     minutes = (hours.to_d * 60).round
     h, m = minutes.divmod(60)
     return "#{m} min" if h.zero?

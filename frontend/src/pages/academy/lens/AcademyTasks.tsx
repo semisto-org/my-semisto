@@ -47,7 +47,7 @@ export function AcademyTasks() {
 
   return (
     <ChromeLens<Data>
-      onglet="tasks"
+      tab="tasks"
       fil={[{ libelle: "Tâches" }]}
       query={(active) => useAcademyTasks(mine, sessionId, active)}
       load="Chargement des tâches…"
@@ -143,7 +143,7 @@ function SessionFilter({ sessions, chosen, onFilter }: { sessions: Data["session
       }}
     >
       <SearchableList
-        etiquette="Filtrer par session"
+        label="Filtrer par session"
         options={[
           { valeur: "", libelle: "Toutes les sessions" },
           ...sessions.map((s) => ({ valeur: String(s.id), libelle: s.nom, groupe: GROUP_LABELS[s.groupe] })),
@@ -411,7 +411,7 @@ function NewTask({
         </label>
         <div className="sm:col-span-2">
           <SearchableList
-            etiquette="Dans"
+            label="Dans"
             visibleLabel={label}
             options={d.destinations.map((p) => ({ valeur: String(p.id), libelle: p.nom }))}
             valeur={project}
@@ -424,7 +424,7 @@ function NewTask({
           <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={check} />
         </label>
         <SearchableList
-          etiquette="Pour"
+          label="Pour"
           visibleLabel={label}
           options={[{ valeur: "", libelle: "Personne" }, ...d.personnes.map((p) => ({ valeur: String(p.id), libelle: p.nom }))]}
           valeur={forWhom}

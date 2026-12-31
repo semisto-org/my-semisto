@@ -10,7 +10,7 @@ class AcademyTypesResource
 
   attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
   attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets }
-  attribute(:actions) { |_| { ajouter_type: "/app/academy/types/new" } }
+  attribute(:actions) { |_| { add_type: "/app/academy/types/new" } }
 
   attribute :types do |c|
     c.types.map do |type|
@@ -24,23 +24,23 @@ class AcademyTypesResource
       id: type.id,
       nom: type.name,
       couleur: type.color,
-      couleur_nom: couleur_nom(type.color),
+      name_color: name_color(type.color),
       # Des descriptions importées de l'ancienne app contiennent du HTML (v1 : strip_tags).
       description: ActionController::Base.helpers.strip_tags(type.description.to_s).squish,
       resume: resume(type),
-      prix_base: base && { libelle: base[:label].to_s, prix_cents: base[:price_cents], acompte_cents: base[:deposit_cents] },
+      base_price: base && { libelle: base[:label].to_s, price_cents: base[:price_cents], deposit_cents: base[:deposit_cents] },
       etapes: etapes,
       a_venir: a_venir,
       url: "/app/academy/types/#{type.id}",
       url_workflow: "/app/academy/types/#{type.id}/workflow",
-      url_activite: page(type.id)
+      activity_url: page(type.id)
     }
   end
 
   # La page d'une activité du catalogue (v1 `/academio/activities/:id`) : ses sessions.
   def self.page(id) = "/app/academy/types/#{id}/sessions"
 
-  def self.couleur_nom(hex) = AcademioHelper::TRAINING_COLOR_NAMES.fetch(hex.to_s.upcase, hex)
+  def self.name_color(hex) = AcademioHelper::TRAINING_COLOR_NAMES.fetch(hex.to_s.upcase, hex)
 
   # Le résumé du gabarit, celui de la liste v1 (`academio_type_template_summary`).
   def self.resume(type)

@@ -75,14 +75,14 @@ export function ExperienceDate() {
             <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none">
               {uppercase(fullDay(p.date.date))}
             </h1>
-            <p className="m-0 text-encre-douce">{p.date.etat_libelle}</p>
+            <p className="m-0 text-encre-douce">{p.date.state_label}</p>
           </header>
           <p role="status" className="m-0 font-bold text-encre">
             {announcement}
           </p>
           <Proposals page={p} announce={setAnnouncement} />
           <Settings key={`${p.date.id}-${p.date.statut}`} page={p} />
-          {p.supprimable && <Deletion page={p} />}
+          {p.deletable && <Deletion page={p} />}
         </>
       )}
     </div>
@@ -148,10 +148,10 @@ function Proposals({ page: p, announce }: { page: PageDate; announce: (s: string
           </AppLink>
         </p>
       )}
-      {r?.annulee_le ? (
-        <p className="m-0 font-bold text-encre">Session annulée le {longDay(r.annulee_le)}.</p>
-      ) : r?.annulable ? (
-        <Fill retained={r} busy={action.isPending} cancel={(after) => act({ id: r.proposition_id, titre: r.titre }, "cancel", after)} />
+      {r?.cancelled_on ? (
+        <p className="m-0 font-bold text-encre">Session annulée le {longDay(r.cancelled_on)}.</p>
+      ) : r?.cancellable ? (
+        <Fill retained={r} busy={action.isPending} cancel={(after) => act({ id: r.proposal_id, titre: r.titre }, "cancel", after)} />
       ) : null}
       {error && (
         <p role="alert" className="m-0 font-bold text-encre">
@@ -189,7 +189,7 @@ function Fill({
   return (
     <div className={`${cardClass} flex flex-col gap-3 px-4 py-3`}>
       <div className="flex flex-wrap items-center gap-3">
-        <span className={`text-sm tabular-nums ${r.sous_minimum ? "font-bold text-ton-attention" : "text-encre-douce"}`}>
+        <span className={`text-sm tabular-nums ${r.under_minimum ? "font-bold text-ton-attention" : "text-encre-douce"}`}>
           {registrants === 0 ? "Aucun inscrit" : registrants === 1 ? "1 inscrit" : `${registrants} inscrits`} pour un minimum de {r.minimum}
         </span>
         {!confirm && (
@@ -264,7 +264,7 @@ function ProposalCard({ x, titleRef, busy, agir: act, announce }: CardProps) {
             </span>
           </p>
         </div>
-        <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-xs font-bold text-encre-douce">{x.statut_libelle}</span>
+        <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-xs font-bold text-encre-douce">{x.status_label}</span>
       </div>
 
       <p className="mb-0 mt-3 whitespace-pre-line break-words text-sm text-encre">{x.resume}</p>
@@ -279,11 +279,11 @@ function ProposalCard({ x, titleRef, busy, agir: act, announce }: CardProps) {
         </div>
         <div>
           <dt className="text-texte-discret">Prix par participant</dt>
-          <dd className="m-0 font-bold tabular-nums text-encre">{euros(x.prix_cents)}</dd>
+          <dd className="m-0 font-bold tabular-nums text-encre">{euros(x.price_cents)}</dd>
         </div>
         <div>
           <dt className="text-texte-discret">Frais prévus</dt>
-          <dd className="m-0 font-bold tabular-nums text-encre">{euros(x.frais_cents)}</dd>
+          <dd className="m-0 font-bold tabular-nums text-encre">{euros(x.fees_cents)}</dd>
         </div>
       </dl>
 
@@ -302,15 +302,15 @@ function ProposalCard({ x, titleRef, busy, agir: act, announce }: CardProps) {
               <ul className="m-0 pl-5">
                 {x.frais.map((f, i) => (
                   <li key={i}>
-                    {f.libelle} · <span className="tabular-nums">{euros(f.montant_cents)}</span>
+                    {f.libelle} · <span className="tabular-nums">{euros(f.amount_cents)}</span>
                   </li>
                 ))}
               </ul>
             </Detail>
           )}
           <p className="m-0 break-words">
-            <span className="text-texte-discret">Rémunération :</span> {x.remuneration} · {x.facturation_nom}
-            {x.facturation_numero ? ` · ${x.facturation_numero}` : ""}
+            <span className="text-texte-discret">Rémunération :</span> {x.remuneration} · {x.billing_name}
+            {x.billing_number ? ` · ${x.billing_number}` : ""}
           </p>
           <p className="m-0 break-words">
             <span className="text-texte-discret">Contact public :</span> {x.contact}
@@ -462,25 +462,25 @@ function Settings({ page: p }: { page: PageDate }) {
         La date
       </h2>
       <DateForm
-        depart={{
+        departure={{
           date: d.date,
           debut: d.debut,
           fin: d.fin,
           type_id: d.type_id,
-          lieu_id: d.lieu_id,
+          venue_id: d.venue_id,
           theme: d.theme,
-          date_limite: d.date_limite ?? "",
+          limit_date: d.limit_date ?? "",
           notes: d.notes,
           fermee: d.statut === "closed",
         }}
         types={p.types}
         lieux={p.lieux}
-        fermable={d.fermable}
+        closable={d.closable}
         libelle="La date"
         enregistrer="Enregistrer"
         inProgress={edit.isPending}
         erreurs={errors}
-        envoyer={(written) => {
+        send_out={(written) => {
           setErrors([]);
           edit.mutate(written, {
             // Comme la v1 : retour au calendrier de son année, sur sa ligne.

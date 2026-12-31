@@ -16,8 +16,8 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
     @owner = users(:one)   # admin du hub, membre du projet
-    @lecteur = users(:two)   # membre du hub, PAS du projet
-    Membership.find_or_create_by!(user: @lecteur, hub: @hub) { |m| m.role = "member" }
+    @reader = users(:two)   # membre du hub, PAS du projet
+    Membership.find_or_create_by!(user: @reader, hub: @hub) { |m| m.role = "member" }
 
     @projet = Project.create!(hub: @hub, name: "Academy 2026-2027", kind: "circle",
                               creator: @owner, access: "invite_only")
@@ -32,7 +32,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
     @todo = Recording.compose!(bucket: @projet, creator: @owner, parent: @todolist,
                                recordable: Todo.new, title: "Écrire le programme")
 
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
   end
 
@@ -133,7 +133,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
       post bookmarks_path, params: { recording_id: @message.id }
     end
     assert_response :redirect
-    assert @message.reload.bookmarked?(@lecteur)
+    assert @message.reload.bookmarked?(@reader)
 
     # …et il se retire aussi (la bascule est le même geste).
     assert_difference -> { Bookmark.count }, -1 do
@@ -144,12 +144,12 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   # ── La garde est AU MODÈLE : ni l'écran ni l'API ne la portent ──────────────
 
   test "la console elle-même bute : la garde vit au modèle, pas au contrôleur" do
-    Current.user = @lecteur
+    Current.user = @reader
     assert_raises(Project::ReadOnlyAccess) do
-      Recording.compose!(bucket: @projet, creator: @lecteur, parent: @board,
+      Recording.compose!(bucket: @projet, creator: @reader, parent: @board,
                          recordable: Message.new(body: "forgé"), title: "Par la console")
     end
-    assert_raises(Project::ReadOnlyAccess) { @message.boost!(booster: @lecteur, content: "🙌") }
+    assert_raises(Project::ReadOnlyAccess) { @message.boost!(booster: @reader, content: "🙌") }
   ensure
     Current.user = nil
   end
@@ -165,7 +165,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   # ── PAR L'API ──────────────────────────────────────────────────────────────
 
   test "l'API rend 200 en lecture avec writable: false, et 403 read_only_project en écriture" do
-    token = ApiToken.create!(user: @lecteur, hub: @hub, name: "banc", scopes: %w[projecto])
+    token = ApiToken.create!(user: @reader, hub: @hub, name: "banc", scopes: %w[projecto])
     headers = { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
 
     get "/api/v1/projects/#{@projet.id}", headers: headers
@@ -183,7 +183,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   end
 
   test "l'API liste tout le hub avec scope=hub, et rien de plus par défaut" do
-    token = ApiToken.create!(user: @lecteur, hub: @hub, name: "banc", scopes: %w[projecto])
+    token = ApiToken.create!(user: @reader, hub: @hub, name: "banc", scopes: %w[projecto])
     headers = { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
 
     get "/api/v1/projects", headers: headers

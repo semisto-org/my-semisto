@@ -13,7 +13,7 @@
       actions: render("administratio/table_columns_menu", table: "suppliers") %>
 <% periode = { structure_id: @filter_structure&.id, annee: @annee || "" }.compact %>
 
-<% keep = { structure_id: @filter_structure&.id, annee: @annee, q: @query, tri: @tri, sens: (@sens if @tri) }.compact %>
+<% keep = { structure_id: @filter_structure&.id, annee: @annee, q: @query, tri: @tri, direction: (@direction if @tri) }.compact %>
 <% filtre_actif = (@query || @annee).present? || @roles.any? %>
 <% resume = capture do %>
   <span class="text-xs text-loam-500" data-testid="fournisseurs-resume">
@@ -47,7 +47,7 @@
           options: [ [ t("administratio.fournisseurs.toutes_annees"), "" ] ] + @years.map { |a| [ a.to_s, a ] } }
       ],
       bascules: [], pastilles: pastille_roles,
-      reset_path: administratio_fournisseurs_path(keep.slice(:structure_id, :tri, :sens)), actif: filtre_actif, resume: resume %>
+      reset_path: administratio_fournisseurs_path(keep.slice(:structure_id, :tri, :direction)), actif: filtre_actif, resume: resume %>
 
 <% if @rows.any? %>
   <div class="relative -mx-4 mt-4 overflow-x-auto sm:-mx-8 lg:overflow-visible">
@@ -58,11 +58,11 @@
             d'abord ; un second clic inverse. La flèche dit le tri en cours. %>
         <% trier = lambda do |cle|
              actif = @tri == cle
-             sens = actif && @sens == "desc" ? "asc" : "desc"
-             fleche = actif ? dash_icon("chevron-down", size: 12, css: (@sens == "asc" ? "rotate-180" : "")) : nil
-             link_to administratio_fournisseurs_path(request.query_parameters.except("page").merge("tri" => cle, "sens" => sens)),
+             direction = actif && @direction == "desc" ? "asc" : "desc"
+             fleche = actif ? dash_icon("chevron-down", size: 12, css: (@direction == "asc" ? "rotate-180" : "")) : nil
+             link_to administratio_fournisseurs_path(request.query_parameters.except("page").merge("tri" => cle, "direction" => direction)),
                      class: "link-plain inline-flex items-center gap-1 transition hover:text-loam-900 #{actif ? "text-adm-ink" : ""}",
-                     aria: { sort: (actif ? (@sens == "asc" ? "ascending" : "descending") : nil) }, data: { testid: "fournisseurs-tri-#{cle}" } do
+                     aria: { sort: (actif ? (@direction == "asc" ? "ascending" : "descending") : nil) }, data: { testid: "fournisseurs-tri-#{cle}" } do
                safe_join([ t("administratio.fournisseurs.colonnes.#{AdministratioSupplier::SORTED_COLUMNS.fetch(cle)}"), fleche ].compact)
              end
            end %>

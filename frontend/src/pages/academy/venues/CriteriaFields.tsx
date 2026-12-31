@@ -26,7 +26,7 @@ export function CriteriaFields({ criteria: c, sessions }: { criteria: Criteria; 
     <div className="flex flex-wrap items-end gap-x-[26px] gap-y-4">
       <div className="min-w-0 flex-[1_1_300px]">
         <SearchSelect
-          etiquette="Je cherche un lieu pour"
+          label="Je cherche un lieu pour"
           visibleLabel={`${label} !mb-[3px]`}
           options={options}
           valeur={c.session ? String(c.session) : ""}

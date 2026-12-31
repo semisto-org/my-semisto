@@ -4,7 +4,7 @@
 # Dashboard, avec un lien « Retour à My Semisto ». Les 13 pastilles de
 # `administratio/_nav` y deviennent cinq groupes.
 module AdministratioBarHelper
-  Entry = Data.define(:key, :chemin, :icone, :controleurs, :badge)
+  Entry = Data.define(:key, :chemin, :icone, :controllers, :badge)
   GroupItem = Data.define(:key, :entrees)
 
   # La section est-elle rendue dans sa propre coquille ?
@@ -75,7 +75,7 @@ module AdministratioBarHelper
   end
 
   def administratio_bar_active?(entry)
-    entry.controleurs.include?(controller_name)
+    entry.controllers.include?(controller_name)
   end
 
   # La structure que l'écran regarde : celle qu'il a choisie (`@filter_structure`,
@@ -127,7 +127,7 @@ module AdministratioBarHelper
     @administratio_counters ||= begin
       hub = Current.hub
       if hub && Current.user
-        period = respond_to?(:fiscal_year_period) ? fiscal_year_period(marquer: false) : nil
+        period = respond_to?(:fiscal_year_period) ? fiscal_year_period(mark: false) : nil
         km = MileageClaim.visible_to(Current.user, hub).where(status: "submitted")
         km = km.where(created_at: period.first.beginning_of_day..period.last.end_of_day) if period
         queries = {

@@ -18,7 +18,7 @@ const withoutAccents = (text: string) =>
     .toLowerCase();
 
 export function SearchableList({
-  etiquette: label,
+  label: label,
   options,
   valeur: value,
   onChoose,
@@ -30,7 +30,7 @@ export function SearchableList({
   visibleLabel,
   compact = false,
 }: {
-  etiquette: string;
+  label: string;
   // La première option est celle de « tout » (valeur vide).
   options: Option[];
   valeur: string;

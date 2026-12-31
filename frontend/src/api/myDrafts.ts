@@ -9,7 +9,7 @@ export type MyDraft = {
   id: number;
   kind: "message" | "document";
   title: string | null;
-  extrait: string | null;
+  excerpt: string | null;
   hub_id: number;
   publish_at: string | null;
   scheduled: boolean;

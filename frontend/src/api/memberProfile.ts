@@ -45,7 +45,7 @@ export type MemberCard = {
   avatar_url: string | null;
   plant: string;
   fruit: string;
-  phrase: string | null;
+  sentence: string | null;
   show_stamps: boolean;
   show_semos: boolean;
   status: string;
@@ -56,7 +56,7 @@ export type MemberCard = {
   semos: string | null;
   qr_svg: string | null;
   stamps: { pole: string; label: string }[];
-  choices: { plants: Choice[]; fruits: Choice[]; phrase_max: number };
+  choices: { plants: Choice[]; fruits: Choice[]; max_sentence: number };
   can_edit: boolean;
 };
 

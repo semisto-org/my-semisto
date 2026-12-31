@@ -148,7 +148,7 @@ module Api
         # être celui de CETTE note), neufs (un envoi direct à moi dans ce hub) ou
         # retirés. Écran et jeton passent par ce tri : un sgid étranger est retiré.
         def note_body(note, html)
-          RichBodyWithAttachments.resolve(html, user: Current.user, hub: current_hub, existants: RichBodyWithAttachments.sgids_of(note.body))
+          RichBodyWithAttachments.resolve(html, user: Current.user, hub: current_hub, existing: RichBodyWithAttachments.sgids_of(note.body))
         end
 
         def my_note = my_notes.find(params[:id])

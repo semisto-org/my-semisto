@@ -51,15 +51,15 @@ const DOCUMENT: ProjectDocument = {
     id: 301,
     title: "Plan de plantation",
     status: "active",
-    auteur: { id: 2, name: "Julie Exemple" },
+    author: { id: 2, name: "Julie Exemple" },
     created_at: "2026-11-20T10:00:00Z",
     body_html: "<p>Les fruitiers au nord.</p>",
-    note_vocale: null,
+    voice_note: null,
   },
-  versions: [{ id: 401, auteur: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-18T09:00:00Z", body_html: "<p>Premier jet du plan.</p>" }],
+  versions: [{ id: 401, author: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-18T09:00:00Z", body_html: "<p>Premier jet du plan.</p>" }],
   commentaires: [],
   boosts: [],
-  abonnes: [JULIE],
+  subscribers: [JULIE],
   abonne: false,
   edit: { body_editable: true, body_source_html: "<p>Les fruitiers au nord.</p>" },
 };
@@ -160,7 +160,7 @@ describe("La page d'un document", () => {
 
   it("un document à note vocale : la note se lit dans un lecteur audio", async () => {
     const voice = structuredClone(DOCUMENT);
-    voice.document.note_vocale = { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 };
+    voice.document.voice_note = { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 };
     stub({ document: voice });
     renderPage("/projects/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
@@ -454,7 +454,7 @@ describe("La note vocale du document", () => {
   it("corriger : la note actuelle se réécoute et se retire ; la demande part avec remove_voice_note", async () => {
     simulateMicrophone();
     const doc = structuredClone(DOCUMENT);
-    doc.document.note_vocale = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
+    doc.document.voice_note = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
     const calls = stub({ document: doc });
     renderPage("/projects/7/documents/document/301/edit");
     await screen.findByRole("textbox", { name: "Titre" });

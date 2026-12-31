@@ -92,15 +92,15 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     assert_equal conv.id, c["id"]
     assert_equal "Les jardiniers", c["nom"]
     assert_equal 1, c["non_lus"]
-    assert_equal "Tu as vu le devis ?", c["extrait"]
-    assert_equal @other_one.display_name, c["auteur"]
+    assert_equal "Tu as vu le devis ?", c["excerpt"]
+    assert_equal @other_one.display_name, c["author"]
     assert_equal [ @other_one.id ], c["participants"].map { _1["id"] }
     assert c["groupe"]
     sl = f["salons"].sole
     assert_equal s.id, sl["id"], "l'id d'un salon est celui de son recording"
     assert_equal({ "id" => p.id, "name" => "Verger des Sources" }, sl["projet"])
     assert_equal 2, sl["non_lus"]
-    assert_equal "On plante samedi ?", sl["extrait"]
+    assert_equal "On plante samedi ?", sl["excerpt"]
   end
 
   test "un salon en sourdine ne s'invite pas dans « À lire »" do
@@ -118,7 +118,7 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     10.times { |i| poster(groupe("Groupe #{i}")) }
     f = read
     assert_equal ReadingQueue::LIMIT, f["conversations"].size
-    assert_equal 2, f["conversations_autres"]
+    assert_equal 2, f["other_conversations"]
     assert_equal 10, f["total"]
   end
 
@@ -136,7 +136,7 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     m.save!
 
     f = read
-    assert_nil f["conversations"].sole["extrait"]
+    assert_nil f["conversations"].sole["excerpt"]
     assert_not_includes response.body, "secret du fichier"
   end
 

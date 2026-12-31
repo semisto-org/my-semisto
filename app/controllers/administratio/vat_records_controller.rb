@@ -44,7 +44,7 @@ class Administratio::VatRecordsController < Administratio::BaseController
     [ turbo_stream.replace("tva-synthese", partial: "administratio/tva/synthese", locals: locals),
       turbo_stream.replace("tva-grilles", partial: "administratio/tva/grilles", locals: locals),
       turbo_stream.replace("tva-pieces-onglets", partial: "administratio/tva/pieces_onglets",
-                           locals: locals.merge(onglet: params[:onglet].presence || "depenses", a_corriger: params[:a_corriger] == "1")) ]
+                           locals: locals.merge(tab: params[:tab].presence || "depenses", to_fix: params[:to_fix] == "1")) ]
   end
 
   # Le dépôt (dans les grilles re-rendues) ne montre ses gestes qu'aux admins.
@@ -52,5 +52,5 @@ class Administratio::VatRecordsController < Administratio::BaseController
   helper_method :hub_admin?
 
   def vat_return = @vat ||= VatReturn.new(current_hub, @quarter, structure: @structure)
-  def contexte = { quarter: @quarter.key, structure_id: @structure&.id, onglet: params[:onglet].presence, a_corriger: params[:a_corriger].presence }.compact
+  def contexte = { quarter: @quarter.key, structure_id: @structure&.id, tab: params[:tab].presence, to_fix: params[:to_fix].presence }.compact
 end

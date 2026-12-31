@@ -629,7 +629,7 @@ function OutletForm({
           Bon pour une activité (code promo)
         </span>
         <SearchableList
-          etiquette="Bon pour une activité (code promo)"
+          label="Bon pour une activité (code promo)"
           options={trainingOptions}
           valeur={f.training_type_id}
           onChoose={(v) => set("training_type_id", v)}

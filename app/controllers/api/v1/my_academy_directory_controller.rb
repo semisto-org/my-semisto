@@ -47,7 +47,7 @@ module Api
 
         render json: AcademyDirectoryResource.participants(
           contexte, types: types, type: type, sessions: sessions, session: session, q: q,
-                    activites: activities, resumes: people_history.summaries(@contacts.map(&:id))
+                    activites: activities, summaries: people_history.summaries(@contacts.map(&:id))
         )
       end
 
@@ -83,7 +83,7 @@ module Api
           elsewhere = { total: other.count, contacts: other.includes(:tags).sorted_by_poster_name.limit(OTHER_CONTACTS_MAX).to_a }
         end
 
-        render json: AcademyDirectoryResource.network(contexte, q: q, etiquettes: labels, etiquette: label, ailleurs: elsewhere)
+        render json: AcademyDirectoryResource.network(contexte, q: q, labels: labels, label: label, ailleurs: elsewhere)
       end
 
       # POST /my/academy/directory/network/{id}/add, comme `Academio::ContactsController#add_to_academy` :
@@ -102,7 +102,7 @@ module Api
       def contexte
         AcademyDirectoryResource::Context.new(
           contacts: @contacts, total: @total_count, page: @page, pages: @pages,
-          membres_par_email: @members_by_email, membres_asbl: @asbl_member_ids, commentaires: @comments_by_contact
+          members_by_email: @members_by_email, asbl_members: @asbl_member_ids, commentaires: @comments_by_contact
         )
       end
     end

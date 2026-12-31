@@ -15,7 +15,7 @@ import { consumer } from "../../lib/cable";
 // refuse l'abonnement, et s'arrête de nouveau à la reconnexion.
 
 type Signal =
-  | { type: "message"; quoi: "cree" | "modifie" | "retire"; id: number; racine_id: number | null; dans_le_flux?: boolean }
+  | { type: "message"; quoi: "cree" | "modifie" | "retire"; id: number; root_id: number | null; dans_le_flux?: boolean }
   | { type: "colonne" }
   | { type: "map"; id: number }
   | { type: "ecrit"; lieu: Venue; id: number; qui: { id: number; name: string } };
@@ -185,7 +185,7 @@ export function useActualTime(hubId: number | null | undefined, hubKey: number |
           void client.invalidateQueries({ queryKey: key, refetchType: document.visibilityState === "hidden" ? "none" : "active" });
         if (s.type === "message" && venue && id) {
           mark([...base, "fil", venue, id]);
-          if (s.racine_id) mark([...base, "fils"]);
+          if (s.root_id) mark([...base, "fils"]);
           if (s.quoi !== "cree") mark([...base, "gardes"]);
         } else if (s.type === "colonne") {
           mark([...base, "sommaire"]);
@@ -199,7 +199,7 @@ export function useActualTime(hubId: number | null | undefined, hubKey: number |
       },
     });
     return () => {
-      subscription.fermer();
+      subscription.close();
       setInDirect(false);
     };
   }, [client, hubId, hubKey, venue, id]);

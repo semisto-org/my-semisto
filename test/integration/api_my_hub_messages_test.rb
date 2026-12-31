@@ -111,14 +111,14 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     post "/api/v1/my/hub_messages/#{id}/pin", headers: auth(@admin)
     assert_response :no_content
-    assert liste(@member)["messages"].first["epingle"]
+    assert liste(@member)["messages"].first["pinned"]
   end
 
   test "readers: seen by and not yet seen, for everyone" do
     id = publish(@admin)
     get "/api/v1/my/hub_messages/#{id}", headers: auth(@member)
     body = JSON.parse(response.body)["hub_message"]
-    assert body["lecteurs"]["pas_vus"].is_a?(Array)
+    assert body["lecteurs"]["not_seen"].is_a?(Array)
   end
 
   test "the monthly news is admins only and never restricted" do

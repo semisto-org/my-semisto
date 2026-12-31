@@ -129,7 +129,7 @@ export function useMessagingBar(active = true) {
     if (onMessaging || !wide) setOpen(false);
   }, [path, onMessaging, wide]);
 
-  return { onMessaging, ouvert: visible, ouvrir: open, fermer: close, open: opened, setOpen: setIsOpen, total, sommaire: tableOfContents, wide, columnScroll, userId: me.data?.id ?? null };
+  return { onMessaging, ouvert: visible, ouvrir: open, close: close, open: opened, setOpen: setIsOpen, total, sommaire: tableOfContents, wide, columnScroll, userId: me.data?.id ?? null };
 }
 
 export type Bar = ReturnType<typeof useMessagingBar>;
@@ -147,7 +147,7 @@ export function MessagingEntry({ barre: bar, className, actif: active, taille: s
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (bar.onMessaging || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    if (bar.ouvert) bar.fermer();
+    if (bar.ouvert) bar.close();
     else bar.ouvrir();
   };
   return (
@@ -224,7 +224,7 @@ function Panel({ barre: bar }: { barre: Bar }) {
   const title = useRef<HTMLHeadingElement>(null);
   const column = useRef<HTMLDivElement>(null);
   const modal = !bar.wide;
-  const { open: opened, setOpen: setIsOpen, sommaire: tableOfContents, userId, fermer: close } = bar;
+  const { open: opened, setOpen: setIsOpen, sommaire: tableOfContents, userId, close: close } = bar;
 
   // À l'ouverture, le focus va au titre du panneau (pas au champ de
   // recherche : au doigt, le clavier s'ouvrirait). Une conversation ouverte

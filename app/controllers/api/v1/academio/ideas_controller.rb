@@ -55,7 +55,7 @@ module Api
           attributes = params.permit(*IdeaNote::EDITABLE_ATTRIBUTES, tags: [])
           if attributes[:notes].present?
             attributes[:notes] = RichBodyWithAttachments.resolve(attributes[:notes].to_s, user: Current.user, hub: Current.hub,
-                                                              existants: RichBodyWithAttachments.sgids_of(idea&.notes))
+                                                              existing: RichBodyWithAttachments.sgids_of(idea&.notes))
           end
           attributes
         end

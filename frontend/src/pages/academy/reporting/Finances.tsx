@@ -19,7 +19,7 @@ export function Finances() {
 const sectionTitleClass = "m-0 text-xl font-black text-encre";
 
 function Content({ f }: { f: FinancesAcademy }) {
-  const { statut: status, totaux: totals, pot_commun: pot } = f;
+  const { statut: status, totaux: totals, shared_pot: pot } = f;
   const [params, setParams] = useSearchParams();
   const season = f.seasons.find((s) => seasonKey(s) === params.get("season")) ?? f.seasons.find((s) => s.default);
   const select = (s: Season) =>
@@ -31,11 +31,11 @@ function Content({ f }: { f: FinancesAcademy }) {
       },
       { replace: true, preventScrollReset: true },
     );
-  const overdue = status.en_retard_cents > 0;
+  const overdue = status.overdue_cents > 0;
   return (
     <div className="flex min-w-0 flex-col gap-6">
       {season && <Coordination seasons={f.seasons} season={season} onSelect={select} />}
-      {season && <ByActivity season={season} rows={f.par_activite.filter((r) => r.season === season.year)} />}
+      {season && <ByActivity season={season} rows={f.by_activity.filter((r) => r.season === season.year)} />}
       {season && season.by_type.length > 1 && <ByType groups={season.by_type} />}
 
       <section aria-labelledby="argent-etat" className="flex flex-col gap-3">
@@ -43,40 +43,40 @@ function Content({ f }: { f: FinancesAcademy }) {
           Paiements des participant·es, toutes saisons
         </h2>
         <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="statut">
-          <Tile libelle="Encaissé" valeur={euros(status.encaisse_cents)} tint="text-encre" aide="Payé par les participant·es, TVA comprise." />
-          <Tile libelle="Attendu" valeur={euros(status.attendu_cents)} tint={amountTint(status.attendu_cents, "text-encre")} aide="Pas encore exigible, TVA comprise." />
+          <Tile libelle="Encaissé" valeur={euros(status.collected_cents)} tint="text-encre" help="Payé par les participant·es, TVA comprise." />
+          <Tile libelle="Attendu" valeur={euros(status.expected_cents)} tint={amountTint(status.expected_cents, "text-encre")} help="Pas encore exigible, TVA comprise." />
           <Tile
             libelle="En retard"
-            valeur={euros(status.en_retard_cents)}
-            tint={amountTint(status.en_retard_cents, "text-ton-erreur")}
+            valeur={euros(status.overdue_cents)}
+            tint={amountTint(status.overdue_cents, "text-ton-erreur")}
             alerte={overdue}
-            aide={
-              status.en_retard_personnes > 0
-                ? `${status.en_retard_personnes} ${plural(status.en_retard_personnes, "personne à relancer", "personnes à relancer")}`
+            help={
+              status.overdue_people > 0
+                ? `${status.overdue_people} ${plural(status.overdue_people, "personne à relancer", "personnes à relancer")}`
                 : "Rien en retard."
             }
           />
         </dl>
       </section>
 
-      {pot.bilans_clotures + pot.bilans_ouverts > 0 && (
+      {pot.closed_balances + pot.open_balances > 0 && (
         <p className={`${cardClass} m-0 px-5 py-3 text-[15px] text-encre-douce`} data-testid="pot-commun">
           <strong className="text-encre">Pot commun :</strong>{" "}
-          {pot.bilans_clotures > 0
-            ? `${euros(pot.verse_cents)} versés (${pot.bilans_clotures} ${plural(pot.bilans_clotures, "bilan clôturé", "bilans clôturés")})`
+          {pot.closed_balances > 0
+            ? `${euros(pot.paid_cents)} versés (${pot.closed_balances} ${plural(pot.closed_balances, "bilan clôturé", "bilans clôturés")})`
             : "rien de versé encore"}
-          {pot.bilans_ouverts > 0 &&
-            ` · ${euros(pot.estime_cents)} estimés sur ${pot.bilans_ouverts} ${plural(pot.bilans_ouverts, "bilan à clôturer", "bilans à clôturer")}`}
+          {pot.open_balances > 0 &&
+            ` · ${euros(pot.estime_cents)} estimés sur ${pot.open_balances} ${plural(pot.open_balances, "bilan à clôturer", "bilans à clôturer")}`}
         </p>
       )}
 
-      {totals.remises_cents > 0 && (
+      {totals.discounts_cents > 0 && (
         <p className="m-0 text-[15px] text-texte-discret" data-testid="remises">
-          Les codes promo ont retiré {euros(totals.remises_cents)} aux inscriptions (déjà déduits de l'attendu).
+          Les codes promo ont retiré {euros(totals.discounts_cents)} aux inscriptions (déjà déduits de l'attendu).
         </p>
       )}
 
-      {totals.reste_a_encaisser_cents > 0 && <RemainderToCollect f={f} />}
+      {totals.remainder_to_collect_cents > 0 && <RemainderToCollect f={f} />}
 
       {f.vide && (
         <div className={`${cardClass} flex flex-col items-start gap-3 p-6`} data-testid="vide">
@@ -104,13 +104,13 @@ function RemainderToCollect({ f }: { f: FinancesAcademy }) {
         <h2 id="argent-reste" className="m-0 text-xl font-black text-ton-attention">
           Reste à encaisser
         </h2>
-        <p className="m-0 text-2xl font-black tabular-nums text-ton-attention">{euros(f.totaux.reste_a_encaisser_cents)}</p>
+        <p className="m-0 text-2xl font-black tabular-nums text-ton-attention">{euros(f.totaux.remainder_to_collect_cents)}</p>
       </div>
       <p className="m-0 text-[15px] text-encre-douce">
-        {euros(f.totaux.attendu_cents)} engagés par les inscriptions, {euros(f.statut.encaisse_cents)} encaissés, TVA comprise.
+        {euros(f.totaux.expected_cents)} engagés par les inscriptions, {euros(f.statut.collected_cents)} encaissés, TVA comprise.
       </p>
       <ul className="m-0 flex list-none flex-col overflow-hidden rounded-2xl bg-white p-0">
-        {f.reste_a_encaisser.map((r) => (
+        {f.remainder_to_collect.map((r) => (
           <RemainderRowToCollect key={r.id} r={r} />
         ))}
       </ul>
@@ -125,15 +125,15 @@ function RemainderRowToCollect({ r }: { r: RemainderRow }) {
         <span className="min-w-0 flex-1">
           <span className="block font-bold [overflow-wrap:anywhere]">{r.nom}</span>
           <span className="block text-sm text-texte-discret">
-            {euros(r.attendu_cents)} attendus · {euros(r.encaisse_cents)} encaissés
+            {euros(r.expected_cents)} attendus · {euros(r.collected_cents)} encaissés
           </span>
-          {r.en_retard_cents > 0 && (
+          {r.overdue_cents > 0 && (
             <span className="block text-sm font-bold tabular-nums text-ton-erreur">
-              dont {euros(r.en_retard_cents)} en retard ({r.en_retard_personnes} {plural(r.en_retard_personnes, "personne", "personnes")})
+              dont {euros(r.overdue_cents)} en retard ({r.overdue_people} {plural(r.overdue_people, "personne", "personnes")})
             </span>
           )}
         </span>
-        <span className="flex-none font-black tabular-nums text-ton-attention">{euros(r.reste_cents)}</span>
+        <span className="flex-none font-black tabular-nums text-ton-attention">{euros(r.remainder_cents)}</span>
       </AppLink>
     </li>
   );
@@ -290,7 +290,7 @@ function ByType({ groups }: { groups: Season["by_type"] }) {
 // Finished activities first (they make the figure above), then the others, named
 // as not counted. An activity where no money moved has nothing to say here.
 function ByActivity({ season, rows }: { season: Season; rows: ActivitySummary[] }) {
-  const moved = rows.filter((r) => r.inscriptions_cents || r.autres_recettes_cents || r.depenses_cents);
+  const moved = rows.filter((r) => r.registrations_cents || r.other_revenues_cents || r.expenses_cents);
   const ordered = [...moved.filter((r) => r.finished), ...moved.filter((r) => !r.finished)];
   return (
     <section aria-labelledby="argent-par-activite" className="flex flex-col gap-3">
@@ -315,7 +315,7 @@ function ByActivity({ season, rows }: { season: Season; rows: ActivitySummary[] 
                   </dd>
                 </div>
                 <Amounts
-                  e={{ revenue_cents: r.inscriptions_cents + r.autres_recettes_cents, expenses_cents: r.depenses_cents, shared_cents: r.shared_cents, available_cents: r.available_cents }}
+                  e={{ revenue_cents: r.registrations_cents + r.other_revenues_cents, expenses_cents: r.expenses_cents, shared_cents: r.shared_cents, available_cents: r.available_cents }}
                 />
               </dl>
             </li>

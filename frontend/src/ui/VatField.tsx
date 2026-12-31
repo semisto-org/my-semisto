@@ -5,7 +5,7 @@ import { vatError, normalizeVat } from "../lib/vatNumber";
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const entryClass = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 py-2 text-base sm:text-[15px] aria-[invalid=true]:border-alerte ${focus}`;
 
-// ── Le n° de TVA et le registre (v1 `numero_tva` + `vat_lookup`) ──────────────
+// ── Le n° de TVA et le registre (v1 `vat_number` + `vat_lookup`) ──────────────
 //
 // Partagé par la fiche contact de l'Academy et de Contacts, et par la fiche
 // client d'une facture d'Administratif.
@@ -44,7 +44,7 @@ export function VatField({
   personne: person,
   base,
   libelle: label = "N° de TVA",
-  aide: help = "Pour une organisation assujettie : BE0790.631.657, ou le numéro d'un autre pays (FR, NL…). Il alimente le listing clients annuel.",
+  help: help = "Pour une organisation assujettie : BE0790.631.657, ou le numéro d'un autre pays (FR, NL…). Il alimente le listing clients annuel.",
   classeField,
   onEntry,
 }: {
@@ -54,7 +54,7 @@ export function VatField({
   personne: boolean;
   base: BaseRegistreVat;
   libelle?: string;
-  aide?: string;
+  help?: string;
   // La classe du champ de saisie : celle des autres champs de l'écran hôte.
   classeField?: string;
   // Entrée dans le champ : l'écran hôte enregistre (sinon rien).

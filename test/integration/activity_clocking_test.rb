@@ -184,7 +184,7 @@ class ActivityClockingTest < ActionDispatch::IntegrationTest
     events = [] # aucun événement : la forme suffit à prouver l'opt-in
     Current.set(user: @user) do
       assert_equal [], controller.send(:build_days, events)
-      assert_equal [], controller.send(:build_days, events, pointages: nil)
+      assert_equal [], controller.send(:build_days, events, clockings: nil)
     end
   end
 

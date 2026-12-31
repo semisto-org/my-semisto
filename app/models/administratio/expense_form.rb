@@ -25,11 +25,11 @@ class Administratio::ExpenseForm
   def self.options(hub, expense = hub.expenses.new)
     {
       structures: hub.structures.ordered.map { |s| { cle: s.id.to_s, libelle: s.name } },
-      statuts: Expense::STATUSES.map { |s| { cle: s, libelle: I18n.t("administratio.expenses.status_label.#{s}") } },
-      taux: H.vat_rate_options_for(expense).map { |label, key| { cle: key.to_s, libelle: label } },
+      statuses: Expense::STATUSES.map { |s| { cle: s, libelle: I18n.t("administratio.expenses.status_label.#{s}") } },
+      rate: H.vat_rate_options_for(expense).map { |label, key| { cle: key.to_s, libelle: label } },
       zones: Expense::BILLING_ZONES.map { |z| { cle: z, libelle: I18n.t("administratio.expenses.zone_label.#{z}") } },
-      taux_autoliquidation: [ { cle: "", libelle: I18n.t("administratio.expenses.none") } ] + hub.vat_rates.map { |r| { cle: r.to_s, libelle: "#{r} %" } },
-      natures: Expense::SUPPLY_NATURES.map { |n| { cle: n, libelle: I18n.t("administratio.expenses.supply_nature_label.#{n}") } },
+      reverse_charge_rate: [ { cle: "", libelle: I18n.t("administratio.expenses.none") } ] + hub.vat_rates.map { |r| { cle: r.to_s, libelle: "#{r} %" } },
+      kinds: Expense::SUPPLY_NATURES.map { |n| { cle: n, libelle: I18n.t("administratio.expenses.supply_nature_label.#{n}") } },
       types: Expense::EXPENSE_TYPES.map { |t| { cle: t, libelle: I18n.t("administratio.expenses.type_label.#{t}") } },
       paiements: Expense::PAYMENT_TYPES.map { |p| { cle: p, libelle: I18n.t("administratio.expenses.payment_label.#{p}") } },
       categories: FinanceCategory.labels_for(hub, "expense"),
@@ -83,7 +83,7 @@ class Administratio::ExpenseForm
       allocations: e.allocations.map { |a| { id: a.id, project_id: a.project_id.to_s, projet: a.project&.name, amount_euros: saisie(a.amount_cents), note: a.note.to_s,
                                                  budget_line_id: a.budget_line_id, budget_line_settled: a.budget_line_settled } },
       justificatifs: @persisted ? e.documents.attachments.map { |a| { id: a.id, nom: a.filename.to_s } } : [],
-      verrouillee: @persisted && e.fiscal_locked?
+      locked: @persisted && e.fiscal_locked?
     }
   end
 

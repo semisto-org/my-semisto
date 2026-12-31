@@ -32,7 +32,7 @@ import { SideDrawer } from "../../ui/Drawer";
 // le supprime.
 
 const BASE = "/administration/invoice-templates";
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(BASE, params, changements);
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(BASE, params, changes);
 
 const VARIABLES: Record<string, string> = {
   document: "« Facture 39 » ou « Note de crédit 40 »",
@@ -202,7 +202,7 @@ function Editor({
       (err) => {
         setSending(false);
         const r = refusalOf(err);
-        setInvalid(r.champs ?? {});
+        setInvalid(r.fields ?? {});
         setError(refusalMessage(r, "Le message n'a pas pu être enregistré."));
       },
     );

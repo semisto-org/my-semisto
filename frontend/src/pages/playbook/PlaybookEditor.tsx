@@ -288,9 +288,9 @@ function Coauthors({ d, announce }: { d: ChapterEditing; announce: (t: string) =
         Co-auteurs
       </h2>
       <p className="m-0 text-sm text-encre-douce">Un co-auteur peut ajouter, modifier et supprimer les pages de ce chapitre.</p>
-      {d.coauteurs.length > 0 && (
+      {d.coauthors.length > 0 && (
         <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0">
-          {d.coauteurs.map((c) => (
+          {d.coauthors.map((c) => (
             <li key={c.id} className="flex flex-col gap-2 py-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-encre [overflow-wrap:anywhere]">{c.nom}</span>
@@ -334,7 +334,7 @@ function Coauthors({ d, announce }: { d: ChapterEditing; announce: (t: string) =
           ))}
         </ul>
       )}
-      {d.candidats.length > 0 && (
+      {d.candidates.length > 0 && (
         <form
           className="flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
@@ -358,7 +358,7 @@ function Coauthors({ d, announce }: { d: ChapterEditing; announce: (t: string) =
             </label>
             <select id={`${ids}-choix`} value={choice} onChange={(e) => setChoice(e.target.value)} className={fieldClass}>
               <option value="">Choisir une personne</option>
-              {d.candidats.map((m) => (
+              {d.candidates.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.nom}
                 </option>
@@ -386,12 +386,12 @@ function OrderAndTrash({ d, announce }: { d: ChapterEditing; announce: (t: strin
   const top = useRef<HTMLButtonElement>(null);
   const bottom = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const [after, setAfter] = useState<{ sens: Direction; n: number } | null>(null);
+  const [after, setAfter] = useState<{ direction: Direction; n: number } | null>(null);
   const { position, total } = d.rang;
   useEffect(() => {
     if (!after) return;
-    const wanted = after.sens === "up" ? top.current : bottom.current;
-    (wanted ?? (after.sens === "up" ? bottom.current : top.current))?.focus();
+    const wanted = after.direction === "up" ? top.current : bottom.current;
+    (wanted ?? (after.direction === "up" ? bottom.current : top.current))?.focus();
   }, [after, position]);
 
   const shift = (direction: Direction) => {
@@ -400,7 +400,7 @@ function OrderAndTrash({ d, announce }: { d: ChapterEditing; announce: (t: strin
     move.mutate(direction, {
       onSuccess: (r) => {
         announce(`${r.notice} Position ${r.playbook_chapter_edit.rang.position} sur ${r.playbook_chapter_edit.rang.total}.`);
-        setAfter((a) => ({ sens: direction, n: (a?.n ?? 0) + 1 }));
+        setAfter((a) => ({ direction: direction, n: (a?.n ?? 0) + 1 }));
       },
       onError: (err) => setAlert(message(err)?.message ?? "L'ordre n'a pas pu être enregistré. Réessaie."),
     });
@@ -494,13 +494,13 @@ export function PlaybookPageNew() {
     <Frame courant={current}>
       <Header retour={`/playbook/chapters/${d.chapitre.id}`} labelBack={d.chapitre.titre} titre="Nouvelle page" h1={h1} sur={d.chapitre.titre} />
       <PageForm
-        depart={{ title: "", status: "draft", key_page: false, review_on: null, author_ids: d.auteurs }}
+        departure={{ title: "", status: "draft", key_page: false, review_on: null, author_ids: d.authors }}
         corps={{ editable: true, source_html: "" }}
-        statuts={d.statuts}
+        statuses={d.statuses}
         membres={d.membres}
         cancel={`/playbook/chapters/${d.chapitre.id}`}
         envoi={create.isPending}
-        envoyer={(p, done) => create.mutate(p, done)}
+        send_out={(p, done) => create.mutate(p, done)}
       />
     </Frame>
   );
@@ -538,13 +538,13 @@ export function PlaybookPageEdit() {
     <Frame courant={current}>
       <Header retour={`/playbook/pages/${d.id}`} labelBack={d.titre} titre="Modifier la page" h1={h1} sur={d.chapitre.titre} />
       <PageForm
-        depart={{ title: d.titre, status: d.statut, key_page: d.page_cle, review_on: d.revision_le, author_ids: d.auteurs }}
+        departure={{ title: d.titre, status: d.statut, key_page: d.page_key, review_on: d.reviewed_on, author_ids: d.authors }}
         corps={d.corps}
-        statuts={d.statuts}
+        statuses={d.statuses}
         membres={d.membres}
         cancel={`/playbook/pages/${d.id}`}
         envoi={edit.isPending}
-        envoyer={(p, done) => edit.mutate(p, done)}
+        send_out={(p, done) => edit.mutate(p, done)}
       />
       <DeletePage id={d.id} />
     </Frame>
@@ -556,21 +556,21 @@ type Done = { onSuccess: (r: { lien: string; notice: string }) => void; onError:
 // Le formulaire de la v1 (`playbook_pages/_form`) : titre, contenu, puis les
 // réglages (statut, date de révision, auteurs, page clé).
 function PageForm({
-  depart: departure,
+  departure: departure,
   corps: body,
-  statuts: statuses,
+  statuses: statuses,
   membres: members,
   cancel,
   envoi: sending,
-  envoyer: send,
+  send_out: send,
 }: {
-  depart: PageToWrite;
+  departure: PageToWrite;
   corps: { editable: boolean; source_html: string | null };
-  statuts: PossibleStatus[];
+  statuses: PossibleStatus[];
   membres: Member[];
   cancel: string;
   envoi: boolean;
-  envoyer: (p: PageToWrite, done: Done) => void;
+  send_out: (p: PageToWrite, done: Done) => void;
 }) {
   const ids = useId();
   const navigate = useNavigate();
@@ -806,7 +806,7 @@ export function PlaybookTrash() {
                   <div className="min-w-0">
                     <p className="m-0 font-bold text-encre [overflow-wrap:anywhere]">{e.titre}</p>
                     <p className="m-0 text-sm text-texte-discret">
-                      {[e.genre, e.chapitre, e.supprime_le].filter(Boolean).join(" · ")}
+                      {[e.genre, e.chapitre, e.deleted_on].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <button

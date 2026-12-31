@@ -203,7 +203,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     refute @closed.members.exists?(@admin.id)
     connected @admin
     row = api_projects["invitation"].find { |x| x["id"] == @closed.id }
-    assert_equal "/app/projects/#{@closed.id}/settings", row["reglages_url"]
+    assert_equal "/app/projects/#{@closed.id}/settings", row["settings_url"]
     assert_equal false, row["nova_watch"]
 
     patch hub_settings_project_path(@closed), params: { project: { nova_watch: "true" } }

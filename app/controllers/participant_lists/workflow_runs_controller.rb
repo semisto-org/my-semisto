@@ -32,7 +32,7 @@ module ParticipantLists
       @list = visible_recording!("ParticipantList", params[:participant_list_id])
       @activity = @list.bucket
       raise ActiveRecord::RecordNotFound unless @activity.academy?
-      return head(:forbidden) if lecture_seule?(@list)
+      return head(:forbidden) if read_only?(@list)
 
       @run = @activity.workflow_runs.find(params[:id])
       @runner = Academio::WorkflowRunner.new(@activity)

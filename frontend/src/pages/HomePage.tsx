@@ -136,7 +136,7 @@ function BodyHome() {
       {admins && admins.length > 0 && (
         <footer className="flex flex-col gap-5 border-t border-encre/10 pt-5">
           {admins.map((row) => (
-            <HubAdminsRow key={row.hub_id} hub={row} hubName={hubName} ecrire={!portal} />
+            <HubAdminsRow key={row.hub_id} hub={row} hubName={hubName} write={!portal} />
           ))}
         </footer>
       )}
@@ -175,8 +175,8 @@ function HubLife({ home, hubName }: { home: Home; hubName: HubName }) {
               <HubPill name={hubName(news.hub_id)} />
             </h3>
             <p className={`${subtleClass} mt-2`}>
-              {news.auteur ? `Par ${news.auteur} · ` : ""}
-              {itYa(news.publie_le)}
+              {news.author ? `Par ${news.author} · ` : ""}
+              {itYa(news.published_on)}
             </p>
             <TextLink to={`/news/${news.recording_id}`} aria-label={`Lire la suite : ${news.titre}`} className={strongLinkClass}>
               Lire la suite
@@ -262,7 +262,7 @@ function DirectWriteButton({ inProgress, onClick, children }: { inProgress: bool
   );
 }
 
-function HubAdminsRow({ hub, hubName, ecrire: write }: { hub: HomeHubAdmins; hubName: HubName; ecrire: boolean }) {
+function HubAdminsRow({ hub, hubName, write: write }: { hub: HomeHubAdmins; hubName: HubName; write: boolean }) {
   const { inProgress, error, ouvrir: open } = useConversationDirect(hub.hub_id);
   const others = hub.people.filter((a) => !a.me);
   return (

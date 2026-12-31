@@ -121,7 +121,7 @@ export function EditableCell({
         </button>
       )}
       {isOpen && (
-        <Panel colonne={column} valeur={value} valueLabel={valueLabel} editor={editor} ancre={button} onCancel={close} onLeave={leave} onSave={onSave} onDone={close} />
+        <Panel colonne={column} valeur={value} valueLabel={valueLabel} editor={editor} anchor={button} onCancel={close} onLeave={leave} onSave={onSave} onDone={close} />
       )}
     </>
   );
@@ -132,7 +132,7 @@ function Panel({
   valeur: value,
   valueLabel,
   editor,
-  ancre: anchor,
+  anchor: anchor,
   onCancel,
   onLeave,
   onSave,
@@ -142,7 +142,7 @@ function Panel({
   valeur: Value;
   valueLabel: string | null;
   editor: Editor | null;
-  ancre: React.RefObject<HTMLButtonElement | null>;
+  anchor: React.RefObject<HTMLButtonElement | null>;
   onCancel: () => void;
   onLeave: (to: Element | null) => void;
   onSave: (value: Value) => Promise<unknown>;
@@ -257,7 +257,7 @@ function Panel({
               libelle={label}
               search={editor.search}
               vide={editor.vide}
-              etiquette={column}
+              label={column}
               openToDeparture
               invalid={!!error}
               describedBy={described}

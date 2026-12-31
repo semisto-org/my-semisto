@@ -48,7 +48,7 @@ const SCREEN: Screen = {
   recherche: "",
   vide: "Enregistre ici les ventes du comptoir : chacune alimente les recettes et la caisse.",
 };
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(SCREEN.base, params, changements);
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
 const account = (n: number) => (n === 1 ? "1 vente" : `${n.toLocaleString("fr-BE")} ventes`);
 
 // Pourquoi une vente ne se supprime pas (v1 `destroy`).
@@ -97,7 +97,7 @@ export function Sales() {
               </div>
             ) : (
               <>
-                {l.tronque && (
+                {l.truncated && (
                   <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                     Les {l.plafond.toLocaleString("fr-BE")} ventes les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Le total porte sur tout l'exercice.
                   </p>
@@ -121,7 +121,7 @@ export function Sales() {
                 id={record}
                 modifier={edit}
                 titre={l.lignes.find((d) => d.id === record)?.articles ?? null}
-                go={(changements) => navigate(withIt(params, { mode: null, ...changements }), { replace: true })}
+                go={(changes) => navigate(withIt(params, { mode: null, ...changes }), { replace: true })}
                 announce={t.setAnnouncement}
                 onClose={t.closeDrawer}
                 onDeleted={t.deleted}
@@ -139,19 +139,19 @@ export function Sales() {
 
 function definitions(list: SaleList, params: URLSearchParams, cell: Cells<SaleRow, SaleList["options"]>): Record<string, DefinitionColumn<SaleRow>> {
   const o = cell.options;
-  const editable = editableFields<SaleRow>(list.colonnes.libelles, cell);
+  const editable = editableFields<SaleRow>(list.colonnes.labels, cell);
   const record = (d: SaleRow) => withIt(params, { record: String(d.id), mode: null });
   // Exercice clôturé : la vente ne se corrige plus (la raison est dite).
-  const frozen = (d: SaleRow) => (d.figee ? "exercice clôturé : la vente ne se corrige plus" : null);
+  const frozen = (d: SaleRow) => (d.frozen ? "exercice clôturé : la vente ne se corrige plus" : null);
   return {
-    date: { render: editable("date", "sold_at", (d) => <span className="tabular-nums">{day(d.date)}</span>, (d) => d.valeurs.sold_at ?? "", { type: "date" }, { figee: frozen }) },
+    date: { render: editable("date", "sold_at", (d) => <span className="tabular-nums">{day(d.date)}</span>, (d) => d.valeurs.sold_at ?? "", { type: "date" }, { frozen: frozen }) },
     articles: {
       render: (d) => (
         <span className="flex min-w-0 max-w-[28rem] items-center gap-2">
           <span className="min-w-0 truncate">
             <OpeningLabel to={record(d)} nom={d.articles} />
           </span>
-          {d.figee && <span className="flex-none rounded-md bg-tuile-lavande px-1.5 text-xs font-bold leading-5 text-encre-douce">Exercice clôturé</span>}
+          {d.frozen && <span className="flex-none rounded-md bg-tuile-lavande px-1.5 text-xs font-bold leading-5 text-encre-douce">Exercice clôturé</span>}
         </span>
       ),
     },
@@ -165,10 +165,10 @@ function definitions(list: SaleList, params: URLSearchParams, cell: Cells<SaleRo
           <span className="text-encre-douce">{d.buyer.nom}</span>
         ),
     },
-    payment_method: { render: editable("payment_method", "payment_method", (d) => d.payment_method, (d) => d.valeurs.payment_method, o && { type: "choix", options: o.paiements }, { figee: frozen }) },
+    payment_method: { render: editable("payment_method", "payment_method", (d) => d.payment_method, (d) => d.valeurs.payment_method, o && { type: "choix", options: o.paiements }, { frozen: frozen }) },
     note: {
       render: editable("note", "note", (d) => d.note && <span className="block max-w-72 truncate">{d.note}</span>, (d) => d.valeurs.note, { type: "texte" }, {
-        figee: (d) => frozen(d) ?? (d.note_multiligne ? "note sur plusieurs lignes : elle se corrige depuis la fiche" : null),
+        frozen: (d) => frozen(d) ?? (d.note_multiligne ? "note sur plusieurs lignes : elle se corrige depuis la fiche" : null),
       }),
     },
     total: { right: true, render: (d) => <strong className="tabular-nums">{euros(d.total)}</strong>, total: euros(list.totaux.total) },
@@ -245,12 +245,12 @@ function RecordView({
       <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
           <span>{record.paiement.libelle}</span>
-          {record.acheteur.url ? (
-            <AppLink url={record.acheteur.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
-              {record.acheteur.nom}
+          {record.purchaser.url ? (
+            <AppLink url={record.purchaser.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
+              {record.purchaser.nom}
             </AppLink>
           ) : (
-            <span>{record.acheteur.nom}</span>
+            <span>{record.purchaser.nom}</span>
           )}
           <span className="ml-auto">
             <Close onClose={onClose} />
@@ -282,7 +282,7 @@ function RecordView({
                 <span className="min-w-0 break-words">
                   {l.produit}
                   <span className="block text-xs text-encre-douce">
-                    {l.quantite} × {euros(l.prix_cents)} · TVA {l.taux}
+                    {l.quantite} × {euros(l.price_cents)} · TVA {l.rate}
                   </span>
                 </span>
                 <strong className="flex-none tabular-nums">{euros(l.total_cents)}</strong>
@@ -314,12 +314,12 @@ function RecordView({
                 </thead>
                 <tbody className="divide-y divide-encre/7">
                   {record.ventilation.map((v) => (
-                    <tr key={v.taux}>
+                    <tr key={v.rate}>
                       <th scope="row" className="px-3 py-2 text-left font-normal">
-                        {v.taux}
+                        {v.rate}
                       </th>
                       <td className="px-3 py-2 text-right">{euros(v.ht_cents)}</td>
-                      <td className="px-3 py-2 text-right">{euros(v.tva_cents)}</td>
+                      <td className="px-3 py-2 text-right">{euros(v.vat_cents)}</td>
                       <td className="px-3 py-2 text-right font-bold">{euros(v.ttc_cents)}</td>
                     </tr>
                   ))}
@@ -340,7 +340,7 @@ function RecordView({
           </div>
           <div className="col-span-2">
             <dt className={dt}>Acheteur</dt>
-            <dd className="m-0">{record.acheteur.nom}</dd>
+            <dd className="m-0">{record.purchaser.nom}</dd>
           </div>
           {record.note && (
             <div className="col-span-2">
@@ -362,7 +362,7 @@ function RecordView({
                     <Link to={`/administration/revenues?record=${r.id}`} className={`inline-flex min-h-11 items-center ${linkClass}`}>
                       {r.numero ?? "Sans numéro"}
                     </Link>
-                    <span className="text-xs text-encre-douce">TVA {r.taux}</span>
+                    <span className="text-xs text-encre-douce">TVA {r.rate}</span>
                     {r.rapprochee && <span className="rounded-md bg-tuile-pousse px-1.5 text-xs font-bold text-ton-succes">Rapprochée</span>}
                   </span>
                   <span className="tabular-nums">{euros(r.total_cents)}</span>

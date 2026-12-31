@@ -41,7 +41,7 @@ module Academio
     # un clic le déclenche (« Lancer », « Envoyer ») : le contrôleur a déjà
     # vérifié que la personne écrit dans la session, et ce que le moteur pose
     # ailleurs (l'événement au calendrier du QG) est décidé par le workflow.
-    def self.as_system(&) = Current.set(user: nil, session: nil, projets_ecrivables: nil, &)
+    def self.as_system(&) = Current.set(user: nil, session: nil, writable_projects: nil, &)
 
     def run!(now: Time.current) = self.class.as_system { run_all(now) }
 
@@ -95,7 +95,7 @@ module Academio
     def satisfied?(check)
       case check
       when "trainers" then project.facilitator_ids.present?
-      when "location" then project.training_location_id.present? || (planner.seances.any? && planner.seances.all? { |e| e.location.present? })
+      when "location" then project.training_location_id.present? || (planner.class_sessions.any? && planner.class_sessions.all? { |e| e.location.present? })
       when "dates" then planner.days.any?
       when "prices" then priced?
       when "website" then project.training_type&.website_url.present?

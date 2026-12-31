@@ -18,7 +18,7 @@ export type ProjectMember = {
   name: string;
   email: string;
   role: ProjectRole;
-  createur: boolean;
+  creator: boolean;
   moi: boolean;
   // Admin du HUB, dit à part du rôle dans le projet.
   admin_hub: boolean;
@@ -26,17 +26,17 @@ export type ProjectMember = {
   sourdine: boolean;
   // Les groupes liés qui portent l'accès de cette personne.
   groupes: { id: number; name: string }[];
-  retrait: RemovalReason | null;
+  removal: RemovalReason | null;
 };
 
 export type HubGroup = {
   id: number;
   name: string;
   handle: string;
-  lie: boolean;
+  linked: boolean;
   membres: number;
   // Combien de ses personnes sont dans le projet PAR ce groupe.
-  derives_ici: number;
+  drifted_here: number;
   apercu: string[];
 };
 
@@ -44,16 +44,16 @@ export type ProjectPeople = {
   projet: { id: number; name: string; hub_id: number; access: "invite_only" | "all_access"; hq: boolean };
   membres: ProjectMember[];
   // Mes notifications pour ce projet ; null quand je n'en suis pas membre.
-  mes_notifications: boolean | null;
-  peut_ajouter: boolean;
-  admin_du_hub: boolean;
-  candidats: { id: number; name: string }[];
-  admins_du_hub: { id: number; name: string }[];
-  groupes_du_hub: HubGroup[];
+  my_notifications: boolean | null;
+  can_add: boolean;
+  hub_admin: boolean;
+  candidates: { id: number; name: string }[];
+  hub_admins: { id: number; name: string }[];
+  hub_groups: HubGroup[];
   // Admin du hub : créer un groupe, le lier au projet, le délier.
-  peut_gerer_groupes: boolean;
+  can_manage_groups: boolean;
   // Admin du hub, jamais le QG : la bascule invitation / tout le hub.
-  peut_changer_acces: boolean;
+  can_change_access: boolean;
 };
 
 const key = (id: number) => ["project-people", id] as const;
@@ -78,7 +78,7 @@ function useReread(id: number) {
 }
 
 export type Addition = { userIds: number[]; emails: string[]; role: "member" | "admin" };
-export type AdditionResult = { ajoutes: number; refusees: string[] };
+export type AdditionResult = { added: number; refusees: string[] };
 
 // L'admin du hub invite (un lot, e-mails compris) ; un membre ajoute une à une
 // les personnes du hub qu'il a choisies, comme le bouton de la page projet v1.
@@ -92,10 +92,10 @@ export function useAddPeople(id: number, hubId: number, hubAdmin: boolean) {
           body: { user_ids: userIds, emails, role },
           hubId,
         });
-        return { ajoutes: r.added.length, refusees: r.failed };
+        return { added: r.added.length, refusees: r.failed };
       }
       for (const userId of userIds) await api(`/projects/${id}/people`, { method: "POST", body: { user_id: userId }, hubId });
-      return { ajoutes: userIds.length, refusees: [] };
+      return { added: userIds.length, refusees: [] };
     },
     onSettled: reread,
   });

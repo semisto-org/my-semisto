@@ -24,8 +24,8 @@ class UploadTranscriptionTest < ApplicationSystemTestCase
     @project = Project.create!(hub: @hub, name: "Chantier nord", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
     @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
-    @audio = deposer("voice-note.webm")
-    @image = deposer("avatar.png")
+    @audio = submit("voice-note.webm")
+    @image = submit("avatar.png")
     sign_in_as @user
   end
 
@@ -91,7 +91,7 @@ class UploadTranscriptionTest < ApplicationSystemTestCase
 
   private
 
-    def deposer(filename)
+    def submit(filename)
       recording = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                      recordable: Upload.new, title: filename)
       recording.recordable.file.attach(

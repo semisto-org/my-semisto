@@ -18,7 +18,7 @@ module Api
       def index
         year = requested_fiscal_year
         columns = ::Administratio::ExpensesView.columns_json(::Administratio::TableColumns.for(Current.user, TABLE), TABLE)
-        render json: { administratif_mouvements: cadre(requested_structure, year).merge(colonnes: columns) }
+        render json: { administration_transactions: cadre(requested_structure, year).merge(colonnes: columns) }
       end
 
       # Ce que le tiroir montre en plus de la rangée : le journal et la
@@ -35,7 +35,7 @@ module Api
           id: tx.id,
           exercice_cloture: lock&.label,
           journal: ::Administratio::RecordJournal.lignes(tx),
-          suppression: { possible: refusal.nil?, motif_requis: tx.deletion_reason_required?, refus: refusal }
+          suppression: { possible: refusal.nil?, reason_required: tx.deletion_reason_required?, refus: refusal }
         } }
       end
     end

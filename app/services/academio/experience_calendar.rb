@@ -34,7 +34,7 @@ module Academio
 
     # Ouvrir d'un geste les deuxièmes samedis : seulement pour l'année en cours
     # et les suivantes.
-    def deuxiemes_samedis? = annee >= Date.current.year
+    def second_saturdays? = annee >= Date.current.year
 
     # Le formulaire d'ouverture reprend le lieu, les heures et le type de la
     # dernière date ouverte : on ouvre souvent douze dates d'affilée au même

@@ -26,7 +26,7 @@ fr:
         structure:
           attributes:
             base:
-              registres_portes: "Cette structure porte %{registres} : elle ne se supprime pas."
+              registres_portes: "Cette structure porte %{registers} : elle ne se supprime pas."
           registres:
             expenses: "des dépenses"
             revenues: "des recettes"

@@ -58,9 +58,9 @@ namespace :calendar do
       next
     end
 
-    puts "[calendar:move_to_hq] AVANT  source=#{result.avant_source}  QG=#{result.avant_cible}"
-    puts "[calendar:move_to_hq] APRÈS  source=#{result.restants}  QG=#{result.apres_cible}  " \
-         "(déplacés : #{result.deplaces})"
+    puts "[calendar:move_to_hq] AVANT  source=#{result.before_source}  QG=#{result.before_target}"
+    puts "[calendar:move_to_hq] APRÈS  source=#{result.remaining}  QG=#{result.after_target}  " \
+         "(déplacés : #{result.moved})"
     puts "[calendar:move_to_hq] source mise à la corbeille : #{result.corbeille ? "oui" : "non"}"
   end
 end

@@ -118,7 +118,7 @@ function DashboardPage() {
             <div className="sm:w-36">
               <SearchableList
                 compact
-                etiquette="Année"
+                label="Année"
                 options={d.years.map((y) => ({
                   valeur: String(y),
                   libelle: String(y),
@@ -130,7 +130,7 @@ function DashboardPage() {
             <div className="sm:w-48">
               <SearchableList
                 compact
-                etiquette="Pôle"
+                label="Pôle"
                 options={[
                   { valeur: "", libelle: "Pôle : tous" },
                   ...d.poles.map((p) => ({

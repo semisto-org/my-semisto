@@ -45,7 +45,7 @@
 
   <%# ISC-1071 (#1170) — pas de composeur pour qui ne fait que lire. Le fil
       au-dessus, lui, reste entier : c'est de la lecture. %>
-  <% unless lecture_seule?(porteur) %>
+  <% unless read_only?(porteur) %>
   <%# `form_frame` (optionnel) : cible Turbo du composeur — un fil rendu DANS
       un frame (panneau de l'éditeur Conception) répond par une navigation
       pleine page ; absent, comportement historique inchangé. %>
@@ -85,4 +85,4 @@
     discussion, puis on décide qui la suit. %>
 <%# ISC-1071 (#1170) — s'abonner écrit sur le projet : rien à proposer à qui ne
     fait que lire. Le fil, lui, se lit entier. %>
-<%= render "shared/subscription_block", recording: porteur if porteur && !lecture_seule?(porteur) %>
+<%= render "shared/subscription_block", recording: porteur if porteur && !read_only?(porteur) %>

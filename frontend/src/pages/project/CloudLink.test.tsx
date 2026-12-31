@@ -38,18 +38,18 @@ const LINK: ProjectCloudLink = {
     id: 303,
     title: "Relevé du géomètre",
     status: "active",
-    auteur: JULIE,
+    author: JULIE,
     created_at: "2026-11-20T10:00:00Z",
     url: "https://drive.google.com/file/d/abc",
     url_sure: "https://drive.google.com/file/d/abc",
     service: null,
-    service_effectif: "google_drive",
-    service_libelle: "Google Drive",
+    effective_service: "google_drive",
+    service_label: "Google Drive",
     notes_html: "<p>La version signée.</p>",
   },
   commentaires: [],
   boosts: [],
-  abonnes: [JULIE],
+  subscribers: [JULIE],
   abonne: false,
   edit: { notes_editable: true, notes_source_html: "<p>La version signée.</p>", services: SERVICES },
 };
@@ -164,7 +164,7 @@ describe("La page d'un lien cloud", () => {
   it("le fil de l'élément : commentaires, « Commenter », références, abonnés et gestes communs (le lien cloud n'a plus de page v1)", async () => {
     const l = structuredClone(LINK);
     l.commentaires = [
-      { id: 401, auteur: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>Version signée reçue.</p>", nature: "internal", note_vocale: null },
+      { id: 401, author: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>Version signée reçue.</p>", nature: "internal", voice_note: null },
     ];
     l.references = [{ id: 555, titre: "Récap du chantier", genre: "Message", projet: "Verger partagé" }];
     const calls = stub({ lien: l });

@@ -42,8 +42,8 @@ class CampfireUnreadTest < ActiveSupport::TestCase
     p.install_tool!(kind: "campfire", name: nom, creator: @other_one).root_recording.recordable
   end
 
-  def ligne(s, auteur: @other_one, corps: "Coucou", le: nil)
-    l = s.lines.create!(creator: auteur, body: corps)
+  def ligne(s, author: @other_one, corps: "Coucou", le: nil)
+    l = s.lines.create!(creator: author, body: corps)
     l.update_column(:created_at, le) if le
     l
   end
@@ -122,7 +122,7 @@ class CampfireUnreadTest < ActiveSupport::TestCase
     s = salon(p)
     CampfireRead.touch_read(user: @me, campfire: s, at: 1.hour.ago)
     ligne(s)
-    3.times { ligne(s, auteur: @me, corps: "c'est moi") }
+    3.times { ligne(s, author: @me, corps: "c'est moi") }
 
     assert_equal({ s.id => 1 }, Campfire.unread_line_counts_for(@me, [ s ]))
   end

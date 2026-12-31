@@ -14,12 +14,12 @@
     peut n'être qu'une adresse e-mail. %>
 <% prenom = @user.first_name.to_s.strip.presence %>
 <% bonjour = prenom ? t("ui.compte.bonjour", prenom: prenom) : t("ui.compte.bonjour_sans_prenom") %>
-<% duree = distance_of_time_in_words(0, activation ? User::INVITATION_TOKEN_EXPIRES_IN : @user.password_reset_token_expires_in) %>
+<% duration = distance_of_time_in_words(0, activation ? User::INVITATION_TOKEN_EXPIRES_IN : @user.password_reset_token_expires_in) %>
 <%= render layout: "screen",
            locals: { title: activation ? bonjour : t("ui.update_your_password"),
                      subtitle: activation ? t("ui.compte.activation_sous_titre") : t("ui.update_your_password_subtitle"),
                      aside: { titre: t("ui.compte.lien_expire_titre"),
-                              corps: activation ? t("ui.compte.lien_activation_corps", duree: duree) : t("ui.compte.lien_reset_corps", duree: duree) } } do %>
+                              corps: activation ? t("ui.compte.lien_activation_corps", duration: duration) : t("ui.compte.lien_reset_corps", duration: duration) } } do %>
   <%= form_with url: password_path(params[:token]), method: :put, class: "space-y-5" do |form| %>
     <div>
       <%= label_tag "compte_adresse", t("ui.enter_your_email_address"), class: "form-label" %>

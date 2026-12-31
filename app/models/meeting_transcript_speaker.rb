@@ -63,7 +63,7 @@ class MeetingTranscriptSpeaker < ApplicationRecord
     return label unless meeting_transcript.from_server?
 
     letter = ("A".."Z").to_a[position] || (position + 1).to_s
-    I18n.t("meeting_transcript.voix_label", lettre: letter)
+    I18n.t("meeting_transcript.voix_label", letter: letter)
   end
 
   # Le nom rendu dans le transcript : la personne quand la voix est attribuée,
@@ -84,8 +84,8 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   # La colonne `excerpt` garde son unique vignette (la pastille, l'API) ; la
   # page d'attribution, elle, demande plusieurs répliques réparties et longues,
   # et c'est le transcript qui sait les choisir — il a les lignes.
-  def excerpts(limite: MeetingTranscript::EXCERPTS_PER_VOICE)
-    meeting_transcript.excerpts_for(label, limite: limite)
+  def excerpts(limit: MeetingTranscript::EXCERPTS_PER_VOICE)
+    meeting_transcript.excerpts_for(label, limit: limit)
   end
 
   # La personne derrière la voix, quelle que soit sa sorte — `nil` si la voix

@@ -13,7 +13,7 @@ module Api
       def show
         in_project_hub do |project, _hub|
           page = HillSnapshot.new(Current.user, project, params[:id])
-          note_visit(page.instantane)
+          note_visit(page.snapshot)
           render json: { project_hill_chart_snapshot: page.as_json }
         end
       end

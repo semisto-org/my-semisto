@@ -87,7 +87,7 @@ function Messages({ p }: { p: ThreadPage }) {
     <section aria-label="Messages du fil" className={`${cardClass} p-4 sm:p-5`}>
       <ol className="m-0 flex list-none flex-col gap-4 p-0">
         {p.messages.map((m) => {
-          const received = m.sens === "to_trainer";
+          const received = m.direction === "to_trainer";
           return (
             <li
               key={m.id}
@@ -104,7 +104,7 @@ function Messages({ p }: { p: ThreadPage }) {
               </div>
               {m.objet && <p className="m-0 mt-1 break-words font-bold text-encre">{m.objet}</p>}
               <p className="m-0 mt-1 whitespace-pre-line break-words text-[15px] text-encre">{m.corps}</p>
-              {m.pieces_jointes && <p className="m-0 mt-2 text-sm text-texte-discret">{m.pieces_jointes}</p>}
+              {m.attachments && <p className="m-0 mt-2 text-sm text-texte-discret">{m.attachments}</p>}
             </li>
           );
         })}

@@ -30,9 +30,9 @@ module Academio
     def rows
       @rows ||= reports.map do |r|
         {
-          activity: r.activity, inscriptions_cents: r.inscriptions_cents,
+          activity: r.activity, registrations_cents: r.registrations_cents,
           pending_cents: r.pending_cents, other_revenue_cents: r.other_revenue_cents,
-          inscriptions_excl_vat_cents: r.inscriptions_excl_vat_cents,
+          registrations_excl_vat_cents: r.registrations_excl_vat_cents,
           other_revenue_excl_vat_cents: r.other_revenue_excl_vat_cents,
           expenses_cents: r.expenses_cents, net_cents: r.net_cents,
           contribution: r.contribution
@@ -58,9 +58,9 @@ module Academio
       rows.group_by { |r| r[:activity].training_type }.map do |type, rs|
         {
           type: type, count: rs.size,
-          inscriptions_cents: rs.sum { |r| r[:inscriptions_cents] },
+          registrations_cents: rs.sum { |r| r[:registrations_cents] },
           other_revenue_cents: rs.sum { |r| r[:other_revenue_cents] },
-          revenue_excl_vat_cents: rs.sum { |r| r[:inscriptions_excl_vat_cents] + r[:other_revenue_excl_vat_cents] },
+          revenue_excl_vat_cents: rs.sum { |r| r[:registrations_excl_vat_cents] + r[:other_revenue_excl_vat_cents] },
           expenses_cents: rs.sum { |r| r[:expenses_cents] },
           net_cents: rs.sum { |r| r[:net_cents] }
         }
@@ -69,10 +69,10 @@ module Academio
 
     def totals
       {
-        inscriptions_cents: rows.sum { |r| r[:inscriptions_cents] },
+        registrations_cents: rows.sum { |r| r[:registrations_cents] },
         other_revenue_cents: rows.sum { |r| r[:other_revenue_cents] },
-        inscriptions_excl_vat_cents: rows.sum { |r| r[:inscriptions_excl_vat_cents] },
-        revenue_excl_vat_cents: rows.sum { |r| r[:inscriptions_excl_vat_cents] + r[:other_revenue_excl_vat_cents] },
+        registrations_excl_vat_cents: rows.sum { |r| r[:registrations_excl_vat_cents] },
+        revenue_excl_vat_cents: rows.sum { |r| r[:registrations_excl_vat_cents] + r[:other_revenue_excl_vat_cents] },
         expenses_cents: rows.sum { |r| r[:expenses_cents] },
         net_cents: rows.sum { |r| r[:net_cents] },
         expected_cents: reports.sum(&:expected_cents),
@@ -87,7 +87,7 @@ module Academio
     # l'encaissé — jamais l'écart). Jamais négatif : un trop-perçu n'est pas un reste à
     # encaisser, c'est un autre problème, qui ne se règle pas ici.
     def outstanding_cents
-      [ reports.sum(&:expected_cents) - rows.sum { |r| r[:inscriptions_cents] }, 0 ].max
+      [ reports.sum(&:expected_cents) - rows.sum { |r| r[:registrations_cents] }, 0 ].max
     end
 
     # Reste à encaisser par activité — celles qui doivent encore de l'argent, en tête.
@@ -100,7 +100,7 @@ module Academio
                late = late_by_activity[r.activity.id]
                late_cents = [ late&.cents.to_i, r.outstanding_cents ].min
                { activity: r.activity, expected_cents: r.expected_cents,
-                 paid_cents: r.inscriptions_cents, outstanding_cents: r.outstanding_cents,
+                 paid_cents: r.registrations_cents, outstanding_cents: r.outstanding_cents,
                  late_cents: late_cents, late_count: late&.count.to_i,
                  upcoming_cents: r.outstanding_cents - late_cents }
              end
@@ -114,7 +114,7 @@ module Academio
     # Les trois chiffres de tête, à la Stripe : encaissé, attendu, en retard.
     def money_status
       rows = outstanding_rows
-      { paid_cents: totals[:inscriptions_cents],
+      { paid_cents: totals[:registrations_cents],
         upcoming_cents: rows.sum { |row| row[:upcoming_cents] },
         late_cents: rows.sum { |row| row[:late_cents] },
         late_count: rows.sum { |row| row[:late_count] } }
@@ -125,7 +125,7 @@ module Academio
     # section, et le confondre avec `any?` ramènerait les soixante cellules à « 0,00 € » qui
     # simulent de la donnée — le défaut même qu'on a corrigé.
     def any?
-      rows.any? { |r| r[:inscriptions_cents].positive? || r[:other_revenue_cents].positive? || r[:expenses_cents].positive? }
+      rows.any? { |r| r[:registrations_cents].positive? || r[:other_revenue_cents].positive? || r[:expenses_cents].positive? }
     end
 
     # Y a-t-il QUELQUE CHOSE à montrer sur cet écran ? (de l'argent qui a circulé, OU de

@@ -42,7 +42,7 @@ const SCREEN: Screen = {
   vide: "Les mouvements bancaires arriveront ici.",
   masculin: true,
 };
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(SCREEN.base, params, changements);
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
 
 const LEVELS: Record<string, string> = { sur: "sûr", probable: "probable", faible: "peu probable" };
 const KINDS: Record<string, string> = { expense: "Dépense", revenue: "Recette", km: "Note km", payment: "Paiement", inscription: "Inscription", vat_declaration: "Déclaration TVA" };
@@ -169,7 +169,7 @@ function Progress({ liste: list, statut: status }: { liste: FileReconciliation; 
   );
 }
 
-const reinitialisation = { demandee: false };
+const reinitialisation = { requested: false };
 const WITHOUT_FILTERS = { q: null, account: null, direction: null, month: null, page: null, record: null };
 
 // Les filtres de la v1 (compte, sens, mois, recherche) s'appliquent au bouton
@@ -183,8 +183,8 @@ function Filters({ liste: list }: { liste: FileReconciliation }) {
   useEffect(() => setV(initial()), [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!reinitialisation.demandee || list.filtered) return;
-    reinitialisation.demandee = false;
+    if (!reinitialisation.requested || list.filtered) return;
+    reinitialisation.requested = false;
     (search.current ?? document.querySelector<HTMLElement>("main h1"))?.focus();
   }, [list.filtered]);
   const send = (e: FormEvent) => {
@@ -235,7 +235,7 @@ function Filters({ liste: list }: { liste: FileReconciliation }) {
           Filtrer
         </button>
         {list.filtered && (
-          <Link to={withIt(params, WITHOUT_FILTERS)} onClick={() => (reinitialisation.demandee = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${linkClass}`}>
+          <Link to={withIt(params, WITHOUT_FILTERS)} onClick={() => (reinitialisation.requested = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${linkClass}`}>
             Réinitialiser les filtres
           </Link>
         )}
@@ -312,14 +312,14 @@ function ToProcess({
   const navigate = useNavigate();
   const chosen = list.movements.find((m) => String(m.id) === params.get("record")) ?? list.movements[0] ?? null;
   // J / K : le mouvement suivant ou précédent. Le focus va au titre du détail et l'écran le dit.
-  const current = useRef({ liste: list, params, choisi: chosen });
-  current.current = { liste: list, params, choisi: chosen };
+  const current = useRef({ liste: list, params, chosen: chosen });
+  current.current = { liste: list, params, chosen: chosen };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k !== "j" && k !== "k") return;
       if (!freeKey(e)) return;
-      const { liste: l, params: p, choisi: c } = current.current;
+      const { liste: l, params: p, chosen: c } = current.current;
       const i = l.movements.findIndex((m) => m.id === c?.id);
       if (i < 0) return;
       e.preventDefault();

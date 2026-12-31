@@ -129,10 +129,10 @@ class FrameTest < ActionDispatch::IntegrationTest
 
   test "l'interrupteur demande les deux mondes : un compte dans un hub et un espace membre" do
     portal = ->(sub) { "/my#{sub}" }
-    assert_not Frame::Navigation.new(user: @teammate, member: nil, hub: @hub, portail: portal).switch?
+    assert_not Frame::Navigation.new(user: @teammate, member: nil, hub: @hub, portal: portal).switch?
     without_hub = User.create!(email_address: "sans-hub@example.com", password: "password")
-    assert_not Frame::Navigation.new(user: without_hub, member: @michael.member, hub: nil, portail: portal, mode: :membre).switch?
-    assert Frame::Navigation.new(user: @michael, member: @michael.member, hub: @hub, portail: portal).switch?
+    assert_not Frame::Navigation.new(user: without_hub, member: @michael.member, hub: nil, portal: portal, mode: :membre).switch?
+    assert Frame::Navigation.new(user: @michael, member: @michael.member, hub: @hub, portal: portal).switch?
   end
 
   test "dans My Semisto, la barre de l'espace membre" do

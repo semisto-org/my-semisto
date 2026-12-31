@@ -97,7 +97,7 @@
         <%= link_to "›", calendar_path(qp.merge("month" => (@month >> 1).strftime("%Y-%m"))), class: "flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100", "aria-label": t("ui.cal_next"), data: { shortcut: "next", testid: "cal-next" } %>
         <div class="ml-1">
           <%= render "shared/calendar_month_picker", mois: @month,
-                ancre: Date.new((params[:picker_year].presence || @month.year).to_i, 1, 1),
+                anchor: Date.new((params[:picker_year].presence || @month.year).to_i, 1, 1),
                 url_pour: ->(cible) { calendar_path(qp.merge("month" => cible.strftime("%Y-%m"), "picker_year" => cible.year)) } %>
         </div>
       </div>
@@ -265,14 +265,14 @@
                    passe = in_month && day < today
                    week_end = day.saturday? || day.sunday?
                    conge = @school_holiday_by_day[day]
-                   fond = if is_today then "is-today"
+                   background = if is_today then "is-today"
                           elsif !in_month then "tn-cal-hors-mois bg-white/40"
                           elsif conge then "bg-humus-50 ring-1 ring-inset ring-humus-200"
                           elsif week_end then "bg-loam-50"
                           elsif passe then "bg-white/70"
                           else "bg-white"
                           end %>
-                <div class="tn-cal-tuile group relative min-h-[7rem] cursor-pointer rounded-xl p-1.5 shadow-xs transition hover:shadow-md <%= fond %>"
+                <div class="tn-cal-tuile group relative min-h-[7rem] cursor-pointer rounded-xl p-1.5 shadow-xs transition hover:shadow-md <%= background %>"
                      data-action="click->schedule-grid#newEvent" data-testid="day-cell-<%= day.iso8601 %>"
                      data-weekend="<%= week_end %>" data-past="<%= passe %>" data-in-month="<%= in_month %>"
                      title="<%= t("ui.cal_add_on", date: l(day, format: "%-d %B")) %>">

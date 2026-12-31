@@ -142,7 +142,7 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
   const [openGroup, setOpenGroup] = useState(false);
   const [transformation, setTransformation] = useState(false);
   const navigate = useNavigate();
-  const otherLists = data.todoset.autres_listes ?? [];
+  const otherLists = data.todoset.other_lists ?? [];
   const organize = project.writable && list.status === "active";
   const rename = useUpdateTodolist(projectId, list.id);
   // « Historique des modifications » du menu ··· : ouvre le panneau des gestes, plus bas.
@@ -166,7 +166,7 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
     () => ({
       date: data.date,
       projet: { ...project, outils: {} },
-      todoset: { ...data.todoset, listes_terminees_affichees: true, libres: { list_id: null, taches: [], terminees: [] }, listes: [list] },
+      todoset: { ...data.todoset, listes_terminees_affichees: true, free: { list_id: null, taches: [], terminees: [] }, lists: [list] },
     }),
     [data, project, list],
   );
@@ -185,7 +185,7 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
               data={data}
               projetId={projectId}
               announce={announce}
-              fermer={() => {
+              close={() => {
                 setEditing(false);
                 setBackToButton((n) => n + 1);
               }}
@@ -344,7 +344,7 @@ function Fraction({ done, total }: { done: number; total: number }) {
 }
 
 // Renommer la liste et changer sa description (v1 : `rename`, depuis sa page).
-function Editing({ data, projetId: projectId, announce, fermer: close }: { data: ProjectTodolist; projetId: string; announce: Announce; fermer: () => void }) {
+function Editing({ data, projetId: projectId, announce, close: close }: { data: ProjectTodolist; projetId: string; announce: Announce; close: () => void }) {
   const { liste: list, edit, projet: project } = data;
   const save = useUpdateTodolist(projectId, list.id);
   const ids = useId();

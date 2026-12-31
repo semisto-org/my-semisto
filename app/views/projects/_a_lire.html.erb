@@ -20,16 +20,16 @@
 
     locals : a_lire (ReadingQueue) · viewer (la personne — JAMAIS `Current.user` :
     ce partial est aussi rendu hors requête par la diffusion Turbo) %>
-<% a_lire = local_assigns.fetch(:a_lire) %>
+<% to_read = local_assigns.fetch(:to_read) %>
 <% viewer = local_assigns.fetch(:viewer) %>
 <div id="home_a_lire">
-  <% if a_lire.any? %>
+  <% if to_read.any? %>
     <section class="mb-9" data-testid="home-a-lire">
       <%# Pas d'`accent:` — l'intitulé prend la teinte par défaut des sections de
           l'accueil. Une couleur écrite ici serait un hex de plus dans les vues,
           et `visual_scale_lint_test` est un cliquet qui ne remonte pas. %>
       <%= render "shared/section_header", label: t("ui.a_lire"), icon: "message-circle",
-            count: a_lire.count, top: "mt-0" %>
+            count: to_read.count, top: "mt-0" %>
 
       <%# Fond + bordure, et PAS d'ombre : `single_stroke_lint_test` est un
           cliquet sur le cumul fond + bordure + ombre (§10/§12 — un seul trait à
@@ -38,7 +38,7 @@
           file se détache du crème par son fond blanc, ce qui suffit. %>
       <div class="overflow-hidden rounded-xl border border-loam-200/70 bg-white">
         <div class="divide-y divide-loam-200/60">
-          <% a_lire.pings.each do |ligne| %>
+          <% to_read.pings.each do |ligne| %>
             <%= render "projects/a_lire_ping", ligne: ligne, viewer: viewer %>
           <% end %>
 
@@ -46,26 +46,26 @@
               que vivent les pings depuis #771, et il n'existe pas d'écran
               `/pings` où envoyer les gens. Un `<button>` et non un lien : ce
               n'est pas une navigation. %>
-          <% if a_lire.pings_extra.positive? %>
+          <% if to_read.pings_extra.positive? %>
             <button type="button"
                     data-controller="sidebar-launcher" data-action="sidebar-launcher#open"
                     aria-haspopup="dialog"
                     class="block w-full px-4 py-2.5 text-left text-sm font-medium text-brand-600 transition hover:bg-canvas hover:text-brand-700"
                     data-testid="a-lire-pings-autres">
-              <%= t("ui.a_lire_autres_conversations", count: a_lire.pings_extra) %>
+              <%= t("ui.a_lire_autres_conversations", count: to_read.pings_extra) %>
             </button>
           <% end %>
 
-          <% a_lire.chats.each do |ligne| %>
+          <% to_read.chats.each do |ligne| %>
             <%= render "projects/a_lire_campfire", ligne: ligne %>
           <% end %>
 
           <%# Les salons, eux, n'ont PAS de destination commune : « et N autres
               salons » reste du texte. On ne crée pas un écran pour l'occasion —
               l'issue le range explicitement hors périmètre. %>
-          <% if a_lire.chats_extra.positive? %>
+          <% if to_read.chats_extra.positive? %>
             <p class="px-4 py-2.5 text-sm text-loam-400" data-testid="a-lire-salons-autres">
-              <%= t("ui.a_lire_autres_salons", count: a_lire.chats_extra) %>
+              <%= t("ui.a_lire_autres_salons", count: to_read.chats_extra) %>
             </p>
           <% end %>
         </div>

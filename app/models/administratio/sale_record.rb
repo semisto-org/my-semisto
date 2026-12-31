@@ -18,18 +18,18 @@ class Administratio::SaleRecord
       date: sale.sold_at&.iso8601,
       articles: sale.summary,
       paiement: { cle: sale.payment_method, libelle: I18n.t("administratio.sales.payment_label.#{sale.payment_method}", default: sale.payment_method.to_s) },
-      acheteur: Administratio::SalesView.acheteur(sale),
+      purchaser: Administratio::SalesView.purchaser(sale),
       note: sale.note.presence,
       total_cents: sale.total_cents.to_i,
       lignes: sale.items.map do |i|
-        { id: i.id, produit: i.product_name, prix_cents: i.unit_price_cents.to_i, quantite: i.quantity.to_i,
-          taux: H.vat_rate_label(i.vat_rate), total_cents: i.total_cents.to_i }
+        { id: i.id, produit: i.product_name, price_cents: i.unit_price_cents.to_i, quantite: i.quantity.to_i,
+          rate: H.vat_rate_label(i.vat_rate), total_cents: i.total_cents.to_i }
       end,
       ventilation: sale.vat_breakdown.sort_by { |rate, _| rate.to_f }.map do |rate, m|
-        { taux: H.vat_rate_label(rate), ht_cents: m[:ht], tva_cents: m[:tva], ttc_cents: m[:ttc] }
+        { rate: H.vat_rate_label(rate), ht_cents: m[:ht], vat_cents: m[:tva], ttc_cents: m[:ttc] }
       end,
       recettes: revenues.map do |r|
-        { id: r.id, numero: r.piece_reference, taux: H.vat_rate_label(r.vat_rate), total_cents: r.total_incl_vat_cents.to_i,
+        { id: r.id, numero: r.piece_reference, rate: H.vat_rate_label(r.vat_rate), total_cents: r.total_incl_vat_cents.to_i,
           rapprochee: r.reconciled_transactions.any? }
       end,
       exercice_cloture: Administratio::SalesView.lock_message(lock),
@@ -38,7 +38,7 @@ class Administratio::SaleRecord
       # recette est rapprochée (elle refuserait de partir).
       suppression: {
         possible: lock.nil? && revenues.none? { |r| r.reconciled_transactions.any? },
-        motif_requis: false,
+        reason_required: false,
         refus: (if lock then "exercice_cloture" elsif revenues.any? { |r| r.reconciled_transactions.any? } then "rapprochee" end)
       },
       formulaire: formulaire

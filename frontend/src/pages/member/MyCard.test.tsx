@@ -12,7 +12,7 @@ const BASE: MemberCard = {
   avatar_url: null,
   plant: "pommier",
   fruit: "plum",
-  phrase: null,
+  sentence: null,
   show_stamps: true,
   show_semos: false,
   status: "Membre adhérent",
@@ -34,7 +34,7 @@ const BASE: MemberCard = {
       { key: "plum", label: "Prune" },
       { key: "greengage", label: "Reine-claude" },
     ],
-    phrase_max: 90,
+    max_sentence: 90,
   },
   can_edit: true,
 };
@@ -57,7 +57,7 @@ function stub(card: MemberCard, { chargement: loading = 200, phraseRefusee: refu
       if (url === "/api/v1/my/card" && method === "PATCH") {
         if (refusedSentence) return ok({ error: { code: "invalid", message: "x", fields: { card_phrase: ["Ta phrase fait 90 caractères au plus."] } } }, 422);
         return ok({
-          member_card: { ...card, plant: body!.card_plant, fruit: body!.card_fruit, phrase: body!.card_phrase, show_stamps: body!.card_show_stamps, show_semos: body!.card_show_semos },
+          member_card: { ...card, plant: body!.card_plant, fruit: body!.card_fruit, sentence: body!.card_phrase, show_stamps: body!.card_show_stamps, show_semos: body!.card_show_semos },
           notice: "Ta carte est enregistrée.",
         });
       }

@@ -21,7 +21,7 @@ const TWO_HUBS = [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto C
 
 const task = (id: number, title: string, extra: Partial<Open["taches"][number]> = {}) => ({
   id, title, type: "Todo", due_on: "2026-12-01", project: "Chantier participatif", project_id: 5, hub_id: 1, list: "Préparatifs",
-  prioritaire: false, completable: true, deplacable: true, place: "list:40", ...extra,
+  priority: false, completable: true, movable: true, place: "list:40", ...extra,
 });
 
 const OPEN: Open = {
@@ -29,9 +29,9 @@ const OPEN: Open = {
   hubs: TWO_HUBS,
   taches: [
     task(11, "Confirmer les outils"),
-    task(12, "Sous-tâche de carte", { deplacable: false, place: null, list: null }),
+    task(12, "Sous-tâche de carte", { movable: false, place: null, list: null }),
   ],
-  rappels: [{ id: 3, title: "Rappeler Julie", due_on: "2026-12-01", hub_id: 1, completed_at: null }],
+  reminders: [{ id: 3, title: "Rappeler Julie", due_on: "2026-12-01", hub_id: 1, completed_at: null }],
 };
 
 const CHOICE: HubChoice[] = [

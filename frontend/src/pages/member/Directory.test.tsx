@@ -26,10 +26,10 @@ const ME = (member_space: boolean) => ({
 const card = (id: number, name: string, extra: Partial<MemberCard> = {}): MemberCard => ({
   id,
   nom: name,
-  lettre: name[0]!.toUpperCase(),
-  ville: null,
+  letter: name[0]!.toUpperCase(),
+  city: null,
   commune: null,
-  cle_commune: null,
+  municipality_key: null,
   bio: null,
   competences: [],
   couleur: "#5b5781",
@@ -40,17 +40,17 @@ const card = (id: number, name: string, extra: Partial<MemberCard> = {}): Member
 });
 
 const DIRECTORY: Directory = {
-  stats: { membres: 3, communes: 2 },
+  stats: { membres: 3, municipalities: 2 },
   invitation_annuaire: false,
-  moi: { id: 1, commune: "Namur", cle_commune: "namur", position: [50.46, 4.87] },
-  populaires: [
+  moi: { id: 1, commune: "Namur", municipality_key: "namur", position: [50.46, 4.87] },
+  popular: [
     { libelle: "Greffe", nombre: 2, cle: "greffe" },
     { libelle: "Mares", nombre: 1, cle: "mares" },
   ],
   membres: [
-    card(2, "Ali Exemple", { ville: "Les 4 Sources, Yvoir", commune: "Yvoir", competences: ["Greffe", "Mares", "Haies", "Taille"], bio: "Je greffe tout." }),
-    card(3, "Bea Fictive", { ville: "Namur", commune: "Namur", competences: ["greffe"] }),
-    card(4, "Zoé Essai", { ville: "Liège", commune: "Liège" }),
+    card(2, "Ali Exemple", { city: "Les 4 Sources, Yvoir", commune: "Yvoir", competences: ["Greffe", "Mares", "Haies", "Taille"], bio: "Je greffe tout." }),
+    card(3, "Bea Fictive", { city: "Namur", commune: "Namur", competences: ["greffe"] }),
+    card(4, "Zoé Essai", { city: "Liège", commune: "Liège" }),
   ],
 };
 
@@ -230,7 +230,7 @@ describe("Annuaire de l'Espace Membre", () => {
   });
 
   it("un annuaire vide le dit", async () => {
-    stub({ annuaire: { ...DIRECTORY, stats: { membres: 0, communes: 0 }, populaires: [], membres: [] } });
+    stub({ annuaire: { ...DIRECTORY, stats: { membres: 0, municipalities: 0 }, popular: [], membres: [] } });
     renderPage();
     expect((await screen.findByTestId("dir-empty")).textContent).toContain("Aucun contact pour le moment");
     expect(screen.queryByRole("searchbox")).toBeNull();

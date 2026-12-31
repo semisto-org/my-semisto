@@ -16,7 +16,7 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
 
 const POLE: Contribution = {
   kind: "pole", status: "open", closed_on: null, closed_by: null, net_cents: 70000, drift_cents: 0, can_close: true, can_reopen: false,
@@ -29,7 +29,7 @@ const PAGE: PageFinances = {
   entete: {
     session: {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
+      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: null,
     },
     onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("finances", "Bilan", "/app/academy/sessions/4/finances")],
     reglages: "/app/academy/sessions/4/settings",

@@ -14,7 +14,7 @@ export type ComposerOpening = {
   targetProjectId: string | null;
   nextFrom: string | null;
   retour: string | null;
-  origine: HTMLElement | null;
+  origin: HTMLElement | null;
 };
 
 export function NewEventPanel({
@@ -38,7 +38,7 @@ export function NewEventPanel({
   };
 
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={() => (opening.origine?.isConnected ? opening.origine : null)}>
+    <SideDrawer titleId={titleId} onClose={onClose} retour={() => (opening.origin?.isConnected ? opening.origin : null)}>
       <article className="flex min-h-full flex-col gap-5 p-6" data-testid="panneau-nouvel-evenement">
         <header className="flex items-start gap-3">
           <h2 id={titleId} tabIndex={-1} className="m-0 flex-1 text-h2 font-black text-encre outline-none">

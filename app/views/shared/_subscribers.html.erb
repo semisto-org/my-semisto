@@ -2,7 +2,7 @@
     modèle la refuse à qui n'en est pas membre (`ProjectWriteGuarded`). Le bloc
     part donc entier en lecture seule : il ne porte rien d'autre que ce geste et
     la liste de ceux qui l'ont déjà fait. %>
-<% return if lecture_seule?(recording) %>
+<% return if read_only?(recording) %>
 <%# ISC-148/365 — bloc d'ABONNEMENT d'un recording : combien de personnes seront
     prévenues quand quelqu'un commente, qui elles sont, et le bouton pour s'ajouter
     ou se retirer soi-même.

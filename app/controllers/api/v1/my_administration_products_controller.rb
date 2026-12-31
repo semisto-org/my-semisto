@@ -18,7 +18,7 @@ module Api
 
       def index
         view = ::Administratio::ProductsView.new(hub: current_hub, user: Current.user)
-        render json: { administratif_produits: cadre(requested_structure, requested_fiscal_year).merge(view.as_json) }
+        render json: { administration_products: cadre(requested_structure, requested_fiscal_year).merge(view.as_json) }
       end
 
       def create
@@ -84,7 +84,7 @@ module Api
       def product_refusal(product, field: nil)
         fields = product.errors.to_hash.transform_keys { |k| k.to_s == "price_cents" ? "price_euros" : k.to_s }
         messages = field ? [ message(product, field) ] : product.errors.full_messages
-        render_error("invalid", :unprocessable_content, messages: messages, field: field, champs: fields)
+        render_error("invalid", :unprocessable_content, messages: messages, field: field, fields: fields)
       end
 
       def message(product, field)

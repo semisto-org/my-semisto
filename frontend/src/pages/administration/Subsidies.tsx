@@ -58,7 +58,7 @@ const SCREEN: Screen = {
   vide: "",
   masculin: true,
 };
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(SCREEN.base, params, changements);
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
 // « 12500,5 », tel qu'on le retape.
 const entered = (cents: number) => (cents / 100).toFixed(2).replace(".", ",").replace(/,00$/, "");
 
@@ -74,10 +74,10 @@ const REPORTS: Record<string, string> = {
   soon: "font-bold text-ton-attention",
   later: "text-encre-douce",
 };
-const KINDS: Record<SubsidyKind, { titre: string; aide: string; vide: string; link: string; legende: string; screen: string }> = {
+const KINDS: Record<SubsidyKind, { titre: string; help: string; vide: string; link: string; legende: string; screen: string }> = {
   installments: {
     titre: "Tranches reçues",
-    aide: "Les recettes qui versent le subside. Une recette confirmée mais pas encore encaissée compte comme annoncée.",
+    help: "Les recettes qui versent le subside. Une recette confirmée mais pas encore encaissée compte comme annoncée.",
     vide: "Aucune tranche reliée.",
     link: "Relier des recettes",
     legende: "Recettes de la structure, sans subside",
@@ -85,7 +85,7 @@ const KINDS: Record<SubsidyKind, { titre: string; aide: string; vide: string; li
   },
   expenses: {
     titre: "Dépenses justifiées",
-    aide: "Les dépenses présentées au pouvoir subsidiant (HTVA). Sont proposées celles de la période couverte, celles du projet ou du pôle du subside d'abord.",
+    help: "Les dépenses présentées au pouvoir subsidiant (HTVA). Sont proposées celles de la période couverte, celles du projet ou du pôle du subside d'abord.",
     vide: "Aucune dépense reliée.",
     link: "Relier des dépenses",
     legende: "Dépenses de la structure, sans subside",
@@ -118,7 +118,7 @@ export function Subsidies() {
       lentille={lens}
       query={query}
       structureRequired
-      subtitle={(l) => l.sous_titre}
+      subtitle={(l) => l.subtitle}
       actions={() => (
         <Link to={withIt(params, { record: "new", mode: null })} className={`${buttonClass.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
           <span aria-hidden="true">+</span>Nouveau subside
@@ -137,7 +137,7 @@ export function Subsidies() {
             Subsides accordés : accordé <strong className="tabular-nums text-encre">{euros(l.en_cours.granted_cents)}</strong> · reçu{" "}
             <strong className="tabular-nums text-encre">{euros(l.en_cours.received_cents)}</strong> · à recevoir{" "}
             <strong className="tabular-nums text-encre">{euros(l.en_cours.to_receive_cents)}</strong>
-            <span className="block text-xs text-texte-discret">{l.aide}</span>
+            <span className="block text-xs text-texte-discret">{l.help}</span>
           </p>
           {l.lignes.length === 0 ? (
             <p className={`${cardClass} m-0 p-6 text-encre-douce`} data-testid="liste-vide">
@@ -163,7 +163,7 @@ export function Subsidies() {
               modifier={edit}
               liste={l}
               titre={l.lignes.find((d) => d.id === record)?.title ?? null}
-              go={(changements) => navigate(withIt(params, { mode: null, ...changements }), { replace: true })}
+              go={(changes) => navigate(withIt(params, { mode: null, ...changes }), { replace: true })}
               announce={t.setAnnouncement}
               onClose={t.closeDrawer}
               onDeleted={t.deleted}
@@ -197,7 +197,7 @@ function definitions(
   params: URLSearchParams,
   cell: Cells<SubsidyRow, SubsidyList>,
 ): Record<string, DefinitionColumn<SubsidyRow>> {
-  const editable = editableFields<SubsidyRow>(list.colonnes.libelles, cell);
+  const editable = editableFields<SubsidyRow>(list.colonnes.labels, cell);
   const amount = (key: keyof SubsidyRow, accent = false) => ({
     right: true,
     render: (d: SubsidyRow) => (
@@ -241,7 +241,7 @@ function definitions(
         "status",
         (d) => <Status statut={d.status} />,
         (d) => d.status.cle,
-        { type: "choix", options: list.options.statuts },
+        { type: "choix", options: list.options.statuses },
       ),
     },
     granted: {
@@ -425,7 +425,7 @@ function RecordView({
         <LinkedRecords fiche={record} sorte="expenses" announce={announce} />
         <Deletion
           screen={SCREEN}
-          fiche={{ id: record.id, libelle: record.title, suppression: { possible: true, motif_requis: false, refus: null } }}
+          fiche={{ id: record.id, libelle: record.title, suppression: { possible: true, reason_required: false, refus: null } }}
           supprimer={(id) => deleteSubsidy(id)}
           explanation={confirmation}
           announce={announce}
@@ -442,7 +442,7 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
   const client = useQueryClient();
   const s = KINDS[kind];
   const records = record[kind];
-  const candidates = record.candidats[kind];
+  const candidates = record.candidates[kind];
   const id = useId();
   // Le geste ouvert : détacher une pièce, ou relier.
   const [gesture, setAction] = useState<number | "relier" | null>(null);
@@ -525,7 +525,7 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
       <h3 id={`${id}-titre`} ref={title} tabIndex={-1} className="m-0 text-sm font-black text-encre focus:outline-none">
         {s.titre}
       </h3>
-      <p className="m-0 mt-1 text-xs text-texte-discret">{s.aide}</p>
+      <p className="m-0 mt-1 text-xs text-texte-discret">{s.help}</p>
       {error && (
         <p
           key={nbRefusal}
@@ -551,11 +551,11 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
                     {p.nom}
                   </Link>{" "}
                   <span className="font-mono text-xs text-texte-discret">{p.reference}</span>
-                  {p.recue === false && <span className="ml-1 rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">annoncée</span>}
-                  {p.rubrique_subsides === false && <span className="ml-1 block text-xs text-ton-erreur">rubrique légale autre que « subsides »</span>}
+                  {p.received === false && <span className="ml-1 rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">annoncée</span>}
+                  {p.subsidies_section === false && <span className="ml-1 block text-xs text-ton-erreur">rubrique légale autre que « subsides »</span>}
                 </span>
                 <span className="flex flex-none items-center gap-1">
-                  <span className="tabular-nums text-encre">{euros(p.montant_cents)}</span>
+                  <span className="tabular-nums text-encre">{euros(p.amount_cents)}</span>
                   {gesture !== p.id && (
                     <button
                       type="button"
@@ -617,13 +617,13 @@ function LinkedRecords({ fiche: record, sorte: kind, announce }: { fiche: Subsid
                       />
                       <span className="min-w-0 flex-1">
                         {row(p)}
-                        {(p.categorie || p.rubrique_subsides) && (
+                        {(p.categorie || p.subsidies_section) && (
                           <span className="block text-xs text-texte-discret">
-                            {[p.categorie, p.rubrique_subsides ? "rubrique subsides" : null].filter(Boolean).join(" · ")}
+                            {[p.categorie, p.subsidies_section ? "rubrique subsides" : null].filter(Boolean).join(" · ")}
                           </span>
                         )}
                       </span>
-                      <span className="flex-none tabular-nums text-encre">{euros(p.montant_cents)}</span>
+                      <span className="flex-none tabular-nums text-encre">{euros(p.amount_cents)}</span>
                     </label>
                   </li>
                 ))}
@@ -743,7 +743,7 @@ function Form({
       if (r.code !== "invalid") return refuse({}, refusalMessage(r));
       const byField: Partial<Record<FieldForm, string>> = {};
       const other: string[] = [];
-      for (const [key, messages] of Object.entries(r.champs ?? {})) {
+      for (const [key, messages] of Object.entries(r.fields ?? {})) {
         const c = ALIAS[key] ?? (ORDER as readonly string[]).find((x) => x === key);
         if (c) byField[c as FieldForm] = [byField[c as FieldForm], ...messages].filter(Boolean).join(" ");
         else other.push(...messages);
@@ -807,7 +807,7 @@ function Form({
           libelle={labels.funder}
           search={searchContacts}
           vide="Aucun contact"
-          etiquette="Pouvoir subsidiant"
+          label="Pouvoir subsidiant"
           onChoose={(key, label) => {
             setV((x) => ({ ...x, funder_id: key, funder_name: key ? "" : x.funder_name }));
             setLabels((l) => ({ ...l, funder: label }));
@@ -846,7 +846,7 @@ function Form({
         <label className={labelClass}>
           État
           <select value={v.status} onChange={(e) => set("status", e.target.value)} className={`${fieldClass} border-filet-champ`}>
-            {list.options.statuts.map((o) => (
+            {list.options.statuses.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
               </option>
@@ -871,7 +871,7 @@ function Form({
           libelle={labels.project}
           search={(q, signal) => searchProjects(q, signal)}
           vide="Aucun"
-          etiquette="Projet financé"
+          label="Projet financé"
           onChoose={(key, label) => {
             set("project_id", key);
             setLabels((l) => ({ ...l, project: label }));

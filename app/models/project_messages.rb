@@ -17,25 +17,25 @@
 # catégories du référentiel du projet (amorcé comme en v1) et « Continuer la
 # rédaction » (MES brouillons qui visent ce tableau, `drafts/_continue_writing`).
 # Un projet peut porter plusieurs tableaux : `tableaux` les liste tous, et
-# `tableau_id` en choisit un parmi eux (le premier des onglets sinon).
+# `board_id` en choisit un parmi eux (le premier des onglets sinon).
 class ProjectMessages
   MAX_EXCERPT = 160
   MAX_DRAFT_EXCERPT = 90
 
-  # Un `tableau_id` qui n'est pas l'un des tableaux visibles du projet.
+  # Un `board_id` qui n'est pas l'un des tableaux visibles du projet.
   class UnknownTable < StandardError; end
 
   attr_reader :user, :projet, :hub
 
   # `q` : le « Filtrer… » de la v1, un filtre de VUE (le titre ET le corps, accents ignorés) ; `tri` : l'un des trois
   # tris de `MessageBoardSort` (le plus récent sinon). Les épinglés restent en tête, filtrés comme le reste.
-  def initialize(user, project, hub, tableau_id: nil, q: nil, tri: nil)
+  def initialize(user, project, hub, board_id: nil, q: nil, tri: nil)
     @user = user
     @projet = project
     @hub = hub
     @q = q.is_a?(String) ? q.strip.presence : nil
     @tri = MessageBoardSort.normalize(tri)
-    @board_id = tableau_id.presence
+    @board_id = board_id.presence
     raise UnknownTable if @board_id && tableau.nil?
   end
 
@@ -103,7 +103,7 @@ class ProjectMessages
 
     user.drafts.where(hub: hub).bound_for(tableau).with_rich_text_body.order(updated_at: :desc, id: :desc).map do |d|
       { id: d.id, title: d.title.presence, publish_at: d.publish_at&.iso8601,
-        extrait: d.body.to_plain_text.to_s.squish.truncate(MAX_DRAFT_EXCERPT).presence }
+        excerpt: d.body.to_plain_text.to_s.squish.truncate(MAX_DRAFT_EXCERPT).presence }
     end
   end
 
@@ -132,11 +132,11 @@ class ProjectMessages
       id: recording.id,
       title: recording.title,
       category: label && { id: category&.id, label: label },
-      auteur: recording.creator && { id: recording.creator.id, name: recording.creator.display_name },
+      author: recording.creator && { id: recording.creator.id, name: recording.creator.display_name },
       created_at: recording.created_at.iso8601,
-      extrait: message.body.to_plain_text.to_s.squish.truncate(MAX_EXCERPT).presence,
+      excerpt: message.body.to_plain_text.to_s.squish.truncate(MAX_EXCERPT).presence,
       commentaires: comments,
-      epingle: message.pinned?,
+      pinned: message.pinned?,
       lu: read
     }
   end

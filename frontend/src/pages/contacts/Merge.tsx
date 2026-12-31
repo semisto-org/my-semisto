@@ -34,7 +34,7 @@ export function Merge() {
   useEffect(() => {
     if (previous.current === contactId || !ready) return;
     previous.current = contactId;
-    const target = notFound ? "fusion-introuvable" : d?.perdant ? "perdant-titre" : null;
+    const target = notFound ? "fusion-introuvable" : d?.losing ? "perdant-titre" : null;
     (target ? document.getElementById(target) : title.current)?.focus();
   }, [contactId, ready, notFound, d]);
 
@@ -84,18 +84,18 @@ export function Merge() {
         </div>
       ) : d ? (
         <>
-          {d.groupes_doublons > 0 && !d.perdant && (
+          {d.duplicate_groups > 0 && !d.losing && (
             <Link
               to="/contacts/duplicates"
               className={`flex min-h-11 items-center gap-3 rounded-2xl border border-prune/20 px-4 py-3 text-sm font-semibold text-encre no-underline hover:border-prune/40 ${focus}`}
               data-testid="fusion-vers-doublons"
             >
-              {d.groupes_doublons === 1
+              {d.duplicate_groups === 1
                 ? "1 groupe de doublons repéré : le fusionner en un geste, avec toutes les infos côte à côte"
-                : `${d.groupes_doublons} groupes de doublons repérés : les fusionner groupe par groupe, avec toutes les infos côte à côte`}
+                : `${d.duplicate_groups} groupes de doublons repérés : les fusionner groupe par groupe, avec toutes les infos côte à côte`}
             </Link>
           )}
-          {d.perdant ? (
+          {d.losing ? (
             <Compare d={d} onDone={setDone} set={set} chargement={query.isPlaceholderData} />
           ) : (
             <Choose d={d} set={set} params={params} chargement={query.isPlaceholderData} />
@@ -114,9 +114,9 @@ function Done({ r, onOther }: { r: MergeResult; onOther: () => void }) {
       <p ref={message} tabIndex={-1} role="status" className="m-0 font-semibold text-ton-succes [overflow-wrap:anywhere] focus:outline-none" data-testid="fusion-faite">
         {r.message}
       </p>
-      <SummaryRecord fiche={r.gardee} />
+      <SummaryRecord fiche={r.kept} />
       <div className="flex flex-wrap gap-2">
-        <AppLink url={r.gardee.url} className={`${buttonClass} bg-encre text-white`}>
+        <AppLink url={r.kept.url} className={`${buttonClass} bg-encre text-white`}>
           Ouvrir la fiche gardée
         </AppLink>
         <button type="button" onClick={onOther} className={`${buttonClass} border border-encre/20 text-encre`} data-testid="fusion-autre">
@@ -140,16 +140,16 @@ function Choose({ d, set, params, chargement: loading }: { d: Comparison; set: (
       <div className="flex flex-col gap-2">
         <Search onSearch={(v) => set("q", v)} testId="fusion-recherche" />
         <p role="status" aria-busy={loading} className="m-0 text-sm text-texte-discret" data-testid="fusion-compte">
-          {d.total > d.candidats.length
-            ? `Les ${d.candidats.length} premières fiches sur ${d.total} : affine la recherche.`
+          {d.total > d.candidates.length
+            ? `Les ${d.candidates.length} premières fiches sur ${d.total} : affine la recherche.`
             : plural(d.total, "fiche", "fiches", "Aucune fiche")}
         </p>
       </div>
-      {d.candidats.length === 0 ? (
+      {d.candidates.length === 0 ? (
         <EmptyState titre="Aucun contact" texte={d.q ? `Aucune fiche ne correspond à « ${d.q} ».` : "Aucune fiche à fusionner dans ce hub."} />
       ) : (
         <ul className="m-0 grid list-none gap-3 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))]" aria-label="Fiche en double">
-          {d.candidats.map((f) => (
+          {d.candidates.map((f) => (
             <li key={f.id}>
               <Link
                 to={to(f.id)}
@@ -169,7 +169,7 @@ function Choose({ d, set, params, chargement: loading }: { d: Comparison; set: (
 
 // Second temps : la fiche à garder, puis la confirmation.
 function Compare({ d, onDone, set, chargement: loading }: { d: Comparison; onDone: (r: MergeResult) => void; set: (c: string, v: string) => void; chargement: boolean }) {
-  const loser = d.perdant!;
+  const loser = d.losing!;
   const [winner, setWinner] = useState<number | null>(d.suggestions[0]?.id ?? null);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<{ texte: string; n: number } | null>(null);
@@ -180,7 +180,7 @@ function Compare({ d, onDone, set, chargement: loading }: { d: Comparison; onDon
   useEffect(() => {
     setKnown((before) => {
       const s = { ...before };
-      [...d.suggestions, ...d.candidats].forEach((f) => (s[f.id] = f));
+      [...d.suggestions, ...d.candidates].forEach((f) => (s[f.id] = f));
       return s;
     });
   }, [d]);
@@ -189,7 +189,7 @@ function Compare({ d, onDone, set, chargement: loading }: { d: Comparison; onDon
   }, [error]);
   const chosen = winner ? known[winner] : undefined;
   const refuse = (text: string) => setError((before) => ({ texte: text, n: (before?.n ?? 0) + 1 }));
-  const t = loser.transfert;
+  const t = loser.transfer;
 
   const validate = () => {
     if (!winner) return;
@@ -237,7 +237,7 @@ function Compare({ d, onDone, set, chargement: loading }: { d: Comparison; onDon
         </div>
         <ul className="m-0 mt-2 list-none p-0 text-sm text-encre">
           <li>{plural(t.inscriptions, "inscription passe", "inscriptions passent", "Aucune inscription à reprendre")}{t.inscriptions ? " sur la fiche gardée" : ""}</li>
-          <li>{plural(t.etiquettes, "étiquette passe", "étiquettes passent", "Aucune étiquette à reprendre")}{t.etiquettes ? " sur la fiche gardée" : ""}</li>
+          <li>{plural(t.labels, "étiquette passe", "étiquettes passent", "Aucune étiquette à reprendre")}{t.labels ? " sur la fiche gardée" : ""}</li>
           <li>{plural(t.liens, "lien passe", "liens passent", "Aucun lien à reprendre")}{t.liens ? " sur la fiche gardée" : ""}</li>
         </ul>
         <p className="mb-0 mt-2 text-sm text-encre-douce">
@@ -262,11 +262,11 @@ function Compare({ d, onDone, set, chargement: loading }: { d: Comparison; onDon
           <h3 className="m-0 text-xs font-bold uppercase tracking-wider text-texte-discret">{d.suggestions.length > 0 ? "Ou une autre fiche" : "Les fiches du même type"}</h3>
           <Search onSearch={(v) => set("q", v)} testId="fusion-recherche" />
           <p role="status" aria-busy={loading} className="m-0 text-sm text-texte-discret">
-            {d.total > d.candidats.length ? `Les ${d.candidats.length} premières fiches sur ${d.total} : affine la recherche.` : plural(d.total, "fiche", "fiches", "Aucune autre fiche")}
+            {d.total > d.candidates.length ? `Les ${d.candidates.length} premières fiches sur ${d.total} : affine la recherche.` : plural(d.total, "fiche", "fiches", "Aucune autre fiche")}
           </p>
-          {d.candidats.length > 0 && (
+          {d.candidates.length > 0 && (
             <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="fusion-candidats">
-              {d.candidats.map(option)}
+              {d.candidates.map(option)}
             </ul>
           )}
         </div>

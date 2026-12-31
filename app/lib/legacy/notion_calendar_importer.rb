@@ -139,7 +139,7 @@ module Legacy
 
     # ── Routage ──────────────────────────────────────────────────────────────
     def route_project(row)
-      rel = row[:relations] || {}
+      rel = row[:relationships] || {}
 
       if (p = match_named_project([ "design" ], relation_name(rel, :design)))
         return [ p, "design_relation" ]

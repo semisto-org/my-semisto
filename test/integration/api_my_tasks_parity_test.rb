@@ -25,14 +25,14 @@ class ApiMyTasksParityTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["my_tasks"]
   end
 
-  def tache(title, assignes: [ @me ], liste: @selected_list, projet: @projet)
+  def tache(title, assigned: [ @me ], liste: @selected_list, projet: @projet)
     r = Recording.compose!(bucket: projet, creator: @me, parent: liste, recordable: Todo.new, title: title)
-    assignes.each { |u| TodoAssignment.create!(todo: r.recordable, user: u, assigner: @me) }
+    assigned.each { |u| TodoAssignment.create!(todo: r.recordable, user: u, assigner: @me) }
     r
   end
 
   test "chaque ligne porte ses assignés (prénom en pastille), son pôle teinté et son contenant" do
-    tache("Semer les courges", assignes: [ @me, @other_one ])
+    tache("Semer les courges", assigned: [ @me, @other_one ])
     row = read["taches"].find { _1["title"] == "Semer les courges" }
 
     assert_equal [ [ @me.id, @me.full_name, @me.display_name ], [ @other_one.id, @other_one.full_name, @other_one.display_name ] ].sort,
@@ -80,7 +80,7 @@ class ApiMyTasksParityTest < ActionDispatch::IntegrationTest
     guard.update!(personal_reminder: reminder)
     PersonalReminder.create!(user: @me, hub: @hub, title: "Sans message")
 
-    reminders = read["rappels"].index_by { _1["title"] }
+    reminders = read["reminders"].index_by { _1["title"] }
     assert_equal guard.id, reminders["Commander les poiriers"]["saved_message_id"]
     assert_nil reminders["Sans message"]["saved_message_id"]
   end
@@ -92,19 +92,19 @@ class ApiMyTasksParityTest < ActionDispatch::IntegrationTest
 
     body = read("/completed")
     assert body["taches"].find { _1["id"] == r.id }["completed_at"].present?
-    assert body["rappels"].find { _1["id"] == reminder.id }["completed_at"].present?
+    assert body["reminders"].find { _1["id"] == reminder.id }["completed_at"].present?
 
     patch "/api/v1/my/reminders/#{reminder.id}", params: { personal_reminder: { completed: false } }.to_json,
           headers: { "Content-Type" => "application/json", "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     assert_nil reminder.reload.completed_at
-    assert_includes read["rappels"].map { _1["id"] }, reminder.id
+    assert_includes read["reminders"].map { _1["id"] }, reminder.id
   end
 
   test "assignées par moi : chaque tâche porte son pôle, son contenant et sa date d'achèvement une fois faite" do
-    done = tache("Pailler", assignes: [ @other_one ])
+    done = tache("Pailler", assigned: [ @other_one ])
     done.recordable.complete!(by: @other_one)
-    tache("Biner", assignes: [ @other_one ])
+    tache("Biner", assigned: [ @other_one ])
 
     body = read("/delegated")
     open = body["groupes"].first["taches"].first

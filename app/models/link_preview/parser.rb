@@ -28,9 +28,9 @@ class LinkPreview::Parser
 
   def meta
     {
-      title: propre(premier("og:title", "twitter:title") || @doc.at_css("title")&.text, MAX_TITLE),
-      description: propre(premier("og:description", "twitter:description", "description"), DESCRIPTION_MAX),
-      site_name: propre(premier("og:site_name", "application-name"), 80),
+      title: own(premier("og:title", "twitter:title") || @doc.at_css("title")&.text, MAX_TITLE),
+      description: own(premier("og:description", "twitter:description", "description"), DESCRIPTION_MAX),
+      site_name: own(premier("og:site_name", "application-name"), 80),
       image: image
     }
   end
@@ -56,7 +56,7 @@ class LinkPreview::Parser
     nil
   end
 
-  def propre(text, max)
+  def own(text, max)
     text = text.to_s.squish
     text.present? ? text.truncate(max) : nil
   end

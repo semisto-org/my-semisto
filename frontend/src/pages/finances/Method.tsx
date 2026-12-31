@@ -26,7 +26,7 @@ export function Method() {
 }
 
 function Content({ page }: { page: FinancesMethod }) {
-  const { trust, sources, bridge, conventions: agreements, shows, accounts, glossary } = page;
+  const { trust, sources, bridge, agreements: agreements, shows, accounts, glossary } = page;
   return (
     <>
       {trust && (

@@ -48,15 +48,15 @@ const LEDGER: FinancesLedger = {
   ],
   lines: [
     {
-      key: "expenses", title: "Où va l'argent", previous: "même période l'an dernier", all_pieces: "Toutes les pièces",
-      all_pieces_url: "/app/finances/records?kind=expenses&period=ytd&structure_id=1", coverage: "12 % des dépenses de la période n'ont pas de catégorie.",
+      key: "expenses", title: "Où va l'argent", previous: "même période l'an dernier", all_records: "Toutes les pièces",
+      all_records_url: "/app/finances/records?kind=expenses&period=ytd&structure_id=1", coverage: "12 % des dépenses de la période n'ont pas de catégorie.",
       items: [{ label: "Plants", unclassified: false, url: "/app/finances/records?category=Plants&kind=expenses&period=ytd&structure_id=1", delta: "+20 %", delta_tone: "bad", value: "1 850 €", calcul: calculation("Plants", "1 850 €"), bar: 100, previous_bar: 80 }],
     },
   ],
   team: {
     title: "Prestations et heures, par personne", hint: "Ce que l'ASBL a payé.", empty: "Rien.",
     columns: { person: "Personne", paid: "Prestations payées", billable: "Heures facturables", semos: "Heures en Semos" }, not_member: "fournisseur",
-    rows: [{ name: "Tom Exemple", member: true, paid: "600 €", paid_calcul: calculation("Tom Exemple", "600 €"), billable: "8 h", semos: "–" }],
+    rows: [{ name: "Tom Exemple", member: true, paid: "600 €", paid_calculation: calculation("Tom Exemple", "600 €"), billable: "8 h", semos: "–" }],
   },
 };
 
@@ -101,7 +101,7 @@ function stub() {
         const period = new URL(url, "http://x").searchParams.get("period") ?? "ytd";
         return ok({ finances_ledger: { ...LEDGER, periods: { ...PERIODS, items: PERIODS.items.map((p) => ({ ...p, current: p.key === period })) } } });
       }
-      if (url.includes("/my/finances/records")) return ok({ finances_pieces: pageRecords(new URL(url, "http://x").searchParams) });
+      if (url.includes("/my/finances/records")) return ok({ finances_records: pageRecords(new URL(url, "http://x").searchParams) });
       return ok({});
     }),
   );

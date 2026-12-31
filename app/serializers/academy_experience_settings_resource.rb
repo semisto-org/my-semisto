@@ -25,9 +25,9 @@ module AcademyExperienceSettingsResource
 
   # `liens` : l'URL publique de chaque formateur·rice (id => url), calculée par
   # le contrôleur qui connaît l'hôte de la requête.
-  Trainers = Struct.new(:formateurs, :candidats, :liens, :lien_public)
-  AgreementDocument = Struct.new(:en_vigueur, :versions)
-  Breakdown = Struct.new(:en_vigueur, :regles, :projets)
+  Trainers = Struct.new(:formateurs, :candidates, :liens, :public_link)
+  AgreementDocument = Struct.new(:in_force, :versions)
+  Breakdown = Struct.new(:in_force, :rules, :projets)
 
   class TrainersResource
     include Alba::Resource
@@ -42,16 +42,16 @@ module AcademyExperienceSettingsResource
           id: t.id, nom: t.name, email: t.email.presence,
           adhesion: AcademyExperienceSettingsResource.adhesion(t.membership_state),
           propositions: live,
-          propositions_libelle: live.positive? ? I18n.t("academio.experience.proposals.count", count: live) : nil,
-          invitation_envoyee_le: AcademyExperienceSettingsResource.jour(t.invitation_sent_at),
+          proposals_label: live.positive? ? I18n.t("academio.experience.proposals.count", count: live) : nil,
+          invitation_sent_on: AcademyExperienceSettingsResource.jour(t.invitation_sent_at),
           lien: p.liens[t.id]
         }
       end
     end
 
-    attribute(:candidats) { |p| p.candidats.map { |c| { id: c.id, nom: c.display_name } } }
+    attribute(:candidates) { |p| p.candidates.map { |c| { id: c.id, nom: c.display_name } } }
     # La page publique à diffuser (2026-12-22) : on y demande son lien personnel.
-    attribute(:lien_public) { |p| p.lien_public }
+    attribute(:public_link) { |p| p.public_link }
   end
 
   class AgreementResource
@@ -60,9 +60,9 @@ module AcademyExperienceSettingsResource
 
     root_key :academy_experience_convention
 
-    attribute :en_vigueur do |p|
-      a = p.en_vigueur
-      a && { version: a.version, depuis: AcademyExperienceSettingsResource.jour(a.created_at), corps_html: RichHtml.assaini(a.body) } # durcissement : HTML passé au crible
+    attribute :in_force do |p|
+      a = p.in_force
+      a && { version: a.version, depuis: AcademyExperienceSettingsResource.jour(a.created_at), body_html: RichHtml.assaini(a.body) } # durcissement : HTML passé au crible
     end
 
     attribute :versions do |p|
@@ -76,21 +76,21 @@ module AcademyExperienceSettingsResource
 
     root_key :academy_experience_repartition
 
-    attribute :en_vigueur do |p|
-      r = p.en_vigueur
+    attribute :in_force do |p|
+      r = p.in_force
       r && { libelle: r.label, depuis: r.effective_from.iso8601, pot: r.pot_project&.name || I18n.t("experience_statement.no_pot") }
     end
 
     # Le formulaire, comme en v1 : aujourd'hui, 70 / 20 / 10, le pot en vigueur.
     attribute :modele do |p|
-      { depuis: Date.current.iso8601, formateur: 70, pole: 20, projet: 10, pot_id: p.en_vigueur&.pot_project_id }
+      { depuis: Date.current.iso8601, formateur: 70, pole: 20, projet: 10, pot_id: p.in_force&.pot_project_id }
     end
 
     attribute(:projets) { |p| p.projets.map { |x| { id: x.id, nom: x.name } } }
-    attribute(:sans_pot) { |_| I18n.t("experience_statement.no_pot") }
+    attribute(:without_pot) { |_| I18n.t("experience_statement.no_pot") }
 
     attribute :historique do |p|
-      p.regles.map { |r| { id: r.id, libelle: r.label, depuis: r.effective_from.iso8601, pot: r.pot_project&.name } }
+      p.rules.map { |r| { id: r.id, libelle: r.label, depuis: r.effective_from.iso8601, pot: r.pot_project&.name } }
     end
   end
 end

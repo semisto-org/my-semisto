@@ -62,7 +62,7 @@
         affordance, rien qui sache qui regarde — `_stream` reste
         user-agnostique. %>
     <p class="mt-2 text-sm text-loam-500" data-testid="transcript-processing-since">
-      <%= t("meeting_transcript.processing_depuis", duree: transcript_duration(transcript.processing_elapsed_seconds)) %>
+      <%= t("meeting_transcript.processing_depuis", duration: transcript_duration(transcript.processing_elapsed_seconds)) %>
     </p>
   <% elsif transcript.unavailable? %>
     <p class="mt-2 text-sm text-loam-500" data-testid="transcript-unavailable"><%= t("meeting_transcript.unavailable_hint") %></p>

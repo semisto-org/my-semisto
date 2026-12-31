@@ -11,18 +11,18 @@ class MeetingVoiceReactTest < ActionDispatch::IntegrationTest
 
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11)),
       title: "Réunion d'équipe")
     @entry = @recording.recordable
     @entry.designate_organizers!([ @organizer.id ])
-    @entry.designate_participants!([ @organizer.id, @lecteur.id ])
-    @auth = request_headers(@lecteur)
+    @entry.designate_participants!([ @organizer.id, @reader.id ])
+    @auth = request_headers(@reader)
   end
 
   def request_headers(user, hub = @hub)
@@ -53,7 +53,7 @@ class MeetingVoiceReactTest < ActionDispatch::IntegrationTest
 
     a = json["attribution"]
     assert_equal 2, a["transcript"]["speakers"].size
-    assert_equal [ "user:#{@organizer.id}", "user:#{@lecteur.id}" ].sort, a["people"].map { |p| p["value"] }.sort
+    assert_equal [ "user:#{@organizer.id}", "user:#{@reader.id}" ].sort, a["people"].map { |p| p["value"] }.sort
     assert_equal [ "On attaque la parcelle sud." ], a["excerpts"][a["transcript"]["speakers"].first["id"].to_s].map { |x| x["text"] }
     assert_equal "On attaque la parcelle sud.", a["transcript"]["lines"].first["text"]
   end
@@ -164,7 +164,7 @@ class MeetingVoiceReactTest < ActionDispatch::IntegrationTest
   test "la fiche v1 d'une réunion, d'un événement, la projection et les voix redirigent vers React" do
     @entry.update!(meeting_mode: true)
     transcript!
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
 
     get schedule_entry_path(@recording)

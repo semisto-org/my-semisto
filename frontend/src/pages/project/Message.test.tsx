@@ -21,17 +21,17 @@ const DATA: ProjectMessage = {
   projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
   tableau: { id: 72, title: "Tableau de messages", premier: true },
   message: {
-    id: 101, title: "Plantation samedi", status: "active", category: { id: 10, label: "📢 Annonce" }, auteur: JULIE,
+    id: 101, title: "Plantation samedi", status: "active", category: { id: 10, label: "📢 Annonce" }, author: JULIE,
     created_at: "2026-11-20T10:00:00Z",
     body_html: '<div class="trix-content"><p>On commence à 9 h. <a href="https://exemple.org/plan">Le plan</a></p></div>',
-    epingle: false, note_vocale: null,
+    pinned: false, voice_note: null,
   },
   commentaires: [
-    { id: 201, auteur: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les <strong>bêches</strong>.</p>", nature: "internal", note_vocale: null },
-    { id: 202, auteur: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: null, nature: "internal", note_vocale: { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 } },
+    { id: 201, author: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les <strong>bêches</strong>.</p>", nature: "internal", voice_note: null },
+    { id: 202, author: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: null, nature: "internal", voice_note: { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 } },
   ],
-  boosts: [{ id: 5, content: "👏", auteur: JULIE }],
-  abonnes: [JULIE],
+  boosts: [{ id: 5, content: "👏", author: JULIE }],
+  subscribers: [JULIE],
   abonne: false,
   edit: null,
 };
@@ -64,12 +64,12 @@ function stub(departure: ProjectMessage | number = DATA, { writingRefusal = null
       if (method === "GET" && check.getFailed && url.includes("/my/projects/")) return json({ error: { code: "boom" } }, 500);
       if (url.endsWith("/comments") && state) {
         const text = JSON.parse(init.body as string).body as string;
-        state.commentaires.push({ id: 300 + state.commentaires.length, auteur: { id: 1, name: "Léa Martin" }, created_at: "2026-11-22T09:00:00Z", body_html: text, nature: "internal", note_vocale: null });
+        state.commentaires.push({ id: 300 + state.commentaires.length, author: { id: 1, name: "Léa Martin" }, created_at: "2026-11-22T09:00:00Z", body_html: text, nature: "internal", voice_note: null });
         return json({ id: 300 }, 201);
       }
       if (url.endsWith("/subscription") && state) {
         state.abonne = method === "POST";
-        state.abonnes = state.abonne ? [JULIE, { id: 1, name: "Léa Martin" }] : [JULIE];
+        state.subscribers = state.abonne ? [JULIE, { id: 1, name: "Léa Martin" }] : [JULIE];
         return Promise.resolve(new Response(null, { status: 204 }));
       }
       if (typeof departure === "number") return json({ error: { code: "not_found" } }, departure);
@@ -275,7 +275,7 @@ describe("Page d'un message", () => {
   });
 
   it("note vocale du message : un lecteur audio sous le corps, pas de lecteur sans note", async () => {
-    stub({ ...structuredClone(DATA), message: { ...DATA.message, note_vocale: { url: "/rails/active_storage/blobs/message.webm", type: "audio/webm", taille: 4096 } } });
+    stub({ ...structuredClone(DATA), message: { ...DATA.message, voice_note: { url: "/rails/active_storage/blobs/message.webm", type: "audio/webm", taille: 4096 } } });
     renderPage("/projects/7/messages/101");
     const title = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     const reader = within(title.closest("article")!).getByLabelText("Note vocale");

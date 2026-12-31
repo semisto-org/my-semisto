@@ -125,13 +125,13 @@ function Register() {
               filtered ? (
                 <EmptyState
                   titre="Rien ne correspond"
-                  phrase="Essaie un autre mot, ou relâche un filtre."
+                  sentence="Essaie un autre mot, ou relâche un filtre."
                   action={{ libelle: "Effacer les filtres", onClick: () => setParams({}, { replace: true }) }}
                 />
               ) : (
                 <EmptyState
                   titre={status === "replaced" ? "Aucune décision remplacée" : "Aucune décision pour l'instant"}
-                  phrase={status === "replaced" ? "Quand une décision change, indique celle qui la remplace : l'ancienne se range ici." : "Consigne-les pendant une réunion : elles arrivent ici d'elles-mêmes."}
+                  sentence={status === "replaced" ? "Quand une décision change, indique celle qui la remplace : l'ancienne se range ici." : "Consigne-les pendant une réunion : elles arrivent ici d'elles-mêmes."}
                 />
               )
             ) : (
@@ -157,7 +157,7 @@ function Register() {
 function Filter({ label, every, none, items, value, onChange }: { label: string; every: string; none?: string; items: { id: number; name: string }[]; value: string; onChange: (v: string) => void }) {
   return (
     <SearchSelect
-      etiquette={label}
+      label={label}
       options={[{ valeur: "", libelle: every }, ...items.map((i) => ({ valeur: String(i.id), libelle: i.name })), ...(none ? [{ valeur: "none", libelle: none }] : [])]}
       valeur={value}
       onChoose={onChange}
@@ -318,14 +318,14 @@ function EditDecision({ d, register, onClose, back }: { d: Decision; register: D
             />
           </div>
           <SearchSelect
-            etiquette="Portée par"
+            label="Portée par"
             visibleLabel={label}
             options={[{ valeur: "", libelle: "Personne en particulier" }, ...register.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
             valeur={owner}
             onChoose={setOwner}
           />
           <SearchSelect
-            etiquette="Pôle"
+            label="Pôle"
             visibleLabel={label}
             options={[
               { valeur: "", libelle: d.meeting_pole ? `Celui de la réunion (${d.meeting_pole})` : "Aucun" },
@@ -338,7 +338,7 @@ function EditDecision({ d, register, onClose, back }: { d: Decision; register: D
             <p className="m-0 text-secondaire text-texte-discret">Remplacée par une décision d'une réunion que tu ne vois pas.</p>
           ) : (
             <SearchSelect
-              etiquette="Remplacée par"
+              label="Remplacée par"
               visibleLabel={label}
               options={[
                 { valeur: "", libelle: "Toujours en vigueur" },

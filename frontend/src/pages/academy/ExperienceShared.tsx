@@ -86,7 +86,7 @@ export const hours = (start: string, end: string) => `${start} – ${end}`;
 
 export const uppercase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function Field({ id, label, indice: index, children }: { id: string; label: string; indice?: string; children: ReactNode }) {
+function Field({ id, label, hint: index, children }: { id: string; label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={labelClass}>
@@ -107,28 +107,28 @@ export type DateValues = {
   debut: string;
   fin: string;
   type_id: number | null;
-  lieu_id: number | null;
+  venue_id: number | null;
   theme: string;
-  date_limite: string;
+  limit_date: string;
   notes: string;
   fermee: boolean;
 };
 
 type FormProps = {
-  depart: DateValues;
+  departure: DateValues;
   types: Choice[];
   lieux: Choice[];
   // Fermer ou rouvrir la date : seulement en édition, sur une date tenue à la main.
-  fermable: boolean;
+  closable: boolean;
   libelle: string;
   enregistrer: string;
   inProgress: boolean;
-  envoyer: (d: WrittenDate) => void;
+  send_out: (d: WrittenDate) => void;
   erreurs: string[];
   secondary?: ReactNode;
 };
 
-export function DateForm({ depart: departure, types, lieux: venues, fermable: closable, libelle: labelText, enregistrer: save, inProgress, envoyer: send, erreurs: errors, secondary }: FormProps) {
+export function DateForm({ departure: departure, types, lieux: venues, closable: closable, libelle: labelText, enregistrer: save, inProgress, send_out: send, erreurs: errors, secondary }: FormProps) {
   const [v, setV] = useState(departure);
   const [missing, setMissing] = useState<string | null>(null);
   const prefix = useId();
@@ -150,9 +150,9 @@ export function DateForm({ depart: departure, types, lieux: venues, fermable: cl
       start_time: v.debut,
       end_time: v.fin,
       training_type_id: v.type_id,
-      training_location_id: v.lieu_id,
+      training_location_id: v.venue_id,
       theme: v.theme,
-      proposals_deadline: v.date_limite,
+      proposals_deadline: v.limit_date,
       notes: v.notes,
       ...(closable ? { status: v.fermee ? "closed" : "open" } : {}),
     });
@@ -196,8 +196,8 @@ export function DateForm({ depart: departure, types, lieux: venues, fermable: cl
         <Field id={`${prefix}-lieu`} label="Lieu">
           <select
             id={`${prefix}-lieu`}
-            value={v.lieu_id ?? ""}
-            onChange={(e) => update({ lieu_id: e.target.value ? Number(e.target.value) : null })}
+            value={v.venue_id ?? ""}
+            onChange={(e) => update({ venue_id: e.target.value ? Number(e.target.value) : null })}
             className={fieldClass}
           >
             <option value="">Lieu à préciser</option>
@@ -220,7 +220,7 @@ export function DateForm({ depart: departure, types, lieux: venues, fermable: cl
           </Field>
         )}
       </div>
-      <Field id={`${prefix}-theme`} label="Thème de saison" indice="Une piste pour les formateur·rices, pas une obligation.">
+      <Field id={`${prefix}-theme`} label="Thème de saison" hint="Une piste pour les formateur·rices, pas une obligation.">
         <input
           id={`${prefix}-theme`}
           placeholder="Greffe, taille d'hiver, semis…"
@@ -231,18 +231,18 @@ export function DateForm({ depart: departure, types, lieux: venues, fermable: cl
         />
       </Field>
       <div className="sm:w-60">
-        <Field id={`${prefix}-limite`} label="Propositions jusqu'au" indice="Vide : trois mois avant la date.">
+        <Field id={`${prefix}-limite`} label="Propositions jusqu'au" hint="Vide : trois mois avant la date.">
           <input
             id={`${prefix}-limite`}
             type="date"
-            value={v.date_limite}
-            onChange={(e) => update({ date_limite: e.target.value })}
+            value={v.limit_date}
+            onChange={(e) => update({ limit_date: e.target.value })}
             aria-describedby={`${prefix}-limite-aide`}
             className={fieldClass}
           />
         </Field>
       </div>
-      <Field id={`${prefix}-notes`} label="Notes" indice="Pour l'équipe : contraintes du lieu, idées, contacts.">
+      <Field id={`${prefix}-notes`} label="Notes" hint="Pour l'équipe : contraintes du lieu, idées, contacts.">
         <textarea
           id={`${prefix}-notes`}
           rows={2}

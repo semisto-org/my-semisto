@@ -74,12 +74,12 @@ function searchSentence(err: unknown) {
 
 const hubsOf = (p: MergeablePerson) => {
   const names = p.hubs.length ? p.hubs.map((h) => h.name).join(", ") : "aucun hub";
-  return p.hors_portee ? `${names}, et un autre hub : seul un superadmin la fusionne` : names;
+  return p.out_of_reach ? `${names}, et un autre hub : seul un superadmin la fusionne` : names;
 };
 
 function Choice({
-  etiquette: label,
-  aide: help,
+  label: label,
+  help: help,
   chosen,
   other,
   onChoose,
@@ -89,8 +89,8 @@ function Choice({
   portee: reach,
 }: {
   portee: MergeReach;
-  etiquette: string;
-  aide: string;
+  label: string;
+  help: string;
   chosen: MergeablePerson | null;
   other: MergeablePerson | null;
   onChoose: (p: MergeablePerson) => void;
@@ -324,8 +324,8 @@ export function PeopleMerge({ portee: reach = "reseau" }: { portee?: MergeReach 
         key={`gardee-${tour}`}
         portee={reach}
         testId="fusion-gardee"
-        etiquette="Personne conservée"
-        aide="Son compte reste : il reçoit tout l'historique de l'autre."
+        label="Personne conservée"
+        help="Son compte reste : il reçoit tout l'historique de l'autre."
         chosen={kept}
         other={wasAbsorbed}
         onChoose={(p) => reset(() => setKept(p))}
@@ -336,8 +336,8 @@ export function PeopleMerge({ portee: reach = "reseau" }: { portee?: MergeReach 
         key={`absorbee-${tour}`}
         portee={reach}
         testId="fusion-absorbee"
-        etiquette="Personne absorbée"
-        aide="Son compte disparaît : tout ce qu'elle a fait passe à la personne conservée."
+        label="Personne absorbée"
+        help="Son compte disparaît : tout ce qu'elle a fait passe à la personne conservée."
         chosen={wasAbsorbed}
         other={kept}
         onChoose={(p) => reset(() => setAbsorbed(p))}

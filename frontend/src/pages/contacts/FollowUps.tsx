@@ -211,7 +211,7 @@ function Card({
           <div className="mt-2 flex flex-wrap items-end gap-2">
             <div className="w-48">
               <SearchableList
-                etiquette="Reporter de"
+                label="Reporter de"
                 visibleLabel="text-libelle font-black text-encre"
                 compact
                 options={[

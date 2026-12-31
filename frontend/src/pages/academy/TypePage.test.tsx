@@ -17,11 +17,11 @@ const me = (grants: string[]) => ({
 
 const RECORD: TypeRecord = {
   id: 4, nom: "Taille des fruitiers", description: "Deux jours de taille", notes: "<p>Prévoir des sécateurs</p>", notes_editable: true,
-  notes_source_html: "<p>Prévoir des sécateurs</p>", site_web: "https://www.semisto.org/taille", question: { texte: "Ton verger ?", obligatoire: true },
+  notes_source_html: "<p>Prévoir des sécateurs</p>", site_web: "https://www.semisto.org/taille", question: { texte: "Ton verger ?", required: true },
   experience: false, couleur: "#EF4444", couleurs: [{ hex: "#EF4444", nom: "Rouge" }, { hex: "#22C55E", nom: "Vert" }],
-  tarifs: [{ libelle: "Participation", prix_cents: 9500, acompte_cents: 3000, places: null }], packs: [], formateurs: [], formateurs_proposables: [],
+  tarifs: [{ libelle: "Participation", price_cents: 9500, deposit_cents: 3000, places: null }], packs: [], formateurs: [], offerable_trainers: [],
   emails: [{ cle: "confirmation", libelle: "Confirmation d'inscription", actif: true }],
-  modele_couts: { renseigne: false, participants: null, cout_total_cents: null, cout_par_place_cents: null, prix_conseille_cents: null, prix_pratique_cents: null, seuil_participants: null, marge_pourcent: 20 },
+  modele_couts: { filled: false, participants: null, total_cost_cents: null, cost_per_seat_cents: null, advised_price_cents: null, charged_price_cents: null, participant_threshold: null, margin_percent: 20 },
   sessions_rattachees: 0, etapes: 0,
   liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/costs" },
 };

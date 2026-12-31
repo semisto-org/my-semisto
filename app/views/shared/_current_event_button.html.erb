@@ -24,22 +24,22 @@
     récent au plus ancien, la PREMIÈRE qui couvre l'instant gagne. %>
 <% fenetres = current_event_windows %>
 <% if fenetres.any? %>
-  <% maintenant = Time.current %>
-  <% actuelle = fenetres.find { |f| f.opens_at <= maintenant && maintenant < f.closes_at } %>
+  <% now = Time.current %>
+  <% actuelle = fenetres.find { |f| f.opens_at <= now && now < f.closes_at } %>
   <div class="tn-current-event-dock" data-controller="current-event" data-testid="current-event-dock">
-    <% fenetres.each do |fenetre| %>
-      <% etat = maintenant < fenetre.starts_at ? "soon" : "live" %>
-      <%= link_to schedule_entry_path(fenetre.recording_id),
+    <% fenetres.each do |pane| %>
+      <% etat = now < pane.starts_at ? "soon" : "live" %>
+      <%= link_to schedule_entry_path(pane.recording_id),
             class: "tn-current-event link-plain inline-flex max-w-full items-center gap-2 rounded-full py-1 pl-3 pr-3.5 font-semibold",
-            hidden: fenetre != actuelle,
-            aria: { label: t("current_event.aria_label_#{etat}", title: fenetre.title) },
+            hidden: pane != actuelle,
+            aria: { label: t("current_event.aria_label_#{etat}", title: pane.title) },
             data: { current_event_target: "event",
                     state: etat,
-                    starts_at: fenetre.starts_at.iso8601,
-                    opens_at: fenetre.opens_at.iso8601,
-                    closes_at: fenetre.closes_at.iso8601,
-                    aria_soon: t("current_event.aria_label_soon", title: fenetre.title),
-                    aria_live: t("current_event.aria_label_live", title: fenetre.title),
+                    starts_at: pane.starts_at.iso8601,
+                    opens_at: pane.opens_at.iso8601,
+                    closes_at: pane.closes_at.iso8601,
+                    aria_soon: t("current_event.aria_label_soon", title: pane.title),
+                    aria_live: t("current_event.aria_label_live", title: pane.title),
                     testid: "current-event-link" } do %>
         <%# Le halo du battement : un calque, pas une ombre qui grossit : seuls
             `transform` et `opacity` sont animés (ISC-1269). %>
@@ -49,7 +49,7 @@
         <span class="tn-current-event-live shrink-0" data-testid="current-event-live"><%= t("current_event.label") %></span>
         <%# `min-w-0` EST INDISPENSABLE : sans lui, un élément flex garde
             `min-width: auto` et `truncate` ne tronque rien. %>
-        <span class="tn-current-event-title min-w-0 truncate font-medium" data-testid="current-event-title"><%= fenetre.title %></span>
+        <span class="tn-current-event-title min-w-0 truncate font-medium" data-testid="current-event-title"><%= pane.title %></span>
       <% end %>
     <% end %>
   </div>

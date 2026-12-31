@@ -49,22 +49,22 @@ module Api
             # L'entrée « Espace formateur » du menu de la v1 (`academy_trainer_only`,
             # `members_only`) : membre de l'association (ou prise d'identité) qui
             # anime une activité Academy (`MySemisto::TrainerActivities`).
-            espace_formateur: espace_formateur?(user.member),
+            trainer_space: trainer_space?(user.member),
             # L'entrée « Semisto Experience » (v1 `trainer_only`) : formateur·rice Experience invité·e.
-            espace_experience: open_member_space?(user.member) && ExperienceTrainer.for_member(user.member).exists?,
+            experience_space: open_member_space?(user.member) && ExperienceTrainer.for_member(user.member).exists?,
             grants: InterfaceGrant.where(user: user).where(hub: [ Current.hub, nil ]).pluck(:interface).sort,
             # v2 : l'entrée « Prendre l'identité » de l'app (v1 : menu de saut, superadmins seuls).
             superadmin: user.superadmin?,
             # v2 : l'entrée « Rapports » du hub, aperçu réservé aux mêmes comptes que le menu v1.
-            apercu_rapports: user.preview_screens?,
+            reports_preview: user.preview_screens?,
             # ISC-239 : le bandeau permanent de l'app : pour QUI l'on agit, dans quel
             # hub, et s'il est replié (même état de session que la v1, ISC-1364).
             impersonation: impersonation_json,
             # #894, la teinte de fond PERSONNELLE : la clé choisie (nil : le fond par défaut), sa couleur, et
             # la palette fermée (clé, nom, couleur) que propose la goutte de l'écran Projets.
             teinte: user.background_tint,
-            teinte_couleur: user.background_tint_color,
-            teintes: User::BACKGROUND_TINTS.map { |key, color| { cle: key, nom: I18n.t("ui.teintes.#{key}"), couleur: color } },
+            tint_color: user.background_tint_color,
+            tints: User::BACKGROUND_TINTS.map { |key, color| { cle: key, nom: I18n.t("ui.teintes.#{key}"), couleur: color } },
             # Photo déposée (Compte) pour My Bar / la rail ; null → initiales.
             avatar_url: user_avatar_url(user),
             token: {
@@ -103,10 +103,10 @@ module Api
             asbl_member: member.asbl_member?,
             membership_in_order: member.membership_in_order?,
             active_member: false,
-            espace_formateur: open && MySemisto::TrainerActivities.for(member).any?,
-            espace_experience: open && ExperienceTrainer.for_member(member).exists?,
+            trainer_space: open && MySemisto::TrainerActivities.for(member).any?,
+            experience_space: open && ExperienceTrainer.for_member(member).exists?,
             superadmin: false,
-            apercu_rapports: false,
+            reports_preview: false,
             # Pas de bandeau d'équipe (aucune `ImpersonationSession`) : une prise
             # d'identité du portail se lit seule, et se quitte en se déconnectant.
             impersonation: nil,
@@ -140,7 +140,7 @@ module Api
         }
       end
 
-      def espace_formateur?(member)
+      def trainer_space?(member)
         open_member_space?(member) && MySemisto::TrainerActivities.for(member).any?
       end
 

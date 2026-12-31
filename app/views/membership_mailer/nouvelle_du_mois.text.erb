@@ -1,7 +1,7 @@
 <%= t("mailers.membership.nouvelle_du_mois.surtitre") %>
 
 <%= @recording.title %>
-<%= t("mailers.membership.nouvelle_du_mois.par", date: l(@recording.created_at.to_date, format: "%-d %B %Y"), auteur: @recording.creator&.display_name) %>
+<%= t("mailers.membership.nouvelle_du_mois.par", date: l(@recording.created_at.to_date, format: "%-d %B %Y"), author: @recording.creator&.display_name) %>
 
 <%= @text_body %>
 

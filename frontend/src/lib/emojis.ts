@@ -35,17 +35,17 @@ const FRENCH: Record<string, string[]> = {
   pleurer: ["cry", "sob"], colere: ["angry", "rage"], peur: ["fearful", "scream"], fatigue: ["sleepy", "tired"],
   dormir: ["sleeping", "zzz"], clin: ["wink"], bisou: ["kiss"], reflechir: ["thinking"], yeux: ["eyes"],
   main: ["hand", "wave", "raised_hands"], salut: ["wave"], bonjour: ["wave", "sunny"], force: ["muscle"],
-  feu: ["fire"], etoile: ["star"], soleil: ["sunny", "sun"], pluie: ["rain", "umbrella"], nuage: ["cloud"],
+  feu: ["fire"], star: ["star"], soleil: ["sunny", "sun"], pluie: ["rain", "umbrella"], nuage: ["cloud"],
   neige: ["snow"], arbre: ["tree"], foret: ["deciduous_tree", "evergreen_tree"], feuille: ["leaf", "leaves"],
-  plante: ["seedling", "potted_plant", "herb"], pousse: ["seedling"], fleur: ["flower", "blossom", "tulip", "sunflower"],
+  plant: ["seedling", "potted_plant", "herb"], pousse: ["seedling"], fleur: ["flower", "blossom", "tulip", "sunflower"],
   pomme: ["apple"], poire: ["pear"], cerise: ["cherries"], fraise: ["strawberry"], raisin: ["grapes"],
   champignon: ["mushroom"], legume: ["carrot", "broccoli", "leafy_green"], carotte: ["carrot"], abeille: ["bee"],
   oiseau: ["bird"], papillon: ["butterfly"], ver: ["worm"], chien: ["dog"], chat: ["cat"], poule: ["chicken"],
   eau: ["droplet", "potable_water"], terre: ["earth", "seedling"], cafe: ["coffee"], gateau: ["cake"],
   biere: ["beer"], vin: ["wine"], fusee: ["rocket"], cadeau: ["gift"], calendrier: ["calendar", "date"],
-  horloge: ["clock", "alarm_clock"], attention: ["warning"], question: ["question"], valide: ["white_check_mark", "heavy_check_mark"],
+  clock: ["clock", "alarm_clock"], attention: ["warning"], question: ["question"], valide: ["white_check_mark", "heavy_check_mark"],
   non: ["x", "no_entry"], oui: ["white_check_mark"], cent: ["100"], idee: ["bulb"], livre: ["book"], outil: ["hammer", "wrench"],
-  velo: ["bike"], voiture: ["car"], maison: ["house"], musique: ["musical_note"], photo: ["camera"], argent: ["moneybag", "euro"],
+  bike: ["bike"], voiture: ["car"], maison: ["house"], musique: ["musical_note"], photo: ["camera"], argent: ["moneybag", "euro"],
 };
 const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 

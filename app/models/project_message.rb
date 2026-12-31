@@ -8,7 +8,7 @@
 #     (`ProjectMessages#tableaux` : outil allumé, racine active), ce qui tient
 #     aussi la règle v1 « outil éteint par le hub = introuvable » ;
 #   · on n'offre d'écrire (commenter, suivre) que là où `Project#writable_by?`
-#     le dit, comme `lecture_seule?` à l'écran ; l'écriture elle-même passe par
+#     le dit, comme `read_only?` à l'écran ; l'écriture elle-même passe par
 #     la spine (`POST /recordings/:id/comments`, `subscription`), où
 #     `ProjectWriteGuarded` refuse au modèle.
 #
@@ -56,8 +56,8 @@ class ProjectMessage
   def lecteurs
     readers = RecordingReaders.new(message)
     {
-      vus: readers.vus.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
-      pas_vus: readers.pas_vus.map { |u| { id: u.id, name: u.display_name } }
+      seen: readers.seen.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
+      not_seen: readers.not_seen.map { |u| { id: u.id, name: u.display_name } }
     }
   end
 
@@ -97,11 +97,11 @@ class ProjectMessage
       title: message.title,
       status: message.status,
       category: label && { id: m.message_category&.id, label: label },
-      auteur: personne(message.creator),
+      author: personne(message.creator),
       created_at: message.created_at.iso8601,
       body_html: html(m.body, "h1" => "h2"),
-      epingle: m.pinned?,
-      note_vocale: (RecordingThread.note_vocale(m.voice_note) if m.respond_to?(:voice_note))
+      pinned: m.pinned?,
+      voice_note: (RecordingThread.voice_note(m.voice_note) if m.respond_to?(:voice_note))
     }
   end
 end

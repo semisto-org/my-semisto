@@ -11,21 +11,21 @@ import { api } from "./client";
 
 export type ClassSessionFields = {
   titre: string;
-  debut_date: string | null;
-  debut_heure: string | null;
-  fin_date: string | null;
-  fin_heure: string | null;
+  start_date: string | null;
+  start_time: string | null;
+  end_date: string | null;
+  end_time: string | null;
   journee: boolean;
-  point_rdv: string;
+  meeting_point: string;
   // Le déroulé de la journée, heure par heure (texte riche).
-  deroule: string;
-  deroule_editable?: boolean;
-  hebergement: string;
+  unrolled: string;
+  unrolled_editable?: boolean;
+  accommodation: string;
   // Le serveur dit si l'éditeur sait relire le texte (vidéo, cadre intégré, pièces jointes gardés) ; absent, l'écran en juge.
-  hebergement_editable?: boolean;
+  accommodation_editable?: boolean;
   repas: string;
-  repas_editable?: boolean;
-  a_emporter: string;
+  meal_editable?: boolean;
+  to_take: string;
   animateurs: number[];
 };
 
@@ -34,15 +34,15 @@ export type ClassSessionPage = {
   session_id: number;
   projet_id: number;
   lecture: boolean;
-  calendrier_id: number;
+  calendar_id: number;
   entete: ApiSessionHeader;
   retour: string;
-  liens: { plus_options: string; fiche: string | null };
-  champs: ClassSessionFields;
-  serie: boolean;
-  regle: boolean;
-  annulation: { annulee: boolean; motif: string | null; possible: boolean; retablir: boolean } | null;
-  animateurs_proposables: Person[];
+  liens: { more_options: string; fiche: string | null };
+  fields: ClassSessionFields;
+  series: boolean;
+  rule: boolean;
+  cancellation: { annulee: boolean; motif: string | null; possible: boolean; retablir: boolean } | null;
+  offerable_facilitators: Person[];
 };
 
 export type Reach = "this" | "following" | "all";
@@ -64,8 +64,8 @@ export function useClassSession(sessionId: string | undefined, classSessionId: s
 }
 
 export type ClassSessionAction =
-  | { geste: "ajouter"; calendrier: number; champs: Record<string, unknown> }
-  | { geste: "modifier"; id: number; champs: Record<string, unknown>; portee?: Reach }
+  | { geste: "ajouter"; calendrier: number; fields: Record<string, unknown> }
+  | { geste: "modifier"; id: number; fields: Record<string, unknown>; portee?: Reach }
   | { geste: "annuler"; id: number; motif: string }
   | { geste: "retablir"; id: number }
   | { geste: "supprimer"; id: number; portee?: Reach };
@@ -73,11 +73,11 @@ export type ClassSessionAction =
 function call(g: ClassSessionAction) {
   switch (g.geste) {
     case "ajouter":
-      return api(`/recordings/${g.calendrier}/schedule_entries`, { method: "POST", body: { schedule_entry: g.champs } });
+      return api(`/recordings/${g.calendrier}/schedule_entries`, { method: "POST", body: { schedule_entry: g.fields } });
     case "modifier":
       return api(`/recordings/${g.id}/schedule_entry`, {
         method: "PATCH",
-        body: { schedule_entry: g.champs, ...(g.portee ? { recurring_scope: g.portee } : {}) },
+        body: { schedule_entry: g.fields, ...(g.portee ? { recurring_scope: g.portee } : {}) },
       });
     case "annuler":
       return api(`/recordings/${g.id}/cancel`, { method: "POST", body: { reason: g.motif } });

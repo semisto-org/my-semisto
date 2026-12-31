@@ -23,17 +23,17 @@ const PROGRAM: SessionProgram = {
   id: 4,
   project_id: 11,
   entete: {
-    session: { projet_id: 11, nom: "Focus sur mon jardin-forêt", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null, du: "2027-03-15", au: "2027-03-16", lieu: null, animateurs: [], annulee: false, jour_j: null },
-    onglets: [{ cle: "program", libelle: "Déroulement", url: "/app/academy/sessions/4/program", compte: null, solde_cents: null }],
+    session: { projet_id: 11, nom: "Focus sur mon jardin-forêt", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null, du: "2027-03-15", au: "2027-03-16", lieu: null, animateurs: [], annulee: false, day_of: null },
+    onglets: [{ cle: "program", libelle: "Déroulement", url: "/app/academy/sessions/4/program", compte: null, balance_cents: null }],
     reglages: null,
   },
   writable: true,
   shared: false,
   overview_url: "/app/academy/sessions/4/overview",
   days: [
-    { date: "2027-03-01", in_session: false, seances: [], items: [moment(3, "2027-03-01", "Ancienne date")] },
-    { date: "2027-03-15", in_session: true, seances: [{ ...classSession, day_program_html: "<p>Bottes utiles</p>" }], items: [moment(1, "2027-03-15", "Accueil", { starts: "08:30", ends: "10:00", facilitator_ids: [7], facilitators: ["Ada Exemple"] })] },
-    { date: "2027-03-16", in_session: true, seances: [classSession], items: [] },
+    { date: "2027-03-01", in_session: false, class_sessions: [], items: [moment(3, "2027-03-01", "Ancienne date")] },
+    { date: "2027-03-15", in_session: true, class_sessions: [{ ...classSession, day_program_html: "<p>Bottes utiles</p>" }], items: [moment(1, "2027-03-15", "Accueil", { starts: "08:30", ends: "10:00", facilitator_ids: [7], facilitators: ["Ada Exemple"] })] },
+    { date: "2027-03-16", in_session: true, class_sessions: [classSession], items: [] },
   ],
   facilitator_candidates: [{ id: 7, nom: "Ada Exemple" }],
 };

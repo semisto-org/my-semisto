@@ -227,7 +227,7 @@ export function NewTask({
             ) : (
               <div className="flex flex-col gap-1">
                 <SearchableList
-                  etiquette="Projet de la tâche"
+                  label="Projet de la tâche"
                   visibleLabel="text-sm font-bold text-encre-douce"
                   options={projectOptions}
                   valeur={project}
@@ -253,7 +253,7 @@ export function NewTask({
             ) : (
               <div className="flex flex-col gap-1">
                 <SearchableList
-                  etiquette="Réunion de la tâche"
+                  label="Réunion de la tâche"
                   visibleLabel="text-sm font-bold text-encre-douce"
                   options={meetingOptions}
                   valeur={meeting}
@@ -277,7 +277,7 @@ export function NewTask({
             <div className="flex flex-col gap-1">
               {several && (
                 <SearchableList
-                  etiquette="Hub du rappel"
+                  label="Hub du rappel"
                   visibleLabel="text-sm font-bold text-encre-douce"
                   options={optionsHubs}
                   valeur={hubReminder}
@@ -349,7 +349,7 @@ function FieldErrorText({ id, message }: { id: string; message: string }) {
 // ── Déplacer et archiver, sous une ligne ────────────────────────────────────
 
 export type Target =
-  | { kind: "tache"; id: number; hubId: number | null; titre: string; deplacable: boolean; place: string | null }
+  | { kind: "tache"; id: number; hubId: number | null; titre: string; movable: boolean; place: string | null }
   | { kind: "rappel"; id: number; hubId: number; titre: string };
 
 // La barre des gestes d'une ligne, ouverte par « ⋯ ». `afterDisappearance` pose
@@ -376,7 +376,7 @@ export function RowActions({
   const focus = useFocusRequest(ids);
   const [mode, setMode] = useState<"barre" | "deplacer">(directMove ? "deplacer" : "barre");
   const archive = useArchive();
-  const canMove = target.kind === "rappel" || target.deplacable;
+  const canMove = target.kind === "rappel" || target.movable;
 
   // La barre s'ouvre sur son premier geste.
   useEffect(() => {
@@ -527,7 +527,7 @@ function Move({
         <p className={helpClass}>Aucune liste où la ranger dans ce hub.</p>
       ) : (
         <SearchableList
-          etiquette="Chercher un projet ou une liste…"
+          label="Chercher un projet ou une liste…"
           options={options}
           valeur={value}
           onChoose={(v) => {

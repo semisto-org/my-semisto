@@ -28,7 +28,7 @@ class ChatGalleryTest < ActiveSupport::TestCase
       channel.lines.create!(creator: @user, body: name, attachment: fichier("#{name}.png", "image/png"), created_at: (3 - i).days.ago)
     end
 
-    assert_equal %w[b.png c.png], ChatGallery.pour(channel, limite: 2).map { |a| a.filename.to_s }
+    assert_equal %w[b.png c.png], ChatGallery.pour(channel, limit: 2).map { |a| a.filename.to_s }
   end
 
   test "un message direct : les images de ses messages" do

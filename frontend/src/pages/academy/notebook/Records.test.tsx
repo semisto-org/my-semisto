@@ -22,18 +22,18 @@ const TABS = [
 const UNDER = [{ cle: "promo_codes", libelle: "Codes promo", url: "/app/academy/settings/promo-codes" }];
 
 const IDEA: IdeaRecord = {
-  onglets: TABS, retour: "/app/academy/ideas", categories: ["Atelier", "Visite"], tags_du_carnet: ["hiver"],
+  onglets: TABS, retour: "/app/academy/ideas", categories: ["Atelier", "Visite"], notebook_tags: ["hiver"],
   idee: { id: 1, titre: "Atelier greffe", categorie: "Atelier", tags: ["hiver", "verger"], notes: "<p>Au verger</p>", notes_editable: true, notes_source_html: "<p>Au verger</p>" },
 };
 const NEW_IDEA: IdeaRecord = { ...IDEA, idee: null };
 
 const CODE: PromoCodeRecord = {
   onglets: TABS, sous_onglets: UNDER, retour: "/app/academy/settings/promo-codes", utilisations: 0,
-  activites_proposables: [{ id: 11, nom: "Focus forêt comestible" }, { id: 12, nom: "Greffe" }],
-  code: { id: 4, code: "FOCUS790", libelle: "Anciens", genre: "price", pourcentage: "", montant_retire: "", prix_cible: "790", du: "", au: "2027-03-31", max_utilisations: "10", actif: true, activites: [11], supprimable: true },
+  offerable_activities: [{ id: 11, nom: "Focus forêt comestible" }, { id: 12, nom: "Greffe" }],
+  code: { id: 4, code: "FOCUS790", libelle: "Anciens", genre: "price", pourcentage: "", removed_amount: "", target_price: "790", du: "", au: "2027-03-31", max_uses: "10", actif: true, activites: [11], deletable: true },
 };
 const CODE_NEW: PromoCodeRecord = { ...CODE, code: null };
-const CODE_SERVED: PromoCodeRecord = { ...CODE, utilisations: 3, code: { ...CODE.code!, supprimable: false } };
+const CODE_SERVED: PromoCodeRecord = { ...CODE, utilisations: 3, code: { ...CODE.code!, deletable: false } };
 
 function stub(answers: Record<string, unknown>) {
   const writings: { url: string; methode: string; corps: unknown }[] = [];

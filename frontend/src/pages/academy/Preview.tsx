@@ -114,7 +114,7 @@ function Content({ page }: { page: PreviewPage }) {
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
           {!page.lecture && <RemainingCard lines={page.remaining} otherTasks={page.other_tasks} tasksUrl={page.entete.onglets.find((o) => o.cle === "tasks")?.url} />}
-          <ClassSessionsCard seances={page.seances} addUrl={page.ajouter_seance} programTo={`/academy/sessions/${page.id}/program`} heading={classSessionTitle} />
+          <ClassSessionsCard class_sessions={page.class_sessions} addUrl={page.add_class_session} programTo={`/academy/sessions/${page.id}/program`} heading={classSessionTitle} />
         </div>
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
           <Gauges page={page} />
@@ -173,7 +173,7 @@ function Note({ page, outils: tools }: { page: PreviewPage; outils: Tools }) {
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (tools.busy) return;
-    tools.agir("note", { geste: "formation", champs: { coordinator_note: text } }, close);
+    tools.agir("note", { geste: "formation", fields: { coordinator_note: text } }, close);
   };
 
   return (
@@ -238,7 +238,7 @@ function Infos({ page, outils: tools }: { page: PreviewPage; outils: Tools }) {
   const rows: { libelle: string; valeur: ReactNode; mobileOnly?: boolean }[] = [
     { libelle: "Activité", valeur: page.entete.session.type ? <AppLink url={page.entete.session.type.url} className={`text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-encre ${focus}`}>{page.entete.session.type.nom}</AppLink> : (f.type?.nom ?? NOT_FILLED) },
     { libelle: "Prix", valeur: price ? `${euros(price.cents)}${price.deposit_cents ? `, acompte ${euros(price.deposit_cents)}` : ""}` : "Pas encore fixé" },
-    { libelle: "Inscriptions", valeur: f.mode_libelle },
+    { libelle: "Inscriptions", valeur: f.mode_label },
     ...(page.note ? [{ libelle: "Note", valeur: <span className="whitespace-pre-line">{page.note}</span> }] : []),
     ...channels.map((channel) => ({
       libelle: "Salon",
@@ -317,8 +317,8 @@ function RecordView({ page, outils: tools }: { page: PreviewPage; outils: Tools 
     },
     { cle: "lieu", libelle: "Lieu", valeur: f.lieu?.nom ?? NOT_FILLED },
     { cle: "places", libelle: "Places", valeur: f.places > 0 ? String(f.places) : "Sans limite" },
-    { cle: "inscriptions", libelle: "Inscriptions", valeur: f.mode_libelle },
-    { cle: "statut", libelle: "Statut", valeur: f.statut_libelle },
+    { cle: "inscriptions", libelle: "Inscriptions", valeur: f.mode_label },
+    { cle: "statut", libelle: "Statut", valeur: f.status_label },
     { cle: "formateurs", libelle: "Formateur·rices", valeur: f.formateurs.length ? f.formateurs.map((p) => p.nom).join(", ") : NOT_FILLED },
   ];
 
@@ -335,7 +335,7 @@ function RecordView({ page, outils: tools }: { page: PreviewPage; outils: Tools 
             tools.forget();
             setOpen(l.cle);
           }}
-          fermer={() => setOpen(null)}
+          close={() => setOpen(null)}
         />
       ))}
     </dl>
@@ -348,14 +348,14 @@ function RecordRow({
   outils: tools,
   open: isOpen,
   ouvrir: open,
-  fermer: close,
+  close: close,
 }: {
   ligne: Row;
   page: PreviewPage;
   outils: Tools;
   open: boolean;
   ouvrir: () => void;
-  fermer: () => void;
+  close: () => void;
 }) {
   const toggle = useRef<HTMLButtonElement>(null);
   const idForm = useId();
@@ -434,21 +434,21 @@ function RowForm({
   const action = (): SettingsAction | null => {
     switch (key) {
       case "nom":
-        return { geste: "session", champs: { name: name.trim() } };
+        return { geste: "session", fields: { name: name.trim() } };
       case "dates":
-        return { geste: "session", champs: { starts_on: du, ends_on: to } };
+        return { geste: "session", fields: { starts_on: du, ends_on: to } };
       case "type":
-        return { geste: "formation", champs: { training_type_id: type ? Number(type) : null } };
+        return { geste: "formation", fields: { training_type_id: type ? Number(type) : null } };
       case "lieu":
-        return { geste: "formation", champs: { training_location_id: venue ? Number(venue) : null } };
+        return { geste: "formation", fields: { training_location_id: venue ? Number(venue) : null } };
       case "places":
-        return { geste: "formation", champs: { max_participants: Number(seats.trim() || 0) } };
+        return { geste: "formation", fields: { max_participants: Number(seats.trim() || 0) } };
       case "inscriptions":
-        return { geste: "formation", champs: { registration_mode: mode } };
+        return { geste: "formation", fields: { registration_mode: mode } };
       case "statut":
-        return { geste: "formation", champs: { academy_status: status } };
+        return { geste: "formation", fields: { academy_status: status } };
       case "formateurs":
-        return { geste: "formation", champs: { facilitator_ids: trainers } };
+        return { geste: "formation", fields: { facilitator_ids: trainers } };
       default:
         return null;
     }
@@ -554,12 +554,12 @@ function RowForm({
         </div>
       )}
       {key === "inscriptions" && choice(mode, setMode, fo.modes.map((m) => ({ valeur: m.cle, libelle: m.libelle })))}
-      {key === "statut" && choice(status, setStatus, fo.statuts.map((s) => ({ valeur: s.cle, libelle: s.libelle })))}
+      {key === "statut" && choice(status, setStatus, fo.statuses.map((s) => ({ valeur: s.cle, libelle: s.libelle })))}
       {key === "formateurs" && (
         <PeopleChoice
           titre="Formateur·rices"
           textHelp="Les contacts du Réseau Academy. Un animateur qui a un compte My Semisto y voit l'activité et peut y déposer des documents."
-          proposable={fo.formateurs_proposables}
+          proposable={fo.offerable_trainers}
           chosen={trainers}
           onChange={setTrainers}
         />

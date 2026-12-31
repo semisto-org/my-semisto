@@ -133,7 +133,7 @@ module Projects
       # de la Conception d'un chantier neuf (refuser rendrait 404 exactement les
       # chantiers dont on parle en réunion). La porte de cet écran reste
       # `design_coordination_for` — un simple lecteur du hub n'y entre pas.
-      root ||= ProjectWriteGuarded.geste_gouverne_ailleurs do
+      root ||= ProjectWriteGuarded.action_governed_elsewhere do
         design.install_tool!(kind: "plan", creator: Current.user).root_recording
       end
       raise ActiveRecord::RecordNotFound unless root&.recordable_type == "Concept"

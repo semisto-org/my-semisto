@@ -68,9 +68,9 @@ class GoogleDriveTest < ActiveSupport::TestCase
     file = with_env(CREDENTIALS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
 
     assert_equal "Synthèse des ateliers de design", file.nom
-    assert_equal "Eric", file.modifie_par
-    assert_equal Date.new(2026, 9, 18), file.modifie_le.to_date
-    assert_nil file.vignette
+    assert_equal "Eric", file.edited_by
+    assert_equal Date.new(2026, 9, 18), file.edited_on.to_date
+    assert_nil file.thumb
 
     token, call = double.appels
     assert_equal "refresh_token", token[:params]["grant_type"]
@@ -80,14 +80,14 @@ class GoogleDriveTest < ActiveSupport::TestCase
   end
 
   test "la vignette n'est suivie que vers un hôte de Google" do
-    double = Double.new(vignette: "https://evil.example.org/x.png")
+    double = Double.new(thumb: "https://evil.example.org/x.png")
     file = with_env(CREDENTIALS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
-    assert_nil file.vignette
+    assert_nil file.thumb
     assert_equal 2, double.appels.size
 
-    double = Double.new(vignette: "https://lh3.googleusercontent.com/drive-storage/abc=s220")
+    double = Double.new(thumb: "https://lh3.googleusercontent.com/drive-storage/abc=s220")
     file = with_env(CREDENTIALS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
-    assert_equal "image/png", file.vignette.content_type
+    assert_equal "image/png", file.thumb.content_type
   end
 
   test "un refus de Google ne fuit jamais le secret" do
@@ -101,9 +101,9 @@ class GoogleDriveTest < ActiveSupport::TestCase
   class Double
     attr_reader :appels
 
-    def initialize(vignette: nil, refus: nil)
+    def initialize(thumb: nil, refus: nil)
       @appels = []
-      @thumbnail = vignette
+      @thumbnail = thumb
       @refusal = refus
     end
 
@@ -121,7 +121,7 @@ class GoogleDriveTest < ActiveSupport::TestCase
         "thumbnailLink" => @thumbnail }.compact
     end
 
-    def get_binary(url, bearer:, max_octets:)
+    def get_binary(url, bearer:, max_bytes:)
       @appels << { type: :binaire, url:, bearer: }
       GoogleDrive::Transport::Binary.new(content_type: "image/png", corps: "PNG")
     end

@@ -69,7 +69,7 @@ module Academio
     end
 
     def class_sessions_on(day)
-      @planner.seances.select do |entry|
+      @planner.class_sessions.select do |entry|
         first = entry.starts_at.in_time_zone.to_date
         (first..[ (entry.ends_at || entry.starts_at).in_time_zone.to_date, first ].max).cover?(day)
       end

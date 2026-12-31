@@ -24,13 +24,13 @@ class MessagingBroadcastTest < ActionDispatch::IntegrationTest
   def channel_stream = MessagingHub::Diffusion.conversation("canal", @channel.id)
   def signals(stream) = broadcasts(stream).map { |b| JSON.parse(b) }
 
-  def say(text, auteur: @other_one, **extra)
-    Current.set(user: auteur, hub: @hub) { @channel.recordable.lines.create!(creator: auteur, body: text, **extra) }
+  def say(text, author: @other_one, **extra)
+    Current.set(user: author, hub: @hub) { @channel.recordable.lines.create!(creator: author, body: text, **extra) }
   end
 
   test "un canal : nouveau message, modification, réaction, réponse de fil, suppression" do
     row = say("Qui vient samedi ?")
-    assert_equal [ { "type" => "message", "quoi" => "cree", "id" => row.id, "racine_id" => nil, "dans_le_flux" => true } ], signals(channel_stream)
+    assert_equal [ { "type" => "message", "quoi" => "cree", "id" => row.id, "root_id" => nil, "dans_le_flux" => true } ], signals(channel_stream)
     clear_messages(channel_stream)
 
     Current.set(user: @other_one, hub: @hub) { row.update!(body: "Qui vient dimanche ?") }
@@ -41,9 +41,9 @@ class MessagingBroadcastTest < ActionDispatch::IntegrationTest
     assert_includes signals(channel_stream).map { [ _1["quoi"], _1["id"] ] }, [ "modifie", row.id ]
     clear_messages(channel_stream)
 
-    answer = say("Moi", auteur: @me, thread_parent: row, also_in_channel: false)
+    answer = say("Moi", author: @me, thread_parent: row, also_in_channel: false)
     s = signals(channel_stream)
-    assert_includes s, { "type" => "message", "quoi" => "cree", "id" => answer.id, "racine_id" => row.id, "dans_le_flux" => false }
+    assert_includes s, { "type" => "message", "quoi" => "cree", "id" => answer.id, "root_id" => row.id, "dans_le_flux" => false }
     assert_includes s.map { [ _1["quoi"], _1["id"] ] }, [ "modifie", row.id ], "le résumé du fil sous la racine change"
     clear_messages(channel_stream)
 
@@ -92,10 +92,10 @@ class MessagingBroadcastTest < ActionDispatch::IntegrationTest
     other_stream = MessagingHub::Diffusion.personal(@other_one, @hub)
     before = Rails.cache
     Rails.cache = ActiveSupport::Cache::MemoryStore.new
-    2.times { MessagingHub::WriteAction.report!(auteur: @me, hub: @hub, lieu: "direct", id: conv.id, destinataires: conv.participants) }
+    2.times { MessagingHub::WriteAction.report!(author: @me, hub: @hub, lieu: "direct", id: conv.id, destinataires: conv.participants) }
     assert_equal 1, signals(other_stream).size
     travel 4.seconds do
-      MessagingHub::WriteAction.report!(auteur: @me, hub: @hub, lieu: "direct", id: conv.id, destinataires: conv.participants)
+      MessagingHub::WriteAction.report!(author: @me, hub: @hub, lieu: "direct", id: conv.id, destinataires: conv.participants)
     end
     assert_equal 2, signals(other_stream).size
   ensure

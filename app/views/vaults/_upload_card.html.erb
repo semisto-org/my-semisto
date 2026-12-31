@@ -16,7 +16,7 @@
       <% if local_assigns.fetch(:selectable, true) %><%= render "vaults/select_box", recording: r %><% end %>
       <%# ISC-366 — vignette réelle (image, 1ʳᵉ page d'un PDF) ; `nil` = repli sur l'icône de type. %>
       <% thumbnail = vault_thumbnail_path(file) %>
-      <% vignette = capture do %>
+      <% thumb = capture do %>
         <% if thumbnail %>
           <%= image_tag thumbnail, alt: "", loading: "lazy",
                 class: "h-11 w-11 shrink-0 rounded-lg border border-loam-200/70 bg-loam-50 object-cover",
@@ -42,9 +42,9 @@
                 data-lightbox-download-param="<%= rails_blob_path(file, disposition: 'attachment') %>"
                 aria-label="<%= t("ui.docs_preview_open", name: r.title) %>"
                 title="<%= t("ui.docs_preview_open", name: r.title) %>"
-                data-testid="vault-preview"><%= vignette %></button>
+                data-testid="vault-preview"><%= thumb %></button>
       <% else %>
-        <%= vignette %>
+        <%= thumb %>
       <% end %>
       <div class="min-w-0">
         <span class="inline-flex min-w-0 items-center gap-1.5">

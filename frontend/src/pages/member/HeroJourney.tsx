@@ -79,19 +79,19 @@ function Content({ d }: { d: Journey }) {
           </p>
           <p className="m-0 mt-1 text-sm text-encre-douce">{d.niveau.texte}</p>
           <ol className="m-0 mt-5 flex list-none items-start gap-1.5 p-0" aria-label="Les niveaux" data-testid="journey-levels">
-            {d.niveaux.map((n) => (
+            {d.levels.map((n) => (
               <li key={n.cle} className="min-w-0 flex-1" aria-current={n.cle === d.niveau.cle ? "step" : undefined}>
-                <div aria-hidden="true" className={`h-2 rounded-full ${n.atteint ? "bg-encre" : "bg-tuile-lavande"}`} />
-                <p className={`m-0 mt-1 text-xs leading-tight [overflow-wrap:anywhere] ${n.atteint ? "font-semibold text-prune" : "text-texte-discret"}`}>
+                <div aria-hidden="true" className={`h-2 rounded-full ${n.reached ? "bg-encre" : "bg-tuile-lavande"}`} />
+                <p className={`m-0 mt-1 text-xs leading-tight [overflow-wrap:anywhere] ${n.reached ? "font-semibold text-prune" : "text-texte-discret"}`}>
                   {n.nom}
-                  {n.atteint && <span className="sr-only"> (atteint)</span>}
+                  {n.reached && <span className="sr-only"> (atteint)</span>}
                 </p>
               </li>
             ))}
           </ol>
-          {d.prochain && (
+          {d.upcoming && (
             <p className="m-0 mt-4 text-sm text-encre-douce" data-testid="journey-next">
-              {d.prochain}
+              {d.upcoming}
             </p>
           )}
         </section>
@@ -104,7 +104,7 @@ function Content({ d }: { d: Journey }) {
           <p className="m-0 mt-1 text-sm text-encre-douce" aria-hidden="true">
             {d.compteur.libelle}
           </p>
-          <p className="m-0 mt-2 text-xs text-texte-discret">{d.compteur.aide}</p>
+          <p className="m-0 mt-2 text-xs text-texte-discret">{d.compteur.help}</p>
         </section>
       </div>
 
@@ -130,22 +130,22 @@ function Content({ d }: { d: Journey }) {
         <h2 id="parcours-badges" className={sectionTitleClass}>
           Mes badges{" "}
           <span className="text-texte-discret">
-            · {d.badges.gagnes} / {d.badges.total}
+            · {d.badges.won} / {d.badges.total}
           </span>
         </h2>
         <ul className="m-0 mt-3 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
           {d.badges.liste.map((b) => (
-            <li key={b.cle} className={`${cardClass} flex items-start gap-3 p-4`} data-testid="journey-badge" data-earned={b.gagne}>
+            <li key={b.cle} className={`${cardClass} flex items-start gap-3 p-4`} data-testid="journey-badge" data-earned={b.won}>
               <span
                 aria-hidden="true"
-                className={`flex h-11 w-11 flex-none items-center justify-center rounded-full ${b.gagne ? "bg-encre text-white" : "border border-dashed border-encre/20 text-texte-discret"}`}
+                className={`flex h-11 w-11 flex-none items-center justify-center rounded-full ${b.won ? "bg-encre text-white" : "border border-dashed border-encre/20 text-texte-discret"}`}
               >
                 <MemberIcon name={ICONS[b.cle] ?? "sprout"} size={20} />
               </span>
               <div className="min-w-0">
-                <p className={`m-0 text-sm font-semibold ${b.gagne ? "text-encre" : "text-texte-discret"}`}>
+                <p className={`m-0 text-sm font-semibold ${b.won ? "text-encre" : "text-texte-discret"}`}>
                   {b.nom}
-                  {!b.gagne && <span className="sr-only"> (pas encore gagné)</span>}
+                  {!b.won && <span className="sr-only"> (pas encore gagné)</span>}
                 </p>
                 <p className="m-0 text-xs text-texte-discret">{b.comment}</p>
                 {b.le && <p className="m-0 mt-1 text-xs font-medium text-prune">{b.le}</p>}
@@ -157,13 +157,13 @@ function Content({ d }: { d: Journey }) {
 
       <section className="mt-4" aria-labelledby="parcours-ecussons" data-testid="journey-crests">
         <h2 id="parcours-ecussons" className={sectionTitleClass}>
-          Mes écussons <span className="text-texte-discret">· {d.ecussons.length}</span>
+          Mes écussons <span className="text-texte-discret">· {d.crests.length}</span>
         </h2>
-        {d.ecussons.length === 0 ? (
+        {d.crests.length === 0 ? (
           <p className="m-0 mt-2 text-sm text-texte-discret">Chaque mission vécue t'apporte son écusson, dès qu'il est créé.</p>
         ) : (
           <ul className="m-0 mt-3 flex list-none flex-wrap gap-4 p-0">
-            {d.ecussons.map((e) => (
+            {d.crests.map((e) => (
               <li key={e.mission_id} className="w-28 text-center" data-testid="journey-crest">
                 <Link to={`/member/missions/${e.mission_id}`} className="block focus-visible:outline-2 focus-visible:outline-prune">
                   <img src={e.image} alt={e.alt} loading="lazy" width={96} height={96} className="mx-auto h-24 w-24 rounded-full object-cover shadow" />
@@ -212,8 +212,8 @@ function Content({ d }: { d: Journey }) {
 function MyWeek({ semaine: week }: { semaine: Journey["semaine"] }) {
   const id = useId();
   const save = useMyWeek();
-  const [intent, setIntent] = useState(week.intention ?? "");
-  const [email, setEmail] = useState(week.email_du_lundi);
+  const [intent, setIntent] = useState(week.intent ?? "");
+  const [email, setEmail] = useState(week.monday_email);
   const [announcement, announce] = useAnnouncer();
   const [alert, setAlert, alertKey] = useAlertText();
   const field = useRef<HTMLTextAreaElement>(null);

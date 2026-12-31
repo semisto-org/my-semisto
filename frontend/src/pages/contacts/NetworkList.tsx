@@ -170,7 +170,7 @@ function NetworkPage() {
           <div className="sm:w-52">
             <SearchableList
               compact
-              etiquette="Savoir-faire"
+              label="Savoir-faire"
               options={[
                 { valeur: "", libelle: "Savoir-faire : tous" },
                 ...d.list.skills.map((s) => ({ valeur: s, libelle: s })),
@@ -183,7 +183,7 @@ function NetworkPage() {
         <div className="sm:w-48">
           <SearchableList
             compact
-            etiquette="Province"
+            label="Province"
             options={[
               { valeur: "", libelle: "Province : toutes" },
               ...d.provinces.map((p) => ({ valeur: p, libelle: p })),
@@ -195,7 +195,7 @@ function NetworkPage() {
         <div className="col-span-2 sm:w-96">
           <SearchableList
             compact
-            etiquette="Près de la demande"
+            label="Près de la demande"
             options={[
               { valeur: "", libelle: "Près de : aucune demande" },
               ...d.requests.map((r) => ({
@@ -488,7 +488,7 @@ function AddDrawer({
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-5 md:px-7 md:py-6">
           <Field label="Le contact">
             <SearchedChoice
-              etiquette="Le contact"
+              label="Le contact"
               valeur={contact.id}
               libelle={contact.label}
               search={searchContacts}
@@ -733,7 +733,7 @@ function ListDrawer({
           </fieldset>
           <TextField
             label="Savoir-faire"
-            aide="Séparés par des virgules. Un savoir-faire retiré quitte aussi les membres qui l'avaient."
+            help="Séparés par des virgules. Un savoir-faire retiré quitte aussi les membres qui l'avaient."
             autoComplete="off"
             placeholder="Plantation, Taille, Entretien"
             value={skills}

@@ -131,7 +131,7 @@ module Api
           leftovers = SalesInvoice.advance_remaining(candidates)
           list = candidates.map do |revenue|
             { id: revenue.id, name: revenue.name, date: revenue.date&.iso8601, total_incl_vat_cents: revenue.total_incl_vat_cents,
-              lines: SalesInvoice.advance_lines_for(revenue, prices_include_vat: incl, restes: leftovers) }
+              lines: SalesInvoice.advance_lines_for(revenue, prices_include_vat: incl, leftovers: leftovers) }
           end
           render json: { advances: list }
         end
@@ -190,7 +190,7 @@ module Api
             pole: invoice.pole && { id: invoice.pole.id, name: invoice.pole.label },
             signed_total_incl_vat_cents: sign * invoice.total_incl_vat_cents.to_i,
             sent: invoice.sent?, received: invoice.revenue&.received? || false,
-            fiscal_locked: verrouillee?(invoice, closings),
+            fiscal_locked: locked?(invoice, closings),
             edit_fields: invoice.draft? ? INLINE_FIELDS : []
           )
         end
@@ -199,7 +199,7 @@ module Api
         # `pdf_path` (aperçu du brouillon ou fichier de l'émission), même session.
         def record_json(invoice, closings)
           routes = Rails.application.routes.url_helpers
-          lock = verrouillee?(invoice, closings)
+          lock = locked?(invoice, closings)
           blocking = invoice.draft? ? invoice.issue_blocker_entries.map(&:first) : []
           sending = SalesInvoiceDelivery.new(invoice)
           blocking_sending = invoice.issued? ? sending.blocker_entries.map(&:first) : []
@@ -235,7 +235,7 @@ module Api
         end
 
         # Émise dans un exercice clôturé de sa structure : sa recette est figée.
-        def verrouillee?(invoice, closings)
+        def locked?(invoice, closings)
           invoice.issued? && invoice.issue_date.present? &&
             closings.fetch(invoice.structure_id, []).any? { |r| r.cover?(invoice.issue_date) }
         end

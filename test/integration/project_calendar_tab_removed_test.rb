@@ -67,7 +67,7 @@ class ProjectCalendarTabRemovedTest < ActionDispatch::IntegrationTest
     assert_response :success
     form = JSON.parse(response.body)["new_project"]
     assert_not_includes form["outils"].map { _1["kind"] }, "schedule" # pas une case à cocher
-    assert_includes form["outils_toujours"], "schedule" # mais envoyé avec le formulaire
+    assert_includes form["always_tools"], "schedule" # mais envoyé avec le formulaire
 
     post projects_path, params: { project: { name: "Haie champêtre", kind: "circle" },
                                   tools: %w[message_board schedule] }

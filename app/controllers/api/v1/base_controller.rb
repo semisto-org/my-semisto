@@ -107,7 +107,7 @@ module Api
       # Pendant une prise d'identité d'ÉQUIPE (`impersonation_id`), la session
       # d'équipe est déjà celle de la personne : elle garde la main.
       def session_token
-        takeover = member_api_token(prise_d_identite: true) if cookies.signed[:impersonation_id].blank?
+        takeover = member_api_token(impersonation: true) if cookies.signed[:impersonation_id].blank?
         return takeover if takeover || performed?
 
         session_api_token || (member_api_token unless performed?)
@@ -118,10 +118,10 @@ module Api
       # d'équipe valide gagne toujours : elle est la preuve d'un `User`, la
       # session du portail n'en élève jamais une autre. Même garde CSRF que la
       # session d'équipe : une écriture doit venir de la MÊME origine.
-      def member_api_token(prise_d_identite: false)
+      def member_api_token(impersonation: false)
         token = MemberApiToken.from_cookies(cookies)
         return unless token
-        return if prise_d_identite && !token.impersonation?
+        return if impersonation && !token.impersonation?
         unless request.get? || request.head? || same_origin_request?
           render_error("cross_origin", :forbidden)
           return
@@ -188,7 +188,7 @@ module Api
         end
         Current.session = session
         Current.impersonation = impersonation_for(session)
-        SessionApiToken.new(session, hub_choisi: request.session[:hub_id])
+        SessionApiToken.new(session, chosen_hub: request.session[:hub_id])
       end
 
       # ISC-239 — pendant une impersonation, le cookie `session_id` est celui de

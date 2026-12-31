@@ -27,33 +27,33 @@ class Administratio::ExpenseRecord
         nom: who,
         url: Administratio::ReactLinks.fournisseur(contact_id: e.supplier_contact&.id, name: who)
       },
-      especes: e.cash?,
+      species: e.cash?,
       libelle: e.name.presence,
       ttc_cents: e.total_incl_vat_cents.to_i,
       ht_cents: e.amount_excl_vat_cents.to_i,
-      tva_cents: e.vat_cents.to_i,
-      taux: H.vat_rate_cell(e),
-      lignes: e.multi_rate? ? e.lines.map { |l| { libelle: l.label.presence, taux: H.vat_rate_label(l.vat_rate), ht_cents: l.amount_excl_vat_cents.to_i } } : [],
-      date_facture: e.invoice_date&.iso8601,
-      date_paiement: e.payment_date&.iso8601,
+      vat_cents: e.vat_cents.to_i,
+      rate: H.vat_rate_cell(e),
+      lignes: e.multi_rate? ? e.lines.map { |l| { libelle: l.label.presence, rate: H.vat_rate_label(l.vat_rate), ht_cents: l.amount_excl_vat_cents.to_i } } : [],
+      invoice_date: e.invoice_date&.iso8601,
+      payment_date: e.payment_date&.iso8601,
       categorie: e.category.presence,
       poles: e.poles.sort_by(&:position).map { |p| { id: p.id, nom: p.label, couleur: H.pole_color_of(p) } },
       structure: e.structure && e.hub.structures.many? ? e.structure.name : nil,
-      ventilation: e.allocations.includes(:project).map { |a| { projet: a.project&.name, montant_cents: a.amount_cents.to_i } },
+      ventilation: e.allocations.includes(:project).map { |a| { projet: a.project&.name, amount_cents: a.amount_cents.to_i } },
       justificatifs: e.documents.attachments.map do |a|
         { id: a.id, nom: a.filename.to_s, type: a.content_type.to_s, url: PATHS.rails_blob_path(a, disposition: "inline", only_path: true) }
       end,
-      justificatif_requis: e.justificatif_requis?,
+      receipt_required: e.receipt_required?,
       mouvements: transactions.map do |tx|
         { id: tx.id, date: tx.date&.iso8601, compte: tx.cash_account&.name, libelle: tx.memo.presence || tx.counterpart.presence,
-          montant_cents: tx.amount_cents.to_i, url: Administratio::ReactLinks.mouvement(tx.id) }
+          amount_cents: tx.amount_cents.to_i, url: Administratio::ReactLinks.mouvement(tx.id) }
       end,
-      soldee: transactions.any? && reconciled == e.total_incl_vat_cents.to_i.abs,
+      settled: transactions.any? && reconciled == e.total_incl_vat_cents.to_i.abs,
       comptes: transactions.filter_map(&:cash_account).uniq.sort_by(&:id).map { |c| Administratio::ExpensesView.compte(c) },
-      verrouillee: e.fiscal_locked?,
+      locked: e.fiscal_locked?,
       suppression: {
         possible: transactions.empty? && !e.fiscal_locked?,
-        motif_requis: e.deletion_reason_required?,
+        reason_required: e.deletion_reason_required?,
         refus: (if transactions.any? then "rapprochee"
                 elsif e.fiscal_locked? then "exercice_cloture"
                 end)
@@ -62,7 +62,7 @@ class Administratio::ExpenseRecord
       liens: {
         page: Administratio::ReactLinks.depense(e.id),
         modifier: Administratio::ReactLinks.expense_to_edit(e.id),
-        dupliquer: Administratio::ReactLinks.new_expense(duplicate: e.id)
+        duplicate: Administratio::ReactLinks.new_expense(duplicate: e.id)
       }
     }
   end

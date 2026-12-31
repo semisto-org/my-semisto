@@ -13,9 +13,9 @@ export type PreviewClassSession = {
   id: number;
   titre: string;
   lieu: string | null;
-  point_rdv: string | null;
+  meeting_point: string | null;
   annulee: boolean;
-  logistique: boolean;
+  logistics: boolean;
   debut: string;
   fin: string | null;
   journee: boolean;
@@ -30,9 +30,9 @@ export type SessionRecord = {
   lieu: { id: number; nom: string } | null;
   places: number;
   mode: string;
-  mode_libelle: string;
+  mode_label: string;
   statut: string;
-  statut_libelle: string;
+  status_label: string;
   formateurs: Person[];
 };
 
@@ -56,17 +56,17 @@ export type PreviewPage = {
   projet_id: number;
   lecture: boolean;
   entete: ApiSessionHeader;
-  emails_auto: { prevus: { genre: string; libelle: string; date: string }[]; url: string };
+  emails_auto: { planned: { genre: string; libelle: string; date: string }[]; url: string };
   remaining: Remaining[];
   other_tasks: number;
   seats: { taken: number; capacity: number | null; free: number | null };
   money: { paid_cents: number; expected_cents: number };
   price: { cents: number; deposit_cents: number | null } | null;
   note: string;
-  seances: PreviewClassSession[];
-  ajouter_seance: string | null;
+  class_sessions: PreviewClassSession[];
+  add_class_session: string | null;
   fiche: SessionRecord;
-  formulaire: { types: Person[]; lieux: Person[]; statuts: Choice[]; modes: Choice[]; formateurs_proposables: Person[] } | null;
+  formulaire: { types: Person[]; lieux: Person[]; statuses: Choice[]; modes: Choice[]; offerable_trainers: Person[] } | null;
 };
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);

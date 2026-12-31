@@ -29,14 +29,14 @@ export type SubsidyRow = {
 };
 
 export type SubsidyList = Pick<AdministrationHome, "contexte" | "barre"> & {
-  sous_titre: string;
+  subtitle: string;
   en_cours: { granted_cents: number; received_cents: number; to_receive_cents: number };
   colonnes: Columns;
   lignes: SubsidyRow[];
   totaux: { nombre: number; granted_cents: number; received_cents: number; to_receive_cents: number; justified_cents: number; to_justify_cents: number };
-  options: { structures: { id: number; nom: string }[]; statuts: Option[]; poles: Option[] };
+  options: { structures: { id: number; nom: string }[]; statuses: Option[]; poles: Option[] };
   vide: string | null;
-  aide: string;
+  help: string;
 };
 
 export type SubsidyDocument = {
@@ -44,11 +44,11 @@ export type SubsidyDocument = {
   nom: string;
   reference: string;
   date: string;
-  montant_cents: number;
+  amount_cents: number;
   categorie: string | null;
   // Les tranches seulement.
-  recue?: boolean;
-  rubrique_subsides?: boolean;
+  received?: boolean;
+  subsidies_section?: boolean;
 };
 
 export type SubsidyKind = "installments" | "expenses";
@@ -66,7 +66,7 @@ export type SubsidyRecord = SubsidyRow & {
   notes: string | null;
   installments: SubsidyDocument[];
   expenses: SubsidyDocument[];
-  candidats: Record<SubsidyKind, SubsidyDocument[]>;
+  candidates: Record<SubsidyKind, SubsidyDocument[]>;
 };
 
 export function subsidyQuery(params: URLSearchParams): string {
@@ -83,7 +83,7 @@ export function useSubsidies(params: URLSearchParams, active: boolean) {
   const path = subsidyQuery(params);
   return useQuery<SubsidyList>({
     queryKey: ["administratif", "subsides", path],
-    queryFn: ({ signal }) => api<{ administratif_subsides: SubsidyList }>(path, { signal }).then((r) => r.administratif_subsides),
+    queryFn: ({ signal }) => api<{ administration_subsidies: SubsidyList }>(path, { signal }).then((r) => r.administration_subsidies),
     enabled: active,
     placeholderData: keepPreviousData,
   });

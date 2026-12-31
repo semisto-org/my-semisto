@@ -182,7 +182,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
 
     body = read
     assert_equal [ { "hub_id" => @hub.id, "du" => @monday.iso8601, "au" => (@monday + 4).iso8601, "label" => "Congé d'automne" } ], body["conges"]
-    assert_includes body["anniversaires"], { "date" => day.iso8601, "name" => @other_one.display_name }
+    assert_includes body["birthdays"], { "date" => day.iso8601, "name" => @other_one.display_name }
   end
 
   test "la période est bornée, et une période à l'envers est refusée" do
@@ -236,11 +236,11 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
 
   # ── Parité du calendrier v1 : tâches, personne, recherche, projets, « À venir », en cours, flux ──
 
-  def tache(title, jour: @monday + 1, assignes: [], projet: @projet, termine: false, createur: @me)
-    list = Recording.compose!(bucket: projet, creator: createur, parent: projet.tools.find_by(kind: "todoset")&.root_recording || projet.install_tool!(kind: "todoset", name: "To-dos", creator: createur).root_recording,
+  def tache(title, jour: @monday + 1, assigned: [], projet: @projet, termine: false, creator: @me)
+    list = Recording.compose!(bucket: projet, creator: creator, parent: projet.tools.find_by(kind: "todoset")&.root_recording || projet.install_tool!(kind: "todoset", name: "To-dos", creator: creator).root_recording,
                                recordable: Todolist.new, title: "Liste #{title}")
-    r = Recording.compose!(bucket: projet, creator: createur, parent: list, recordable: Todo.new(due_on: jour, completed: termine), title: title)
-    assignes.each { |u| r.recordable.assignees << u }
+    r = Recording.compose!(bucket: projet, creator: creator, parent: list, recordable: Todo.new(due_on: jour, completed: termine), title: title)
+    assigned.each { |u| r.recordable.assignees << u }
     r
   end
 
@@ -278,7 +278,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:role, "member")
     private = Project.create!(hub: @hub, name: "Chez les autres", kind: "circle", creator: @other_one, access: "invite_only")
     private.project_memberships.create!(user: @other_one)
-    Current.set(user: @other_one, hub: @hub) { tache("Pas la mienne", projet: private, createur: @other_one) }
+    Current.set(user: @other_one, hub: @hub) { tache("Pas la mienne", projet: private, creator: @other_one) }
     ranges = Project.create!(hub: @hub, name: "Rangé", kind: "circle", creator: @me)
     ranges.project_memberships.create!(user: @me)
     tache("Dans un projet rangé", projet: ranges)
@@ -293,14 +293,14 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     evenement("Chez Louis", participant: @other_one)
     evenement("Louis organise", organisateur: @other_one)
     evenement("Chez moi", participant: @me)
-    tache("Tâche de Louis", assignes: [ @other_one ])
-    tache("Tâche de moi", assignes: [ @me ])
+    tache("Tâche de Louis", assigned: [ @other_one ])
+    tache("Tâche de moi", assigned: [ @me ])
 
     body = read(person_id: @other_one.id, show: "events_tasks", scope: "moi")
     assert_equal [ "Chez Louis", "Louis organise" ], body["evenements"].map { _1["title"] }.sort
     assert_equal [ "Tâche de Louis" ], body["taches"].map { _1["title"] }
     assert_equal "all", body["scope"]
-    assert_equal @other_one.id, body["personne_id"]
+    assert_equal @other_one.id, body["person_id"]
   end
 
   test "une personne d'un autre hub, ou inconnue, ne filtre rien (jamais un filtre qui ment)" do
@@ -312,7 +312,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
 
     [ foreign.id, 0, "abc" ].each do |id|
       body = read(person_id: id)
-      assert_nil body["personne_id"]
+      assert_nil body["person_id"]
       assert_equal [ "Visible" ], body["evenements"].map { _1["title"] }
     end
   end
@@ -401,7 +401,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     finished.recordable.update_columns(starts_at: now - 3.hours, ends_at: now - 2.hours)
     body = get_current_week
     assert body.find { _1["title"] == "En ce moment" }["en_cours"]
-    assert_not body.find { _1["title"] == "En ce moment" }["reunion_en_cours"]
+    assert_not body.find { _1["title"] == "En ce moment" }["in_progress_meeting"]
     assert_not body.find { _1["title"] == "Fini" }["en_cours"]
   end
 
@@ -414,9 +414,9 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
 
     body = read["evenements"]
     live = body.find { _1["title"] == "Réunion démarrée" }
-    assert live["reunion_en_cours"]
+    assert live["in_progress_meeting"]
     assert_not live["en_cours"]
-    assert_not body.find { _1["title"] == "Réunion close" }["reunion_en_cours"]
+    assert_not body.find { _1["title"] == "Réunion close" }["in_progress_meeting"]
   end
 
   def get_current_week
@@ -457,7 +457,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_not Membership.exists?(user_id: @other_one.id, hub_id: hubs(:catalunya).id)
 
     body = read(person_id: @other_one.id)
-    assert_equal @other_one.id, body["personne_id"]
+    assert_equal @other_one.id, body["person_id"]
     assert_equal [ @hub.id ], body["abonnements"].map { _1["hub_id"] }
 
     assert_includes read["abonnements"].map { _1["hub_id"] }, hubs(:catalunya).id

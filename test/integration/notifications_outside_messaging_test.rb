@@ -90,7 +90,7 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=notif-item]", 0
     get "/api/v1/my/notifications/history"
     assert_response :success
-    assert_equal 0, JSON.parse(response.body)["notifications_history"].values_at("nouveautes", "precedentes").flatten.size
+    assert_equal 0, JSON.parse(response.body)["notifications_history"].values_at("news", "previous").flatten.size
   end
 
   test "outside_messaging garde les notifications sans recording qui ne sont pas des boosts" do

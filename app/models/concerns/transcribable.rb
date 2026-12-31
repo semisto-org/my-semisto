@@ -86,14 +86,14 @@ module Transcribable
   def slice_done?(index) = slices.key?(index.to_s)
   def slices_total = slice_plan.size
   def slices_done_count = slices.size
-  def slices_seconds = slices.values.sum { |tranche| tranche["seconds"].to_i }
+  def slices_seconds = slices.values.sum { |chunk| chunk["seconds"].to_i }
 
   # Les tranches acquises, dans l'ordre du plan, bornes comprises — ce que
   # l'assemblage recoud.
   def slices_in_order
-    slice_plan.filter_map do |tranche|
-      acquired = slices[tranche["index"].to_s]
-      acquired && tranche.merge(acquired)
+    slice_plan.filter_map do |chunk|
+      acquired = slices[chunk["index"].to_s]
+      acquired && chunk.merge(acquired)
     end
   end
 
@@ -112,8 +112,8 @@ module Transcribable
   end
 
   def slice_done!(index, segments:, turns:, embeddings:, seconds:)
-    tranche = { "segments" => segments, "turns" => turns, "embeddings" => embeddings, "seconds" => seconds }
-    update!(work: work.merge("slices" => slices.merge(index.to_s => tranche)))
+    chunk = { "segments" => segments, "turns" => turns, "embeddings" => embeddings, "seconds" => seconds }
+    update!(work: work.merge("slices" => slices.merge(index.to_s => chunk)))
   end
 
   # ── Les transitions du pipeline ────────────────────────────────────────────
@@ -179,10 +179,10 @@ module Transcribable
   # pas les mêmes gestes, donc ne partagent pas leurs kinds.
   def notification_kind(_issue) = raise(NotImplementedError)
 
-  # `changement` est le CONTRE-DOUBLON : un état terminal reposé sur lui-même
+  # `change` est le CONTRE-DOUBLON : un état terminal reposé sur lui-même
   # (une relance qui retombe sur le même échec, un ramasseur qui repasse) ne
   # re-prévient pas. Il est un paramètre plutôt qu'une lecture interne parce
   # qu'un appelant peut avoir ré-enregistré l'objet entre-temps —
   # `saved_change_to_status?` ne parle que de la dernière sauvegarde.
-  def notify_end!(_kind, changement: saved_change_to_status?) = raise(NotImplementedError)
+  def notify_end!(_kind, change: saved_change_to_status?) = raise(NotImplementedError)
 end

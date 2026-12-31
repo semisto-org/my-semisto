@@ -43,9 +43,9 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
     r = read("/my/projects/#{@projet.id}/trash", "project_trash")
     assert_response :success
     assert_equal [ "Plan de plantation", "Ancien" ], r["elements"].map { _1["title"] }
-    assert_equal TrashPurgeJob::RETENTION.in_days.to_i, r["retention_jours"]
+    assert_equal TrashPurgeJob::RETENTION.in_days.to_i, r["retention_days"]
     assert_equal @hub.id, r["projet"]["hub_id"]
-    assert_not r["tronque"]
+    assert_not r["truncated"]
   end
 
   test "un élément actif ou archivé n'est pas dans la corbeille, et inversement" do
@@ -108,8 +108,8 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
 
     items = read("/my/projects/#{@projet.id}/archived", "project_archived")["elements"]
     card = items.find { _1["title"] == "Carte A" }
-    assert_equal column.title, card["avec_parent"]
-    assert_nil items.find { _1["title"] == column.title }["avec_parent"]
+    assert_equal column.title, card["with_parent"]
+    assert_nil items.find { _1["title"] == column.title }["with_parent"]
   end
 
   # ── Projets archivés du hub ────────────────────────────────────────────────
@@ -127,7 +127,7 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
     r = read("/my/project_archives", "project_archives")
     assert_response :success
     assert_equal [ "Géré", "Ouvert" ], r["archives"].map { _1["name"] }
-    assert_equal [ true, false ], r["archives"].map { _1["peut_desarchiver"] }
+    assert_equal [ true, false ], r["archives"].map { _1["can_unarchive"] }
     assert_equal "Vergers", r["archives"].first["dossier"]
     assert_match(/\A#[0-9a-f]{6}\z/, r["archives"].first["pole_color"])
     assert_empty r["corbeille"]
@@ -150,7 +150,7 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:role, "admin")
     r = read("/my/project_archives", "project_archives")
     assert_equal [ "Jeté" ], r["corbeille"].map { _1["name"] }
-    assert r["admin_du_hub"]
+    assert r["hub_admin"]
   end
 
   test "un dossier d'un autre hub est un 404" do

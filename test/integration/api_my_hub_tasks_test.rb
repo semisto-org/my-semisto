@@ -65,7 +65,7 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     task_id = create_task(list_id)
 
     body = todoset_json(auth(@other_one))
-    list = body.dig("todoset", "listes").find { _1["id"] == list_id }
+    list = body.dig("todoset", "lists").find { _1["id"] == list_id }
     assert_equal [ "Trier les outils" ], list["taches"].map { _1["title"] }
     assert_includes body.dig("todoset", "personnes").map { _1["id"] }, @other_one.id
 
@@ -139,7 +139,7 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/hub_tasks/todolists/#{barn}", headers: @headers
     assert_response :success
     todoset = JSON.parse(response.body).dig("project_todolist", "todoset")
-    assert_equal [ orchard ], todoset["autres_listes"].map { _1["id"] }
+    assert_equal [ orchard ], todoset["other_lists"].map { _1["id"] }
     assert_includes todoset["personnes"].map { _1["id"] }, @other_one.id
 
     post "/api/v1/todolists/#{orchard}/demote", params: { target_todolist_id: barn }, headers: @headers, as: :json
@@ -178,7 +178,7 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
 
     # Tout membre actif la voit, sans être membre du projet d'origine.
     body = todoset_json(auth(@other_one))
-    assert_includes body.dig("todoset", "listes").map { _1["id"] }, list.id
+    assert_includes body.dig("todoset", "lists").map { _1["id"] }, list.id
   end
 
   test "import moves a single project to-do into a list of the section, or with the loose ones" do

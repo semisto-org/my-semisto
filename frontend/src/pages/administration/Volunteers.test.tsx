@@ -28,7 +28,7 @@ const row = (key: string, name: string, extra: Partial<VolunteerRow> = {}): Volu
   paiements: 1,
   forfait_cents: null,
   km: 50,
-  montant_cents: 2_100,
+  amount_cents: 2_100,
   controles: [OK],
   ...extra,
 });
@@ -48,35 +48,35 @@ const LIST: VolunteerList = {
     reglages: [],
   },
   annee: 2026,
-  sous_titre: "Liste nominative des défraiements 2026, confrontée au barème légal",
+  subtitle: "Liste nominative des défraiements 2026, confrontée au barème légal",
   bareme: {
-    km_voiture: "0.4326",
-    km_voiture_du: "2026-07-01",
-    km_voiture_au: "2027-06-30",
-    taux_hub_cents: 42,
-    taux_hub_au_dessus: false,
-    forfait: { jour_cents: 4_402, an_cents: 176_083, an_majore_cents: 323_391, velo: "0.37" },
-    forfait_inconnu: null,
-    km_cumul_max: 2_000,
+    car_km: "0.4326",
+    car_km_from: "2026-07-01",
+    car_km_to: "2027-06-30",
+    hub_rate_cents: 42,
+    hub_rate_above: false,
+    forfait: { day_cents: 4_402, an_cents: 176_083, an_majore_cents: 323_391, bike: "0.37" },
+    unknown_flat_rate: null,
+    max_cumulated_km: 2_000,
     cumul: "Forfait et frais réels ne se cumulent pas.",
   },
   obligations: ["Tenir la liste nominative.", "Garder la preuve.", "Informer chaque volontaire.", "Pas de fiche fiscale."],
-  totaux: { personnes: 2, km: 2_150, montant_cents: 94_400, forfait_cents: 4_000, paiements: 3 },
+  totaux: { personnes: 2, km: 2_150, amount_cents: 94_400, forfait_cents: 4_000, paiements: 3 },
   colonnes: {
     table: "volunteers",
-    ordre: ["person", "email", "payments", "forfait", "km", "amount", "control"],
-    masquees: ["email", "forfait"],
-    requises: ["person"],
+    order: ["person", "email", "payments", "forfait", "km", "amount", "control"],
+    hidden: ["email", "forfait"],
+    required: ["person"],
     defaut: true,
-    libelles: { person: "Personne", email: "E-mail", payments: "Défraiements", forfait: "Forfaits", km: "Kilomètres", amount: "Montant", control: "Contrôle" },
+    labels: { person: "Personne", email: "E-mail", payments: "Défraiements", forfait: "Forfaits", km: "Kilomètres", amount: "Montant", control: "Contrôle" },
   },
   lignes: [
     row("user-1", "Léa Martin", {
       km: 2_100,
-      montant_cents: 88_200,
+      amount_cents: 88_200,
       controles: [{ cle: "km", libelle: "Plus de 2 000 km : pas de forfait en plus cette année", ton: "attention" }],
     }),
-    row("user-2", "Tom Exemple", { paiements: 2, forfait_cents: 4_000, montant_cents: 6_100 }),
+    row("user-2", "Tom Exemple", { paiements: 2, forfait_cents: 4_000, amount_cents: 6_100 }),
   ],
   vide: null,
   csv: "/administratio/volunteers.csv",
@@ -88,7 +88,7 @@ const LIST: VolunteerList = {
     ],
     structures: [{ id: 1, nom: "Semisto ASBL" }],
     structure_id: 1,
-    jour_cents: 4_402,
+    day_cents: 4_402,
   },
 };
 
@@ -97,7 +97,7 @@ const RECORD: VolunteerRecord = {
   nom: "Tom Exemple",
   email: "tom@exemple.org",
   annee: 2026,
-  faits: { km: 50, montant_cents: 6_100, forfait_cents: 4_000, paiements: 2 },
+  faits: { km: 50, amount_cents: 6_100, forfait_cents: 4_000, paiements: 2 },
   controles: [OK],
   paiements: [
     {
@@ -106,12 +106,12 @@ const RECORD: VolunteerRecord = {
       regime: "km",
       jours: null,
       km: 50,
-      taux_cents: 42,
-      montant_cents: 2_100,
-      au_dessus: false,
+      rate_cents: 42,
+      amount_cents: 2_100,
+      above: false,
       objet: null,
-      categorie_speciale: null,
-      forfait_id: null,
+      special_category: null,
+      flat_rate_id: null,
       retirable: false,
     },
     {
@@ -120,12 +120,12 @@ const RECORD: VolunteerRecord = {
       regime: "forfait",
       jours: 1,
       km: null,
-      taux_cents: null,
-      montant_cents: 4_000,
-      au_dessus: false,
+      rate_cents: null,
+      amount_cents: 4_000,
+      above: false,
       objet: "Plantation",
-      categorie_speciale: false,
-      forfait_id: 9,
+      special_category: false,
+      flat_rate_id: 9,
       retirable: true,
     },
   ],
@@ -156,7 +156,7 @@ function stub({
         return ok(r.corps, r.status);
       }
       if (url.includes("/my/administration/volunteers/person")) return ok({ volontaire: record });
-      if (url.includes("/my/administration/volunteers")) return ok({ administratif_volontaires: list });
+      if (url.includes("/my/administration/volunteers")) return ok({ administration_volunteers: list });
       return ok({});
     }),
   );
@@ -280,7 +280,7 @@ describe("Administratif, Volontaires", () => {
     const cap = "dépasse le plafond journalier (44,02 € pour ces jours)";
     const calls = stub({
       ecriture: [
-        { status: 422, corps: { error: { code: "invalid", messages: [`Le montant ${cap}`], champs: { amount_cents: [`Le montant ${cap}`] } } } },
+        { status: 422, corps: { error: { code: "invalid", messages: [`Le montant ${cap}`], fields: { amount_cents: [`Le montant ${cap}`] } } } },
       ],
     });
     renderPage("/administration/volunteers?allowance=1");

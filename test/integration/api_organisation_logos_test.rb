@@ -36,10 +36,10 @@ class ApiOrganisationLogosTest < ActionDispatch::IntegrationTest
     person = @hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Exemple")
     person.linked_organisations << @contact
     get "/api/v1/my/contacts", params: { type: "organisation", q: "Atelier Exemple" }
-    line = json["contacts_liste"]["lignes"].sole
-    assert_equal [ logo, "Namur", 1, nil ], line.values_at("logo_url", "ville", "personnes", "site")
+    line = json["contacts_list"]["lignes"].sole
+    assert_equal [ logo, "Namur", 1, nil ], line.values_at("logo_url", "city", "personnes", "site")
     get "/api/v1/my/contacts/#{person.id}"
-    assert_equal logo, json["contacts_fiche"]["contact"]["liees"]["contacts"].sole["logo_url"]
+    assert_equal logo, json["contacts_record"]["contact"]["liees"]["contacts"].sole["logo_url"]
 
     delete "/api/v1/my/contacts/#{@contact.id}/logo", headers: SAME_ORIGIN
     assert_response :success
@@ -72,9 +72,9 @@ class ApiOrganisationLogosTest < ActionDispatch::IntegrationTest
     patch "/api/v1/my/contacts/#{@contact.id}", params: { contact: { website_url: "atelier.exemple.org" } }, headers: SAME_ORIGIN
     assert_response :success
     get "/api/v1/my/contacts/#{@contact.id}/edit"
-    assert_equal "https://atelier.exemple.org", json["contacts_formulaire"]["valeurs"]["website_url"]
+    assert_equal "https://atelier.exemple.org", json["contacts_form"]["valeurs"]["website_url"]
     get "/api/v1/my/contacts/#{@contact.id}"
-    assert_equal [ "https://atelier.exemple.org", true, nil ], json["contacts_fiche"]["contact"].values_at("site", "logo_cherchable", "logo_url")
+    assert_equal [ "https://atelier.exemple.org", true, nil ], json["contacts_record"]["contact"].values_at("site", "searchable_logo", "logo_url")
 
     patch "/api/v1/contacto/contacts/#{@contact.id}", params: { contact: { website_url: "javascript:alert(1)" } }, headers: SAME_ORIGIN
     assert_response :unprocessable_content

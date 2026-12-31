@@ -21,19 +21,19 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def projet(name, membres: [ @me ], hub: @hub, createur: @other_one, **attrs)
-    Current.set(user: createur, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: "circle", creator: createur, access: "invite_only", **attrs)
-      ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      @table = p.install_tool!(kind: "message_board", creator: createur).root_recording
+  def projet(name, membres: [ @me ], hub: @hub, creator: @other_one, **attrs)
+    Current.set(user: creator, hub: hub) do
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: creator, access: "invite_only", **attrs)
+      ([ creator ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      @table = p.install_tool!(kind: "message_board", creator: creator).root_recording
       p
     end
   end
 
-  def poster(project, title, corps: "Rendez-vous samedi au verger.", auteur: @other_one, categorie: nil, il_y_a: 0)
-    Current.set(user: auteur, hub: project.hub) do
+  def poster(project, title, corps: "Rendez-vous samedi au verger.", author: @other_one, categorie: nil, il_y_a: 0)
+    Current.set(user: author, hub: project.hub) do
       table = Recording.where(bucket: project, recordable_type: "MessageBoard").order(:id).first!
-      r = Recording.compose!(bucket: project, creator: auteur, parent: table, recordable: Message.new, title: title)
+      r = Recording.compose!(bucket: project, creator: author, parent: table, recordable: Message.new, title: title)
       r.recordable.update!(body: corps)
       r.recordable.categorize!(categorie) if categorie
       r.update_columns(created_at: il_y_a.days.ago)
@@ -72,11 +72,11 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     row = body["messages"].find { _1["id"] == recent.id }
     assert_equal announcement.label, row.dig("category", "label")
     assert_equal announcement.id, row.dig("category", "id")
-    assert_equal @other_one.display_name, row.dig("auteur", "name")
-    assert_equal "Rendez-vous samedi au verger.", row["extrait"]
+    assert_equal @other_one.display_name, row.dig("author", "name")
+    assert_equal "Rendez-vous samedi au verger.", row["excerpt"]
     assert_equal 2, row["commentaires"]
     assert_not row["lu"]
-    assert body["messages"].first["epingle"]
+    assert body["messages"].first["pinned"]
     assert_includes body["categories"].map { _1["id"] }, announcement.id
   end
 
@@ -139,7 +139,7 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     row = body["brouillons"].first
     assert_equal "Programmé", row["title"]
     assert row["publish_at"]
-    assert_equal "Texte de Programmé", row["extrait"]
+    assert_equal "Texte de Programmé", row["excerpt"]
   end
 
   test "deux tableaux : tous listés, le premier par défaut, `tableau` choisit, un autre id répond 404" do

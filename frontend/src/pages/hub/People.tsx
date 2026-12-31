@@ -96,7 +96,7 @@ export function People() {
                 />
               </div>
             </div>
-            <LenseNote lentilles={data.lentilles} />
+            <LenseNote lenses={data.lenses} />
             {visible.length === 0 ? (
               <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Personne ne correspond à « {search.trim()} ».</p>
             ) : (
@@ -105,7 +105,7 @@ export function People() {
                   <Row
                     key={p.membership_id}
                     p={p}
-                    lentilles={data.lentilles}
+                    lenses={data.lenses}
                     announce={setAnnouncement}
                     removed={(text) => {
                       setAnnouncement(text);
@@ -118,7 +118,7 @@ export function People() {
               </ul>
             )}
           </section>
-          <Invite projets={data.projets} personnes={data.personnes} calmPeriod={data.periode_calme} announce={setAnnouncement} />
+          <Invite projets={data.projets} personnes={data.personnes} calmPeriod={data.quiet_period} announce={setAnnouncement} />
         </>
       )}
     </SettingsFrame>
@@ -127,7 +127,7 @@ export function People() {
 
 // Ce que donne une lentille, dit là où on l'attribue (v1 #1059) : seule celle
 // du design en a besoin, sa portée dépasse les projets dont on est membre.
-function LenseNote({ lentilles: lenses }: { lentilles: Lens[] }) {
+function LenseNote({ lenses: lenses }: { lenses: Lens[] }) {
   const design = lenses.find((l) => l.cle === "conceptio");
   if (!design) return null;
   return (
@@ -154,14 +154,14 @@ type Confirmation = "retirer" | "avatar" | "role" | null;
 
 function Row({
   p,
-  lentilles: lenses,
+  lenses: lenses,
   announce,
   removed,
   removedRole,
   allocate,
 }: {
   p: Person;
-  lentilles: Lens[];
+  lenses: Lens[];
   announce: (t: string) => void;
   removed: (t: string) => void;
   removedRole: () => void;
@@ -314,7 +314,7 @@ function Row({
               id={`role-${p.membership_id}`}
               value={p.role}
               aria-disabled={changeRole.isPending || undefined}
-              aria-describedby={p.seul_admin ? `seul-admin-${p.membership_id}` : undefined}
+              aria-describedby={p.only_admin ? `seul-admin-${p.membership_id}` : undefined}
               onChange={(e) => {
                 const v = e.target.value as "admin" | "member";
                 // Se retirer soi-même le rôle d'admin ferme cet écran : on le confirme.
@@ -443,7 +443,7 @@ function Row({
           </div>
         </div>
       </div>
-      {p.seul_admin && (
+      {p.only_admin && (
         <p id={`seul-admin-${p.membership_id}`} className="m-0 text-sm text-texte-discret">
           Seul·e admin du hub : ce rôle reste tant qu'il n'y a pas d'autre admin.
         </p>
@@ -453,7 +453,7 @@ function Row({
           Envoi de l'avatar…
         </p>
       )}
-      <LenseAccess membershipId={p.membership_id} nom={p.nom} granted={p.lentilles} lentilles={lenses} announce={announce} />
+      <LenseAccess membershipId={p.membership_id} nom={p.nom} granted={p.lenses} lenses={lenses} announce={announce} />
       {confirm && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
           <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
@@ -492,13 +492,13 @@ export function LenseAccess({
   membershipId,
   nom: name,
   granted,
-  lentilles: lenses,
+  lenses: lenses,
   announce,
 }: {
   membershipId: number;
   nom: string;
   granted: string[];
-  lentilles: Lens[];
+  lenses: Lens[];
   announce: (t: string) => void;
 }) {
   const toggle = useToggleLens();
@@ -646,7 +646,7 @@ function Invite({ projets: projects, personnes: people, calmPeriod, announce }: 
     announce("");
     invite.mutate(
       {
-        invitees: filled.map((r) => ({ first_name: r.first_name.trim(), last_name: r.last_name.trim(), email_address: r.email_address.trim() })),
+        invited: filled.map((r) => ({ first_name: r.first_name.trim(), last_name: r.last_name.trim(), email_address: r.email_address.trim() })),
         role,
         note: note.trim(),
       },

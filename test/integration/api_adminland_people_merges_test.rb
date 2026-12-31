@@ -37,7 +37,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     row = corps.dig("people_merges", "results").sole
     assert_equal @absorbed.id, row["id"]
     assert_equal [ { "id" => @hub.id, "name" => @hub.name } ], row["hubs"]
-    assert_equal false, row["hors_portee"]
+    assert_equal false, row["out_of_reach"]
   end
 
   test "la liste ne nomme jamais un compte d'un autre hub, ni les autres hubs d'un compte du hub" do
@@ -51,7 +51,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     assert_not_includes ids, foreign.id
     row = corps.dig("people_merges", "results").find { |r| r["id"] == @absorbed.id }
     assert_equal [ @hub.id ], row["hubs"].map { |h| h["id"] }, "l'autre hub n'est pas nommé"
-    assert row["hors_portee"], "mais le compte est signalé hors de portée d'un admin de hub"
+    assert row["out_of_reach"], "mais le compte est signalé hors de portée d'un admin de hub"
 
     get PATH, params: { ids: "#{@survivor.id},#{foreign.id}" }
     assert_equal [ @survivor.id ], corps.dig("people_merges", "results").map { |r| r["id"] }

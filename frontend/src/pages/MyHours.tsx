@@ -156,7 +156,7 @@ export function MyHours() {
         <NewTimesheet
           initialProject={initialProject}
           announce={setAnnouncement}
-          fermer={() => {
+          close={() => {
             setNew(false);
             open.current?.focus();
           }}
@@ -504,7 +504,7 @@ function Row({
       {mode === "modifier" && (
         <Correction
           l={l}
-          fermer={() => {
+          close={() => {
             setMode("lire");
             edit.current?.focus();
           }}
@@ -523,7 +523,7 @@ function Row({
 // La correction d'une ligne : les champs que la v1 édite sur place (date, note,
 // heures, nature, kilomètres). Le projet ne bouge pas d'ici (geste d'admin,
 // #1647) ; la phase et le reste vivent dans l'écran complet de la v1.
-function Correction({ l, fermer: close, corrected }: { l: TimesheetEntry; fermer: () => void; corrected: () => void }) {
+function Correction({ l, close: close, corrected }: { l: TimesheetEntry; close: () => void; corrected: () => void }) {
   const id = useId();
   const ids = { worked_on: `${id}-date`, description: `${id}-note`, hours: `${id}-heures`, nature: `${id}-nature`, kilometers: `${id}-km` };
   const [v, setV] = useState({ worked_on: l.worked_on, description: l.description ?? "", hours: String(l.hours).replace(".", ","), nature: l.nature, kilometers: String(l.kilometers) });
@@ -555,7 +555,7 @@ function Correction({ l, fermer: close, corrected }: { l: TimesheetEntry; fermer
     // Rien n'a changé : on referme, sans rien écrire ni annoncer.
     if (Object.keys(fields).length === 0) return close();
     correct.mutate(
-      { id: l.id, champs: fields },
+      { id: l.id, fields: fields },
       {
         onSuccess: corrected,
         onError: (err) => {
@@ -648,7 +648,7 @@ function Correction({ l, fermer: close, corrected }: { l: TimesheetEntry; fermer
 // « Nouveau timesheet » : le panneau v1 de la barre du bas (#770). Pas de projet
 // présélectionné (2026-09-06), Semos par défaut (2026-10-28), la case « hors
 // forfait » seulement sur du facturable, et ce qui est déjà saisi aujourd'hui.
-function NewTimesheet({ announce, fermer: close, initialProject }: { announce: (t: string) => void; fermer: () => void; initialProject: number | null }) {
+function NewTimesheet({ announce, close: close, initialProject }: { announce: (t: string) => void; close: () => void; initialProject: number | null }) {
   const form = useTimesheetForm(true);
   const f = form.data;
   return (
@@ -825,7 +825,7 @@ function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t
           libelle={projectName}
           search={searchProject}
           vide="Choisir un projet…"
-          etiquette="Projet"
+          label="Projet"
           invalid={errors.described(ids.project)["aria-invalid"]}
           describedBy={errors.described(ids.project)["aria-describedby"]}
           onChoose={(key) => (setProject(key), clear(ids.project))}

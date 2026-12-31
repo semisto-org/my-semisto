@@ -25,7 +25,7 @@ class ApiMyMemberCardTest < ActionDispatch::IntegrationTest
   end
 
   def body = JSON.parse(response.body)
-  def ecrire(params) = patch("/api/v1/my/card", params: params, headers: SAME_ORIGIN, as: :json)
+  def write(params) = patch("/api/v1/my/card", params: params, headers: SAME_ORIGIN, as: :json)
 
   def read
     get "/api/v1/my/card"
@@ -45,7 +45,7 @@ class ApiMyMemberCardTest < ActionDispatch::IntegrationTest
     assert_includes c["qr_svg"], 'fill="currentColor"'
     assert_equal MySemisto::MemberCard::PLANTS, c["choices"]["plants"].map { _1["key"] }
     assert_equal I18n.t("my_semisto.card.fruits.greengage"), c["choices"]["fruits"].find { _1["key"] == "greengage" }["label"]
-    assert_equal 90, c["choices"]["phrase_max"]
+    assert_equal 90, c["choices"]["max_sentence"]
     assert c["can_edit"]
 
     @member.update!(visible_in_directory: false)
@@ -61,19 +61,19 @@ class ApiMyMemberCardTest < ActionDispatch::IntegrationTest
   end
 
   test "à ton image : plante, fruit, phrase sans guillemets, verso ; un choix hors liste est refusé au champ" do
-    ecrire card_plant: "foret", card_fruit: "greengage", card_phrase: "« Je plante pour demain »", card_show_stamps: false, card_show_semos: true
+    write card_plant: "foret", card_fruit: "greengage", card_phrase: "« Je plante pour demain »", card_show_stamps: false, card_show_semos: true
     assert_response :success
     assert_equal I18n.t("my_semisto.card.saved"), body["notice"]
     c = body["member_card"]
-    assert_equal [ "foret", "greengage", "Je plante pour demain", false ], [ c["plant"], c["fruit"], c["phrase"], c["show_stamps"] ]
+    assert_equal [ "foret", "greengage", "Je plante pour demain", false ], [ c["plant"], c["fruit"], c["sentence"], c["show_stamps"] ]
 
-    ecrire card_plant: "cactus"
+    write card_plant: "cactus"
     assert_response :unprocessable_content
     assert body.dig("error", "fields", "card_plant").present?
-    ecrire card_phrase: "x" * 91
+    write card_phrase: "x" * 91
     assert_response :unprocessable_content
     assert body.dig("error", "fields", "card_phrase").present?
-    ecrire card_show_stamps: "oui"
+    write card_show_stamps: "oui"
     assert_response :unprocessable_content
     assert_equal "foret", @member.reload.card_plant
   end
@@ -105,7 +105,7 @@ class ApiMyMemberCardTest < ActionDispatch::IntegrationTest
     post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     c = read
     assert_not c["can_edit"]
-    ecrire card_fruit: "cherry"
+    write card_fruit: "cherry"
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
     assert_not_equal "cherry", target.member.reload.card_fruit

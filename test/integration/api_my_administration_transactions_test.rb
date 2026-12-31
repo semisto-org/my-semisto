@@ -36,13 +36,13 @@ class ApiMyAdministrationTransactionsTest < ActionDispatch::IntegrationTest
   test "la coquille : barre (Mouvements vers la v2), exercice, colonnes de la personne" do
     get URL, params: { fiscal_year: "2026" }
     assert_response :success
-    body = response.parsed_body["administratif_mouvements"]
+    body = response.parsed_body["administration_transactions"]
     assert_equal 2026, body.dig("contexte", "exercice")
     entry = body.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "transactions" }
     assert_match %r{\A/app/administration/transactions\?}, entry["url"]
     assert_equal "transactions", body.dig("colonnes", "table")
-    assert_includes body.dig("colonnes", "ordre"), "credit"
-    assert_includes body.dig("colonnes", "requises"), "counterpart"
+    assert_includes body.dig("colonnes", "order"), "credit"
+    assert_includes body.dig("colonnes", "required"), "counterpart"
   end
 
   test "les colonnes : retenues par personne, la contrepartie ne se masque pas, retour au défaut" do
@@ -51,7 +51,7 @@ class ApiMyAdministrationTransactionsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal %w[memo], @user.reload.view_preference("administratio:columns:transactions")["hidden"], "la contrepartie ne se masque pas"
     get URL
-    assert_equal %w[counterpart date], response.parsed_body.dig("administratif_mouvements", "colonnes", "ordre").first(2)
+    assert_equal %w[counterpart date], response.parsed_body.dig("administration_transactions", "colonnes", "order").first(2)
 
     delete "/api/v1/my/administration/columns/transactions", as: :json, headers: SAME_ORIGIN
     assert_response :success
@@ -63,7 +63,7 @@ class ApiMyAdministrationTransactionsTest < ActionDispatch::IntegrationTest
     get "#{URL}/#{tx.id}"
     assert_response :success
     m = response.parsed_body["mouvement"]
-    assert_equal({ "possible" => true, "motif_requis" => true, "refus" => nil }, m["suppression"])
+    assert_equal({ "possible" => true, "reason_required" => true, "refus" => nil }, m["suppression"])
     assert_equal "created", m["journal"].first["action"]
     assert_nil m["exercice_cloture"]
 
@@ -71,7 +71,7 @@ class ApiMyAdministrationTransactionsTest < ActionDispatch::IntegrationTest
                                     status: "planned", payment_type: "bank_transfer", invoice_date: Date.new(2026, 3, 10), structure: @structure)
     tx.reconcile_with!(expense)
     get "#{URL}/#{tx.id}"
-    assert_equal({ "possible" => false, "motif_requis" => true, "refus" => "rapprochee" }, response.parsed_body.dig("mouvement", "suppression"))
+    assert_equal({ "possible" => false, "reason_required" => true, "refus" => "rapprochee" }, response.parsed_body.dig("mouvement", "suppression"))
   end
 
   test "dans un exercice clôturé, le tiroir le dit et la suppression est refusée" do

@@ -9,7 +9,7 @@
 #     projet ; une colonne ou une carte hors de ce tableau, ou à la corbeille,
 #     répond 404 ;
 #   · l'écriture n'est offerte que là où `Project#writable_by?` le dit, comme
-#     `lecture_seule?` en v1 ; les gestes eux-mêmes passent par les portes
+#     `read_only?` en v1 ; les gestes eux-mêmes passent par les portes
 #     existantes (`/card_tables/:id/columns`, `/card_columns/:id`, `/cards/:id`,
 #     `/recordings/:id/column`, `/recordings/:id/subtasks`, la spine), où le
 #     modèle refuse encore.
@@ -45,12 +45,12 @@ class ProjectCardTable
       projet: project_json,
       tableau: { id: table.id, title: table.title },
       colonnes: columns.map do |c|
-        column_json(c, repliees: folded, guetteurs: watchers).merge(
+        column_json(c, folded: folded, watchers: watchers).merge(
           cartes: (by_column[c.id] || []).map { |r| summary_card(r, subtasks) }
         )
       end,
       archivees: archived.size,
-      colonnes_archivees: archived.map { archived_column_json(_1, reopened_cards[_1.id] || 0) },
+      archived_columns: archived.map { archived_column_json(_1, reopened_cards[_1.id] || 0) },
       couleurs: CardColumn::COLORS,
       personnes: personnes
     }
@@ -68,12 +68,12 @@ class ProjectCardTable
       date: Date.current.iso8601,
       projet: project_json,
       tableau: { id: table.id, title: table.title },
-      colonne: column_json(col, repliees: Set.new, guetteurs: watchers).merge(
+      colonne: column_json(col, folded: Set.new, watchers: watchers).merge(
         cartes: cards.map do |r|
           summary_card(r, subtasks).merge(
-            auteur: personne(r.creator),
+            author: personne(r.creator),
             # Le jour d'achèvement : une carte sans completed_at retombe sur sa dernière mise à jour.
-            termine_le: (r.recordable.completed_at || r.updated_at).iso8601
+            finished_on: (r.recordable.completed_at || r.updated_at).iso8601
           )
         end
       ),
@@ -99,7 +99,7 @@ class ProjectCardTable
       carte: {
         id: rec.id, title: rec.title, status: rec.status, due_on: c.due_on&.iso8601,
         on_hold: c.on_hold?, done: c.done?, completed_at: c.completed_at&.iso8601,
-        auteur: personne(rec.creator), created_at: rec.created_at.iso8601,
+        author: personne(rec.creator), created_at: rec.created_at.iso8601,
         assignees: c.assignees.map { personne(_1) },
         content_html: html(c.content, "h1" => "h2"),
         content_editable: editable_source_with_attachments?(c.content),
@@ -112,7 +112,7 @@ class ProjectCardTable
         base
       end,
       position: rec.parent_id.to_s + (c.on_hold? ? ":hold" : ""),
-      sous_taches: subtasks_of(rec),
+      subtasks: subtasks_of(rec),
       evenements: evenements(rec),
       **fil(rec, user),
       personnes: personnes
@@ -141,14 +141,14 @@ class ProjectCardTable
     table
   end
 
-  def column_json(c, repliees:, guetteurs:)
+  def column_json(c, folded:, watchers:)
     k = c.recordable
     {
       id: c.id, kind: k.kind, name: k.display_name, title: c.title, color: k.color,
       on_hold_enabled: k.on_hold_enabled, renamable: k.renamable?, removable: k.removable?,
-      holdable: k.holdable?, collapsible: k.collapsible?, collapsed: k.collapsible? && repliees.include?(c.id),
-      guetteurs: (guetteurs[c.id] || []).filter_map { personne(_1.user) },
-      guette: (guetteurs[c.id] || []).any? { _1.user_id == user.id }
+      holdable: k.holdable?, collapsible: k.collapsible?, collapsed: k.collapsible? && folded.include?(c.id),
+      watchers: (watchers[c.id] || []).filter_map { personne(_1.user) },
+      watched: (watchers[c.id] || []).any? { _1.user_id == user.id }
     }
   end
 
@@ -181,7 +181,7 @@ class ProjectCardTable
     {
       id: r.id, title: r.title, due_on: c.due_on&.iso8601, on_hold: c.on_hold?,
       completed_at: c.completed_at&.iso8601,
-      sous_taches: subtasks[r.id],
+      subtasks: subtasks[r.id],
       assignees: c.assignees.map { personne(_1) }
     }
   end
@@ -197,7 +197,7 @@ class ProjectCardTable
   # côté écran (le fil de la v1 : `Recording#thread`).
   def evenements(rec)
     rec.events.where.not(action: "commented").includes(:actor).order(:created_at).map do |e|
-      { id: e.id, auteur: personne(e.actor), created_at: e.created_at.iso8601, action: e.action, colonne: e.details.to_h["column"] }
+      { id: e.id, author: personne(e.actor), created_at: e.created_at.iso8601, action: e.action, colonne: e.details.to_h["column"] }
     end
   end
 

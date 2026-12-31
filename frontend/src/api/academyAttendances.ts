@@ -14,9 +14,9 @@ export type AttendanceSession = {
   id: number;
   nom: string;
   url: string;
-  presences_url: string;
-  jour_j_url: string;
-  bascule_url: string;
+  attendances_url: string;
+  day_of_url: string;
+  toggle_url: string;
   lecture: boolean;
 };
 
@@ -38,20 +38,20 @@ export type PresenceState = "present" | "absent" | "unmarked";
 export type AttendancePage = {
   session: AttendanceSession;
   entete: ApiSessionHeader;
-  seances: PresenceClassSession[];
-  participants: { id: number; nom: string; cases: PresenceState[] }[];
+  class_sessions: PresenceClassSession[];
+  participants: { id: number; nom: string; checkboxes: PresenceState[] }[];
 };
 
-export type DayOfPerson = { id: number; nom: string; remarques: string | null; arrive: boolean };
+export type DayOfPerson = { id: number; nom: string; remarks: string | null; arrived: boolean };
 
 export type DayOfPage = {
   session: AttendanceSession;
   entete: ApiSessionHeader;
   seance: PresenceClassSession | null;
-  seances: PresenceClassSession[];
+  class_sessions: PresenceClassSession[];
   personnes: DayOfPerson[];
-  arrives: number;
-  ecrire_au_groupe: string[];
+  arrived: number;
+  write_to_group: string[];
   formateurs: { id: number; nom: string; telephone: string | null; email: string | null }[];
 };
 
@@ -111,22 +111,22 @@ export function useToggle(listId: number, id: string | undefined) {
       ];
       client.setQueriesData<AttendancePage>({ queryKey: ["academy", "presences", id] }, (m) => {
         if (!m) return m;
-        const col = m.seances.findIndex((s) => s.id === b.seance);
+        const col = m.class_sessions.findIndex((s) => s.id === b.seance);
         if (col < 0) return m;
         return {
           ...m,
-          participants: m.participants.map((p) => (p.id === b.participant ? { ...p, cases: p.cases.map((c, i) => (i === col ? afterToggle(c) : c)) } : p)),
+          participants: m.participants.map((p) => (p.id === b.participant ? { ...p, checkboxes: p.checkboxes.map((c, i) => (i === col ? afterToggle(c) : c)) } : p)),
         };
       });
       client.setQueriesData<DayOfPage>({ queryKey: ["academy", "jour-j", id] }, (j) => {
         if (!j || j.seance?.id !== b.seance) return j;
-        let arrived = j.arrives;
+        let arrived = j.arrived;
         const people = j.personnes.map((p) => {
           if (p.id !== b.participant) return p;
-          arrived += p.arrive ? -1 : 1;
-          return { ...p, arrive: !p.arrive };
+          arrived += p.arrived ? -1 : 1;
+          return { ...p, arrived: !p.arrived };
         });
-        return { ...j, personnes: people, arrives: arrived };
+        return { ...j, personnes: people, arrived: arrived };
       });
       return { avant: before };
     },

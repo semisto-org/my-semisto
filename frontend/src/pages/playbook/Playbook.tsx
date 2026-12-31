@@ -93,9 +93,9 @@ function TableOfContentColumn({ sommaire: tableOfContents, courant: current }: {
       <Link to="/playbook" className={`inline-flex min-h-11 items-center font-black text-encre no-underline hover:underline ${focus}`} {...active("/app/playbook")}>
         Playbook
       </Link>
-      {tableOfContents.chapitres.length > 0 && (
+      {tableOfContents.chapters.length > 0 && (
         <ol className="m-0 flex list-none flex-col gap-2 p-0">
-          {tableOfContents.chapitres.map((c) => (
+          {tableOfContents.chapters.map((c) => (
             <li key={c.id}>
               <AppLink url={c.lien} className={`inline-flex min-h-11 items-center font-bold text-encre no-underline hover:underline aria-[current=page]:text-prune ${focus}`} {...active(c.lien)}>
                 <span className="[overflow-wrap:anywhere]">{c.titre}</span>
@@ -233,13 +233,13 @@ export function PlaybookHome() {
         </p>
       </header>
 
-      {d.a_lire.length > 0 && (
+      {d.to_read.length > 0 && (
         <section aria-labelledby="t-a-lire" className="rounded-2xl border border-ton-attention/20 bg-tuile-ble p-5" data-testid="playbook-a-lire">
           <h2 id="t-a-lire" className="m-0 text-lg font-black text-encre">
-            {d.a_lire_titre}
+            {d.to_read_title}
           </h2>
           <ul className="m-0 mt-2 flex list-none flex-col p-0">
-            {d.a_lire.map((p) => (
+            {d.to_read.map((p) => (
               <li key={p.id}>
                 <AppLink url={p.lien} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                   {p.titre}
@@ -250,11 +250,11 @@ export function PlaybookHome() {
         </section>
       )}
 
-      {d.sommaire.chapitres.length === 0 ? (
+      {d.sommaire.chapters.length === 0 ? (
         <p className="m-0 text-texte-discret">Le Playbook n'a pas encore de chapitre.</p>
       ) : (
         <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
-          {d.sommaire.chapitres.map((c) => (
+          {d.sommaire.chapters.map((c) => (
             <li key={c.id} className={`${card} flex flex-col gap-2`} data-testid="playbook-chapitre">
               <h2 className="m-0 text-lg font-black text-encre">
                 <AppLink url={c.lien} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focus}`}>
@@ -310,15 +310,15 @@ export function PlaybookChapterPage() {
           {d.titre}
         </h1>
         {d.description_html && <HtmlPlaybook html={d.description_html} />}
-        {d.coauteurs.length > 0 && (
+        {d.coauthors.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-sm text-encre-douce">
             <span>Co-auteurs du chapitre :</span>
-            <Authors personnes={d.coauteurs} />
+            <Authors personnes={d.coauthors} />
           </div>
         )}
-        {(d.gestes.ecrire || d.gestes.modifier) && (
+        {(d.gestes.write || d.gestes.modifier) && (
           <p className="m-0 flex flex-wrap gap-2">
-            {d.gestes.ecrire && (
+            {d.gestes.write && (
               <Link to={`/playbook/chapters/${d.id}/pages/new`} className={`${buttonClass} bg-encre text-white`}>
                 Nouvelle page
               </Link>
@@ -348,14 +348,14 @@ export function PlaybookChapterPage() {
 function ChapterPages({ chapitre: chapter, announce }: { chapitre: PlaybookChapter; announce: (t: string) => void }) {
   const move = useMovePage(chapter.id);
   const list = useRef<HTMLOListElement>(null);
-  const [after, setAfter] = useState<{ id: number; sens: "up" | "down"; n: number } | null>(null);
+  const [after, setAfter] = useState<{ id: number; direction: "up" | "down"; n: number } | null>(null);
   const [alert, setAlert, nAlert] = useAlertText();
   const alertRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     if (!after) return;
-    const wanted = list.current?.querySelector<HTMLElement>(`[data-move="${after.id}-${after.sens}"]`);
-    const other = list.current?.querySelector<HTMLElement>(`[data-move="${after.id}-${after.sens === "up" ? "down" : "up"}"]`);
+    const wanted = list.current?.querySelector<HTMLElement>(`[data-move="${after.id}-${after.direction}"]`);
+    const other = list.current?.querySelector<HTMLElement>(`[data-move="${after.id}-${after.direction === "up" ? "down" : "up"}"]`);
     (wanted ?? other)?.focus();
   }, [after, chapter.pages]);
   useEffect(() => {
@@ -366,11 +366,11 @@ function ChapterPages({ chapitre: chapter, announce }: { chapitre: PlaybookChapt
     if (move.isPending) return;
     setAlert(null);
     move.mutate(
-      { id, sens: direction },
+      { id, direction: direction },
       {
         onSuccess: (r) => {
           announce(r.notice);
-          setAfter((a) => ({ id, sens: direction, n: (a?.n ?? 0) + 1 }));
+          setAfter((a) => ({ id, direction: direction, n: (a?.n ?? 0) + 1 }));
         },
         onError: (err) => setAlert(refusalMessage(err) ?? "L'ordre n'a pas pu être enregistré. Réessaie."),
       },
@@ -399,9 +399,9 @@ function ChapterPages({ chapitre: chapter, announce }: { chapitre: PlaybookChapt
                   </>
                 )}
               </h2>
-              {p.auteurs && <p className="m-0 pb-1 text-sm text-texte-discret">{p.auteurs}</p>}
+              {p.authors && <p className="m-0 pb-1 text-sm text-texte-discret">{p.authors}</p>}
             </div>
-            {chapter.gestes.ecrire && n > 1 && (
+            {chapter.gestes.write && n > 1 && (
               <div className="flex flex-none gap-1">
                 {i > 0 && (
                   <button
@@ -470,7 +470,7 @@ export function PlaybookPage() {
     );
   const target: Target = {
     ...d.fil,
-    projet: { hub_id: d.hub_id, writable: d.fil_ouvert },
+    projet: { hub_id: d.hub_id, writable: d.open_thread },
     recordingId: d.id,
     genre: "page",
     cles: [playbookPageKey(d.id), PLAYBOOK],
@@ -498,7 +498,7 @@ export function PlaybookPage() {
           </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-texte-discret" data-testid="playbook-auteurs">
             <span className="sr-only">Auteurs :</span>
-            <Authors personnes={d.auteurs} />
+            <Authors personnes={d.authors} />
             <span>{d.mis_a_jour}</span>
             {d.historique && (
               <AppLink url={d.historique.lien} className={`inline-flex min-h-11 items-center underline ${focus}`}>
@@ -516,30 +516,30 @@ export function PlaybookPage() {
           )}
         </header>
 
-        {d.corps_html ? (
-          <HtmlPlaybook html={d.corps_html} />
+        {d.body_html ? (
+          <HtmlPlaybook html={d.body_html} />
         ) : (
           <p className="m-0 italic text-texte-discret">Cette page n'a pas encore de contenu.</p>
         )}
 
-        {d.page_cle && <KeyPage page={d} announce={announce} />}
+        {d.page_key && <KeyPage page={d} announce={announce} />}
         <Subscribers cible={target} announce={announce} />
       </article>
 
-      {(d.precedente || d.suivante) && (
+      {(d.previous || d.following) && (
         <nav aria-label="Pages du chapitre" className="flex flex-wrap justify-between gap-3">
-          {d.precedente ? (
-            <AppLink url={d.precedente.lien} rel="prev" className={`${secondaryButtonClass} max-w-full`}>
+          {d.previous ? (
+            <AppLink url={d.previous.lien} rel="prev" className={`${secondaryButtonClass} max-w-full`}>
               <span aria-hidden="true">←</span>&nbsp;<span className="sr-only">Page précédente : </span>
-              <span className="[overflow-wrap:anywhere]">{d.precedente.titre}</span>
+              <span className="[overflow-wrap:anywhere]">{d.previous.titre}</span>
             </AppLink>
           ) : (
             <span />
           )}
-          {d.suivante && (
-            <AppLink url={d.suivante.lien} rel="next" className={`${secondaryButtonClass} max-w-full`}>
+          {d.following && (
+            <AppLink url={d.following.lien} rel="next" className={`${secondaryButtonClass} max-w-full`}>
               <span className="sr-only">Page suivante : </span>
-              <span className="[overflow-wrap:anywhere]">{d.suivante.titre}</span>&nbsp;<span aria-hidden="true">→</span>
+              <span className="[overflow-wrap:anywhere]">{d.following.titre}</span>&nbsp;<span aria-hidden="true">→</span>
             </AppLink>
           )}
         </nav>
@@ -550,7 +550,7 @@ export function PlaybookPage() {
           Discussion
         </h2>
         <p className="m-0 text-encre-douce" data-testid="playbook-invite-commentaire">
-          {d.invite_commentaire}
+          {d.comment_prompt}
         </p>
         <Comments cible={target} announce={announce} texte={text} setText={setText} />
       </section>
@@ -561,7 +561,7 @@ export function PlaybookPage() {
 // « C'est une page clé : confirme que tu l'as lue. » Une fois lue, la phrase
 // « Tu as lu cette page le … » prend la place du bouton, et le focus.
 function KeyPage({ page, announce }: { page: PagePlaybook; announce: (t: string) => void }) {
-  const key = page.page_cle!;
+  const key = page.page_key!;
   const read = useJaiRead(page.id);
   const [alert, setAlert, nAlert] = useAlertText();
   const readSentence = useRef<HTMLParagraphElement>(null);
@@ -663,7 +663,7 @@ export function PlaybookHistory() {
           {d.versions.map((v, i) => (
             <li key={i} className={`${card} flex flex-col gap-3`} data-testid="playbook-version">
               <h2 className="m-0 flex flex-wrap items-center gap-2 text-base font-bold text-encre">
-                <span aria-hidden="true">{v.auteur.avatar_url ? <img src={v.auteur.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" /> : <Avatar name={v.auteur.nom} size={28} />}</span>
+                <span aria-hidden="true">{v.author.avatar_url ? <img src={v.author.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" /> : <Avatar name={v.author.nom} size={28} />}</span>
                 <span className="[overflow-wrap:anywhere]">{v.libelle}</span>
               </h2>
               {v.titre && (
@@ -672,9 +672,9 @@ export function PlaybookHistory() {
                   <span className="sr-only">devient</span> <ins className="bg-tuile-lavande text-encre no-underline">{v.titre.apres}</ins>
                 </p>
               )}
-              {v.morceaux.length > 0 && (
+              {v.chunks.length > 0 && (
                 <p className="m-0 whitespace-pre-wrap text-[15px] leading-relaxed text-encre [overflow-wrap:anywhere]">
-                  {v.morceaux.map((m, j) =>
+                  {v.chunks.map((m, j) =>
                     m.genre === "retire" ? (
                       <del key={j} className="bg-tuile-rose text-ton-erreur">
                         <span className="sr-only">[retiré : </span>

@@ -52,7 +52,7 @@ export function PackBlock({ page, busy, agir: act, echos }: { page: PricePage; b
             busy={busy}
             buttonLabel="Créer le pack"
             refus={creation.refus}
-            onSend={(fields) => act({ geste: "pack", champs: fields }, CREATED, "pack-nouveau", "pack-nouveau-bouton", () => setOpen(false))}
+            onSend={(fields) => act({ geste: "pack", fields: fields }, CREATED, "pack-nouveau", "pack-nouveau-bouton", () => setOpen(false))}
             onCancel={() => {
               setOpen(false);
               focusOn("pack-nouveau-bouton");
@@ -94,17 +94,17 @@ function FormPack({
   onCancel: () => void;
 }) {
   const ids = useId();
-  const rates = page.tarifs_pack;
-  const initialQuantity = (category: number) => pack?.composition.find((c) => c.categorie_id === category)?.quantite ?? 0;
+  const rates = page.pack_rates;
+  const initialQuantity = (category: number) => pack?.composition.find((c) => c.category_id === category)?.quantite ?? 0;
   const [name, setName] = useState(pack?.nom ?? "");
-  const [price, setPrice] = useState(toField(pack?.prix_cents ?? 0));
-  const [deposit, setDeposit] = useState(toField(pack?.acompte_cents ?? 0));
+  const [price, setPrice] = useState(toField(pack?.price_cents ?? 0));
+  const [deposit, setDeposit] = useState(toField(pack?.deposit_cents ?? 0));
   // Comme la v1 : à la création, le nombre de personnes au prix de base (2 par
   // défaut) ; à l'édition, en personnes avec un seul tarif, sinon par tarif.
   const first = rates[0];
   const byPeople = rates.length === 1 || (!pack && rates.length > 0);
   const [quantities, setQuantities] = useState<Record<number, string>>(() =>
-    Object.fromEntries(rates.map((t, i) => [t.categorie_id, String(pack ? initialQuantity(t.categorie_id) : i === 0 ? 2 : 0)])),
+    Object.fromEntries(rates.map((t, i) => [t.category_id, String(pack ? initialQuantity(t.category_id) : i === 0 ? 2 : 0)])),
   );
   const [errors, setErrors] = useState<Errors>({});
   const id = (name: string) => `${ids}-${name}`;
@@ -120,13 +120,13 @@ function FormPack({
       [id("prix"), p === null ? AMOUNT_ERROR : null],
       [id("acompte"), a === null ? AMOUNT_ERROR : null],
       ...sent.map((t): [string, string | null] => [
-        id(`q-${t.categorie_id}`),
-        validQuantity(quantities[t.categorie_id] ?? "") ? null : byPeople && !pack ? PEOPLE_ERROR : QUANTITY_ERROR,
+        id(`q-${t.category_id}`),
+        validQuantity(quantities[t.category_id] ?? "") ? null : byPeople && !pack ? PEOPLE_ERROR : QUANTITY_ERROR,
       ]),
     ]);
     setErrors(found);
     if (Object.keys(found).length || p === null || a === null) return;
-    const items = Object.fromEntries(sent.map((t) => [String(t.categorie_id), Number(quantities[t.categorie_id])]));
+    const items = Object.fromEntries(sent.map((t) => [String(t.category_id), Number(quantities[t.category_id])]));
     onSend({ name: name.trim(), price_euros: p, deposit_euros: a, ...(sent.length ? { items } : {}) });
   };
   const correct = (key: string, set: (v: string) => void) => (v: string) => {
@@ -141,12 +141,12 @@ function FormPack({
       <Field id={id("acompte")} libelle="Acompte (€)" inputMode="decimal" valeur={deposit} onChange={correct(id("acompte"), setDeposit)} erreur={errors[id("acompte")]} />
       {byPeople && first && (
         <Field
-          id={id(`q-${first.categorie_id}`)}
+          id={id(`q-${first.category_id}`)}
           libelle="Nombre de personnes"
           inputMode="numeric"
-          valeur={quantities[first.categorie_id] ?? ""}
-          onChange={quantity(first.categorie_id)}
-          erreur={errors[id(`q-${first.categorie_id}`)]}
+          valeur={quantities[first.category_id] ?? ""}
+          onChange={quantity(first.category_id)}
+          erreur={errors[id(`q-${first.category_id}`)]}
         />
       )}
       {!byPeople && rates.length > 0 && (
@@ -155,13 +155,13 @@ function FormPack({
           <div className="grid gap-3 sm:grid-cols-3">
             {rates.map((t) => (
               <Field
-                key={t.categorie_id}
-                id={id(`q-${t.categorie_id}`)}
-                libelle={`${t.libelle} · ${euros(t.prix_cents)}`}
+                key={t.category_id}
+                id={id(`q-${t.category_id}`)}
+                libelle={`${t.libelle} · ${euros(t.price_cents)}`}
                 inputMode="numeric"
-                valeur={quantities[t.categorie_id] ?? ""}
-                onChange={quantity(t.categorie_id)}
-                erreur={errors[id(`q-${t.categorie_id}`)]}
+                valeur={quantities[t.category_id] ?? ""}
+                onChange={quantity(t.category_id)}
+                erreur={errors[id(`q-${t.category_id}`)]}
               />
             ))}
           </div>
@@ -205,8 +205,8 @@ function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: Pr
   const composition =
     pack.composition.length === 0
       ? null
-      : page.tarifs_pack.length === 1
-        ? [people(pack.places), pack.au_lieu_de_cents > 0 ? `au lieu de ${euros(pack.au_lieu_de_cents)}` : null].filter(Boolean).join(" · ")
+      : page.pack_rates.length === 1
+        ? [people(pack.places), pack.instead_of_cents > 0 ? `au lieu de ${euros(pack.instead_of_cents)}` : null].filter(Boolean).join(" · ")
         : pack.composition.map((c) => `${c.quantite} × ${c.libelle}`).join(" · ");
   const add = (e: FormEvent) => {
     e.preventDefault();
@@ -226,8 +226,8 @@ function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: Pr
           {pack.nom}
         </h3>
         <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-encre-douce">
-          <span className="font-bold tabular-nums text-prune">{euros(pack.prix_cents)}</span>
-          {pack.acompte_cents > 0 && <span className="tabular-nums">· acompte {euros(pack.acompte_cents)}</span>}
+          <span className="font-bold tabular-nums text-prune">{euros(pack.price_cents)}</span>
+          {pack.deposit_cents > 0 && <span className="tabular-nums">· acompte {euros(pack.deposit_cents)}</span>}
           {pack.economie_cents > 0 && (
             <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-prune">Économie de {euros(pack.economie_cents)}</span>
           )}
@@ -237,7 +237,7 @@ function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: Pr
 
       <div className="flex flex-col gap-2 border-t border-encre/10 pt-3">
         <p className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">
-          {selections(pack.ventes)} · <span className="tabular-nums">{euros(pack.recette_cents)}</span>
+          {selections(pack.ventes)} · <span className="tabular-nums">{euros(pack.revenue_cents)}</span>
         </p>
         {pack.selections.length > 0 && (
           <ul aria-label={`Sélections du pack ${pack.nom}`} className="m-0 flex list-none flex-wrap gap-2 p-0">
@@ -323,7 +323,7 @@ function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: Pr
             busy={busy}
             buttonLabel="Enregistrer"
             refus={null}
-            onSend={(fields) => act({ geste: "pack_modifier", id: pack.id, champs: fields }, HAS_DAY, key, toggle, () => setEditing(false))}
+            onSend={(fields) => act({ geste: "pack_modifier", id: pack.id, fields: fields }, HAS_DAY, key, toggle, () => setEditing(false))}
             onCancel={() => {
               setEditing(false);
               focusOn(toggle);

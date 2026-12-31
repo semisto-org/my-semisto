@@ -17,23 +17,23 @@ export type Trainer = {
   email: string | null;
   adhesion: { cle: "member" | "requested" | "none"; libelle: string };
   propositions: number;
-  propositions_libelle: string | null;
-  invitation_envoyee_le: string | null;
+  proposals_label: string | null;
+  invitation_sent_on: string | null;
   lien: string;
 };
 
-export type TrainerPage = Panes & { formateurs: Trainer[]; candidats: { id: number; nom: string }[]; lien_public: string };
+export type TrainerPage = Panes & { formateurs: Trainer[]; candidates: { id: number; nom: string }[]; public_link: string };
 
 export type AgreementPage = Panes & {
-  en_vigueur: { version: number; depuis: string; corps_html: string } | null;
+  in_force: { version: number; depuis: string; body_html: string } | null;
   versions: { version: number; date: string; par: string | null }[];
 };
 
 export type BreakdownPage = Panes & {
-  en_vigueur: { libelle: string; depuis: string; pot: string } | null;
+  in_force: { libelle: string; depuis: string; pot: string } | null;
   modele: { depuis: string; formateur: number; pole: number; projet: number; pot_id: number | null };
   projets: { id: number; nom: string }[];
-  sans_pot: string;
+  without_pot: string;
   historique: { id: number; libelle: string; depuis: string; pot: string | null }[];
 };
 

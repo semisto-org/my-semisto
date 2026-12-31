@@ -7,7 +7,7 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def index
-        render json: { project_archives: ProjectArchives.new(Current.user, Current.hub, dossier_id: params[:folder_id]).as_json }
+        render json: { project_archives: ProjectArchives.new(Current.user, Current.hub, folder_id: params[:folder_id]).as_json }
       end
     end
   end

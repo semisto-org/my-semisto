@@ -42,10 +42,10 @@ class ApiMyTasksTest < ActionDispatch::IntegrationTest
     body = read
     tasks = body["taches"].index_by { _1["title"] }
     assert_equal "Chantier", tasks["Tailler"]["list"]
-    assert_not tasks["Tailler"]["prioritaire"]
-    assert tasks["Choisie"]["prioritaire"], "ma journée, même sans m'être assignée"
+    assert_not tasks["Tailler"]["priority"]
+    assert tasks["Choisie"]["priority"], "ma journée, même sans m'être assignée"
     assert tasks["Tailler"]["completable"]
-    assert_equal [ "Appeler la pépinière" ], body["rappels"].map { _1["title"] }
+    assert_equal [ "Appeler la pépinière" ], body["reminders"].map { _1["title"] }
     assert_equal @hub.id, tasks["Tailler"]["hub_id"]
   end
 
@@ -97,7 +97,7 @@ class ApiMyTasksTest < ActionDispatch::IntegrationTest
 
     body = read
     assert_not_includes body["taches"].map { _1["title"] }, "Pas pour moi"
-    assert_not_includes body["rappels"].map { _1["title"] }, "Rappel d'ailleurs"
+    assert_not_includes body["reminders"].map { _1["title"] }, "Rappel d'ailleurs"
     assert_not_includes body["hubs"].map { _1["id"] }, elsewhere.id
   end
 
@@ -134,10 +134,10 @@ class ApiMyTasksTest < ActionDispatch::IntegrationTest
     headers = { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
     post "/api/v1/recordings/#{r.id}/up_next", headers: headers
     assert_response :created
-    assert read["taches"].find { _1["id"] == r.id }["prioritaire"]
+    assert read["taches"].find { _1["id"] == r.id }["priority"]
     delete "/api/v1/recordings/#{r.id}/up_next", headers: headers
     assert_response :success
-    assert_not read["taches"].find { _1["id"] == r.id }["prioritaire"]
+    assert_not read["taches"].find { _1["id"] == r.id }["priority"]
   end
 
   test "sans session : 401" do

@@ -11,10 +11,10 @@ class MeetingModeWebTest < ActionDispatch::IntegrationTest
 
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
@@ -22,7 +22,7 @@ class MeetingModeWebTest < ActionDispatch::IntegrationTest
       title: "Semisto Day — automne")
     @entry = @recording.recordable
     @entry.designate_organizers!([ @organizer.id ])
-    @entry.designate_participants!([ @organizer.id, @lecteur.id ])
+    @entry.designate_participants!([ @organizer.id, @reader.id ])
     Current.user = @organizer
     @weather = @entry.agenda_items.create!(kind: "point", title: "Météo et tour d'ouverture", duration_minutes: 15, position: 0)
     @summary = @entry.agenda_items.create!(kind: "point", title: "Bilan du cursus", duration_minutes: 30, position: 1)
@@ -55,7 +55,7 @@ class MeetingModeWebTest < ActionDispatch::IntegrationTest
 
   test "un POST forgé par un non-organisateur est un 403, rien ne bouge" do
     @entry.start_meeting!(@organizer)
-    sign_in_as @lecteur
+    sign_in_as @reader
     post switch_hub_path(@hub)
 
     patch schedule_entry_current_agenda_item_path(@recording), params: { agenda_item_id: @weather.id }, as: :json
@@ -82,7 +82,7 @@ class MeetingModeWebTest < ActionDispatch::IntegrationTest
   private
 
   def comment(text, at:)
-    Recording.compose!(bucket: @project, creator: @lecteur, parent: @recording,
+    Recording.compose!(bucket: @project, creator: @reader, parent: @recording,
                        recordable: Comment.new(body: text), title: nil)
              .tap { |r| r.update_columns(created_at: at) }
   end

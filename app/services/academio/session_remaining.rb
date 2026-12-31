@@ -15,11 +15,11 @@ module Academio
 
     ALIVE = %w[preparing open confirmed running].freeze
 
-    # `seances`: the ScheduleEntry recordings the person may see, by start.
-    def initialize(header, seances:, now: Time.current)
+    # `class_sessions`: the ScheduleEntry recordings the person may see, by start.
+    def initialize(header, class_sessions:, now: Time.current)
       @header = header
       @activity = header.activity
-      @class_sessions = seances.reject { |r| r.recordable.cancelled? || r.recordable.starts_at.nil? }
+      @class_sessions = class_sessions.reject { |r| r.recordable.cancelled? || r.recordable.starts_at.nil? }
       @now = now
       @today = now.to_date
     end

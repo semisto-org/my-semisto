@@ -14,7 +14,7 @@ module Api
           scope = current_hub.board_mandates.ordered
           scope = scope.where(structure_id: params[:structure_id]) if params[:structure_id].present?
           scope = scope.current if ActiveModel::Type::Boolean.new.cast(params[:current])
-          render json: BoardMandateResource.new(scope, params: { admin: admin_du_hub? }).serialize
+          render json: BoardMandateResource.new(scope, params: { admin: hub_admin? }).serialize
         end
 
         def create
@@ -36,7 +36,7 @@ module Api
 
         def set_mandate = @mandate = current_hub.board_mandates.find(params[:id])
 
-        def admin_du_hub? = Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? || false
+        def hub_admin? = Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? || false
 
         def mandate_params
           params.permit(:structure_id, :member_id, :full_name, :role, :starts_on, :ends_on,

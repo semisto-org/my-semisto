@@ -17,7 +17,7 @@ class AcademyIdeaResource
   attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
   attribute(:retour) { |_| Academio::ReactLinks.idees }
   attribute(:categories) { |p| p.categories }
-  attribute(:tags_du_carnet) { |p| p.tags }
+  attribute(:notebook_tags) { |p| p.tags }
 
   attribute :idee do |p|
     idea = p.idee

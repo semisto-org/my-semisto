@@ -31,7 +31,7 @@ export type CtxSubtasks = {
 // reste proposée : enregistrer ne la retire pas en silence.
 function proposable(page: CardPage) {
   const offertes = page.personnes.flatMap((p) => (p.id ? [{ id: p.id, nom: p.name }] : []));
-  const outputs = page.sous_taches
+  const outputs = page.subtasks
     .flatMap((s) => s.assignees)
     .filter((p) => p.id && !offertes.some((q) => q.id === p.id))
     .map((p) => ({ id: p.id!, nom: p.name }));
@@ -41,7 +41,7 @@ function proposable(page: CardPage) {
 const idsOf = (s: Subtask) => s.assignees.flatMap((p) => (p.id ? [p.id] : []));
 
 export function Subtasks({ ctx }: { ctx: CtxSubtasks }) {
-  const { sous_taches: under, carte: card } = ctx.page;
+  const { subtasks: under, carte: card } = ctx.page;
   const add = useAddSubtask(ctx.projetId);
   const check = useCheckSubtask(ctx.projetId);
   const remove = useRemoveSubtask(ctx.projetId);

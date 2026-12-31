@@ -66,7 +66,7 @@ export type FeaturedSession = SessionBody & {
   countdown: string | null;
   heading: string;
   dates: string | null;
-  rdv: string | null;
+  appointment: string | null;
 };
 
 export type TimelineSession = SessionBody & {

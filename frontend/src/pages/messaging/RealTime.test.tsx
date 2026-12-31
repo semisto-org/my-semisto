@@ -23,34 +23,34 @@ const TABLE_OF_CONTENTS: TableOfContents = {
   qg: null,
   sections: [],
   directs: [{ lieu: "direct", id: 9, nom: "Julie", groupe: false, participants: [{ id: 2, name: "Julie Exemple" }], non_lus: 0, sourdine: false }],
-  aucun_canal: false,
-  aucun_direct: false,
-  gardes_a_traiter: 0,
-  fils_non_lus: null,
+  no_channel: false,
+  no_direct_message: false,
+  guards_to_process: 0,
+  unread_threads: null,
 };
 
 const msg = (id: number, body: string): Message => ({
-  id, corps: body, corps_html: `<p>${body}</p>`, corps_edition: null, auteur: { id: 2, name: "Julie Exemple" }, mien: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
-  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, fichiers: [], note_vocale: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false,
+  id, corps: body, body_html: `<p>${body}</p>`, edit_body: null, author: { id: 2, name: "Julie Exemple" }, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
+  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
+  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false,
 });
 
 const THREAD: Pane = {
-  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false},
+  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, sourdine: false},
   messages: [msg(11, "On plante samedi ?")],
-  plus_anciens: false,
-  frontiere_id: null,
+  older: false,
+  boundary_id: null,
 };
 
 // Un faux consommateur Action Cable : il garde les abonnements, et le test
 // joue le serveur en appelant leurs rappels.
-type Abo = { identifier: Record<string, unknown>; rappels: Reminders; closed: boolean };
+type Abo = { identifier: Record<string, unknown>; reminders: Reminders; closed: boolean };
 class False implements Consumer {
   abonnements: Abo[] = [];
   subscribe(identifier: Record<string, unknown>, reminders: Reminders) {
-    const a: Abo = { identifier, rappels: reminders, closed: false };
+    const a: Abo = { identifier, reminders: reminders, closed: false };
     this.abonnements.push(a);
-    return { fermer: () => void (a.closed = true) };
+    return { close: () => void (a.closed = true) };
   }
   get ouverts() {
     return this.abonnements.filter((a) => !a.closed);
@@ -112,7 +112,7 @@ describe("Messagerie : le temps réel", () => {
     cleanup();
     vi.unstubAllGlobals();
     forgetWritings();
-    replaceConsumer({ subscribe: () => ({ fermer: () => {} }) });
+    replaceConsumer({ subscribe: () => ({ close: () => {} }) });
   });
 
   it("s'abonne à la colonne du hub et à la conversation ouverte ; changer de conversation change d'abonnement", async () => {
@@ -138,16 +138,16 @@ describe("Messagerie : le temps réel", () => {
     await waitFor(() => expect(isFalse.ouverts).toHaveLength(1));
     expect(statement(client, thread)).toBe(REFRESH);
 
-    act(() => isFalse.courant.rappels.connecte?.());
+    act(() => isFalse.courant.reminders.connecte?.());
     await waitFor(() => expect(statement(client, thread)).toBe(false));
     // La colonne garde un relevé lent : canaux créés ou renommés par d'autres.
     expect(statement(client, tableOfContents)).toBe(COLUMN_IN_DIRECT);
 
-    act(() => isFalse.courant.rappels.deconnecte?.());
+    act(() => isFalse.courant.reminders.deconnecte?.());
     await waitFor(() => expect(statement(client, thread)).toBe(REFRESH));
     expect(statement(client, tableOfContents)).toBe(REFRESH);
 
-    act(() => isFalse.courant.rappels.connecte?.());
+    act(() => isFalse.courant.reminders.connecte?.());
     await waitFor(() => expect(statement(client, thread)).toBe(false));
   });
 
@@ -156,7 +156,7 @@ describe("Messagerie : le temps réel", () => {
     const { client } = renderPage("/messaging/channel/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     await waitFor(() => expect(isFalse.ouverts).toHaveLength(1));
-    act(() => isFalse.courant.rappels.refuse?.());
+    act(() => isFalse.courant.reminders.refuse?.());
     expect(statement(client, ["messagerie", "session", "fil", "canal", 40])).toBe(REFRESH);
   });
 
@@ -165,16 +165,16 @@ describe("Messagerie : le temps réel", () => {
     renderPage("/messaging/channel/40");
     await screen.findByText("On plante samedi ?");
     await waitFor(() => expect(isFalse.ouverts).toHaveLength(1));
-    act(() => isFalse.courant.rappels.connecte?.());
+    act(() => isFalse.courant.reminders.connecte?.());
     await waitFor(() => expect(read(calls, "/channels/40")).toBeGreaterThanOrEqual(2));
 
     const thread0 = read(calls, "/channels/40");
     const tableOfContents0 = read(calls, "/my/messaging");
-    act(() => isFalse.courant.rappels.recu({ type: "message", quoi: "cree", id: 12, racine_id: null, dans_le_flux: true }));
+    act(() => isFalse.courant.reminders.recu({ type: "message", quoi: "cree", id: 12, root_id: null, dans_le_flux: true }));
     await waitFor(() => expect(read(calls, "/channels/40")).toBe(thread0 + 1));
     expect(read(calls, "/my/messaging")).toBe(tableOfContents0);
 
-    act(() => isFalse.courant.rappels.recu({ type: "colonne" }));
+    act(() => isFalse.courant.reminders.recu({ type: "colonne" }));
     await waitFor(() => expect(read(calls, "/my/messaging")).toBe(tableOfContents0 + 1));
   });
 
@@ -183,7 +183,7 @@ describe("Messagerie : le temps réel", () => {
     renderPage("/messaging/channel/40");
     await screen.findByText("On plante samedi ?");
     await waitFor(() => expect(isFalse.ouverts).toHaveLength(1));
-    const received = (who: { id: number; name: string }, id = 40) => act(() => isFalse.courant.rappels.recu({ type: "ecrit", lieu: "canal", id, qui: who }));
+    const received = (who: { id: number; name: string }, id = 40) => act(() => isFalse.courant.reminders.recu({ type: "ecrit", lieu: "canal", id, qui: who }));
 
     // Une autre conversation : rien ici.
     received({ id: 2, name: "Julie Exemple" }, 41);
@@ -223,13 +223,13 @@ describe("Messagerie : le temps réel", () => {
       const { client } = renderPage("/messaging/channel/40");
       await screen.findByText("On plante samedi ?");
       await waitFor(() => expect(isFalse.ouverts).toHaveLength(1));
-      act(() => isFalse.courant.rappels.connecte?.());
+      act(() => isFalse.courant.reminders.connecte?.());
       await waitFor(() => expect(read(calls, "/channels/40")).toBeGreaterThanOrEqual(2));
       await waitFor(() => expect(client.isFetching()).toBe(0));
       const before = read(calls, "/channels/40");
 
       visibility = "hidden";
-      act(() => isFalse.courant.rappels.recu({ type: "message", quoi: "cree", id: 12, racine_id: null, dans_le_flux: true }));
+      act(() => isFalse.courant.reminders.recu({ type: "message", quoi: "cree", id: 12, root_id: null, dans_le_flux: true }));
       await new Promise((r) => setTimeout(r, 50));
       expect(read(calls, "/channels/40")).toBe(before);
       expect(client.getQueryCache().find({ queryKey: ["messagerie", "session", "fil", "canal", 40] })?.state.isInvalidated).toBe(true);
@@ -262,7 +262,7 @@ describe("Messagerie : le temps réel", () => {
     await waitFor(() => expect(isFalse.ouverts).toHaveLength(1));
     const nav = screen.getByRole("navigation", { name: "Conversations" });
     expect(within(nav).queryByTestId("ecrit-colonne")).toBeNull();
-    act(() => isFalse.courant.rappels.recu({ type: "ecrit", lieu: "direct", id: 9, qui: { id: 2, name: "Julie Exemple" } }));
+    act(() => isFalse.courant.reminders.recu({ type: "ecrit", lieu: "direct", id: 9, qui: { id: 2, name: "Julie Exemple" } }));
     expect(within(nav).getByRole("link", { name: /Julie.*\(Julie Exemple écrit…\)/ })).toBeInTheDocument();
   });
 });

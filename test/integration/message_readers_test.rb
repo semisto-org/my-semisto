@@ -37,11 +37,11 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
     @message.mark_read!(@reader) # une seconde visite ne change pas la première date
 
     readers = RecordingReaders.new(@message)
-    assert_equal [ @reader, @admin ], readers.vus.map(&:user)
-    lea = readers.vus.first
+    assert_equal [ @reader, @admin ], readers.seen.map(&:user)
+    lea = readers.seen.first
     assert_operator lea.first_seen_at, :<, 1.day.ago
     assert_operator lea.last_seen_at, :>, 1.minute.ago
-    assert_equal [ @absent ], readers.pas_vus
+    assert_equal [ @absent ], readers.not_seen
   end
 
   test "Nova n'est ni lectrice ni attendue" do
@@ -50,8 +50,8 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
     @message.mark_read!(nova)
 
     readers = RecordingReaders.new(@message)
-    refute_includes readers.vus.map(&:user), nova
-    refute_includes readers.pas_vus, nova
+    refute_includes readers.seen.map(&:user), nova
+    refute_includes readers.not_seen, nova
   end
 
   test "au QG, on attend le hub entier, pas seulement les membres du projet" do
@@ -60,7 +60,7 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
     announcement = Recording.compose!(bucket: hq, creator: @admin, parent: table, recordable: Message.new, title: "Annonce à tous")
     refute hq.members.include?(@absent)
 
-    assert_includes RecordingReaders.new(announcement).pas_vus, @absent
+    assert_includes RecordingReaders.new(announcement).not_seen, @absent
   end
 
   # Le QG pourrait compter 30 à 50 personnes (Michael, 2026-10-09).
@@ -70,7 +70,7 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
       counter = ->(*, payload) { n += 1 unless payload[:name] == "SCHEMA" || payload[:cached] }
       ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
         readers = RecordingReaders.new(@message)
-        (readers.vus.map(&:user) + readers.pas_vus).each { |u| u.avatar.attached? }
+        (readers.seen.map(&:user) + readers.not_seen).each { |u| u.avatar.attached? }
       end
       n
     end

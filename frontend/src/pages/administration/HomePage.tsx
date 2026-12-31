@@ -102,10 +102,10 @@ function Content({ accueil: home, chargement: loading }: { accueil: Administrati
         </div>
       ) : (
         <>
-          {home.en_suspens && (
+          {home.on_hold && (
             <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-              <Pending block={home.en_suspens.a_payer} testid="a-payer" />
-              <Pending block={home.en_suspens.a_encaisser} testid="a-encaisser" />
+              <Pending block={home.on_hold.a_payer} testid="a-payer" />
+              <Pending block={home.on_hold.to_collect} testid="a-encaisser" />
             </div>
           )}
           <div className="grid min-w-0 gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -124,23 +124,23 @@ function Content({ accueil: home, chargement: loading }: { accueil: Administrati
 // ── Indicateurs ──────────────────────────────────────────────────────────────
 
 function Indicators({ accueil: home }: { accueil: AdministrationHome }) {
-  const { recettes: revenues, depenses: expenses, resultat: result, caisse: cashRegister, annee_comparee: compared_year } = home.indicateurs;
+  const { recettes: revenues, depenses: expenses, resultat: result, caisse: cashRegister, compared_year: compared_year } = home.indicateurs;
   return (
     <section aria-labelledby="indicateurs-titre">
       <h2 id="indicateurs-titre" className="sr-only">
         Indicateurs
       </h2>
       <ul className={`${cardClass} m-0 grid list-none grid-cols-1 gap-px overflow-hidden bg-tuile-lavande p-0 min-[400px]:grid-cols-2 xl:grid-cols-4`} data-testid="indicateurs">
-        <Tile libelle="Recettes" cents={revenues.cents} serie={revenues.serie} testid="kpi-recettes">
+        <Tile libelle="Recettes" cents={revenues.cents} series={revenues.series} testid="kpi-recettes">
           <Gap pct={revenues.ecart} annee={compared_year} />
         </Tile>
-        <Tile libelle="Dépenses" cents={expenses.cents} serie={expenses.serie} testid="kpi-depenses">
+        <Tile libelle="Dépenses" cents={expenses.cents} series={expenses.series} testid="kpi-depenses">
           <Gap pct={expenses.ecart} annee={compared_year} reversed />
         </Tile>
-        <Tile libelle="Résultat" cents={result.cents} serie={result.serie} testid="kpi-resultat">
-          {result.pot_commun_cents > 0 && <p className="mb-0 mt-1 text-xs text-texte-discret">dont pot commun {euros(result.pot_commun_cents)}</p>}
+        <Tile libelle="Résultat" cents={result.cents} series={result.series} testid="kpi-resultat">
+          {result.shared_pot_cents > 0 && <p className="mb-0 mt-1 text-xs text-texte-discret">dont pot commun {euros(result.shared_pot_cents)}</p>}
         </Tile>
-        <Tile libelle={cashRegister.au ? `Caisse au ${dateComplete(cashRegister.au)}` : "Caisse"} cents={cashRegister.cents} serie={cashRegister.serie} url={cashRegister.url} testid="kpi-caisse" />
+        <Tile libelle={cashRegister.au ? `Caisse au ${dateComplete(cashRegister.au)}` : "Caisse"} cents={cashRegister.cents} series={cashRegister.series} url={cashRegister.url} testid="kpi-caisse" />
       </ul>
     </section>
   );
@@ -149,14 +149,14 @@ function Indicators({ accueil: home }: { accueil: AdministrationHome }) {
 function Tile({
   libelle: label,
   cents,
-  serie: series,
+  series: series,
   url,
   testid,
   children,
 }: {
   libelle: string;
   cents: number;
-  serie: number[];
+  series: number[];
   url?: string;
   testid: string;
   children?: ReactNode;
@@ -174,13 +174,13 @@ function Tile({
       {url ? (
         <AppLink url={url} className={`block min-h-full p-5 no-underline hover:bg-survol-liste ${focus}`}>
           {body}
-          <Curve serie={series} />
+          <Curve series={series} />
         </AppLink>
       ) : (
         <div className="p-5">
           {body}
           {children}
-          <Curve serie={series} />
+          <Curve series={series} />
         </div>
       )}
     </li>
@@ -202,7 +202,7 @@ function Gap({ pct, annee: year, reversed = false }: { pct: number | null; annee
 
 // La courbe mensuelle (v1 `administratio_sparkline`) : décorative, le chiffre
 // est écrit au-dessus. Rien sous deux mois non nuls.
-function Curve({ serie: series }: { serie: number[] }) {
+function Curve({ series: series }: { series: number[] }) {
   if (series.filter((v) => v !== 0).length < 2) return null;
   const min = Math.min(...series);
   const max = Math.max(...series);
@@ -230,11 +230,11 @@ function Pending({ block, testid }: { block: PendingBlock; testid: string }) {
           <p className="m-0 mt-1 text-2xl font-black tabular-nums text-encre">{euros(block.total_cents)}</p>
           <p className="m-0 mt-0.5 text-xs text-texte-discret">
             {block.nombre === 0 ? "Aucune pièce" : plural(block.nombre, "%{n} pièce", "%{n} pièces")}
-            {block.en_traitement > 0 && ` · dont ${block.en_traitement} en traitement`}
+            {block.being_processed > 0 && ` · dont ${block.being_processed} en traitement`}
             {block.en_retard > 0 && (
               <span className="font-bold text-ton-erreur">
                 {" · "}
-                {block.en_retard} en retard ({euros(block.en_retard_cents)})
+                {block.en_retard} en retard ({euros(block.overdue_cents)})
               </span>
             )}
           </p>
@@ -251,17 +251,17 @@ function Pending({ block, testid }: { block: PendingBlock; testid: string }) {
             {block.pieces.map((p) => (
               <li key={p.id}>
                 <AppLink url={p.url} data-testid="piece-en-suspens" className={`flex min-h-11 items-center gap-3 px-5 py-2.5 no-underline hover:bg-survol-liste ${focus}`}>
-                  <span className={`h-2 w-2 flex-none rounded-full ${p.jours_de_retard !== null ? "bg-alerte" : "bg-encre/20"}`} aria-hidden="true" />
+                  <span className={`h-2 w-2 flex-none rounded-full ${p.days_overdue !== null ? "bg-alerte" : "bg-encre/20"}`} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold text-encre">{p.libelle}</span>
-                    {(p.detail || p.en_traitement) && (
-                      <span className="block truncate text-xs text-texte-discret">{[p.detail, p.en_traitement ? "En traitement" : null].filter(Boolean).join(" · ")}</span>
+                    {(p.detail || p.being_processed) && (
+                      <span className="block truncate text-xs text-texte-discret">{[p.detail, p.being_processed ? "En traitement" : null].filter(Boolean).join(" · ")}</span>
                     )}
                   </span>
                   <span className="flex flex-none flex-col items-end">
-                    <span className="text-sm font-bold tabular-nums text-encre">{euros(p.montant_cents)}</span>
-                    {p.jours_de_retard !== null ? (
-                      <span className="text-xs font-bold text-ton-erreur">{plural(p.jours_de_retard, "En retard de %{n} jour", "En retard de %{n} jours")}</span>
+                    <span className="text-sm font-bold tabular-nums text-encre">{euros(p.amount_cents)}</span>
+                    {p.days_overdue !== null ? (
+                      <span className="text-xs font-bold text-ton-erreur">{plural(p.days_overdue, "En retard de %{n} jour", "En retard de %{n} jours")}</span>
                     ) : (
                       <span className="text-xs text-texte-discret">Échéance {monthDay(p.echeance)}</span>
                     )}
@@ -304,10 +304,10 @@ function ToProcess({ total, lignes: rows }: { total: number; lignes: ToProcessRo
                 <span className={`h-2 w-2 flex-none rounded-full ${TONES[l.ton]}`} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-bold text-encre">{l.libelle}</span>
-                  {l.indice && <span className="block text-xs text-texte-discret">{l.indice}</span>}
+                  {l.hint && <span className="block text-xs text-texte-discret">{l.hint}</span>}
                 </span>
                 <span className="flex flex-none items-center gap-3">
-                  {l.montant_cents !== null && <span className="text-sm font-bold tabular-nums text-encre-douce">{euros(l.montant_cents)}</span>}
+                  {l.amount_cents !== null && <span className="text-sm font-bold tabular-nums text-encre-douce">{euros(l.amount_cents)}</span>}
                   <span className="rounded-full bg-tuile-lavande px-2 text-xs font-bold leading-5 tabular-nums text-encre-douce">
                     {l.nombre}
                     <span className="sr-only"> {l.nombre === 1 ? "élément" : "éléments"}</span>
@@ -408,7 +408,7 @@ function RowRecentRecord({ piece: record }: { piece: RecentRecord }) {
           <span className="block truncate text-sm font-bold text-encre">{record.libelle ?? "Sans libellé"}</span>
           {(date || record.detail) && <span className="block truncate text-xs text-texte-discret">{[date && date.charAt(0).toUpperCase() + date.slice(1), record.detail].filter(Boolean).join(" · ")}</span>}
         </span>
-        <span className="flex-none text-sm font-bold tabular-nums text-encre">{euros(record.montant_cents)}</span>
+        <span className="flex-none text-sm font-bold tabular-nums text-encre">{euros(record.amount_cents)}</span>
       </AppLink>
     </li>
   );

@@ -16,7 +16,7 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
     @project = Project.create!(hub: @hub, name: "Chantier nord", kind: "circle", creator: @first_one)
     [ @first_one, @second_one ].each { |u| @project.project_memberships.create!(user: u) }
     @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @first_one).root_recording
-    @recording = deposer("voice-note.webm")
+    @recording = submit("voice-note.webm")
     @upload = @recording.recordable
   end
 
@@ -26,8 +26,8 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
 
   test "un fichier audio se transcrit ; une image et un PDF, non" do
     assert @upload.transcribable_media?
-    assert_not deposer("avatar.png").recordable.transcribable_media?
-    assert_not deposer("document.pdf").recordable.transcribable_media?
+    assert_not submit("avatar.png").recordable.transcribable_media?
+    assert_not submit("document.pdf").recordable.transcribable_media?
   end
 
   # Ce que le prédicat lit N'EST PAS le type déclaré par le navigateur :
@@ -80,7 +80,7 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
   end
 
   test "lancer! refuse un fichier qui n'a pas de piste sonore" do
-    pdf = deposer("document.pdf").recordable
+    pdf = submit("document.pdf").recordable
     assert_raises(UploadTranscription::NotTranscribable) { UploadTranscription.launch!(upload: pdf, by: @first_one) }
   end
 
@@ -108,7 +108,7 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
   test "le document naît dans le MÊME dossier que le fichier" do
     folder = Recording.compose!(bucket: @project, creator: @first_one, parent: @vault,
                                  recordable: Vault.new, title: "Interviews")
-    range = deposer("voice-note.webm", parent: folder)
+    range = submit("voice-note.webm", parent: folder)
     transcription = UploadTranscription.launch!(upload: range.recordable, by: @first_one)
 
     transcription.mark_ready!(lines: [ { "speaker" => "SPEAKER_00", "text" => "Bonjour." } ])
@@ -212,7 +212,7 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
     end
     assert_equal @recording, Notification.where(kind: "upload_transcript_failed").sole.recording
 
-    other = deposer("voice-note.webm")
+    other = submit("voice-note.webm")
     second = UploadTranscription.launch!(upload: other.recordable, by: @first_one)
     assert_difference -> { Notification.where(kind: "upload_transcript_unavailable").count }, 1 do
       second.mark_unavailable!(detail: "whisper-cli")
@@ -315,7 +315,7 @@ class UploadTranscriptionTest < ActiveSupport::TestCase
     # blob de toute façon, si bien qu'un type déclaré à côté du contenu ne
     # prouverait rien. Quand un test a besoin d'un type précis (mp3, mp4…), il
     # le pose avec `forcer_type!` — ce que le prédicat lit est le type EN BASE.
-    def deposer(filename, parent: nil)
+    def submit(filename, parent: nil)
       recording = Recording.compose!(bucket: @project, creator: @first_one, parent: parent || @vault,
                                      recordable: Upload.new, title: filename)
       recording.recordable.file.attach(

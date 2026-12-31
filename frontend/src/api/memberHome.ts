@@ -22,9 +22,9 @@ export type Stamp = {
   titre: string;
   date: string;
   annee: number;
-  plante: string;
+  plant: string;
   inclinaison: number;
-  a_cueillir: boolean;
+  to_pick: boolean;
   lien: string | null;
 };
 
@@ -77,9 +77,9 @@ export function useInvitationDirectory(onDone?: (action: "join" | "snooze") => v
 // tous les tampons cueillis par année, et ceux qui restent à cueillir.
 export type MyHerbarium = {
   vide: boolean;
-  compteurs: { cueillis: number; depuis: number | null; a_cueillir: number };
-  a_cueillir: Stamp[];
-  annees: { annee: number; tampons: Stamp[] }[];
+  compteurs: { cueillis: number; depuis: number | null; to_pick: number };
+  to_pick: Stamp[];
+  annees: { annee: number; stamps: Stamp[] }[];
   activites: boolean;
 };
 

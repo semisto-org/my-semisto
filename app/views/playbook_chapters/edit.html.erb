@@ -25,12 +25,12 @@
           <% end %>
         </ul>
       <% end %>
-      <% candidats = @members - chapitre.coauthors.to_a %>
-      <% if candidats.any? %>
+      <% candidates = @members - chapitre.coauthors.to_a %>
+      <% if candidates.any? %>
         <%= form_with url: playbook_chapter_coauthors_path(@chapter), class: "mt-4 flex flex-wrap items-end gap-2" do %>
           <label class="flex-1">
             <span class="field-label"><%= t("playbook.ajouter_coauteur") %></span>
-            <%= select_tag :user_id, options_from_collection_for_select(candidats, :id, ->(u) { u.full_name.presence || u.display_name }), class: "select" %>
+            <%= select_tag :user_id, options_from_collection_for_select(candidates, :id, ->(u) { u.full_name.presence || u.display_name }), class: "select" %>
           </label>
           <%= submit_tag t("playbook.ajouter"), class: "btn btn-secondary btn-sm" %>
         <% end %>
@@ -39,8 +39,8 @@
 
     <div class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-loam-200 pt-5">
       <div class="flex gap-2">
-        <%= button_to t("playbook.monter"), deplacer_playbook_chapter_path(@chapter, sens: "haut"), method: :patch, class: "btn btn-secondary btn-sm" %>
-        <%= button_to t("playbook.descendre"), deplacer_playbook_chapter_path(@chapter, sens: "bas"), method: :patch, class: "btn btn-secondary btn-sm" %>
+        <%= button_to t("playbook.monter"), deplacer_playbook_chapter_path(@chapter, direction: "haut"), method: :patch, class: "btn btn-secondary btn-sm" %>
+        <%= button_to t("playbook.descendre"), deplacer_playbook_chapter_path(@chapter, direction: "bas"), method: :patch, class: "btn btn-secondary btn-sm" %>
       </div>
       <%= button_to t("playbook.supprimer_chapitre"), trash_recording_path(@chapter), method: :patch, class: "text-sm font-medium text-red-700 hover:underline",
             form: { data: { turbo_confirm: t("playbook.confirmer_suppression_chapitre") } } %>

@@ -30,7 +30,7 @@ module Api
           sort = params[:sort].presence_in(AdministratioSupplier::SORTS.keys)
           rows = AdministratioSupplier.directory(current_hub, structure: structure, periode: periode,
                                                                     q: params[:q].presence, roles: Array(params[:roles]),
-                                                                    tri: sort, sens: (sort && params[:direction] == "asc" ? "asc" : "desc"))
+                                                                    tri: sort, direction: (sort && params[:direction] == "asc" ? "asc" : "desc"))
           render json: { suppliers: {
             year: annee, structure_id: structure&.id,
             total_count: rows.size, cap: plafond, capped: rows.size > plafond,
@@ -99,11 +99,11 @@ module Api
         def row_json(l)
           c = l.contact
           {
-            contact_id: c&.id, name: l.nom, role: l.role, pieces_count: l.nb,
-            expenses_excl_vat_cents: l.depenses_ht, expenses_incl_vat_cents: l.depenses_ttc, expenses_count: l.depenses_nb,
-            revenues_excl_vat_cents: l.recettes_ht, revenues_incl_vat_cents: l.recettes_ttc, revenues_count: l.recettes_nb,
-            to_pay_cents: l.a_payer, last_piece_on: l.derniere,
-            member: l.membre, membership: l.cotisation, membership_until: l.cotisation_jusquau, semos_cents: l.semos_cents,
+            contact_id: c&.id, name: l.nom, role: l.role, records_count: l.nb,
+            expenses_excl_vat_cents: l.depenses_ht, expenses_incl_vat_cents: l.expenses_incl_vat, expenses_count: l.expenses_count,
+            revenues_excl_vat_cents: l.recettes_ht, revenues_incl_vat_cents: l.revenues_incl_vat, revenues_count: l.revenues_count,
+            to_pay_cents: l.a_payer, last_record_on: l.derniere,
+            member: l.membre, membership: l.cotisation, membership_until: l.membership_fee_until, semos_cents: l.semos_cents,
             vat_number: c&.vat_number, email: c&.email, city: c&.city
           }
         end
@@ -112,12 +112,12 @@ module Api
           role = if f.fournisseur? && f.client? then "both" elsif f.client? then "client" else "supplier" end
           {
             contact_id: f.contact&.id, name: f.nom, role: role, year: annee, structure_id: structure&.id,
-            first_piece_on: f.premiere_piece, last_piece_on: f.derniere_piece, years: f.annees,
-            expenses_incl_vat_cents: f.depenses_ttc, expenses_excl_vat_cents: f.depenses_ht, expenses_count: f.depenses_nb,
-            revenues_incl_vat_cents: f.recettes_ttc, revenues_excl_vat_cents: f.recettes_ht, revenues_count: f.recettes_nb,
+            first_record_on: f.first_record, last_record_on: f.last_record, years: f.annees,
+            expenses_incl_vat_cents: f.expenses_incl_vat, expenses_excl_vat_cents: f.depenses_ht, expenses_count: f.expenses_count,
+            revenues_incl_vat_cents: f.revenues_incl_vat, revenues_excl_vat_cents: f.recettes_ht, revenues_count: f.revenues_count,
             to_pay_cents: f.to_pay_cents, to_collect_cents: f.to_collect_cents, missing_receipts_count: f.without_receipt_count,
             contact: f.contact && contact_json(f.contact),
-            recent_pieces: last(f).map do |p|
+            recent_records: last(f).map do |p|
               expense = p.is_a?(Expense)
               { type: expense ? "expense" : "revenue", id: p.id, date: expense ? p.invoice_date : p.date,
                 name: p.name, total_incl_vat_cents: p.total_incl_vat_cents }

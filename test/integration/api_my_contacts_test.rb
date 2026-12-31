@@ -25,7 +25,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
   def read(params = {})
     get "/api/v1/my/contacts", params: params
     assert_response :success
-    JSON.parse(response.body).fetch("contacts_liste")
+    JSON.parse(response.body).fetch("contacts_list")
   end
 
   def noms(list) = list["lignes"].map { |l| l["nom"] }
@@ -73,8 +73,8 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     organisation!("Verger Exemple")
     list = read(q: "verger")
     assert_equal [ "Alice VERGER" ], noms(list)
-    assert_equal 1, list["autre_famille"]
-    assert_nil read["autre_famille"]
+    assert_equal 1, list["other_family"]
+    assert_nil read["other_family"]
   end
 
   test "le filtre par étiquette, limité aux étiquettes du hub" do
@@ -85,8 +85,8 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
 
     list = read(tag_id: tag.id)
     assert_equal [ "Alice EXEMPLE" ], noms(list)
-    assert_equal [ "Bénévole" ], list["lignes"].first["etiquettes"]
-    assert_includes list["etiquettes"], { "id" => tag.id, "nom" => "Bénévole" }
+    assert_equal [ "Bénévole" ], list["lignes"].first["labels"]
+    assert_includes list["labels"], { "id" => tag.id, "nom" => "Bénévole" }
     assert_equal tag.id, list["filtres"]["tag_id"]
   end
 
@@ -109,8 +109,8 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
 
     assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], noms(read)
     assert_equal "updated", read["filtres"]["tri"]
-    assert_equal [ "Zoé ABEILLE", "Yves BOURDON" ], noms(read(tri: "nom", sens: "asc"))
-    assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], noms(read(tri: "nom", sens: "desc"))
+    assert_equal [ "Zoé ABEILLE", "Yves BOURDON" ], noms(read(tri: "nom", direction: "asc"))
+    assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], noms(read(tri: "nom", direction: "desc"))
     assert_equal "updated", read(tri: "n'importe quoi")["filtres"]["tri"]
   end
 
@@ -243,7 +243,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     assert_in_delta 2.hours.ago.to_i, Time.zone.parse(rows[internal.id]["derniere_visite"]).to_i, 60
     assert_nil rows[without.id]["derniere_visite"], "le contact sans accès n'affiche pas de date"
     assert_equal "promouvoir", rows[without.id]["acces"], "un non-membre avec e-mail : le bouton « Promouvoir en membre »"
-    assert rows[never.id]["jamais_venu"], "un membre avec accès qui n'est jamais venu : « Jamais »"
-    assert_not rows[visitor.id]["jamais_venu"]
+    assert rows[never.id]["never_came"], "un membre avec accès qui n'est jamais venu : « Jamais »"
+    assert_not rows[visitor.id]["never_came"]
   end
 end

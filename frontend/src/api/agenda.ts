@@ -33,7 +33,7 @@ export type Event = {
   en_cours: boolean;
   // The meeting was started and not finished (`meeting_running?`), even all-day
   // or before its planned window. Distinct from `en_cours`.
-  reunion_en_cours?: boolean;
+  in_progress_meeting?: boolean;
   // Marked over before its planned end.
   ended?: boolean;
   // The meeting's video link, only while it can be joined and for an event the reader may open.
@@ -86,7 +86,7 @@ export type Agenda = {
   date: string;
   // True for a `periode=annee` read (the year view). Absent on older payloads.
   annee?: boolean;
-  personne_id: number | null;
+  person_id: number | null;
   q: string | null;
   favoris: boolean;
   hubs: { id: number; name: string }[];
@@ -94,13 +94,13 @@ export type Agenda = {
   evenements: Event[];
   taches: DatedTask[];
   conges: Leave[];
-  anniversaires: Birthday[];
+  birthdays: Birthday[];
   // Les événements de la période sans aucun filtre serveur : `total - evenements.length` est ce que la vue cache.
   total: number;
   a_venir: Upcoming;
   // Absent on older payloads.
   invitations?: AgendaInvitation[];
-  invitations_a_venir?: UpcomingInvitations;
+  upcoming_invitations?: UpcomingInvitations;
   abonnements: Subscription[];
 };
 
@@ -132,7 +132,7 @@ function asEvent(i: AgendaInvitation, rank: number): Event {
 const byStart = (a: Event, b: Event) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime() || a.id - b.id;
 
 export function withInvitations(agenda: Agenda): Agenda {
-  const { invitations = [], invitations_a_venir: next } = agenda;
+  const { invitations = [], upcoming_invitations: next } = agenda;
   const group = (key: keyof Upcoming) => (next?.[key].length ? [...agenda.a_venir[key], ...next[key].map((i, rank) => ({ ...asEvent(i, rank), jour: i.jour }))].sort((a, b) => a.jour.localeCompare(b.jour) || byStart(a, b)) : agenda.a_venir[key]);
   if (invitations.length === 0 && !Object.values(next ?? {}).some((g) => g.length > 0)) return agenda;
   return {

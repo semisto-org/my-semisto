@@ -19,7 +19,7 @@ module Legacy
 
     MARKER = /\A\[Membre legacy non rattaché : ([^\]]*)\]\n*/
 
-    Result = Struct.new(:reattribuees, :non_resolues, :examinees, keyword_init: true)
+    Result = Struct.new(:reattribuees, :unresolved, :examinees, keyword_init: true)
 
     def initialize(email_overrides: Legacy::Structural::MemberMap.load, dry_run: true)
       @member_email_overrides = email_overrides.transform_keys(&:to_s)
@@ -29,7 +29,7 @@ module Legacy
 
     def run
       reattribuees = Hash.new(0)
-      non_resolues = Hash.new(0)
+      unresolved = Hash.new(0)
       examinees = 0
 
       marked.find_each do |timesheet|
@@ -39,7 +39,7 @@ module Legacy
         examinees += 1
         user = resolve_user(identifiant)
         if user.nil?
-          non_resolues[identifiant] += 1
+          unresolved[identifiant] += 1
           next
         end
 
@@ -47,7 +47,7 @@ module Legacy
         reattribuees[identifiant] += 1
       end
 
-      Result.new(reattribuees: reattribuees, non_resolues: non_resolues, examinees: examinees)
+      Result.new(reattribuees: reattribuees, unresolved: unresolved, examinees: examinees)
     end
 
     private
@@ -71,14 +71,14 @@ module Legacy
     # la chaîne entière PUIS chaque segment — l'id d'abord, il est le plus
     # discriminant — chacun tel quel et paramétré.
     def resolve_user(identifiant)
-      candidats(identifiant).each do |candidat|
+      candidates(identifiant).each do |candidat|
         member = member_from_identifier(candidat)
         return member.user if member&.user
       end
       nil
     end
 
-    def candidats(identifiant)
+    def candidates(identifiant)
       segments = identifiant.split(" / ").map(&:strip).reject(&:blank?).reverse
       ([ identifiant ] + segments).flat_map { |v| [ v, v.parameterize ] }.uniq
     end

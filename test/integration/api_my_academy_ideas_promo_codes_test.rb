@@ -73,17 +73,17 @@ class ApiMyAcademyIdeasPromoCodesTest < ActionDispatch::IntegrationTest
     c = a["codes"].first
     assert_equal "FOCUS790", c["code"]
     assert_equal active.summary, c["reduction"]
-    assert_equal [ "valid", "Actif" ], c.values_at("etat", "etat_libelle")
+    assert_equal [ "valid", "Actif" ], c.values_at("etat", "state_label")
     assert_equal [ "Focus forêt comestible" ], c["activites"]
     assert_equal "Anciens", c["libelle"]
     assert_match(/jusqu'au/, c["validite"])
     assert_equal 1, c["utilisations"], "une inscription annulée ne compte pas"
-    assert_equal "1 / 10 utilisations", c["utilisations_libelle"]
+    assert_equal "1 / 10 utilisations", c["uses_label"]
     assert_equal "/app/academy/settings/promo-codes/#{active.id}", c["modifier"]
     v = a["codes"].last
-    assert_equal [ "inactive", "Désactivé" ], v.values_at("etat", "etat_libelle")
+    assert_equal [ "inactive", "Désactivé" ], v.values_at("etat", "state_label")
     assert_nil v["validite"]
-    assert_equal "Jamais utilisé", v["utilisations_libelle"]
+    assert_equal "Jamais utilisé", v["uses_label"]
     assert_equal %w[promo_codes gift_vouchers], a["sous_onglets"].map { |o| o["cle"] }
     assert_equal "/app/academy/settings/promo-codes", a["sous_onglets"].find { |o| o["cle"] == "promo_codes" }["url"]
     assert_equal "/app/academy/settings/promo-codes/new", a["actions"]["nouveau"]
@@ -138,7 +138,7 @@ class ApiMyAcademyIdeasPromoCodesTest < ActionDispatch::IntegrationTest
     f = idea_json("new")
     assert_nil f["idee"]
     assert_equal [ "Atelier" ], f["categories"]
-    assert_equal %w[arbres hiver], f["tags_du_carnet"]
+    assert_equal %w[arbres hiver], f["notebook_tags"]
     assert_equal "/app/academy/ideas", f["retour"]
     assert_equal "/app/academy/ideas", f["onglets"].find { |o| o["cle"] == "ideas" }["url"]
   end
@@ -176,7 +176,7 @@ class ApiMyAcademyIdeasPromoCodesTest < ActionDispatch::IntegrationTest
     activite!("Modèle").update_column(:is_template, true)
     f = code_json("new")
     assert_nil f["code"]
-    assert_equal [ { "id" => class_session.id, "nom" => "Focus sur ton jardin-forêt" } ], f["activites_proposables"]
+    assert_equal [ { "id" => class_session.id, "nom" => "Focus sur ton jardin-forêt" } ], f["offerable_activities"]
     assert_equal "/app/academy/settings/promo-codes", f["retour"]
     assert_equal %w[promo_codes gift_vouchers], f["sous_onglets"].map { |o| o["cle"] }
   end
@@ -191,9 +191,9 @@ class ApiMyAcademyIdeasPromoCodesTest < ActionDispatch::IntegrationTest
     f = code_json(price.id)
     assert_equal 0, f["utilisations"]
     assert_equal({ "id" => price.id, "code" => "FOCUS790", "libelle" => "Anciens", "genre" => "price", "pourcentage" => "",
-                   "montant_retire" => "", "prix_cible" => "790", "du" => "2027-03-01", "au" => "2027-03-31",
-                   "max_utilisations" => "10", "actif" => true, "activites" => [ class_session.id ], "supprimable" => true }, f["code"])
-    assert_equal [ "15.50", "" ], code_json(removed.id)["code"].values_at("montant_retire", "prix_cible")
+                   "removed_amount" => "", "target_price" => "790", "du" => "2027-03-01", "au" => "2027-03-31",
+                   "max_uses" => "10", "actif" => true, "activites" => [ class_session.id ], "deletable" => true }, f["code"])
+    assert_equal [ "15.50", "" ], code_json(removed.id)["code"].values_at("removed_amount", "target_price")
     assert_equal [ "10", false ], code_json(percent.id)["code"].values_at("pourcentage", "actif")
   end
 
@@ -206,7 +206,7 @@ class ApiMyAcademyIdeasPromoCodesTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: class_session, creator: @me, parent: list,
                        recordable: Participant.new(contact: contact, participant_category: cat, status: "registered", promo_code: code, discount_cents: 1_000))
     f = code_json(code.id)
-    assert_equal [ false, 1 ], [ f["code"]["supprimable"], f["utilisations"] ]
+    assert_equal [ false, 1 ], [ f["code"]["deletable"], f["utilisations"] ]
 
     elsewhere = hubs(:catalunya).promo_codes.create!(code: "AILLEURS", discount_kind: "percent", percent_off: 10)
     get "/api/v1/my/academy/promo-codes/#{elsewhere.id}"

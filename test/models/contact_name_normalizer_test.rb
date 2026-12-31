@@ -69,7 +69,7 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   test "règle 1 — le champ en capitales est le nom de famille" do
     v = normalizer.verdict(first_name: "GIRARDIN", last_name: "Arnaud")
     assert v.inversion?, "GIRARDIN / Arnaud doit être redressé"
-    assert_equal :capitales, v.regle
+    assert_equal :capitales, v.rule
     assert_equal "Arnaud", v.prenom
     assert_equal "Girardin", v.nom
   end
@@ -77,7 +77,7 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   test "règle 1 — l'ordre déjà juste n'est pas inversé" do
     v = normalizer.verdict(first_name: "Arnaud", last_name: "GIRARDIN")
     assert_not v.inversion?
-    assert_equal :capitales, v.regle
+    assert_equal :capitales, v.rule
     assert_equal "Arnaud", v.prenom
     assert_equal "Girardin", v.nom
   end
@@ -85,7 +85,7 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   test "règle 1 — les particules ne comptent pas dans les capitales" do
     v = normalizer.verdict(first_name: "VAN DEN BERG", last_name: "Marie-Claire")
     assert v.inversion?
-    assert_equal :capitales, v.regle
+    assert_equal :capitales, v.rule
     assert_equal "Marie-Claire", v.prenom
     assert_equal "van den Berg", v.nom
   end
@@ -100,7 +100,7 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   test "règle 2 — le champ qui est un prénom connu est le prénom" do
     v = normalizer.verdict(first_name: "Peeters", last_name: "Alain")
     assert v.inversion?
-    assert_equal :prenom_connu, v.regle
+    assert_equal :prenom_connu, v.rule
     assert_equal "Alain", v.prenom
     assert_equal "Peeters", v.nom
   end
@@ -108,14 +108,14 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   test "règle 2 — un ordre déjà juste conclut sans inverser" do
     v = normalizer.verdict(first_name: "Christian", last_name: "Aubry")
     assert_not v.inversion?
-    assert_equal :prenom_connu, v.regle
+    assert_equal :prenom_connu, v.rule
   end
 
   test "règle 2 — les prénoms du CRM enrichissent le socle embarqué" do
-    n = ContactNameNormalizer.new(prenoms_connus: [ "Maëlle" ])
+    n = ContactNameNormalizer.new(known_first_names: [ "Maëlle" ])
     v = n.verdict(first_name: "Peeters", last_name: "Maëlle")
     assert v.inversion?
-    assert_equal :prenom_connu, v.regle
+    assert_equal :prenom_connu, v.rule
     assert_equal "Maëlle", v.prenom
   end
 
@@ -124,8 +124,8 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   test "abstention — les DEUX champs en capitales, et aucun prénom connu" do
     v = normalizer.verdict(first_name: "PEETERS", last_name: "LEROUX")
     assert_not v.inversion?, "aucune règle ne conclut : ne rien inverser"
-    assert v.ambigu?
-    assert_equal :aucune, v.regle
+    assert v.ambiguous?
+    assert_equal :aucune, v.rule
     # La casse, elle, se répare quand même — les deux gestes sont indépendants.
     assert_equal "Peeters", v.prenom
     assert_equal "Leroux", v.nom
@@ -134,14 +134,14 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   test "abstention — les DEUX champs en minuscules, et aucun prénom connu" do
     v = normalizer.verdict(first_name: "peeters", last_name: "leroux")
     assert_not v.inversion?
-    assert v.ambigu?
+    assert v.ambiguous?
   end
 
   test "abstention — un champ vide : la fiche est incomplète, pas ambiguë" do
     v = normalizer.verdict(first_name: "GIRARDIN", last_name: nil)
     assert_not v.inversion?
-    assert_not v.ambigu?, "une fiche à moitié vide ne se répare pas par heuristique"
-    assert_equal :champ_manquant, v.regle
+    assert_not v.ambiguous?, "une fiche à moitié vide ne se répare pas par heuristique"
+    assert_equal :champ_manquant, v.rule
     assert_equal "Girardin", v.prenom, "la casse se répare quand même : les deux gestes sont indépendants"
     assert_nil v.nom
   end
@@ -156,24 +156,24 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   test "abstention — un contact organisation n'est jamais redressé ni recasé" do
     v = normalizer.verdict(first_name: "SEMISTO", last_name: "asbl", kind: "organisation")
     assert_not v.inversion?
-    assert_equal :organisation, v.regle
+    assert_equal :organisation, v.rule
     assert_equal "SEMISTO", v.prenom
     assert_equal "asbl", v.nom
   end
 
   test "abstention — un mot qui est prénom ET nom des deux côtés du CRM" do
-    n = ContactNameNormalizer.new(mots_ambigus: %w[martin simon laurent])
+    n = ContactNameNormalizer.new(ambiguous_words: %w[martin simon laurent])
     %w[Martin Simon Laurent].each do |word|
       v = n.verdict(first_name: "Dupont", last_name: word)
       assert_not v.inversion?, "#{word} figure des deux côtés : la règle 2 doit s'abstenir"
-      assert v.ambigu?
+      assert v.ambiguous?
     end
   end
 
   test "abstention — deux prénoms connus face à face ne concluent pas" do
     v = normalizer.verdict(first_name: "Simon", last_name: "Laurent")
     assert_not v.inversion?
-    assert v.ambigu?
+    assert v.ambiguous?
   end
 
   # ── Idempotence de la règle elle-même ────────────────────────────────────

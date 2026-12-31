@@ -37,8 +37,8 @@ class ApiProjectTemplateTest < ActionDispatch::IntegrationTest
     assert_match "Les étapes d'une plantation.", t["description_html"]
     assert_equal @todoset.id, t["todoset_id"]
     assert_includes t["tools"].map { _1["kind"] }, "todoset"
-    assert_equal [ "Avant" ], t["listes"].map { _1["title"] }
-    assert_equal [ "Commander les plants" ], t["listes"].first["todos"].map { _1["title"] }
+    assert_equal [ "Avant" ], t["lists"].map { _1["title"] }
+    assert_equal [ "Commander les plants" ], t["lists"].first["todos"].map { _1["title"] }
   end
 
   test "un simple membre du hub est refusé" do
@@ -68,7 +68,7 @@ class ApiProjectTemplateTest < ActionDispatch::IntegrationTest
     assert_response :created
 
     get "/api/v1/hub_settings/templates/#{@template.id}", headers: @auth
-    assert_equal [ [ "Pendant", [ "Planter" ] ] ], json.dig("template", "listes").map { [ _1["title"], _1["todos"].map { |x| x["title"] } ] }
+    assert_equal [ [ "Pendant", [ "Planter" ] ] ], json.dig("template", "lists").map { [ _1["title"], _1["todos"].map { |x| x["title"] } ] }
   end
 
   test "renommer sans nom ni description est un refus ; le nom seul ne touche pas la description" do

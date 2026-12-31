@@ -24,7 +24,7 @@ const FORM: IdeaForm = {
     { cle: "kids", libelle: "Semisto Kids" },
     { cle: "experience", libelle: "Semisto Experience" },
   ],
-  durees: [
+  durations: [
     { cle: "one_off", libelle: "Ponctuelle" },
     { cle: "role", libelle: "Rôle dans la durée" },
   ],
@@ -42,10 +42,10 @@ const POSITIONING: Positioning = {
   contributions: "",
   message: "",
   hero_alerts: false,
-  max_chantiers: 3,
+  max_worksites: 3,
   text_limit: 1000,
-  lecture_seule: false,
-  textes: {
+  read_only: false,
+  texts: {
     intro: "Quelques questions pour te proposer les missions qui te correspondent.",
     location: "Où habites-tu ?",
     location_placeholder: "Ta commune",
@@ -253,7 +253,7 @@ describe("Mon positionnement", () => {
   });
 
   it("en prise d'identité, il se lit sans s'écrire", async () => {
-    stub((url) => (url.endsWith("/my/missions/positioning") ? { status: 200, body: { member_positioning: { ...POSITIONING, lecture_seule: true } } } : undefined));
+    stub((url) => (url.endsWith("/my/missions/positioning") ? { status: 200, body: { member_positioning: { ...POSITIONING, read_only: true } } } : undefined));
     renderPage("/member/missions/positioning");
     await waitFocus("heading", { level: 1, name: "Mon positionnement" });
     expect(screen.getByTestId("positioning-prise")).toBeInTheDocument();

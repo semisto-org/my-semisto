@@ -87,7 +87,7 @@ export function NewContentEvent({
   const hubChoice =
     c.hubs.length > 1 ? (
       <SearchableList
-        etiquette="Hub"
+        label="Hub"
         visibleLabel="font-bold text-encre"
         options={c.hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))}
         valeur={String(c.hub.id)}

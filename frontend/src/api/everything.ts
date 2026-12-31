@@ -36,26 +36,26 @@ export type EverythingItem = {
   fichier?: AllFile;
 };
 export type AllComment = CommentMenuData & {
-  auteur: { id: number | null; name: string | null } | null;
+  author: { id: number | null; name: string | null } | null;
   created_at: string;
   nature: "internal" | "reply" | "inbound";
-  note_vocale: VoiceNote | null;
+  voice_note: VoiceNote | null;
   source_html: string | null;
   // Les fichiers d'une réponse reçue par e-mail.
   pieces: { nom: string; taille: number; type: string; url: string }[];
 };
 export type AllFile = {
   genre: "upload" | "document" | "lien";
-  peut_ecrire: boolean;
+  can_write: boolean;
   // Un fichier envoyé (les champs suivants manquent s'il est sans pièce).
   legende?: string | null;
   nom?: string;
   type?: string;
   taille?: number;
   apercu?: "image" | "pdf" | null;
-  vignette?: string | null;
-  url_apercu?: string | null;
-  url_telechargement?: string;
+  thumb?: string | null;
+  preview_url?: string | null;
+  download_url?: string;
   // Un lien : son adresse et son service.
   adresse?: string;
   service?: string | null;

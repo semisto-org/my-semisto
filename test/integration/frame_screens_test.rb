@@ -165,7 +165,7 @@ class FrameScreensTest < ActionDispatch::IntegrationTest
 
     file = ReadingQueue.for(@michael, @hub)
     charge = ApplicationController.render(partial: "shared/unread_broadcast", formats: [ :turbo_stream ],
-      locals: file.tally.to_locals.merge(a_lire: file, viewer: @michael))
+      locals: file.tally.to_locals.merge(to_read: file, viewer: @michael))
     assert_includes charge, %(target="notifications_launcher")
     assert_includes charge, %(target="notifications_launcher_cadre")
   end

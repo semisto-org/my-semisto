@@ -53,7 +53,7 @@ export function MeetingTypes() {
             ) : (
               <ul className="m-0 flex list-none flex-col gap-4 p-0">
                 {d.types.map((t, i) => (
-                  <CardType key={t.id} type={t} suivant={d.types[i + 1] ?? d.types[i - 1]} announce={setAnnouncement} />
+                  <CardType key={t.id} type={t} following={d.types[i + 1] ?? d.types[i - 1]} announce={setAnnouncement} />
                 ))}
               </ul>
             )}
@@ -67,20 +67,20 @@ export function MeetingTypes() {
 // Le formulaire d'un type : le même pour l'ajout et la modification.
 function FormType({
   prefix,
-  depart: departure,
+  departure: departure,
   libelle: label,
   inProgress,
-  envoyer: send,
+  send_out: send,
   cancel,
   refus: refusal,
   nameHelp,
 }: {
   nameHelp?: string;
   prefix: string;
-  depart: FieldsType;
+  departure: FieldsType;
   libelle: string;
   inProgress: boolean;
-  envoyer: (v: FieldsType) => void;
+  send_out: (v: FieldsType) => void;
   cancel?: () => void;
   refus: ReturnType<typeof useRefusal>;
 }) {
@@ -216,12 +216,12 @@ function AddType({ announce }: { announce: (t: string) => void }) {
         Ajouter un type de réunion
       </h2>
       <p className="m-0 text-sm text-texte-discret">Les types se gèrent uniquement ici. Sur un événement, on choisit parmi cette liste.</p>
-      <FormType key={tour} prefix="type-ajouter" depart={EMPTY} libelle="Ajouter le type" inProgress={create.isPending} envoyer={send} refus={refusal} />
+      <FormType key={tour} prefix="type-ajouter" departure={EMPTY} libelle="Ajouter le type" inProgress={create.isPending} send_out={send} refus={refusal} />
     </section>
   );
 }
 
-function CardType({ type, suivant: next, announce }: { type: MeetingType; suivant?: MeetingType; announce: (t: string) => void }) {
+function CardType({ type, following: next, announce }: { type: MeetingType; following?: MeetingType; announce: (t: string) => void }) {
   const edit = useEditType();
   const remove = useDeleteType();
   const [mode, setMode] = useState<"lecture" | "modifier" | "supprimer">("lecture");
@@ -269,11 +269,11 @@ function CardType({ type, suivant: next, announce }: { type: MeetingType; suivan
   };
 
   const consequence =
-    type.reunions === 0
+    type.meetings === 0
       ? "Aucune réunion ne le porte."
-      : type.reunions === 1
+      : type.meetings === 1
         ? "La réunion qui le porte est gardée mais n'aura plus de type."
-        : `Les ${type.reunions} réunions qui le portent sont gardées mais n'auront plus de type.`;
+        : `Les ${type.meetings} réunions qui le portent sont gardées mais n'auront plus de type.`;
 
   return (
     <li className={`${cardClass} flex flex-col gap-4 p-4 sm:p-5`} aria-labelledby={idT}>
@@ -284,10 +284,10 @@ function CardType({ type, suivant: next, announce }: { type: MeetingType; suivan
           </h3>
           {type.description && <p className="m-0 whitespace-pre-line break-words text-sm text-encre-douce">{type.description}</p>}
           <p className="m-0 flex flex-wrap gap-2 text-sm text-texte-discret">
-            <span>{meetings(type.reunions)}</span>
-            {type.appel_sujets && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Appel à sujets</span>}
-            {type.rappel_organisateurs && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Rappel organisateurs</span>}
-            {type.rappel_taches && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Rappel des tâches</span>}
+            <span>{meetings(type.meetings)}</span>
+            {type.topics_call && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Appel à sujets</span>}
+            {type.organizers_reminder && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Rappel organisateurs</span>}
+            {type.tasks_reminder && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Rappel des tâches</span>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
@@ -344,11 +344,11 @@ function CardType({ type, suivant: next, announce }: { type: MeetingType; suivan
         <div className="rounded-xl bg-fond-vide p-3">
           <FormType
             prefix={`type-${type.id}`}
-            depart={{ name: type.nom, description: type.description, topics_call_enabled: type.appel_sujets, organizer_reminder_enabled: type.rappel_organisateurs, tasks_reminder_enabled: type.rappel_taches }}
+            departure={{ name: type.nom, description: type.description, topics_call_enabled: type.topics_call, organizer_reminder_enabled: type.organizers_reminder, tasks_reminder_enabled: type.tasks_reminder }}
             libelle="Enregistrer"
             nameHelp="Toutes les réunions de ce type suivent le nouveau nom."
             inProgress={edit.isPending}
-            envoyer={save}
+            send_out={save}
             cancel={() => {
               refusal.set(null);
               setMode("lecture");

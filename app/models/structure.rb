@@ -43,7 +43,7 @@ class Structure < ApplicationRecord
     next if destroyed_by_association
     gates = registres_portes
     next if gates.empty?
-    errors.add(:base, :registres_portes, registres: gates.map { |key| I18n.t("activerecord.errors.models.structure.registres.#{key}") }.to_sentence)
+    errors.add(:base, :registres_portes, registers: gates.map { |key| I18n.t("activerecord.errors.models.structure.registres.#{key}") }.to_sentence)
     throw :abort
   end
 

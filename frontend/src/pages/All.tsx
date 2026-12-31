@@ -137,7 +137,7 @@ function Screen({ cle: key }: { cle: EverythingKey }) {
         <>
           <div className="flex min-w-0 max-w-sm flex-col gap-1">
             <SearchableList
-              etiquette="Filtrer par personne"
+              label="Filtrer par personne"
               visibleLabel="text-sm font-bold text-encre"
               options={[{ valeur: "", libelle: "Tout le monde" }, ...screen.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
               valeur={screen.person_id ? String(screen.person_id) : ""}
@@ -188,8 +188,8 @@ function Screen({ cle: key }: { cle: EverythingKey }) {
 // Les fichiers que la visionneuse sait ouvrir (images et PDF), dans l'ordre de la liste.
 const previewFiles = (items: EverythingItem[]): FileItem[] =>
   items.flatMap((i) =>
-    i.fichier?.apercu && i.fichier.url_apercu
-      ? [{ id: i.id, nom: i.fichier.nom ?? i.title ?? "Fichier", type: i.fichier.type ?? "", taille: i.fichier.taille ?? 0, genre: i.fichier.apercu, url: i.fichier.url_apercu, telechargement: i.fichier.url_telechargement ?? i.fichier.url_apercu }]
+    i.fichier?.apercu && i.fichier.preview_url
+      ? [{ id: i.id, nom: i.fichier.nom ?? i.title ?? "Fichier", type: i.fichier.type ?? "", taille: i.fichier.taille ?? 0, genre: i.fichier.apercu, url: i.fichier.preview_url, download: i.fichier.download_url ?? i.fichier.preview_url }]
       : [],
   );
 

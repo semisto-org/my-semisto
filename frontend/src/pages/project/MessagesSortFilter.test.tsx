@@ -23,7 +23,7 @@ const base = (extra: Partial<ProjectMessages["projet"]> = {}): ProjectMessages =
   brouillons: [],
   categories: [{ id: 10, label: "📢 Annonce" }],
   messages: [
-    { id: 101, title: "Plantation samedi", category: null, auteur: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-20T10:00:00Z", extrait: null, commentaires: 0, epingle: false, lu: true },
+    { id: 101, title: "Plantation samedi", category: null, author: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-20T10:00:00Z", excerpt: null, commentaires: 0, pinned: false, lu: true },
   ],
 });
 

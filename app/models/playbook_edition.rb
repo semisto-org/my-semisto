@@ -25,7 +25,7 @@ class PlaybookEdition
   # Le chapitre à modifier (admins) : titre, présentation, co-auteurs, rang.
   def chapitre(recording)
     c = recording.recordable
-    ranks = Playbook.chapitres(hub).map(&:id)
+    ranks = Playbook.chapters(hub).map(&:id)
     coauthors = c.coauthorships.includes(:user).map(&:user)
     {
       id: recording.id,
@@ -33,8 +33,8 @@ class PlaybookEdition
       lien: "/app/playbook/chapters/#{recording.id}",
       description: rich_text(c.description),
       v1: PATHS.edit_playbook_chapter_path(recording),
-      coauteurs: coauthors.map { personne(_1) },
-      candidats: (membres - coauthors).map { personne(_1) },
+      coauthors: coauthors.map { personne(_1) },
+      candidates: (membres - coauthors).map { personne(_1) },
       rang: { position: ranks.index(recording.id).to_i + 1, total: ranks.size }
     }
   end
@@ -44,7 +44,7 @@ class PlaybookEdition
     {
       chapitre: { id: recording_chapter.id, titre: recording_chapter.title, lien: "/app/playbook/chapters/#{recording_chapter.id}" },
       **shared_settings,
-      auteurs: [ user.id ]
+      authors: [ user.id ]
     }
   end
 
@@ -59,9 +59,9 @@ class PlaybookEdition
       corps: rich_text(page.body),
       v1: PATHS.edit_playbook_page_path(recording),
       statut: page.status,
-      page_cle: page.key_page,
-      revision_le: page.review_on&.iso8601,
-      auteurs: page.page_authors.map(&:user_id),
+      page_key: page.key_page,
+      reviewed_on: page.review_on&.iso8601,
+      authors: page.page_authors.map(&:user_id),
       **shared_settings
     }
   end
@@ -80,7 +80,7 @@ class PlaybookEdition
           titre: r.title,
           genre: t(r.recordable_type == "PlaybookChapter" ? "playbook.genre_chapitre" : "playbook.genre_page"),
           chapitre: r.parent&.title,
-          supprime_le: t("playbook.supprime_le", date: I18n.l(r.trashed_at || r.updated_at, format: :short))
+          deleted_on: t("playbook.supprime_le", date: I18n.l(r.trashed_at || r.updated_at, format: :short))
         }
       end
     }
@@ -100,7 +100,7 @@ class PlaybookEdition
 
   def shared_settings
     {
-      statuts: PlaybookPage::STATUSES.map { { cle: _1, libelle: t("playbook.statuts.#{_1}") } },
+      statuses: PlaybookPage::STATUSES.map { { cle: _1, libelle: t("playbook.statuts.#{_1}") } },
       membres: membres.map { personne(_1) }
     }
   end

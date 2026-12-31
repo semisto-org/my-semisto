@@ -7,10 +7,10 @@ import { homeQueryKey } from "./home";
 export type NotifRow = {
   ids: number[];
   kind: string;
-  phrase: string;
+  sentence: string;
   complement: string | null;
-  acteurs: string[];
-  acteurs_total: number;
+  actors: string[];
+  actors_total: number;
   title: string | null;
   recording_id: number | null;
   /** A conversation of the Mail space, for what speaks of an email. */
@@ -22,7 +22,7 @@ export type NotifRow = {
   count: number;
 };
 
-export type ForYou = { hubs: { id: number; name: string }[]; a_toi: NotifRow[]; du_nouveau: NotifRow[] };
+export type ForYou = { hubs: { id: number; name: string }[]; is_yours: NotifRow[]; has_news: NotifRow[] };
 
 const base = ["my-notifications"] as const;
 
@@ -61,10 +61,10 @@ export type HistoryRow = NotifRow & {
   lue: boolean;
   groupe: string;
   arretable: boolean;
-  indice?: string | null;
-  brief?: { phrase: string; url: string } | null;
+  hint?: string | null;
+  brief?: { sentence: string; url: string } | null;
 };
-export type NotificationHistory = { hub: { id: number; name: string }; nouveautes: HistoryRow[]; precedentes: HistoryRow[] };
+export type NotificationHistory = { hub: { id: number; name: string }; news: HistoryRow[]; previous: HistoryRow[] };
 
 const HISTORY = ["my-notifications-history"] as const;
 

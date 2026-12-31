@@ -62,7 +62,7 @@ module CaptureThenScriptGuard
   # rien taire — sans quoi une liste vide laisserait croire à une porte éprouvée.
   EXCEPTIONS = {}.freeze
 
-  Site = Struct.new(:fichier, :ligne, :variable, :capture_ligne, keyword_init: true) do
+  Site = Struct.new(:fichier, :ligne, :variable, :capture_row, keyword_init: true) do
     def cle = "#{fichier}:#{ligne}"
   end
 
@@ -70,7 +70,7 @@ module CaptureThenScriptGuard
     # Tous les sites À RISQUE du répertoire, exceptions comprises.
     def sites(racine: Dir.pwd, motif: "test/system/*.rb")
       Dir.glob(File.join(racine, motif)).sort.flat_map do |path|
-        analyse(path, relatif: path.delete_prefix("#{racine}/"))
+        analyse(path, relative: path.delete_prefix("#{racine}/"))
       end
     end
 
@@ -86,7 +86,7 @@ module CaptureThenScriptGuard
       return nil if remaining.empty?
 
       rows = remaining.map do |site|
-        "  #{site.cle} — `#{site.variable}` est capturé ligne #{site.capture_ligne}, " \
+        "  #{site.cle} — `#{site.variable}` est capturé ligne #{site.capture_row}, " \
           "puis passé à un script ligne #{site.ligne}."
       end
       <<~MESSAGE
@@ -112,9 +112,9 @@ module CaptureThenScriptGuard
       MESSAGE
     end
 
-    def analyse(path, relatif: path)
+    def analyse(path, relative: path)
       sites = []
-      visit(RubyVM::AbstractSyntaxTree.parse_file(path), {}, [], relatif, sites)
+      visit(RubyVM::AbstractSyntaxTree.parse_file(path), {}, [], relative, sites)
       sites.sort_by(&:ligne)
     end
 
@@ -144,7 +144,7 @@ module CaptureThenScriptGuard
             next if capture.nil?
             next if resumptions.any? { |range| range.cover?(capture) && range.cover?(row) }
 
-            sites << Site.new(fichier: file, ligne: row, variable: the_name, capture_ligne: capture)
+            sites << Site.new(fichier: file, ligne: row, variable: the_name, capture_row: capture)
           end
         end
       end

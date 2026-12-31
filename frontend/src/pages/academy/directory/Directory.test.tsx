@@ -66,10 +66,10 @@ const TRAINERS: Trainers = {
 
 const network = (q = ""): Network => ({
   ...FRAME, total: 1, page: 1, pages: 1, actions: { ajouter: "/app/academy/contacts/new" },
-  filtres: { q, tag_id: null, etiquettes: [{ id: 4, nom: "lieu de formation" }] },
-  contacts: [{ contact: identity(8, "Denis EXEMPLE"), etiquettes: ["lieu de formation"], membre_asbl: false, derniere_visite: null, commentaires: 2 }],
-  hors_annuaire: q
-    ? { total: 1, contacts: [{ id: 9, nom: "Eva EXEMPLE", initiales: "EE", organisation: false, email: "eva@exemple.org", telephone: null, etiquettes: [] }], creer_url: `/app/academy/contacts/new?q=${q}` }
+  filtres: { q, tag_id: null, labels: [{ id: 4, nom: "lieu de formation" }] },
+  contacts: [{ contact: identity(8, "Denis EXEMPLE"), labels: ["lieu de formation"], membre_asbl: false, derniere_visite: null, commentaires: 2 }],
+  outside_directory: q
+    ? { total: 1, contacts: [{ id: 9, nom: "Eva EXEMPLE", initiales: "EE", organisation: false, email: "eva@exemple.org", telephone: null, labels: [] }], create_url: `/app/academy/contacts/new?q=${q}` }
     : null,
 });
 
@@ -92,14 +92,14 @@ function stub({ grants = ["academio"], statut: status = 200 }: { grants?: string
       if (url.includes("/directory/participants")) {
         const p = new URL(url, "http://x").searchParams;
         const number = (key: string) => (p.get(key) ? Number(p.get(key)) : null);
-        return ok({ academy_annuaire: { ...PARTICIPANTS, page: number("page") ?? 1, filtres: { ...PARTICIPANTS.filtres, q: p.get("q") ?? "", type_id: number("type_id"), session_id: number("session_id") } } });
+        return ok({ academy_directory: { ...PARTICIPANTS, page: number("page") ?? 1, filtres: { ...PARTICIPANTS.filtres, q: p.get("q") ?? "", type_id: number("type_id"), session_id: number("session_id") } } });
       }
-      if (url.includes("/directory/trainers")) return ok({ academy_annuaire: TRAINERS });
+      if (url.includes("/directory/trainers")) return ok({ academy_directory: TRAINERS });
       if (url.includes("/directory/network")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         const r = network(q);
-        if (added) r.contacts.push({ contact: identity(9, "Eva EXEMPLE", "eva@exemple.org"), etiquettes: [], membre_asbl: false, derniere_visite: null, commentaires: 0 });
-        return ok({ academy_annuaire: r });
+        if (added) r.contacts.push({ contact: identity(9, "Eva EXEMPLE", "eva@exemple.org"), labels: [], membre_asbl: false, derniere_visite: null, commentaires: 0 });
+        return ok({ academy_directory: r });
       }
       return ok({});
     }),

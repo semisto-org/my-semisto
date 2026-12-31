@@ -36,7 +36,7 @@ module PermaToolbarHelper
     project = tool&.project
     return "".html_safe unless project && !project.academy?
 
-    render("projects/header", project: project, current: tool, read_only: lecture_seule?(project))
+    render("projects/header", project: project, current: tool, read_only: read_only?(project))
   end
 
   # Le fil d'ancêtres d'un recording : projet › outil › … , comme chez eux, où la

@@ -12,7 +12,7 @@ module Api
           attrs[:gift_voucher_discount_threshold] = permitted[:discount_threshold].presence&.to_i if permitted.key?(:discount_threshold)
           attrs[:gift_voucher_discount_percent] = permitted[:discount_percent].to_i if permitted.key?(:discount_percent)
           hub.update!(attrs)
-          render json: { remise: AcademyGiftVouchersResource.discount(hub) }
+          render json: { discount: AcademyGiftVouchersResource.discount(hub) }
         end
       end
     end

@@ -20,7 +20,7 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     @structure = Structure.default_for(@hub)
   end
 
-  def ecrire(method, path, params = {})
+  def write(method, path, params = {})
     public_send(method, "#{URL}#{path}", params: params, as: :json, headers: ORIGIN)
     response.parsed_body
   end
@@ -36,9 +36,9 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
       get "#{URL}#{path}"
       assert_response :forbidden, path
     end
-    ecrire(:post, "/structures", name: "Asso Exemple")
+    write(:post, "/structures", name: "Asso Exemple")
     assert_response :forbidden
-    ecrire(:post, "/categories", label: "Graines")
+    write(:post, "/categories", label: "Graines")
     assert_response :forbidden
     assert_not @hub.structures.exists?(name: "Asso Exemple")
     assert_not @hub.finance_categories.exists?(label: "Graines")
@@ -49,34 +49,34 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
                           invoice_date: Date.current, structure: @structure)
     get "#{URL}/structures"
     assert_response :success
-    v = response.parsed_body["administratif_structures"]
+    v = response.parsed_body["administration_structures"]
     s = v["structures"].find { |x| x["id"] == @structure.id }
-    assert_equal [ 1, false ], s.values_at("depenses", "supprimable")
+    assert_equal [ 1, false ], s.values_at("depenses", "deletable")
     assert_includes s["manquant"], "l'IBAN"
     assert_equal %w[normal franchise], v["regimes"].map { |r| r["cle"] }
     assert v.dig("barre", "reglages").any? { |e| e["cle"] == "journal" && e["url"].start_with?("/app/administration/journal?") }
 
-    r = ecrire(:post, "/structures", name: " Asso Exemple ", enterprise_number: "0123.456.789", vat_regime: "franchise")
+    r = write(:post, "/structures", name: " Asso Exemple ", enterprise_number: "0123.456.789", vat_regime: "franchise")
     assert_response :created
     new = @hub.structures.find(r["structure_id"])
     assert_equal [ "Asso Exemple", "franchise" ], [ new.name, new.vat_regime ]
     assert_equal "Structure créée.", r["message"]
 
-    r = ecrire(:patch, "/structures/#{new.id}", name: "", terms_url: "javascript:alert(1)", next_invoice_number: 0)
+    r = write(:patch, "/structures/#{new.id}", name: "", terms_url: "javascript:alert(1)", next_invoice_number: 0)
     assert_response :unprocessable_content
-    assert_equal [ "Le nom doit être rempli(e)" ], r.dig("error", "champs", "name")
-    assert r.dig("error", "champs", "terms_url").present?
-    assert r.dig("error", "champs", "next_invoice_number").present?
+    assert_equal [ "Le nom doit être rempli(e)" ], r.dig("error", "fields", "name")
+    assert r.dig("error", "fields", "terms_url").present?
+    assert r.dig("error", "fields", "next_invoice_number").present?
 
-    r = ecrire(:patch, "/structures/#{new.id}", iban: "BE00 0000 0000 0000", default: true, website: "https://exemple.org")
+    r = write(:patch, "/structures/#{new.id}", iban: "BE00 0000 0000 0000", default: true, website: "https://exemple.org")
     assert_response :success
     assert new.reload.default?
     assert_not @structure.reload.default?, "une seule structure par défaut"
 
-    ecrire(:delete, "/structures/#{@structure.id}")
+    write(:delete, "/structures/#{@structure.id}")
     assert_response :unprocessable_content
     assert Structure.exists?(@structure.id), "une structure qui porte des pièces reste"
-    ecrire(:delete, "/structures/#{new.id}")
+    write(:delete, "/structures/#{new.id}")
     assert_response :success
     assert_not Structure.exists?(new.id)
   end
@@ -85,7 +85,7 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
   # exercice clôturé, un mandat au CA (ils partaient en `dependent: :destroy`),
   # une assemblée ou une adhésion (ils levaient une clé étrangère, 500).
   test "structures : un registre légal empêche la suppression, l'écran ne l'offre pas" do
-    deletable = ->(s) { get "#{URL}/structures"; response.parsed_body.dig("administratif_structures", "structures").find { |x| x["id"] == s.id }["supprimable"] }
+    deletable = ->(s) { get "#{URL}/structures"; response.parsed_body.dig("administration_structures", "structures").find { |x| x["id"] == s.id }["deletable"] }
 
     governed = @hub.structures.create!(name: "Asso Gouvernée", vat_regime: "franchise")
     fiscal_year = @hub.fiscal_years.create!(structure: governed, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
@@ -93,7 +93,7 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     fiscal_year.update_column(:status, "closed")
     mandate = @hub.board_mandates.create!(structure: governed, full_name: "Ada Exemple", role: "administrateur", starts_on: Date.new(2025, 3, 1))
     assert_not deletable.(governed)
-    r = ecrire(:delete, "/structures/#{governed.id}")
+    r = write(:delete, "/structures/#{governed.id}")
     assert_response :unprocessable_content
     assert_equal "undeletable", r.dig("error", "code")
     assert_equal [ "Cette structure porte des mandats au conseil d'administration et des exercices clôturés : elle ne se supprime pas." ], r.dig("error", "messages")
@@ -103,7 +103,7 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     gathered = @hub.structures.create!(name: "Asso Réunie", vat_regime: "franchise")
     @hub.general_assemblies.create!(held_on: Date.current + 10.days, title: "AG Exemple", structure: gathered)
     assert_not deletable.(gathered)
-    r = ecrire(:delete, "/structures/#{gathered.id}")
+    r = write(:delete, "/structures/#{gathered.id}")
     assert_response :unprocessable_content
     assert_match "assemblées générales", r.dig("error", "messages").first
     assert Structure.exists?(gathered.id)
@@ -112,16 +112,16 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     the_member = Member.for_email!("jeanne.adherente@exemple.org", name: "Jeanne Exemple")
     @hub.member_enrollments.create!(member: the_member, membership_type: "adherent", joined_on: Date.current, structure: member)
     assert_not deletable.(member)
-    ecrire(:delete, "/structures/#{member.id}")
+    write(:delete, "/structures/#{member.id}")
     assert_response :unprocessable_content
     assert Structure.exists?(member.id)
   end
 
   test "structures : rien d'un autre hub" do
     elsewhere = structures(:catalunya_default)
-    ecrire(:patch, "/structures/#{elsewhere.id}", name: "Prise")
+    write(:patch, "/structures/#{elsewhere.id}", name: "Prise")
     assert_response :not_found
-    ecrire(:delete, "/structures/#{elsewhere.id}")
+    write(:delete, "/structures/#{elsewhere.id}")
     assert_response :not_found
     assert_not_equal "Prise", elsewhere.reload.name
   end
@@ -135,44 +135,44 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
                           invoice_date: Date.current, structure: @structure, category: "Divers atelier")
 
     get "#{URL}/categories"
-    v = response.parsed_body["administratif_categories"]
+    v = response.parsed_body["administration_categories"]
     plants = v["actives"].find { |c| c["id"] == a.id }
     assert_equal [ 1, true ], plants.values_at("depenses", "premier")
-    assert_equal [ "Divers atelier" ], v["hors_liste"].map { |h| h["libelle"] }
-    assert_equal "expense", v["hors_liste"].first["cote"]
+    assert_equal [ "Divers atelier" ], v["outside_list"].map { |h| h["libelle"] }
+    assert_equal "expense", v["outside_list"].first["cote"]
 
-    r = ecrire(:post, "/categories", label: "Graines", kind: "both")
+    r = write(:post, "/categories", label: "Graines", kind: "both")
     assert_response :created
     assert_equal "Catégorie ajoutée.", r["message"]
-    ecrire(:post, "/categories", label: "graines")
+    write(:post, "/categories", label: "graines")
     assert_response :unprocessable_content
-    assert response.parsed_body.dig("error", "champs", "label").present?
+    assert response.parsed_body.dig("error", "fields", "label").present?
 
-    r = ecrire(:patch, "/categories/#{a.id}", label: "Plants fruitiers")
+    r = write(:patch, "/categories/#{a.id}", label: "Plants fruitiers")
     assert_response :success
     assert_equal "Catégorie mise à jour. 1 pièce a suivi.", r["message"]
     assert_equal "Plants fruitiers", expense.reload.category
 
-    r = ecrire(:patch, "/categories/#{b.id}/move", direction: "up")
-    assert r["deplace"]
+    r = write(:patch, "/categories/#{b.id}/move", direction: "up")
+    assert r["moved"]
     assert_equal [ b.id, a.id ], @hub.finance_categories.ordered.limit(2).ids
-    ecrire(:patch, "/categories/#{b.id}/move", direction: "sideways")
+    write(:patch, "/categories/#{b.id}/move", direction: "sideways")
     assert_response :unprocessable_content
 
-    r = ecrire(:patch, "/categories/#{b.id}", enabled: false)
+    r = write(:patch, "/categories/#{b.id}", enabled: false)
     assert_match(/archivée/, r["message"])
     assert_not b.reload.enabled?
     get "#{URL}/categories"
-    assert_equal [ "Outils" ], response.parsed_body.dig("administratif_categories", "archivees").map { |c| c["label"] }
+    assert_equal [ "Outils" ], response.parsed_body.dig("administration_categories", "archivees").map { |c| c["label"] }
 
-    r = ecrire(:post, "/categories/attach", from: "Divers atelier", into: a.id)
+    r = write(:post, "/categories/attach", from: "Divers atelier", into: a.id)
     assert_equal "Libellé rattaché à « Plants fruitiers ». 1 pièce a suivi.", r["message"]
     get "#{URL}/categories"
-    assert_empty response.parsed_body.dig("administratif_categories", "hors_liste"), "le libellé rattaché sort de la liste « hors liste »"
+    assert_empty response.parsed_body.dig("administration_categories", "outside_list"), "le libellé rattaché sort de la liste « hors liste »"
 
-    ecrire(:delete, "/categories/#{a.id}")
+    write(:delete, "/categories/#{a.id}")
     assert_response :unprocessable_content, "des pièces la portent : il faut une catégorie qui les reçoit"
-    r = ecrire(:delete, "/categories/#{a.id}", replace_with: b.id)
+    r = write(:delete, "/categories/#{a.id}", replace_with: b.id)
     assert_response :success
     assert_equal "deleted", r["resultat"]
     assert_equal "Outils", expense.reload.category
@@ -180,20 +180,20 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
 
   test "catégories : un libellé automatique ne se renomme pas ; rien d'un autre hub" do
     km = @hub.add_finance_category!(label: MileageClaim::EXPENSE_CATEGORY, kind: "expense")
-    r = ecrire(:patch, "/categories/#{km.id}", label: "Autre chose")
+    r = write(:patch, "/categories/#{km.id}", label: "Autre chose")
     assert_response :unprocessable_content
     assert r.dig("error", "messages").first.present?
     elsewhere = hubs(:catalunya).add_finance_category!(label: "Ailleurs", kind: "both")
-    ecrire(:patch, "/categories/#{elsewhere.id}", label: "Prise")
+    write(:patch, "/categories/#{elsewhere.id}", label: "Prise")
     assert_response :not_found
-    ecrire(:post, "/categories/attach", from: "x", into: elsewhere.id)
+    write(:post, "/categories/attach", from: "x", into: elsewhere.id)
     assert_response :not_found
 
     # Seul un libellé hors liste se rattache : ni un libellé automatique, ni une catégorie de la liste.
     plants = @hub.add_finance_category!(label: "Plants", kind: "expense")
     tools = @hub.add_finance_category!(label: "Outils", kind: "expense")
     [ VolunteerAllowance::EXPENSE_CATEGORY, " outils " ].each do |source|
-      r = ecrire(:post, "/categories/attach", from: source, into: plants.id)
+      r = write(:post, "/categories/attach", from: source, into: plants.id)
       assert_response :unprocessable_content, source
       assert_match "n'est pas un libellé hors liste", r.dig("error", "messages").first
     end
@@ -207,54 +207,54 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
       { date: Date.new(2026, 10, 6), amount_cents: -42_50, name: "PEPINIERE EXEMPLE", account: "BE71096123456769", communication: "Facture F-118" }
     ])
     get "#{URL}/coda"
-    v = response.parsed_body["administratif_coda"]
+    v = response.parsed_body["administration_coda"]
     assert_equal [ bank.id ], v["comptes"].map { |c| c["id"] }
     assert_empty v["imports"]
 
-    r = ecrire(:post, "/coda/preview", cash_account_id: bank.id, content: text, filename: "extrait.cod")
+    r = write(:post, "/coda/preview", cash_account_id: bank.id, content: text, filename: "extrait.cod")
     assert_response :success
     a = r["apercu"]
     assert_equal({ "create" => 2, "adopt" => 0, "skip" => 0, "ignored" => 0 }, a["comptes"])
-    assert a["iban_pose"]
+    assert a["iban_set"]
     assert_equal [ "create", "Créé" ], a.dig("mouvements", 0).values_at("action", "libelle")
     assert_equal 0, bank.transactions.count, "l'aperçu n'écrit rien"
 
-    r = ecrire(:post, "/coda", cash_account_id: bank.id, content: text, filename: "extrait.cod")
+    r = write(:post, "/coda", cash_account_id: bank.id, content: text, filename: "extrait.cod")
     assert_response :created
     assert_equal "Extrait importé : 2 mouvements créés.", r["message"]
     get "#{URL}/coda"
-    list = response.parsed_body.dig("administratif_coda", "imports")
+    list = response.parsed_body.dig("administration_coda", "imports")
     assert_equal [ [ r["import_id"], "ok", false ] ], list.map { |i| [ i["id"], i.dig("controle", "etat"), i["defait"] ] }, "l'historique montre l'import et son contrôle de solde"
     get "#{URL}/coda/#{r["import_id"]}"
     f = response.parsed_body["import"]
     assert_equal [ "ok", 2, 0 ], [ f.dig("controle", "etat"), f["mouvements"].size, f["bloquants"] ]
-    assert f["fichier_url"].present?
+    assert f["file_url"].present?
 
-    r = ecrire(:post, "/coda/preview", cash_account_id: bank.id, content: text)
+    r = write(:post, "/coda/preview", cash_account_id: bank.id, content: text)
     assert_equal 2, r.dig("apercu", "comptes", "skip"), "un extrait déjà importé ne crée aucun doublon"
 
-    r = ecrire(:delete, "/coda/#{f["id"]}")
+    r = write(:delete, "/coda/#{f["id"]}")
     assert_response :success
     assert_equal 0, bank.transactions.count
-    ecrire(:delete, "/coda/#{f["id"]}")
+    write(:delete, "/coda/#{f["id"]}")
     assert_response :unprocessable_content
     assert_equal "coda_refused", response.parsed_body.dig("error", "code")
 
-    r = ecrire(:post, "/coda/preview", cash_account_id: bank.id, content: "bonjour")
+    r = write(:post, "/coda/preview", cash_account_id: bank.id, content: "bonjour")
     assert_response :unprocessable_content
     assert_match "CODA", r.dig("error", "messages").first
-    ecrire(:post, "/coda/preview", cash_account_id: bank.id, content: "")
+    write(:post, "/coda/preview", cash_account_id: bank.id, content: "")
     assert_equal "no_file", response.parsed_body.dig("error", "code")
-    ecrire(:post, "/coda/preview", cash_account_id: bank.id, content: "0" * (2.megabytes + 1))
+    write(:post, "/coda/preview", cash_account_id: bank.id, content: "0" * (2.megabytes + 1))
     assert_equal "too_large", response.parsed_body.dig("error", "code")
   end
 
   test "CODA : ni caisse ni compte d'un autre hub" do
     cash_register = @hub.cash_accounts.create!(name: "Caisse", kind: "cash")
-    ecrire(:post, "/coda/preview", cash_account_id: cash_register.id, content: "x")
+    write(:post, "/coda/preview", cash_account_id: cash_register.id, content: "x")
     assert_response :not_found
     elsewhere = hubs(:catalunya).cash_accounts.create!(name: "Banque ailleurs", kind: "bank", structure: structures(:catalunya_default))
-    ecrire(:post, "/coda", cash_account_id: elsewhere.id, content: "x")
+    write(:post, "/coda", cash_account_id: elsewhere.id, content: "x")
     assert_response :not_found
   end
 
@@ -264,24 +264,24 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     expense.update!(amount_excl_vat_cents: 120_00)
     get "#{URL}/journal"
     assert_response :success
-    v = response.parsed_body["administratif_journal"]
+    v = response.parsed_body["administration_journal"]
     assert v.dig("chaine", "intacte")
     ev = v["evenements"].find { |e| e.dig("piece", "id") == expense.id && e["action"] == "updated" }
-    assert_equal [ "Dépense", "/app/administration/expenses?record=#{expense.id}" ], ev["piece"].values_at("type_libelle", "url")
-    assert ev["changements"].any?
+    assert_equal [ "Dépense", "/app/administration/expenses?record=#{expense.id}" ], ev["piece"].values_at("type_label", "url")
+    assert ev["changes"].any?
     assert_not v.to_json.include?("—"), "pas de tiret cadratin à l'écran"
 
     get "#{URL}/journal", params: { type: "Revenue" }
-    assert_empty response.parsed_body.dig("administratif_journal", "evenements")
+    assert_empty response.parsed_body.dig("administration_journal", "evenements")
     get "#{URL}/journal", params: { intent: "created", since: Date.current.iso8601, until: "pas une date" }
-    v = response.parsed_body["administratif_journal"]
+    v = response.parsed_body["administration_journal"]
     assert v["evenements"].all? { |e| e["action"] == "created" }
     assert_nil v.dig("filtres", "au")
 
     expense.deletion_reason = "Doublon"
     expense.destroy!
     get "#{URL}/journal"
-    deleted = response.parsed_body.dig("administratif_journal", "evenements").find { |e| e["action"] == "deleted" }
+    deleted = response.parsed_body.dig("administration_journal", "evenements").find { |e| e["action"] == "deleted" }
     assert_nil deleted.dig("piece", "url"), "une pièce supprimée n'a plus de lien"
     assert_equal "Doublon", deleted["motif"]
   end
@@ -300,7 +300,7 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     deleted_member.destroy!
     all = [ l_admin, deleted_admin, the_member, deleted_member ].map(&:id).sort
     theirs = [ the_member, deleted_member ].map(&:id).sort
-    v2 = -> { response.parsed_body.dig("administratif_journal", "evenements").map { |e| e.dig("piece", "id") }.uniq.sort }
+    v2 = -> { response.parsed_body.dig("administration_journal", "evenements").map { |e| e.dig("piece", "id") }.uniq.sort }
     v1 = -> { response.parsed_body["events"].select { |e| e["auditable_type"] == "MileageClaim" }.map { |e| e["auditable_id"] }.uniq.sort }
 
     get "#{URL}/journal", params: { type: "MileageClaim" }
@@ -315,10 +315,10 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal theirs, v2.call, "le membre ne lit que les siennes, supprimées comprises"
     get "#{URL}/journal"
-    assert_not response.parsed_body.dig("administratif_journal", "evenements").any? { |e| e.dig("piece", "type") == "MileageClaim" && theirs.exclude?(e.dig("piece", "id")) }
+    assert_not response.parsed_body.dig("administration_journal", "evenements").any? { |e| e.dig("piece", "type") == "MileageClaim" && theirs.exclude?(e.dig("piece", "id")) }
     expected = FinanceAuditEvent.where(hub: @hub).where.not(auditable_type: "MileageClaim").count +
       FinanceAuditEvent.where(hub: @hub, auditable_type: "MileageClaim", auditable_id: theirs).count
-    assert_equal expected, response.parsed_body.dig("administratif_journal", "total")
+    assert_equal expected, response.parsed_body.dig("administration_journal", "total")
 
     token = bearer(member, %w[administratio])
     get "/api/v1/administratio/journal", headers: token
@@ -336,7 +336,7 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
 
   test "les réglages s'ouvrent en v2 depuis la barre" do
     get "#{URL}/structures"
-    settings = response.parsed_body.dig("administratif_structures", "barre", "reglages")
+    settings = response.parsed_body.dig("administration_structures", "barre", "reglages")
     assert_match %r{\A/app/administration/structures\?}, settings.find { |e| e["cle"] == "structures" }["url"]
     assert_match %r{\A/app/administration/categories\?}, settings.find { |e| e["cle"] == "finance_categories" }["url"]
   end

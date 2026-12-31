@@ -30,7 +30,7 @@ export function SummaryRecord({ fiche: record, lien: link = true }: { fiche: Mer
         )}
         <span className="block break-all text-sm text-texte-discret">{coordinates}</span>
         <span className="block text-xs text-texte-discret" data-testid="fiche-porte">
-          créée le {day(record.cree_le)} · {record.porte.length > 0 ? record.porte.join(" · ") : "rien de rattaché"}
+          créée le {day(record.created_on)} · {record.gate.length > 0 ? record.gate.join(" · ") : "rien de rattaché"}
         </span>
       </span>
     </span>

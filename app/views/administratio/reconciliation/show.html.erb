@@ -87,7 +87,7 @@
       <section aria-label="<%= t("#{dv}.file_aria") %>" class="min-w-0 border-b border-loam-100 lg:border-b-0 lg:border-r">
         <ul class="max-h-[60vh] overflow-y-auto lg:max-h-[calc(100vh-16rem)]" data-testid="reconcile-queue">
           <% @file.each_with_index do |tx, i| %>
-            <%= render "file_item", tx: tx, suivant: @file[i + 1], selected: tx == @selected,
+            <%= render "file_item", tx: tx, following: @file[i + 1], selected: tx == @selected,
                   pret: i < @ready_count && @page == 1, garder: garder %>
           <% end %>
         </ul>
@@ -99,7 +99,7 @@
       <%# ── Le mouvement choisi ── %>
       <%= turbo_frame_tag "reconcile_detail", class: "block min-w-0", data: { rapprochement_target: "detail" } do %>
         <%= render "detail", tx: @selected, propositions: @proposals, evidente: @obvious,
-              suivant: @following, recherche: @search_query, resultats: @results, garder: garder %>
+              following: @following, recherche: @search_query, resultats: @results, garder: garder %>
       <% end %>
     </div>
   <% end %>

@@ -53,7 +53,7 @@ export function Nursery() {
       <PageHeader title="Pépinière" titleRef={title} breadcrumb={BREADCRUMB} />
       <Card>
         {nursery.data ? (
-          <EmptyState titre="Pas encore de liste" phrase="La pépinière prépare sa liste de plants. Reviens bientôt." />
+          <EmptyState titre="Pas encore de liste" sentence="La pépinière prépare sa liste de plants. Reviens bientôt." />
         ) : refusal?.status === 404 ? (
           <p className="m-0">Ton compte n'a pas de fiche membre : cette page n'a rien à te montrer.</p>
         ) : refusal?.code === "not_in_good_standing" ? (
@@ -138,7 +138,7 @@ function PlantListPage({ data, list, title }: { data: NurseryData; list: NonNull
             />
             <SearchInput label="Chercher un plant" placeholder="Chercher un plant" value={text} onChange={(e) => setText(e.target.value)} className="w-full sm:w-auto sm:min-w-44 sm:flex-1" />
             <SearchSelect
-              etiquette="Catégorie"
+              label="Catégorie"
               options={[{ valeur: "", libelle: "Toutes les catégories" }, ...list.sections.map((s) => ({ valeur: s.name, libelle: s.name }))]}
               valeur={category}
               onChoose={setCategory}
@@ -155,7 +155,7 @@ function PlantListPage({ data, list, title }: { data: NurseryData; list: NonNull
             <Card>
               <EmptyState
                 titre="Aucun plant ici"
-                phrase={totals[other] > 0 ? `Il y en a ${totals[other]} ${other === "growing" ? "en production" : "parmi les disponibles"}.` : "Essaie un autre mot, ou écris à la pépinière : elle a peut-être ce que tu cherches."}
+                sentence={totals[other] > 0 ? `Il y en a ${totals[other]} ${other === "growing" ? "en production" : "parmi les disponibles"}.` : "Essaie un autre mot, ou écris à la pépinière : elle a peut-être ce que tu cherches."}
                 action={totals[other] > 0 ? { libelle: other === "growing" ? "Voir en production" : "Voir les disponibles", onClick: () => setStatus(other) } : { libelle: "Tout afficher", onClick: resetFilters }}
               />
             </Card>

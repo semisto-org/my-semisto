@@ -170,7 +170,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal "Dans 2 jours", v["countdown"]
     assert_equal "#2 Tailler les groseilliers", v["heading"]
     assert_equal "vendredi 6 novembre 2026", v["dates"]
-    assert_equal "RDV 10h · Parking de la gare", v["rdv"]
+    assert_equal "RDV 10h · Parking de la gare", v["appointment"]
     assert_includes v["notes_html"], "<strong>ensemble</strong>"
     assert_equal [ "Bottes", "Gants" ], v.dig("practical", "packing")
     assert_includes v.dig("practical", "meals_html"), "Repas bio partagé"
@@ -242,7 +242,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
 
   ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
-  def avis(activity, entry, **params)
+  def review(activity, entry, **params)
     post "/api/v1/my/activities/#{activity.id}/sessions/#{entry.id}/feedback", params: params, headers: ORIGIN, as: :json
   end
 
@@ -254,19 +254,19 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     f = fiche(a)
     assert_equal [ { "state" => "open" }, nil ], f["sessions"].map { _1["feedback"] }, "jamais sur une session à venir"
 
-    avis(a, future, rating: 5, would_recommend: true)
+    review(a, future, rating: 5, would_recommend: true)
     assert_response :unprocessable_content
     assert_equal "future_session", body.dig("error", "code")
-    avis(a, past, rating: 6, would_recommend: true)
+    review(a, past, rating: 6, would_recommend: true)
     assert_equal "invalid_rating", body.dig("error", "code")
-    avis(a, past, rating: 4)
+    review(a, past, rating: 4)
     assert_equal "recommend_required", body.dig("error", "code")
     other = add_session(create_activity("Autre", Date.new(2026, 11, 1), Date.new(2026, 11, 1)), "Ailleurs", Time.zone.local(2026, 11, 1, 9)).recordable
-    avis(a, other, rating: 4, would_recommend: true)
+    review(a, other, rating: 4, would_recommend: true)
     assert_equal "invalid_session", body.dig("error", "code")
     assert_equal 0, SessionFeedback.count
 
-    avis(a, past, rating: 4, would_recommend: false, comment: "Trop court")
+    review(a, past, rating: 4, would_recommend: false, comment: "Trop court")
     assert_response :created
     assert_equal "Merci, ton avis a bien été enregistré.", body["notice"]
     back = body.dig("member_activity", "sessions").first["feedback"]
@@ -275,7 +275,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal [ past.id, 4, false ], [ fb.schedule_entry_id, fb.rating, fb.would_recommend ]
     assert_equal @member.id, fb.contact.member_id
 
-    avis(a, past, rating: 5, would_recommend: true)
+    review(a, past, rating: 5, would_recommend: true)
     assert_response :conflict
     assert_equal "duplicate", body.dig("error", "code")
     assert_equal 1, SessionFeedback.count
@@ -287,7 +287,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
     led.update!(facilitator_ids: [ Contact.for_user!(@hub, @user).id ])
     assert_nil fiche(led).dig("featured", "feedback"), "un formateur non inscrit ne donne pas d'avis"
-    avis(led, the_entry, rating: 5, would_recommend: true)
+    review(led, the_entry, rating: 5, would_recommend: true)
     assert_response :not_found
 
     a = enroll(create_activity("Taille", Date.new(2026, 11, 1), Date.new(2026, 11, 1)))
@@ -298,7 +298,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
     assert_nil fiche(a).dig("featured", "feedback"), "on lit comme le membre, sans formulaire"
-    avis(a, entry, rating: 5, would_recommend: true)
+    review(a, entry, rating: 5, would_recommend: true)
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
     assert_equal 0, SessionFeedback.count
@@ -571,7 +571,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     enroll(a, member: other_user.member)
 
     sign_in_as other_user
-    avis(a, past, rating: 5, would_recommend: true, comment: "SECRET-DE-B")
+    review(a, past, rating: 5, would_recommend: true, comment: "SECRET-DE-B")
     assert_response :created
 
     sign_in_as @user

@@ -25,7 +25,7 @@ module Api
         render json: { recette: fiche(find) }
       end
 
-      # `id` : Modifier ; `dupliquer` : sa copie ; rien : une recette neuve.
+      # `id` : Modifier ; `duplicate` : sa copie ; rien : une recette neuve.
       def formulaire
         revenue = current_hub.revenues.find(params[:id]) if params[:id].present?
         source = current_hub.revenues.find(params[:duplicate]) if params[:duplicate].present?

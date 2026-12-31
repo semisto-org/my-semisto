@@ -41,7 +41,7 @@
                 n'existe qu'à la souris n'existe pas sur mobile. La discrétion
                 vient de la couleur (loam-300 → danger au survol), pas de
                 l'opacité. %>
-            <% if spotlight.spotlight_manageable_by?(Current.user) && !lecture_seule?(project) %>
+            <% if spotlight.spotlight_manageable_by?(Current.user) && !read_only?(project) %>
               <%= button_to "✕", unspotlight_recording_path(spotlight), method: :patch,
                     class: "flex-none rounded px-1.5 text-loam-300 transition hover:text-danger-500 focus-visible:text-danger-500",
                     title: t("ui.spotlight_row_remove"), aria: { label: t("ui.spotlight_row_remove") },

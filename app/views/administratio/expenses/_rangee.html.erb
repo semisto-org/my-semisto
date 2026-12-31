@@ -14,7 +14,7 @@
 <% badge_cls, status_label = expense_status_badge(ex.status) %>
 <% edition = { sans_fournisseur: sans_fournisseur, piece: ex, url: url, enregistre: enregistre, erreur: erreur } %>
 <% empty = empty_cell %>
-<% multi_taux = ex.multi_rate? %>
+<% multi_rate = ex.multi_rate? %>
 <% teinte = list_pole_tint(ex.poles) %>
 <% pole_titre = list_pole_title(ex.poles) %>
 <% cells = {} %>
@@ -78,22 +78,22 @@
 <% projets = ex.allocations.map { |a| a.project&.name }.compact %>
 <% cells["project"] = render("administratio/cellule_editable", **edition, field: "project_id", kind: :project, col: "project",
       td_class: "#{td} max-w-36 text-xs text-loam-600", valeur: (ex.allocations.size == 1 ? ex.allocations.first.project_id : nil), testid: "expense-cell-project",
-      figee: (t("administratio.liste.en_ligne.plusieurs_projets") if ex.allocations.size > 1),
+      frozen: (t("administratio.liste.en_ligne.plusieurs_projets") if ex.allocations.size > 1),
       affichage: (projets.any? ? tag.span(projets.join(", "), class: "block truncate", data: { testid: "expense-project" }) : empty)) %>
 <% cells["amount_excl_vat"] = render("administratio/cellule_editable", **edition, field: "amount_excl_vat", kind: :montant, col: "amount_excl_vat",
       td_class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-800", valeur: list_amount_input(ex.amount_excl_vat_cents), testid: "expense-ht-cell",
-      figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: eur_cents(ex.amount_excl_vat_cents)) %>
+      frozen: (t("administratio.liste.en_ligne.multi_taux") if multi_rate), affichage: eur_cents(ex.amount_excl_vat_cents)) %>
 <%# #404 — taux TVA : mono-taux tel quel, multi-taux = taux distincts + pastille. %>
-<% taux = capture do %>
+<% rate = capture do %>
   <%= vat_rate_cell(ex) %>
-  <% if multi_taux %>
+  <% if multi_rate %>
     <span class="ml-1 rounded-md bg-brand-50 px-1.5 text-xs font-semibold leading-4 text-brand-700" data-testid="expense-vat-multi"><%= t("administratio.filters.vat_multi") %></span>
   <% end %>
 <% end %>
 <% cells["vat_rate"] = render("administratio/cellule_editable", **edition, field: "vat_rate", kind: :select, col: "vat_rate",
       td_class: "#{td} whitespace-nowrap text-xs tabular-nums text-loam-500", valeur: ex.vat_rate, testid: "expense-vat-cell",
       options: current_hub.expense_vat_rate_options.map { |r| [ vat_rate_label(r), r ] },
-      figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: taux) %>
+      frozen: (t("administratio.liste.en_ligne.multi_taux") if multi_rate), affichage: rate) %>
 <% cells["status"] = render("administratio/cellule_editable", **edition, field: "status", kind: :select, col: "status",
       td_class: "#{td} whitespace-nowrap", valeur: ex.status, testid: "expense-cell-status",
       options: Expense::STATUSES.map { |st| [ expense_status_badge(st).last, st ] }, affichage: list_badge(badge_cls, status_label)) %>
@@ -115,7 +115,7 @@
 <% end %>
 <% cells["total_incl_vat"] = render("administratio/cellule_editable", **edition, field: "total_incl_vat", kind: :montant, col: "total_incl_vat",
       td_class: "#{td} whitespace-nowrap text-right tabular-nums", valeur: list_amount_input(ex.total_incl_vat_cents), testid: "expense-ttc-cell",
-      figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux),
+      frozen: (t("administratio.liste.en_ligne.multi_taux") if multi_rate),
       affichage: tag.span(eur_cents(ex.total_incl_vat_cents), class: "font-semibold text-loam-900")) %>
 <%# Le liseré de pôle (4 px, PR 5a, segmenté si plusieurs) et le fond teinté
     (2026-11-01) se posent sur la RANGÉE : ils restent en tête quelle que soit

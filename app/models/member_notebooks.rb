@@ -49,9 +49,9 @@ class MemberNotebooks
     workshop = CarnetTeamMember.workshop_hub_ids(member)
     {
       # « Gérer les carnets » : un admin d'un de ses hubs, hors prise d'identité.
-      gerer: !impersonation? && @user&.memberships&.where(role: "admin")&.exists? == true,
+      manage: !impersonation? && @user&.memberships&.where(role: "admin")&.exists? == true,
       atelier: workshop.any? ? Carnet.where(hub_id: workshop).in_stage(Carnet::Editorial::REVIEW_STAGES + Carnet::Editorial::DESIGN_STAGES).count : nil,
-      demandes_ouvertes: CarnetRequest.visible_to(member).unresolved.count,
+      open_requests: CarnetRequest.visible_to(member).unresolved.count,
       hubs: hubs_json,
       carnets: notebooks.map { carte(_1) },
       propositions: proposals.map { proposition(_1) }
@@ -74,7 +74,7 @@ class MemberNotebooks
     {
       id: notebook.id,
       titre: notebook.title,
-      auteurs: notebook.authors.any? ? I18n.t("carnets.by", names: notebook.author_names.to_sentence) : nil,
+      authors: notebook.authors.any? ? I18n.t("carnets.by", names: notebook.author_names.to_sentence) : nil,
       en_ligne: I18n.t("carnets.portal.published_on", date: I18n.l(notebook.published_at.to_date, format: :long)),
       description_html: ActionController::Base.helpers.sanitize(notebook.description&.body&.to_html.to_s),
       couverture: notebook.cover_available? ? "/my/notebooks/#{notebook.id}/cover" : nil
@@ -90,7 +90,7 @@ class MemberNotebooks
       etat: I18n.t("carnets.proposals.state.#{notebook.stage}",
                    date: I18n.l((notebook.stage_changed_at || notebook.created_at).to_date, format: :long), version: notebook.manuscript_version),
       etapes: REACHED[notebook.stage] && STEPS.map { I18n.t("carnets.proposals.steps.#{_1}") },
-      atteinte: REACHED[notebook.stage],
+      reached: REACHED[notebook.stage],
       mot: note.presence,
       # Les gestes de l'auteur (vue `_proposal`) : retirer tant que ce n'est pas
       # parti en mise en forme, (r)envoyer son document une fois le sujet validé.
@@ -102,7 +102,7 @@ class MemberNotebooks
   def envoi(notebook)
     {
       bouton: I18n.t(notebook.manuscript_version.zero? ? "carnets.proposals.send_manuscript" : "carnets.proposals.send_new_version"),
-      aide: I18n.t("carnets.proposals.manuscript_hint"),
+      help: I18n.t("carnets.proposals.manuscript_hint"),
       accept: Carnet::Editorial::MANUSCRIPT_ACCEPT
     }
   end
@@ -132,7 +132,7 @@ class MemberNotebooks
     else
       names = first_names.(recipients)
       base.merge(etat: "ouvert", invite: I18n.t("carnets.thanks.prompt"), bouton: I18n.t("carnets.thanks.button", names: names),
-                 confirmer: I18n.t("carnets.thanks.confirm", names: names, amount: amount), aide: I18n.t("carnets.thanks.hint", amount: amount))
+                 confirm: I18n.t("carnets.thanks.confirm", names: names, amount: amount), help: I18n.t("carnets.thanks.hint", amount: amount))
     end
   end
 end

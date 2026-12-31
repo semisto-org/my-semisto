@@ -272,7 +272,7 @@ function Thread({ data, feedback }: { data: RetrospectivePage; feedback: Feedbac
         feminine
         archive={null}
         page={retrospectiveKey(data.project.id, r.id)}
-        listes={[retrospectivesKey(data.project.id)]}
+        lists={[retrospectivesKey(data.project.id)]}
         output={retrosPath(data.project.id, data.board.id)}
         announce={feedback.announce}
       />
@@ -404,7 +404,7 @@ function Prep({ data, autosave, href, go }: { data: RetrospectivePage; autosave:
             <p className="m-0 min-h-11 py-2 text-[15px] text-encre">{r.facilitator?.name ?? "À désigner"}</p>
           ) : (
             <SearchableList
-              etiquette="Facilitateur·rice"
+              label="Facilitateur·rice"
               inputId="retro-facilitator"
               options={[{ valeur: "", libelle: "À désigner" }, ...people.map((m) => ({ valeur: String(m.id), libelle: m.name }))]}
               valeur={facilitator}

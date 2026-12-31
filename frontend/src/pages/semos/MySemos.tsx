@@ -101,10 +101,10 @@ function Open({ data, p }: { data: Data; p: Wallet }) {
   const font = p.next_demurrage && p.next_demurrage.amount_cents > 0 ? p.next_demurrage : null;
   return (
     <>
-      {p.nouvelle_charte !== null && (
+      {p.new_charter !== null && (
         <section aria-labelledby="t-charte" className={`${cardClass} flex flex-col gap-2 border-point-miel`}>
           <h2 id="t-charte" className={sectionTitleClass}>
-            Une nouvelle version de la charte (version {p.nouvelle_charte})
+            Une nouvelle version de la charte (version {p.new_charter})
           </h2>
           <p className="m-0 text-encre-douce">
             La charte a changé. Prends le temps de la relire, puis donne ton accord pour continuer à utiliser tes Semos.
@@ -141,11 +141,11 @@ function Open({ data, p }: { data: Data; p: Wallet }) {
       </section>
 
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
-        <CardLink to="/marketplace?filter=semisto" titre="Dépenser mes Semos" aide={`Dans la marketplace${NON_BREAKING}: plants, places aux activités et visites proposés par les pôles`} />
-        <CardLink to="/semos/send" titre="Envoyer des Semos" aide="Un coup de main au jardin, une greffe, des boutures… 1 heure = 1 Semos" />
+        <CardLink to="/marketplace?filter=semisto" titre="Dépenser mes Semos" help={`Dans la marketplace${NON_BREAKING}: plants, places aux activités et visites proposés par les pôles`} />
+        <CardLink to="/semos/send" titre="Envoyer des Semos" help="Un coup de main au jardin, une greffe, des boutures… 1 heure = 1 Semos" />
       </ul>
 
-      {p.historique_reconnu && <Recognized h={p.historique_reconnu} aujourdhui={data.aujourdhui} />}
+      {p.recognized_history && <Recognized h={p.recognized_history} today={data.today} />}
 
       <Statement />
 
@@ -162,7 +162,7 @@ function Open({ data, p }: { data: Data; p: Wallet }) {
 }
 
 // `to` : un écran v2, par le routeur ; `href` : la v1, par un rechargement.
-function CardLink({ href, to, titre: title, aide: help }: { href?: string; to?: string; titre: string; aide: string }) {
+function CardLink({ href, to, titre: title, help: help }: { href?: string; to?: string; titre: string; help: string }) {
   const classe =
     "block font-bold text-encre no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune";
   return (
@@ -186,7 +186,7 @@ function CardLink({ href, to, titre: title, aide: help }: { href?: string; to?: 
   );
 }
 
-function Recognized({ h, aujourdhui: today }: { h: RecognizedHistory; aujourdhui: string }) {
+function Recognized({ h, today: today }: { h: RecognizedHistory; today: string }) {
   // Comme la v1 : division entière, bornée à 0..100.
   const pct = h.total_cents > 0 ? Math.min(100, Math.max(0, Math.floor((h.granted_cents * 100) / h.total_cents))) : 0;
   let next: string | null = null;

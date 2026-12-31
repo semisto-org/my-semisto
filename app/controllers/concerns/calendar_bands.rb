@@ -55,7 +55,7 @@ module CalendarBands
   # Découpe les événements multi-jours de `recordings` en bandeaux hebdomadaires.
   # Retourne `[bandeaux_par_lundi, nombre_de_couloirs_par_lundi]`.
   #
-  # `miens` — ISC-1078 (#1171) : l'ensemble des identifiants de RECORDING qui
+  # `mine` — ISC-1078 (#1171) : l'ensemble des identifiants de RECORDING qui
   # concernent le lecteur (il y participe ou il les organise), calculé une fois
   # par le contrôleur. Le bandeau porte le booléen ; le partial le lit tel quel,
   # il ne le recalcule jamais.
@@ -66,10 +66,10 @@ module CalendarBands
   # lieu d'atténuer tout un calendrier où l'on est membre par construction.
   #
   # `archives` — ISC-1337 (#1273) : l'ensemble des identifiants de PROJET rangés,
-  # calculé une fois par le contrôleur, exactement comme `miens`. Le bandeau porte
+  # calculé une fois par le contrôleur, exactement comme `mine`. Le bandeau porte
   # le booléen ; le partial le lit tel quel. `nil` vaut « cet écran ne dit rien de
   # ça » — le calendrier de PROJET ne passe pas l'argument.
-  def build_bands(recordings, grid_start, grid_end, week_start: :monday, miens: nil, archives: nil)
+  def build_bands(recordings, grid_start, grid_end, week_start: :monday, mine: nil, archives: nil)
     bands = Hash.new { |h, k| h[k] = [] }
 
     recordings.each do |r|
@@ -100,7 +100,7 @@ module CalendarBands
           cancelled: e.respond_to?(:cancelled?) && e.cancelled?,
           # ISC-1078 (#1171) — voir le commentaire de la signature : `nil` = « cet
           # écran ne distingue pas », `false` = « ce n'est pas pour moi ».
-          mine: miens && miens.include?(r.id),
+          mine: mine && mine.include?(r.id),
           # ISC-1337 (#1273) — « ce chantier est rangé ». Indépendant de
           # `cancelled` : les deux marqueurs coexistent sur le même bandeau
           # sans que l'un efface l'autre (ISC-1344).

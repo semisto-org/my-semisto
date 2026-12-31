@@ -47,9 +47,9 @@ export const day = (iso: string | null) =>
 // Un montant en cents, tel qu'on le retape (« 1234,5 »), pour les champs du filtre.
 
 // L'adresse de l'écran, les paramètres changés (null ou vide : retiré).
-export function withIt(base: string, params: URLSearchParams, changements: Record<string, string | null>) {
+export function withIt(base: string, params: URLSearchParams, changes: Record<string, string | null>) {
   const p = new URLSearchParams(params);
-  for (const [itemKey, value] of Object.entries(changements)) {
+  for (const [itemKey, value] of Object.entries(changes)) {
     if (value === null || value === "") p.delete(itemKey);
     else p.set(itemKey, value);
   }
@@ -78,8 +78,8 @@ const filterGate = (p: URLSearchParams) => RETAINED_KEYS.some((c) => p.get(c)) |
 
 // Comme `avec`, pour une liste à mémoire : un lien qui ne porte plus aucun
 // filtre le dit (`filtres=aucun`), pour qu'il ne soit pas pris pour un retour.
-export function withFilters(screen: Screen, params: URLSearchParams, changements: Record<string, string | null>) {
-  const base = withIt(screen.base, params, changements);
+export function withFilters(screen: Screen, params: URLSearchParams, changes: Record<string, string | null>) {
+  const base = withIt(screen.base, params, changes);
   if (!screen.memory) return base;
   const p = new URLSearchParams(base.split("?")[1] ?? "");
   // Dès qu'un filtre est présent, le marqueur n'a plus de raison d'être.
@@ -170,7 +170,7 @@ export type Cells<L, O> = {
   edition: { id: number; champ: string } | null;
   options: O | null;
   ouvrir: (id: number, field: string) => void;
-  fermer: () => void;
+  close: () => void;
   enregistrer: (d: L, field: string, column: string, value: Value) => Promise<unknown>;
 };
 
@@ -251,7 +251,7 @@ export function useRecordTable<L extends { id: number; name?: string | null }>({
       setAnnouncement("");
       setEditing({ id, champ: field });
     },
-    fermer: () => setEditing(null),
+    close: () => setEditing(null),
     enregistrer: (d, field, column, value) => {
       const before = list?.lignes ?? [];
       return saveField(d.id, field, value).then((row) => {
@@ -285,7 +285,7 @@ export function useRecordTable<L extends { id: number; name?: string | null }>({
     return rowLink(target);
   };
 
-  return { annonce: announcement, setAnnouncement, listes: lists, cellule: cell, setColumns, closeDrawer, deleted, retour: back };
+  return { annonce: announcement, setAnnouncement, lists: lists, cellule: cell, setColumns, closeDrawer, deleted, retour: back };
 }
 
 // Fabrique les cellules éditables d'un tableau : le champ de la liste blanche
@@ -300,11 +300,11 @@ export function editableFields<L extends { id: number; cloture?: ClosedFiscalYea
     value: (d: L) => Value,
     editor: Editor | null,
     {
-      figee: frozen,
+      frozen: frozen,
       trigger,
       libelle: labelOf,
     }: {
-      figee?: (d: L) => string | null;
+      frozen?: (d: L) => string | null;
       trigger?: "crayon";
       // Le libellé de la valeur, pour un éditeur « recherche » (le nom du client).
       libelle?: (d: L) => string | null;
@@ -314,7 +314,7 @@ export function editableFields<L extends { id: number; cloture?: ClosedFiscalYea
       // Une pièce d'un exercice clôturé : seuls les champs libres se modifient
       // (v1 `_cellule_editable` : `FISCAL_FREE_ATTRIBUTES`, infobulle « Exercice X clôturé »).
       const free = field === "pole_ids" ? "pole_id" : field;
-      const reason = (d.cloture && !d.cloture.libres.includes(free) ? `Exercice ${d.cloture.exercice} clôturé : ce champ est figé` : null) ?? frozen?.(d);
+      const reason = (d.cloture && !d.cloture.free.includes(free) ? `Exercice ${d.cloture.exercice} clôturé : ce champ est figé` : null) ?? frozen?.(d);
       if (reason)
         return (
           <span className="min-w-0 truncate" title={reason}>
@@ -332,7 +332,7 @@ export function editableFields<L extends { id: number; cloture?: ClosedFiscalYea
           valueLabel={labelOf?.(d) ?? null}
           ouvert={cell.edition?.id === d.id && cell.edition.champ === field}
           onOpen={() => cell.ouvrir(d.id, field)}
-          onClose={cell.fermer}
+          onClose={cell.close}
           onSave={(v) => cell.enregistrer(d, field, label(column), v)}
         />
       );
@@ -399,7 +399,7 @@ export function Tabs({ screen, liste: list }: { screen: Screen; liste: Pick<Reco
 // « Réinitialiser les filtres » (des filtres ou de la liste vide) disparaît
 // avec les filtres : le focus va alors au champ de recherche, à défaut au titre
 // de la page. Les filtres, toujours là, s'en chargent une fois la liste relue.
-const reinitialisation = { demandee: false };
+const reinitialisation = { requested: false };
 
 const WITHOUT_FILTERS = { q: null, quarter: null, pole_id: null, project_id: null, amount_min: null, amount_max: null, receipt: null };
 
@@ -427,8 +427,8 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
   const [v, setV] = useState(initial);
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!reinitialisation.demandee || f.actifs) return;
-    reinitialisation.demandee = false;
+    if (!reinitialisation.requested || f.actifs) return;
+    reinitialisation.requested = false;
     (search.current ?? document.querySelector<HTMLElement>("main h1"))?.focus();
   }, [f.actifs]);
   // L'adresse change (onglet, réinitialisation, retour) : le formulaire la suit.
@@ -453,7 +453,7 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
         Période
         <select value={v.quarter} onChange={(e) => setV({ ...v, quarter: e.target.value })} className={field}>
           <option value="">Tous les trimestres</option>
-          {f.options.trimestres.map((o) => (
+          {f.options.quarters.map((o) => (
             <option key={o.cle} value={o.cle}>
               {o.libelle}
             </option>
@@ -471,7 +471,7 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
           ))}
         </select>
       </label>
-      {f.options.projets_ventiles ? (
+      {f.options.allocated_projects ? (
         <label className={caption}>
           Projet ventilé
           <SearchedChoice
@@ -479,7 +479,7 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
             libelle={v.projet}
             search={(q, signal) => searchProjects(q, signal, screen.allocated)}
             vide="Tous les projets"
-            etiquette="Projet ventilé"
+            label="Projet ventilé"
             onChoose={(itemKey, label) => setV({ ...v, project_id: itemKey, projet: label })}
             testId="filtre-projet"
           />
@@ -534,7 +534,7 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
           <span className="ml-2 text-xs tabular-nums">{f.sans_justificatif}</span>
         </Link>
         {f.actifs && (
-          <Link to={reset} onClick={() => (reinitialisation.demandee = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${link}`}>
+          <Link to={reset} onClick={() => (reinitialisation.requested = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${link}`}>
             Réinitialiser les filtres
           </Link>
         )}
@@ -563,7 +563,7 @@ export function EmptyState({ screen, liste: list }: { screen: Screen; liste: Rec
         <>
           <p className="m-0 text-encre-douce">{message}</p>
           {f.actifs && (
-            <Link to={withFilters(screen, params, WITHOUT_FILTERS)} onClick={() => (reinitialisation.demandee = true)} className={`mt-2 inline-flex min-h-11 items-center ${link}`}>
+            <Link to={withFilters(screen, params, WITHOUT_FILTERS)} onClick={() => (reinitialisation.requested = true)} className={`mt-2 inline-flex min-h-11 items-center ${link}`}>
               Réinitialiser les filtres
             </Link>
           )}
@@ -586,7 +586,7 @@ export function EmptyState({ screen, liste: list }: { screen: Screen; liste: Rec
 // texte : le nom des comptes est dans le lien, l'infobulle le répète.
 export function Receipt({ ligne: row, recordLink }: { ligne: RowReceipt; recordLink: string }) {
   const p = row.piece;
-  const n = row.rapprochements;
+  const n = row.reconciliations;
   const sources = accountNames(row.comptes);
   const reconciled = n === 1 ? `Rapprochée d'un mouvement${sources ? ` ${sources}` : ""}` : `Rapprochée de ${n} mouvements${sources ? ` (${sources})` : ""}`;
   return (
@@ -639,7 +639,7 @@ export function PanelIcon() {
 
 // ── Le tiroir ────────────────────────────────────────────────────────────────
 
-export type Go = (changements: Record<string, string | null>) => void;
+export type Go = (changes: Record<string, string | null>) => void;
 
 export function Close({ onClose }: { onClose: () => void }) {
   return (
@@ -691,7 +691,7 @@ export function useRecordTitle() {
 
 // Les justificatifs joints à la pièce ; sans justificatif, s'il est requis,
 // l'écran le dit en rouge. `apres` : ce qui suit la liste (l'origine interne).
-export function Receipts({ fiche: record, apres: after }: { fiche: { justificatifs: { id: number; nom: string; url: string; type?: string }[]; justificatif_requis: boolean }; apres?: ReactNode }) {
+export function Receipts({ fiche: record, apres: after }: { fiche: { justificatifs: { id: number; nom: string; url: string; type?: string }[]; receipt_required: boolean }; apres?: ReactNode }) {
   return (
     <section>
       <h3 className="m-0 mb-2 text-sm font-black text-encre">Justificatif</h3>
@@ -711,8 +711,8 @@ export function Receipts({ fiche: record, apres: after }: { fiche: { justificati
         </>
       ) : (
         !after && (
-          <p className={`m-0 text-sm ${record.justificatif_requis ? "font-bold text-ton-erreur" : "text-encre-douce"}`}>
-            {record.justificatif_requis ? "Justificatif manquant." : "Aucun justificatif."}
+          <p className={`m-0 text-sm ${record.receipt_required ? "font-bold text-ton-erreur" : "text-encre-douce"}`}>
+            {record.receipt_required ? "Justificatif manquant." : "Aucun justificatif."}
           </p>
         )
       )}
@@ -763,8 +763,8 @@ function Viewer({ pieces: records }: { pieces: { id: number; nom: string; url: s
 }
 
 type RecordPanel = {
-  mouvements: { id: number; date: string | null; compte: string | null; libelle: string | null; montant_cents: number; url: string }[];
-  soldee: boolean;
+  mouvements: { id: number; date: string | null; compte: string | null; libelle: string | null; amount_cents: number; url: string }[];
+  settled: boolean;
   comptes: RowReceipt["comptes"];
 };
 
@@ -784,8 +784,8 @@ export function Transactions({ fiche: record }: { fiche: RecordPanel }) {
           )}
         </h3>
         {record.mouvements.length > 0 && (
-          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${record.soldee ? "bg-tuile-pousse text-ton-succes" : "bg-tuile-ble text-ton-attention"}`}>
-            {record.soldee ? "Soldée" : "Partiellement rapprochée"}
+          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${record.settled ? "bg-tuile-pousse text-ton-succes" : "bg-tuile-ble text-ton-attention"}`}>
+            {record.settled ? "Soldée" : "Partiellement rapprochée"}
           </span>
         )}
       </div>
@@ -798,7 +798,7 @@ export function Transactions({ fiche: record }: { fiche: RecordPanel }) {
                   <span className="block text-xs font-bold text-encre-douce">{[day(m.date), m.compte].filter(Boolean).join(" · ")}</span>
                   {m.libelle && <span className="block truncate text-encre">{m.libelle}</span>}
                 </span>
-                <span className="flex-none font-bold tabular-nums">{euros(m.montant_cents)}</span>
+                <span className="flex-none font-bold tabular-nums">{euros(m.amount_cents)}</span>
               </AppLink>
             </li>
           ))}
@@ -826,12 +826,12 @@ export function Journal({ journal }: { journal: JournalEvent[] }) {
               <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-3">
                 <strong className="text-encre">{e.libelle}</strong>
                 <span className="text-xs tabular-nums text-texte-discret">
-                  {when(e.quand)} · {e.qui} · {e.source}
+                  {when(e.at_time)} · {e.qui} · {e.source}
                 </span>
               </p>
-              {e.changements.length > 0 && (
+              {e.changes.length > 0 && (
                 <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-xs text-encre-douce">
-                  {e.changements.map((c, i) => (
+                  {e.changes.map((c, i) => (
                     <li key={i} className="break-words">
                       {c.champ} : <span className="line-through decoration-encre/40">{c.avant}</span>
                       <span className="sr-only"> devient </span>
@@ -889,7 +889,7 @@ export function Deletion({
   refus?: Record<string, string>;
   explanation?: string;
   reasonLabel?: string;
-  fiche: { id: number; libelle: string | null; suppression: { possible: boolean; motif_requis: boolean; refus: string | null } };
+  fiche: { id: number; libelle: string | null; suppression: { possible: boolean; reason_required: boolean; refus: string | null } };
   supprimer: (id: number, reason: string) => Promise<unknown>;
   announce: (text: string) => void;
   onDeleted: () => void;
@@ -922,7 +922,7 @@ export function Deletion({
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (sending) return;
-    if (s.motif_requis && !reason.trim()) {
+    if (s.reason_required && !reason.trim()) {
       setError("Indique le motif : le journal des pièces le garde avec la pièce.");
       reasonField.current?.focus();
       return;
@@ -957,7 +957,7 @@ export function Deletion({
       ) : (
         <form onSubmit={send} noValidate className="mt-2 flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
           <p className="m-0 text-sm text-encre">{explanation}</p>
-          {s.motif_requis && (
+          {s.reason_required && (
             <label className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
               {reasonLabel}
               <textarea

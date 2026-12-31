@@ -139,13 +139,13 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
 
   test "Michael, 2026-11-27 — l'appel à sujets J-7 se règle sur le type, éteint par défaut" do
     sign_in @admin
-    assert_equal false, types_api.first["appel_sujets"], "éteint par défaut"
+    assert_equal false, types_api.first["topics_call"], "éteint par défaut"
 
     patch hub_settings_meeting_type_path(@type), params: { meeting_type: { topics_call_enabled: "1" } }
     assert_redirected_to hub_settings_meeting_type_path(@type)
     assert @type.reload.topics_call_enabled
 
-    assert_equal true, types_api.first["appel_sujets"], "l'écran montre le badge « Appel à sujets »"
+    assert_equal true, types_api.first["topics_call"], "l'écran montre le badge « Appel à sujets »"
 
     patch hub_settings_meeting_type_path(@type), params: { meeting_type: { topics_call_enabled: "0" } }
     assert_not @type.reload.topics_call_enabled
@@ -153,13 +153,13 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
 
   test "Michael, 2026-11-27 — le rappel J-5 aux organisateurs se règle aussi sur le type, éteint par défaut" do
     sign_in @admin
-    assert_equal false, types_api.first["rappel_organisateurs"], "éteint par défaut"
+    assert_equal false, types_api.first["organizers_reminder"], "éteint par défaut"
 
     patch hub_settings_meeting_type_path(@type), params: { meeting_type: { organizer_reminder_enabled: "1", topics_call_enabled: "0" } }
     assert @type.reload.organizer_reminder_enabled
     assert_not @type.topics_call_enabled
 
-    assert_equal true, types_api.first["rappel_organisateurs"], "l'écran montre le badge « Rappel organisateurs »"
+    assert_equal true, types_api.first["organizers_reminder"], "l'écran montre le badge « Rappel organisateurs »"
   end
 
   test "le réglage du type : un membre est refusé, un type d'un autre hub est un 404" do

@@ -105,7 +105,7 @@ function Content({ d, titre: title }: { d: ContactRecord; titre: React.RefObject
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ContactBookmark path={`/my/academy/contacts/${c.id}`} queryKey={contactRecordKey(c.id)} bookmarked={d.bookmarked} />
-          <AppLink url={c.modifier_url} className={`${buttonClass} border border-encre/20 text-encre`}>
+          <AppLink url={c.edit_url} className={`${buttonClass} border border-encre/20 text-encre`}>
             Modifier
           </AppLink>
         </div>
@@ -132,7 +132,7 @@ const textLinkClass = `inline-flex min-h-11 items-center text-prune underline un
 
 function Identity({ d }: { d: ContactRecord }) {
   const c = d.contact;
-  const fields = c.email || c.telephone || c.tva || c.linkedin || c.region || c.derniere_visite || c.stage || c.adhesion_declinee;
+  const fields = c.email || c.telephone || c.tva || c.linkedin || c.region || c.derniere_visite || c.stage || c.membership_declined;
   return (
     <article className={`${cardClass} flex flex-col gap-4 p-5 sm:p-6`} aria-label="Coordonnées">
       {fields ? (
@@ -170,13 +170,13 @@ function Identity({ d }: { d: ContactRecord }) {
             </Field>
           )}
           {c.stage && <Field term="Stage">{c.stage}</Field>}
-          {c.adhesion_declinee && <Field term="Adhésion ASBL">{c.adhesion_declinee}</Field>}
+          {c.membership_declined && <Field term="Adhésion ASBL">{c.membership_declined}</Field>}
         </dl>
       ) : null}
 
-      {c.etiquettes.length > 0 && (
+      {c.labels.length > 0 && (
         <ul aria-label="Étiquettes" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-          {c.etiquettes.map((e) => (
+          {c.labels.map((e) => (
             <li key={e} className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-xs text-encre">
               {e}
             </li>
@@ -218,31 +218,31 @@ function Identity({ d }: { d: ContactRecord }) {
 }
 
 export function History({ h }: { h: ContactRecord["historique"] }) {
-  if (h.suivies.length === 0 && h.animees.length === 0) return null;
+  if (h.followed.length === 0 && h.led.length === 0) return null;
   return (
     <section aria-labelledby="t-academy" className="flex flex-col gap-3" data-testid="historique">
       <h2 id="t-academy" className={sectionTitleClass}>
         Dans l'Academy
       </h2>
-      {h.suivies.length > 0 && (
+      {h.followed.length > 0 && (
         <>
           <h3 className="m-0 text-sm font-semibold text-encre">
-            Sessions suivies <span className="font-normal text-texte-discret">{h.suivies.length}</span>
+            Sessions suivies <span className="font-normal text-texte-discret">{h.followed.length}</span>
           </h3>
           <ul className={`${cardClass} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
-            {h.suivies.map((s) => (
+            {h.followed.map((s) => (
               <Followed key={s.session.id} s={s} />
             ))}
           </ul>
         </>
       )}
-      {h.animees.length > 0 && (
+      {h.led.length > 0 && (
         <>
           <h3 className="m-0 mt-2 text-sm font-semibold text-encre">
-            Sessions animées <span className="font-normal text-texte-discret">{h.animees.length}</span>
+            Sessions animées <span className="font-normal text-texte-discret">{h.led.length}</span>
           </h3>
           <ul className={`${cardClass} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
-            {h.animees.map((s) => (
+            {h.led.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-1 text-sm" data-testid="animee">
                 <AppLink url={s.url} className={`inline-flex min-h-11 min-w-11 items-center font-medium text-encre no-underline hover:underline ${focus}`}>
                   {s.nom}
@@ -265,7 +265,7 @@ const BADGE: Record<string, string> = {
 };
 
 function Followed({ s }: { s: FollowedSession }) {
-  const details = [shortRange(s.du, s.au) ?? "date à fixer", s.statut_libelle];
+  const details = [shortRange(s.du, s.au) ?? "date à fixer", s.status_label];
   if (s.retours > 0) details.push(plural(s.retours, "retour", "retours"));
   return (
     <li className="px-4 py-2 text-sm" data-testid="suivie">
@@ -277,8 +277,8 @@ function Followed({ s }: { s: FollowedSession }) {
           <span className="-mt-2 block text-xs text-texte-discret">{details.join(" · ")}</span>
         </span>
         <span className="flex-none text-right text-xs tabular-nums">
-          <span className="block text-encre-douce">Payé {euros(s.paye_cents)}</span>
-          {s.reste_cents > 0 && <span className="block font-semibold text-ton-attention">Reste {euros(s.reste_cents)}</span>}
+          <span className="block text-encre-douce">Payé {euros(s.paid_cents)}</span>
+          {s.remainder_cents > 0 && <span className="block font-semibold text-ton-attention">Reste {euros(s.remainder_cents)}</span>}
         </span>
       </div>
       {s.echeancier ? (
@@ -288,9 +288,9 @@ function Followed({ s }: { s: FollowedSession }) {
             {s.echeancier.map((e) => (
               <li key={e.id} className={`rounded px-1.5 py-0.5 tabular-nums ring-1 ring-inset ${BADGE[e.etat] ?? BADGE.upcoming}`}>
                 {e.etat === "paid" && <span aria-hidden="true">✓ </span>}
-                {euros(e.montant_cents)}
+                {euros(e.amount_cents)}
                 {e.echeance && ` · ${shortDay(e.echeance)}`}
-                {` · ${[e.libelle, e.etat_libelle].filter(Boolean).join(", ")}`}
+                {` · ${[e.libelle, e.state_label].filter(Boolean).join(", ")}`}
               </li>
             ))}
           </ul>
@@ -360,7 +360,7 @@ function Comments({ d }: { d: ContactRecord }) {
       ) : (
         <ol ref={list} className="m-0 flex list-none flex-col gap-3 p-0">
           {d.commentaires.map((c) => {
-            const author = c.auteur?.nom ?? "Quelqu'un";
+            const author = c.author?.nom ?? "Quelqu'un";
             return (
               <li key={c.id} id={commentAnchor(c.id)} tabIndex={-1} className={`flex gap-3 rounded-xl border border-encre/10 bg-white p-4 ${focus}`}>
                 <span aria-hidden="true" className="flex-none">
@@ -368,7 +368,7 @@ function Comments({ d }: { d: ContactRecord }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="m-0 text-xs text-texte-discret [overflow-wrap:anywhere]">
-                    <span className="font-bold text-encre">{author}</span> · <time dateTime={c.cree_le}>{dateAndHour(c.cree_le)}</time>
+                    <span className="font-bold text-encre">{author}</span> · <time dateTime={c.created_on}>{dateAndHour(c.created_on)}</time>
                   </p>
                   {c.body_html && <div className="prose mt-1 max-w-none [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: c.body_html }} />}
                 </div>
@@ -419,7 +419,7 @@ export function Activity({ activite: activity }: { activite: ContactRecord["acti
       <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-encre-douce">
         {activity.map((e) => (
           <li key={e.id} className="[overflow-wrap:anywhere]">
-            {[e.acteur ?? "Quelqu'un", e.action].join(" · ")} · <time dateTime={e.le}>{dateAndHour(e.le)}</time>
+            {[e.actor ?? "Quelqu'un", e.action].join(" · ")} · <time dateTime={e.le}>{dateAndHour(e.le)}</time>
           </li>
         ))}
       </ul>

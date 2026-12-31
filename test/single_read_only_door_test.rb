@@ -3,7 +3,7 @@ require "test_helper"
 # ── #1204 — « ÉCRIVABLE ? » SE DEMANDE À UNE SEULE PORTE ─────────────────────
 #
 # La règle de #1170 est au modèle : `Project#writable_by?`. Les vues, elles, la
-# CONSOMMENT par un seul point — `lecture_seule?` (helper de
+# CONSOMMENT par un seul point — `read_only?` (helper de
 # `ApplicationController`, adossé à `project_read_only?`, adossé à
 # `writable_by?`). Une seule vérité, donc jamais de divergence silencieuse.
 #
@@ -15,7 +15,7 @@ require "test_helper"
 # 2026-09-09). Une vue qui a sa propre opinion ne suivra pas la troisième.
 #
 # Il interdit aussi la SECONDE DÉFINITION : le jour où un helper redéclare
-# `lecture_seule?` ou `project_read_only?`, deux réponses coexistent et rien ne
+# `read_only?` ou `project_read_only?`, deux réponses coexistent et rien ne
 # dit laquelle un écran donné a reçue.
 class SingleReadOnlyDoorTest < ActiveSupport::TestCase
   VIEWS = Rails.root.glob("app/views/**/*.erb").freeze
@@ -27,7 +27,7 @@ class SingleReadOnlyDoorTest < ActiveSupport::TestCase
 
   # LA QUESTION, posée autrement qu'à la porte. `writable_by?` et
   # `read_only_for?` sont les deux méthodes du modèle qui répondent EXACTEMENT ce
-  # que `lecture_seule?` répond : une vue qui les appelle en direct ouvre un
+  # que `read_only?` répond : une vue qui les appelle en direct ouvre un
   # second chemin — même réponse aujourd'hui, mais plus rien pour tenir les deux
   # d'accord le jour où la porte gagne une nuance (le bookmark en est déjà une).
   #

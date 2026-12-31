@@ -78,7 +78,7 @@ export function SelectionBar({
   const [color, setColor] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [toLibrary, setToLibrary] = useState(false);
-  const [error, setError] = useState<{ phrase: string; champ: "titre" | null } | null>(null);
+  const [error, setError] = useState<{ sentence: string; champ: "titre" | null } | null>(null);
   const titleField = useRef<HTMLInputElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const trashButton = useRef<HTMLButtonElement>(null);
@@ -107,7 +107,7 @@ export function SelectionBar({
   const launch = (action: GroupAction, more: { cible?: number | null; titre?: string; couleur?: string | null } = {}) => {
     if (gesture.isPending) return;
     if (empty) {
-      setError({ phrase: "Choisis au moins un élément.", champ: null });
+      setError({ sentence: "Choisis au moins un élément.", champ: null });
       return;
     }
     setError(null);
@@ -122,7 +122,7 @@ export function SelectionBar({
           setConfirm(false);
           const code = e instanceof ApiError ? e.code : "";
           setError({
-            phrase:
+            sentence:
               code === "read_only_project"
                 ? "Tu lis ce projet sans pouvoir y écrire."
                 : code === "empty_selection"
@@ -141,7 +141,7 @@ export function SelectionBar({
   const download = () => {
     if (gesture.isPending || zip.isPending) return;
     if (empty) {
-      setError({ phrase: "Choisis au moins un élément.", champ: null });
+      setError({ sentence: "Choisis au moins un élément.", champ: null });
       return;
     }
     setError(null);
@@ -152,7 +152,7 @@ export function SelectionBar({
         onError: (e) => {
           const code = e instanceof ApiError ? e.code : "";
           setError({
-            phrase:
+            sentence:
               code === "empty_selection"
                 ? "Ces éléments ne sont plus dans ce dossier. Recharge la page."
                 : "L'archive n'a pas pu être demandée. Réessaie.",
@@ -165,12 +165,12 @@ export function SelectionBar({
 
   const rename = () => {
     if (ids.length !== 1) {
-      setError({ phrase: "Pour renommer, choisis un seul élément.", champ: "titre" });
+      setError({ sentence: "Pour renommer, choisis un seul élément.", champ: "titre" });
       titleField.current?.focus();
       return;
     }
     if (!title.trim()) {
-      setError({ phrase: "Écris le nouveau nom.", champ: "titre" });
+      setError({ sentence: "Écris le nouveau nom.", champ: "titre" });
       titleField.current?.focus();
       return;
     }
@@ -193,7 +193,7 @@ export function SelectionBar({
 
       <div className="flex flex-wrap items-end gap-2">
         <SearchableList
-          etiquette="Dossier de destination"
+          label="Dossier de destination"
           visibleLabel="text-sm font-bold text-encre"
           options={options}
           valeur={target}
@@ -228,7 +228,7 @@ export function SelectionBar({
             type="button"
             onClick={() => {
               if (empty) {
-                setError({ phrase: "Choisis au moins un élément.", champ: null });
+                setError({ sentence: "Choisis au moins un élément.", champ: null });
                 return;
               }
               setError(null);
@@ -264,7 +264,7 @@ export function SelectionBar({
       {nbFolders > 0 && (
         <div className="flex flex-wrap items-end gap-2">
           <SearchableList
-            etiquette="Couleur des dossiers"
+            label="Couleur des dossiers"
             visibleLabel="text-sm font-bold text-encre"
             options={COLORS.map(([value, label]) => ({ valeur: value, libelle: label }))}
             valeur={color}
@@ -306,7 +306,7 @@ export function SelectionBar({
               aria-disabled={gesture.isPending || undefined}
               onClick={() => {
                 if (empty) {
-                  setError({ phrase: "Choisis au moins un élément.", champ: null });
+                  setError({ sentence: "Choisis au moins un élément.", champ: null });
                   return;
                 }
                 setError(null);
@@ -329,7 +329,7 @@ export function SelectionBar({
           role="alert"
           className="m-0 text-sm font-bold text-alerte focus:outline-none"
         >
-          {error.phrase}
+          {error.sentence}
         </p>
       )}
     </section>

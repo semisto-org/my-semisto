@@ -30,10 +30,10 @@ export const record = (id: number, name: string, remainder: Partial<MergeRecord>
   email: null,
   telephone: null,
   tva: null,
-  cree_le: "2026-03-14",
+  created_on: "2026-03-14",
   url: `/contacto/contacts/${id}`,
-  porte: [],
-  poids: 0,
+  gate: [],
+  weight: 0,
   ...remainder,
 });
 
@@ -43,14 +43,14 @@ export const groups = (): Duplicates => ({
     {
       cle: "groupe-5",
       type: "person",
-      raisons: [
+      reasons: [
         { cle: "email", libelle: "même adresse" },
         { cle: "nom", libelle: "même nom" },
       ],
-      proposee_id: 6,
+      proposed_id: 6,
       fiches: [
         record(5, "Alice EXEMPLE", { email: "alice@exemple.org" }),
-        record(6, "Alice EXEMPLE", { email: "alice@exemple.org", telephone: "+32 470 00 00 01", porte: ["2 inscriptions"], poids: 2 }),
+        record(6, "Alice EXEMPLE", { email: "alice@exemple.org", telephone: "+32 470 00 00 01", gate: ["2 inscriptions"], weight: 2 }),
         record(7, "EXEMPLE Alice"),
       ],
     },
@@ -84,14 +84,14 @@ export function stub({
         const n = body.absorber_ids.length;
         return ok({
           message: n > 1 ? `${n} fiches fusionnées dans « Alice EXEMPLE ».` : "1 fiche fusionnée dans « Alice EXEMPLE »." ,
-          absorbees: [],
-          gardee: record(body.garder_id, "Alice EXEMPLE", { porte: ["3 inscriptions"] }),
+          absorbed: [],
+          kept: record(body.garder_id, "Alice EXEMPLE", { gate: ["3 inscriptions"] }),
         });
       }
-      if (url.includes("/my/contacts/duplicates")) return ok({ contacts_doublons: merged ? { total: 0, groupes: [] } : groups() });
+      if (url.includes("/my/contacts/duplicates")) return ok({ contacts_duplicates: merged ? { total: 0, groupes: [] } : groups() });
       if (url.includes("/my/contacts/merge") && comparison) {
         const r = comparison(new URL(url, "http://x").searchParams);
-        return typeof r === "number" ? ok({ error: { code: "not_found" } }, r) : ok({ contacts_fusion: r });
+        return typeof r === "number" ? ok({ error: { code: "not_found" } }, r) : ok({ contacts_merge: r });
       }
       return ok({});
     }),

@@ -24,7 +24,7 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
   def person(first, last, email = nil, **more) = @hub.contacts.create!(kind: "person", first_name: first, last_name: last, email: email, **more)
   def organisation(name, email = nil) = @hub.contacts.create!(kind: "organisation", organisation_name: name, email: email)
 
-  def arrive(email, name, text, mailbox: @mailbox, answered: false, **more)
+  def arrived(email, name, text, mailbox: @mailbox, answered: false, **more)
     n = @n = @n.to_i + 1
     thread = mailbox.conversations.create!(gmail_thread_id: "t#{n}", subject: "Sujet #{n}", status: "to_handle", last_message_at: Time.current, last_inbound_at: Time.current,
                                            last_outbound_at: (Time.current if answered), correspondent_email: email, correspondent_name: name, **more)
@@ -78,7 +78,7 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
 
   test "a signature gives the organisation, the phone and the town" do
     helene = person("Hélène", "Marchal", "helene@gmail.com") # garde-donnees: ok, fictional
-    arrive("helene@gmail.com", "Hélène Marchal", SIGNED) # garde-donnees: ok, fictional
+    arrived("helene@gmail.com", "Hélène Marchal", SIGNED) # garde-donnees: ok, fictional
     found = rows(contact: helene).index_by { _1["kind"] }
     assert_equal %w[organisation phone place], found.keys.sort
     assert_equal "Wallonie", found["phone"]["evidence"]
@@ -91,16 +91,16 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
 
   test "a card named by its address gets a name" do
     card = person("helene@exemple.org", nil, "helene@exemple.org")
-    arrive("helene@exemple.org", "Hélène Marchal", "Bonjour")
+    arrived("helene@exemple.org", "Hélène Marchal", "Bonjour")
     write "accept", items: [ { id: rows("name", contact: card).sole["id"] } ]
     assert_equal [ "Hélène", "Marchal" ], card.reload.values_at(:first_name, :last_name)
   end
 
   test "a newcomer is somebody we answered, never a newsletter, a machine nor the team" do
-    arrive("helene@exemple.test", "Hélène Marchal", SIGNED, answered: true)
-    arrive("jamais@exemple.test", "Sans Réponse", "x")
-    arrive("no-reply@exemple.test", "Robot", "x", answered: true)
-    arrive(@me.email_address, "Moi", "x", answered: true)
+    arrived("helene@exemple.test", "Hélène Marchal", SIGNED, answered: true)
+    arrived("jamais@exemple.test", "Sans Réponse", "x")
+    arrived("no-reply@exemple.test", "Robot", "x", answered: true)
+    arrived(@me.email_address, "Moi", "x", answered: true)
     row = rows("new_contact").sole
     assert_equal "helene@exemple.test", row["details"]["email"]
 
@@ -111,7 +111,7 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
 
   test "somebody who has a card under another address gets the address, not a second card" do
     helene = person("Hélène", "Marchal", "helene@exemple.test")
-    arrive("h.marchal@ecole.exemple.test", "MARCHAL Hélène", "Bonjour", answered: true)
+    arrived("h.marchal@ecole.exemple.test", "MARCHAL Hélène", "Bonjour", answered: true)
     assert_empty rows("new_contact")
     assert_no_difference("Contact.count") { write "accept", items: [ { id: rows("email", contact: helene).sole["id"] } ] }
     assert_equal helene, Contact.person_by_email(@hub, "h.marchal@ecole.exemple.test")
@@ -120,7 +120,7 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
 
   test "a newcomer takes the organisation of their domain, and every field can be corrected" do
     organisation("École Exemple", "info@ecole.exemple.test")
-    arrive("paul@ecole.exemple.test", "Paul Durand", "Bonjour", answered: true)
+    arrived("paul@ecole.exemple.test", "Paul Durand", "Bonjour", answered: true)
     details = rows("new_contact").sole["details"]
     assert_equal "École Exemple", details["organisation"]
     assert_equal %w[city email first_name last_name organisation phone], details.keys.sort
@@ -129,7 +129,7 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
   test "the team is no organisation to find" do
     own = ContactCompletion.domain_of(@mailbox.email_address)
     lea = person("Léa", "Durand", "lea@#{own}")
-    arrive("zoe@#{own}", "Zoé Lambert", "Bonjour", answered: true)
+    arrived("zoe@#{own}", "Zoé Lambert", "Bonjour", answered: true)
     assert_empty rows("organisation", contact: lea)
     assert_empty rows("new_contact")
   end
@@ -140,8 +140,8 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
     assert_equal "no_own_mailbox", json.dig("error", "code") || json["code"] || json["error"]
 
     mine = create_mailbox("moi@exemple.org", owner: @me)
-    arrive("helene@exemple.test", "Hélène Marchal", SIGNED, mailbox: mine)
-    arrive("paul@exemple.test", "Paul Petit", "Bonjour", mailbox: mine, answered: true)
+    arrived("helene@exemple.test", "Hélène Marchal", SIGNED, mailbox: mine)
+    arrived("paul@exemple.test", "Paul Petit", "Bonjour", mailbox: mine, answered: true)
     write "refresh", own_mailbox: true
     list = json["contact_suggestions"]
     assert_equal "moi@exemple.org", list["own_mailbox"]
@@ -172,18 +172,18 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
 
   test "what the shared mailboxes already say is not proposed twice" do
     helene = person("Hélène", "Marchal", "helene@exemple.test")
-    arrive("helene@exemple.test", "Hélène Marchal", SIGNED)
-    arrive("helene@exemple.test", "Hélène Marchal", SIGNED, mailbox: create_mailbox("moi@exemple.org", owner: @me))
+    arrived("helene@exemple.test", "Hélène Marchal", SIGNED)
+    arrived("helene@exemple.test", "Hélène Marchal", SIGNED, mailbox: create_mailbox("moi@exemple.org", owner: @me))
     write "refresh", own_mailbox: true
     assert_equal [ false ], json["contact_suggestions"]["rows"].select { _1.dig("contact", "id") == helene.id }.map { _1["own"] }.uniq
   end
 
   test "a personal mailbox is never read by itself, and an email stays with the Mail space" do
     helene = person("Hélène", "Marchal", "helene@exemple.test")
-    arrive("helene@exemple.test", "Hélène Marchal", SIGNED, mailbox: create_mailbox("moi@exemple.org", owner: @me))
+    arrived("helene@exemple.test", "Hélène Marchal", SIGNED, mailbox: create_mailbox("moi@exemple.org", owner: @me))
     assert_empty rows("phone", contact: helene)
 
-    arrive("helene@exemple.test", "Hélène Marchal", SIGNED)
+    arrived("helene@exemple.test", "Hélène Marchal", SIGNED)
     row = rows("phone", contact: helene).sole
     InterfaceGrant.where(user: @me, hub: @hub, interface: "mail").destroy_all
     assert_empty rows("phone", contact: helene)

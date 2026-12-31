@@ -29,48 +29,48 @@ const BAR = {
 };
 
 const result = (id: number, title: string, extra: Partial<Result> = {}): Result => ({
-  id, hub_id: 1, type: "Todo", type_label: "Tâche", title, annule: false, contenant: null, extrait: null,
-  projet: { id: 10, name: "Verger des Sources" }, auteur: "Julie Exemple", date: "2026-11-20T10:00:00Z",
+  id, hub_id: 1, type: "Todo", type_label: "Tâche", title, annule: false, contenant: null, excerpt: null,
+  projet: { id: 10, name: "Verger des Sources" }, author: "Julie Exemple", date: "2026-11-20T10:00:00Z",
   evenement: null, tache: null, ...extra,
 });
 
 const ANSWER: Search = {
   q: "pommiers", outil: null, tri: "best_match", periode: "last_12_months",
-  personne: null, personne_ignoree: false, sans_chats: false, archives: false, hub_id: null, projets: [],
+  personne: null, ignored_person: false, without_chats: false, archives: false, hub_id: null, projets: [],
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   outils: [],
   resultats: [
-    result(1, "Tailler les pommiers", { contenant: "Hiver", tache: { faite: false, assignes: ["Léa Martin", "Tom Exemple"] } }),
+    result(1, "Tailler les pommiers", { contenant: "Hiver", tache: { faite: false, assigned: ["Léa Martin", "Tom Exemple"] } }),
     result(2, "Plan de plantation", {
       type: "Message", type_label: "Message", hub_id: 2, projet: { id: 20, name: "Bosc" },
-      extrait: [{ texte: "On plante les ", trouve: false }, { texte: "pommiers", trouve: true }, { texte: " en mars.", trouve: false }],
+      excerpt: [{ texte: "On plante les ", found: false }, { texte: "pommiers", found: true }, { texte: " en mars.", found: false }],
     }),
     result(3, "Visite des pommiers", {
       type: "ScheduleEntry", type_label: "Événement", annule: true,
-      evenement: { debut: "2026-12-03T13:30:00Z", toute_la_journee: false },
+      evenement: { debut: "2026-12-03T13:30:00Z", all_day: false },
     }),
     result(4, "Fête des pommiers", {
       type: "ScheduleEntry", type_label: "Événement",
-      evenement: { debut: "2026-12-05T00:00:00+01:00", toute_la_journee: true },
+      evenement: { debut: "2026-12-05T00:00:00+01:00", all_day: true },
     }),
-    result(5, "Pommiers greffés", { tache: { faite: true, assignes: [] } }),
+    result(5, "Pommiers greffés", { tache: { faite: true, assigned: [] } }),
   ],
-  tronque: false,
-  projets_trouves: [],
+  truncated: false,
+  found_projects: [],
   conversations: [],
   contacts: [],
-  facettes: { personnes: [], projets: [] },
+  facets: { personnes: [], projets: [] },
 };
 
 const CONVERSATIONS: Search["conversations"] = [
   {
-    kind: "chat", label: "Ligne de chat", lieu: "Chat · Verger des Sources", auteur: "Julie Exemple", date: "2026-11-21T09:00:00Z", hub_id: 1,
-    extrait: [{ texte: "On greffe les ", trouve: false }, { texte: "pommiers", trouve: true }, { texte: " jeudi.", trouve: false }],
+    kind: "chat", label: "Ligne de chat", lieu: "Chat · Verger des Sources", author: "Julie Exemple", date: "2026-11-21T09:00:00Z", hub_id: 1,
+    excerpt: [{ texte: "On greffe les ", found: false }, { texte: "pommiers", found: true }, { texte: " jeudi.", found: false }],
     url: "/app/messaging/channel/77?hub=1&message=900",
   },
   {
-    kind: "ping", label: "Message direct", lieu: "Tom Exemple", auteur: "Tom Exemple", date: "2026-11-22T09:00:00Z", hub_id: 2,
-    extrait: [{ texte: "Tu passes pour les pommiers ?", trouve: false }],
+    kind: "ping", label: "Message direct", lieu: "Tom Exemple", author: "Tom Exemple", date: "2026-11-22T09:00:00Z", hub_id: 2,
+    excerpt: [{ texte: "Tu passes pour les pommiers ?", found: false }],
     url: "/app/messaging/direct/12?hub=2&message=31",
   },
 ];
@@ -236,7 +236,7 @@ describe("Recherche, en spotlight", () => {
   it("projets, conversations et contacts comptent dans l'annonce", async () => {
     stub([{
       ...ANSWER,
-      projets_trouves: [{ id: 10, name: "Verger des Sources", hub_id: 1 }],
+      found_projects: [{ id: 10, name: "Verger des Sources", hub_id: 1 }],
       conversations: CONVERSATIONS,
       contacts: [{ id: 3, nom: "Pomme Exemple", email: "pomme@exemple.org", hub_id: 1 }],
     }]);
@@ -252,7 +252,7 @@ describe("Recherche, en spotlight", () => {
   });
 
   it("au plafond, invite à préciser ; un seul hub n'affiche pas de pastille", async () => {
-    stub([{ ...ANSWER, tronque: true, hubs: [{ id: 1, name: "Semisto Wallonie" }] }]);
+    stub([{ ...ANSWER, truncated: true, hubs: [{ id: 1, name: "Semisto Wallonie" }] }]);
     renderPage("/search?q=pommiers");
     expect(await screen.findByText("5 premiers résultats, précise ta recherche.")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("5 premiers résultats pour « pommiers », précise ta recherche.");

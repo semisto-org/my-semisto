@@ -143,7 +143,7 @@ module Api
         # Les fichiers du texte : gardés (ceux du brouillon), neufs (envoyés par moi
         # dans ce hub) ou retirés ; un sgid étranger part sans bruit.
         def resolved_body(html, draft = nil)
-          RichBodyWithAttachments.resolve(html, user: Current.user, hub: current_hub, existants: RichBodyWithAttachments.sgids_of(draft&.body))
+          RichBodyWithAttachments.resolve(html, user: Current.user, hub: current_hub, existing: RichBodyWithAttachments.sgids_of(draft&.body))
         end
 
         def destination_json(draft)

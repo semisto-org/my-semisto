@@ -70,17 +70,17 @@ module Api
         total = scope.count
         closings = closed_fiscal_years
         rows = scope.recent.includes(:contact, :structure, :revenue, :pole).limit(plafond)
-        render json: { administratif_factures: cadre(requested_structure, requested_fiscal_year).merge(
+        render json: { administration_invoices: cadre(requested_structure, requested_fiscal_year).merge(
           colonnes: ::Administratio::ExpensesView.columns_json(::Administratio::TableColumns.for(Current.user, TABLE), TABLE),
           lignes: rows.map { |invoice| row_json(invoice, closings) },
           filtres: { status: tab, q: params[:q].presence },
           onglets: [ { cle: nil, libelle: I18n.t("administratio.sales_invoices.tabs.all"), nombre: accounts.values.sum } ] +
                    SalesInvoice::STATUSES.map { |s| { cle: s, libelle: I18n.t("administratio.sales_invoices.tabs.#{s}"), nombre: accounts[s].to_i } },
-          total: total, plafond: plafond, tronque: total > plafond,
+          total: total, plafond: plafond, truncated: total > plafond,
           totaux: {
             ht_cents: scope.sum(Arel.sql("#{SIGN} * sales_invoices.amount_excl_vat_cents")).to_i,
             ttc_cents: scope.sum(Arel.sql("#{SIGN} * sales_invoices.total_incl_vat_cents")).to_i,
-            emis_ttc_cents: scope.issued.sum(Arel.sql("#{SIGN} * sales_invoices.total_incl_vat_cents")).to_i
+            issued_ttc_cents: scope.issued.sum(Arel.sql("#{SIGN} * sales_invoices.total_incl_vat_cents")).to_i
           },
           aucune: !current_hub.sales_invoices.exists?
         ) }
@@ -90,12 +90,12 @@ module Api
       # envoi), ses gestes, et les valeurs que le formulaire du brouillon rouvre.
       def show
         body = SalesInvoiceResource.new(@invoice).to_h.stringify_keys.merge(record_json(@invoice, closed_fiscal_years).stringify_keys)
-        render json: { facture: body.merge("valeurs" => valeurs(@invoice), "acheteur" => buyer_json(@invoice.contact)) }
+        render json: { facture: body.merge("valeurs" => valeurs(@invoice), "purchaser" => buyer_json(@invoice.contact)) }
       end
 
       # Ce que le formulaire propose : structures, pôles, taux, mode de prix,
       # et pour un brouillon neuf les valeurs par défaut (`recette` pré-remplit
-      # depuis une recette en compta, `dupliquer` depuis une facture).
+      # depuis une recette en compta, `duplicate` depuis une facture).
       def formulaire
         structure = ::Structure.default_for(current_hub)
         draft = current_hub.sales_invoices.new(structure: structure)
@@ -109,18 +109,18 @@ module Api
         render json: { formulaire: {
           structures: current_hub.structures.ordered.map { |s| { cle: s.id.to_s, libelle: s.name } },
           poles: current_hub.poles.where(enabled: true).order(:position).map { |p| { cle: p.id.to_s, libelle: p.label } },
-          taux: current_hub.vat_rate_options.map { |r| { cle: r.to_s, libelle: ApplicationController.helpers.vat_rate_label(r) } },
-          taux_defaut: current_hub.default_vat_rate.to_s,
+          rate: current_hub.vat_rate_options.map { |r| { cle: r.to_s, libelle: ApplicationController.helpers.vat_rate_label(r) } },
+          default_rate: current_hub.default_vat_rate.to_s,
           valeurs: valeurs(draft),
-          acheteur: buyer_json(draft.contact)
+          purchaser: buyer_json(draft.contact)
         } }
       end
 
       # Le client d'une facture : ce que sa fiche dit pour la facture (n° de
       # TVA, adresse, e-mail), rechargé à chaque choix. Se corrige par
       # `PATCH /my/administration/suppliers/:id`.
-      def acheteur
-        render json: { acheteur: buyer_json(current_hub.contacts.find(params[:id])) }
+      def purchaser
+        render json: { purchaser: buyer_json(current_hub.contacts.find(params[:id])) }
       end
 
       # L'objet ou l'échéance d'un BROUILLON, depuis sa cellule (v1 `champ`).
@@ -149,12 +149,12 @@ module Api
 
       def require_screen_access! = require_screen!
 
-      # Le refus d'un brouillon : le code nommé, les messages, et `champs` (les
+      # Le refus d'un brouillon : le code nommé, les messages, et `fields` (les
       # erreurs par attribut, ex. `lines.unit_price_euros`) pour que l'écran
       # les rattache au champ fautif.
       def invoice_refusal(invoice)
         render_error(invalid_code(invoice), :unprocessable_content, messages: invoice.errors.full_messages,
-                                                                      champs: invoice.errors.to_hash.transform_keys(&:to_s))
+                                                                      fields: invoice.errors.to_hash.transform_keys(&:to_s))
       end
 
       def refuse_impersonating!
@@ -192,9 +192,9 @@ module Api
           id: contact.id, nom: contact.display_name.to_s, vat_number: contact.vat_number.to_s, email: contact.email.to_s,
           street: contact.street.to_s, postal_code: contact.postal_code.to_s, city: contact.city.to_s, country: contact.country.to_s,
           organisation_name: contact.organisation_name.to_s, first_name: contact.first_name.to_s, last_name: contact.last_name.to_s,
-          adresse_complete: complete_address,
+          complete_address: complete_address,
           # Un particulier (sans n° de TVA) peut n'avoir aucune adresse : elle n'est exigée que pour Peppol.
-          adresse_requise: contact.vat_number.present?
+          address_required: contact.vat_number.present?
         }
       end
     end

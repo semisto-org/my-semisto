@@ -7,23 +7,23 @@ import { api } from "./client";
 // projet, sans grant `academio`. Les gestes passent par les portes existantes
 // /participant_lists/:id/workflow/… (403 `read_only_project` pour qui lit).
 
-export type DueDateActions = { envoyer: "send" | "retry" | null; decaler: boolean; passer: boolean; retablir: boolean };
+export type DueDateActions = { send_out: "send" | "retry" | null; shift_lines: boolean; pass: boolean; retablir: boolean };
 
 export type WorkflowDueDate = {
   id: number;
   genre: "task" | "email" | "event";
-  genre_libelle: string;
+  kind_label: string;
   titre: string;
-  quand: string;
+  at_time: string;
   echeance: string | null;
   en_retard: boolean;
   statut: string;
-  statut_libelle: string;
+  status_label: string;
   detail: string | null;
-  decale: string | null;
-  remarque: string | null;
-  apercu: { sujet: string; corps_html: string } | null;
-  tache_id: number | null;
+  shifted: string | null;
+  remark: string | null;
+  apercu: { sujet: string; body_html: string } | null;
+  task_id: number | null;
   message_url: string | null;
   gestes: DueDateActions;
 };
@@ -32,12 +32,12 @@ export type PageWorkflow = {
   id: number;
   lecture: boolean;
   entete: ApiSessionHeader;
-  type: { nom: string; workflow_url: string; sous_titre: string } | null;
-  lance_le: string | null;
-  publiee_le: string | null;
+  type: { nom: string; workflow_url: string; subtitle: string } | null;
+  launched_on: string | null;
+  published_on: string | null;
   etapes: { id: number; moment: string; titre: string; cree: string }[];
-  verifications: { cle: string; libelle: string; ok: boolean }[];
-  roles: { cle: string; libelle: string; titulaire: string | null; choisi_id: number | null; defaut: string }[];
+  checks: { cle: string; libelle: string; ok: boolean }[];
+  roles: { cle: string; libelle: string; holder: string | null; chosen_id: number | null; defaut: string }[];
   personnes: { id: number; nom: string }[];
   phases: { cle: string; libelle: string; echeances: WorkflowDueDate[] }[];
 };

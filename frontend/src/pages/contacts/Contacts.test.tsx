@@ -31,14 +31,14 @@ const rowOf = (id: number, name: string, remainder: Partial<ContactRow> = {}): C
   ligne: null,
   url: `/app/contacts/${id}`,
   organisations: [],
-  etiquettes: [],
+  labels: [],
   acces: null,
   derniere_visite: null,
-  jamais_venu: false,
+  never_came: false,
   mis_a_jour: new Date().toISOString(),
   logo_url: null,
   site: null,
-  ville: null,
+  city: null,
   personnes: null,
   ...remainder,
 });
@@ -56,10 +56,10 @@ function list(
       ? [
           rowOf(20, "Coopérative Exemple", {
             organisation: true,
-            etiquettes: ["fournisseur"],
+            labels: ["fournisseur"],
             logo_url: "/logo-exemple.png",
             site: "https://www.exemple.org/fr/",
-            ville: "Namur",
+            city: "Namur",
             personnes: 2,
           }),
           rowOf(21, "Ferme Exemple", { organisation: true, personnes: 0 }),
@@ -68,11 +68,11 @@ function list(
           rowOf(5, "Alice EXEMPLE", {
             ligne: "alice@exemple.org",
             organisations: ["Coopérative Exemple"],
-            etiquettes: ["bénévole", "forêt comestible", "pépinière", "presse"],
+            labels: ["bénévole", "forêt comestible", "pépinière", "presse"],
             acces: admin ? "membre" : null,
             derniere_visite: new Date(Date.now() - 2 * 86400000).toISOString(),
           }),
-          rowOf(6, "Bruno EXEMPLE", { ligne: "bruno@exemple.org", acces: admin ? (promoted ? "membre" : "promouvoir") : null, jamais_venu: false }),
+          rowOf(6, "Bruno EXEMPLE", { ligne: "bruno@exemple.org", acces: admin ? (promoted ? "membre" : "promouvoir") : null, never_came: false }),
           rowOf(7, "Chloé EXEMPLE", { acces: admin ? "sans_email" : null }),
         ];
   return {
@@ -82,18 +82,18 @@ function list(
       tag_id: p.get("tag_id") ? Number(p.get("tag_id")) : null,
       acces: (p.get("access") as "on" | "off" | null) ?? null,
       tri: sort,
-      sens: p.get("direction") === "asc" ? "asc" : "desc",
+      direction: p.get("direction") === "asc" ? "asc" : "desc",
     },
-    etiquettes: [
+    labels: [
       { id: 3, nom: "bénévole" },
       { id: 4, nom: "fournisseur" },
     ],
     total: rows.length,
     page: Number(p.get("page") ?? 1),
     pages: 2,
-    par_page: 60,
+    per_page: 60,
     export_max: exportMax,
-    autre_famille: q ? 2 : null,
+    other_family: q ? 2 : null,
     admin,
     liens: {
       nouveau: type === "organisation" ? "/app/contacts/new?kind=organisation" : "/app/contacts/new",
@@ -117,17 +117,17 @@ const brunoRecord = {
     linkedin: null,
     site: null,
     logo_url: null,
-    logo_cherchable: false,
+    searchable_logo: false,
     region: "Namur",
     derniere_visite: null,
     stage: null,
-    adhesion_declinee: null,
-    etiquettes: ["bénévole"],
+    membership_declined: null,
+    labels: ["bénévole"],
     liees: { titre: "Organisations liées", contacts: [{ id: 20, nom: "Coopérative Exemple", url: "/app/contacts/20", logo_url: null }] },
     notes_html: "",
   },
   liens: { modifier: "/app/contacts/6/edit", fusion: "/app/contacts/merge?contact_id=6" },
-  onglet_acces: true,
+  access_tab: true,
   academy: null,
   bookmarked: false,
   commentable: true,
@@ -156,8 +156,8 @@ function stub({
         promoted = true;
         return ok({ id: 6, already_member: false });
       }
-      if (/\/my\/contacts\/6$/.test(url)) return ok({ contacts_fiche: brunoRecord });
-      if (url.includes("/my/contacts")) return ok({ contacts_liste: list(new URL(url, "http://x").searchParams, { admin, promoted, exportMax }) });
+      if (/\/my\/contacts\/6$/.test(url)) return ok({ contacts_record: brunoRecord });
+      if (url.includes("/my/contacts")) return ok({ contacts_list: list(new URL(url, "http://x").searchParams, { admin, promoted, exportMax }) });
       return ok({});
     }),
   );

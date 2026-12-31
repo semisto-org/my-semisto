@@ -1,7 +1,7 @@
 # 2026-10-28 — ce qu'un n° de TVA dit d'une entreprise, pour remplir une fiche
 # contact (Michael : « comme Billit et OkiOki, le n° de TVA va chercher l'adresse »).
 #
-#   VIES      → validité, nom et adresse du siège (`ClientLives`) ;
+#   VIES      → validité, nom et adresse du siège (`ViesClient`) ;
 #   Recommand → l'entreprise reçoit-elle ses factures par Peppol ? (0208 puis
 #               9925 en Belgique, comme à l'envoi : `SalesInvoicePeppol`).
 #
@@ -22,7 +22,7 @@ class VatLookup
 
   CACHE_TTL = 1.day
 
-  def self.call(vat_number, vies: ClientLives.new, recommand: nil)
+  def self.call(vat_number, vies: ViesClient.new, recommand: nil)
     number = VatNumber.normalize(vat_number)
     return nil unless number && VatNumber.valid?(number)
 
@@ -35,12 +35,12 @@ class VatLookup
 
   def initialize(number, vies:, recommand:)
     @number = number
-    @lives = vies
+    @vies = vies
     @recommand = recommand
   end
 
   def to_h
-    result = @lives.lookup(@number)
+    result = @vies.lookup(@number)
     address = peppol_address
     {
       vat_number: @number,

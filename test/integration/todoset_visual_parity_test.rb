@@ -337,7 +337,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     page_labels = page_rows.map { |r| r.css("dt").first["class"].to_s }.uniq
     assert_equal 1, page_drawings.size, "un seul dessin de rangée sur la page tâche"
 
-    get todoset_path(@todoset, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
     rows_form = formulaire.css("[data-testid=todo-field-row]")
     assert_equal 6, rows_form.size,
       "Assigné·e·s · Quand c'est fait · Échéance · Répéter · Notes · Sous-tâches — six rangées, une seule grille"
@@ -357,7 +357,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # libellé 556 × 32 puis valeur 556 × 32). Le comportement vit dans la rangée,
   # donc les DEUX écrans en héritent — c'est tout l'intérêt du partiel.
   test "sous sm la rangée empile le libellé au-dessus de la valeur" do
-    get todoset_path(@todoset, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
 
     classes = formulaire.css("[data-testid=todo-field-row]").first["class"].to_s
     assert_match(/(\A| )grid( |\z)/, classes, "une grille, empilée par défaut")
@@ -370,7 +370,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # Un `<input>` d'une ligne tronque une phrase à l'œil dès la moitié ; eux
   # posent un `<textarea>` de 16 px, placeholder « Describe this to-do… ».
   test "le titre se saisit dans un textarea, pas dans un champ d'une ligne" do
-    get todoset_path(@todoset, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
 
     form = formulaire
     assert_includes form.css("textarea").map { |t| t["name"] }, "todo[title]",
@@ -387,7 +387,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # « La forme de la future tâche est montrée avant qu'elle existe » — mais
   # cocher ce qui n'existe pas ne veut rien dire : la case est INERTE.
   test "le formulaire s'ouvre sur la case de la future tâche, inerte" do
-    get todoset_path(@todoset, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
 
     checkbox_to_check = formulaire.css("[data-testid=todo-add-checkbox]").first
     assert checkbox_to_check, "la case précède le champ de titre, comme chez eux"
@@ -408,7 +408,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # trois fois chez eux (VISUAL-SPEC §17 formulaire et placeholders, §21 page
   # tâche), et le champ vit aux deux écrans.
   test "sept champs, six libellés dans la grille, et deux boutons pairs" do
-    get todoset_path(@todoset, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
 
     form = formulaire
     %w[todo-add-title todo-add-watchers todo-add-assignees todo-add-due todo-add-repeat
@@ -449,7 +449,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     assert_includes trigger["class"].to_s, "pl-5",
       "même gouttière que les lignes de tâche, sinon la colonne de gauche louvoie"
 
-    get todoset_path(@todoset, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
     assert_not_nil css_select("[data-testid=todo-add]").first["open"],
       "le paramètre serveur ouvre le repli — sans JavaScript, et pour la capture"
   end
@@ -473,7 +473,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # détacherait, et rejouerait le motif que la règle du trait unique (#584) vient
   # de retirer partout ailleurs.
   test "le formulaire ne pose aucun cadre cumulé" do
-    get todoset_path(@todoset, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
 
     [ formulaire, css_select("[data-testid=todo-add]").first ].each do |block|
       classes = block["class"].to_s
@@ -490,7 +490,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
                                recordable: Todolist.new, title: "Plantation d'automne")
 
     post todolist_todos_path(@selected_list), params: { todo: { title: "Commander les plants" } }
-    assert_redirected_to todoset_path(@todoset, nouvelle_tache: @selected_list.id)
+    assert_redirected_to todoset_path(@todoset, new_task: @selected_list.id)
     # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
     get response.location, params: { ancienne: 1 }
 
@@ -571,7 +571,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "l'édition se compose comme la création — même grille, mêmes boutons pairs" do
     task = @selected_list.children.where(recordable_type: "Todo").order(:created_at).first
 
-    get todoset_path(@todoset, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@todoset, new_task: @selected_list.id, ancienne: 1)
     creation_rows = formulaire.css("[data-testid=todo-field-row]").map { |r| r["class"].to_s }.uniq
 
     get todoset_path(@todoset, edition: task.id, ancienne: 1)

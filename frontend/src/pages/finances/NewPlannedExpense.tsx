@@ -158,7 +158,7 @@ function Form({ page }: { page: PlannedExpenseForm }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-1.5">
           <SearchableList
-            etiquette={L.pole}
+            label={L.pole}
             visibleLabel={labelClass}
             options={poles}
             valeur={v.pole_id}
@@ -169,7 +169,7 @@ function Form({ page }: { page: PlannedExpenseForm }) {
         {structures.length > 1 && (
           <div className="flex min-w-0 flex-col gap-1.5">
             <SearchableList
-              etiquette={L.structure}
+              label={L.structure}
               visibleLabel={labelClass}
               options={structures}
               valeur={v.structure_id}
@@ -181,7 +181,7 @@ function Form({ page }: { page: PlannedExpenseForm }) {
       </div>
       <div className="flex min-w-0 flex-col gap-1.5">
         <SearchableList
-          etiquette={L.category}
+          label={L.category}
           visibleLabel={labelClass}
           options={categories}
           valeur={v.category}

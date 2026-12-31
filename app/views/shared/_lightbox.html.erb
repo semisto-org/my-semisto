@@ -42,16 +42,16 @@
         sous elle les vignettes de toutes les images de la conversation. Une
         image arrivée en direct après l'ouverture de la page y est ajoutée par
         le contrôleur, depuis le gabarit. Masquée pour un PDF ou un document. %>
-    <% if local_assigns.key?(:galerie) %>
+    <% if local_assigns.key?(:gallery) %>
       <div data-lightbox-target="strip" hidden aria-label="<%= t("ui.chat_galerie") %>"
            class="flex gap-2 overflow-x-auto border-t border-loam-200 bg-white px-3 py-2" data-testid="lightbox-galerie">
-        <% galerie.each do |image| %>
-          <% vignette = image.variable? && attachment_blob_available?(image.blob) ? cached_representation_path(image.variant(resize_to_fill: [ 112, 112 ])) : rails_blob_path(image, disposition: "inline") %>
-          <%= render "shared/lightbox_vignette", cle: image.id, vignette: vignette, titre: image.filename.to_s,
+        <% gallery.each do |image| %>
+          <% thumb = image.variable? && attachment_blob_available?(image.blob) ? cached_representation_path(image.variant(resize_to_fill: [ 112, 112 ])) : rails_blob_path(image, disposition: "inline") %>
+          <%= render "shared/lightbox_vignette", cle: image.id, thumb: thumb, titre: image.filename.to_s,
                 url: rails_blob_path(image, disposition: "inline"), download: rails_blob_path(image, disposition: "attachment") %>
         <% end %>
       </div>
-      <template data-lightbox-target="modele"><%= render "shared/lightbox_vignette", cle: "", vignette: "", titre: "", url: "", download: "" %></template>
+      <template data-lightbox-target="modele"><%= render "shared/lightbox_vignette", cle: "", thumb: "", titre: "", url: "", download: "" %></template>
     <% end %>
 
     <div class="flex items-center justify-end gap-4 border-t border-loam-200 px-4 py-2.5 text-sm">

@@ -44,7 +44,7 @@ const SCREEN: Screen = {
   vide: "Ajoute les produits vendus au comptoir : ils seront proposés à la saisie de vente.",
   masculin: true,
 };
-const withIt = (params: URLSearchParams, changements: Record<string, string | null>) => withBase(SCREEN.base, params, changements);
+const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
 const account = (n: number) => (n === 1 ? "1 produit" : `${n.toLocaleString("fr-BE")} produits`);
 
 export function Products() {
@@ -115,7 +115,7 @@ export function Products() {
 
 function definitions(list: ProductList, params: URLSearchParams, cell: Cells<ProductRow, ProductOptions>): Record<string, DefinitionColumn<ProductRow>> {
   const o = cell.options;
-  const editable = editableFields<ProductRow>(list.colonnes.libelles, cell);
+  const editable = editableFields<ProductRow>(list.colonnes.labels, cell);
   const record = (d: ProductRow) => withIt(params, { record: String(d.id) });
   const state = (d: ProductRow) => (
     <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${d.active ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{d.active ? "Actif" : "Inactif"}</span>
@@ -123,7 +123,7 @@ function definitions(list: ProductList, params: URLSearchParams, cell: Cells<Pro
   return {
     name: { render: editable("name", "name", (d) => <OpeningLabel to={record(d)} nom={d.name} />, (d) => d.valeurs.name, { type: "texte" }, { trigger: "crayon" }) },
     sku: { render: editable("sku", "sku", (d) => d.sku && <span className="font-mono text-xs text-encre-douce">{d.sku}</span>, (d) => d.valeurs.sku, { type: "texte" }) },
-    vat_rate: { render: editable("vat_rate", "vat_rate", (d) => d.vat_rate, (d) => d.valeurs.vat_rate, o && { type: "choix", options: o.taux }) },
+    vat_rate: { render: editable("vat_rate", "vat_rate", (d) => d.vat_rate, (d) => d.valeurs.vat_rate, o && { type: "choix", options: o.rate }) },
     price: { right: true, render: editable("price", "price_euros", (d) => <strong className="tabular-nums">{euros(d.price)}</strong>, (d) => d.valeurs.price_euros, { type: "montant" }) },
     stock: {
       right: true,
@@ -131,9 +131,9 @@ function definitions(list: ProductList, params: URLSearchParams, cell: Cells<Pro
         "stock",
         "stock_quantity",
         (d) => (
-          <span className={`tabular-nums ${d.en_stock ? "" : "font-bold text-ton-erreur"}`}>
+          <span className={`tabular-nums ${d.in_stock ? "" : "font-bold text-ton-erreur"}`}>
             {d.stock.toLocaleString("fr-BE")}
-            {!d.en_stock && <span className="ml-1 text-xs">(rupture)</span>}
+            {!d.in_stock && <span className="ml-1 text-xs">(rupture)</span>}
           </span>
         ),
         (d) => d.valeurs.stock_quantity,
@@ -143,7 +143,7 @@ function definitions(list: ProductList, params: URLSearchParams, cell: Cells<Pro
     },
     value: { right: true, render: (d) => <span className="tabular-nums">{euros(d.value)}</span>, total: euros(list.totaux.value) },
     stock_kind: { render: editable("stock_kind", "stock_kind", (d) => d.stock_kind, (d) => d.valeurs.stock_kind, o && { type: "choix", options: o.types_stock }) },
-    active: { render: editable("active", "active", state, (d) => d.valeurs.active, o && { type: "choix", options: o.etats }) },
+    active: { render: editable("active", "active", state, (d) => d.valeurs.active, o && { type: "choix", options: o.states }) },
     description: { render: (d) => d.description && <span className="block max-w-72 truncate text-encre-douce">{d.description}</span> },
   };
 }
@@ -209,7 +209,7 @@ function ProductForm({
     name: "",
     sku: "",
     price_euros: "",
-    vat_rate: options.taux_defaut,
+    vat_rate: options.default_rate,
     stock_quantity: "0",
     stock_kind: "owned",
     active: "true",
@@ -229,7 +229,7 @@ function ProductForm({
     if (refusal) alert.current?.focus();
   }, [refusal]);
 
-  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.champs?.[c]?.length ?? 0) > 0);
+  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.fields?.[c]?.length ?? 0) > 0);
   const aria = (...keys: string[]) => (invalid(...keys) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
 
   const send = (e: FormEvent) => {
@@ -289,7 +289,7 @@ function ProductForm({
           <label className={labelClass}>
             TVA
             <select value={v.vat_rate} onChange={(e) => set("vat_rate", e.target.value)} className={fieldClass} {...aria("vat_rate")}>
-              {options.taux.map((o) => (
+              {options.rate.map((o) => (
                 <option key={o.cle} value={o.cle}>
                   {o.libelle}
                 </option>
@@ -338,7 +338,7 @@ function ProductForm({
         <div className="px-6 pb-[max(2rem,env(safe-area-inset-bottom))]">
           <Deletion
             screen={SCREEN}
-            fiche={{ id: product.id, libelle: product.name, suppression: { possible: true, motif_requis: false, refus: null } }}
+            fiche={{ id: product.id, libelle: product.name, suppression: { possible: true, reason_required: false, refus: null } }}
             supprimer={(id) => deleteProduct(id)}
             explanation="Le produit quitte le catalogue. Les ventes passées gardent son nom, son prix et son taux."
             announce={announce}

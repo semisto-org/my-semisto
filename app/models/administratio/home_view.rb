@@ -19,12 +19,12 @@ class Administratio::HomeView
 
   attr_reader :hub, :user, :structure, :annee, :admin
 
-  # `annee` : l'exercice choisi (nil = tous les exercices) ; `periode_cle` : le
+  # `annee` : l'exercice choisi (nil = tous les exercices) ; `period_key` : le
   # trimestre en cours (« 2026-T4 ») quand on le demande, comme `period` en v1.
-  def initialize(hub:, user:, structure:, annee:, periode_cle: nil, today: Date.current)
+  def initialize(hub:, user:, structure:, annee:, period_key: nil, today: Date.current)
     @hub, @user, @structure, @annee, @today = hub, user, structure, annee, today
     @admin = hub.memberships.exists?(user_id: user.id, role: "admin")
-    set_period(periode_cle)
+    set_period(period_key)
   end
 
   def as_json(*)
@@ -33,11 +33,11 @@ class Administratio::HomeView
       barre: barre,
       periode: period_json,
       indicateurs: indicateurs,
-      vide: !donnees?,
-      en_suspens: donnees? ? en_suspens : nil,
-      a_traiter: donnees? ? a_traiter : nil,
-      echeances: donnees? ? echeances : [],
-      recentes: donnees? ? recentes : nil
+      vide: !data?,
+      on_hold: data? ? on_hold : nil,
+      a_traiter: data? ? a_traiter : nil,
+      echeances: data? ? echeances : [],
+      recentes: data? ? recentes : nil
     }
   end
 
@@ -183,7 +183,7 @@ class Administratio::HomeView
     @cash_register = hub.cash_accounts.cash_registers.find_by(structure_id: target&.id)
   end
 
-  def donnees?
+  def data?
     return @data if defined?(@data)
     @data = expenses.exists? || revenues.exists? || (caisse.present? && caisse.transactions.exists?)
   end
@@ -203,16 +203,16 @@ class Administratio::HomeView
     d_series = home.monthly_series(expenses, EXPENSE_DATE, @range)
     to = @range.last < today ? @range.last : nil
     {
-      annee_comparee: @year - 1,
-      recettes: { cents: revenues_list, ecart: ecart(sum(revenues, REVENUE_DATE, up_to), sum(revenues, REVENUE_DATE, before)), serie: r_series },
-      depenses: { cents: expenses_list, ecart: ecart(sum(expenses, EXPENSE_DATE, up_to), sum(expenses, EXPENSE_DATE, before)), serie: d_series },
+      compared_year: @year - 1,
+      recettes: { cents: revenues_list, ecart: ecart(sum(revenues, REVENUE_DATE, up_to), sum(revenues, REVENUE_DATE, before)), series: r_series },
+      depenses: { cents: expenses_list, ecart: ecart(sum(expenses, EXPENSE_DATE, up_to), sum(expenses, EXPENSE_DATE, before)), series: d_series },
       resultat: { cents: revenues_list - expenses_list,
-                  pot_commun_cents: dans(revenues, REVENUE_DATE, @range).contributions_cents.to_i,
-                  serie: r_series.zip(d_series).map { |r, d| r - d } },
+                  shared_pot_cents: dans(revenues, REVENUE_DATE, @range).contributions_cents.to_i,
+                  series: r_series.zip(d_series).map { |r, d| r - d } },
       caisse: {
         cents: caisse ? (to ? caisse.transactions.where(date: ..to).sum(:amount_cents) : caisse.balance_cents) : 0,
         au: to&.iso8601,
-        serie: caisse ? home.monthly_balance(caisse, @range) : [],
+        series: caisse ? home.monthly_balance(caisse, @range) : [],
         url: v1(:administratio_caisse_path)
       }
     }
@@ -230,11 +230,11 @@ class Administratio::HomeView
 
   # ── L'argent en suspens ──────────────────────────────────────────────────
 
-  def en_suspens
+  def on_hold
     pending = OutstandingPayments.new(hub: hub, structure: structure, today: today)
     {
       a_payer: pending_block(pending.payables, :payables, v1(:administratio_expenses_path, status: "ready_for_payment")),
-      a_encaisser: pending_block(pending.receivables, :receivables, v1(:administratio_revenues_path, status: "confirmed"))
+      to_collect: pending_block(pending.receivables, :receivables, v1(:administratio_revenues_path, status: "confirmed"))
     }
   end
 
@@ -244,9 +244,9 @@ class Administratio::HomeView
       vide: t("accueil.outstanding.#{key}.empty"),
       total_cents: summary.total_cents,
       nombre: summary.count,
-      en_traitement: summary.status_counts["processing"].to_i,
+      being_processed: summary.status_counts["processing"].to_i,
       en_retard: summary.overdue_count,
-      en_retard_cents: summary.overdue_cents,
+      overdue_cents: summary.overdue_cents,
       url: url_list,
       autres: summary.more,
       pieces: summary.shown.map do |item|
@@ -254,10 +254,10 @@ class Administratio::HomeView
           id: item.id,
           libelle: item.party || item.label || t("accueil.outstanding.#{key}.unnamed"),
           detail: item.party ? item.label : nil,
-          en_traitement: item.status == "processing",
+          being_processed: item.status == "processing",
           echeance: item.due_on.iso8601,
-          jours_de_retard: item.overdue?(today) ? item.days_late(today) : nil,
-          montant_cents: item.amount_cents,
+          days_overdue: item.overdue?(today) ? item.days_late(today) : nil,
+          amount_cents: item.amount_cents,
           url: item.kind == :expense ? v2_expense(item.id) : v2_revenue(item.id)
         }
       end
@@ -275,10 +275,10 @@ class Administratio::HomeView
         {
           cle: l.key.to_s,
           libelle: t("accueil.a_traiter.lignes.#{l.key}"),
-          indice: l.hint && t("accueil.a_traiter.hints.#{l.hint.first}", **l.hint.last),
+          hint: l.hint && t("accueil.a_traiter.hints.#{l.hint.first}", **l.hint.last),
           ton: TONES.fetch(l.ton),
           nombre: l.count,
-          montant_cents: l.amount_cents.to_i.positive? ? l.amount_cents.to_i : nil,
+          amount_cents: l.amount_cents.to_i.positive? ? l.amount_cents.to_i : nil,
           url: row_url(route, args)
         }
       end
@@ -319,7 +319,7 @@ class Administratio::HomeView
   end
 
   def piece(p, date, detail, url)
-    { id: p.id, libelle: p.name.presence, date: date&.iso8601, detail: detail.presence, montant_cents: p.total_incl_vat_cents.to_i, url: url }
+    { id: p.id, libelle: p.name.presence, date: date&.iso8601, detail: detail.presence, amount_cents: p.total_incl_vat_cents.to_i, url: url }
   end
 
   # ── Outils ───────────────────────────────────────────────────────────────

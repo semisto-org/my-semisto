@@ -356,7 +356,7 @@ function FormProfile({ a, c }: { a: Account; c: AccountChoices }) {
             Fuseau horaire
           </span>
           <SearchableList
-            etiquette="Fuseau horaire"
+            label="Fuseau horaire"
             options={timezones}
             valeur={v.timezone}
             onChoose={(timezone) => setV({ ...v, timezone })}

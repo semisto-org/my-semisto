@@ -14,7 +14,7 @@ type HubName = (id: number) => string | null;
 
 export function QGBanner({ projet: p, hubName }: { projet: Project; hubName: HubName }) {
   const hub = hubName(p.hub_id);
-  const remainder = p.membres_total - p.membres.length;
+  const remainder = p.members_total - p.membres.length;
   return (
     <Link
       to={`/projects/${p.id}`}

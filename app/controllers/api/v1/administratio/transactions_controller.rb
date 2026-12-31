@@ -283,7 +283,7 @@ module Api
         end
 
         # Les exercices clôturés du hub, par structure, lus une fois par requête.
-        def closed_fiscal_years = ::Administratio::TransactionRow.clotures(current_hub)
+        def closed_fiscal_years = ::Administratio::TransactionRow.closings(current_hub)
 
         # Une ligne du tableau v1 (`transactions/_rangee.html.erb`), partagée
         # avec la Caisse (`Administratio::TransactionRow`).
@@ -297,10 +297,10 @@ module Api
           else { document_type: p.document_type, document_id: p.record.id }
           end
           {
-            kind: p.kind, id: p.record.id, title: p.titre, date: p.date&.iso8601, days_apart: p.ecart_jours,
+            kind: p.kind, id: p.record.id, title: p.titre, date: p.date&.iso8601, days_apart: p.gap_days,
             counterparty: p.tiers, reference: p.reference, status: p.statut,
-            amount_cents: p.montant_cents, amount_gap_cents: p.ecart_cents,
-            level: p.niveau, score: p.score, reasons: p.raisons, warnings: p.alertes,
+            amount_cents: p.amount_cents, amount_gap_cents: p.gap_cents,
+            level: p.niveau, score: p.score, reasons: p.reasons, warnings: p.alerts,
             obvious: obvious&.cle == p.cle,
             action: { method: "POST", path: "/administratio/transactions/#{@transaction.id}/#{ACTIONS.fetch(p.kind)}", params: parameters }
           }

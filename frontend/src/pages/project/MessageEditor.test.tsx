@@ -56,15 +56,15 @@ const MESSAGE: ProjectMessage = {
     title: "Plantation samedi",
     status: "active",
     category: { id: 10, label: "📢 Annonce" },
-    auteur: { id: 1, name: "Léa Martin" },
+    author: { id: 1, name: "Léa Martin" },
     created_at: "2026-11-20T10:00:00Z",
     body_html: "<p>On commence à 9 h.</p>",
-    epingle: false,
-    note_vocale: null,
+    pinned: false,
+    voice_note: null,
   },
   commentaires: [],
   boosts: [],
-  abonnes: [],
+  subscribers: [],
   abonne: true,
   edit: { body_editable: true, body_source_html: "<p>On commence à 9 h.</p>", categories: COMPOSER.categories },
 };
@@ -111,7 +111,7 @@ function stub({ composer = COMPOSER, message = MESSAGE, refus: refusal = {} }: O
         return json({ project_message: state });
       }
       if (url.endsWith("/pin")) {
-        state.message.epingle = method === "POST";
+        state.message.pinned = method === "POST";
         return empty();
       }
       if (url.endsWith("/archive") || url.endsWith("/restore")) {
@@ -580,7 +580,7 @@ describe("La note vocale du message", () => {
   it("corriger : la note actuelle se réécoute, se remplace par une nouvelle, ou se retire (annulable)", async () => {
     simulateMicrophone();
     const message = structuredClone(MESSAGE);
-    message.message.note_vocale = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
+    message.message.voice_note = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
     const calls = stub({ message });
     renderPage("/projects/7/messages/101/edit");
     await screen.findByRole("textbox", { name: "Titre" });
@@ -604,7 +604,7 @@ describe("La note vocale du message", () => {
   it("corriger : une nouvelle note remplace l'ancienne et part avec son signed_id", async () => {
     simulateMicrophone();
     const message = structuredClone(MESSAGE);
-    message.message.note_vocale = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
+    message.message.voice_note = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
     const calls = stub({ message });
     renderPage("/projects/7/messages/101/edit");
     await screen.findByRole("textbox", { name: "Titre" });

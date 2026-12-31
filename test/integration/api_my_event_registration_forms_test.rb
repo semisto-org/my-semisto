@@ -23,7 +23,7 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
 
   def json = JSON.parse(response.body)
   def chemin = "/api/v1/my/events/#{@event.id}/registration_form/editor"
-  def ecrire(body) = patch(chemin, params: body, as: :json, headers: WRITE.merge("X-Hub-Id" => @hub.id.to_s))
+  def write(body) = patch(chemin, params: body, as: :json, headers: WRITE.merge("X-Hub-Id" => @hub.id.to_s))
 
   test "sans formulaire : les valeurs par défaut, les types de champ et les textes d'exemple" do
     get chemin
@@ -42,7 +42,7 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
   end
 
   test "enregistrer : crée le formulaire, champs dans l'ordre, textes compactés, riche assaini" do
-    ecrire(title: "  Plantons   ensemble ", description: "<p>Le programme<script>alert(1)</script></p>",
+    write(title: "  Plantons   ensemble ", description: "<p>Le programme<script>alert(1)</script></p>",
            phone_requirement: "required", submit_label: "Je viens", enabled: true,
            fields: [ { kind: "dropdown", label: "Repas", options: [ "Végé", "Omni" ], required: true },
                      { kind: "long_text", label: "Un mot", help: "Facultatif" } ],
@@ -64,14 +64,14 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
 
     # Réordonner en gardant l'id : les réponses restent rattachées.
     ids = form.fields.map { _1["id"] }
-    ecrire(fields: [ { id: ids[1], kind: "long_text", label: "Un mot" }, { id: ids[0], kind: "dropdown", label: "Repas", options: "Végé\nOmni" } ])
+    write(fields: [ { id: ids[1], kind: "long_text", label: "Un mot" }, { id: ids[0], kind: "dropdown", label: "Repas", options: "Végé\nOmni" } ])
     assert_response :success
     assert_equal [ ids[1], ids[0] ], form.reload.fields.map { _1["id"] }
     assert_equal %w[Végé Omni], form.fields.last["options"]
   end
 
   test "deux champs envoyés avec le même id : le second en reçoit un neuf" do
-    ecrire(fields: [ { id: "f_double01", kind: "short_text", label: "Un" }, { id: "f_double01", kind: "short_text", label: "Deux" } ])
+    write(fields: [ { id: "f_double01", kind: "short_text", label: "Un" }, { id: "f_double01", kind: "short_text", label: "Deux" } ])
     assert_response :success
     ids = @event.recordable.reload.registration_form.fields.map { _1["id"] }
     assert_equal "f_double01", ids.first
@@ -79,7 +79,7 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
   end
 
   test "un bloc sans question, ou un choix sans option : 422 porté par le bloc, rien n'est enregistré" do
-    ecrire(fields: [ { kind: "short_text", label: "Ok" }, { kind: "single_choice", label: "", options: [] } ])
+    write(fields: [ { kind: "short_text", label: "Ok" }, { kind: "single_choice", label: "", options: [] } ])
     assert_response :unprocessable_content
     assert_equal "invalid", json.dig("error", "code")
     assert_equal [ [ 1, "label" ], [ 1, "options" ] ], json.dig("error", "fields").map { [ _1["index"], _1["attribute"] ] }
@@ -94,7 +94,7 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get chemin
     assert_response :not_found
-    ecrire(title: "Pirate")
+    write(title: "Pirate")
     assert_response :not_found
     assert_nil @event.recordable.reload.registration_form
 
@@ -115,7 +115,7 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
     post network_impersonations_path, params: { user_id: @me.id, hub_id: @hub.id }
     get chemin
     assert_response :success
-    ecrire(title: "Au nom de")
+    write(title: "Au nom de")
     assert_response :forbidden
     assert_equal "impersonation_refused", json.dig("error", "code")
     assert_nil @event.recordable.reload.registration_form

@@ -68,15 +68,15 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     plan_for.(register!(hidden, "registered"))
     memberships(:one_wallonie).update_column(:role, "member")
 
-    delays = read.fetch("echeances_en_retard")
+    delays = read.fetch("overdue_due_dates")
     assert_equal [ overdue.id ], delays.map { |r| r["id"] }
     row = delays.first
     assert_equal "Focus d'automne", row["session"]
     assert_match %r{\A/app/academy/sessions/\d+\?collect=#{overdue.id}\z}, row["url"]
-    assert_equal 30_000, row.dig("retard", "en_retard_cents")
+    assert_equal 30_000, row.dig("retard", "overdue_cents")
     assert_equal 30, row.dig("retard", "jours")
-    assert_equal 0, row.dig("retard", "relances")
-    assert_equal Date.current.iso8601, row.dig("retard", "prochaine_relance")
+    assert_equal 0, row.dig("retard", "follow_ups")
+    assert_equal Date.current.iso8601, row.dig("retard", "next_follow_up")
   end
 
   test "les sessions : à venir par date, passées (faites ou annulées) repliées à part, inscrits et places" do
@@ -95,13 +95,13 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal [ cancelled.id, done.id ].sort, a["passees"].map { |s| s["id"] }.sort
     registry = a["a_venir"].find { |s| s["id"] == late.id }
     assert_equal 2, registry["inscrits"], "inscrit·es = registered + confirmed, comme le Remplissage"
-    assert_equal 12, registry["capacite"]
+    assert_equal 12, registry["capacity"]
     assert_equal({ "id" => @type.id, "nom" => "Taille" }, registry["type"])
     assert_equal "#EF4444", registry["couleur"]
     assert_equal (Date.current + 60).iso8601, registry["du"]
     winter = a["a_venir"].first
     assert_equal [ (Date.current + 10).iso8601, (Date.current + 11).iso8601 ], [ winter["du"], winter["au"] ]
-    assert_nil winter["capacite"], "ni places ni quotas : illimité"
+    assert_nil winter["capacity"], "ni places ni quotas : illimité"
     assert a["passees"].find { |s| s["id"] == cancelled.id }["annulee"]
     assert_match %r{\A/}, registry["url"]
   end
@@ -151,7 +151,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/settings/promo-codes", a["onglets"].find { |o| o["cle"] == "settings" }["url"]
     assert_equal [ [ "activities", "Prochainement", "/app/academy" ], [ "types", "Types d'activité", "/app/academy/types" ], [ "experience", "Experience", "/app/academy/experience" ] ],
                  a["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
-    assert_equal "/app/academy/sessions/new", a.dig("actions", "ajouter_activite")
+    assert_equal "/app/academy/sessions/new", a.dig("actions", "add_activity")
   end
 
   test "le workflow d'une session : à lancer quand son type a des étapes et qu'il n'est pas lancé" do
@@ -190,7 +190,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
     a = read
     w = a["a_venir"].sole["workflow"]
-    assert_equal [ "en_cours", "before", "Avant", 1 ], w.values_at("etat", "phase", "phase_libelle", "a_traiter")
+    assert_equal [ "en_cours", "before", "Avant", 1 ], w.values_at("etat", "phase", "phase_label", "a_traiter")
     assert_equal "Rappel la veille", w.dig("prochaine", "titre")
     assert_equal 2, a.dig("cette_semaine", "total")
     assert_equal [ "Infos pratiques", "Rappel la veille" ], a.dig("cette_semaine", "echeances").map { |e| e["titre"] }
@@ -225,20 +225,20 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal start.strftime("%Y-%m"), f["debut"]
     assert_equal Date.new(start.year, 10, 31).iso8601, f["fin"]
     assert_equal 10, f["mois"].size
-    assert_equal Date.new(start.year - 1, 10, 1).strftime("%Y-%m"), f["precedent"]
-    assert_equal Date.new(start.year, 4, 1).strftime("%Y-%m"), f["suivant"]
+    assert_equal Date.new(start.year - 1, 10, 1).strftime("%Y-%m"), f["previous"]
+    assert_equal Date.new(start.year, 4, 1).strftime("%Y-%m"), f["following"]
     assert_equal %w[Taille Greffe], f["lignes"].map { |l| l["nom"] }
-    class_session = f["lignes"].first["seances"].first
+    class_session = f["lignes"].first["class_sessions"].first
     assert_equal inside.id, class_session["session_id"]
     assert_equal (start + 14).iso8601, class_session["du"]
     assert_equal "/app/academy/types/#{@type.id}/sessions", f["lignes"].first["url"]
-    assert_not(f["lignes"].flat_map { |l| l["seances"] }.any? { |s| s["session"] == "Hors frise" })
+    assert_not(f["lignes"].flat_map { |l| l["class_sessions"] }.any? { |s| s["session"] == "Hors frise" })
     assert_equal [ { "du" => (start + 1).iso8601, "au" => (start + 1).iso8601, "libelle" => "Congé d'hiver" } ], f["conges"]
     assert_equal %w[prepare publish before during after close], f["phases"].map { |p| p["cle"] }
   end
 
   def timeline_class_sessions(debut: Date.current.strftime("%Y-%m"))
-    read(debut: debut)["frise"]["lignes"].flat_map { |l| l["seances"] }
+    read(debut: debut)["frise"]["lignes"].flat_map { |l| l["class_sessions"] }
   end
 
   test "la frise : deux sessions au même lieu à la même heure se signalent l'une l'autre" do
@@ -250,9 +250,9 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
     class_sessions = timeline_class_sessions
     assert_equal 2, class_sessions.size
-    assert(class_sessions.all? { |x| x["conflits"].any? })
-    assert(class_sessions.any? { |x| x["conflits"].include?("Même lieu que Greffe") })
-    assert(class_sessions.any? { |x| x["conflits"].include?("Même lieu que Taille productive") })
+    assert(class_sessions.all? { |x| x["conflicts"].any? })
+    assert(class_sessions.any? { |x| x["conflicts"].include?("Même lieu que Greffe") })
+    assert(class_sessions.any? { |x| x["conflicts"].include?("Même lieu que Taille productive") })
   end
 
   test "la frise : un·e formateur·rice dans deux sessions le même jour se signale ; un congé reste sur la frise sans conflit" do
@@ -263,7 +263,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     TrainingHoliday.create_period!(hub: @hub, starts_on: day, label: "Pont")
 
     f = read(debut: Date.current.strftime("%Y-%m"))["frise"]
-    conflicts = f["lignes"].flat_map { |l| l["seances"] }.flat_map { |x| x["conflits"] }
+    conflicts = f["lignes"].flat_map { |l| l["class_sessions"] }.flat_map { |x| x["conflicts"] }
     assert(conflicts.any? { |c| c.start_with?("Même formateur·rice : #{christophe.display_name}") }, conflicts.inspect)
     assert(conflicts.none? { |c| c.start_with?("Congés scolaires") }, conflicts.inspect)
     assert_includes f["conges"].map { |c| c["libelle"] }, "Pont"
@@ -276,8 +276,8 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     TrainingHoliday.create_period!(hub: @hub, starts_on: day + 20, ends_on: day + 25, label: "Vacances")
 
     f = read(debut: Date.current.strftime("%Y-%m"))["frise"]
-    assert_equal 2, f["lignes"].flat_map { |l| l["seances"] }.size
-    assert(f["lignes"].flat_map { |l| l["seances"] }.all? { |x| x["conflits"].empty? })
+    assert_equal 2, f["lignes"].flat_map { |l| l["class_sessions"] }.size
+    assert(f["lignes"].flat_map { |l| l["class_sessions"] }.all? { |x| x["conflicts"].empty? })
     assert_equal [ "Vacances" ], f["conges"].map { |c| c["libelle"] }
     assert_empty read(debut: ((Date.current + 10) >> 12).strftime("%Y-%m"))["frise"]["lignes"]
   end
@@ -294,7 +294,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal "Taille productive", class_session["session"]
     assert_equal "Ferme d'Ahinvaux", class_session["lieu"]
     assert_equal [ christophe.display_name ], class_session["animateurs"]
-    assert_equal [ 1, 12 ], class_session.values_at("inscrits", "capacite")
+    assert_equal [ 1, 12 ], class_session.values_at("inscrits", "capacity")
     assert_equal 8.hours, Time.zone.parse(class_session["fin"]) - Time.zone.parse(class_session["debut"]), "les heures de début et de fin"
   end
 
@@ -385,8 +385,8 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
     due_dates = read.dig("cette_semaine", "echeances").index_by { |e| e["titre"] }
     assert_equal "review", due_dates["À relire"]["statut"]
-    assert_equal I18n.t("academio.workflow.session.statuses.review"), due_dates["À relire"]["statut_libelle"]
-    assert_nil due_dates["Prévu"]["statut_libelle"]
+    assert_equal I18n.t("academio.workflow.session.statuses.review"), due_dates["À relire"]["status_label"]
+    assert_nil due_dates["Prévu"]["status_label"]
     assert due_dates["Prévu"]["en_retard"]
   end
 
@@ -395,6 +395,6 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     list = project.install_tool!(kind: "participant_list", name: "Formation", creator: @me).root_recording
     a = read
     assert_equal "/app/academy/sessions/#{list.id}/overview", a["a_venir"].first["url"]
-    assert_equal "/app/academy/sessions/#{list.id}/overview", a["frise"]["lignes"].first["seances"].first["url"]
+    assert_equal "/app/academy/sessions/#{list.id}/overview", a["frise"]["lignes"].first["class_sessions"].first["url"]
   end
 end

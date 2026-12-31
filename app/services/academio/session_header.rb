@@ -51,7 +51,7 @@ module Academio
     def facilitators = @facilitators ||= activity.facilitators.to_a
 
     # Les séances de la session, annulées exclues (#1161), dans l'ordre du temps.
-    def seances
+    def class_sessions
       @class_sessions ||= Recording.active.without_cancelled_events
                             .where(recordable_type: "ScheduleEntry", bucket_id: activity.id)
                             .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
@@ -64,12 +64,12 @@ module Academio
     # La séance du jour, s'il y en a une : le Jour J s'annonce dans l'en-tête.
     def class_session_today
       today = Date.current
-      seances.find { |rec| (rec.recordable.starts_at.to_date..(rec.recordable.ends_at || rec.recordable.starts_at).to_date).cover?(today) }
+      class_sessions.find { |rec| (rec.recordable.starts_at.to_date..(rec.recordable.ends_at || rec.recordable.starts_at).to_date).cover?(today) }
     end
 
     # « Partira tout seul » : la prochaine date de chaque e-mail automatique.
     def upcoming_emails
-      @upcoming_emails ||= UpcomingEmails.for(activity, sessions: seances.map(&:recordable), participants: participants)
+      @upcoming_emails ||= UpcomingEmails.for(activity, sessions: class_sessions.map(&:recordable), participants: participants)
     end
 
     # Les tâches encore à faire de la session (onglet « Tâches ») ; nil sans

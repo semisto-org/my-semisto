@@ -13,7 +13,7 @@ export type RegisteredAnswer = {
   fiche: string;
   date_label: string;
   reponse: string | null;
-  question_posee: string | null;
+  question_asked: string | null;
   // « Comment as-tu connu cette formation ? »: labels ticked, [] = left blank, null = never asked.
   referral: string[] | null;
 };
@@ -23,7 +23,7 @@ export type SessionAnswers = {
   entete: SessionHeaderBar;
   question: string | null;
   referral_question: string;
-  modifier_question: string | null;
+  edit_question: string | null;
   export_url: string;
   reponses: RegisteredAnswer[];
 };

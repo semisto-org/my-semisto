@@ -39,7 +39,7 @@ const STATE = (): FinancialCategorySettings => ({
     { id: 5, libelle: "Loyer", cote: "expense", actif: true },
     { id: 6, libelle: "Ventes de plants", cote: "revenue", actif: false },
   ],
-  cotes: ["expense", "revenue", "both"],
+  sides: ["expense", "revenue", "both"],
 });
 
 type Call = { url: string; method: string; body?: unknown };

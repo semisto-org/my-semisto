@@ -153,7 +153,7 @@ module Conception
           nil
         else
           media, = client.album_media(scene.album_id)
-          WorksiteAlbum.new(concept: scene, medias: media, offset: scene.album_offset,
+          WorksiteAlbum.new(concept: scene, media: media, offset: scene.album_offset,
                             positions: scene.album_positions)
         end
       rescue ImmichClient::Error
@@ -166,7 +166,7 @@ module Conception
     # que cette photo appartient bien à l'album de CETTE scène. Et jamais une
     # vidéo — le périmètre s'arrête aux photos, c'est écrit dans l'issue.
     def media_for(scene, asset_id)
-      album_of(scene)&.medias&.find { |m| m.id == asset_id && m.kind != "VIDEO" }
+      album_of(scene)&.media&.find { |m| m.id == asset_id && m.kind != "VIDEO" }
     end
 
     # ── LA POSITION ESTIMÉE (ISC-1397) ───────────────────────────────────────

@@ -46,7 +46,7 @@ export function Tools() {
 function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string) => void }) {
   const rename = useNameTool();
   const toggle = useToggleTool();
-  const [name, setName] = useState(tool.nom_personnalise ?? "");
+  const [name, setName] = useState(tool.custom_name ?? "");
   const [confirm, setConfirm] = useState(false);
   const question = useRef<HTMLParagraphElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -55,7 +55,7 @@ function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string)
   const { set: setError, message } = useRefusal(`${nameId}-erreur`);
   // Après une bascule, la liste relue redonne le bouton (son libellé change) : le focus y revient.
   const [renderFocus, setRenderFocus] = useState(0);
-  useEffect(() => setName(tool.nom_personnalise ?? ""), [tool.nom_personnalise]);
+  useEffect(() => setName(tool.custom_name ?? ""), [tool.custom_name]);
   useEffect(() => {
     if (confirm) question.current?.focus();
   }, [confirm]);
@@ -67,13 +67,13 @@ function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string)
     e.preventDefault();
     if (rename.isPending) return;
     const n = name.trim();
-    if (n === (tool.nom_personnalise ?? "")) return;
+    if (n === (tool.custom_name ?? "")) return;
     setError(null);
     announce("");
     rename.mutate(
       { cle: tool.cle, name: n },
       {
-        onSuccess: () => announce(n ? `Outil renommé en « ${n} » pour les prochains projets.` : `L'outil reprend son nom d'origine, « ${tool.nom_defaut} ».`),
+        onSuccess: () => announce(n ? `Outil renommé en « ${n} » pour les prochains projets.` : `L'outil reprend son nom d'origine, « ${tool.default_name} ».`),
         onError: (x) => setError(`Pas renommé : ${reason(x, "réessaie.")}`),
       },
     );
@@ -111,10 +111,10 @@ function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string)
           <h3 id={idT} className="m-0 break-words text-lg font-bold text-encre">
             {tool.nom}
           </h3>
-          <span className="text-sm text-texte-discret">Par défaut : {tool.nom_defaut}</span>
-          {tool.basculable && tool.projets !== null && <span className="text-sm text-encre-douce">{usage(tool.projets)}</span>}
+          <span className="text-sm text-texte-discret">Par défaut : {tool.default_name}</span>
+          {tool.togglable && tool.projets !== null && <span className="text-sm text-encre-douce">{usage(tool.projets)}</span>}
         </div>
-        {tool.basculable && (
+        {tool.togglable && (
           <div className="flex items-center gap-3">
             <span className={`text-sm font-bold ${tool.actif ? "text-ton-succes" : "text-ton-attention"}`}>{tool.actif ? "Actif" : "Désactivé"}</span>
             {!confirm && (
@@ -132,8 +132,8 @@ function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string)
           </div>
         )}
       </div>
-      {tool.basculable && tool.consequence && <p className="m-0 rounded-lg bg-tuile-ble px-3 py-2 text-sm text-ton-attention">{tool.consequence}</p>}
-      {!tool.basculable && (
+      {tool.togglable && tool.consequence && <p className="m-0 rounded-lg bg-tuile-ble px-3 py-2 text-sm text-ton-attention">{tool.consequence}</p>}
+      {!tool.togglable && (
         <p className="m-0 text-sm text-texte-discret">Pas de bascule : cet outil se pose tout seul, à la demande d'un autre outil. Il reste renommable.</p>
       )}
       {confirm && (
@@ -161,7 +161,7 @@ function ToolRow({ outil: tool, announce }: { outil: Tool; announce: (t: string)
           <label htmlFor={nameId} className={labelClass}>
             Nom pour les prochains projets
           </label>
-          <input id={nameId} value={name} onChange={(e) => setName(e.target.value)} placeholder={tool.nom_defaut} aria-describedby={`${nameId}-aide`} className={fieldClass} />
+          <input id={nameId} value={name} onChange={(e) => setName(e.target.value)} placeholder={tool.default_name} aria-describedby={`${nameId}-aide`} className={fieldClass} />
           <span id={`${nameId}-aide`} className="text-sm text-texte-discret">
             Vide, l'outil reprend son nom d'origine.
           </span>

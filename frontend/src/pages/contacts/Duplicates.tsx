@@ -91,8 +91,8 @@ export function Duplicates() {
 }
 
 function Group({ g, onMerged }: { g: DuplicateGroup; onMerged: (message: string) => void }) {
-  const [keep, setKeep] = useState(g.proposee_id);
-  const [absorb, setAbsorb] = useState<Set<number>>(() => new Set(g.fiches.filter((f) => f.id !== g.proposee_id).map((f) => f.id)));
+  const [keep, setKeep] = useState(g.proposed_id);
+  const [absorb, setAbsorb] = useState<Set<number>>(() => new Set(g.fiches.filter((f) => f.id !== g.proposed_id).map((f) => f.id)));
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<{ texte: string; n: number } | null>(null);
   const merge = useMerge();
@@ -152,7 +152,7 @@ function Group({ g, onMerged }: { g: DuplicateGroup; onMerged: (message: string)
         {g.fiches.map((f) => f.nom).join(", ")}
       </h2>
       <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0" aria-label="Pourquoi elles se ressemblent">
-        {g.raisons.map((r) => (
+        {g.reasons.map((r) => (
           <li key={r.cle} className="rounded-full bg-encre/5 px-2.5 py-0.5 text-xs font-semibold text-encre-douce">
             {r.libelle}
           </li>
@@ -169,9 +169,9 @@ function Group({ g, onMerged }: { g: DuplicateGroup; onMerged: (message: string)
                 <SummaryRecord fiche={f} />
                 <div className="flex flex-wrap items-center gap-2 sm:flex-none">
                   <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-semibold ${keptHere ? "border-prune bg-tuile-lavande text-encre" : "border-encre/14 text-encre-douce"}`}>
-                    <input type="radio" name={`garder-${g.cle}`} checked={keptHere} onChange={() => chooseKept(f.id)} aria-label={`Garder ${f.nom}${f.id === g.proposee_id ? " (proposée)" : ""}`} className={`h-5 w-5 accent-prune ${focus}`} />
+                    <input type="radio" name={`garder-${g.cle}`} checked={keptHere} onChange={() => chooseKept(f.id)} aria-label={`Garder ${f.nom}${f.id === g.proposed_id ? " (proposée)" : ""}`} className={`h-5 w-5 accent-prune ${focus}`} />
                     Garder
-                    {f.id === g.proposee_id && <span className="text-xs font-normal text-texte-discret">{" (proposée)"}</span>}
+                    {f.id === g.proposed_id && <span className="text-xs font-normal text-texte-discret">{" (proposée)"}</span>}
                   </label>
                   {keptHere ? (
                     <span className="inline-flex min-h-11 items-center px-3 text-sm text-texte-discret">absorbe les fiches cochées</span>

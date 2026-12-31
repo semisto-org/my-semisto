@@ -26,7 +26,7 @@ module Api
           render json: { people: memberships.map { |m| person_json(m) } }
         end
 
-        # `invitees: [{ first_name, last_name, email_address }, …]` — ou, à
+        # `invited: [{ first_name, last_name, email_address }, …]` — ou, à
         # l'unité, `user: { … }` (la forme que l'écran tolère encore). `role`
         # (admin|member, défaut member) et `note` (le mot d'accompagnement de
         # l'e-mail) valent pour tout le lot.
@@ -37,12 +37,12 @@ module Api
           end
 
           result = HubInvitation.new(hub: current_hub, by: Current.user, role: role, note: params[:note])
-                                  .inviter!(invitee_rows)
+                                  .invite!(invitee_rows)
           return render_error("none_invited", :unprocessable_content) if result.touches.empty?
 
           render json: {
             invited: result.invites.map { |u| user_json(u) },
-            added: result.ajoutes.map { |u| user_json(u) },
+            added: result.added.map { |u| user_json(u) },
             # L'étape suivante de l'écran, « et maintenant, dans quels projets ? ».
             next: "POST /api/v1/hub_settings/invitation_assignments"
           }, status: :created
@@ -78,7 +78,7 @@ module Api
 
         def invitee_rows
           fields = HubInvitation::FIELDS
-          rows = params[:invitees]
+          rows = params[:invited]
           if rows.is_a?(Array)
             return rows.map { |l| l.respond_to?(:permit) ? l.permit(*fields) : {} }
           end

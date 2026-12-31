@@ -19,7 +19,7 @@ class RevenueResource
   # 2026-10-21 — l'app est-elle la pièce justificative (comptoir, inscription,
   # cotisation) ? Sinon, la recette attend un justificatif.
   attributes :origine_interne
-  attribute(:justificatif_manquant) { |record| record.justificatif_manquant? }
+  attribute(:receipt_missing) { |record| record.receipt_missing? }
 
   # Lignes multi-taux (HT + taux par ligne) — vide pour une recette mono-taux.
   attribute :lines do |revenue|

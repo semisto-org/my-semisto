@@ -45,7 +45,7 @@
 # listées ci-dessus et pour `profile`, `missions#new`, `#show`, `#edit`, `marketplace#new` et `#edit`,
 # `trainer#show` et `experience#expenses`.
 # Administratif : les listes et les fiches (en page) de Dépenses et de Recettes sont ici, avec leur « nouveau »
-# (copie `dupliquer`, mouvement `depuis`, retour au Rapprochement) et leur « modifier » (le tiroir en mode `modifier`) ;
+# (copie `duplicate`, mouvement `depuis`, retour au Rapprochement) et leur « modifier » (le tiroir en mode `modifier`) ;
 # le Rapprochement (filtres, onglets, mouvement choisi) et les Mouvements (liste, fiche, « nouveau », « modifier ») aussi.
 # Les panneaux (Turbo Frame `document_modal`, modale `reconcile_modal`) restent servis. « Ajouter un membre » (tiroir de Membres), la liste des Membres (tiroir du membre, bandeau des demandes, envois groupés) et le listing annuel des clients de
 # TVA (page React ; son fichier XML reste servi) redirigent. La page TVA d'un trimestre (`tva#show` : grilles, régularisations,
@@ -213,7 +213,7 @@ module ReactRedirect
 
     # --- Contacto (lentille Contacts) ------------------------------------------
     "contacto/home#index" => ->(_p, _id) { CONTACTS },
-    # La v1 dit `portal`, `sort` et `dir` ; l'écran React `acces`, `tri` et `sens`.
+    # La v1 dit `portal`, `sort` et `dir` ; l'écran React `acces`, `tri` et `direction`.
     "contacto/contacts#index" => ->(p, _id) { avec(CONTACTS, p, "q", "type", "tag_id", "page", "access" => "portal", "sort" => "sort", "direction" => "dir") },
     "contacto/contacts#show" => ->(_p, id) { "#{CONTACTS}/#{id}" },
     "contacto/contacts#new" => ->(p, _id) { avec("#{CONTACTS}/new", p, "kind") },
@@ -273,7 +273,7 @@ module ReactRedirect
     "administratio/subsidies#show" => ->(p, id) { avec("#{ADMINISTRATION}/subsidies", p.merge("record" => id.to_s), "structure_id", "record") },
     "administratio/subsidies#new" => ->(p, _id) { avec("#{ADMINISTRATION}/subsidies", p.merge("record" => "new"), "structure_id", "record") },
     "administratio/subsidies#edit" => ->(p, id) { avec("#{ADMINISTRATION}/subsidies", p.merge("record" => id.to_s, "mode" => "edit"), "structure_id", "record", "mode") },
-    # Les factures de vente : « nouvelle » est le tiroir `?record=new`, dupliqué (`dupliquer`) ou prérempli depuis une
+    # Les factures de vente : « nouvelle » est le tiroir `?record=new`, dupliqué (`duplicate`) ou prérempli depuis une
     # recette (`recette`) ; « modifier » ne s'ouvre que sur un brouillon (la garde de la v1 renvoie une émise à sa fiche).
     # Le PDF, l'envoi (Peppol, courriel), « Marquer comme envoyée » et les gestes (POST) ne redirigent jamais.
     "administratio/sales_invoices#index" => ->(p, _id) { avec("#{ADMINISTRATION}/invoices", p, "status", "q", "record") },
@@ -481,11 +481,11 @@ module ReactRedirect
     "hub_settings/finance_categories#index" => ->(_p, _id) { "#{SETTINGS}/finance-categories" },
     "adminland/people_merges#new" => ->(p, _id) { avec("#{SIMPLE_SETTINGS}/people-merges", p, "survivor_id", "absorbed_id") },
     # Un outil Participants posé sur un projet qui n'est pas une formation : vide, l'accueil React du projet ; avec des
-    # inscriptions, des tarifs ou des packs (`donnees`), son écran `/app/projects/:projet/participants/:liste`, où `?collect=`
+    # inscriptions, des tarifs ou des packs (`data`), son écran `/app/projects/:projet/participants/:liste`, où `?collect=`
     # ouvre « Encaisser » sur une ligne (la page d'une formation, elle, mène à `/app/academy/sessions/:id` hors de cette table).
     "participant_lists#show" => ->(p, id) do
       project = "#{PROJECTS}/#{p["project"].to_i}"
-      p["donnees"].present? ? avec("#{project}/participants/#{id}", p, "collect") : project
+      p["data"].present? ? avec("#{project}/participants/#{id}", p, "collect") : project
     end,
     "hub_settings/dashboard#index" => ->(_p, _id) { SIMPLE_SETTINGS },
     "hub_settings/trash#index" => ->(_p, _id) { "#{SETTINGS}/trash" },
@@ -533,7 +533,7 @@ module ReactRedirect
     "my_tasks#assigned" => ->(p, _id) { avec(TASKS, p.slice("q").merge("view" => "delegated", "done" => ("1" if p["completed"] == "1")).compact, "view", "q", "done") },
     # La recherche : les paramètres de la v1 (`tool`, `sort`, `range`, `person_id`, `hide_chats`, `archived`,
     # `project_ids`) sont ceux que `SearchController` a BORNÉS ; l'écran React les nomme `outil`, `tri`, `periode`,
-    # `personne`, `sans_chats`, `archives` et `projets`. Le panneau de saut (`mode=jump`) reste servi.
+    # `personne`, `without_chats`, `archives` et `projets`. Le panneau de saut (`mode=jump`) reste servi.
     "search#index" => ->(p, _id) {
       avec(SEARCH, p, "q", "hub", "tool" => "tool", "sort" => "sort", "period" => "range", "person" => "person_id",
                          "without_chats" => "hide_chats", "archived" => "archived", "projects" => "project_ids")

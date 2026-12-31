@@ -79,7 +79,7 @@ class UserNameBackfillTest < ActiveSupport::TestCase
   end
 
   test "le rapport nomme l'ancien nom, les deux moitiés et l'état de chaque compte" do
-    report = my_rows(UserNameBackfill.rapport)
+    report = my_rows(UserNameBackfill.report)
 
     michael = report.find { |l| l.email == @simple.email_address }
     assert_equal [ "Michael Brasseur", "Michael", "Brasseur", "repris" ],
@@ -91,12 +91,12 @@ class UserNameBackfillTest < ActiveSupport::TestCase
 
   test "le rapport signale ce qui est déjà posé plutôt que de le reprendre" do
     UserNameBackfill.perform!
-    report = my_rows(UserNameBackfill.rapport)
+    report = my_rows(UserNameBackfill.report)
     assert_equal [ "déjà posé (intact)" ], report.map(&:etat).uniq - [ "sans nom (rien à reprendre)" ]
   end
 
   test "le rapport se rend en texte, une ligne par compte" do
-    text = UserNameBackfill.to_text(my_rows(UserNameBackfill.rapport))
+    text = UserNameBackfill.to_text(my_rows(UserNameBackfill.report))
     assert_equal 4, text.lines.size
     assert_match(/Michael Brasseur\s+→ Michael\s+\/ Brasseur/, text)
     assert_match(/Nova\s+→ Nova\s+\/ ∅/, text)
@@ -104,7 +104,7 @@ class UserNameBackfillTest < ActiveSupport::TestCase
   end
 
   test "`rapport` ne touche à RIEN — c'est la relecture avant le geste" do
-    UserNameBackfill.rapport
+    UserNameBackfill.report
     assert_equal [ nil, nil ], [ @simple.reload.first_name, @simple.last_name ]
   end
 end

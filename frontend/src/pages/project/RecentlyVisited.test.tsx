@@ -19,17 +19,17 @@ const ME = {
 
 const project = (id: number, name: string): Project => ({
   id, name, hub_id: 1, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null,
-  archived: false, hq: false, member: true, starred: false, read_only: false, membres: [], membres_total: 0,
-  derniere_activite: new Date().toISOString(), nouveau: false,
+  archived: false, hq: false, member: true, starred: false, read_only: false, membres: [], members_total: 0,
+  last_activity: new Date().toISOString(), nouveau: false,
 });
 
 const MINE: MyProjects = {
   vue: "mine",
   hubs: [{ id: 1, name: "Semisto Wallonie" }],
   types: [{ key: "circle", label: "Standard" }],
-  dossiers: [],
+  folders: [],
   accueil: {
-    qg: [], mis_en_avant: [], actifs: [], modeles: [],
+    qg: [], featured: [], actifs: [], modeles: [],
     recents: [{ id: 2, name: "Forêt comestible d'Erpent", hub_id: 1 }, { id: 1, name: "Verger des Sources", hub_id: 1 }],
   },
   projets: [project(1, "Verger des Sources"), project(2, "Forêt comestible d'Erpent")],
@@ -40,7 +40,7 @@ function stub() {
     "fetch",
     vi.fn().mockImplementation((url: string) => {
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
-      if (url.endsWith("/my/folders")) return Promise.resolve(new Response(JSON.stringify({ my_folders: { dossiers: [] } }), { status: 200 }));
+      if (url.endsWith("/my/folders")) return Promise.resolve(new Response(JSON.stringify({ my_folders: { folders: [] } }), { status: 200 }));
       if (url.includes("/my/messaging")) return Promise.resolve(new Response("{}", { status: 404 }));
       return Promise.resolve(new Response(JSON.stringify({ my_projects: MINE }), { status: 200 }));
     }),

@@ -8,8 +8,8 @@ import type { PoleProject } from "./myProjects";
 export type ActivityLink = { app: string } | { v1: string };
 
 export type ActivityRow =
-  | { genre: "geste"; id: string; acteur: string | null; texte: string }
-  | { genre: "repli"; id: string; recording_id: number; texte: string; acteurs: string; lien: ActivityLink }
+  | { genre: "geste"; id: string; actor: string | null; texte: string }
+  | { genre: "repli"; id: string; recording_id: number; texte: string; actors: string; lien: ActivityLink }
   | {
       genre: "objet";
       id: string;
@@ -17,7 +17,7 @@ export type ActivityRow =
       titre: string | null;
       type: string;
       resume: string | null;
-      acteurs: string | null;
+      actors: string | null;
       lien: ActivityLink;
     };
 
@@ -33,7 +33,7 @@ export type ActivityDay = {
   silence: number; // jours pleins sans activité au-dessus de cette journée
   actifs: number;
   personnes: { id: number; name: string }[];
-  pointage: DayClocking | null;
+  clocking: DayClocking | null;
   lignes: ActivityRow[];
 };
 

@@ -101,7 +101,7 @@ export class CableProvider {
     removeAwarenessStates(this.awareness, [ this.doc.clientID ], "local");
     this.doc.off("update", this.onDocUpdate);
     this.awareness.off("update", this.onAwarenessUpdate);
-    this.subscription?.fermer();
+    this.subscription?.close();
   }
 
   private status(state: CollabStatus) {

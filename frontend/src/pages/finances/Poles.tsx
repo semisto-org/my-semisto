@@ -139,13 +139,13 @@ function Card({ carte: card }: { carte: NonNullable<FinancesPoles["cards"]>[numb
             <span className="text-encre-douce">{card.hours.per_hour_label}</span>
             <span className="flex-1" />
             <span className="font-bold tabular-nums text-encre">
-              {card.hours.per_hour === "–" && !card.hours.per_hour_calcul ? (
+              {card.hours.per_hour === "–" && !card.hours.per_hour_calculation ? (
                 <>
                   <span aria-hidden="true">–</span>
                   <span className="sr-only">aucun</span>
                 </>
               ) : (
-                <PopoverCalculation calcul={card.hours.per_hour_calcul} value={card.hours.per_hour} />
+                <PopoverCalculation calcul={card.hours.per_hour_calculation} value={card.hours.per_hour} />
               )}
             </span>
           </div>

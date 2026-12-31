@@ -44,7 +44,7 @@ class WelcomeQuest
         {
           cle: no,
           titre: I18n.t("missions.quest.steps.#{no}.title"),
-          aide: I18n.t("missions.quest.steps.#{no}.hint"),
+          help: I18n.t("missions.quest.steps.#{no}.hint"),
           fait: done?(no),
           action: (liens[no] && { libelle: I18n.t("missions.quest.steps.#{no}.cta"), lien: liens[no] })
         }

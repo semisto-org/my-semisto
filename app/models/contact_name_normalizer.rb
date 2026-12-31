@@ -34,11 +34,11 @@ require "set"
 #    ne conclut n'est PAS touchée, elle est reportée comme « ambiguë » et se
 #    corrige à la main dans Contacto.
 class ContactNameNormalizer
-  # Le verdict rendu pour une fiche. `regle` nomme ce qui a conclu (c'est ce que
+  # Le verdict rendu pour une fiche. `rule` nomme ce qui a conclu (c'est ce que
   # le rapport imprime, sinon on relit un changement sans savoir pourquoi il a eu
-  # lieu) ; `ambigu` est vrai quand AUCUNE règle n'a conclu sur l'ordre.
-  Verdict = Struct.new(:prenom, :nom, :regle, :inversion, :ambigu, keyword_init: true) do
-    def ambigu? = !!ambigu
+  # lieu) ; `ambiguous` est vrai quand AUCUNE règle n'a conclu sur l'ordre.
+  Verdict = Struct.new(:prenom, :nom, :rule, :inversion, :ambiguous, keyword_init: true) do
+    def ambiguous? = !!ambiguous
     def inversion? = !!inversion
   end
 
@@ -196,16 +196,16 @@ class ContactNameNormalizer
 
   # ── L'ordre prénom / nom (ISC-1100) ───────────────────────────────────────
 
-  # `prenoms_connus` — les mots dont on sait qu'ils sont des prénoms (socle
+  # `known_first_names` — les mots dont on sait qu'ils sont des prénoms (socle
   # embarqué + prénoms non ambigus du CRM du hub).
-  # `mots_ambigus`  — les mots qui figurent des DEUX côtés du CRM (« Martin »,
+  # `ambiguous_words`  — les mots qui figurent des DEUX côtés du CRM (« Martin »,
   #                   « Simon », « Laurent ») : la règle 2 s'abstient sur eux,
   #                   c'est précisément là que naissent les faux positifs.
-  def initialize(prenoms_connus: [], mots_ambigus: [])
+  def initialize(known_first_names: [], ambiguous_words: [])
     @known_first_names = Set.new(CURRENT_FIRST_NAMES)
-    prenoms_connus.each { |m| (c = self.class.cle(m)) && @known_first_names << c }
+    known_first_names.each { |m| (c = self.class.cle(m)) && @known_first_names << c }
     @ambiguous_words = Set.new(SURNAMES_ALSO_FIRST_NAMES)
-    mots_ambigus.each { |m| (c = self.class.cle(m)) && @ambiguous_words << c }
+    ambiguous_words.each { |m| (c = self.class.cle(m)) && @ambiguous_words << c }
   end
 
   # Le verdict pour une fiche. Rend TOUJOURS des valeurs nettoyées — même quand
@@ -222,7 +222,7 @@ class ContactNameNormalizer
       name    = self.class.civil_case(name)
     end
 
-    Verdict.new(prenom: the_first_name, nom: name, regle: rule, inversion: inversion, ambigu: rule == :aucune)
+    Verdict.new(prenom: the_first_name, nom: name, rule: rule, inversion: inversion, ambiguous: rule == :aucune)
   end
 
   private

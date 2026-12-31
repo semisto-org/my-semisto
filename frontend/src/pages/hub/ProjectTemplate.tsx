@@ -250,14 +250,14 @@ function Lists({ m, announce }: { m: TemplatePage; announce: (t: string) => void
   return (
     <section aria-labelledby="modele-listes" className="flex flex-col gap-4">
       <h2 id="modele-listes" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
-        Listes de tâches <span className="font-normal text-texte-discret">({m.listes.length})</span>
+        Listes de tâches <span className="font-normal text-texte-discret">({m.lists.length})</span>
       </h2>
       <NewList todosetId={m.todoset_id} announce={announce} />
-      {m.listes.length === 0 ? (
+      {m.lists.length === 0 ? (
         <p className={`${cardClass} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucune liste pour l'instant. Crée la première.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
-          {m.listes.map((l) => (
+          {m.lists.map((l) => (
             <List key={l.id} liste={l} announce={announce} />
           ))}
         </ul>

@@ -1,5 +1,5 @@
 <%# #1204 — voir `_todo_line_menu` : la porte unique décide, pas la vue. %>
-<% return if lecture_seule?(list) %>
+<% return if read_only?(list) %>
 <%# Le grip d'EN-TÊTE de liste (VISUAL-SPEC §20) — le pendant du grip de ligne,
     dans la même gouttière (`pl-5`). Chez eux il fait 40×28 parce que LEUR
     gouttière fait 40 px ; la nôtre en fait 20 — le grip prend le registre des

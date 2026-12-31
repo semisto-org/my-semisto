@@ -25,7 +25,7 @@ type Props = {
   archive: boolean | null;
   // La page de l'élément et les listes à recharger après un geste.
   page: QueryKey;
-  listes: readonly QueryKey[];
+  lists: readonly QueryKey[];
   // Où l'on va après la corbeille (et après l'archivage si `archive` est null).
   output: string;
   announce: Announce;
@@ -33,7 +33,7 @@ type Props = {
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-export function ArchiveAndTrash({ recordingId, hubId, writable, genre: kind, feminine, archive, page, listes: lists, output, announce }: Props) {
+export function ArchiveAndTrash({ recordingId, hubId, writable, genre: kind, feminine, archive, page, lists: lists, output, announce }: Props) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);

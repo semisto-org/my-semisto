@@ -12,7 +12,7 @@ class VatLookupSystemTest < ApplicationSystemTestCase
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @saved_env = ENV.to_h.slice("RECOMMAND_API_KEY", "RECOMMAND_API_SECRET", "RECOMMAND_COMPANY_ID")
     ENV.update("RECOMMAND_API_KEY" => "key_x", "RECOMMAND_API_SECRET" => "secret_y", "RECOMMAND_COMPANY_ID" => "c_42")
-    ClientLives.default_http = ->(_uri) { [ 200, GESVES ] }
+    ViesClient.default_http = ->(_uri) { [ 200, GESVES ] }
     SalesInvoiceDelivery.default_http = lambda do |_verb, uri, _headers, body|
       next [ 404, "{}" ] unless uri.path == "/api/v1/verify"
       [ 200, { success: true, isValid: JSON.parse(body)["peppolAddress"].start_with?("0208:") }.to_json ]
@@ -20,7 +20,7 @@ class VatLookupSystemTest < ApplicationSystemTestCase
   end
 
   teardown do
-    ClientLives.default_http = SILENT_LIVES
+    ViesClient.default_http = SILENT_LIVES
     SalesInvoiceDelivery.default_http = nil
     %w[RECOMMAND_API_KEY RECOMMAND_API_SECRET RECOMMAND_COMPANY_ID].each { ENV.delete(_1) }
     ENV.update(@saved_env)

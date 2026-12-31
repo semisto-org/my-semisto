@@ -182,7 +182,7 @@ module Api
 
       # Les animateurs sont des CONTACTS du hub (l'annuaire Academy, plus ceux déjà choisis), comme en v1.
       def animateurs(hub, already_chosen = [])
-        Contact.animateurs_proposables(hub, already_chosen).map { |c| { id: c.id, name: c.display_name } }
+        Contact.offerable_facilitators(hub, already_chosen).map { |c| { id: c.id, name: c.display_name } }
       end
 
       def personnes(users)

@@ -16,7 +16,7 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
     @project = Project.create!(hub: @hub, name: "Chantier nord", kind: "circle", creator: @first_one)
     @project.project_memberships.create!(user: @first_one)
     @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @first_one).root_recording
-    @audio = deposer("voice-note.webm")
+    @audio = submit("voice-note.webm")
     @auth = { "Authorization" => "Bearer #{ApiToken.create!(user: @first_one, hub: @hub, name: 'cli-un').raw_token}" }
     # @deux est membre du HUB mais pas du PROJET : c'est exactement le cas que
     # `ProjectWriteGuarded` doit refuser, jeton parfaitement valide compris.
@@ -48,7 +48,7 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
   end
 
   test "un fichier qui n'a pas de son sort en 422 NOMMÉ" do
-    pdf = deposer("document.pdf")
+    pdf = submit("document.pdf")
 
     post "/api/v1/uploads/#{pdf.id}/transcript", headers: @auth
     assert_response :unprocessable_content
@@ -161,7 +161,7 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
 
   private
 
-    def deposer(filename)
+    def submit(filename)
       recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @vault,
                                      recordable: Upload.new, title: filename)
       recording.recordable.file.attach(

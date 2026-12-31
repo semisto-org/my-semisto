@@ -131,14 +131,14 @@ function Cards({
   const [ordering, setOrder] = useState<number[] | null>(null);
   useEffect(() => setOrder(null), [todoset]);
   const order = useOrderLists(COLLECTIVE);
-  const all = ordering ?? todoset.listes.map((l) => l.id);
-  const byId = useMemo(() => new Map(todoset.listes.map((l) => [l.id, l])), [todoset.listes]);
+  const all = ordering ?? todoset.lists.map((l) => l.id);
+  const byId = useMemo(() => new Map(todoset.lists.map((l) => [l.id, l])), [todoset.lists]);
   const lists = all.map((id) => byId.get(id)).filter((l): l is TaskList => !!l);
 
   // Les listes entièrement faites se replient ; le choix est retenu par personne (v1 #792).
   const [finished, setFinished] = useState(todoset.listes_terminees_affichees);
   const retain = useRetainFinishedLists(COLLECTIVE);
-  const nbFinished = lists.filter((l) => l.terminee).length;
+  const nbFinished = lists.filter((l) => l.finished).length;
   const toggleFinished = () => {
     const wanted = !finished;
     setFinished(wanted);
@@ -146,7 +146,7 @@ function Cards({
   };
 
   const keep = (l: TaskList) => {
-    if (l.terminee && !finished) return false;
+    if (l.finished && !finished) return false;
     if (filter === "moi") return openOf(l).some((t) => t.assignees.some((a) => a.id === me));
     if (filter === "echeance") return openOf(l).some((t) => t.due_on);
     return true;
@@ -192,9 +192,9 @@ function Cards({
     requestAnimationFrame(() => document.getElementById(`poignee-liste-${l.id}`)?.focus());
   };
 
-  const open = lists.filter((l) => !l.terminee).flatMap(openOf);
+  const open = lists.filter((l) => !l.finished).flatMap(openOf);
   const overdue = open.filter((t) => t.due_on && gapInDays(t.due_on, date) < 0).length;
-  const free = todoset.libres.taches;
+  const free = todoset.free.taches;
   const [creation, setCreation] = useState(false);
 
   return (
@@ -217,14 +217,14 @@ function Cards({
 
       <TasksTabs />
 
-      {todoset.listes.length === 0 && !creation ? (
-        <EmptyState titre="Pas encore de liste" phrase="Une liste rassemble les tâches d'un même sujet. Crée la première." action={singleReading ? undefined : { libelle: "Nouvelle liste", onClick: () => setCreation(true) }} />
+      {todoset.lists.length === 0 && !creation ? (
+        <EmptyState titre="Pas encore de liste" sentence="Une liste rassemble les tâches d'un même sujet. Crée la première." action={singleReading ? undefined : { libelle: "Nouvelle liste", onClick: () => setCreation(true) }} />
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-secondaire text-texte-discret" data-help="tasks-summary">
               <span>
-                <b className="text-encre">{lists.filter((l) => !l.terminee).length}</b> liste{lists.filter((l) => !l.terminee).length > 1 ? "s" : ""}
+                <b className="text-encre">{lists.filter((l) => !l.finished).length}</b> liste{lists.filter((l) => !l.finished).length > 1 ? "s" : ""}
               </span>
               <span>
                 <b className="text-encre">{open.length}</b> tâche{open.length > 1 ? "s" : ""} à faire
@@ -373,7 +373,7 @@ function Card({
             <span className="block h-full rounded-full bg-vert-action" style={{ width: `${pct}%` }} />
           </span>
           <span className="mt-1.5 flex justify-between text-xs text-texte-discret">
-            <span>{total === 0 ? "Liste vide" : list.terminee ? "Tout est fait" : done ? `${done} faite${done > 1 ? "s" : ""} sur ${total}` : "Rien de coché pour l'instant"}</span>
+            <span>{total === 0 ? "Liste vide" : list.finished ? "Tout est fait" : done ? `${done} faite${done > 1 ? "s" : ""} sur ${total}` : "Rien de coché pour l'instant"}</span>
             {done > 0 && open.length > 0 && <span className="tabular-nums">{pct} %</span>}
           </span>
         </span>
@@ -398,7 +398,7 @@ function Card({
           {total === 0 && <span className="text-[13.5px] italic text-texte-discret">Aucune tâche pour l'instant</span>}
         </span>
 
-        {(delay > 0 || next || list.groupes.length > 0 || list.terminee || people.length > 0) && (
+        {(delay > 0 || next || list.groupes.length > 0 || list.finished || people.length > 0) && (
         <span className="flex min-h-7 items-center justify-between gap-2">
           <span className="flex flex-wrap gap-1.5">
             {delay > 0 ? (
@@ -411,7 +411,7 @@ function Card({
                 {list.groupes.length} groupe{list.groupes.length > 1 ? "s" : ""}
               </span>
             )}
-            {list.terminee && <span className="inline-flex h-6 items-center rounded-full bg-tuile-pousse px-2.5 text-pastille font-bold text-ton-succes">Terminée</span>}
+            {list.finished && <span className="inline-flex h-6 items-center rounded-full bg-tuile-pousse px-2.5 text-pastille font-bold text-ton-succes">Terminée</span>}
           </span>
           {people.length > 0 && (
             <span role="img" aria-label={`Tâches assignées à ${people.map((p) => p.name).join(", ")}`} className="flex items-center">
@@ -457,12 +457,12 @@ function Card({
 function useDragCards(ids: number[], release: (ordering: number[], id: number) => void) {
   const [inProgress, setInProgress] = useState<number | null>(null);
   const [preview, setPreview] = useState<number[] | null>(null);
-  const state = useRef<{ id: number; ordre: number[] } | null>(null);
+  const state = useRef<{ id: number; order: number[] } | null>(null);
 
   const enter = (id: number) => (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
-    state.current = { id, ordre: [...ids] };
+    state.current = { id, order: [...ids] };
     setInProgress(id);
     setPreview([...ids]);
     const move = (ev: globalThis.PointerEvent) => {
@@ -473,11 +473,11 @@ function useDragCards(ids: number[], release: (ordering: number[], id: number) =
       if (!under || target === null || target === s.id) return;
       const r = under.getBoundingClientRect();
       const after = ev.clientX > r.left + r.width / 2 || ev.clientY > r.bottom - r.height / 4;
-      const without = s.ordre.filter((x) => x !== s.id);
+      const without = s.order.filter((x) => x !== s.id);
       const j = without.indexOf(target);
       without.splice(after ? j + 1 : j, 0, s.id);
-      if (without.join() === s.ordre.join()) return;
-      s.ordre = without;
+      if (without.join() === s.order.join()) return;
+      s.order = without;
       setPreview(without);
     };
     const finish = () => {
@@ -488,7 +488,7 @@ function useDragCards(ids: number[], release: (ordering: number[], id: number) =
       state.current = null;
       setInProgress(null);
       setPreview(null);
-      if (s) release(s.ordre, s.id);
+      if (s) release(s.order, s.id);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", finish);
@@ -609,7 +609,7 @@ function ListBar({ onClose }: { onClose: () => void }) {
 // La tâche voisine : dans l'ordre de sa liste (à faire, puis faites).
 function neighbourhood(todoset: TodosetProject | null, todoId: number) {
   if (!todoset) return null;
-  for (const l of todoset.listes) {
+  for (const l of todoset.lists) {
     const continuation = [...openOf(l), ...l.terminees];
     const i = continuation.findIndex((t) => t.id === todoId);
     if (i >= 0) return { liste: l, i, n: continuation.length, avant: continuation[i - 1]?.id, apres: continuation[i + 1]?.id };

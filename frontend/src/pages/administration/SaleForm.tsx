@@ -85,7 +85,7 @@ function useSending() {
   useEffect(() => {
     if (refusal) alert.current?.focus();
   }, [refusal]);
-  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.champs?.[c]?.length ?? 0) > 0);
+  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.fields?.[c]?.length ?? 0) > 0);
   const aria = (...keys: string[]) => (invalid(...keys) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
   const send = (id: number | null, body: Record<string, unknown>, ok: (f: SaleRecord) => void) => {
     if (sending) return;
@@ -107,11 +107,11 @@ function useSending() {
       {refusalMessage(refusal)}
     </div>
   );
-  return { uid, envoi: sending, setRefusal, aria, envoyer: send, bandeau: banner };
+  return { uid, envoi: sending, setRefusal, aria, send_out: send, bandeau: banner };
 }
 
 const buyerBody = (a: Buyer) =>
-  a.mode === "contact" ? { acheteur: "contact", contact_id: a.contact_id, customer_label: "" } : { acheteur: "comptoir", contact_id: "", customer_label: a.customer_label };
+  a.mode === "contact" ? { purchaser: "contact", contact_id: a.contact_id, customer_label: "" } : { purchaser: "comptoir", contact_id: "", customer_label: a.customer_label };
 
 // Le total TTC d'une ligne en cents, ou null si le prix ou la quantité est illisible.
 const rowTotal = (price: string, quantity: string) => {
@@ -151,10 +151,10 @@ function Input({ data, onSaved, onCancel }: { data: FormData; onSaved: (f: SaleR
     ev.preventDefault();
     const chosen = rows.filter((l) => l.q.trim() !== "" && l.q.trim() !== "0");
     if (chosen.length === 0) {
-      e.setRefusal({ code: "invalid", messages: ["Sélectionne au moins un produit (quantité supérieure à zéro)."], champs: { quantity: ["vide"] } });
+      e.setRefusal({ code: "invalid", messages: ["Sélectionne au moins un produit (quantité supérieure à zéro)."], fields: { quantity: ["vide"] } });
       return;
     }
-    e.envoyer(
+    e.send_out(
       null,
       { sold_at: date, payment_method: payment, note, ...buyerBody(buyer), items_attributes: chosen.map((l) => ({ shop_product_id: String(l.p.id), quantity: l.q.trim() })) },
       (f) => onSaved(f, true),
@@ -172,7 +172,7 @@ function Input({ data, onSaved, onCancel }: { data: FormData; onSaved: (f: SaleR
               <span className="flex min-w-0 flex-[1_1_10rem] flex-col">
                 <span className="break-words text-sm font-bold text-encre">{p.nom}</span>
                 <span className="text-xs text-encre-douce">
-                  {euros(p.prix_cents)} · TVA {p.taux_libelle}
+                  {euros(p.price_cents)} · TVA {p.rate_label}
                 </span>
               </span>
               <label className="flex items-center gap-2 text-xs font-bold text-texte-discret">
@@ -195,7 +195,7 @@ function Input({ data, onSaved, onCancel }: { data: FormData; onSaved: (f: SaleR
         </ul>
       </fieldset>
       <Total cents={total} unreadable={unreadable} />
-      <Infos date={date} setDate={setDate} paiement={payment} setPayment={setPayment} paiements={data.paiements} acheteur={buyer} setBuyer={setBuyer} aria={e.aria}>
+      <Infos date={date} setDate={setDate} paiement={payment} setPayment={setPayment} paiements={data.paiements} purchaser={buyer} setBuyer={setBuyer} aria={e.aria}>
         <label className={`${labelClass} sm:col-span-2`}>
           Note
           <textarea value={note} onChange={(ev) => setNote(ev.target.value)} rows={2} className={`${fieldClass} py-2`} {...e.aria("note")} />
@@ -250,7 +250,7 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
   // Les produits se cherchent dans le catalogue actif (déjà chargé).
   const searchProduct = (q: string): Promise<OptionGroup[]> => {
     const t = q.trim().toLocaleLowerCase("fr");
-    const options = data.produits.filter((p) => !t || p.nom.toLocaleLowerCase("fr").includes(t)).map((p) => ({ cle: String(p.id), libelle: `${p.nom} · ${euros(p.prix_cents)}` }));
+    const options = data.produits.filter((p) => !t || p.nom.toLocaleLowerCase("fr").includes(t)).map((p) => ({ cle: String(p.id), libelle: `${p.nom} · ${euros(p.price_cents)}` }));
     return Promise.resolve([{ libelle: null, options }]);
   };
 
@@ -267,7 +267,7 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
         vat_rate,
         _destroy: _destroy || undefined,
       }));
-    e.envoyer(record.id, { sold_at: date, payment_method: payment, note, ...buyerBody(buyer), items_attributes: items }, (x) => onSaved(x, false));
+    e.send_out(record.id, { sold_at: date, payment_method: payment, note, ...buyerBody(buyer), items_attributes: items }, (x) => onSaved(x, false));
   };
 
   return (
@@ -328,7 +328,7 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
                   {...(l.quantity.trim() !== "" && inputQuantity(l.quantity) === null ? { "aria-invalid": true as const } : e.aria("quantity", "items.quantity"))}
                 />
               </label>
-              <Choice libelle={`TVA${suffix}`} valeur={l.vat_rate} options={data.taux} onChange={(x) => change(l.cle, { vat_rate: x })} />
+              <Choice libelle={`TVA${suffix}`} valeur={l.vat_rate} options={data.rate} onChange={(x) => change(l.cle, { vat_rate: x })} />
               <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-3">
                 <span className="text-sm tabular-nums text-encre-douce">
                   Total de la ligne : <strong className="text-encre">{t === null ? "illisible" : euros(t ?? 0)}</strong>
@@ -348,10 +348,10 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
                 valeur=""
                 libelle={null}
                 search={(q) => searchProduct(q)}
-                etiquette="Ajouter un produit"
+                label="Ajouter un produit"
                 onChoose={(key) => {
                   const p = data.produits.find((x) => String(x.id) === key);
-                  if (p) add({ id: null, shop_product_id: String(p.id), product_name: p.nom, unit_price_euros: p.prix, quantity: "1", vat_rate: p.taux }, "quantite");
+                  if (p) add({ id: null, shop_product_id: String(p.id), product_name: p.nom, unit_price_euros: p.prix, quantity: "1", vat_rate: p.rate }, "quantite");
                 }}
               />
             </div>
@@ -359,7 +359,7 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
           <button
             type="button"
             data-add=""
-            onClick={() => add({ id: null, shop_product_id: null, product_name: "", unit_price_euros: "", quantity: "1", vat_rate: data.taux_defaut }, "libelle")}
+            onClick={() => add({ id: null, shop_product_id: null, product_name: "", unit_price_euros: "", quantity: "1", vat_rate: data.default_rate }, "libelle")}
             className={secondaryClass}
           >
             Ligne libre
@@ -367,7 +367,7 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
         </div>
       </fieldset>
       <Total cents={total} unreadable={unreadable} />
-      <Infos date={date} setDate={setDate} paiement={payment} setPayment={setPayment} paiements={data.paiements} acheteur={buyer} setBuyer={setBuyer} aria={e.aria}>
+      <Infos date={date} setDate={setDate} paiement={payment} setPayment={setPayment} paiements={data.paiements} purchaser={buyer} setBuyer={setBuyer} aria={e.aria}>
         <label className={`${labelClass} sm:col-span-2`}>
           Note
           <textarea value={note} onChange={(ev) => setNote(ev.target.value)} rows={2} className={`${fieldClass} py-2`} {...e.aria("note")} />
@@ -394,7 +394,7 @@ function Infos({
   paiement: payment,
   setPayment,
   paiements: payments,
-  acheteur: buyer,
+  purchaser: buyer,
   setBuyer,
   aria,
   children,
@@ -404,7 +404,7 @@ function Infos({
   paiement: string;
   setPayment: (p: string) => void;
   paiements: { cle: string; libelle: string }[];
-  acheteur: Buyer;
+  purchaser: Buyer;
   setBuyer: (a: Buyer) => void;
   aria: (...keys: string[]) => Record<string, unknown>;
   children?: ReactNode;
@@ -449,7 +449,7 @@ function Infos({
               libelle={buyer.contact}
               search={searchContacts}
               vide="Aucun contact"
-              etiquette="Contact"
+              label="Contact"
               onChoose={(key, label) => setBuyer({ ...buyer, contact_id: key, contact: label })}
             />
           </div>

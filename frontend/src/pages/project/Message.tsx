@@ -148,7 +148,7 @@ type PropsPage = {
 
 function Page({ data, titre: title, announce, texte: text, setText }: PropsPage) {
   const { message } = data;
-  const author = message.auteur?.name ?? "Quelqu'un";
+  const author = message.author?.name ?? "Quelqu'un";
   const target: Target = {
     ...data,
     genre: "message",
@@ -162,7 +162,7 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
           {message.category && (
             <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune [overflow-wrap:anywhere]">{message.category.label}</span>
           )}
-          {message.epingle && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Épinglé</span>}
+          {message.pinned && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Épinglé</span>}
           {message.status === "archived" && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivé</span>}
         </div>
         <h1 ref={title} tabIndex={-1} className="m-0 mt-2 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">
@@ -182,7 +182,7 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
         ) : (
           <p className="m-0 mt-4 italic text-texte-discret">Ce message n'a pas de texte.</p>
         )}
-        {message.note_vocale && <VoiceNoteReader note={message.note_vocale} />}
+        {message.voice_note && <VoiceNoteReader note={message.voice_note} />}
 
         <Subscribers cible={target} announce={announce} />
 
@@ -258,7 +258,7 @@ function Actions({ data, titre: title, announce }: { data: ProjectMessage; titre
             aria-disabled={busy || undefined}
             onClick={() => {
               if (busy) return;
-              const wanted = !message.epingle;
+              const wanted = !message.pinned;
               pin.mutate(wanted, {
                 onSuccess: () => successful(wanted ? "Message épinglé en tête du tableau." : "Message désépinglé."),
                 onError: (e) => failure(e, "L'épinglage n'a pas pu être enregistré."),
@@ -266,7 +266,7 @@ function Actions({ data, titre: title, announce }: { data: ProjectMessage; titre
             }}
             className={`${buttonClass} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`}
           >
-            {message.epingle ? "Désépingler" : "Épingler"}
+            {message.pinned ? "Désépingler" : "Épingler"}
           </button>
         </li>
         <li>

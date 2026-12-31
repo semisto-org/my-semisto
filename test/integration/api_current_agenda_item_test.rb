@@ -8,10 +8,10 @@ require "test_helper"
 class ApiCurrentAgendaItemTest < ActionDispatch::IntegrationTest
   setup do
     @organizer = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
@@ -23,7 +23,7 @@ class ApiCurrentAgendaItemTest < ActionDispatch::IntegrationTest
     @weather = @entry.agenda_items.create!(kind: "point", title: "Météo", duration_minutes: 15, position: 0)
     Current.user = nil
     @auth_organizer = { "Authorization" => "Bearer #{ApiToken.create!(user: @organizer, hub: @hub, name: "cli-orga").raw_token}" }
-    @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @lecteur, hub: @hub, name: "cli-lecteur").raw_token}" }
+    @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @reader, hub: @hub, name: "cli-lecteur").raw_token}" }
   end
 
   test "l'organisateur pose puis libère le point courant ; le serializer suit" do
@@ -85,12 +85,12 @@ class ApiCurrentAgendaItemTest < ActionDispatch::IntegrationTest
 
   test "les présents réels se lisent dans event.attendees" do
     @entry.start_meeting!(@organizer)
-    @entry.touch_presence!(@lecteur)
+    @entry.touch_presence!(@reader)
     @entry.end_meeting!(@organizer)
 
     get "/api/v1/recordings/#{@recording.id}", headers: @auth_organizer
     attendees = JSON.parse(response.body).dig("recording", "event", "attendees")
-    assert_equal [ @lecteur.id ], attendees.map { |a| a["id"] }
-    assert_equal [ @lecteur.display_name ], attendees.map { |a| a["name"] }
+    assert_equal [ @reader.id ], attendees.map { |a| a["id"] }
+    assert_equal [ @reader.display_name ], attendees.map { |a| a["name"] }
   end
 end

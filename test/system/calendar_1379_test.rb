@@ -16,11 +16,11 @@ require "application_system_test_case"
 #     fait défiler, et la page ne défile pas horizontalement (ISC-1469).
 class Calendar1379SystemTest < ApplicationSystemTestCase
   setup do
-    @lecteur = users(:two)
+    @reader = users(:two)
     @patron  = users(:one)
     @hub     = hubs(:wallonie)
-    @lecteur.memberships.where.not(hub_id: @hub.id).delete_all
-    @lecteur.update!(full_name: "Lou Stagiaire")
+    @reader.memberships.where.not(hub_id: @hub.id).delete_all
+    @reader.update!(full_name: "Lou Stagiaire")
 
     # #1382 — les VRAIS pôles, types croisés : le pôle se lit sur `Pole`.
     @hub.ensure_default_poles!
@@ -34,7 +34,7 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
     @monday    = (Date.current.beginning_of_month + 7).beginning_of_week(:monday)
     @sunday = @monday + 6
     @monday_event    = evenement(@training, "Weekly Academy du lundi", @monday.in_time_zone.change(hour: 9),
-                              participants: [ @lecteur ], organisateurs: [ @patron ])
+                              participants: [ @reader ], organisateurs: [ @patron ])
     @sunday_event = evenement(@design, "Chantier du dimanche", @sunday.in_time_zone.change(hour: 14))
   end
 
@@ -55,7 +55,7 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
   end
 
   def open_calendar(view: "calendar")
-    sign_in_as @lecteur
+    sign_in_as @reader
     visit calendar_path(view: view, month: Date.current.strftime("%Y-%m"), ancienne: 1)
     wait_for_stimulus("calendar-bubble")
   end

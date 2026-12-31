@@ -125,7 +125,7 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
 
     assert measures["pole"], "le projet du pôle In Situ doit avoir sa pastille"
     assert measures["neutre"], "le projet sans pôle doit avoir la sienne"
-    assert_not_equal measures["pole"]["fond"], measures["neutre"]["fond"],
+    assert_not_equal measures["pole"]["background"], measures["neutre"]["background"],
       "la pastille d'un projet à pôle ne se confond pas avec la neutre"
     assert_not_equal "rgb(255, 255, 255)", measures["pole"]["texte"],
       "sur un fond doux, l'encre est sombre — pas le blanc de la pastille neutre"

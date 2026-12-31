@@ -20,16 +20,16 @@ class AcademyVenueResource
       nom: l.name,
       type: l.location_type.to_s,
       adresse: l.address.to_s,
-      capacite: l.capacity,
+      capacity: l.capacity,
       pays: l.country.to_s,
-      hebergement: l.has_accommodation ? true : false,
+      accommodation: l.has_accommodation ? true : false,
       latitude: l.latitude&.to_s,
       longitude: l.longitude&.to_s,
       site_web: l.website_url.to_s,
       description: l.description.to_s,
-      galerie: l.photo_gallery,
+      gallery: l.photo_gallery,
       # Les types du hub seulement : un id resté d'un type supprimé ne revient pas.
-      types_compatibles: f.types.map(&:id) & l.compatible_training_type_ids
+      compatible_types: f.types.map(&:id) & l.compatible_training_type_ids
     }
   end
   attribute(:types) { |f| f.types.map { |t| { id: t.id, nom: t.name, couleur: t.color } } }

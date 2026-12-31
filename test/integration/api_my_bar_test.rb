@@ -65,8 +65,8 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
     # The same lines as the screen: every counted line is one « Mes tâches » returns.
     get "/api/v1/my/tasks"
     screen = JSON.parse(response.body)["my_tasks"]
-    of_the_day = screen["taches"].count { |t| t["prioritaire"] || (t["due_on"] && Date.iso8601(t["due_on"]) <= Date.current) } +
-              screen["rappels"].count { |r| r["due_on"] && Date.iso8601(r["due_on"]) <= Date.current }
+    of_the_day = screen["taches"].count { |t| t["priority"] || (t["due_on"] && Date.iso8601(t["due_on"]) <= Date.current) } +
+              screen["reminders"].count { |r| r["due_on"] && Date.iso8601(r["due_on"]) <= Date.current }
     assert_equal of_the_day, read.dig("tasks", "today")
   end
 

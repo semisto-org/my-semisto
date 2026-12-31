@@ -24,7 +24,7 @@ const ME = {
   },
 };
 
-const NOTEBOOKS: NotebooksPage = { gerer: false, atelier: null, demandes_ouvertes: 0, hubs: [{ id: 1, nom: "Semisto Wallonie" }], carnets: [], propositions: [] };
+const NOTEBOOKS: NotebooksPage = { manage: false, atelier: null, open_requests: 0, hubs: [{ id: 1, nom: "Semisto Wallonie" }], carnets: [], propositions: [] };
 
 type Answer = { status: number; body: unknown };
 type Call = { url: string; method: string; body: unknown };
@@ -144,10 +144,10 @@ describe("Proposer un carnet", () => {
 const REQUESTS: Requests = {
   hubs: [{ id: 1, nom: "Semisto Wallonie" }],
   ouvertes: [
-    { id: 3, titre: "Les mares", demandee: "Demandé par Patrick Essai le 2 octobre 2026", description_html: "<p>Creuser.</p>", votes: 2, vote: false, retirer: false },
-    { id: 4, titre: "Tailler un fruitier", demandee: "Demandé par Léa Martin le 3 octobre 2026", description_html: "", votes: 1, vote: true, retirer: true },
+    { id: 3, titre: "Les mares", requested: "Demandé par Patrick Essai le 2 octobre 2026", description_html: "<p>Creuser.</p>", votes: 2, vote: false, retirer: false },
+    { id: 4, titre: "Tailler un fruitier", requested: "Demandé par Léa Martin le 3 octobre 2026", description_html: "", votes: 1, vote: true, retirer: true },
   ],
-  realisees: [{ id: 5, titre: "Greffer", carnet: { id: 7, titre: "La greffe pas à pas" } }],
+  done: [{ id: 5, titre: "Greffer", carnet: { id: 7, titre: "La greffe pas à pas" } }],
 };
 
 describe("Sujets demandés", () => {
@@ -209,7 +209,7 @@ describe("Sujets demandés", () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/my/notebooks/requests") && method === "POST")
         return { status: 201, body: { requests: REQUESTS, request_id: 9, message: "Ta demande est posée. Les autres membres peuvent maintenant voter pour elle." } };
-      if (url.endsWith("/my/notebooks/requests")) return { status: 200, body: { requests: { ...REQUESTS, ouvertes: [], realisees: [] } } };
+      if (url.endsWith("/my/notebooks/requests")) return { status: 200, body: { requests: { ...REQUESTS, ouvertes: [], done: [] } } };
     });
     renderPage("/member/notebooks/requests");
     expect(await screen.findByTestId("carnet-requests-empty")).toBeInTheDocument();
@@ -226,8 +226,8 @@ describe("Sujets demandés", () => {
 
 const workshopCard = (c: Partial<WorkshopCard>): WorkshopCard => ({
   id: 20, titre: "Les haies", etape: "topic_proposed", etat: "Sujet à valider", propose: "Proposé par Inès Lambert le 2 octobre 2026",
-  auteur: { email: "ines@exemple.org", telephone: "+32 470 00 00 00" }, description_html: "<p>Planter.</p>", manuscrit: null,
-  dernier_mot: null, gestes: ["approve_topic", "decline"], attente: null, ...c,
+  author: { email: "ines@exemple.org", telephone: "+32 470 00 00 00" }, description_html: "<p>Planter.</p>", manuscrit: null,
+  last_word: null, gestes: ["approve_topic", "decline"], attente: null, ...c,
 });
 
 const WORKSHOP: Workshop = {

@@ -82,7 +82,7 @@ function CollectiveCategories() {
           tableauId={table.id}
           hubId={data.projet.hub_id}
           projetId={0}
-          ecrire={write}
+          write={write}
           announce={announce}
           title="Catégories des messages du collectif"
           lecture="Seuls les admins du hub modifient les catégories de la section Discussions."
@@ -154,7 +154,7 @@ function ProjectCategories({ id }: { id: string }) {
       ) : !table || !query.data ? (
         <p className="m-0 text-encre-douce">Ce projet n'a pas de tableau de messages.</p>
       ) : (
-        <List categories={query.data} tableauId={table.id} hubId={data.projet.hub_id} projetId={projectId} ecrire={write} announce={announce} />
+        <List categories={query.data} tableauId={table.id} hubId={data.projet.hub_id} projetId={projectId} write={write} announce={announce} />
       )}
     </div>
   );
@@ -165,7 +165,7 @@ function List({
   tableauId: tableId,
   hubId,
   projetId: projectId,
-  ecrire: write,
+  write: write,
   announce,
   title = "Catégories du projet",
   lecture: reading = "Tu lis ce projet sans pouvoir y écrire : les catégories ne se modifient pas.",
@@ -175,7 +175,7 @@ function List({
   tableauId: number;
   hubId: number;
   projetId: number;
-  ecrire: boolean;
+  write: boolean;
   announce: (t: string) => void;
   title?: string;
   lecture?: string;
@@ -212,7 +212,7 @@ function List({
             <Row
               key={c.id}
               c={c}
-              ecrire={write}
+              write={write}
               envoi={action.isPending}
               refus={refusal?.cible === `categorie-${c.id}-nom` ? refusal.texte : null}
               deletionRefusal={refusal?.cible === `categorie-${c.id}-supprimer` ? refusal.texte : null}
@@ -275,7 +275,7 @@ function List({
 
 function Row({
   c,
-  ecrire: write,
+  write: write,
   envoi: sending,
   refus: refusal,
   deletionRefusal,
@@ -286,7 +286,7 @@ function Row({
   supprimer: remove,
 }: {
   c: TableCategory;
-  ecrire: boolean;
+  write: boolean;
   envoi: boolean;
   refus: string | null;
   deletionRefusal: string | null;

@@ -16,7 +16,7 @@ class ExpenseResource
   # année ; nil tant que la pièce n'est pas entrée dans les comptes).
   attributes :piece_year, :piece_number
   attribute(:piece_reference) { |record| record.piece_reference }
-  attribute(:justificatif_manquant) { |record| record.justificatif_manquant? } # 2026-10-21
+  attribute(:receipt_missing) { |record| record.receipt_missing? } # 2026-10-21
 
   # Lignes multi-taux (HT + taux par ligne) — vide pour une dépense mono-taux.
   attribute :vat_lines do |expense|

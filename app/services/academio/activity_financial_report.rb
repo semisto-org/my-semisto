@@ -41,7 +41,7 @@ module Academio
   # cas à une activité. Les DÉTAILS (les trois tableaux) sont paresseux : la
   # lentille n'en demande aucun.
   class ActivityFinancialReport
-    attr_reader :activity, :inscriptions_cents, :pending_cents, :other_revenue_cents,
+    attr_reader :activity, :registrations_cents, :pending_cents, :other_revenue_cents,
                 :other_revenue_excl_vat_cents, :expenses_cents, :expected_cents, :discounts_cents
 
     # Les rapports de plusieurs activités du même hub, en une passe.
@@ -61,7 +61,7 @@ module Academio
       discounts = discounts_by_activity(ids)
 
       reports = activities.map do |a|
-        new(a, inscriptions_cents: paid[a.id].to_i, pending_cents: pending[a.id].to_i,
+        new(a, registrations_cents: paid[a.id].to_i, pending_cents: pending[a.id].to_i,
                other_revenue_cents: other[a.id].to_i, other_revenue_excl_vat_cents: other_ht[a.id].to_i,
                expenses_cents: expenses[a.id].to_i,
                expected_cents: expected[a.id].to_i, discounts_cents: discounts[a.id].to_i)
@@ -97,10 +97,10 @@ module Academio
     end
     private_class_method :payments_by_activity
 
-    def initialize(activity, inscriptions_cents:, pending_cents:, other_revenue_cents:,
+    def initialize(activity, registrations_cents:, pending_cents:, other_revenue_cents:,
                    other_revenue_excl_vat_cents:, expenses_cents:, expected_cents:, discounts_cents: 0)
       @activity = activity
-      @inscriptions_cents  = inscriptions_cents
+      @registrations_cents  = registrations_cents
       @pending_cents       = pending_cents
       @other_revenue_cents = other_revenue_cents
       @other_revenue_excl_vat_cents = other_revenue_excl_vat_cents
@@ -118,8 +118,8 @@ module Academio
     # Un montant TVAC payé pour une inscription, ramené hors TVA.
     def excl_vat(cents) = VatSplit.from_gross(cents, vat_rate).first
 
-    def inscriptions_excl_vat_cents = excl_vat(inscriptions_cents)
-    def revenue_excl_vat_cents = inscriptions_excl_vat_cents + other_revenue_excl_vat_cents
+    def registrations_excl_vat_cents = excl_vat(registrations_cents)
+    def revenue_excl_vat_cents = registrations_excl_vat_cents + other_revenue_excl_vat_cents
 
     def net_cents = revenue_excl_vat_cents - expenses_cents
 
@@ -129,12 +129,12 @@ module Academio
     def contribution = @contribution ||= PoleContribution.for(activity, net_cents: net_cents)
 
     # Voir plus haut : jamais négatif.
-    def outstanding_cents = [ expected_cents - inscriptions_cents, 0 ].max
+    def outstanding_cents = [ expected_cents - registrations_cents, 0 ].max
 
     # DE L'ARGENT A-T-IL CIRCULÉ ? — c'est ce qui décide d'afficher les TABLEAUX.
     # Ne PAS y mêler le reste à encaisser : il porte sa propre ligne, et les
     # confondre ramènerait les cellules à « 0,00 € » qui simulent de la donnée.
-    def any? = inscriptions_cents.positive? || other_revenue_cents.positive? || expenses_cents.positive?
+    def any? = registrations_cents.positive? || other_revenue_cents.positive? || expenses_cents.positive?
 
     # Y a-t-il QUELQUE CHOSE à montrer ? (de l'argent qui a circulé, OU qui reste dû).
     # Gouverne l'état vide, pas les tableaux.
@@ -144,9 +144,9 @@ module Academio
     # chiffres que l'écran, par construction.
     def to_h
       {
-        inscriptions_cents: inscriptions_cents, pending_cents: pending_cents,
+        registrations_cents: registrations_cents, pending_cents: pending_cents,
         other_revenue_cents: other_revenue_cents,
-        inscriptions_excl_vat_cents: inscriptions_excl_vat_cents,
+        registrations_excl_vat_cents: registrations_excl_vat_cents,
         other_revenue_excl_vat_cents: other_revenue_excl_vat_cents,
         vat_rate: vat_rate.to_f, expenses_cents: expenses_cents,
         net_cents: net_cents, expected_cents: expected_cents,

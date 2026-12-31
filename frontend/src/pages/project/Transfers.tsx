@@ -55,7 +55,7 @@ function Ariane({ to, libelle: label, projet: project }: { to: string; libelle: 
   );
 }
 
-function NotFound({ titre: title, h1, phrase: sentence, projetId: projectId }: { titre: React.RefObject<HTMLHeadingElement | null>; h1: string; phrase: string; projetId: number | null }) {
+function NotFound({ titre: title, h1, sentence: sentence, projetId: projectId }: { titre: React.RefObject<HTMLHeadingElement | null>; h1: string; sentence: string; projetId: number | null }) {
   return (
     <>
       <h1 ref={title} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
@@ -98,7 +98,7 @@ export function ProjectInboxPage() {
         {announcement}
       </p>
       {notFound ? (
-        <NotFound titre={title} h1="Transferts introuvables" phrase="Cette boîte est introuvable, ou tu n'y as pas accès." projetId={valid ? projectId : null} />
+        <NotFound titre={title} h1="Transferts introuvables" sentence="Cette boîte est introuvable, ou tu n'y as pas accès." projetId={valid ? projectId : null} />
       ) : data ? (
         <Box data={data} titre={title} announce={announce} />
       ) : failure ? (
@@ -231,7 +231,7 @@ export function ProjectForwardPage() {
         {announcement}
       </p>
       {notFound ? (
-        <NotFound titre={title} h1="E-mail introuvable" phrase="Cet e-mail transféré est introuvable, ou tu n'y as pas accès." projetId={valid ? projectId : null} />
+        <NotFound titre={title} h1="E-mail introuvable" sentence="Cet e-mail transféré est introuvable, ou tu n'y as pas accès." projetId={valid ? projectId : null} />
       ) : data ? (
         <Reader data={data} titre={title} announce={announce} texte={text} setText={setText} />
       ) : failure ? (
@@ -326,7 +326,7 @@ function Reader({ data, titre: title, announce, texte: text, setText }: ReaderPr
         feminine={false}
         archive={forward.status === "archived"}
         page={projectForwardKey(project.id, forward.id)}
-        listes={data.inbox ? [projectInboxKey(project.id, data.inbox.id)] : []}
+        lists={data.inbox ? [projectInboxKey(project.id, data.inbox.id)] : []}
         output={data.inbox ? boxLink(project.id, data.inbox.id) : `/projects/${project.id}`}
         announce={announce}
       />

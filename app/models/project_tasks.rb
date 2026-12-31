@@ -6,7 +6,7 @@
 #     (`Project.openable_by`, la porte de `todosets#show`) ; un hub dont on
 #     n'est pas membre, une session Academy fermée : introuvable ;
 #   · « lecture seule » = `Project#read_only_for?`, la garde du modèle que
-#     l'écran v1 lit aussi (`lecture_seule?`). Un projet archivé s'écrit
+#     l'écran v1 lit aussi (`read_only?`). Un projet archivé s'écrit
 #     toujours, comme en v1 : seul son salon se fige (2026-10-07) ; `archived`
 #     n'est qu'une pastille ;
 #   · la matière vient de `TodosetBoard`, la même que l'écran v1 (ordre des
@@ -30,7 +30,7 @@ class ProjectTasks
   # `q` : le « Filtrer… » de la v1 (`TodosetBoard`), un filtre de VUE (le titre ET le corps des tâches, accents
   # ignorés) : une liste dont le TITRE correspond reste entière, une liste sans correspondance disparaît.
   # `gestes: false` : l'appelant n'offre ni abonnement à l'outil ni gestes groupés (la lentille Academy › Tâches, comme la v1) ;
-  # `abonne`, `personnes` et `cibles` ne sont alors pas calculés (faux et vides).
+  # `abonne`, `personnes` et `targets` ne sont alors pas calculés (faux et vides).
   def initialize(user, project, q: nil, gestes: true)
     @user = user
     @projet = project
@@ -106,16 +106,16 @@ class ProjectTasks
       # Les gestes groupés (v1 #791), pour qui écrit : les personnes à assigner (`assignable_users`, comme `members` de la v1)
       # et les conteneurs où ranger un lot (listes et groupes, jamais la liste système des tâches libres).
       personnes: personnes,
-      cibles: cibles(board, lists),
+      targets: targets(board, lists),
       # « Déplacer… » du ••• de la page (v1 `todosets#move`, ISC-889) : les projets
       # où l'on écrit, le même choix que `gestures` de la spine. Vide en lecture seule.
       destinations: destinations,
-      libres: {
+      free: {
         list_id: board.loose_list&.id,
         taches: board.loose_todos.map { ligne(_1) },
         terminees: board.loose_done.map { ligne(_1) }
       },
-      listes: lists.filter_map { |l| liste(l, groups.fetch(l.id, []), tasks, board.completed_list_ids.include?(l.id)) }
+      lists: lists.filter_map { |l| liste(l, groups.fetch(l.id, []), tasks, board.completed_list_ids.include?(l.id)) }
     }
   end
 
@@ -125,7 +125,7 @@ class ProjectTasks
     projet.assignable_users.map { |u| { id: u.id, name: u.display_name } }.sort_by { _1[:name].to_s.downcase }
   end
 
-  def cibles(board, lists)
+  def targets(board, lists)
     return [] if !@actions || projet.read_only_for?(user)
 
     titles = lists.to_h { [ _1.id, _1.title ] }
@@ -160,7 +160,7 @@ class ProjectTasks
       id: recording.id,
       title: recording.title,
       description: recording.recordable.description.to_plain_text.to_s.squish.presence,
-      terminee: finished,
+      finished: finished,
       taches: in_progress.call(tasks.fetch(recording.id, [])).map { ligne(_1) },
       groupes: in_groups,
       # Comme la v1 : les accomplies de toute la liste (groupes compris), sous le
@@ -183,7 +183,7 @@ class ProjectTasks
       completable: !todo.series?,
       recurrence: recurrence(todo),
       assignees: todo.assignees.map { |u| { id: u.id, name: u.display_name } },
-      sous_taches: st && { total: st[:total], done: st[:done] },
+      subtasks: st && { total: st[:total], done: st[:done] },
       commentaires: @comment_rows.fetch(recording.id, 0),
       notes: todo.notes.present?
     }

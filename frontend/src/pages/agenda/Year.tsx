@@ -79,7 +79,7 @@ export function Year({
   annee: year,
   data,
   evenements: events,
-  aujourdhui: today,
+  today: today,
   hubName,
   currentMonth,
   onOpenMonth,
@@ -88,7 +88,7 @@ export function Year({
   // null while the year loads: the twelve months are already there, with pale bars instead of their lines.
   data: AgendaData | null;
   evenements: Event[];
-  aujourdhui: string;
+  today: string;
   hubName: (id: number) => string | null;
   // Set on the current month's section, for the page to open the year there.
   currentMonth: RefObject<HTMLElement | null>;

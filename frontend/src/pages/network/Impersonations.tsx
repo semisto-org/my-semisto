@@ -310,7 +310,7 @@ function Search({
               )}
               {results.portal_results.length > 0 && (
                 <SingleMemberSpace
-                  candidats={results.portal_results}
+                  candidates={results.portal_results}
                   incoming={incoming}
                   busy={busy}
                   ouvrir={openSpace}
@@ -327,14 +327,14 @@ function Search({
 }
 
 function SingleMemberSpace({
-  candidats: candidates,
+  candidates: candidates,
   incoming,
   busy,
   ouvrir: open,
   buttonRef,
   afterTeam,
 }: {
-  candidats: MemberSpaceCandidate[];
+  candidates: MemberSpaceCandidate[];
   incoming: string | null;
   busy: boolean;
   ouvrir: (c: MemberSpaceCandidate) => void;

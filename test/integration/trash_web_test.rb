@@ -73,6 +73,6 @@ class TrashWebTest < ActionDispatch::IntegrationTest
     assert_empty archives_api["elements"]
     empty = api_trash
     assert_empty empty["elements"]
-    assert_equal TrashPurgeJob::RETENTION.in_days.to_i, empty["retention_jours"]
+    assert_equal TrashPurgeJob::RETENTION.in_days.to_i, empty["retention_days"]
   end
 end

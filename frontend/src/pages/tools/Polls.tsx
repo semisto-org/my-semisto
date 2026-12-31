@@ -86,9 +86,9 @@ export function Polls() {
           <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             Sondages
           </h1>
-          {d?.sous_titre && (
+          {d?.subtitle && (
             <p className="m-0 text-encre-douce" data-testid="sondages-sous-titre">
-              {d.sous_titre}
+              {d.subtitle}
             </p>
           )}
         </div>
@@ -145,7 +145,7 @@ export function Polls() {
 }
 
 function Row({ s }: { s: SummaryPoll }) {
-  const details = [s.sorte_libelle, s.lignes_libelle, s.jusqu_au].filter(Boolean).join(" · ");
+  const details = [s.kind_label, s.rows_label, s.until_date].filter(Boolean).join(" · ");
   return (
     <li
       className={`relative flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-encre/5 px-4 py-3 last:border-0 ${
@@ -171,12 +171,12 @@ function Row({ s }: { s: SummaryPoll }) {
           >
             {s.titre}
           </Link>
-          <State ouvert={s.ouvert} libelle={s.etat_libelle} />
+          <State ouvert={s.ouvert} libelle={s.state_label} />
         </div>
         <p className="m-0 mt-0.5 [overflow-wrap:anywhere] text-sm text-texte-discret">{details}</p>
       </div>
       <span className="flex-none text-sm tabular-nums text-texte-discret" data-testid="sondage-reponses">
-        {s.reponses_libelle}
+        {s.answers_label}
       </span>
     </li>
   );

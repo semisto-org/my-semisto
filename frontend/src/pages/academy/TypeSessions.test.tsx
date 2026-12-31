@@ -24,29 +24,29 @@ const PAGE: PageType = {
     id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", description: "Trois jours pour dessiner sa forêt comestible.",
     site_web: "https://exemple.org/foret-comestible", notes_html: "<h3>Matériel</h3><p>Prévoir les <strong>bottes</strong>.</p>", etapes: 9,
   },
-  modele_couts: { prix_cents: 31000 },
+  modele_couts: { price_cents: 31000 },
   liens: {
     catalogue: "/app/academy/types", fiche: "/app/academy/types/4", workflow: "/app/academy/types/4/workflow",
-    modele_couts: "/app/academy/types/4/costs", organiser: "/app/academy/sessions/new?type=4",
+    modele_couts: "/app/academy/types/4/costs", organize: "/app/academy/sessions/new?type=4",
   },
   a_venir: [
     {
       id: 10, nom: "Forêt comestible, printemps", url: "/app/academy/sessions/3", type: { id: 4, nom: "Concevoir sa forêt comestible" }, couleur: "#22C55E",
-      du: "2027-03-15", au: "2027-03-17", statut: "confirmed", annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacite: 16,
-      workflow: { etat: "en_cours", phase: "before", phase_libelle: "Avant", prochaine: { titre: "Envoyer le programme", echeance: "2027-03-08" }, a_traiter: 1 },
+      du: "2027-03-15", au: "2027-03-17", statut: "confirmed", annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacity: 16,
+      workflow: { etat: "en_cours", phase: "before", phase_label: "Avant", prochaine: { titre: "Envoyer le programme", echeance: "2027-03-08" }, a_traiter: 1 },
     },
   ],
   passees: [
     {
       id: 9, nom: "Forêt comestible, automne", url: "/app/academy/sessions/2", type: { id: 4, nom: "Concevoir sa forêt comestible" }, couleur: "#22C55E",
-      du: "2026-10-03", au: "2026-10-05", statut: "done", annulee: false, lieu: "Erpent", inscrits: 20, capacite: 20, workflow: null,
+      du: "2026-10-03", au: "2026-10-05", statut: "done", annulee: false, lieu: "Erpent", inscrits: 20, capacity: 20, workflow: null,
     },
     {
       id: 8, nom: "Forêt comestible, été", url: "/app/academy/sessions/1", type: { id: 4, nom: "Concevoir sa forêt comestible" }, couleur: "#22C55E",
-      du: "2026-07-03", au: "2026-07-03", statut: "cancelled", annulee: true, lieu: null, inscrits: 0, capacite: null, workflow: null,
+      du: "2026-07-03", au: "2026-07-03", statut: "cancelled", annulee: true, lieu: null, inscrits: 0, capacity: null, workflow: null,
     },
   ],
-  prochaines_seances: [
+  next_class_sessions: [
     { id: 31, titre: "Jour 1, lecture du terrain", session: "Forêt comestible, printemps", url: "/app/academy/sessions/3", debut: "2027-03-15T08:30:00Z", journee: false },
     { id: 32, titre: "Jour 2, plantation", session: "Forêt comestible, printemps", url: "/app/academy/sessions/3", debut: "2027-03-16T00:00:00+01:00", journee: true },
   ],
@@ -157,7 +157,7 @@ describe("Academy › la page d'un type d'activité", () => {
   });
 
   it("sans session : l'état vide propose d'organiser la première", async () => {
-    stub({ page: { ...PAGE, a_venir: [], passees: [], prochaines_seances: [], type: { ...PAGE.type, site_web: null, notes_html: null, etapes: 0 }, modele_couts: { prix_cents: null } } });
+    stub({ page: { ...PAGE, a_venir: [], passees: [], next_class_sessions: [], type: { ...PAGE.type, site_web: null, notes_html: null, etapes: 0 }, modele_couts: { price_cents: null } } });
     renderPage("/academy/types/4/sessions");
     expect(await screen.findByRole("heading", { level: 2, name: "Aucune session pour l'instant" })).toBeInTheDocument();
     const organisers = screen.getAllByRole("link", { name: "Organiser une session" });

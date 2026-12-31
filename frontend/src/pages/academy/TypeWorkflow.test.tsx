@@ -19,47 +19,47 @@ const me = (grants: string[]) => ({
 const choice = (key: string, label: string) => ({ cle: key, libelle: label });
 
 const action = (a: Partial<ActionWorkflow> & Pick<ActionWorkflow, "id" | "genre" | "titre">): ActionWorkflow => ({
-  genre_libelle: a.genre === "task" ? "Tâche" : a.genre === "email" ? "Email" : "Événement",
-  role: null, echeance_jours: null, verification: null, destinataires: [], objet: "", message: "", envoi: "auto", rattrapage: false,
-  duree_minutes: null, variables_inconnues: [],
+  kind_label: a.genre === "task" ? "Tâche" : a.genre === "email" ? "Email" : "Événement",
+  role: null, due_in_days: null, check: null, destinataires: [], objet: "", message: "", envoi: "auto", rattrapage: false,
+  duration_minutes: null, unknown_variables: [],
   ...a,
 });
 
 const step = (id: number, title: string, actions: ActionWorkflow[] = []): StepType => ({
-  id, titre: title, phase: "before", ancre: "first_day", decalage: -14, heure: "09:00", moment: "J-14 · 9h",
-  moment_phrase: "14 jours avant la 1re journée, à 9h", actions,
+  id, titre: title, phase: "before", anchor: "first_day", offset: -14, heure: "09:00", moment: "J-14 · 9h",
+  moment_sentence: "14 jours avant la 1re journée, à 9h", actions,
 });
 
 const PHASES = [choice("prepare", "Préparer"), choice("before", "Avant")];
 
 function workflow(steps: StepType[]): WorkflowOfType {
   return {
-    type: { id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", url: "/app/academy/types/4", url_activite: "/app/academy/types/4/sessions" },
-    copier_depuis: [{ id: 7, nom: "Greffe de fruitiers" }, { id: 8, nom: "Taille douce" }],
+    type: { id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", url: "/app/academy/types/4", activity_url: "/app/academy/types/4/sessions" },
+    copy_from: [{ id: 7, nom: "Greffe de fruitiers" }, { id: 8, nom: "Taille douce" }],
     roles: [
-      { cle: "coordination", libelle: "Coordination", choisi: null, vide: "Qui a créé la session" },
-      { cle: "trainers", libelle: "Animation", choisi: null, vide: "Comme la coordination" },
+      { cle: "coordination", libelle: "Coordination", chosen: null, vide: "Qui a créé la session" },
+      { cle: "trainers", libelle: "Animation", chosen: null, vide: "Comme la coordination" },
     ],
     personnes: [{ id: 21, nom: "Fanny Exemple" }, { id: 22, nom: "Hugo Exemple" }],
     options: {
       phases: PHASES,
-      ancres: [choice("created", "la création de la session"), choice("first_day", "la 1re journée")],
-      ancres_par_phase: { prepare: "created", before: "first_day" },
-      genres: [choice("task", "Tâche"), choice("email", "Email"), choice("event", "Événement")],
+      anchors: [choice("created", "la création de la session"), choice("first_day", "la 1re journée")],
+      anchors_by_phase: { prepare: "created", before: "first_day" },
+      kinds: [choice("task", "Tâche"), choice("email", "Email"), choice("event", "Événement")],
       roles: [choice("coordination", "Coordination"), choice("trainers", "Animation")],
       destinataires: [choice("participants", "Participant·es"), choice("trainers", "Animateur·rices")],
-      verifications: [choice("venues", "Les lieux sont renseignés")],
-      envois: [choice("auto", "Automatique"), choice("review", "À relire avant l'envoi")],
+      checks: [choice("venues", "Les lieux sont renseignés")],
+      sendings: [choice("auto", "Automatique"), choice("review", "À relire avant l'envoi")],
       variables: ["prenom", "session"],
     },
     phases: [
-      { cle: "prepare", libelle: "Préparer", indice: "dès la création de la session", etapes: [], deja_en_place: [] },
+      { cle: "prepare", libelle: "Préparer", hint: "dès la création de la session", etapes: [], already_in_place: [] },
       {
-        cle: "before", libelle: "Avant", indice: "compté depuis les séances à venir",
+        cle: "before", libelle: "Avant", hint: "compté depuis les séances à venir",
         etapes: steps,
-        deja_en_place: [
-          { cle: "reminder", libelle: "Rappel de séance", moment: "J-7 · chaque séance", texte: "Rappelle la séance.", actif: true, remplace: true },
-          { cle: "balance", libelle: "Relance de solde", moment: "J-7 · chaque séance", texte: "Relance le solde.", actif: false, remplace: false },
+        already_in_place: [
+          { cle: "reminder", libelle: "Rappel de séance", moment: "J-7 · chaque séance", texte: "Rappelle la séance.", actif: true, replaced: true },
+          { cle: "balance", libelle: "Relance de solde", moment: "J-7 · chaque séance", texte: "Relance le solde.", actif: false, replaced: false },
         ],
       },
     ],
@@ -69,7 +69,7 @@ function workflow(steps: StepType[]): WorkflowOfType {
 const INFOS = () =>
   step(31, "Infos pratiques", [
     action({ id: 50, genre: "email", titre: "Infos", destinataires: ["participants"], objet: "On se voit {prenom}", message: "<div>Bonjour</div>" }),
-    action({ id: 51, genre: "task", titre: "Vérifier le covoiturage", role: "coordination", echeance_jours: 2 }),
+    action({ id: 51, genre: "task", titre: "Vérifier le covoiturage", role: "coordination", due_in_days: 2 }),
   ]);
 
 type Call = { url: string; method: string; body?: unknown };
@@ -413,13 +413,13 @@ describe("Academy, workflow d'un type vu par rôle", () => {
   it("un email à relire donne une tâche à la coordination ; un rôle sans personne retombe sur elle", async () => {
     const early = {
       ...step(30, "Commander", [action({ id: 60, genre: "task", titre: "Commander les repas", role: "coordination" })]),
-      decalage: -60,
+      offset: -60,
       moment: "J-60",
     };
     const team = step(32, "Équipe", [
       action({ id: 70, genre: "email", titre: "Détails pour l'équipe", destinataires: ["trainers", "coordination"], envoi: "review" }),
       action({ id: 71, genre: "task", titre: "Préparer le matériel", role: "trainers" }),
-      action({ id: 72, genre: "event", titre: "Préparation logistique", duree_minutes: 60 }),
+      action({ id: 72, genre: "event", titre: "Préparation logistique", duration_minutes: 60 }),
     ]);
     stub([team, early]);
     renderPage("/academy/types/4/workflow?view=roles&role=trainers");

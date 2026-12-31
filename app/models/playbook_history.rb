@@ -5,7 +5,7 @@
 # qui a modifié. L'état d'APRÈS est la version suivante, ou la page actuelle
 # pour la plus récente.
 class PlaybookHistory
-  Entry = Data.define(:auteur, :quand, :titre_avant, :titre_apres, :morceaux)
+  Entry = Data.define(:author, :at_time, :title_before, :title_after, :chunks)
   Chunk = Data.define(:genre, :texte) # genre : :egal, :retire, :ajoute
 
   def initialize(page_recording)
@@ -18,8 +18,8 @@ class PlaybookHistory
     after = [ @recording.title, texte(@page.body.to_s) ]
     versions.map do |v|
       before = [ v.title, texte(v.body) ]
-      entry = Entry.new(auteur: v.author, quand: v.created_at, titre_avant: before[0], titre_apres: after[0],
-                          morceaux: self.class.diff(before[1], after[1]))
+      entry = Entry.new(author: v.author, at_time: v.created_at, title_before: before[0], title_after: after[0],
+                          chunks: self.class.diff(before[1], after[1]))
       after = before
       entry
     end

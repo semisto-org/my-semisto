@@ -56,7 +56,7 @@ export type Trainers = Frame & Pages & { actions: { ajouter: string }; personnes
 
 export type NetworkContact = {
   contact: Identity;
-  etiquettes: string[];
+  labels: string[];
   membre_asbl: boolean;
   derniere_visite: string | null;
   commentaires: number;
@@ -64,16 +64,16 @@ export type NetworkContact = {
 
 export type OutsideDirectory = {
   total: number;
-  contacts: { id: number; nom: string; initiales: string; organisation: boolean; email: string | null; telephone: string | null; etiquettes: string[] }[];
-  creer_url: string;
+  contacts: { id: number; nom: string; initiales: string; organisation: boolean; email: string | null; telephone: string | null; labels: string[] }[];
+  create_url: string;
 };
 
 export type Network = Frame &
   Pages & {
     actions: { ajouter: string };
-    filtres: { q: string; tag_id: number | null; etiquettes: { id: number; nom: string }[] };
+    filtres: { q: string; tag_id: number | null; labels: { id: number; nom: string }[] };
     contacts: NetworkContact[];
-    hors_annuaire: OutsideDirectory | null;
+    outside_directory: OutsideDirectory | null;
   };
 
 export type DirectoryView = "participants" | "trainers" | "network";
@@ -84,7 +84,7 @@ export function useDirectory<V extends DirectoryView>(view: V, params: URLSearch
   return useQuery<Answers[V]>({
     queryKey: ["academy", "annuaire", view, query],
     queryFn: ({ signal }) =>
-      api<{ academy_annuaire: Answers[V] }>(`/my/academy/directory/${view}${query ? `?${query}` : ""}`, { signal }).then((r) => r.academy_annuaire),
+      api<{ academy_directory: Answers[V] }>(`/my/academy/directory/${view}${query ? `?${query}` : ""}`, { signal }).then((r) => r.academy_directory),
     // Filtrer ou changer de page garde la liste affichée le temps de lire la suivante.
     placeholderData: keepPreviousData,
     enabled,

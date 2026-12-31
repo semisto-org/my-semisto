@@ -108,7 +108,7 @@ export function FileInLibrary({
         <p className="m-0 text-sm text-alerte">{reason(error)}</p>
       ) : (
         <SearchableList
-          etiquette="Dossier de la Bibliothèque"
+          label="Dossier de la Bibliothèque"
           visibleLabel="text-sm font-bold text-encre"
           options={options}
           valeur={choice}

@@ -25,16 +25,16 @@ class Group < ApplicationRecord
   # #874 — ajouter UN LOT de personnes, pas une. La recherche part des membres
   # du HUB du groupe : un id d'un autre hub ne ressort tout simplement pas. Pas
   # de tout-ou-rien — on ajoute ce qui est ajoutable et l'on rend ce qui ne
-  # l'était pas (`inconnus`), pour que l'appelant le NOMME. `find_or_create_by!`
+  # l'était pas (`unknown`), pour que l'appelant le NOMME. `find_or_create_by!`
   # rend le geste idempotent. Une seule écriture pour l'écran des Réglages et
   # l'API (`POST /api/v1/hub_settings/groups/{id}/members`).
-  Batch = Struct.new(:demandes, :trouves, :inconnus, keyword_init: true)
+  Batch = Struct.new(:demandes, :found, :unknown, keyword_init: true)
 
   def add_members!(user_ids)
     requests = Array(user_ids).map(&:to_s).reject(&:blank?).uniq
     found = hub.users.where(id: requests).to_a
     found.each { |u| group_memberships.find_or_create_by!(user: u) }
-    Batch.new(demandes: requests, trouves: found, inconnus: requests - found.map { |u| u.id.to_s })
+    Batch.new(demandes: requests, found: found, unknown: requests - found.map { |u| u.id.to_s })
   end
 
   private

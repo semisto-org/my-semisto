@@ -18,7 +18,7 @@ const ME = {
 
 const WALLET: MySemos = {
   etat: "portefeuille",
-  aujourdhui: "2026-10-20",
+  today: "2026-10-20",
   activation: null,
   portefeuille: {
     status: "active",
@@ -28,8 +28,8 @@ const WALLET: MySemos = {
     held_hours_cents: 0,
     pending_client_share_cents: 0,
     next_demurrage: { on: "2026-11-01", amount_cents: 3704 },
-    historique_reconnu: null,
-    nouvelle_charte: null,
+    recognized_history: null,
+    new_charter: null,
   },
 };
 
@@ -131,8 +131,8 @@ describe("Mes Semos", () => {
   it("l'historique reconnu, une nouvelle charte à accepter et un portefeuille gelé", async () => {
     const d = structuredClone(WALLET);
     d.portefeuille!.status = "frozen";
-    d.portefeuille!.nouvelle_charte = 2;
-    d.portefeuille!.historique_reconnu = {
+    d.portefeuille!.new_charter = 2;
+    d.portefeuille!.recognized_history = {
       cutoff_on: "2026-09-30", hours_cents: 12000, total_cents: 12000, granted_cents: 1000, left_cents: 11000,
       spread_months: 12, spread_text: "1 an", months_elapsed: 1, next_on: "2026-10-21", next_cents: 1000,
     };
@@ -149,7 +149,7 @@ describe("Mes Semos", () => {
   });
 
   it("pas encore activé : la charte et l'activation s'ouvrent en v2", async () => {
-    stub(ok({ etat: "activation", aujourdhui: "2026-10-20", portefeuille: null, activation: { charter_version: 1, initial_credit_cents: 500 } }));
+    stub(ok({ etat: "activation", today: "2026-10-20", portefeuille: null, activation: { charter_version: 1, initial_credit_cents: 500 } }));
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Activer mon portefeuille" })).toBeInTheDocument();
     expect(screen.getByText("À l'activation, tu reçois 5 Semos pour commencer.")).toBeInTheDocument();
@@ -160,7 +160,7 @@ describe("Mes Semos", () => {
   });
 
   it("Semos pas encore ouverts", async () => {
-    stub(ok({ etat: "pas_ouvert", aujourdhui: "2026-10-20", portefeuille: null, activation: null }));
+    stub(ok({ etat: "pas_ouvert", today: "2026-10-20", portefeuille: null, activation: null }));
     renderPage();
     expect(await screen.findByText(/Les Semos ne sont pas encore ouverts/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /activer/i })).toBeNull();

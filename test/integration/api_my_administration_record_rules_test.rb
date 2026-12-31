@@ -51,15 +51,15 @@ class ApiMyAdministrationRecordRulesTest < ActionDispatch::IntegrationTest
   # ── Rapprochements ─────────────────────────────────────────────────────────
   test "une pièce non rapprochée n'a ni mouvement ni compte ; un mouvement donne un compte, deux donnent le nombre" do
     row = depenses["lignes"].find { _1["id"] == @expense.id }
-    assert_equal [ 0, [] ], [ row["rapprochements"], row["comptes"] ]
+    assert_equal [ 0, [] ], [ row["reconciliations"], row["comptes"] ]
 
     rapprocher(@expense, -5_000, "ACOMPTE 1")
     row = depenses["lignes"].find { _1["id"] == @expense.id }
-    assert_equal 1, row["rapprochements"]
+    assert_equal 1, row["reconciliations"]
     assert_equal [ "Compte courant" ], row["comptes"].map { _1["nom"] }
 
     rapprocher(@expense, -7_100, "SOLDE")
-    assert_equal 2, depenses["lignes"].find { _1["id"] == @expense.id }["rapprochements"]
+    assert_equal 2, depenses["lignes"].find { _1["id"] == @expense.id }["reconciliations"]
   end
 
   test "le logo du compte rapproché est celui de la banque ou de Stripe, pour les dépenses comme pour les recettes" do
@@ -77,7 +77,7 @@ class ApiMyAdministrationRecordRulesTest < ActionDispatch::IntegrationTest
     by_name = list["lignes"].index_by { _1["name"] }
     assert_equal [ "stripe" ], by_name["Inscription Stripe"]["comptes"].map { _1["logo"] }
     assert_equal [ "triodos" ], by_name["Virement commune"]["comptes"].map { _1["logo"] }
-    assert_equal [ 0, [] ], [ by_name[without.name]["rapprochements"], by_name[without.name]["comptes"] ]
+    assert_equal [ 0, [] ], [ by_name[without.name]["reconciliations"], by_name[without.name]["comptes"] ]
   end
 
   # ── Colonnes de la liste ───────────────────────────────────────────────────
@@ -88,8 +88,8 @@ class ApiMyAdministrationRecordRulesTest < ActionDispatch::IntegrationTest
                                               { label: "Biens", amount_euros: "50", vat_rate: "6" },
                                               { label: "Transport", amount_euros: "10", vat_rate: "12" } ])
     by_name = depenses["lignes"].index_by { _1["name"] }
-    assert_equal [ "21 %", false ], [ by_name["Terreau bio 40L"]["vat_rate"], by_name["Terreau bio 40L"]["multi_taux"] ]
-    assert_equal [ "6 + 12 + 21 %", true ], [ by_name["Facture mixte"]["vat_rate"], by_name["Facture mixte"]["multi_taux"] ]
+    assert_equal [ "21 %", false ], [ by_name["Terreau bio 40L"]["vat_rate"], by_name["Terreau bio 40L"]["multi_rate"] ]
+    assert_equal [ "6 + 12 + 21 %", true ], [ by_name["Facture mixte"]["vat_rate"], by_name["Facture mixte"]["multi_rate"] ]
   end
 
   test "la ventilation par projet : la case est pleine pour une pièce ventilée, vide sinon, et les projets sont nommés" do
@@ -106,7 +106,7 @@ class ApiMyAdministrationRecordRulesTest < ActionDispatch::IntegrationTest
   end
 
   test "les colonnes par défaut des recettes : date, pièce, ventilation, pôle, HTVA, catégorie, libellé, client" do
-    assert_equal %w[date number allocation pole amount_excl_vat category name client], recettes.dig("colonnes", "ordre").first(8)
+    assert_equal %w[date number allocation pole amount_excl_vat category name client], recettes.dig("colonnes", "order").first(8)
   end
 
   test "le liseré : une recette porte son pôle (nom, couleur), une dépense tous ses pôles dans l'ordre des pôles" do
@@ -197,7 +197,7 @@ class ApiMyAdministrationRecordRulesTest < ActionDispatch::IntegrationTest
     on_garden.allocations.create!(project: garden, amount_cents: 1_000)
     recette("Sans projet")
     assert_equal [ "Sur le jardin" ], noms(recettes(project_id: garden.id))
-    assert recettes.dig("filtres", "options", "projets_ventiles")
+    assert recettes.dig("filtres", "options", "allocated_projects")
     get "/api/v1/my/administration/projects", params: { allocated: "recettes" }
     assert_equal [ "Jardin Dupont" ], JSON.parse(response.body)["groupes"].flat_map { |g| g["options"].map { _1["libelle"] } }
   end
@@ -226,7 +226,7 @@ class ApiMyAdministrationRecordRulesTest < ActionDispatch::IntegrationTest
     depense("Payée", euros: 7, status: "paid")
     l = depenses
     assert_equal 107, l["total"], "106 + la dépense du setup"
-    assert_not l["tronque"]
+    assert_not l["truncated"]
     assert_equal 107, l["lignes"].size
     assert_equal 1_057_00 + 12_100, l.dig("totaux", "total_incl_vat")
     assert_equal 1_050_00 + 12_100, depenses(status: "processing").dig("totaux", "total_incl_vat")
@@ -250,7 +250,7 @@ class ApiMyAdministrationRecordRulesTest < ActionDispatch::IntegrationTest
   test "le filtre trimestre ne propose que les trimestres de l'exercice" do
     year = Date.current.year
     depense("Ancienne", date: Date.new(year - 1, 5, 1))
-    keys = depenses(exercice: year - 1).dig("filtres", "options", "trimestres").map { _1["cle"] }
+    keys = depenses(exercice: year - 1).dig("filtres", "options", "quarters").map { _1["cle"] }
     assert_includes keys, "#{year - 1}-T2"
     assert_not_includes keys, "#{year}-T1"
   end
@@ -281,14 +281,14 @@ class ApiMyAdministrationRecordRulesTest < ActionDispatch::IntegrationTest
     assert_nil depenses(exercice: year)["lignes"].find { _1["id"] == @expense.id }["cloture"]
     closing = depenses(exercice: year - 1)["lignes"].find { _1["id"] == former.id }["cloture"]
     assert_equal past.label, closing["exercice"]
-    assert_equal Expense::FISCAL_FREE_ATTRIBUTES, closing["libres"]
-    assert_includes closing["libres"], "status"
-    assert_not_includes closing["libres"], "amount_excl_vat"
+    assert_equal Expense::FISCAL_FREE_ATTRIBUTES, closing["free"]
+    assert_includes closing["free"], "status"
+    assert_not_includes closing["free"], "amount_excl_vat"
 
     open = recette("Vente ouverte")
     assert_nil recettes(exercice: year)["lignes"].find { _1["id"] == open.id }["cloture"]
     row = recettes(exercice: year - 1)["lignes"].find { _1["id"] == former_revenue.id }
-    assert_equal [ past.label, Revenue::FISCAL_FREE_ATTRIBUTES ], row["cloture"].values_at("exercice", "libres")
+    assert_equal [ past.label, Revenue::FISCAL_FREE_ATTRIBUTES ], row["cloture"].values_at("exercice", "free")
     assert former.reload.fiscal_locked?
   end
 
@@ -307,20 +307,20 @@ class ApiMyAdministrationRecordRulesTest < ActionDispatch::IntegrationTest
     get "#{EXPENSES}/#{@expense.id}"
     f = JSON.parse(response.body)["depense"]
     assert_empty f["mouvements"]
-    assert_equal [ false, [] ], [ f["soldee"], f["comptes"] ]
+    assert_equal [ false, [] ], [ f["settled"], f["comptes"] ]
 
     rapprocher(@expense, -5_000, "ACOMPTE 1")
     rapprocher(@expense, -3_000, "ACOMPTE 2")
     get "#{EXPENSES}/#{@expense.id}"
     f = JSON.parse(response.body)["depense"]
     assert_equal [ "ACOMPTE 1", "ACOMPTE 2" ], f["mouvements"].map { _1["libelle"] }
-    assert_equal [ -5_000, -3_000 ], f["mouvements"].map { _1["montant_cents"] }
-    assert_not f["soldee"], "80 € sur 121 € : partiellement rapprochée"
+    assert_equal [ -5_000, -3_000 ], f["mouvements"].map { _1["amount_cents"] }
+    assert_not f["settled"], "80 € sur 121 € : partiellement rapprochée"
     assert_equal "rapprochee", f.dig("suppression", "refus")
 
     rapprocher(@expense, -4_100, "SOLDE")
     get "#{EXPENSES}/#{@expense.id}"
-    assert JSON.parse(response.body).dig("depense", "soldee")
+    assert JSON.parse(response.body).dig("depense", "settled")
   end
 
   test "la fiche d'une dépense numérotée porte son numéro, son journal et ses conditions de suppression" do
@@ -330,12 +330,12 @@ class ApiMyAdministrationRecordRulesTest < ActionDispatch::IntegrationTest
     f = JSON.parse(response.body)["depense"]
     assert f["numero"].start_with?("D-")
     assert f["journal"].any?, "chaque geste sur la pièce est au journal"
-    assert_equal true, f.dig("suppression", "motif_requis")
+    assert_equal true, f.dig("suppression", "reason_required")
     assert_equal true, f.dig("suppression", "possible")
 
     draft = depense("Planifiée", status: "planned")
     get "#{EXPENSES}/#{draft.id}"
-    assert_equal false, JSON.parse(response.body).dig("depense", "suppression", "motif_requis")
+    assert_equal false, JSON.parse(response.body).dig("depense", "suppression", "reason_required")
   end
 
   test "la fiche : le justificatif est servi avec son type, pour la visionneuse (PDF, image, autre)" do
@@ -355,9 +355,9 @@ class ApiMyAdministrationRecordRulesTest < ActionDispatch::IntegrationTest
     get "#{REVENUES}/#{r.id}"
     f = JSON.parse(response.body)["recette"]
     assert_equal [ "VIR FORMATION" ], f["mouvements"].map { _1["libelle"] }
-    assert f["soldee"]
+    assert f["settled"]
     assert_equal [ "Jardin Dupont" ], f["ventilation"].map { _1["projet"] }
-    assert_nil f.dig("liens", "dupliquer_facture"), "une recette sans facture se duplique dans le tiroir"
+    assert_nil f.dig("liens", "duplicate_invoice"), "une recette sans facture se duplique dans le tiroir"
   end
 
   test "le tiroir rouvre une pièce par son id, jamais celle d'un autre hub" do

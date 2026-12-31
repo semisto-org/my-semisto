@@ -23,7 +23,7 @@ class Administratio::RevenuesController < Administratio::BaseController
 
   def new
     # 2026-10-22 — « Dupliquer » : le formulaire part d'une copie de la pièce.
-    @source = current_hub.revenues.find(params[:dupliquer]) if params[:dupliquer].present?
+    @source = current_hub.revenues.find(params[:duplicate]) if params[:duplicate].present?
     # Le formulaire est le tiroir React `?piece=nouvelle` : copie, mouvement de départ et Rapprochement de retour y voyagent.
     redirects_to_react(duplicate: @source&.id, from: starting_transaction&.id, return_to: reconciliation_react_return)
   end

@@ -73,7 +73,7 @@ function LogoDrawer({ c, onClose }: { c: CrmContactRecord["contact"]; onClose: (
         )}
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-2">
-            {c.logo_cherchable && (
+            {c.searchable_logo && (
               <Button onClick={() => run({ gesture: "search" }, "Logo trouvé sur le site.")} aria-disabled={logo.isPending || undefined} icon={<Icon name="search" size={15} />} className="max-sm:h-11">
                 Chercher sur le site
               </Button>
@@ -101,7 +101,7 @@ function LogoDrawer({ c, onClose }: { c: CrmContactRecord["contact"]; onClose: (
           />
         </div>
         <p className="m-0 text-secondaire text-texte-discret">
-          {c.logo_cherchable ? (
+          {c.searchable_logo ? (
             "Le logo se cherche tout seul quand tu changes le site web de l'organisation. Une image que tu envoies n'est jamais remplacée."
           ) : (
             <>

@@ -40,10 +40,10 @@ class TodosController < ApplicationController
       redirect_back fallback_location: todoset_return_path(list.ancestor_todoset), notice: t("flash.todos.added")
     elsif params[:todoset_id]
       # ISC-598 — on revient au bloc de tête, champ vide et REFOCALISÉ
-      # (`tache_libre`) : le jet en rafale est le geste du bloc, comme la
+      # (`free_task`) : le jet en rafale est le geste du bloc, comme la
       # saisie en rafale est celui du pied de liste.
       redirect_to todoset_return_path(list.ancestor_todoset, q: params[:q].presence, display: params[:display].presence,
-                    completed: params[:completed].presence, tache_libre: 1), notice: t("flash.todos.added")
+                    completed: params[:completed].presence, free_task: 1), notice: t("flash.todos.added")
     elsif params[:apres].present? || params[:en_tete].present?
       # T-f — insérée au milieu : on revient regarder la liste là où elle est,
       # sans rouvrir de formulaire (la rafale est le geste du PIED de liste).
@@ -51,12 +51,12 @@ class TodosController < ApplicationController
                     completed: params[:completed].presence), notice: t("flash.todos.added")
     elsif params[:retour] == "todolist"
       # T-k — créée depuis la PAGE DE LISTE : on y reste, formulaire rouvert.
-      redirect_to todolist_path(list.ancestor_todolist, nouvelle_tache: list.id), notice: t("flash.todos.added")
+      redirect_to todolist_path(list.ancestor_todolist, new_task: list.id), notice: t("flash.todos.added")
     else
       # On revient avec le formulaire de CETTE liste rouvert : chez eux il reste
       # ouvert après « Add this to-do », et la saisie en rafale est le geste
       # normal quand on remplit une liste.
-      redirect_to todoset_return_path(list.ancestor_todoset, nouvelle_tache: list.id), notice: t("flash.todos.added")
+      redirect_to todoset_return_path(list.ancestor_todoset, new_task: list.id), notice: t("flash.todos.added")
     end
   end
 

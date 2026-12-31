@@ -29,7 +29,7 @@ module Api
 
         # GET /adminland/people_merges?q=&ids=1,2 : les humains du hub (jamais ceux d'un autre hub).
         # `ids` relit deux comptes précis (le préremplissage `survivor_id` / `absorbed_id` de la page v1) ;
-        # `q` cherche dans le nom ou l'e-mail. `hors_portee` : le compte est aussi dans un AUTRE hub, ce qui
+        # `q` cherche dans le nom ou l'e-mail. `out_of_reach` : le compte est aussi dans un AUTRE hub, ce qui
         # exige un superadmin (sans nommer cet autre hub).
         def index
           query = params[:q].to_s.strip
@@ -49,7 +49,7 @@ module Api
           render json: {
             people_merges: {
               query: query,
-              results: shown.map { |u| person_json(u, hors_portee: outside.include?(u.id)) },
+              results: shown.map { |u| person_json(u, out_of_reach: outside.include?(u.id)) },
               truncated: found.size > RESULTS_MAX,
               results_max: RESULTS_MAX
             }
@@ -94,14 +94,14 @@ module Api
 
         # Même forme que le réseau (`Network::PeopleMergesController#person_json`), mais `hubs` ne nomme que le hub
         # courant : un admin de hub ne lit pas les noms des autres hubs d'un compte.
-        def person_json(user, hors_portee: false)
+        def person_json(user, out_of_reach: false)
           {
             id: user.id,
             name: user.full_name,
             display_name: user.display_name,
             email: user.composed_name.present? ? user.email_address : nil,
             hubs: [ { id: current_hub.id, name: current_hub.name } ],
-            hors_portee: hors_portee
+            out_of_reach: out_of_reach
           }
         end
       end

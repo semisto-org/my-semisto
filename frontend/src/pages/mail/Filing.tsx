@@ -88,7 +88,7 @@ function FilingForm({ files, places: seats, onClose }: { files: MailAttachment[]
           ))}
         </ul>
         <div className="flex flex-col gap-1.5">
-          <SearchableList etiquette="Où" visibleLabel="text-libelle font-black text-encre" compact options={[{ valeur: "", libelle: "Choisir un endroit" }, ...options]} valeur={place} onChoose={setPlace} invalid={tried && !place} describedBy={tried && !place ? errorId : undefined} />
+          <SearchableList label="Où" visibleLabel="text-libelle font-black text-encre" compact options={[{ valeur: "", libelle: "Choisir un endroit" }, ...options]} valeur={place} onChoose={setPlace} invalid={tried && !place} describedBy={tried && !place ? errorId : undefined} />
           {tried && !place && <p id={errorId} className="m-0 text-secondaire font-bold text-alerte">Choisis où le ranger.</p>}
         </div>
         {error && <p role="alert" className="m-0 text-secondaire font-bold text-alerte">{error}</p>}

@@ -69,12 +69,12 @@ export function GiftVouchers() {
 
   return (
     <AcademyFrame
-      rubrique="Réglages"
-      onglet="settings"
+      section="Réglages"
+      tab="settings"
       subtab="gift_vouchers"
       lentille={lens}
       query={query}
-      actions={(d) => (d.lien_public ? <PublicLink url={d.lien_public} announce={setAnnouncement} /> : null)}
+      actions={(d) => (d.public_link ? <PublicLink url={d.public_link} announce={setAnnouncement} /> : null)}
     >
       {(d) => (
         <>
@@ -113,10 +113,10 @@ function PublicLink({ url, announce }: { url: string; announce: (t: string) => v
 function Totals({ d }: { d: Data }) {
   const t = d.totaux;
   const checkboxes = [
-    { libelle: "Bons vendus", valeur: String(t.vendus) },
-    { libelle: "Encaissé", valeur: euros(t.montant_cents) },
+    { libelle: "Bons vendus", valeur: String(t.sold) },
+    { libelle: "Encaissé", valeur: euros(t.amount_cents) },
     { libelle: "Places offertes", valeur: String(t.places) },
-    { libelle: "Places utilisées", valeur: String(t.places_utilisees) },
+    { libelle: "Places utilisées", valeur: String(t.used_seats) },
   ];
   return (
     <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="totaux">
@@ -196,14 +196,14 @@ function RowType({ t, announce, onEdit }: { t: VoucherType; announce: (t: string
           {!t.actif && <span className="rounded-full bg-encre/7 px-2 py-0.5 text-xs font-semibold text-encre-douce ring-1 ring-inset ring-encre/10">Pas en vente</span>}
         </span>
         <span className="mt-0.5 block text-sm text-encre-douce">
-          Valable pour toute activité « {t.type_activite} » · TVA {t.taux_tva} %
+          Valable pour toute activité « {t.activity_type} » · TVA {t.vat_rate} %
         </span>
       </span>
       <span className="text-lg font-black tabular-nums text-encre">
-        {euros(t.prix_cents)} <span className="text-sm font-normal text-texte-discret">la place</span>
-        {t.duo && t.prix_duo_cents != null && (
+        {euros(t.price_cents)} <span className="text-sm font-normal text-texte-discret">la place</span>
+        {t.duo && t.duo_price_cents != null && (
           <span className="block text-right text-sm font-semibold text-ton-succes">
-            {euros(t.prix_duo_cents)} <span className="font-normal text-texte-discret">le duo</span>
+            {euros(t.duo_price_cents)} <span className="font-normal text-texte-discret">le duo</span>
           </span>
         )}
       </span>
@@ -252,10 +252,10 @@ function FormType({ d, type, onFinished, onCancel }: { d: Data; type?: VoucherTy
   const [fields, setFields] = useState<FieldsType>({
     name: type?.nom ?? "",
     description: type?.description ?? "",
-    training_type_id: type ? String(type.type_activite_id) : "",
-    price_euros: type ? String(type.prix_cents / 100).replace(".", ",") : "",
-    duo_price_euros: type?.prix_duo_cents != null ? String(type.prix_duo_cents / 100).replace(".", ",") : "",
-    vat_rate: type?.taux_tva ?? (d.taux_tva.includes("21") ? "21" : (d.taux_tva[0] ?? "")),
+    training_type_id: type ? String(type.activity_type_id) : "",
+    price_euros: type ? String(type.price_cents / 100).replace(".", ",") : "",
+    duo_price_euros: type?.duo_price_cents != null ? String(type.duo_price_cents / 100).replace(".", ",") : "",
+    vat_rate: type?.vat_rate ?? (d.vat_rate.includes("21") ? "21" : (d.vat_rate[0] ?? "")),
     duo: type?.duo ?? true,
     active: type?.actif ?? true,
   });
@@ -272,7 +272,7 @@ function FormType({ d, type, onFinished, onCancel }: { d: Data; type?: VoucherTy
     save.mutate(
       {
         id: type?.id,
-        champs: { ...fields, price_euros: fields.price_euros.replace(",", "."), duo_price_euros: fields.duo ? fields.duo_price_euros.replace(",", ".") : "" },
+        fields: { ...fields, price_euros: fields.price_euros.replace(",", "."), duo_price_euros: fields.duo ? fields.duo_price_euros.replace(",", ".") : "" },
       },
       {
         onSuccess: () => onFinished(type ? `Bon « ${fields.name} » enregistré.` : `Bon « ${fields.name} » créé.`),
@@ -281,7 +281,7 @@ function FormType({ d, type, onFinished, onCancel }: { d: Data; type?: VoucherTy
     );
   };
 
-  const options = [{ valeur: "", libelle: "Choisir un type d'activité" }, ...d.types_activite.map((t) => ({ valeur: String(t.id), libelle: t.nom }))];
+  const options = [{ valeur: "", libelle: "Choisir un type d'activité" }, ...d.activity_types.map((t) => ({ valeur: String(t.id), libelle: t.nom }))];
 
   return (
     <form onSubmit={send} className={type ? "flex flex-col gap-4" : `${cardClass} flex flex-col gap-4 p-5`} data-testid="formulaire-type" aria-label={type ? `Modifier le bon ${type.nom}` : "Nouveau type de bon"}>
@@ -292,7 +292,7 @@ function FormType({ d, type, onFinished, onCancel }: { d: Data; type?: VoucherTy
         </label>
         <div className="flex flex-col gap-1">
           <SearchableList
-            etiquette="Valable pour le type d'activité"
+            label="Valable pour le type d'activité"
             visibleLabel={labelClass}
             options={options}
             valeur={fields.training_type_id}
@@ -307,7 +307,7 @@ function FormType({ d, type, onFinished, onCancel }: { d: Data; type?: VoucherTy
         <label className="flex flex-col gap-1">
           <span className={labelClass}>TVA de la vente (%)</span>
           <select className={fieldClass} value={fields.vat_rate} onChange={(e) => set("vat_rate", e.target.value)}>
-            {d.taux_tva.map((t) => (
+            {d.vat_rate.map((t) => (
               <option key={t} value={t}>
                 {t}
               </option>
@@ -363,8 +363,8 @@ const COMMAND_TINTS: Record<string, string> = {
 
 function Companies({ d, announce }: { d: Data; announce: (t: string) => void }) {
   const copy = () => {
-    if (!d.lien_entreprises) return;
-    const url = d.lien_entreprises;
+    if (!d.companies_link) return;
+    const url = d.companies_link;
     void navigator.clipboard?.writeText(url).then(
       () => announce("Lien de la page entreprises copié."),
       () => announce(url),
@@ -376,9 +376,9 @@ function Companies({ d, announce }: { d: Data; announce: (t: string) => void }) 
         <h2 id="offre-entreprises" className="m-0 text-lg font-bold text-encre">
           L'offre entreprises
         </h2>
-        {d.lien_entreprises && (
+        {d.companies_link && (
           <span className="flex flex-wrap items-center gap-2">
-            <a href={d.lien_entreprises} target="_blank" rel="noreferrer" className={`${buttonClass} bg-white text-encre ring-1 ring-inset ring-filet-champ`} data-testid="voir-page-entreprises">
+            <a href={d.companies_link} target="_blank" rel="noreferrer" className={`${buttonClass} bg-white text-encre ring-1 ring-inset ring-filet-champ`} data-testid="voir-page-entreprises">
               Voir la page entreprises
             </a>
             <button type="button" onClick={copy} className={`${buttonClass} bg-encre text-white`} data-testid="copier-lien-entreprises">
@@ -423,8 +423,8 @@ function Companies({ d, announce }: { d: Data; announce: (t: string) => void }) 
 
 function DiscountForm({ d, announce }: { d: Data; announce: (t: string) => void }) {
   const save = useSaveDiscount();
-  const [threshold, setThreshold] = useState(d.remise.seuil != null ? String(d.remise.seuil) : "");
-  const [percentage, setPercentage] = useState(String(d.remise.pourcentage || ""));
+  const [threshold, setThreshold] = useState(d.discount.seuil != null ? String(d.discount.seuil) : "");
+  const [percentage, setPercentage] = useState(String(d.discount.pourcentage || ""));
   const [error, setError] = useState("");
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -469,15 +469,15 @@ function CommandRow({ c, announce }: { c: Command; announce: (t: string) => void
   const [error, setError] = useState("");
   const cancelAction = useRef<HTMLButtonElement>(null);
   const open = c.etat === "ordered" || c.etat === "invoiced";
-  const toIssue = c.etat === "ordered" || (c.etat === "invoiced" && c.facture && !c.facture.envoyee);
+  const toIssue = c.etat === "ordered" || (c.etat === "invoiced" && c.facture && !c.facture.sent);
 
   return (
     <tr className="align-top" data-testid="commande">
-      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-encre-douce">{day(c.commandee_le)}</td>
+      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-encre-douce">{day(c.ordered_on)}</td>
       <td className="px-4 py-3">
         <span className="flex items-center gap-2">
           {c.logo && <img src={c.logo} alt="" className="h-6 max-w-16 object-contain" />}
-          <span className="font-bold text-encre">{c.entreprise}</span>
+          <span className="font-bold text-encre">{c.company}</span>
         </span>
         <span className="block text-xs text-texte-discret">{c.contact}</span>
         <span className="block break-all text-xs text-texte-discret">{c.contact_email}</span>
@@ -491,8 +491,8 @@ function CommandRow({ c, announce }: { c: Command; announce: (t: string) => void
         ))}
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre">
-        {euros(c.montant_cents)}
-        {c.remise_pourcentage > 0 && <span className="block text-xs text-ton-succes">remise {c.remise_pourcentage} %</span>}
+        {euros(c.amount_cents)}
+        {c.discount_percent > 0 && <span className="block text-xs text-ton-succes">remise {c.discount_percent} %</span>}
       </td>
       <td className="px-4 py-3">
         {c.facture?.numero ? (
@@ -502,22 +502,22 @@ function CommandRow({ c, announce }: { c: Command; announce: (t: string) => void
         ) : (
           <span className="text-encre-douce">{c.facture ? "Brouillon" : "Pas encore émise"}</span>
         )}
-        {c.facture?.numero && !c.facture.envoyee && <span className="block text-xs text-texte-discret">pas encore envoyée</span>}
-        {c.erreur_facture && (
+        {c.facture?.numero && !c.facture.sent && <span className="block text-xs text-texte-discret">pas encore envoyée</span>}
+        {c.invoice_error && (
           <span className="mt-1 block max-w-64 text-xs font-semibold text-alerte" data-testid="erreur-facture">
-            {c.erreur_facture}
+            {c.invoice_error}
           </span>
         )}
       </td>
       <td className="px-4 py-3">
         <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${COMMAND_TINTS[c.etat] ?? COMMAND_TINTS.ordered}`} data-testid="commande-etat">
-          {c.etat_libelle}
+          {c.state_label}
         </span>
-        {c.payee_le && <span className="mt-1 block text-xs text-texte-discret">le {day(c.payee_le)}</span>}
+        {c.paid_on && <span className="mt-1 block text-xs text-texte-discret">le {day(c.paid_on)}</span>}
       </td>
       <td className="px-4 py-3 text-right">
         <span className="flex flex-col items-end gap-1">
-          <a href={c.lien_suivi} target="_blank" rel="noreferrer" className={`${buttonClass} min-h-9 bg-white px-3 text-sm text-encre ring-1 ring-inset ring-filet-champ`}>
+          <a href={c.tracked_link} target="_blank" rel="noreferrer" className={`${buttonClass} min-h-9 bg-white px-3 text-sm text-encre ring-1 ring-inset ring-filet-champ`}>
             Page de suivi
           </a>
           {toIssue && (
@@ -527,7 +527,7 @@ function CommandRow({ c, announce }: { c: Command; announce: (t: string) => void
               aria-disabled={invoice.isPending}
               onClick={() =>
                 invoice.mutate(c.id, {
-                  onSuccess: () => announce(`Facture de ${c.entreprise} relancée.`),
+                  onSuccess: () => announce(`Facture de ${c.company} relancée.`),
                   onError: (e) => setError(errorMessage(e)),
                 })
               }
@@ -543,14 +543,14 @@ function CommandRow({ c, announce }: { c: Command; announce: (t: string) => void
           )}
           {confirmed && (
             <ConfirmationOnline
-              texte={`Annuler la commande de ${c.entreprise} ? Ses bons sont annulés. Une facture déjà émise se crédite dans Administratif.`}
+              texte={`Annuler la commande de ${c.company} ? Ses bons sont annulés. Une facture déjà émise se crédite dans Administratif.`}
               libelle="Annuler la commande"
               backLabel="Garder"
               danger
               envoi={cancel.isPending}
               onConfirm={() =>
                 cancel.mutate(c.id, {
-                  onSuccess: () => announce(`Commande de ${c.entreprise} annulée.`),
+                  onSuccess: () => announce(`Commande de ${c.company} annulée.`),
                   onError: (e) => setError(errorMessage(e)),
                   onSettled: () => setConfirmed(false),
                 })
@@ -618,42 +618,42 @@ function VoucherRow({ b, announce }: { b: Voucher; announce: (t: string) => void
   const [error, setError] = useState("");
   const cancelAction = useRef<HTMLButtonElement>(null);
   // Un bon d'entreprise en attente s'annule avec sa commande, pas seul.
-  const cancellable = (b.etat === "pending" || b.etat === "scheduled" || b.etat === "valid") && b.places_utilisees === 0 && !(b.commande_id && b.etat === "pending");
+  const cancellable = (b.etat === "pending" || b.etat === "scheduled" || b.etat === "valid") && b.used_seats === 0 && !(b.order_id && b.etat === "pending");
 
   const detailState =
-    b.etat === "scheduled" && b.envoi_le
-      ? `part le ${moment(b.envoi_le)}`
-      : b.etat === "valid" && b.expire_le
-        ? `jusqu'au ${day(b.expire_le)}`
-        : b.etat === "expired" && b.expire_le
-          ? `le ${day(b.expire_le)}`
+    b.etat === "scheduled" && b.sending_on
+      ? `part le ${moment(b.sending_on)}`
+      : b.etat === "valid" && b.expires_on
+        ? `jusqu'au ${day(b.expires_on)}`
+        : b.etat === "expired" && b.expires_on
+          ? `le ${day(b.expires_on)}`
           : null;
 
   return (
     <tr className="align-top" data-testid="bon">
-      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-encre-douce">{day(b.achete_le)}</td>
+      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-encre-douce">{day(b.bought_on)}</td>
       <td className="px-4 py-3">
         <span className="block font-bold text-encre">{b.type}</span>
         <span className="block font-mono text-xs tracking-wide text-texte-discret">{b.code}</span>
       </td>
       <td className="px-4 py-3">
-        <span className="block text-encre">{b.acheteur}</span>
-        <span className="block break-all text-xs text-texte-discret">{b.acheteur_email}</span>
+        <span className="block text-encre">{b.purchaser}</span>
+        <span className="block break-all text-xs text-texte-discret">{b.buyer_email}</span>
       </td>
       <td className="px-4 py-3">
-        <span className="block text-encre">{b.commande_id ? "À compléter" : b.beneficiaire}</span>
+        <span className="block text-encre">{b.order_id ? "À compléter" : b.beneficiary}</span>
         <span className="block break-all text-xs text-texte-discret">
-          {b.commande_id ? "Commande entreprise" : b.envoi === "buyer" ? "Remis par l'acheteur·euse" : b.beneficiaire_email}
+          {b.order_id ? "Commande entreprise" : b.envoi === "buyer" ? "Remis par l'acheteur·euse" : b.beneficiary_email}
         </span>
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre">
-        {b.places_utilisees} / {b.places}
+        {b.used_seats} / {b.places}
         {b.places === 2 && <span className="block text-xs text-texte-discret">duo</span>}
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre">{euros(b.montant_cents)}</td>
+      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre">{euros(b.amount_cents)}</td>
       <td className="px-4 py-3">
         <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${TINTS[b.etat] ?? TINTS.pending}`} data-testid="bon-etat">
-          {b.etat_libelle}
+          {b.state_label}
         </span>
         {detailState && <span className="mt-1 block text-xs text-texte-discret">{detailState}</span>}
       </td>
@@ -666,7 +666,7 @@ function VoucherRow({ b, announce }: { b: Voucher; announce: (t: string) => void
               aria-disabled={send.isPending}
               onClick={() =>
                 send.mutate(b.id, {
-                  onSuccess: () => announce(`Bon ${b.code} envoyé à ${b.beneficiaire}.`),
+                  onSuccess: () => announce(`Bon ${b.code} envoyé à ${b.beneficiary}.`),
                   onError: (e) => setError(errorMessage(e)),
                 })
               }

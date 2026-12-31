@@ -18,7 +18,7 @@ module Api
           # CE geste au porteur du grant `conceptio` non membre du projet, et
           # `ensure_coordination_editor!` vient de le vérifier. L'API et l'écran
           # déclarent la même exception, au même endroit de leur geste.
-          ProjectWriteGuarded.geste_gouverne_ailleurs do
+          ProjectWriteGuarded.action_governed_elsewhere do
             recording = Recording.compose!(
               bucket: @design, creator: Current.user,
               recordable: PhaseTransition.new(from_phase: @design.design_phase.presence,

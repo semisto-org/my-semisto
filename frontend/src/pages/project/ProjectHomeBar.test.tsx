@@ -29,20 +29,20 @@ const tool = (id: number, kind: string, name: string, extra: Partial<HomeTool> =
 const BASE: ProjectHome = {
   projet: {
     id: 7, name: "Verger des Sources", hub_id: 1, kind: "Cercle", pole: null, description: null, archived: false, read_only: false,
-    access: "invite_only", demande_acces: null, gerer: true,
-    etoile: false, membre: true, moi: 1, peut_quitter: true, peut_modele: true, hq: false,
+    access: "invite_only", access_request: null, manage: true,
+    star: false, membre: true, moi: 1, can_leave: true, can_make_template: true, hq: false,
   },
-  chat: { offert: true, actif: true, peut_gerer: true, salons: [{ id: 500, nom: "Général", non_lus: 3 }] },
+  chat: { offered: true, actif: true, can_manage: true, salons: [{ id: 500, nom: "Général", non_lus: 3 }] },
   outils: [tool(1, "message_board", "Messages"), tool(2, "plan", "Conception"), tool(3, "palette", "Palette"), tool(4, "participant_list", "Participants")],
-  mis_en_avant: [],
+  featured: [],
   membres: [{ id: 2, name: "Julie Dupont" }, { id: 3, name: "Tom Lambert" }],
 };
 
 const SETTINGS = {
   projet: { id: 7, hub_id: 1, name: "Verger des Sources" },
   outils: [],
-  outils_hors_onglets: [],
-  ajoutables: [
+  tools_outside_tabs: [],
+  addable: [
     { kind: "vault", label: "Docs et fichiers", url_required: false },
     { kind: "external_link", label: "Lien externe", url_required: true },
   ],
@@ -68,7 +68,7 @@ function stub(data: ProjectHome = BASE, role = "member", override?: Override) {
       if (tableOfContents) return tableOfContents;
       if (url.endsWith("/my/projects/7/settings")) return Promise.resolve(new Response(JSON.stringify({ project_settings: SETTINGS }), { status: 200 }));
       if (url.endsWith("/projects/7/star")) {
-        state.projet.etoile = method === "PATCH";
+        state.projet.star = method === "PATCH";
         return Promise.resolve(new Response("{}", { status: 200 }));
       }
       if (url.endsWith("/projects/7/chat")) {
@@ -184,7 +184,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
 
   it("le Chat éteint s'allume d'un clic pour qui règle le projet, et un lecteur n'en lit que l'état", async () => {
     const off = structuredClone(BASE);
-    off.chat = { offert: true, actif: false, peut_gerer: true, salons: [] };
+    off.chat = { offered: true, actif: false, can_manage: true, salons: [] };
     const calls = stub(off);
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Chat désactivé : l'activer" }));
@@ -195,7 +195,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
     cleanup();
 
     const reader = structuredClone(BASE);
-    reader.chat = { offert: true, actif: false, peut_gerer: false, salons: [] };
+    reader.chat = { offered: true, actif: false, can_manage: false, salons: [] };
     stub(reader);
     renderPage();
     expect(await screen.findByText("Chat désactivé")).toBeInTheDocument();
@@ -204,7 +204,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
 
   it("un hub qui n'offre pas le Chat : aucun bouton", async () => {
     const data = structuredClone(BASE);
-    data.chat = { offert: false, actif: false, peut_gerer: false, salons: [] };
+    data.chat = { offered: false, actif: false, can_manage: false, salons: [] };
     stub(data);
     renderPage();
     await screen.findByTestId("perma-toolbar");
@@ -240,8 +240,8 @@ describe("Accueil d'un projet : la barre permanente", () => {
 
   it("sans droit de régler le projet : ni « Ajouter un outil », ni modèle ; un membre simple peut encore quitter", async () => {
     const data = structuredClone(BASE);
-    data.projet = { ...data.projet, gerer: false, peut_modele: false };
-    data.chat = { ...data.chat, peut_gerer: false };
+    data.projet = { ...data.projet, manage: false, can_make_template: false };
+    data.chat = { ...data.chat, can_manage: false };
     stub(data);
     renderPage();
     await screen.findByTestId("perma-toolbar");
@@ -311,7 +311,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
     const data = structuredClone(BASE);
     data.projet = {
       ...data.projet, design: true, conception_url: "/projects/7/conception",
-      outils_anciens: [{ nom: "Tâches (ancien)", url: "/todosets/70" }, { nom: "Docs et fichiers (ancien)", url: "/vaults/71" }],
+      former_tools: [{ nom: "Tâches (ancien)", url: "/todosets/70" }, { nom: "Docs et fichiers (ancien)", url: "/vaults/71" }],
     };
     stub(data);
     renderPage();
@@ -354,7 +354,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
 
   it("projet déjà partagé : « Partagé au réseau Nova ✓ », retrait confirmé par DELETE", async () => {
     const data = structuredClone(BASE);
-    data.projet.nova_partage = true;
+    data.projet.nova_sharing = true;
     const calls = stub(data, "admin");
     renderPage();
     fireEvent.click((await openActions()).getByRole("menuitem", { name: "Partagé au réseau Nova ✓" }));
@@ -376,7 +376,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
     cleanup();
 
     const withoutRight = structuredClone(BASE);
-    withoutRight.projet = { ...withoutRight.projet, archived: true, gerer: false };
+    withoutRight.projet = { ...withoutRight.projet, archived: true, manage: false };
     stub(withoutRight);
     renderPage();
     expect(await screen.findByText("Archivé")).toBeInTheDocument();

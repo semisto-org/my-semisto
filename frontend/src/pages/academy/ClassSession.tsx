@@ -123,10 +123,10 @@ function Content({ page, pageTitle }: { page: ClassSessionPage; pageTitle: strin
         {announcement}
       </p>
       <h2 className="m-0 text-[clamp(1.4rem,4vw,1.75rem)] font-black text-encre">{pageTitle}</h2>
-      {page.annulation?.annulee && (
+      {page.cancellation?.annulee && (
         <div className="rounded-xl bg-tuile-rose px-4 py-3 text-sm text-ton-erreur ring-1 ring-inset ring-alerte/30" data-testid="seance-annulee">
           <p className="m-0 font-bold">Cette séance est annulée.</p>
-          {page.annulation.motif && <p className="m-0 mt-1 [overflow-wrap:anywhere]">Motif : {page.annulation.motif}</p>}
+          {page.cancellation.motif && <p className="m-0 mt-1 [overflow-wrap:anywhere]">Motif : {page.cancellation.motif}</p>}
         </div>
       )}
       {page.lecture ? (
@@ -151,31 +151,31 @@ function Content({ page, pageTitle }: { page: ClassSessionPage; pageTitle: strin
 // ── Le formulaire ───────────────────────────────────────────────────────────
 
 function Form({ page }: { page: ClassSessionPage }) {
-  const c = page.champs;
+  const c = page.fields;
   const navigate = useNavigate();
   const action = useClassSessionAction();
   const ident = useId();
   const [title, setTitle] = useState(c.titre);
-  const [dateStart, setDateStart] = useState(c.debut_date ?? "");
-  const [hourStart, setHourStart] = useState(c.debut_heure ?? "");
-  const [endDate, setEndDate] = useState(c.fin_date ?? "");
-  const [hourEnd, setHourEnd] = useState(c.fin_heure ?? "");
+  const [dateStart, setDateStart] = useState(c.start_date ?? "");
+  const [hourStart, setHourStart] = useState(c.start_time ?? "");
+  const [endDate, setEndDate] = useState(c.end_date ?? "");
+  const [hourEnd, setHourEnd] = useState(c.end_time ?? "");
   const [day, setDay] = useState(c.journee);
   // Comme en v1 : la date de fin se cache tant que la séance tient sur une journée.
-  const [severalDays, setSeveralDays] = useState(!!c.fin_date && c.fin_date !== c.debut_date);
-  const [pointAppointment, setPointAppointment] = useState(c.point_rdv);
-  const [toTake, setToTake] = useState(c.a_emporter);
+  const [severalDays, setSeveralDays] = useState(!!c.end_date && c.end_date !== c.start_date);
+  const [pointAppointment, setPointAppointment] = useState(c.meeting_point);
+  const [toTake, setToTake] = useState(c.to_take);
   const [facilitators, setFacilitators] = useState(c.animateurs);
-  const unrolled = useRef(c.deroule);
-  const accommodation = useRef(c.hebergement);
+  const unrolled = useRef(c.unrolled);
+  const accommodation = useRef(c.accommodation);
   const meal = useRef(c.repas);
   // Le serveur dit si l'éditeur sait relire le texte (vidéos, cadres intégrés et pièces jointes sont gardés intacts) ;
   // sans son avis, l'écran en juge d'après le texte.
-  const unrolledEditable = useMemo(() => c.deroule_editable ?? editableNotes(c.deroule), [c.deroule, c.deroule_editable]);
-  const editableAccommodation = useMemo(() => c.hebergement_editable ?? editableNotes(c.hebergement), [c.hebergement, c.hebergement_editable]);
-  const editableMeal = useMemo(() => c.repas_editable ?? editableNotes(c.repas), [c.repas, c.repas_editable]);
-  const moreOptions = page.liens.plus_options;
-  const [reach, setReach] = useState<Reach>(page.regle ? "all" : "this");
+  const unrolledEditable = useMemo(() => c.unrolled_editable ?? editableNotes(c.unrolled), [c.unrolled, c.unrolled_editable]);
+  const editableAccommodation = useMemo(() => c.accommodation_editable ?? editableNotes(c.accommodation), [c.accommodation, c.accommodation_editable]);
+  const editableMeal = useMemo(() => c.meal_editable ?? editableNotes(c.repas), [c.repas, c.meal_editable]);
+  const moreOptions = page.liens.more_options;
+  const [reach, setReach] = useState<Reach>(page.rule ? "all" : "this");
   const [errors, setErrors] = useState<{ titre?: string; debut?: string }>({});
   const [refusal, setRefusal] = useState<string | null>(null);
   const titleField = useRef<HTMLInputElement>(null);
@@ -190,7 +190,7 @@ function Form({ page }: { page: ClassSessionPage }) {
   // La fin suit le début en gardant la durée (v1 `schedule_form_controller#syncEnd`).
   // La durée se mesure depuis le dernier début VALABLE : un champ vidé puis
   // retapé déplace encore la fin.
-  const lastStart = useRef({ date: c.debut_date ?? "", heure: c.debut_heure ?? "" });
+  const lastStart = useRef({ date: c.start_date ?? "", heure: c.start_time ?? "" });
   const moveStart = (date: string, hour: string) => {
     const base = lastStart.current;
     if (validDate(base.date) && validDate(date) && validDate(endDate)) {
@@ -237,8 +237,8 @@ function Form({ page }: { page: ClassSessionPage }) {
 
     const g: ClassSessionAction =
       page.id === null
-        ? { geste: "ajouter", calendrier: page.calendrier_id, champs: fields() }
-        : { geste: "modifier", id: page.id, champs: fields(), ...(page.serie ? { portee: reach } : {}) };
+        ? { geste: "ajouter", calendrier: page.calendar_id, fields: fields() }
+        : { geste: "modifier", id: page.id, fields: fields(), ...(page.series ? { portee: reach } : {}) };
     action.mutate(g, {
       onSuccess: () => navigate(page.retour.replace(/^\/app/, ""), { state: { annonce: page.id === null ? ANNOUNCEMENTS.added : ANNOUNCEMENTS.edited } }),
       onError: (err) => setRefusal(classSessionMessage(err)),
@@ -345,12 +345,12 @@ function Form({ page }: { page: ClassSessionPage }) {
           id={`${ident}-deroule`}
           libelle="Déroulé de la journée"
           textHelp="Heure par heure : accueil, ateliers, pauses, repas, clôture. Les participant·es le retrouvent sur leur page d'activité."
-          initial={c.deroule}
+          initial={c.unrolled}
           editable={unrolledEditable}
           onChange={(h) => (unrolled.current = h)}
         />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Rich id={`${ident}-hebergement`} libelle="Hébergement" initial={c.hebergement} editable={editableAccommodation} onChange={(h) => (accommodation.current = h)} />
+          <Rich id={`${ident}-hebergement`} libelle="Hébergement" initial={c.accommodation} editable={editableAccommodation} onChange={(h) => (accommodation.current = h)} />
           <Rich id={`${ident}-repas`} libelle="Repas" initial={c.repas} editable={editableMeal} onChange={(h) => (meal.current = h)} />
         </div>
         <div className={labelClass}>
@@ -371,13 +371,13 @@ function Form({ page }: { page: ClassSessionPage }) {
         <PeopleChoice
           titre="Animateurs"
           textHelp="Les contacts du Réseau Academy qui animent cette séance."
-          proposable={page.animateurs_proposables}
+          proposable={page.offerable_facilitators}
           chosen={facilitators}
           onChange={setFacilitators}
         />
       </fieldset>
 
-      {page.id !== null && page.serie && (
+      {page.id !== null && page.series && (
         <fieldset className="m-0 flex min-w-0 flex-col gap-1 rounded-xl border border-prune/20 bg-tuile-lavande/50 p-3">
           <legend className="px-1 text-sm font-bold text-encre">Appliquer la modification à</legend>
           {(
@@ -479,13 +479,13 @@ function Actions({ page, id, announce }: { page: ClassSessionPage; id: number; a
   const action = useClassSessionAction();
   const [isOpen, setOpen] = useState<Panel>(null);
   const [reason, setReason] = useState("");
-  const [deletionReach, setDeletionReach] = useState<Reach>(page.regle ? "all" : "this");
+  const [deletionReach, setDeletionReach] = useState<Reach>(page.rule ? "all" : "this");
   const [refusal, setRefusal] = useState<string | null>(null);
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
   const ident = useId();
   // Le geste fait, le bouton d'en face prend le focus (annuler ↔ rétablir).
   const [focusOn, setFocusOn] = useState<string | null>(null);
-  const a = page.annulation;
+  const a = page.cancellation;
 
   useEffect(() => {
     if (focusOn && triggers.current[focusOn]) {
@@ -603,8 +603,8 @@ function Actions({ page, id, announce }: { page: ClassSessionPage; id: number; a
         {isOpen === "supprimer" &&
           panel(
             "supprimer",
-            page.serie && deletionReach === "all" ? "Supprimer toute la série ?" : "Supprimer cette séance ?",
-            page.serie ? (
+            page.series && deletionReach === "all" ? "Supprimer toute la série ?" : "Supprimer cette séance ?",
+            page.series ? (
               <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
                 <legend className="mb-1 p-0 text-sm font-bold text-encre">Supprimer</legend>
                 {(
@@ -632,7 +632,7 @@ function Actions({ page, id, announce }: { page: ClassSessionPage; id: number; a
             ),
             "Oui, supprimer",
             () =>
-              act({ geste: "supprimer", id, ...(page.serie ? { portee: deletionReach } : {}) }, () =>
+              act({ geste: "supprimer", id, ...(page.series ? { portee: deletionReach } : {}) }, () =>
                 navigate(page.retour.replace(/^\/app/, ""), { state: { annonce: ANNOUNCEMENTS.deleted } }),
               ),
           )}

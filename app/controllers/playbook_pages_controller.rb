@@ -40,7 +40,7 @@ class PlaybookPagesController < ApplicationController
   end
 
   def deplacer
-    PlaybookOrder.deplacer!(@page.parent.recordable.page_recordings.to_a, @page, params[:sens])
+    PlaybookOrder.deplacer!(@page.parent.recordable.page_recordings.to_a, @page, params[:direction])
     redirect_back fallback_location: playbook_chapter_path(@page.parent)
   end
 

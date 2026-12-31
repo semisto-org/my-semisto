@@ -118,9 +118,9 @@ function Breakdown({ p, published }: { p: BreakdownPage; published: (label: stri
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section aria-labelledby="repartition-nouvelle" className={`${cardClass} flex min-w-0 flex-col gap-5 p-4 sm:p-6`}>
-        <p className={`m-0 text-sm ${p.en_vigueur ? "text-encre-douce" : "font-bold text-ton-attention"}`}>
-          {p.en_vigueur
-            ? `En vigueur : ${p.en_vigueur.libelle} depuis le ${longDay(p.en_vigueur.depuis)} (pot du projet : ${p.en_vigueur.pot}).`
+        <p className={`m-0 text-sm ${p.in_force ? "text-encre-douce" : "font-bold text-ton-attention"}`}>
+          {p.in_force
+            ? `En vigueur : ${p.in_force.libelle} depuis le ${longDay(p.in_force.depuis)} (pot du projet : ${p.in_force.pot}).`
             : "Aucune répartition publiée : le décompte des sessions ne peut pas encore se calculer."}
         </p>
         <h2 id="repartition-nouvelle" className="m-0 text-lg font-bold text-encre">
@@ -165,10 +165,10 @@ function Breakdown({ p, published }: { p: BreakdownPage; published: (label: stri
             })}
           </div>
           <SearchableList
-            etiquette="Projet qui reçoit sa part"
+            label="Projet qui reçoit sa part"
             visibleLabel={labelClass}
             inputId="repartition-pot"
-            options={[{ valeur: "", libelle: p.sans_pot }, ...p.projets.map((x) => ({ valeur: String(x.id), libelle: x.nom }))]}
+            options={[{ valeur: "", libelle: p.without_pot }, ...p.projets.map((x) => ({ valeur: String(x.id), libelle: x.nom }))]}
             valeur={v.pot}
             onChoose={(pot) => {
               setV({ ...v, pot });

@@ -31,11 +31,11 @@ module Api
                  with: -> { render_error("too_many_requests", :too_many_requests) }
 
       def personnes
-        render json: { hub_reglages_personnes: vue.cadre.merge(vue.personnes) }
+        render json: { hub_settings_people: vue.cadre.merge(vue.personnes) }
       end
 
       def groupes
-        render json: { hub_reglages_groupes: vue.cadre.merge(vue.groupes) }
+        render json: { hub_settings_groups: vue.cadre.merge(vue.groupes) }
       end
 
       # C6 : l'organisation du hub. Les écritures restent celles de l'API
@@ -104,7 +104,7 @@ module Api
 
       def grant_lens
         lens = params.require(:lentille).to_s
-        return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::MANAGEABLE_FROM_HUB) unless gerable?(lens)
+        return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::MANAGEABLE_FROM_HUB) unless manageable?(lens)
 
         grant = InterfaceGrant.grant_from_hub(hub: current_hub, user: @membership.user, interface: lens, par: Current.user)
         return render_error("already_granted", :unprocessable_content, messages: grant.errors.full_messages) unless grant.persisted?
@@ -114,7 +114,7 @@ module Api
 
       def remove_lens
         lens = params[:lentille].to_s
-        return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::MANAGEABLE_FROM_HUB) unless gerable?(lens)
+        return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::MANAGEABLE_FROM_HUB) unless manageable?(lens)
 
         grant = InterfaceGrant.governed_by(current_hub, @membership.user, lens)
         return render_error("not_granted", :not_found) if grant.nil?
@@ -140,7 +140,7 @@ module Api
         return render_error("screen_only", :forbidden) unless @current_api_token.is_a?(SessionApiToken)
 
         PasswordsMailer.reset(@membership.user, from_admin: true).deliver_later
-        render json: { envoye_a: @membership.user.full_name }, status: :accepted
+        render json: { sent_a: @membership.user.full_name }, status: :accepted
       end
 
       # C0 : « Ses projets » or « Tous les projets » for this person in this hub.
@@ -171,13 +171,13 @@ module Api
 
       private
 
-      def vue = @vue ||= HubSettingsView.new(hub: current_hub, lecteur: Current.user)
+      def vue = @vue ||= HubSettingsView.new(hub: current_hub, reader: Current.user)
 
       def set_membership
         @membership = current_hub.memberships.find(params[:id])
       end
 
-      def gerable?(lens) = InterfaceGrant::MANAGEABLE_FROM_HUB.include?(lens)
+      def manageable?(lens) = InterfaceGrant::MANAGEABLE_FROM_HUB.include?(lens)
 
       def personne = vue.personne(current_hub.memberships.includes(user: :interface_grants).find(@membership.id))
     end

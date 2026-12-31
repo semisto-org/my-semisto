@@ -23,7 +23,7 @@ class PlanPdfTest < ActiveSupport::TestCase
   end
 
   # Le texte d'un PDF HexaPDF s'écrit en `[...]TJ`, pas en `(...)Tj`.
-  def textes(bytes)
+  def texts(bytes)
     doc = HexaPDF::Document.new(io: StringIO.new(bytes))
     doc.pages.first.contents.to_s.scan(/\((.*?)\)/).flatten
   end
@@ -50,7 +50,7 @@ class PlanPdfTest < ActiveSupport::TestCase
   end
 
   test "le cartouche porte le projet, l'échelle, l'emprise et la date" do
-    content = textes(pdf_for.render).join(" | ")
+    content = texts(pdf_for.render).join(" | ")
 
     assert_match "Verger de la cure", content
     assert_match "Échelle 1:200", content.encode("UTF-8", "ISO-8859-1", invalid: :replace)
@@ -60,7 +60,7 @@ class PlanPdfTest < ActiveSupport::TestCase
   end
 
   test "la barre d'échelle porte un nombre ROND de mètres" do
-    content = textes(pdf_for.render).join(" | ")
+    content = texts(pdf_for.render).join(" | ")
     assert_match(/\b(1|2|5|10|20) m\b/, content)
   end
 

@@ -75,7 +75,7 @@ module Api
       def inline_record = @piece
 
       def resource
-        AdministrationVatResource.new(vat: vat_return, filtres: @filters, onglet: onglet, a_corriger: params[:to_fix].to_s == "1",
+        AdministrationVatResource.new(vat: vat_return, filtres: @filters, tab: tab, to_fix: params[:to_fix].to_s == "1",
                                      admin: Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? == true,
                                      colonnes: colonnes)
       end
@@ -83,12 +83,12 @@ module Api
       # Les colonnes du tableau des pièces, choisies par la personne (le menu
       # « Colonnes » écrit par `PATCH /my/administration/columns/:table`).
       def colonnes
-        table = onglet == "expenses" ? "tva_depenses" : "tva_recettes"
+        table = tab == "expenses" ? "tva_depenses" : "tva_recettes"
         ::Administratio::ExpensesView.columns_json(::Administratio::TableColumns.for(Current.user, table), table)
       end
 
       def vat_return = @vat ||= VatReturn.new(current_hub, @quarter, structure: @structure)
-      def onglet = AdministrationVatResource::TABS.include?(params[:tab]) ? params[:tab] : "expenses"
+      def tab = AdministrationVatResource::TABS.include?(params[:tab]) ? params[:tab] : "expenses"
 
       # Les filtres, comme `Administratio::TvaController#set_vat_return` et
       # `Administratio::FiscalYearScope`, l'exercice lu dans l'URL plutôt qu'en session.
@@ -103,7 +103,7 @@ module Api
         all |= [ request ] if request
         quarters = all.select { |q| period.nil? || period.cover?(q.range.first) }
         @quarter = request || [ VatReturn.default_quarter ].find { |q| quarters.include?(q) } || quarters.first || VatReturn.default_quarter
-        @filters = { structures: structures, exercice: year, exercices: exercices(year), trimestres: quarters }
+        @filters = { structures: structures, exercice: year, exercices: exercices(year), quarters: quarters }
       end
 
       # Sans choix : l'exercice en cours (l'année civile), comme la barre v1.

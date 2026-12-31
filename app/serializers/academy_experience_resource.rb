@@ -17,13 +17,13 @@ class AcademyExperienceResource
   attribute(:types) { |c| c.types.map { |t| { id: t.id, nom: t.name } } }
   attribute(:lieux) { |c| self.class.lieux(c) }
   attribute(:liens) { |_| { types: Academio::ReactLinks.types } }
-  attribute(:deuxiemes_samedis, &:deuxiemes_samedis?)
+  attribute(:second_saturdays, &:second_saturdays?)
 
   # Le modèle d'une date à ouvrir : le prochain deuxième samedi libre, le lieu
   # d'office, les heures et le type de la dernière date ouverte.
   attribute :modele do |c|
     m = c.modele
-    { date: m.date&.iso8601, debut: m.start_time, fin: m.end_time, type_id: m.training_type_id, lieu_id: m.training_location_id }
+    { date: m.date&.iso8601, debut: m.start_time, fin: m.end_time, type_id: m.training_type_id, venue_id: m.training_location_id }
   end
 
   attribute :dates do |c|
@@ -31,11 +31,11 @@ class AcademyExperienceResource
       state = slot.state
       {
         id: slot.id, date: slot.date.iso8601, debut: slot.start_time, fin: slot.end_time,
-        etat: state.to_s, etat_libelle: I18n.t("academio.experience.states.#{state}"),
+        etat: state.to_s, state_label: I18n.t("academio.experience.states.#{state}"),
         theme: slot.theme.presence, lieu: slot.training_location&.name,
         propositions: slot.assigned? ? 0 : c.propositions[slot.id].to_i,
         session: slot.assigned? && slot.project ? { nom: slot.project.name } : nil,
-        date_limite: state.in?(%i[open deadline_passed]) ? slot.proposals_deadline.iso8601 : nil,
+        limit_date: state.in?(%i[open deadline_passed]) ? slot.proposals_deadline.iso8601 : nil,
         url: "#{ROOT}/#{slot.id}"
       }
     end

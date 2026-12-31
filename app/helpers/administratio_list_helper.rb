@@ -102,12 +102,12 @@ module AdministratioListHelper
   # et `data-col-tete` la garde en première place quand on réordonne.
   def table_open_head(th_class)
     tag.th(tag.span(t("administratio.liste.ouvrir_detail"), class: "sr-only"),
-           class: "#{th_class.sub(/\bpx-\d\b/, "pr-0")} w-px", data: { col_tete: "" })
+           class: "#{th_class.sub(/\bpx-\d\b/, "pr-0")} w-px", data: { header_column: "" })
   end
 
   def table_open_cell(url, td_class, testid: nil)
     label = t("administratio.liste.ouvrir_detail")
-    tag.td(class: "#{td_class.sub(/\bpx-\d\b/, "pr-0")} w-px", data: { col_tete: "" }) do
+    tag.td(class: "#{td_class.sub(/\bpx-\d\b/, "pr-0")} w-px", data: { header_column: "" }) do
       link_to url, class: "link-plain inline-flex h-7 w-7 items-center justify-center rounded-md text-loam-400 transition hover:bg-loam-100 hover:text-adm-ink focus-visible:text-adm-ink",
               title: label, aria: { label: label },
               data: { turbo_frame: "document_modal", testid: testid || "table-open-detail" } do
@@ -161,7 +161,7 @@ module AdministratioListHelper
                   "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true")
     tag.span(svg + tag.span(title, class: "sr-only"), title: title,
              class: "inline-flex #{allocated ? "text-adm" : "text-loam-300"}",
-             data: { testid: "#{prefix}-ventilation", ventilee: allocated.to_s })
+             data: { testid: "#{prefix}-ventilation", allocated: allocated.to_s })
   end
 
   # 2026-11-01 — pourquoi la date, le compte et le montant d'un mouvement ne se

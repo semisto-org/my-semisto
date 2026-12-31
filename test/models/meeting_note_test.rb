@@ -10,10 +10,10 @@ class MeetingNoteTest < ActiveSupport::TestCase
 
   setup do
     @author = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @author)
-    [ @author, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @author, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @author).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @author, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
@@ -38,8 +38,8 @@ class MeetingNoteTest < ActiveSupport::TestCase
   test "deux personnes différentes prennent chacune leur note sur le même événement" do
     Current.user = @author
     @entry.meeting_notes.create!(user: @author, body: "<div>Celle d'un</div>")
-    Current.user = @lecteur
-    @entry.meeting_notes.create!(user: @lecteur, body: "<div>Celle de deux</div>")
+    Current.user = @reader
+    @entry.meeting_notes.create!(user: @reader, body: "<div>Celle de deux</div>")
 
     assert_equal 2, @entry.meeting_notes.count
   end
@@ -49,13 +49,13 @@ class MeetingNoteTest < ActiveSupport::TestCase
   test "seul l'auteur écrit sa note : créer ou modifier celle d'un autre lève NotAuthor" do
     # Créer la note d'un AUTRE (qui n'en a pas encore) : refusé par la garde,
     # pas par un accident d'unicité.
-    Current.user = @lecteur
+    Current.user = @reader
     assert_raises(MeetingNote::NotAuthor) { @entry.meeting_notes.create!(user: @author, body: "<div>Intrusion</div>") }
 
     Current.user = @author
     note = @entry.meeting_notes.create!(user: @author, body: "<div>Parcelle sud</div>")
 
-    Current.user = @lecteur
+    Current.user = @reader
     assert_raises(MeetingNote::NotAuthor) { note.update!(body: "<div>Réécrite par un autre</div>") }
     assert_raises(MeetingNote::NotAuthor) { note.destroy! }
 
@@ -74,8 +74,8 @@ class MeetingNoteTest < ActiveSupport::TestCase
     empty = @entry.meeting_notes.create!(user: @author, body: "<div></div>")
     assert_not empty.content?
 
-    Current.user = @lecteur
-    full = @entry.meeting_notes.create!(user: @lecteur, body: "<div>Le devis est arrivé.</div>")
+    Current.user = @reader
+    full = @entry.meeting_notes.create!(user: @reader, body: "<div>Le devis est arrivé.</div>")
     assert full.content?
   end
 

@@ -46,10 +46,10 @@ const LEDGER = {
 const SHELL = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
   barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
-  colonnes: { table: "transactions", ordre: Object.keys(LABELS), masquees: ["source"], requises: ["counterpart"], defaut: true, libelles: LABELS },
+  colonnes: { table: "transactions", order: Object.keys(LABELS), hidden: ["source"], required: ["counterpart"], defaut: true, labels: LABELS },
 };
 
-const TRANSACTION: { id: number; exercice_cloture: string | null; journal: never[]; suppression: { possible: boolean; motif_requis: boolean; refus: string | null } } = { id: 1, exercice_cloture: null, journal: [], suppression: { possible: true, motif_requis: true, refus: null } };
+const TRANSACTION: { id: number; exercice_cloture: string | null; journal: never[]; suppression: { possible: boolean; reason_required: boolean; refus: string | null } } = { id: 1, exercice_cloture: null, journal: [], suppression: { possible: true, reason_required: true, refus: null } };
 
 type Call = { url: string; method: string; body?: string };
 type Writing = (url: string, init: RequestInit) => Promise<Response> | undefined;
@@ -59,8 +59,8 @@ function stub({
   ledger = LEDGER,
   ledgerAfter,
   mouvement: transaction = TRANSACTION,
-  ecrire: write,
-}: { grants?: string[]; ledger?: typeof LEDGER; ledgerAfter?: typeof LEDGER; mouvement?: typeof TRANSACTION; ecrire?: Writing } = {}) {
+  write: write,
+}: { grants?: string[]; ledger?: typeof LEDGER; ledgerAfter?: typeof LEDGER; mouvement?: typeof TRANSACTION; write?: Writing } = {}) {
   const calls: Call[] = [];
   let written = false;
   vi.stubGlobal(
@@ -81,7 +81,7 @@ function stub({
       if (id) return ok({ transaction: gl.transactions.find((t) => t.id === Number(id)) });
       if (url.includes("/administratio/transactions?")) return ok(gl);
       if (/\/my\/administration\/transactions\/\d+/.test(url)) return ok({ mouvement: transaction });
-      if (url.includes("/my/administration/transactions")) return ok({ administratif_mouvements: SHELL });
+      if (url.includes("/my/administration/transactions")) return ok({ administration_transactions: SHELL });
       return ok({});
     }),
   );
@@ -152,7 +152,7 @@ describe("Administratif, Mouvements", () => {
   it("une sortie se tape en texte avec ses milliers : rien ne part avant Entrée, le focus revient", async () => {
     const fields: unknown[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!url.endsWith("/field")) return undefined;
         fields.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ transaction: { ...ROWS[0]!, amount_cents: -123450 } })));
@@ -177,7 +177,7 @@ describe("Administratif, Mouvements", () => {
   it("Nouveau mouvement : le montant en texte, la caisse d'office, puis sa fiche", async () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (!/\/administratio\/transactions$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ transaction: { id: 1 } }), { status: 201 }));
@@ -206,7 +206,7 @@ describe("Administratif, Mouvements", () => {
     stub({
       // Le grand livre relu dit désormais « écarté ».
       ledgerAfter: { ...LEDGER, transactions: [{ ...ROWS[0]!, status: "ignored" }, ROWS[1]!] },
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (init.method !== "POST" || !/\/(ignore|restore)$/.test(url)) return undefined;
         actions.push(url.split("/").at(-1)!);
         return Promise.resolve(new Response(JSON.stringify({ transaction: { id: 1 } })));
@@ -227,8 +227,8 @@ describe("Administratif, Mouvements", () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
       ledger: { ...LEDGER, transactions: [{ ...ROWS[0]!, fiscal_locked: true, edit_fields: ["memo"] }, ROWS[1]!] },
-      mouvement: { ...TRANSACTION, exercice_cloture: "Exercice 2026", suppression: { possible: false, motif_requis: true, refus: "exercice_cloture" } },
-      ecrire: (url, init) => {
+      mouvement: { ...TRANSACTION, exercice_cloture: "Exercice 2026", suppression: { possible: false, reason_required: true, refus: "exercice_cloture" } },
+      write: (url, init) => {
         if (init.method !== "PATCH" || !/transactions\/1$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ transaction: { id: 1 } })));
@@ -262,7 +262,7 @@ describe("Administratif, Mouvements", () => {
   it("Supprimer un mouvement saisi à la main : le motif part, le focus va à la rangée voisine", async () => {
     const deletions: string[] = [];
     stub({
-      ecrire: (url, init) => {
+      write: (url, init) => {
         if (init.method !== "DELETE" || !/transactions\/1$/.test(url)) return undefined;
         deletions.push(init.body as string);
         return Promise.resolve(new Response(null, { status: 204 }));

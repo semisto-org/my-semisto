@@ -27,7 +27,7 @@ export type AssemblyList = Pick<AdministrationHome, "contexte" | "barre"> & {
   lignes: Assembly[];
   aucune: boolean;
   structures: { id: number; nom: string }[];
-  structure_defaut: number | null;
+  default_structure: number | null;
 };
 
 const filters = (params: URLSearchParams) => {
@@ -44,7 +44,7 @@ export function useAssemblies(params: URLSearchParams, active: boolean) {
   const path = `/my/administration/assemblies${filters(params)}`;
   return useQuery<AssemblyList>({
     queryKey: ["administratif", "assemblees", path],
-    queryFn: ({ signal }) => api<{ administratif_assemblees: AssemblyList }>(path, { signal }).then((r) => r.administratif_assemblees),
+    queryFn: ({ signal }) => api<{ administration_assemblies: AssemblyList }>(path, { signal }).then((r) => r.administration_assemblies),
     enabled: active,
     placeholderData: keepPreviousData,
   });
@@ -73,19 +73,19 @@ export type Mandate = {
   ended_on: string | null;
   published_on: string | null;
   appointed_by_assembly_id: number | null;
-  nomme_par: string | null;
+  named_by: string | null;
   notes: string | null;
-  alertes: Option[];
+  alerts: Option[];
 };
 
 // Un hub sans structure : `structure`, `ubo` et `registre` à null, listes vides.
 export type Governance = Pick<AdministrationHome, "contexte" | "barre"> & {
   structure: { id: number; nom: string } | null;
   admin: boolean;
-  conseil: { en_fonction: Mandate[]; termines: Mandate[] };
+  conseil: { in_office: Mandate[]; finished: Mandate[] };
   comptes: { id: number; titre: string; etape: string; texte: string; en_retard: boolean; url: string }[];
-  ubo: { statut: "never" | "changed" | "overdue" | "ok"; texte: string; confirme_le: string | null; echeance: string | null } | null;
-  registre: { effectifs: number; pdf: string; sans_domicile: { id: number; nom: string; url: string }[] } | null;
+  ubo: { statut: "never" | "changed" | "overdue" | "ok"; texte: string; confirmed_on: string | null; echeance: string | null } | null;
+  registre: { full_members: number; pdf: string; without_home: { id: number; nom: string; url: string }[] } | null;
   options: { roles: Option[]; structures: Option[]; membres: Option[]; assemblees: Option[] } | null;
 };
 
@@ -93,17 +93,17 @@ export function useGovernance(params: URLSearchParams, active: boolean) {
   const path = `/my/administration/governance${filters(params)}`;
   return useQuery<Governance>({
     queryKey: ["administratif", "gouvernance", path],
-    queryFn: ({ signal }) => api<{ administratif_gouvernance: Governance }>(path, { signal }).then((r) => r.administratif_gouvernance),
+    queryFn: ({ signal }) => api<{ administration_governance: Governance }>(path, { signal }).then((r) => r.administration_governance),
     enabled: active,
     placeholderData: keepPreviousData,
   });
 }
 
 export const confirmUbo = (structureId: number, date: string) =>
-  api<{ administratif_gouvernance: Governance }>("/my/administration/governance/ubo", {
+  api<{ administration_governance: Governance }>("/my/administration/governance/ubo", {
     method: "POST",
     body: { structure_id: structureId, confirmed_on: date },
-  }).then((r) => r.administratif_gouvernance);
+  }).then((r) => r.administration_governance);
 
 export type MandateInput = {
   structure_id: string;

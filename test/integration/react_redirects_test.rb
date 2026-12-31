@@ -142,7 +142,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
         "/app/administration/suppliers?fiscal_year=2025&name=Papeterie+Exemple&structure_id=#{@structure.id}" ],
       # La liste des Fournisseurs : `annee` devient `exercice`, `piece` devient `contact`, les rôles se croisent avec ceux du répertoire
       # (`inconnu` tombe), le tri inconnu et la page (qui n'existe plus) ne s'emportent pas.
-      [ "administratio/suppliers#index", administratio_fournisseurs_path(annee: 2025, q: "pepiniere", roles: %w[client les_deux inconnu], tri: "depenses", sens: "asc",
+      [ "administratio/suppliers#index", administratio_fournisseurs_path(annee: 2025, q: "pepiniere", roles: %w[client les_deux inconnu], tri: "depenses", direction: "asc",
                                                                          structure_id: @structure.id, piece: @supplier.id, page: 2),
         "/app/administration/suppliers?contact=#{@supplier.id}&direction=asc&fiscal_year=2025&q=pepiniere&sort=expenses&structure_id=#{@structure.id}&roles%5B%5D=client&roles%5B%5D=both" ],
       # La caisse : la structure et l'exercice sont ceux que la garde retient.
@@ -201,7 +201,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
         "/app/administration/mileage?intent=pay&record=#{@approved_mileage_note.id}" ],
       # La page TVA d'un trimestre : structure, exercice et trimestre sont ceux que la garde retient ; l'onglet des pièces et le filtre
       # « À corriger » sont ceux de la v1.
-      [ "administratio/tva#show", administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: @structure.id, onglet: "recettes", a_corriger: "1"),
+      [ "administratio/tva#show", administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: @structure.id, tab: "recettes", to_fix: "1"),
         "/app/administration/vat?fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}&tab=revenues&to_fix=1" ],
       [ "administratio/tva#listing", listing_administratio_tva_path(structure_id: @structure.id, year: 2025),
         "/app/administration/vat/listing?structure_id=#{@structure.id}&year=2025" ],
@@ -213,11 +213,11 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
       [ "administratio/transactions#show", administratio_transaction_path(@transaction), "/app/administration/transactions?record=#{@transaction.id}" ],
       [ "administratio/transactions#new", new_administratio_transaction_path, "/app/administration/transactions?record=new" ],
       [ "administratio/transactions#edit", edit_administratio_transaction_path(@transaction), "/app/administration/transactions?record=#{@transaction.id}" ],
-      [ "administratio/expenses#new", new_administratio_expense_path(dupliquer: @expense.id, from_transaction: @transaction.id,
-                                                                     return_to: "/administratio/reconciliation?q=loxam&suivant=#{@transaction.id}"),
+      [ "administratio/expenses#new", new_administratio_expense_path(duplicate: @expense.id, from_transaction: @transaction.id,
+                                                                     return_to: "/administratio/reconciliation?q=loxam&following=#{@transaction.id}"),
         "/app/administration/expenses?duplicate=#{@expense.id}&from=#{@transaction.id}&record=new&return_to=%2Fadministration%2Freconciliation%3Fq%3Dloxam%26record%3D#{@transaction.id}" ],
       [ "administratio/expenses#edit", edit_administratio_expense_path(@expense), "/app/administration/expenses?mode=edit&record=#{@expense.id}" ],
-      [ "administratio/revenues#new", new_administratio_revenue_path(dupliquer: @revenue.id), "/app/administration/revenues?duplicate=#{@revenue.id}&record=new" ],
+      [ "administratio/revenues#new", new_administratio_revenue_path(duplicate: @revenue.id), "/app/administration/revenues?duplicate=#{@revenue.id}&record=new" ],
       [ "administratio/revenues#edit", edit_administratio_revenue_path(@revenue), "/app/administration/revenues?mode=edit&record=#{@revenue.id}" ],
       [ "account#show", account_path, "/app/account" ],
       [ "account#password", password_account_path, "/app/account/password" ],
@@ -2161,13 +2161,13 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
     get participant_list_path(@tool_list, collect: "x<script>")
     assert_redirected_to base, "`collect` ne voyage que s'il est un identifiant"
     # Le projet et la marque « avec données » ne viennent jamais de la requête.
-    get participant_list_path(@tool_list, projet: 999_999, donnees: 1)
+    get participant_list_path(@tool_list, projet: 999_999, data: 1)
     assert_redirected_to base
   end
 
   test "un outil Participants vide mène toujours à l'accueil du projet, quoi que dise la requête" do
     leftover_setup
-    get participant_list_path(@empty_list, donnees: 1, projet: 999_999)
+    get participant_list_path(@empty_list, data: 1, projet: 999_999)
     assert_redirected_to "/app/projects/#{@leftover_project.id}"
   end
 
@@ -2384,13 +2384,13 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
   test "Rapprochement : compte, mois, sens, vue et mouvement d'un autre hub ou forgés ne s'emportent pas" do
     elsewhere = CashAccount.cash_register_for(@other_hub)
     tx_elsewhere = elsewhere.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
-    get administratio_reconciliation_path(account: elsewhere.id, tx: tx_elsewhere.id, suivant: tx_elsewhere.id, month: "pas-un-mois", direction: "sideways", vue: "autre", page: "abc")
+    get administratio_reconciliation_path(account: elsewhere.id, tx: tx_elsewhere.id, following: tx_elsewhere.id, month: "pas-un-mois", direction: "sideways", vue: "autre", page: "abc")
     assert_redirected_to "/app/administration/reconciliation?fiscal_year=#{@annee}"
     get "/administratio/reconciliation?account[]=#{@cash_register.id}&tx[x]=#{@transaction.id}&q[]=a&month[]=2026-03"
     assert_redirected_to "/app/administration/reconciliation?fiscal_year=#{@annee}"
     # Un mouvement déjà traité cède la place au suivant, comme la page v1.
     processed = @cash_register.transactions.create!(date: Date.current, amount_euros: "11", direction: "out", status: "ignored")
-    get administratio_reconciliation_path(tx: processed.id, suivant: @transaction.id)
+    get administratio_reconciliation_path(tx: processed.id, following: @transaction.id)
     assert_redirected_to "/app/administration/reconciliation?fiscal_year=#{@annee}&record=#{@transaction.id}"
   end
 
@@ -2416,9 +2416,9 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/administration/revenues?record=new"
     get new_administratio_expense_path(reconcile_transaction_id: @transaction.id, return_to: "/administratio/reconciliation?account=#{elsewhere.id}&month=2026-03")
     assert_redirected_to "/app/administration/expenses?from=#{@transaction.id}&record=new&return_to=%2Fadministration%2Freconciliation%3Fmonth%3D2026-03"
-    get new_administratio_expense_path(dupliquer: expense_elsewhere.id)
+    get new_administratio_expense_path(duplicate: expense_elsewhere.id)
     assert_response :not_found
-    get new_administratio_revenue_path(dupliquer: revenue_elsewhere.id)
+    get new_administratio_revenue_path(duplicate: revenue_elsewhere.id)
     assert_response :not_found
     get edit_administratio_expense_path(expense_elsewhere)
     assert_response :not_found
@@ -2665,7 +2665,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
   test "Administratio : la liste des Fournisseurs ne s'emporte que ce que le hub connaît (structure, contact ouvert, rôles, tri)" do
     elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
     contact_elsewhere = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs SRL")
-    get administratio_fournisseurs_path(annee: "", structure_id: elsewhere.id, piece: contact_elsewhere.id, tri: "inconnu", sens: "asc", roles: %w[inconnu])
+    get administratio_fournisseurs_path(annee: "", structure_id: elsewhere.id, piece: contact_elsewhere.id, tri: "inconnu", direction: "asc", roles: %w[inconnu])
     assert_redirected_to "/app/administration/suppliers?fiscal_year=all"
     get administratio_fournisseurs_path(annee: 2024, piece: @supplier.id, tri: "recettes")
     assert_redirected_to "/app/administration/suppliers?contact=#{@supplier.id}&direction=desc&fiscal_year=2024&sort=revenues"
@@ -2795,9 +2795,9 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
     elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
     # Une structure d'un autre hub ne s'emporte pas (la structure par défaut du hub, jamais un 404 qui dirait qu'elle existe) ;
     # un onglet ou un filtre inconnu non plus.
-    get administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: elsewhere.id, onglet: "inconnu", a_corriger: "oui")
+    get administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: elsewhere.id, tab: "inconnu", to_fix: "oui")
     assert_redirected_to "/app/administration/vat?fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}"
-    get administratio_tva_path(quarter: "n'importe quoi", exercice: 2026, onglet: "shop")
+    get administratio_tva_path(quarter: "n'importe quoi", exercice: 2026, tab: "shop")
     assert_match %r{\A/app/administration/vat\?fiscal_year=2026&quarter=\d{4}-T[1-4]&structure_id=#{@structure.id}&tab=shop\z}, response.location.sub(%r{\Ahttps?://[^/]+}, "")
     get administratio_tva_path(quarter: "2026-T3", exercice: "tous")
     assert_redirected_to "/app/administration/vat?fiscal_year=all&quarter=2026-T3&structure_id=#{@structure.id}"

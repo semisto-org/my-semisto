@@ -100,7 +100,7 @@ class ApiThreadReferencesVoiceNotesTest < ActionDispatch::IntegrationTest
     assert_response :created
     comment = Recording.find(response.parsed_body.dig("recording", "id"))
     assert comment.recordable.voice_note.attached?
-    note = read(p, m)["commentaires"].first["note_vocale"]
+    note = read(p, m)["commentaires"].first["voice_note"]
     assert_match %r{\A/rails/active_storage/blobs/}, note["url"]
     assert note["type"].present?
     assert_equal "OggS audio".bytesize, note["taille"]

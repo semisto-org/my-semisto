@@ -87,8 +87,8 @@
             boule d'« Agenda » (2026-10-28, Michael). %>
         <span class="tn-my-bar-qui hidden min-w-0 flex-col leading-tight sm:flex">
           <span class="font-semibold text-bar-fg"><%= Current.user.display_name %></span>
-          <% if (sous_titre = my_bar_subtitle(Current.user)) %>
-            <span class="max-w-56 truncate text-xs text-bar-fg2" data-testid="my-bar-sous-titre"><%= sous_titre %></span>
+          <% if (subtitle = my_bar_subtitle(Current.user)) %>
+            <span class="max-w-56 truncate text-xs text-bar-fg2" data-testid="my-bar-sous-titre"><%= subtitle %></span>
           <% end %>
         </span>
       </summary>
@@ -190,7 +190,7 @@
     <%= render "shared/current_event_button" %>
     <%= render "shared/my_bar_tray", key: "timesheets", icon: "clock", label: t("my_bar.timesheets"),
           src: my_timesheets_tray_path, path: my_timesheets_path,
-          pointage: true %>
+          clocking: true %>
     <%# 2026-10-27 (Michael) — les Notifications REVIENNENT dans la My Bar, à
         droite de « Timesheet + » : une cloche, un petit cercle rouge s'il y a
         quelque chose à lire, et la cloche se secoue toutes les 20 secondes tant

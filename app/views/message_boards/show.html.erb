@@ -7,7 +7,7 @@
   <%# #1204 — LA PORTE DE LA VUE. `lecture_seule?` est LA question, posée une
       fois et partout : proposer « Nouveau message » à qui recevra un 403 est une
       promesse que l'écran ne tient pas. La frontière, elle, reste au modèle. %>
-  <% unless lecture_seule?(@board) %>
+  <% unless read_only?(@board) %>
     <%= link_to t("ui.nouveau_message_2"), new_message_board_message_path(@board), class: "rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700", data: { shortcut: "new" } %>
   <% end %>
 </div>
@@ -61,7 +61,7 @@
         geste d'écriture, même si son URL ne finit ni par `/new` ni par `/edit`.
         Trouvé à l'œil sur la capture, pas par le balayage — la preuve qu'une
         garde de forme ne dispense pas de regarder l'écran. %>
-    <% unless lecture_seule?(@board) %>
+    <% unless read_only?(@board) %>
       <%= link_to t("message_categories.edit"), message_board_categories_path(@board, ancienne: ancienne),
             class: "rounded-full px-3 py-1 text-sm font-medium text-loam-400 transition hover:text-brand-700",
             data: { testid: "mb-edit-categories" } %>

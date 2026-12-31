@@ -48,11 +48,11 @@ const LIST: SubsidyList = {
     admin: false,
   },
   barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
-  sous_titre: "Semisto ASBL · accordés, reçus, à recevoir et à justifier",
+  subtitle: "Semisto ASBL · accordés, reçus, à recevoir et à justifier",
   en_cours: { granted_cents: 500_000, received_cents: 300_000, to_receive_cents: 200_000 },
   colonnes: {
     table: "subsidies",
-    ordre: [
+    order: [
       "title",
       "funder",
       "reference",
@@ -67,10 +67,10 @@ const LIST: SubsidyList = {
       "decided_on",
       "report",
     ],
-    masquees: ["reference", "pole", "to_justify", "decided_on"],
-    requises: ["title"],
+    hidden: ["reference", "pole", "to_justify", "decided_on"],
+    required: ["title"],
     defaut: true,
-    libelles: {
+    labels: {
       title: "Subside",
       funder: "Bailleur",
       reference: "Référence",
@@ -104,7 +104,7 @@ const LIST: SubsidyList = {
   totaux: { nombre: 2, granted_cents: 600_000, received_cents: 300_000, to_receive_cents: 200_000, justified_cents: 120_000, to_justify_cents: 480_000 },
   options: {
     structures: [{ id: 1, nom: "Semisto ASBL" }],
-    statuts: [
+    statuses: [
       { cle: "requested", libelle: "Demandé" },
       { cle: "granted", libelle: "Accordé" },
       { cle: "refused", libelle: "Refusé" },
@@ -113,7 +113,7 @@ const LIST: SubsidyList = {
     poles: [{ cle: "4", libelle: "Design" }],
   },
   vide: null,
-  aide: "Subsides accordés uniquement (ni demandés, ni refusés, ni clôturés).",
+  help: "Subsides accordés uniquement (ni demandés, ni refusés, ni clôturés).",
 };
 
 const RECORD: SubsidyRecord = {
@@ -129,15 +129,15 @@ const RECORD: SubsidyRecord = {
   reported_on: null,
   notes: "Plants et clôtures",
   installments: [
-    { id: 21, nom: "Tranche SPW", reference: "R-21", date: "2026-02-01", montant_cents: 300_000, categorie: null, recue: true, rubrique_subsides: true },
-    { id: 22, nom: "Solde annoncé", reference: "R-22", date: "2026-06-01", montant_cents: 50_000, categorie: null, recue: false, rubrique_subsides: false },
+    { id: 21, nom: "Tranche SPW", reference: "R-21", date: "2026-02-01", amount_cents: 300_000, categorie: null, received: true, subsidies_section: true },
+    { id: 22, nom: "Solde annoncé", reference: "R-22", date: "2026-06-01", amount_cents: 50_000, categorie: null, received: false, subsidies_section: false },
   ],
-  expenses: [{ id: 31, nom: "Plants subsidiés", reference: "D-31", date: "2026-01-15", montant_cents: 120_000, categorie: "Plants" }],
-  candidats: {
+  expenses: [{ id: 31, nom: "Plants subsidiés", reference: "D-31", date: "2026-01-15", amount_cents: 120_000, categorie: "Plants" }],
+  candidates: {
     installments: [],
     expenses: [
-      { id: 32, nom: "Clôture", reference: "D-32", date: "2026-03-02", montant_cents: 40_000, categorie: "Matériel" },
-      { id: 33, nom: "Paillage", reference: "D-33", date: "2026-03-09", montant_cents: 10_000, categorie: null },
+      { id: 32, nom: "Clôture", reference: "D-32", date: "2026-03-02", amount_cents: 40_000, categorie: "Matériel" },
+      { id: 33, nom: "Paillage", reference: "D-33", date: "2026-03-09", amount_cents: 10_000, categorie: null },
     ],
   },
 };
@@ -167,7 +167,7 @@ function stub({
         return ok(r.corps, r.status);
       }
       if (/\/my\/administration\/subsidies\/\d+/.test(url)) return ok({ subside: record });
-      if (url.includes("/my/administration/subsidies")) return ok({ administratif_subsides: list });
+      if (url.includes("/my/administration/subsidies")) return ok({ administration_subsidies: list });
       return ok({});
     }),
   );
@@ -317,7 +317,7 @@ describe("Administratif, Subsides", () => {
     const unreadable = "Le montant accordé ne se lit pas comme un montant (par exemple 1 234,56).";
     const calls = stub({
       ecriture: [
-        { status: 422, corps: { error: { code: "invalid", messages: [unreadable], champs: { granted_euros: [unreadable] } } } },
+        { status: 422, corps: { error: { code: "invalid", messages: [unreadable], fields: { granted_euros: [unreadable] } } } },
         { status: 201, corps: { subside: RECORD, message: "Subside enregistré." } },
       ],
     });

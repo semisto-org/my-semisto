@@ -53,7 +53,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     form = JSON.parse(response.body)["new_project"]
-    assert_equal %w[design], form["types_avec_timesheets"]
+    assert_equal %w[design], form["types_with_timesheets"]
 
     post projects_path, params: { project: { name: "Cercle pointable", kind: "circle", time_tracking_enabled: "1" } }
     assert Project.find_by(name: "Cercle pointable").time_tracking_enabled?
@@ -66,11 +66,11 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
   test "Nouveau projet : un membre non admin a aussi la case (Michael, 2026-10-28)" do
     sign_in_as users(:two)
     post switch_hub_path(@hub)
-    # Un membre non admin lit le même formulaire (la case des timesheets y est : types_avec_timesheets).
+    # Un membre non admin lit le même formulaire (la case des timesheets y est : types_with_timesheets).
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     form = JSON.parse(response.body)["new_project"]
-    assert_equal %w[design], form["types_avec_timesheets"]
+    assert_equal %w[design], form["types_with_timesheets"]
 
     post projects_path, params: { project: { name: "Cercle d'un membre", kind: "circle", time_tracking_enabled: "1" } }
     project = Project.find_by(name: "Cercle d'un membre")

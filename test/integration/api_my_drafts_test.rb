@@ -32,7 +32,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   end
 
   def corps = JSON.parse(response.body)
-  def ecrire(path, params) = post("/api/v1#{path}", params: params, headers: ORIGIN, as: :json)
+  def write(path, params) = post("/api/v1#{path}", params: params, headers: ORIGIN, as: :json)
 
   test "la liste : les miens, tous hubs, avec où les reprendre" do
     message = brouillon
@@ -51,7 +51,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
     # Elle dit son hub : une personne de plusieurs hubs n'a pas de hub par défaut pour lui.
     assert_equal [ true, "/drafts/#{without_destination.id}?hub=#{@hub.id}" ], rows[without_destination.id].values_at("v2", "url")
     assert_nil rows[without_destination.id]["destination"]
-    assert_equal "Le verger avance.", rows[message.id]["extrait"]
+    assert_equal "Le verger avance.", rows[message.id]["excerpt"]
     assert_nil rows[message.id]["share_url"], "pas de lien tant qu'il n'a pas été demandé"
     message.share!
     get "/api/v1/my/drafts"
@@ -74,7 +74,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   test "enregistrer met à jour le même brouillon ; programmer pose sa date" do
     mine = brouillon
     assert_no_difference -> { Draft.count } do
-      ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft",
+      write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft",
                                                     title: "Compte rendu v2", body: "<p>Encore mieux.</p>", notify: "none")
     end
     assert_response :success
@@ -83,7 +83,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
     assert_match "Encore mieux.", mine.body.to_plain_text
 
     at_time = 3.days.from_now.change(hour: 9, min: 0)
-    ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "schedule",
+    write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "schedule",
                                                   title: "Compte rendu v2", body: "<p>Encore mieux.</p>", publish_at: at_time.strftime("%Y-%m-%dT%H:%M"))
     assert_response :success
     assert mine.reload.scheduled?
@@ -91,7 +91,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
 
   test "publier un message repris : Draft#publish!, le brouillon disparaît" do
     mine = brouillon
-    ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "publish",
+    write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "publish",
                                                   title: "Compte rendu final", body: "<p>Publié.</p>", notify: "none")
     assert_response :created
     message = Recording.find(corps.dig("message", "id"))
@@ -105,7 +105,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal mine.id, corps.dig("document_composer", "draft", "id")
 
-    ecrire("/my/projects/#{@projet.id}/documents", vault_id: @vault.id, draft_id: mine.id, commit_action: "publish",
+    write("/my/projects/#{@projet.id}/documents", vault_id: @vault.id, draft_id: mine.id, commit_action: "publish",
                                                    title: "Plan de plantation", body: "<p>Les haies.</p>")
     assert_response :created
     doc = Recording.find(corps.dig("document", "id"))
@@ -115,7 +115,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
 
   test "reprendre le brouillon d'un autre : 404, rien ne bouge" do
     own = brouillon(user: @other_one)
-    ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: own.id, commit_action: "publish", title: "X", body: "<p>x</p>")
+    write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: own.id, commit_action: "publish", title: "X", body: "<p>x</p>")
     assert_response :not_found
     assert Draft.exists?(own.id)
   end
@@ -128,7 +128,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
       assert_response :not_found, "GET draft_id=#{forge.inspect}"
       assert_no_difference -> { Draft.count } do
         assert_no_difference -> { Recording.count } do
-          ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: forge, commit_action: "publish", title: "X", body: "<p>x</p>")
+          write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: forge, commit_action: "publish", title: "X", body: "<p>x</p>")
         end
       end
       assert_response :not_found, "POST draft_id=#{forge.inspect}"
@@ -140,7 +140,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
   test "notify_user_ids forgés : seuls les identifiants scalaires comptent" do
     mine = brouillon
     [ { "a" => 1 }, [ { "a" => 1 }, [ 2 ], @other_one.id.to_s ] ].each do |forge|
-      ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft",
+      write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft",
                                                     title: "T", body: "<p>x</p>", notify: "selected", notify_user_ids: forge)
       assert_response :success, "notify_user_ids=#{forge.inspect}"
     end
@@ -149,7 +149,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
 
   test "catégorie forgée en objet : ignorée, pas de 500" do
     mine = brouillon
-    ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft",
+    write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft",
                                                   title: "T", body: "<p>x</p>", category_id: { "id" => 1 })
     assert_response :success
     assert_nil mine.reload.message_category_id
@@ -159,7 +159,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
     mine = brouillon
     { title: [ "a" ], body: { "x" => "y" }, publish_at: [ "2030-01-01T09:00" ] }.each do |field, forge|
       valid = { title: "T", body: "<p>x</p>", publish_at: 3.days.from_now.strftime("%Y-%m-%dT%H:%M") }
-      ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "schedule", **valid, field => forge)
+      write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "schedule", **valid, field => forge)
       assert_response :unprocessable_content, field.to_s
       assert_equal [ "invalid", field.to_s ], corps.fetch("error").values_at("code", "field")
     end
@@ -205,7 +205,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
       get "/api/v1/my/projects/#{@projet.id}/messages/new", params: { board_id: @table.id, draft_id: d.id }
       assert_response :not_found, d.title
       before = d.reload.body.body.to_html
-      ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: d.id, commit_action: "draft", title: "X", body: "<p>dépouillé</p>")
+      write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: d.id, commit_action: "draft", title: "X", body: "<p>dépouillé</p>")
       assert_response :not_found, d.title
       assert_equal before, d.reload.body.body.to_html, "#{d.title} : le corps ne bouge pas"
     end
@@ -224,7 +224,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
     assert_nil record["content"]
 
     # Gardé, plus un fichier neuf à moi.
-    ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft", title: "T",
+    write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft", title: "T",
                                                   body: source + %(<action-text-attachment signed-id="#{envoi}" filename="carte.txt"></action-text-attachment>))
     assert_response :success
     assert_equal %w[plan.png carte.txt], pieces(mine)
@@ -232,7 +232,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
     # Le fichier d'une autre personne, d'un autre hub : 422, rien n'est écrit.
     before = mine.reload.body.body.to_html
     [ envoi(user: @other_one), envoi(hub: hubs(:catalunya)) ].each do |sign|
-      ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft", title: "T",
+      write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft", title: "T",
                                                     body: %(<p>x</p><action-text-attachment signed-id="#{sign}"></action-text-attachment>))
       assert_response :unprocessable_content
       assert_equal "invalid_signed_id", corps.dig("error", "code")
@@ -241,26 +241,26 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
 
     # Un sgid étranger à CE brouillon est retiré, et le fichier retiré s'en va.
     foreign = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
-    ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft", title: "T",
+    write("/my/projects/#{@projet.id}/messages", board_id: @table.id, draft_id: mine.id, commit_action: "draft", title: "T",
                                                   body: %(<p>ok</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>))
     assert_response :success
     assert_equal [], pieces(mine)
   end
 
   test "un nouveau message ou document enregistré en brouillon garde ses fichiers neufs, et refuse ceux d'un autre" do
-    ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, commit_action: "draft", title: "T",
+    write("/my/projects/#{@projet.id}/messages", board_id: @table.id, commit_action: "draft", title: "T",
                                                   body: %(<p>x</p><action-text-attachment signed-id="#{envoi(user: @other_one)}"></action-text-attachment>))
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", corps.dig("error", "code")
 
     assert_difference -> { Draft.count }, 1 do
-      ecrire("/my/projects/#{@projet.id}/messages", board_id: @table.id, commit_action: "draft", title: "T",
+      write("/my/projects/#{@projet.id}/messages", board_id: @table.id, commit_action: "draft", title: "T",
                                                     body: %(<p>x</p><action-text-attachment signed-id="#{envoi}" filename="carte.txt"></action-text-attachment>))
     end
     assert_response :created
     assert_equal [ "carte.txt" ], pieces(Draft.order(:id).last)
 
-    ecrire("/my/projects/#{@projet.id}/documents", vault_id: @vault.id, commit_action: "draft", title: "D",
+    write("/my/projects/#{@projet.id}/documents", vault_id: @vault.id, commit_action: "draft", title: "D",
                                                    body: %(<p>x</p><action-text-attachment signed-id="#{envoi(hub: hubs(:catalunya))}"></action-text-attachment>))
     assert_response :unprocessable_content
   end
@@ -278,7 +278,7 @@ class ApiMyDraftsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal free.id, corps.dig("message_composer", "draft", "id")
 
-    ecrire("/my/projects/#{other_project.id}/messages", board_id: @other_table.id, draft_id: free.id, commit_action: "publish",
+    write("/my/projects/#{other_project.id}/messages", board_id: @other_table.id, draft_id: free.id, commit_action: "publish",
                                                        title: "Idée libre", body: "<p>À ranger</p>", notify: "none")
     assert_response :created
     message = Recording.find(corps.dig("message", "id"))

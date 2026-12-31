@@ -8,12 +8,12 @@ import type { AdministrationHome, Columns, Option } from "./administration";
 // méthodes de modèle que la v1 : un changement de type AJOUTE une ligne datée
 // au journal, il ne réécrit jamais l'histoire (registre légal de l'ASBL).
 
-export type MembershipFeeStatus = Option & { demande_le: string | null; payee_le: string | null; rappel_le: string | null };
+export type MembershipFeeStatus = Option & { requested_on: string | null; paid_on: string | null; reminder_on: string | null };
 
 export type MemberRow = {
   id: number;
   member: string;
-  autres_adresses: number;
+  other_addresses: number;
   email: string | null;
   type: Option;
   joined_on: string | null;
@@ -39,20 +39,20 @@ export type MemberList = Pick<AdministrationHome, "contexte" | "barre"> & {
   // A17 : l'admin du hub décide les demandes et lance les envois groupés.
   admin: boolean;
   demandes: HeadcountRequest[];
-  prochaine_ag: string | null;
+  next_ag: string | null;
   // null : pas admin du hub (seul un admin envoie).
-  envois: GroupSendings | null;
+  sendings: GroupSendings | null;
   liens: { nouveau: string; promouvoir: string; bareme: string };
 };
 
-export type HeadcountRequest = { id: number; nom: string; demandee_le: string; motivation: string | null };
+export type HeadcountRequest = { id: number; nom: string; requested_on: string; motivation: string | null };
 
 export type GroupSendings = {
   // nombre : les demandes qui partiraient aujourd'hui (mêmes règles que l'envoi).
-  campagne: { jusqu_au: string; nombre: number };
+  campagne: { until_date: string; nombre: number };
   valeur: number;
   invitation: number;
-  invitation_en_attente: number;
+  invitation_pending: number;
 };
 
 export type MemberRecord = {
@@ -64,26 +64,26 @@ export type MemberRecord = {
   joined_on: string | null;
   effectif_since: string | null;
   compte: boolean;
-  compte_en_silence: boolean;
+  account_in_silence: boolean;
   structure: string | null;
   registre: { address: string; left_on: string | null; leave_reason: string | null; raison: string | null };
   journal_types: { type: string; effective_on: string }[];
-  cotisations: { id: number; du: string; au: string; montant_cents: number; statut: string; payee_le: string | null }[];
+  cotisations: { id: number; du: string; au: string; amount_cents: number; statut: string; paid_on: string | null }[];
   a_regler: {
     id: number;
-    montant_cents: number;
+    amount_cents: number;
     du: string;
     au: string;
-    demande_le: string | null;
-    rappel_le: string | null;
-    rappel_possible: boolean;
+    requested_on: string | null;
+    reminder_on: string | null;
+    possible_reminder: boolean;
   } | null;
   adresses: {
     // null : un admin du hub les gère ici. Sinon pourquoi pas : la personne a un
     // compte (elle les gère dans « Mon compte »), ou on n'est pas admin du hub.
     refus: { code: "compte_gere_par_la_personne" | "admins_seulement"; message: string } | null;
     principale: string | null;
-    secondaires: { id: number; email: string; confirmee: boolean }[];
+    secondary: { id: number; email: string; confirmed: boolean }[];
   };
 };
 
@@ -103,7 +103,7 @@ export function useMembers(params: URLSearchParams, active: boolean) {
   const path = memberQuery(params);
   return useQuery<MemberList>({
     queryKey: ["administratif", "membres", path],
-    queryFn: ({ signal }) => api<{ administratif_membres: MemberList }>(path, { signal }).then((r) => r.administratif_membres),
+    queryFn: ({ signal }) => api<{ administration_members: MemberList }>(path, { signal }).then((r) => r.administration_members),
     enabled: active,
     placeholderData: keepPreviousData,
   });
@@ -163,13 +163,13 @@ export type Promotion = Pick<AdministrationHome, "contexte" | "barre"> & {
   // null : pas admin du hub (les adresses des contacts ne sortent pas).
   contacts: { id: number; nom: string; email: string }[] | null;
   // La fin de l'adhésion offerte qu'ouvre une promotion.
-  offerte_jusqu_au: string;
+  offered_until: string;
 };
 
 export function usePromotion(active: boolean) {
   return useQuery<Promotion>({
     queryKey: ["administratif", "promotion"],
-    queryFn: ({ signal }) => api<{ administratif_promotion: Promotion }>("/my/administration/members/contacts", { signal }).then((r) => r.administratif_promotion),
+    queryFn: ({ signal }) => api<{ administration_promotion: Promotion }>("/my/administration/members/contacts", { signal }).then((r) => r.administration_promotion),
     enabled: active,
   });
 }
@@ -181,23 +181,23 @@ export type RateScaleRow = {
   id: number;
   type: Option;
   structure: string | null;
-  montant_cents: number;
+  amount_cents: number;
   du: string;
   au: string | null;
-  commencee: boolean;
+  started: boolean;
 };
 
 export type RateScale = Pick<AdministrationHome, "contexte" | "barre"> & {
   admin: boolean;
   lignes: RateScaleRow[];
-  options: { types: Option[]; structures: Option[]; structure_defaut: string | null };
+  options: { types: Option[]; structures: Option[]; default_structure: string | null };
   nouvelle: { type: string; du: string };
 };
 
 export function useRateScale(active: boolean) {
   return useQuery<RateScale>({
     queryKey: ["administratif", "bareme"],
-    queryFn: ({ signal }) => api<{ administratif_bareme: RateScale }>("/my/administration/members/fee-scale", { signal }).then((r) => r.administratif_bareme),
+    queryFn: ({ signal }) => api<{ administration_rate_scale: RateScale }>("/my/administration/members/fee-scale", { signal }).then((r) => r.administration_rate_scale),
     enabled: active,
   });
 }

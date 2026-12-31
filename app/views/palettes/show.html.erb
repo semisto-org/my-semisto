@@ -33,7 +33,7 @@
 </div>
 
 <%# #1204 — le formulaire d'ajout d'un vegetal est un geste d'ecriture. %>
-<% unless lecture_seule?(@palette) %>
+<% unless read_only?(@palette) %>
 <%= form_with url: palette_palette_items_path(@palette), class: "mt-6 flex flex-wrap items-end gap-2" do %>
   <%# ISC-221 — le champ « nom latin » propose le catalogue Planto (datalist natif).
       Aucun champ supplémentaire : si le nom saisi correspond exactement à une

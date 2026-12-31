@@ -13,7 +13,7 @@ module PlaybookAccess
   private
 
   def require_playbook_reader
-    head :not_found unless Playbook.lecteur?(Current.user, current_hub) && Playbook.bucket_for(current_hub)
+    head :not_found unless Playbook.reader?(Current.user, current_hub) && Playbook.bucket_for(current_hub)
   end
 
   def playbook_manager? = Playbook.gestionnaire?(Current.user, current_hub)
@@ -23,7 +23,7 @@ module PlaybookAccess
   end
 
   def load_table_of_contents
-    @chapters = Playbook.chapitres(current_hub).to_a
+    @chapters = Playbook.chapters(current_hub).to_a
     @pages_by_chapter = @chapters.to_h do |c|
       [ c.id, c.recordable.visible_page_recordings(Current.user).to_a ]
     end

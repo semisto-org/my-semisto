@@ -15,7 +15,7 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, solde_cents: null });
+const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
 const notes = [1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} / 5` }));
 
 const WITH: SessionFeedback = {
@@ -23,14 +23,14 @@ const WITH: SessionFeedback = {
   entete: {
     session: {
       projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: null,
+      du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: null,
     },
     onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("feedbacks", "Retours", "/app/academy/sessions/4/feedback")],
     reglages: "/app/academy/sessions/4/settings",
   },
   can_write: true,
   notes,
-  seances: [
+  class_sessions: [
     {
       id: 31, label: "Week-end 1 · 9 janv. 2027", count_label: "1 retour",
       retours: [{ id: 81, rating: 4, rating_label: "4 / 5", recommend: true, recommend_label: "Recommande", comment: "Très clair.", date_label: "10 janv. 2027" }],
@@ -57,7 +57,7 @@ function stub({ data = WITH, refus: refusal }: { data?: SessionFeedback; refus?:
         const body = init.body ? JSON.parse(String(init.body)) : undefined;
         calls.push({ url: path, method, body });
         if (refusal) return ok({ error: { code: refusal.code, ...(refusal.field ? { field: refusal.field } : {}) } }, refusal.status);
-        const s = state.seances.find((x) => x.id === body.seance_id)!;
+        const s = state.class_sessions.find((x) => x.id === body.seance_id)!;
         s.retours.unshift({ id: 90 + calls.length, rating: body.rating, rating_label: `${body.rating} / 5`, recommend: body.would_recommend, recommend_label: null, comment: body.comment || null, date_label: "3 déc. 2026" });
         s.count_label = `${s.retours.length} retour${s.retours.length > 1 ? "s" : ""}`;
         return ok({ retour: { id: 90 + calls.length } }, 201);
@@ -142,7 +142,7 @@ describe("Academy, les retours de séance d'une session", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ data: { ...WITH, can_write: false, seances: [] } });
+    stub({ data: { ...WITH, can_write: false, class_sessions: [] } });
     renderPage();
     expect(await screen.findByText("Planifie au moins une séance pour recueillir des retours.")).toBeInTheDocument();
   });

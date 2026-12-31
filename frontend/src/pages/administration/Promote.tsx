@@ -45,7 +45,7 @@ export function Promote() {
               <p className="mb-0 mt-2 text-encre-douce">Promouvoir des contacts ouvre des adhésions et peut leur écrire : demande-le à un·e admin du hub.</p>
             </div>
           ) : (
-            <Selection contacts={p.contacts} untilTo={p.offerte_jusqu_au} />
+            <Selection contacts={p.contacts} untilTo={p.offered_until} />
           )}
         </div>
       )}

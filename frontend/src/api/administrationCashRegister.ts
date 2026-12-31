@@ -42,10 +42,10 @@ export type CashRegister = Pick<AdministrationHome, "contexte" | "barre"> & {
   colonnes: Columns;
   lignes: TransactionRow[];
   plafond: number;
-  tronque: boolean;
-  clotures: Closing[];
+  truncated: boolean;
+  closings: Closing[];
   categories: string[];
-  grand_livre_url: string;
+  ledger_url: string;
 };
 
 export const CASH_REGISTER_FILTERS = ["structure_id", "fiscal_year"] as const;
@@ -64,7 +64,7 @@ export function useCashRegister(params: URLSearchParams, active: boolean) {
   const path = cashRegisterQuery(params);
   return useQuery<CashRegister>({
     queryKey: ["administratif", "caisse", path],
-    queryFn: ({ signal }) => api<{ administratif_caisse: CashRegister }>(path, { signal }).then((r) => r.administratif_caisse),
+    queryFn: ({ signal }) => api<{ administration_cash_register: CashRegister }>(path, { signal }).then((r) => r.administration_cash_register),
     enabled: active,
     placeholderData: keepPreviousData,
   });

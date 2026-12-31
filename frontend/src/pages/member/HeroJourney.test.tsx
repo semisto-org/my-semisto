@@ -20,26 +20,26 @@ const ME = {
 
 const JOURNEY: Journey = {
   niveau: { cle: "pousse", nom: "Pousse", texte: "Trois mois déjà : tes racines prennent." },
-  niveaux: [
-    { cle: "graine", nom: "Graine", atteint: true },
-    { cle: "pousse", nom: "Pousse", atteint: true },
-    { cle: "jeune_arbre", nom: "Jeune arbre", atteint: false },
-    { cle: "arbre", nom: "Arbre", atteint: false },
-    { cle: "foret", nom: "Forêt comestible", atteint: false },
+  levels: [
+    { cle: "graine", nom: "Graine", reached: true },
+    { cle: "pousse", nom: "Pousse", reached: true },
+    { cle: "jeune_arbre", nom: "Jeune arbre", reached: false },
+    { cle: "arbre", nom: "Arbre", reached: false },
+    { cle: "foret", nom: "Forêt comestible", reached: false },
   ],
-  prochain: "Prochain niveau, Jeune arbre : encore 2 mois.",
-  compteur: { nombre: 3, libelle: "mois où tu as semé", aide: "Une heure pointée ou une nouvelle donnée suffit. Ce compteur ne redescend jamais." },
-  semaine: { intention: null, email_du_lundi: false },
+  upcoming: "Prochain niveau, Jeune arbre : encore 2 mois.",
+  compteur: { nombre: 3, libelle: "mois où tu as semé", help: "Une heure pointée ou une nouvelle donnée suffit. Ce compteur ne redescend jamais." },
+  semaine: { intent: null, monday_email: false },
   mercis: { total: 1, lignes: [{ texte: "Patrick Essai, pour « Grainothèque »", note: "Bravo" }] },
   badges: {
-    gagnes: 1,
+    won: 1,
     total: 2,
     liste: [
-      { cle: "premier_pas", nom: "Premier pas", comment: "Accepter ta première mission.", gagne: true, le: "Gagné le 18 novembre 2026" },
-      { cle: "pilier", nom: "Pilier", comment: "Un an de présence chez les Food Forest Heroes.", gagne: false, le: null },
+      { cle: "premier_pas", nom: "Premier pas", comment: "Accepter ta première mission.", won: true, le: "Gagné le 18 novembre 2026" },
+      { cle: "pilier", nom: "Pilier", comment: "Un an de présence chez les Food Forest Heroes.", won: false, le: null },
     ],
   },
-  ecussons: [{ mission_id: 4, titre: "Grainothèque", alt: "Écusson de la mission Grainothèque", image: "/rails/active_storage/representations/x.png" }],
+  crests: [{ mission_id: 4, titre: "Grainothèque", alt: "Écusson de la mission Grainothèque", image: "/rails/active_storage/representations/x.png" }],
   missions: [{ id: 4, titre: "Grainothèque", periode: "depuis le 1 septembre 2026" }],
   prive: "Ton parcours n'est visible que par toi. Il n'apparaît pas dans l'annuaire.",
 };
@@ -106,7 +106,7 @@ describe("Mon parcours de Hero", () => {
   it("ma semaine : l'intention et l'e-mail du lundi partent, « C'est noté. » se dit", async () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/my/missions/week") && method === "PATCH")
-        return { status: 200, body: { member_journey: { ...JOURNEY, semaine: { intention: "Trier les graines", email_du_lundi: true } }, notice: "C'est noté." } };
+        return { status: 200, body: { member_journey: { ...JOURNEY, semaine: { intent: "Trier les graines", monday_email: true } }, notice: "C'est noté." } };
       if (url.endsWith("/my/missions/journey")) return { status: 200, body: { member_journey: JOURNEY } };
     });
     renderPage();
@@ -149,7 +149,7 @@ describe("Mon parcours de Hero", () => {
       attempts += 1;
       return attempts === 1
         ? { status: 422, body: { error: { code: "boom" } } }
-        : retained.then(() => ({ status: 200, body: { member_journey: { ...JOURNEY, missions: [], ecussons: [], mercis: { total: 0, lignes: [] } } } }));
+        : retained.then(() => ({ status: 200, body: { member_journey: { ...JOURNEY, missions: [], crests: [], mercis: { total: 0, lignes: [] } } } }));
     });
     renderPage();
     const button = await screen.findByRole("button", { name: "Réessayer" });

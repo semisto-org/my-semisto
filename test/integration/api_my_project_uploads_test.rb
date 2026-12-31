@@ -83,12 +83,12 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
     assert_equal [ "b.pdf", "application/pdf" ], [ file["filename"], file["content_type"] ]
     assert_match %r{/rails/active_storage/blobs/}, file["download_url"]
     assert_match %r{/rails/active_storage/blobs/}, file["preview_url"]
-    assert_equal({ "id" => a.id, "title" => "a.pdf" }, page.dig("voisins", "precedent"))
-    assert_equal({ "id" => c.id, "title" => "c.pdf" }, page.dig("voisins", "suivant"))
+    assert_equal({ "id" => a.id, "title" => "a.pdf" }, page.dig("neighbours", "previous"))
+    assert_equal({ "id" => c.id, "title" => "c.pdf" }, page.dig("neighbours", "following"))
     assert_equal [], page["versions"]
     assert page.dig("edit", "notes_editable")
     assert_includes page.dig("edit", "notes_source_html"), "géomètre"
-    assert_nil read(p, a).dig("voisins", "precedent")
+    assert_nil read(p, a).dig("neighbours", "previous")
   end
 
   # Les règles que portait la page v1 d'un fichier (`uploads#show`, dont le gabarit reste servi par
@@ -99,19 +99,19 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
     plans = dossier(p, "Plans")
     single = fichier(p, "seul.pdf", parent: plans)
     page = read(p, single)
-    assert_nil page.dig("voisins", "precedent")
-    assert_nil page.dig("voisins", "suivant")
+    assert_nil page.dig("neighbours", "previous")
+    assert_nil page.dig("neighbours", "following")
     # Le fichier de la racine ne devient pas le voisin d'un fichier du sous-dossier, ni l'inverse.
-    assert_nil read(p, root).dig("voisins", "suivant")
+    assert_nil read(p, root).dig("neighbours", "following")
 
     first = fichier(p, "z-premier.pdf", parent: plans)
     last = fichier(p, "a-dernier.pdf", parent: plans)
     order = VaultOrdering.apply(plans.children.active.where(recordable_type: "Upload")).to_a.map(&:id)
     assert_equal [ single.id, first.id, last.id ], order, "l'ordre de la liste : par création, pas par nom"
     middle = read(p, first)
-    assert_equal single.id, middle.dig("voisins", "precedent", "id")
-    assert_equal last.id, middle.dig("voisins", "suivant", "id")
-    assert_nil read(p, last).dig("voisins", "suivant")
+    assert_equal single.id, middle.dig("neighbours", "previous", "id")
+    assert_equal last.id, middle.dig("neighbours", "following", "id")
+    assert_nil read(p, last).dig("neighbours", "following")
   end
 
   test "l'aperçu et la transcription suivent le type : lien d'aperçu pour tout fichier, « transcribable » pour l'audio et la vidéo seulement" do

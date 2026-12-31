@@ -62,11 +62,11 @@ module ScheduleEntries
       if correction?
         summary = @entry.update_group_timesheets!(by: Current.user, hours: @hours,
                                                 description: @description, people: rows)
-        confirmer(correction_sentence(summary))
+        confirm(correction_sentence(summary))
       else
         recordings = @entry.compose_group_timesheets!(by: Current.user, hours: @hours,
                                                       description: @description, people: rows)
-        confirmer(t("meeting_timesheets.confirmation", count: recordings.size))
+        confirm(t("meeting_timesheets.confirmation", count: recordings.size))
       end
     rescue ScheduleEntry::TimeTrackingDisabledError
       refuse(t("flash.timesheets.disabled"))
@@ -199,7 +199,7 @@ module ScheduleEntries
     # page et pas dans un flash : on ne recharge rien, il n'y a donc pas de
     # prochaine page où la lire. Le bouton de la page est REMPLACÉ dans le même
     # souffle (ISC-1449) : après un premier pointage, il dit « Corriger ».
-    def confirmer(message)
+    def confirm(message)
       render turbo_stream: [
         turbo_stream.update(ActionView::RecordIdentifier.dom_id(@entry, :group_timesheets), ""),
         turbo_stream.replace(ActionView::RecordIdentifier.dom_id(@entry, :group_timesheets_open),

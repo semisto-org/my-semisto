@@ -19,12 +19,12 @@ const ME = {
 
 const NOTIFS: ForYou = {
   hubs: [{ id: 1, name: "Semisto Wallonie" }],
-  a_toi: [{
-    ids: [1], kind: "mention", phrase: "t'a mentionné dans", complement: null, acteurs: ["Julie"], acteurs_total: 1,
+  is_yours: [{
+    ids: [1], kind: "mention", sentence: "t'a mentionné dans", complement: null, actors: ["Julie"], actors_total: 1,
     title: "Tailler les pommiers", recording_id: 101, project: "Verger", hub_id: 1, created_at: "2026-12-01T10:00:00Z", count: 1,
   }],
-  du_nouveau: [{
-    ids: [5], kind: "todo_completed", phrase: "a terminé la tâche", complement: null, acteurs: ["Julie"], acteurs_total: 1,
+  has_news: [{
+    ids: [5], kind: "todo_completed", sentence: "a terminé la tâche", complement: null, actors: ["Julie"], actors_total: 1,
     title: "Semer", recording_id: 105, project: "Verger", hub_id: 1, created_at: "2026-12-01T11:00:00Z", count: 1,
   }],
 };
@@ -48,7 +48,7 @@ function stub() {
       if (url.endsWith("/me")) return ok(ME);
       if (url.endsWith("/my/notifications")) return ok({ my_notifications: structuredClone(NOTIFS) });
       if (url.endsWith("/my/bar")) return ok(BAR);
-      if (url.endsWith("/my/messaging")) return ok({ messagerie: { hub: { id: 1, name: "Semisto Wallonie" }, non_lus: [], favoris: [], qg: { titre: "HQ", canaux: [] }, sections: [], directs: [], aucun_canal: true, aucun_direct: true, gardes_a_traiter: 0, fils_non_lus: null } });
+      if (url.endsWith("/my/messaging")) return ok({ messagerie: { hub: { id: 1, name: "Semisto Wallonie" }, non_lus: [], favoris: [], qg: { titre: "HQ", canaux: [] }, sections: [], directs: [], no_channel: true, no_direct_message: true, guards_to_process: 0, unread_threads: null } });
       return ok({});
     }),
   );

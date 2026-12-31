@@ -11,39 +11,39 @@ export type AcceptedOffer = {
   source: "designer" | "terranova" | "manual";
   cents: number;
   version: number | string | null;
-  acceptee_le: string | null; // AAAA-MM-JJ
+  accepted_on: string | null; // AAAA-MM-JJ
   url: string | null; // l'offre du Designer
-  heures_min: number | null;
-  heures_max: number | null;
+  min_hours: number | null;
+  max_hours: number | null;
 };
 
 export type DesignReport = {
-  projet: { id: number; name: string; hub_id: number; interne: boolean; peut_ecrire: boolean; devis_saisi_cents: number | null };
+  projet: { id: number; name: string; hub_id: number; interne: boolean; can_write: boolean; entered_quote_cents: number | null };
   argent: {
     offre: AcceptedOffer | null;
-    devis_cents: number | null;
-    facture_cents: number;
-    encaisse_cents: number;
-    recettes_rattachees: boolean;
-    nombre_recettes: number;
+    quote_cents: number | null;
+    invoice_cents: number;
+    collected_cents: number;
+    attached_revenues: boolean;
+    revenues_count: number;
     contribution_cents: number;
-    contribution_taux: number | null;
+    contribution_rate: number | null;
     prestations_cents: number;
-    alerte: { niveau: "watch" | "loss"; pourcentage: number; depenses_cents: number; devis_cents: number } | null;
-    depenses_cents: number;
-    depenses: { id: number; nom: string | null; fournisseur: string | null; date: string | null; note: string | null; montant_cents: number }[];
-    marge_base_cents: number | null;
-    marge_cents: number | null; // null : ni devis ni recette rattachée
+    alerte: { niveau: "watch" | "loss"; pourcentage: number; expenses_cents: number; quote_cents: number } | null;
+    expenses_cents: number;
+    depenses: { id: number; nom: string | null; fournisseur: string | null; date: string | null; note: string | null; amount_cents: number }[];
+    base_margin_cents: number | null;
+    margin_cents: number | null; // null : ni devis ni recette rattachée
   };
   temps: {
     heures: Breakdown;
-    part_prevue: number | null;
-    par_heure_cents: number | null;
-    taux_reference_cents: number | null;
-    valeur_hors_forfait_cents: number | null;
-    par_personne: Breakdown[];
-    par_phase: Breakdown[];
-    par_mois: Breakdown[]; // label AAAA-MM
+    planned_share: number | null;
+    per_hour_cents: number | null;
+    reference_rate_cents: number | null;
+    beyond_package_value_cents: number | null;
+    by_person: Breakdown[];
+    by_phase: Breakdown[];
+    by_month: Breakdown[]; // label AAAA-MM
   };
 };
 

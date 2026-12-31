@@ -68,12 +68,12 @@ export function HubProjects() {
                 {q ? `${open.length + invitation.length + archives.length} projet(s) trouvé(s)` : ""}
               </span>
             </div>
-            <Section id="projets-ouverts" titre="Ouverts à tout le hub" aide="Tous les membres du hub y ont accès, sans invitation." compte={open.length}>
+            <Section id="projets-ouverts" titre="Ouverts à tout le hub" help="Tous les membres du hub y ont accès, sans invitation." compte={open.length}>
               {open.map((p, i) => (
                 <ProjectCard key={p.id} projet={p} neighbour={open[i + 1] ?? open[i - 1]} section="projets-ouverts" announce={setAnnouncement} />
               ))}
             </Section>
-            <Section id="projets-invitation" titre="Sur invitation" aide="Seuls les membres invités y ont accès." compte={invitation.length}>
+            <Section id="projets-invitation" titre="Sur invitation" help="Seuls les membres invités y ont accès." compte={invitation.length}>
               {invitation.map((p, i) => (
                 <ProjectCard key={p.id} projet={p} neighbour={invitation[i + 1] ?? invitation[i - 1]} section="projets-invitation" announce={setAnnouncement} />
               ))}
@@ -81,7 +81,7 @@ export function HubProjects() {
             <Section
               id="projets-archives"
               titre="Archivés"
-              aide="Sortis de l'accueil, leur contenu reste consultable. Désarchiver les remet en circulation."
+              help="Sortis de l'accueil, leur contenu reste consultable. Désarchiver les remet en circulation."
               compte={archives.length}
               vide="Aucun projet archivé."
             >
@@ -96,7 +96,7 @@ export function HubProjects() {
   );
 }
 
-function Section({ id, titre: title, aide: help, compte: account, vide: empty = "Aucun projet ici.", children }: { id: string; titre: string; aide: string; compte: number; vide?: string; children: ReactNode }) {
+function Section({ id, titre: title, help: help, compte: account, vide: empty = "Aucun projet ici.", children }: { id: string; titre: string; help: string; compte: number; vide?: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -176,10 +176,10 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
 
   const settings: { cle: string; libelle: string; actif: boolean; setting: ProjectSetting }[] = [
     { cle: "nova", libelle: "Veille de Nova", actif: project.nova_watch, setting: { nova_watch: !project.nova_watch } },
-    { cle: "temps", libelle: "Suivi du temps", actif: project.suivi_temps, setting: { time_tracking_enabled: !project.suivi_temps } },
+    { cle: "temps", libelle: "Suivi du temps", actif: project.time_tracking, setting: { time_tracking_enabled: !project.time_tracking } },
   ];
-  if (project.mis_en_avant !== null) {
-    settings.push({ cle: "avant", libelle: "Mis en avant sur l'accueil", actif: project.mis_en_avant, setting: { featured: !project.mis_en_avant } });
+  if (project.featured !== null) {
+    settings.push({ cle: "avant", libelle: "Mis en avant sur l'accueil", actif: project.featured, setting: { featured: !project.featured } });
   }
 
   return (
@@ -253,7 +253,7 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
         >
           {open ? "Passer sur invitation" : "Ouvrir à tout le hub"}
         </button>
-        <AppLink url={project.reglages_url} className={`${subtleLinkClass} px-2 font-bold text-prune`}>
+        <AppLink url={project.settings_url} className={`${subtleLinkClass} px-2 font-bold text-prune`}>
           Réglages du projet
         </AppLink>
         {project.archivable && !confirm && (

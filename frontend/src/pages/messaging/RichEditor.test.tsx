@@ -10,9 +10,9 @@ import { sanitize, textOf } from "./rich";
 // l'espionne pour vérifier ce que chaque outil demande au navigateur.
 
 const PEOPLE: Mentionable[] = [
-  { nom: "@canal", inserer: "canal", cherche: "canal channel", nombre: 3, etiquette: "Tout le salon", genre: "canal" },
-  { nom: "Julie Exemple", inserer: "Julie", cherche: "julie exemple", nombre: null, etiquette: null, genre: "personne" },
-  { nom: "Jérôme Fictif", inserer: "Jérôme", cherche: "jerome fictif", nombre: null, etiquette: null, genre: "personne" },
+  { nom: "@canal", insert: "canal", cherche: "canal channel", nombre: 3, label: "Tout le salon", genre: "canal" },
+  { nom: "Julie Exemple", insert: "Julie", cherche: "julie exemple", nombre: null, label: null, genre: "personne" },
+  { nom: "Jérôme Fictif", insert: "Jérôme", cherche: "jerome fictif", nombre: null, label: null, genre: "personne" },
 ];
 
 // Le curseur en fin du dernier nœud texte, comme après une frappe.
@@ -248,7 +248,7 @@ describe("EditeurRiche", () => {
     Object.defineProperty(proto, "offsetHeight", { configurable: true, get: () => 44 });
     Object.defineProperty(proto, "clientHeight", { configurable: true, get(this: HTMLElement) { return this.getAttribute("role") === "listbox" ? 142 : 0; } });
     try {
-      const { champ: field } = moveUp({ mentionnables: Array.from({ length: 8 }, (_, i) => ({ nom: `Julie ${i}`, inserer: `Julie${i}`, cherche: `julie ${i}`, nombre: null, etiquette: null, genre: "personne" as const })) });
+      const { champ: field } = moveUp({ mentionnables: Array.from({ length: 8 }, (_, i) => ({ nom: `Julie ${i}`, insert: `Julie${i}`, cherche: `julie ${i}`, nombre: null, label: null, genre: "personne" as const })) });
       vi.spyOn(field, "getBoundingClientRect").mockReturnValue({ top: 150, bottom: 194, left: 16, right: 304, width: 288, height: 44, x: 16, y: 150, toJSON() {} });
       typeToCursor(field, "<p>@ju</p>");
       const list = screen.getByRole("listbox");

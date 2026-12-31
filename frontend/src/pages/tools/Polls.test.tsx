@@ -17,26 +17,26 @@ const me = {
 
 const LIST: PollList = {
   compte: "2 sondages",
-  sous_titre: "Trouver une date ou recueillir des avis : un lien ouvert, auquel tout le monde peut répondre, avec ou sans compte.",
+  subtitle: "Trouver une date ou recueillir des avis : un lien ouvert, auquel tout le monde peut répondre, avec ou sans compte.",
   actions: { nouveau: "/app/tools/polls/new", outils: "/app/tools" },
   sondages: [
-    { id: 7, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
-      lignes_libelle: "2 dates", jusqu_au: "jusqu'au 12 déc.", reponses: 2, reponses_libelle: "2 réponses", url: "/app/tools/polls/7" },
-    { id: 8, titre: "Ton avis sur la saison", sorte: "questions", sorte_libelle: "Réponses libres", ouvert: false, etat_libelle: "Clôturé",
-      lignes_libelle: "1 question", jusqu_au: null, reponses: 0, reponses_libelle: "Aucune réponse", url: "/app/tools/polls/8" },
+    { id: 7, titre: "Journée de greffe", sorte: "dates", kind_label: "Trouver une date", ouvert: true, state_label: "Ouvert",
+      rows_label: "2 dates", until_date: "jusqu'au 12 déc.", reponses: 2, answers_label: "2 réponses", url: "/app/tools/polls/7" },
+    { id: 8, titre: "Ton avis sur la saison", sorte: "questions", kind_label: "Réponses libres", ouvert: false, state_label: "Clôturé",
+      rows_label: "1 question", until_date: null, reponses: 0, answers_label: "Aucune réponse", url: "/app/tools/polls/8" },
   ],
 };
 
 const record = (x: Partial<Poll> = {}): Poll => ({
-  id: 7, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
-  description: "Au verger", reponses: 2, reponses_libelle: "2 réponses", echeance: "jusqu'au 12 décembre 2026",
-  lien_public: "http://localhost/poll/abc123", j_ai_repondu: false, gerable: true,
+  id: 7, titre: "Journée de greffe", sorte: "dates", kind_label: "Trouver une date", ouvert: true, state_label: "Ouvert",
+  description: "Au verger", reponses: 2, answers_label: "2 réponses", echeance: "jusqu'au 12 décembre 2026",
+  public_link: "http://localhost/poll/abc123", i_answered: false, manageable: true,
   liens: { modifier: "/app/tools/polls/7/edit", outils: "/app/tools" },
   suppression: { titre: "Supprimer « Journée de greffe » ?", impact: "Les 2 réponses reçues seront effacées, et le lien partagé ne mènera plus nulle part." },
   dates: {
     colonnes: [
-      { id: 1, jour: "sam.", date: "14 nov.", heures: "09:00–12:00", en_tete: true, oui: 2, peut_etre: 0 },
-      { id: 2, jour: "dim.", date: "15 nov.", heures: null, en_tete: false, oui: 0, peut_etre: 1 },
+      { id: 1, jour: "sam.", date: "14 nov.", heures: "09:00–12:00", en_tete: true, oui: 2, maybe: 0 },
+      { id: 2, jour: "dim.", date: "15 nov.", heures: null, en_tete: false, oui: 0, maybe: 1 },
     ],
     lignes: [
       { id: 11, nom: "Alice", choix: ["yes", "maybe"] },
@@ -45,8 +45,8 @@ const record = (x: Partial<Poll> = {}): Poll => ({
   },
   questions: null,
   invites: [
-    { id: 3, nom: "Two", a_repondu: true },
-    { id: 4, nom: "Bruno", a_repondu: false },
+    { id: 3, nom: "Two", has_answered: true },
+    { id: 4, nom: "Bruno", has_answered: false },
   ],
   ...x,
 });
@@ -66,11 +66,11 @@ function stub({ detail = record(), refus: refusal = false }: { detail?: Poll; re
       if (method !== "GET" && refusal)
         return ok({ error: { code: "poll_managers_only", message: "Seuls l'auteur du sondage, les admins du hub et la coordination Academy peuvent le modifier." } }, 403);
       if (url.endsWith("/my/polls/7/close")) {
-        current = { ...current, ouvert: false, etat_libelle: "Clôturé" };
+        current = { ...current, ouvert: false, state_label: "Clôturé" };
         return ok({ sondage: current, message: "Sondage clôturé : il ne prend plus de réponses." });
       }
       if (url.endsWith("/my/polls/7/reopen")) {
-        current = { ...current, ouvert: true, etat_libelle: "Ouvert" };
+        current = { ...current, ouvert: true, state_label: "Ouvert" };
         return ok({ sondage: current, message: "Sondage rouvert." });
       }
       if (url.endsWith("/my/polls/7") && method === "DELETE") return ok({ message: "Sondage « Journée de greffe » supprimé." });
@@ -170,12 +170,12 @@ describe("Outils d'équipe, Sondages", () => {
     expect(screen.getByRole("heading", { name: "À toi de répondre" })).toBeInTheDocument();
     cleanup();
 
-    stub({ detail: record({ j_ai_repondu: true }) });
+    stub({ detail: record({ i_answered: true }) });
     renderPage("/tools/polls/7");
     expect(await screen.findByRole("link", { name: "Modifier ma réponse" })).toBeInTheDocument();
     cleanup();
 
-    stub({ detail: record({ ouvert: false, etat_libelle: "Clôturé" }) });
+    stub({ detail: record({ ouvert: false, state_label: "Clôturé" }) });
     renderPage("/tools/polls/7");
     await screen.findByRole("heading", { level: 1, name: "Journée de greffe" });
     expect(screen.queryByTestId("sondage-repondre")).toBeNull();
@@ -184,7 +184,7 @@ describe("Outils d'équipe, Sondages", () => {
   it("un sondage de questions montre les réponses écrites, question par question", async () => {
     stub({
       detail: record({
-        sorte: "questions", sorte_libelle: "Réponses libres", dates: null,
+        sorte: "questions", kind_label: "Réponses libres", dates: null,
         questions: [
           { id: 1, libelle: "Quel thème ?", reponses: [{ id: 11, nom: "Alice", texte: "La greffe" }] },
           { id: 2, libelle: "Une remarque ?", reponses: [] },
@@ -200,7 +200,7 @@ describe("Outils d'équipe, Sondages", () => {
   });
 
   it("sans la main sur le sondage, ni Modifier, ni Clôturer, ni Supprimer", async () => {
-    stub({ detail: record({ gerable: false }) });
+    stub({ detail: record({ manageable: false }) });
     renderPage("/tools/polls/7");
     await screen.findByRole("heading", { level: 1, name: "Journée de greffe" });
     expect(screen.queryByTestId("sondage-modifier")).toBeNull();

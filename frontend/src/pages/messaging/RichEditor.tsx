@@ -39,7 +39,7 @@ export type EditorHandle = {
   remettre: (html: string) => void;
   html: () => string;
   // Insérer du texte là où était le curseur (le sélecteur d'emoji).
-  inserer: (text: string) => void;
+  insert: (text: string) => void;
   // Insert « @ » at the caret and open the mention list.
   citer: () => void;
   // Un fichier est encore en cours d'envoi : l'enregistrer maintenant le perdrait.
@@ -327,7 +327,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
       },
       html: readHtml,
       inProgress: () => nSendings.current > 0,
-      inserer: apply,
+      insert: apply,
       citer: () => {
         const z = zone.current;
         const raw = (z?.textContent ?? "").replace(/\u00a0/g, " ");
@@ -651,7 +651,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
     if (node.nodeType !== Node.TEXT_NODE || query === null) return;
     const text = node.textContent ?? "";
     const start = r.startOffset - query.length - 1;
-    const inserted = `@${p.inserer}\u00a0`;
+    const inserted = `@${p.insert}\u00a0`;
     node.textContent = text.slice(0, start) + inserted + text.slice(r.startOffset);
     const after = document.createRange();
     after.setStart(node, start + inserted.length);
@@ -1213,7 +1213,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
             >
               {proposals.map((p, i) => (
                 <li
-                  key={`${p.genre}-${p.inserer}`}
+                  key={`${p.genre}-${p.insert}`}
                   id={`${listId}-${i}`}
                   role="option"
                   aria-selected={i === isActive}
@@ -1225,7 +1225,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
                 >
                   <span className="min-w-0 truncate font-bold">{p.nom}</span>
                   {p.nombre !== null && <span className="flex-none text-sm text-texte-discret">({p.nombre})</span>}
-                  {p.etiquette && <span className="flex-none text-sm italic text-texte-discret">{p.etiquette}</span>}
+                  {p.label && <span className="flex-none text-sm italic text-texte-discret">{p.label}</span>}
                 </li>
               ))}
             </ul>

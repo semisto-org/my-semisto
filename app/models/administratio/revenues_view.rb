@@ -25,8 +25,8 @@ class Administratio::RevenuesView
   def as_json(*)
     rows = filtre.recent.includes(:pole, :contact, :lines, allocations: :project)
                    .with_attached_documents.limit(plafond).to_a
-    reconciled = D.rapprochements(rows)
-    closings = D.clotures(hub)
+    reconciled = D.reconciliations(rows)
+    closings = D.closings(hub)
     total = filtre.count
     {
       filtres: filters_json,
@@ -35,7 +35,7 @@ class Administratio::RevenuesView
       lignes: rows.map { |r| self.class.ligne(r, *reconciled.fetch(r.id, [ 0, [] ]), closings) },
       total: total,
       plafond: plafond,
-      tronque: total > plafond,
+      truncated: total > plafond,
       totaux: { amount_excl_vat: filtre.sum(:amount_excl_vat_cents), total_incl_vat: filtre.sum(:total_incl_vat_cents) },
       aucune: !hub.revenues.exists?,
       liens: { nouvelle: Administratio::ReactLinks.new_revenue }
@@ -49,12 +49,12 @@ class Administratio::RevenuesView
   def statut = Revenue::STATUSES.include?(params[:status]) ? params[:status] : nil
   def request_query = params[:q].to_s.strip.presence
   def fiscal_year_period = @fiscal_year_period ||= Administratio::HomeView.new(hub: hub, user: user, structure: structure, annee: annee).fiscal_year_period
-  def trimestres = @quarters ||= VatReturn.quarters_for(hub).select { |q| fiscal_year_period.nil? || fiscal_year_period.cover?(q.range.first) }
-  def trimestre = @quarter ||= trimestres.detect { |q| q == VatReturn::Quarter.from_key(params[:quarter]) }
+  def quarters = @quarters ||= VatReturn.quarters_for(hub).select { |q| fiscal_year_period.nil? || fiscal_year_period.cover?(q.range.first) }
+  def trimestre = @quarter ||= quarters.detect { |q| q == VatReturn::Quarter.from_key(params[:quarter]) }
   def poles = @poles ||= hub.poles.where(enabled: true).order(:position).to_a
   def pole = @pole ||= poles.find { |p| p.id.to_s == params[:pole_id].to_s }
   def without_pole? = params[:pole_id] == "none"
-  def justificatif_manquant? = params[:receipt] == "missing"
+  def receipt_missing? = params[:receipt] == "missing"
 
   def projets
     @projects ||= begin
@@ -88,7 +88,7 @@ class Administratio::RevenuesView
     end
   end
 
-  def base = @base ||= justificatif_manquant? ? base_without_toggle.sans_justificatif : base_without_toggle
+  def base = @base ||= receipt_missing? ? base_without_toggle.sans_justificatif : base_without_toggle
   def filtre = @filter ||= base.with_status(statut)
 
   def onglets
@@ -108,15 +108,15 @@ class Administratio::RevenuesView
       projet: projet && { cle: projet.id.to_s, libelle: projet.name },
       montant_min: min,
       montant_max: max,
-      justificatif: justificatif_manquant? ? "missing" : nil,
+      justificatif: receipt_missing? ? "missing" : nil,
       sans_justificatif: base_without_toggle.sans_justificatif.count,
-      actifs: [ request_query, trimestre, pole, without_pole? || nil, projet, min, max, justificatif_manquant? || nil ].any?,
+      actifs: [ request_query, trimestre, pole, without_pole? || nil, projet, min, max, receipt_missing? || nil ].any?,
       options: {
-        trimestres: trimestres.map { |q| { cle: q.key, libelle: q.label } },
+        quarters: quarters.map { |q| { cle: q.key, libelle: q.label } },
         poles: poles.map { |p| { cle: p.id.to_s, libelle: p.label } } + [ { cle: "none", libelle: I18n.t("administratio.liste.sans_pole") } ],
         # Le filtre « Projet ventilé » se cherche (`/my/administration/projects?allocated=…`) :
         # l'écran ne reçoit que s'il a lieu d'être et le projet retenu.
-        projets_ventiles: projets.any?
+        allocated_projects: projets.any?
       }
     }
   end
@@ -126,7 +126,7 @@ class Administratio::RevenuesView
   # ── Une rangée ───────────────────────────────────────────────────────────
 
   # La rangée d'UNE recette, telle que l'édition en ligne la rend.
-  def self.single_row(r) = ligne(r, *D.rapprochements([ r ]).fetch(r.id, [ 0, [] ]))
+  def self.single_row(r) = ligne(r, *D.reconciliations([ r ]).fetch(r.id, [ 0, [] ]))
 
   # Le client : le contact lié, dont la fiche (v1 « fournisseur ») s'ouvre.
   def self.client(r) = r.contact && { nom: r.contact.display_name.to_s, url: Administratio::ReactLinks.fournisseur(contact_id: r.contact.id) }
@@ -144,15 +144,15 @@ class Administratio::RevenuesView
       category: r.category.presence,
       name: r.name.presence,
       client: client(r),
-      especes: r.cash?,
+      species: r.cash?,
       project: r.allocations.filter_map { |a| a.project&.name },
       vat_rate: H.vat_rate_cell(r),
-      multi_taux: r.multi_rate?,
+      multi_rate: r.multi_rate?,
       status: { cle: r.status, libelle: H.revenue_status_badge(r.status).last },
       received_at: r.received_at&.iso8601,
       payment_method: I18n.t("administratio.revenues.payment_label.#{r.payment_method}", default: r.payment_method.to_s),
       piece: D.justificatif(r),
-      rapprochements: reconciliations,
+      reconciliations: reconciliations,
       comptes: accounts.map { |c| D.compte(c) },
       total_incl_vat: r.total_incl_vat_cents.to_i,
       cloture: D.cloture(r, closings),
@@ -167,7 +167,7 @@ class Administratio::RevenuesView
         contact_id: r.contact_id&.to_s,
         pole_id: r.pole_id&.to_s,
         project_id: r.allocations.size == 1 ? r.allocations.first.project_id.to_s : nil,
-        plusieurs_projets: r.allocations.size > 1,
+        several_projects: r.allocations.size > 1,
         amount_excl_vat: D.saisie(r.amount_excl_vat_cents),
         total_incl_vat: D.saisie(r.total_incl_vat_cents),
         vat_rate: r.vat_rate.to_s,

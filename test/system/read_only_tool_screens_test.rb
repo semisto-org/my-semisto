@@ -17,10 +17,10 @@ require "application_system_test_case"
 class ReadOnlyToolScreensTest < ApplicationSystemTestCase
   setup do
     @owner = users(:one)
-    @lecteur = users(:two)
+    @reader = users(:two)
     @hub = hubs(:wallonie)
     Membership.find_or_create_by!(user: @owner, hub: @hub) { |m| m.role = "admin" }
-    Membership.find_or_create_by!(user: @lecteur, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @reader, hub: @hub) { |m| m.role = "member" }
 
     # #1042 — LE MEMBRE DU BANC EST UN UTILISATEUR NEUF, adhérent d'UN SEUL hub.
     # `users(:one)` appartient aux deux hubs des fixtures et l'ordre de ses
@@ -57,7 +57,7 @@ class ReadOnlyToolScreensTest < ApplicationSystemTestCase
   end
 
   test "un lecteur non membre parcourt trois écrans d'outil sans un seul geste d'écriture" do
-    sign_in_as @lecteur
+    sign_in_as @reader
 
     # ── 1. MESSAGES ────────────────────────────────────────────────────────────
     visit message_board_path(@board, ancienne: 1)

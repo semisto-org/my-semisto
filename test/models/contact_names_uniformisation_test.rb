@@ -15,7 +15,7 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
     c = creer("GIRARDIN", "Arnaud")
     before = c.updated_at
 
-    rows = ContactNamesUniformisation.rapport(hubs: Hub.where(id: @hub.id))
+    rows = ContactNamesUniformisation.report(hubs: Hub.where(id: @hub.id))
 
     c.reload
     assert_equal "GIRARDIN", c.first_name
@@ -23,8 +23,8 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
     assert_equal before.to_i, c.updated_at.to_i, "la simulation ne doit pas toucher updated_at"
     row = rows.find { |l| l.id == c.id }
     assert_equal "redressée", row.etat
-    assert_equal "Arnaud", row.prenom_apres
-    assert_equal "Girardin", row.nom_apres
+    assert_equal "Arnaud", row.first_name_after
+    assert_equal "Girardin", row.name_after
   end
 
   # ── ISC-1100 / ISC-1101 — l'écriture ─────────────────────────────────────
@@ -50,7 +50,7 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
     # La casse se répare, l'ORDRE non : c'est le travail manuel qui reste.
     assert_equal [ "Peeters", "Leroux" ], [ ambiguous.first_name, ambiguous.last_name ]
     row = rows.find { |l| l.id == ambiguous.id }
-    assert row.ambigu?, "la fiche doit être signalée ambiguë"
+    assert row.ambiguous?, "la fiche doit être signalée ambiguë"
     assert_match "##{ambiguous.id}", ContactNamesUniformisation.ambiguous_to_text(rows)
   end
 
@@ -130,7 +130,7 @@ class ContactNamesUniformisationTest < ActiveSupport::TestCase
     creer("Alain", "PEETERS")
     creer("PEETERS", "LEROUX")
 
-    rows = ContactNamesUniformisation.rapport(hubs: Hub.where(id: @hub.id))
+    rows = ContactNamesUniformisation.report(hubs: Hub.where(id: @hub.id))
     text = ContactNamesUniformisation.to_text(rows)
 
     assert_match "capitales", text

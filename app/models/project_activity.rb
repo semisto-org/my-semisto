@@ -50,7 +50,7 @@ class ProjectActivity
   def self.helps = ApplicationController.helpers
 
   # L'encart de pointage d'une journée (`TimesheetDaySummary::DayView`), ou nil.
-  def self.pointage(p)
+  def self.clocking(p)
     return nil unless p
 
     {
@@ -78,12 +78,12 @@ class ProjectActivity
 
     blocks.flat_map do |block|
       actions = Array(block[:others]).map do |e|
-        { genre: "geste", id: "e#{e.id}", acteur: e.actor&.display_name, texte: texte(helps.activity_summary(e)) }
+        { genre: "geste", id: "e#{e.id}", actor: e.actor&.display_name, texte: texte(helps.activity_summary(e)) }
       end
       fallbacks = Array(block[:folds]).reject { |r| in_trash.include?(r[:recording].id) }.map do |r|
         { genre: "repli", id: "r#{r[:recording].id}", recording_id: r[:recording].id,
           texte: I18n.t("activity.folded.#{r[:kind]}"),
-          acteurs: helps.activity_group_actors(r[:events]),
+          actors: helps.activity_group_actors(r[:events]),
           lien: lien(r[:recording]) }
       end
       objects = Array(block[:targets]).reject { |c| in_trash.include?(c.id) }.map do |target|
@@ -92,7 +92,7 @@ class ProjectActivity
           titre: target.title.presence,
           type: helps.recordable_label(target.recordable_type),
           resume: own.any? ? helps.activity_group_label(own) : nil,
-          acteurs: own.any? ? helps.activity_group_actors(own) : nil,
+          actors: own.any? ? helps.activity_group_actors(own) : nil,
           lien: lien(target) }
       end
       actions + fallbacks + objects
@@ -171,12 +171,12 @@ class ProjectActivity
       silence: day[:silence].to_i,
       actifs: visible.map(&:actor_id).uniq.size,
       personnes: people.first(MAX_PEOPLE).map { |u| { id: u.id, name: u.display_name } },
-      pointage: suite ? nil : pointage(day[:pointage]),
+      clocking: suite ? nil : clocking(day[:clocking]),
       lignes: rows
     }
   end
 
-  def pointage(p) = self.class.pointage(p)
+  def clocking(p) = self.class.clocking(p)
 
   def lignes(events, blocks, in_trash)
     self.class.lignes(events, blocks, in_trash)

@@ -15,7 +15,7 @@ class MailContactsTest < ActionDispatch::IntegrationTest
     grant_mail(@me)
     grant "contacto"
     @mailbox = create_mailbox
-    @conversation = arrive("helene@exemple.org", "Hélène Marchal", SIGNED)
+    @conversation = arrived("helene@exemple.org", "Hélène Marchal", SIGNED)
     sign_in_as @me
     post switch_hub_path(@hub)
   end
@@ -23,7 +23,7 @@ class MailContactsTest < ActionDispatch::IntegrationTest
   def grant(interface) = InterfaceGrant.find_or_create_by!(user: @me, hub: @hub, interface: interface) { |g| g.granted_by = @me }
   def revoke(interface) = InterfaceGrant.where(user: @me, hub: @hub, interface: interface).destroy_all
 
-  def arrive(email, name, text, mailbox: @mailbox, outgoing: false, at: Time.current)
+  def arrived(email, name, text, mailbox: @mailbox, outgoing: false, at: Time.current)
     @gmail_id = @gmail_id.to_i + 1
     conversation = mailbox.conversations.create!(gmail_thread_id: "t#{@gmail_id}", subject: "Plantation #{@gmail_id}", status: "to_handle", last_message_at: at,
                                                  correspondent_email: email, correspondent_name: name)
@@ -51,17 +51,17 @@ class MailContactsTest < ActionDispatch::IntegrationTest
     assert_equal [ "helene@exemple.org" ], strangers
     person("Hélène", "Marchal", "Helene@exemple.org")
     assert_equal [], strangers
-    assert_equal [], strangers(arrive(@me.email_address, "Moi", "x"))
-    assert_equal [], strangers(arrive("no-reply@exemple.org", "Robot", "x"))
-    assert_equal [], strangers(arrive(@mailbox.email_address, "Wallonie", "x"))
+    assert_equal [], strangers(arrived(@me.email_address, "Moi", "x"))
+    assert_equal [], strangers(arrived("no-reply@exemple.org", "Robot", "x"))
+    assert_equal [], strangers(arrived(@mailbox.email_address, "Wallonie", "x"))
     person("Paul", "Ailleurs", "paul@exemple.org", hub: hubs(:catalunya))
-    assert_equal [ "paul@exemple.org" ], strangers(arrive("paul@exemple.org", "Paul", "x"))
+    assert_equal [ "paul@exemple.org" ], strangers(arrived("paul@exemple.org", "Paul", "x"))
   end
 
   test "without the Contacts lens, no card is shown nor written" do
     person("Hélène", "Marchal", "helene@exemple.org")
     revoke "contacto"
-    assert_equal [], strangers(arrive("paul@exemple.org", "Paul", "x"))
+    assert_equal [], strangers(arrived("paul@exemple.org", "Paul", "x"))
     assert_equal [ nil, false, nil ], who.values_at("contact", "can_create", "projects")
     get "/api/v1/mail/messages/#{@conversation.messages.first.id}/contact-draft"
     assert_response :forbidden
@@ -141,7 +141,7 @@ class MailContactsTest < ActionDispatch::IntegrationTest
     helene = person("Hélène", "Marchal", "h.marchal@exemple.org")
     other = helene.other_emails.create!(email: "helene@exemple.org")
     get "/api/v1/my/contacts/#{helene.id}"
-    assert_equal [ { "id" => other.id, "email" => "helene@exemple.org" } ], json.dig("contacts_fiche", "contact", "autres_emails")
+    assert_equal [ { "id" => other.id, "email" => "helene@exemple.org" } ], json.dig("contacts_record", "contact", "autres_emails")
     delete "/api/v1/my/contacts/#{helene.id}/emails/#{other.id}", headers: ORIGIN
     assert_response :no_content
     assert_empty helene.other_emails.reload
@@ -158,7 +158,7 @@ class MailContactsTest < ActionDispatch::IntegrationTest
   test "who writes: their card, their registrations and what was written before" do
     helene = person("Hélène", "Marchal", "h.marchal@exemple.org")
     helene.other_emails.create!(email: "helene@exemple.org")
-    before = arrive("h.marchal@exemple.org", "Hélène", "Avant", at: 3.days.ago)
+    before = arrived("h.marchal@exemple.org", "Hélène", "Avant", at: 3.days.ago)
     answer = who
     assert_equal "Hélène Marchal", answer.dig("contact", "name")
     assert_nil answer["registrations"]

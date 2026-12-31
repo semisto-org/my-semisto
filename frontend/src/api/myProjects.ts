@@ -28,8 +28,8 @@ export type Project = {
   starred: boolean;
   read_only: boolean;
   membres: { id: number; name: string }[];
-  membres_total: number;
-  derniere_activite: string;
+  members_total: number;
+  last_activity: string;
   nouveau: boolean;
 };
 
@@ -38,7 +38,7 @@ export type ProjectView = "mine" | "all";
 // Ce que l'accueil v1 montre au-dessus des listes, hub par hub (app/models/personal_projects.rb).
 export type ProjectHome = {
   qg: Project[];
-  mis_en_avant: Project[];
+  featured: Project[];
   actifs: { hub_id: number; total: number; personnes: { id: number; name: string }[] }[];
   modeles: { id: number; name: string; hub_id: number }[];
   // « Récemment visités » : les projets que j'ai ouverts (dix au plus, du plus récent), hors épinglés, QG et mis en avant.
@@ -50,7 +50,7 @@ export type MyProjects = {
   hubs: { id: number; name: string }[];
   // Les types dans l'ordre de l'annuaire, et les dossiers de mes hubs dans l'ordre posé à la main.
   types: { key: string; label: string }[];
-  dossiers: { id: number; hub_id: number; name: string; icon: string | null }[];
+  folders: { id: number; hub_id: number; name: string; icon: string | null }[];
   projets: Project[];
   accueil: ProjectHome;
 };
@@ -69,8 +69,8 @@ export function useMyProjects(view: ProjectView, options?: { enabled?: boolean }
 export function usePin() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (p: { id: number; hubId: number; epingle: boolean }) =>
-      api(`/projects/${p.id}/star`, { method: p.epingle ? "PATCH" : "DELETE", hubId: p.hubId }),
+    mutationFn: (p: { id: number; hubId: number; pinned: boolean }) =>
+      api(`/projects/${p.id}/star`, { method: p.pinned ? "PATCH" : "DELETE", hubId: p.hubId }),
     // Rendre la promesse garde la mutation « en cours » jusqu'à la liste rechargée.
     // L'épingle se lit aussi sur la page d'un dossier.
     onSettled: () => Promise.all([client.invalidateQueries({ queryKey: base }), client.invalidateQueries({ queryKey: ["project-folders"] })]),

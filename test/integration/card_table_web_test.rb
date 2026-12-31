@@ -201,11 +201,11 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     items = JSON.parse(response.body)["project_archived"]["elements"]
     assert_includes items.map { _1["title"] }, work.title
-    # Les cartes y sont lisibles, décalées sous leur colonne (`avec_parent`, sans bouton propre).
-    children = items.select { _1["avec_parent"] }
+    # Les cartes y sont lisibles, décalées sous leur colonne (`with_parent`, sans bouton propre).
+    children = items.select { _1["with_parent"] }
     assert_equal [ "Carte A", "Carte B" ], children.map { _1["title"] }.sort
-    assert_equal [ work.title ], children.map { _1["avec_parent"] }.uniq
-    assert_nil items.find { _1["title"] == work.title }["avec_parent"]
+    assert_equal [ work.title ], children.map { _1["with_parent"] }.uniq
+    assert_nil items.find { _1["title"] == work.title }["with_parent"]
   end
 
   test "the board links to the archive only when a column is archived (ISC-363)" do

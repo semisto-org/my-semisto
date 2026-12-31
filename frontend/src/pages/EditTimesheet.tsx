@@ -123,7 +123,7 @@ function Form({ l, retour: back }: { l: TimesheetLine; retour: string }) {
     };
     if (!l.kilometers_locked) fields.kilometers = v.kilometers.trim() || "0";
     correct.mutate(
-      { id: l.id, champs: fields },
+      { id: l.id, fields: fields },
       {
         onSuccess: () => void navigate(back),
         onError: (err) => {

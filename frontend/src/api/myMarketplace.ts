@@ -54,11 +54,11 @@ export type MarketplaceFilters = {
 export type MyMarketplace = {
   filtres: MarketplaceFilters;
   hubs: { id: number; name: string }[];
-  moderation: { a_relire: number } | null;
+  moderation: { to_reread: number } | null;
   debouches: Outlet[];
   // Filtré sur « Proposé par Semisto » : le solde et les bons du membre, comme la v1.
   semos?: { wallet: { status: string; balance_cents: number; spendable_cents: number } | null; vouchers: SemosVoucher[] } | null;
-  annonces: Announcement[];
+  announcements: Announcement[];
 };
 
 export function useMyMarketplace(filters: MarketplaceFilters) {

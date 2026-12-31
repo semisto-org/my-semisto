@@ -18,7 +18,7 @@ class Administratio::GovernanceView
 
   # Un hub sans structure : rien à tenir encore, l'écran le dit.
   def self.without_structure(admin:)
-    { structure: nil, admin: admin, conseil: { en_fonction: [], termines: [] }, comptes: [], ubo: nil, registre: nil, options: nil }
+    { structure: nil, admin: admin, conseil: { in_office: [], finished: [] }, comptes: [], ubo: nil, registre: nil, options: nil }
   end
 
   def as_json(*)
@@ -31,15 +31,15 @@ class Administratio::GovernanceView
       structure: { id: structure.id, nom: structure.name },
       admin: admin,
       conseil: {
-        en_fonction: in_office.map { |m| mandate(m) },
-        termines: (mandates - in_office).map { |m| mandate(m) }
+        in_office: in_office.map { |m| mandate(m) },
+        finished: (mandates - in_office).map { |m| mandate(m) }
       },
       comptes: fiscal_years.map { |y| exercice(y) },
       ubo: ubo,
       registre: {
-        effectifs: register.current_rows.size,
+        full_members: register.current_rows.size,
         pdf: PATHS.registre_administratio_governance_path(structure_id: structure.id),
-        sans_domicile: register.missing_address.map do |row|
+        without_home: register.missing_address.map do |row|
           { id: row.enrollment.id, nom: row.name,
             url: Administratio::ReactLinks.membre(row.enrollment.id, structure_id: structure.id) }
         end
@@ -62,9 +62,9 @@ class Administratio::GovernanceView
       ended_on: m.ended_on&.iso8601,
       published_on: m.published_on&.iso8601,
       appointed_by_assembly_id: m.appointed_by_assembly_id,
-      nomme_par: m.appointed_by_assembly && t(:appointed_by, date: I18n.l(m.appointed_by_assembly.held_on)),
+      named_by: m.appointed_by_assembly && t(:appointed_by, date: I18n.l(m.appointed_by_assembly.held_on)),
       notes: (m.notes if admin),
-      alertes: m.alerts(today).map { |a| { cle: a.to_s, libelle: t("alerts.#{a}") } }
+      alerts: m.alerts(today).map { |a| { cle: a.to_s, libelle: t("alerts.#{a}") } }
     }
   end
 
@@ -85,7 +85,7 @@ class Administratio::GovernanceView
       statut: status.to_s,
       texte: t("ubo.#{status}", date: (I18n.l(structure.ubo_confirmed_on, format: :long) if structure.ubo_confirmed_on),
                                 due: (I18n.l(structure.ubo_due_on, format: :long) if structure.ubo_due_on)),
-      confirme_le: structure.ubo_confirmed_on&.iso8601,
+      confirmed_on: structure.ubo_confirmed_on&.iso8601,
       echeance: structure.ubo_due_on&.iso8601
     }
   end

@@ -55,7 +55,7 @@
   <% index      = @sessions.index(@featured).to_i + 1 %>
   <% topic      = @featured.title.presence %>
   <% countdown  = my_semisto_session_countdown(fsession) %>
-  <% rdv        = my_semisto_session_meeting_point(fsession) %>
+  <% appointment        = my_semisto_session_meeting_point(fsession) %>
   <section class="my-card my-fade-up mt-5 overflow-hidden" data-testid="featured-session">
     <div class="border-l-4 p-6" style="border-color: <%= accent %>">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -75,8 +75,8 @@
       <% if my_semisto_session_dates(fsession) %>
         <p class="mt-1 text-sm font-medium text-loam-600"><%= my_semisto_session_dates(fsession) %></p>
       <% end %>
-      <% if rdv %>
-        <p class="mt-0.5 text-sm text-loam-500"><%= t("my_semisto.academy.featured.rdv", details: rdv) %></p>
+      <% if appointment %>
+        <p class="mt-0.5 text-sm text-loam-500"><%= t("my_semisto.academy.featured.rdv", details: appointment) %></p>
       <% end %>
 
       <% if fsession.notes&.body.present? %>

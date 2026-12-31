@@ -31,7 +31,7 @@ def escaped(text)
 end
 
 # Les captures pèsent lourd en PNG. `sips` est natif macOS : pas de dépendance.
-def vignette(slug, viewport)
+def thumb(slug, viewport)
   source = File.join(CAPTURED, "#{slug}-#{viewport}.png")
   return nil unless File.exist?(source)
 
@@ -109,8 +109,8 @@ missing = []
 criteria_total = 0
 
 manifest["ecrans"].each do |screen|
-  desktop = vignette(screen["slug"], "desktop")
-  mobile  = vignette(screen["slug"], "mobile")
+  desktop = thumb(screen["slug"], "desktop")
+  mobile  = thumb(screen["slug"], "mobile")
 
   if desktop.nil? && mobile.nil?
     missing << screen
@@ -281,7 +281,7 @@ html = <<~HTML
     <header class="chapeau">
       <p class="eyebrow">Terranova · règle 7 de SEQUENCING</p>
       <h1>#{escaped(manifest['titre'])}</h1>
-      <p>#{escaped(manifest['sous_titre'])}</p>
+      <p>#{escaped(manifest['subtitle'])}</p>
       <div class="compteurs">
         <div class="compteur"><strong>#{criteria_total}</strong><span>critères montrés</span></div>
         <div class="compteur"><strong>#{blocks.size}</strong><span>écrans capturés</span></div>

@@ -18,7 +18,7 @@
                 end %>
 <%# Dans la barre d'icônes, le carré seul : le nom et la sous-ligne passent
     dans l'infobulle (le `title` natif ne sert qu'au tiroir, sans infobulle). %>
-<% aide = [ affichee&.name || t("administratio.barre.structure.toutes"), sous_ligne_longue || sous_ligne ].compact_blank.join(" · ") %>
+<% help = [ affichee&.name || t("administratio.barre.structure.toutes"), sous_ligne_longue || sous_ligne ].compact_blank.join(" · ") %>
 <% carte = capture do %>
   <span class="flex h-7 w-7 flex-none items-center justify-center rounded-md bg-adm text-xs font-bold text-white" aria-hidden="true">
     <% if affichee %><%= affichee.name.to_s.first.upcase %><% else %><%= dash_icon("layers", size: 15) %><% end %>
@@ -30,7 +30,7 @@
 <% end %>
 <% if structures.size > 1 %>
   <details class="group relative" data-controller="menu-details" data-action="toggle->menu-details#toggle" data-testid="administratio-structure">
-    <summary title="<%= sous_ligne_longue if tiroir %>" data-cadre-libelle="<%= aide %>" aria-label="<%= aide %>" class="adm-barre-choix flex h-10 w-full cursor-pointer list-none items-center gap-2.5 rounded-md px-2 transition hover:bg-loam-100 [&::-webkit-details-marker]:hidden">
+    <summary title="<%= sous_ligne_longue if tiroir %>" data-cadre-libelle="<%= help %>" aria-label="<%= help %>" class="adm-barre-choix flex h-10 w-full cursor-pointer list-none items-center gap-2.5 rounded-md px-2 transition hover:bg-loam-100 [&::-webkit-details-marker]:hidden">
       <%= carte %>
       <svg class="adm-barre-chevron flex-none text-loam-500" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
     </summary>
@@ -53,7 +53,7 @@
     </div>
   </details>
 <% else %>
-  <div class="adm-barre-choix flex h-10 items-center gap-2.5 rounded-md px-2" data-testid="administratio-structure" data-cadre-libelle="<%= aide %>" tabindex="0">
+  <div class="adm-barre-choix flex h-10 items-center gap-2.5 rounded-md px-2" data-testid="administratio-structure" data-cadre-libelle="<%= help %>" tabindex="0">
     <%= carte %>
   </div>
 <% end %>

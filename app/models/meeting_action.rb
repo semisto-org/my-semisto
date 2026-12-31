@@ -221,7 +221,7 @@ class MeetingAction < ApplicationRecord
       # chemin que « Déplacer vers Tâches » d'une liste de projet.
       todo_recording.move_to_hub_tasks!(list.bucket, actor: by, destination: list)
     else
-      todo_recording.move_to_list!(list, actor: by, borner_assignes: false)
+      todo_recording.move_to_list!(list, actor: by, clamp_assignees: false)
       todo_recording.record_event!(actor: by, action: "moved")
     end
     # La ligne rejoue chez tout le monde : sa pilule « Projet · Liste » a changé.
@@ -609,7 +609,7 @@ class MeetingAction < ApplicationRecord
     return unless list.is_a?(Todolist) && list.schedule_entry_id == schedule_entry_id
 
     target = following.meeting_todolist!(creator: by)
-    todo_recording.move_to_list!(target, actor: by, borner_assignes: false)
+    todo_recording.move_to_list!(target, actor: by, clamp_assignees: false)
   rescue NoTodolist
     nil # Ce projet n'a pas de tâches : elle reste où elle est.
   end

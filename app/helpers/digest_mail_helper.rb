@@ -20,7 +20,7 @@ module DigestMailHelper
   def digest_verb(row)
     family = row.action.sub(/_(added|changed)\z/, "")
     objects = t("mailers.digest.objets.#{family}", count: row.count, default: "")
-    t("mailers.digest.actions.#{row.action}", count: [ row.actors.size, 1 ].max, objets: objects)
+    t("mailers.digest.actions.#{row.action}", count: [ row.actors.size, 1 ].max, objects: objects)
   end
 
   def digest_title(recording)

@@ -587,7 +587,7 @@ class ApiParityAdministratioTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/administration/assemblies", headers: @auth
     assert_response :success
-    row = JSON.parse(response.body).dig("administratif_assemblees", "lignes").find { |l| l["id"] == assembly.id }
+    row = JSON.parse(response.body).dig("administration_assemblies", "lignes").find { |l| l["id"] == assembly.id }
     assert_equal second.id, row.dig("structure", "id")
   end
 

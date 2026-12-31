@@ -23,10 +23,10 @@ class HardenedUploadTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def code = json.dig("error", "code")
 
-  def book!(user: @admin_user, hub: @hub, purpose: "mission_photo", octets: PNG, envoyer: true)
+  def book!(user: @admin_user, hub: @hub, purpose: "mission_photo", octets: PNG, send_out: true)
     blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: "photo.png", byte_size: octets.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "image/png", purpose: purpose)
-    blob.upload(StringIO.new(octets)) if envoyer
+    blob.upload(StringIO.new(octets)) if send_out
     blob.signed_id
   end
 
@@ -82,7 +82,7 @@ class HardenedUploadTest < ActionDispatch::IntegrationTest
       "autre hub" => book!(hub: other_hub),
       "autre usage" => book!(purpose: "marketplace_photo"),
       "blob étranger" => ActiveStorage::Blob.create_and_upload!(io: StringIO.new(PNG), filename: "x.png").signed_id,
-      "octets absents" => book!(envoyer: false)
+      "octets absents" => book!(send_out: false)
     }.each do |item, signed_id|
       save_portal([ { image: signed_id } ])
       assert_response :unprocessable_content, item

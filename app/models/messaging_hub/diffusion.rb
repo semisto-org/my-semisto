@@ -4,7 +4,7 @@
 # faire. Plutôt que de casser la v1, chaque geste qui diffuse déjà en HTML
 # diffuse aussi ici un SIGNAL, sans contenu : « tel message a changé dans telle
 # conversation », « ta colonne a changé », « untel écrit ». Le client relit
-# alors par l'API, avec SES droits (le menu ··· d'un message, `mien`, `editable`
+# alors par l'API, avec SES droits (le menu ··· d'un message, `mine`, `editable`
 # se calculent par personne : un HTML commun ne le pouvait pas, un signal le
 # laisse à la requête).
 #
@@ -40,7 +40,7 @@ module MessagingHub::Diffusion
 
     ActionCable.server.broadcast(conversation(venue, id), {
       type: "message", quoi: what.to_s, id: message.id,
-      racine_id: message.thread_parent_id, dans_le_flux: message.dans_le_flux?
+      root_id: message.thread_parent_id, dans_le_flux: message.dans_le_flux?
     })
   end
 
@@ -57,10 +57,10 @@ module MessagingHub::Diffusion
   end
 
   # « … écrit » : un signal que le client éteint seul après quelques secondes.
-  def ecrit!(recipient, hub, lieu:, id:, auteur:)
+  def ecrit!(recipient, hub, lieu:, id:, author:)
     without_breaking do
       ActionCable.server.broadcast(personal(recipient, hub), {
-        type: "ecrit", lieu: lieu, id: id.to_i, qui: { id: auteur.id, name: auteur.display_name }
+        type: "ecrit", lieu: lieu, id: id.to_i, qui: { id: author.id, name: author.display_name }
       })
     end
   end

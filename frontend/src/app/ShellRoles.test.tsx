@@ -14,8 +14,8 @@ const MEMBER = {
   me: {
     id: 7, session_kind: "member_only", name: "Camille Portail", first_name: "Camille", last_name: "Portail",
     email: "camille.portail@exemple.org", kind: "member", current_hub: { id: 1, name: "Semisto Wallonie" },
-    hubs: [], grants: [], espace_membre: true, asbl_member: true, espace_formateur: true, espace_experience: false,
-    superadmin: false, apercu_rapports: false, impersonation: null,
+    hubs: [], grants: [], espace_membre: true, asbl_member: true, trainer_space: true, experience_space: false,
+    superadmin: false, reports_preview: false, impersonation: null,
   },
 };
 const TEAM = {
@@ -29,7 +29,7 @@ const TEAM = {
 const TEAM_MENUS = ["Projets", "Messagerie", "Agenda", "Mes tâches", "Academy", "Administratif", "Chiffres", "Contacts", "Recherche", "Mon compte", "Outils d'équipe", "Pour toi"];
 
 // The portal bar reads the Semos wallet for the avatar: answered at once, so no test waits on it.
-const WALLET = { my_semos: { etat: "portefeuille", aujourdhui: "2026-11-04", portefeuille: { balance_cents: 1200 }, activation: null } };
+const WALLET = { my_semos: { etat: "portefeuille", today: "2026-11-04", portefeuille: { balance_cents: 1200 }, activation: null } };
 
 function answer(me: unknown, calls: string[] = []) {
   return vi.fn().mockImplementation((url: string) => {

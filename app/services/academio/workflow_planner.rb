@@ -31,7 +31,7 @@ module Academio
     # Les jours de formation de la session, dans l'ordre : chaque jour couvert
     # par une séance vivante (une séance de deux jours en compte deux).
     def days
-      @days ||= seances.flat_map do |entry|
+      @days ||= class_sessions.flat_map do |entry|
         first = entry.starts_at.in_time_zone.to_date
         last = (entry.ends_at || entry.starts_at).in_time_zone.to_date
         last = first if last < first
@@ -72,7 +72,7 @@ module Academio
     end
 
     # Les séances vivantes de la session (annulées exclues, #1161).
-    def seances
+    def class_sessions
       @class_sessions ||= Recording.active.without_cancelled_events
                .where(recordable_type: "ScheduleEntry", bucket_id: project.id)
                .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")

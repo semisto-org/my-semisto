@@ -106,7 +106,7 @@ class BillitInvoicePeppolTest < ActiveSupport::TestCase
     proposal = invoice.propositions.first
     assert_equal bank, proposal.record
     assert proposal.sur?, "montant exact, lendemain de la facture, même fournisseur : #{proposal.score}"
-    assert_includes proposal.raisons, I18n.t("administratio.peppol_invoices.raison.sans_justificatif")
+    assert_includes proposal.reasons, I18n.t("administratio.peppol_invoices.raison.sans_justificatif")
 
     assert_no_difference -> { @hub.expenses.count } do
       invoice.attach_to!(bank, users(:one))

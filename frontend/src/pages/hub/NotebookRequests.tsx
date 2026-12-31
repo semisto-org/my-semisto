@@ -154,7 +154,7 @@ function OpenRequest({
             <form onSubmit={fulfill} noValidate aria-label={`Marquer réalisée ${request.title}`} className="flex flex-wrap items-center gap-2">
               <div className="w-64 max-w-full">
                 <SearchableList
-                  etiquette={`Le carnet qui répond à « ${request.title} »`}
+                  label={`Le carnet qui répond à « ${request.title} »`}
                   options={options}
                   valeur={notebookId}
                   onChoose={setNotebookId}

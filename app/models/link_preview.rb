@@ -97,7 +97,7 @@ class LinkPreview < ApplicationRecord
   def refresh!(fetcher: self.class.fetcher || Fetcher.new)
     return refresh_google!(google) if google
 
-    page = fetcher.get(url, accepte: ->(type) { type.in?(%w[text/html application/xhtml+xml]) }, max_octets: PAGE_MAX)
+    page = fetcher.get(url, accepte: ->(type) { type.in?(%w[text/html application/xhtml+xml]) }, max_bytes: PAGE_MAX)
     meta = Parser.new(page.corps, base: page.url, charset: page.charset).meta
     if meta[:title].blank?
       update!(status: "failed", fetched_at: Time.current)
@@ -122,9 +122,9 @@ class LinkPreview < ApplicationRecord
     file = GoogleDrive.fichier(link.id)
     update!(status: "ready", fetched_at: Time.current, site_name: link.service, title: file.nom,
             description: description_google(file))
-    if file.vignette
-      extension = file.vignette.content_type.split("/").last.sub("jpeg", "jpg")
-      image.attach(io: StringIO.new(file.vignette.corps), filename: "apercu.#{extension}", content_type: file.vignette.content_type)
+    if file.thumb
+      extension = file.thumb.content_type.split("/").last.sub("jpeg", "jpg")
+      image.attach(io: StringIO.new(file.thumb.corps), filename: "apercu.#{extension}", content_type: file.thumb.content_type)
     elsif image.attached?
       image.purge_later
     end
@@ -136,11 +136,11 @@ class LinkPreview < ApplicationRecord
   end
 
   def description_google(file)
-    return nil if file.modifie_le.nil?
+    return nil if file.edited_on.nil?
 
-    date = I18n.l(file.modifie_le.to_date, format: :long)
-    if file.modifie_par
-      I18n.t("ui.link_preview_google_modified_by", date:, name: file.modifie_par)
+    date = I18n.l(file.edited_on.to_date, format: :long)
+    if file.edited_by
+      I18n.t("ui.link_preview_google_modified_by", date:, name: file.edited_by)
     else
       I18n.t("ui.link_preview_google_modified", date:)
     end
@@ -152,7 +152,7 @@ class LinkPreview < ApplicationRecord
       return
     end
 
-    file = fetcher.get(url_image, accepte: ->(type) { type.in?(%w[image/jpeg image/png image/gif image/webp]) }, max_octets: IMAGE_MAX)
+    file = fetcher.get(url_image, accepte: ->(type) { type.in?(%w[image/jpeg image/png image/gif image/webp]) }, max_bytes: IMAGE_MAX)
     # Une image tronquée à la borne serait illisible : on n'en garde pas.
     return if file.corps.bytesize >= IMAGE_MAX
 

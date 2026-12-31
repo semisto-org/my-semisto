@@ -16,12 +16,12 @@ class AcademyTypeWorkflowResource
   root_key :academy_workflow
 
   attribute(:type) do |t|
-    { id: t.id, nom: t.name, couleur: t.color, url: "/app/academy/types/#{t.id}", url_activite: AcademyTypesResource.page(t.id) }
+    { id: t.id, nom: t.name, couleur: t.color, url: "/app/academy/types/#{t.id}", activity_url: AcademyTypesResource.page(t.id) }
   end
 
   # Les types du hub qui ont déjà un workflow, pour « copier celui de » (v1 :
   # `WorkflowCanvas#load_canvas`).
-  attribute :copier_depuis do |t|
+  attribute :copy_from do |t|
     t.hub.training_types.where.not(id: t.id).where(id: WorkflowStep.select(:training_type_id))
      .order(:name).map { |s| { id: s.id, nom: s.name } }
   end
@@ -31,7 +31,7 @@ class AcademyTypeWorkflowResource
   attribute :roles do |t|
     WorkflowAction::ROLES.map do |role|
       { cle: role, libelle: I18n.t("academio.workflow.roles.#{role}"),
-        choisi: Academio::WorkflowRoles.chosen_id(t, role),
+        chosen: Academio::WorkflowRoles.chosen_id(t, role),
         vide: I18n.t("academio.workflow.role_blank.#{role == 'coordination' ? 'coordination' : 'other'}") }
     end
   end
@@ -40,13 +40,13 @@ class AcademyTypeWorkflowResource
   attribute :options do |_|
     {
       phases: WorkflowStep::PHASES.map { |p| { cle: p, libelle: WorkflowStep.phase_label(p) } },
-      ancres: WorkflowStep::ANCHORS.map { |a| { cle: a, libelle: I18n.t("academio.workflow.anchor_refs.#{a}") } },
-      ancres_par_phase: WorkflowStep::PHASE_ANCHORS,
-      genres: WorkflowAction::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.workflow.kinds.#{k}") } },
+      anchors: WorkflowStep::ANCHORS.map { |a| { cle: a, libelle: I18n.t("academio.workflow.anchor_refs.#{a}") } },
+      anchors_by_phase: WorkflowStep::PHASE_ANCHORS,
+      kinds: WorkflowAction::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.workflow.kinds.#{k}") } },
       roles: WorkflowAction::ROLES.map { |r| { cle: r, libelle: I18n.t("academio.workflow.roles.#{r}") } },
       destinataires: WorkflowAction::RECIPIENTS.map { |r| { cle: r, libelle: I18n.t("academio.workflow.recipients.#{r}") } },
-      verifications: WorkflowAction::AUTO_CHECKS.map { |c| { cle: c, libelle: I18n.t("academio.workflow.auto_checks.#{c}") } },
-      envois: WorkflowAction::SEND_MODES.map { |m| { cle: m, libelle: I18n.t("academio.workflow.send_mode_options.#{m}") } },
+      checks: WorkflowAction::AUTO_CHECKS.map { |c| { cle: c, libelle: I18n.t("academio.workflow.auto_checks.#{c}") } },
+      sendings: WorkflowAction::SEND_MODES.map { |m| { cle: m, libelle: I18n.t("academio.workflow.send_mode_options.#{m}") } },
       variables: WorkflowAction::VARIABLES
     }
   end
@@ -58,16 +58,16 @@ class AcademyTypeWorkflowResource
       {
         cle: phase,
         libelle: WorkflowStep.phase_label(phase),
-        indice: I18n.t("academio.workflow.phase_hints.#{phase}"),
+        hint: I18n.t("academio.workflow.phase_hints.#{phase}"),
         etapes: Array(steps[phase]).map { |s| AcademyTypeWorkflowResource.etape(s) },
-        deja_en_place: Academio::LifecycleEmails.for_phase(phase).map do |kind|
+        already_in_place: Academio::LifecycleEmails.for_phase(phase).map do |kind|
           {
             cle: kind,
             libelle: I18n.t("training.emails.kinds.#{kind}"),
             moment: I18n.t("academio.workflow.built_in.moments.#{kind}"),
             texte: I18n.t("academio.workflow.built_in.bodies.#{kind}"),
             actif: t.email_enabled?(kind),
-            remplace: kind == "reminder" && replaced
+            replaced: kind == "reminder" && replaced
           }
         end
       }
@@ -79,14 +79,14 @@ class AcademyTypeWorkflowResource
       id: step.id,
       titre: step.title,
       phase: step.phase,
-      ancre: step.anchor,
-      decalage: step.offset_days,
+      anchor: step.anchor,
+      offset: step.offset_days,
       heure: step.at_time,
       moment: step.moment_label,
-      moment_phrase: step.moment_sentence,
+      moment_sentence: step.moment_sentence,
       actions: step.actions.map do |a|
-        { id: a.id, genre: a.kind, genre_libelle: I18n.t("academio.workflow.kinds.#{a.kind}"), titre: a.title,
-          role: a.assignee_role.presence, echeance_jours: a.due_offset_days, verification: a.auto_check.presence,
+        { id: a.id, genre: a.kind, kind_label: I18n.t("academio.workflow.kinds.#{a.kind}"), titre: a.title,
+          role: a.assignee_role.presence, due_in_days: a.due_offset_days, check: a.auto_check.presence,
           destinataires: a.recipients, objet: a.subject.to_s, message: RichHtml.assaini(a.body),
           # L'éditeur garde les fichiers joints : le message avec ses pièces
           # (`<action-text-attachment sgid>`, renvoyé tel quel par l'écriture) ;
@@ -94,7 +94,7 @@ class AcademyTypeWorkflowResource
           message_editable: RichEditor.readable_back_with_attachments?(a.body),
           message_source_html: (RichBodyWithAttachments.source_html(a.body) if RichEditor.readable_back_with_attachments?(a.body)),
           envoi: a.send_mode,
-          rattrapage: a.catch_up, duree_minutes: a.duration_minutes, variables_inconnues: a.unknown_variables }
+          rattrapage: a.catch_up, duration_minutes: a.duration_minutes, unknown_variables: a.unknown_variables }
       end
     }
   end

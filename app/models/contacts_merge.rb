@@ -30,12 +30,12 @@ class ContactsMerge
     {
       total: groupes.size,
       groupes: groupes.map do |g|
-        proposed = g.a_garder.contact.id
+        proposed = g.to_keep.contact.id
         {
           cle: "groupe-#{g.fiches.map { |f| f.contact.id }.min}",
           type: g.kind,
-          raisons: g.raisons.map { |r| { cle: r.to_s, libelle: I18n.t("contacto_doublons.raisons.#{r}") } },
-          proposee_id: proposed,
+          reasons: g.reasons.map { |r| { cle: r.to_s, libelle: I18n.t("contacto_doublons.raisons.#{r}") } },
+          proposed_id: proposed,
           fiches: g.fiches.map { |f| fiche(f.contact, f.liens) }
         }
       end
@@ -49,7 +49,7 @@ class ContactsMerge
   def comparison_json(contact_id:, q:)
     q = q.to_s.strip
     duplicate_groups = groupes.size
-    return choice_json(q).merge(groupes_doublons: duplicate_groups) if contact_id.blank?
+    return choice_json(q).merge(duplicate_groups: duplicate_groups) if contact_id.blank?
 
     losing = @hub.contacts.find(contact_id)
     group = groupes.find { |g| g.fiches.any? { |f| f.contact.id == losing.id } }
@@ -60,16 +60,16 @@ class ContactsMerge
     candidates = scope.sorted_by_poster_name.limit(PER_PAGE).to_a
     links = ContactDuplicates.links_by_contact([ losing.id, *suggestions.map(&:id), *candidates.map(&:id) ])
     {
-      groupes_doublons: duplicate_groups, q: q,
-      perdant: fiche(losing, links[losing.id]).merge(
-        transfert: {
+      duplicate_groups: duplicate_groups, q: q,
+      losing: fiche(losing, links[losing.id]).merge(
+        transfer: {
           inscriptions: losing.participants_count_for_merge,
-          etiquettes: losing.tags.count,
+          labels: losing.tags.count,
           liens: losing.links_count_for_merge
         }
       ),
       suggestions: suggestions.map { |c| fiche(c, links[c.id]) },
-      candidats: candidates.map { |c| fiche(c, links[c.id]) },
+      candidates: candidates.map { |c| fiche(c, links[c.id]) },
       total: total
     }
   end
@@ -98,10 +98,10 @@ class ContactsMerge
       email: contact.email.presence,
       telephone: contact.phone.presence,
       tva: contact.vat_number.presence,
-      cree_le: contact.created_at.to_date.iso8601,
+      created_on: contact.created_at.to_date.iso8601,
       url: "/contacto/contacts/#{contact.id}",
-      porte: gates.map { |key, n| I18n.t("contacto_doublons.liens.#{key}", count: n) },
-      poids: links.values.sum
+      gate: gates.map { |key, n| I18n.t("contacto_doublons.liens.#{key}", count: n) },
+      weight: links.values.sum
     }
   end
 
@@ -113,7 +113,7 @@ class ContactsMerge
     total = scope.count
     contacts = scope.sorted_by_poster_name.limit(PER_PAGE).to_a
     links = ContactDuplicates.links_by_contact(contacts.map(&:id))
-    { q: q, perdant: nil, suggestions: [], candidats: contacts.map { |c| fiche(c, links[c.id]) }, total: total }
+    { q: q, losing: nil, suggestions: [], candidates: contacts.map { |c| fiche(c, links[c.id]) }, total: total }
   end
 
   # `ContactsHelper#contact_initials`.

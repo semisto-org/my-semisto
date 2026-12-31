@@ -90,7 +90,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
 
   test "en Cci, UN email part à formations@ avec tout le monde en copie cachée, sans gabarit" do
     perform_enqueued_jobs do
-      envoyer!(subject: "Infos pratiques", body: "<p>Rendez-vous à 9 h à la ferme.</p>")
+      send_out!(subject: "Infos pratiques", body: "<p>Rendez-vous à 9 h à la ferme.</p>")
     end
 
     message = TrainingMessage.last
@@ -112,7 +112,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
   end
 
   test "adresses visibles : tout le monde en À, formations@ en copie quand l'app envoie" do
-    perform_enqueued_jobs { envoyer!(recipients_mode: "visible") }
+    perform_enqueued_jobs { send_out!(recipients_mode: "visible") }
 
     mail = ActionMailer::Base.deliveries.last
     assert_equal %w[ada@example.com bruno@example.com].sort, mail.to.sort
@@ -125,7 +125,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
     GmailAcademy.transport = google
     with_env("GOOGLE_MEET_CLIENT_ID" => "id", "GOOGLE_MEET_CLIENT_SECRET" => "secret",
              "GMAIL_ACADEMY_REFRESH_TOKEN" => "1//refresh") do
-      perform_enqueued_jobs { envoyer!(cc_facilitators: "0") }
+      perform_enqueued_jobs { send_out!(cc_facilitators: "0") }
     end
 
     assert_empty ActionMailer::Base.deliveries
@@ -145,7 +145,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
     GmailAcademy.transport = FakeGoogle.new(refuse: "PERMISSION_DENIED")
     with_env("GOOGLE_MEET_CLIENT_ID" => "id", "GOOGLE_MEET_CLIENT_SECRET" => "secret",
              "GMAIL_ACADEMY_REFRESH_TOKEN" => "1//refresh") do
-      perform_enqueued_jobs { envoyer! }
+      perform_enqueued_jobs { send_out! }
     end
 
     message = TrainingMessage.last
@@ -156,7 +156,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
   end
 
   test "une personne décochée n'est pas relancée ; une inscription arrivée APRÈS reçoit le rattrapage, seule" do
-    perform_enqueued_jobs { envoyer!(participant_ids: [ @ada.recordable_id ]) }
+    perform_enqueued_jobs { send_out!(participant_ids: [ @ada.recordable_id ]) }
     assert_equal [ "ada@example.com" ], ActionMailer::Base.deliveries.last.bcc
 
     diane = register!(@activity, @list, "Diane", "diane@example.com")
@@ -172,7 +172,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
   end
 
   test "ignorer un rattrapage ne l'envoie pas et ne le propose plus" do
-    perform_enqueued_jobs { envoyer! }
+    perform_enqueued_jobs { send_out! }
     eve = register!(@activity, @list, "Ève", "eve@example.com")
     ActionMailer::Base.deliveries.clear
 
@@ -206,7 +206,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
 
   test "un email ne se compose pas sans destinataire" do
     assert_no_difference -> { TrainingMessage.count } do
-      envoyer!(participant_ids: [])
+      send_out!(participant_ids: [])
     end
     assert_redirected_to "/app/academy/sessions/#{@list.id}/messages/new"
     assert flash[:alert].present?
@@ -223,7 +223,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
 
   private
 
-  def envoyer!(subject: "Infos pratiques", body: "<p>Bonjour à toutes et à tous</p>", recipients_mode: "bcc",
+  def send_out!(subject: "Infos pratiques", body: "<p>Bonjour à toutes et à tous</p>", recipients_mode: "bcc",
                participant_ids: [ @ada.recordable_id, @bruno.recordable_id ], cc_facilitators: "1")
     post participant_list_messages_path(@list), params: {
       training_message: { subject: subject, body: body, recipients_mode: recipients_mode,

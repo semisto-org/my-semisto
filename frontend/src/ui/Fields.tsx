@@ -7,9 +7,9 @@ import { useCallback, useEffect, useId, useRef, useState, type InputHTMLAttribut
 export const CLASSES_FIELD =
   "h-11 w-full rounded-champ border border-filet-champ bg-white px-3 text-courant text-encre placeholder:text-texte-discret focus:border-prune focus:outline-1 focus:outline-offset-0 focus:outline-prune aria-[invalid=true]:border-alerte md:h-10";
 
-type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & { label: string; erreur?: string; aide?: ReactNode; id?: string };
+type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & { label: string; erreur?: string; help?: ReactNode; id?: string };
 
-export function TextField({ label, erreur: error, aide: help, id, className = "", ...remainder }: FieldProps) {
+export function TextField({ label, erreur: error, help: help, id, className = "", ...remainder }: FieldProps) {
   const auto = useId();
   const fieldId = id ?? auto;
   const helpId = `${fieldId}-aide`;

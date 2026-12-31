@@ -56,11 +56,11 @@ function Content({ d, set, chargement: loading }: { d: NetworkData; set: (key: s
       <FilterBar actifs={filter}>
         <Search onSearch={(q) => set("q", q)} testId="reseau-q" />
         <SearchableList
-          etiquette="Filtrer par étiquette"
+          label="Filtrer par étiquette"
           testId="reseau-etiquette"
           className="w-full sm:w-64"
           valeur={f.tag_id ? String(f.tag_id) : ""}
-          options={[{ valeur: "", libelle: "Toutes les étiquettes" }, ...f.etiquettes.map((t) => ({ valeur: String(t.id), libelle: t.nom }))]}
+          options={[{ valeur: "", libelle: "Toutes les étiquettes" }, ...f.labels.map((t) => ({ valeur: String(t.id), libelle: t.nom }))]}
           onChoose={(v) => set("tag_id", v)}
         />
       </FilterBar>
@@ -89,9 +89,9 @@ function Content({ d, set, chargement: loading }: { d: NetworkData; set: (key: s
               <tr key={c.contact.id} className={tableRowClass} data-testid="reseau-contact" data-contact-id={c.contact.id}>
                 <ContactCell contact={c.contact} />
                 <td className="px-3 py-2 align-top">
-                  {c.etiquettes.length > 0 ? (
+                  {c.labels.length > 0 ? (
                     <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
-                      {c.etiquettes.map((e) => (
+                      {c.labels.map((e) => (
                         <li key={e} className="rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce">
                           {e}
                         </li>
@@ -121,10 +121,10 @@ function Content({ d, set, chargement: loading }: { d: NetworkData; set: (key: s
         <EmptyState titre="L'annuaire est vide" texte="Ajoute un contact, ou pose l'étiquette « academy » sur un contact existant." />
       )}
 
-      {d.hors_annuaire && (
+      {d.outside_directory && (
         <Elsewhere
           q={f.q}
-          elsewhere={d.hors_annuaire}
+          elsewhere={d.outside_directory}
           inProgress={add.isPending ? add.variables : null}
           erreur={add.isError}
           onAdd={(id) =>
@@ -176,9 +176,9 @@ function Elsewhere({
                 <span className="min-w-0 flex-1 basis-48">
                   <span className="block break-words font-bold text-encre">{c.nom}</span>
                   {(c.email || c.telephone) && <span className="block break-all text-xs text-texte-discret">{[c.email, c.telephone].filter(Boolean).join(" · ")}</span>}
-                  {c.etiquettes.length > 0 && (
+                  {c.labels.length > 0 && (
                     <span className="mt-0.5 flex flex-wrap gap-1">
-                      {c.etiquettes.map((e) => (
+                      {c.labels.map((e) => (
                         <span key={e} className="rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce">
                           {e}
                         </span>
@@ -212,7 +212,7 @@ function Elsewhere({
         </p>
       )}
       <div>
-        <AppLink url={elsewhere.creer_url} className={`${buttonClass} bg-encre text-white`} data-testid="creer-depuis-recherche">
+        <AppLink url={elsewhere.create_url} className={`${buttonClass} bg-encre text-white`} data-testid="creer-depuis-recherche">
           Créer « {q} »
         </AppLink>
       </div>

@@ -193,7 +193,7 @@ class MyTasksController < ApplicationController
 
     # Groupé par personne : la question qu'on se pose devant cet écran est
     # « qu'est-ce que j'attends d'Untel ? », pas « qu'est-ce qui traîne ».
-    @by_person = par_personne(pairs) { |r| [ r.recordable.due_on ? 0 : 1, r.recordable.due_on || Date.current ] }
+    @by_person = by_person(pairs) { |r| [ r.recordable.due_on ? 0 : 1, r.recordable.due_on || Date.current ] }
     @total = pairs.size
     load_finished_entrusted(query) if params[:completed] == "1"
   end
@@ -208,7 +208,7 @@ class MyTasksController < ApplicationController
   # ancienne. La définition de « terminé » reste dans `MyTasksQuery`.
   def load_finished_entrusted(query)
     @finished_entrusted = filter_pairs(query.completed_delegated_pairs)
-    @finished_by_person = par_personne(@finished_entrusted) { |r| -(r.recordable.completed_at&.to_i || 0) }
+    @finished_by_person = by_person(@finished_entrusted) { |r| -(r.recordable.completed_at&.to_i || 0) }
   end
 
   # Le filtre porte AUSSI sur la personne : la question posée à cet écran est
@@ -218,7 +218,7 @@ class MyTasksController < ApplicationController
     pairs.select { |person, r| correspond?(r) || contains?(person.display_name) }
   end
 
-  def par_personne(pairs, &sort)
+  def by_person(pairs, &sort)
     pairs.group_by { |person, _| person }
           .transform_values { |couples| couples.map(&:last).sort_by(&sort) }
           .sort_by { |person, _| person.display_name.to_s }

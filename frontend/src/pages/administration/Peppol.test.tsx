@@ -17,12 +17,12 @@ const me = (grants: string[]) => ({
 });
 
 const columns = (table: string, order: string[], required: string[]) => ({
-  table, ordre: order, masquees: [], requises: required, defaut: true, libelles: Object.fromEntries(order.map((c) => [c, c === "ttc" ? "TTC" : c])),
+  table, order: order, hidden: [], required: required, defaut: true, labels: Object.fromEntries(order.map((c) => [c, c === "ttc" ? "TTC" : c])),
 });
 
 const row = (id: number, supplier: string, extra: Partial<ToProcessRow> = {}): ToProcessRow => ({
-  id, date: "2026-09-24", fournisseur: supplier, tva: null, numero: `F-00${id}`, objet: null, ttc_cents: 1399, note_de_credit: false,
-  paiement: { payee: true, libelle: "Payée le 25/09/2026" }, pdf: true, ...extra,
+  id, date: "2026-09-24", fournisseur: supplier, tva: null, numero: `F-00${id}`, objet: null, ttc_cents: 1399, credit_note: false,
+  paiement: { paid: true, libelle: "Payée le 25/09/2026" }, pdf: true, ...extra,
 });
 
 const LIST: PeppolList = {
@@ -35,32 +35,32 @@ const LIST: PeppolList = {
   vue: "to_process",
   compteurs: { a_traiter: 2, traitees: 1 },
   colonnes: columns("peppol_a_traiter", ["date", "fournisseur", "numero", "paiement", "ttc"], ["fournisseur"]),
-  lignes: [row(1, "Pépinière Exemple SRL"), row(2, "Outils Exemple SA", { ttc_cents: 6050, note_de_credit: true })],
-  total: 2, plafond: 2000, tronque: false, totaux: { ttc_cents: 7449 },
+  lignes: [row(1, "Pépinière Exemple SRL"), row(2, "Outils Exemple SA", { ttc_cents: 6050, credit_note: true })],
+  total: 2, plafond: 2000, truncated: false, totaux: { ttc_cents: 7449 },
 };
 
 const PROCESSED: ProcessedRow = {
   id: 3, date: "2026-08-02", nom: "Énergie Exemple, facture 7", fournisseur: "Énergie Exemple", numero: "7",
-  statut: { cle: "ignored", libelle: "Écartée" }, par: "Léa Martin", traitee_le: "2026-08-10", ttc_cents: 2500, note_de_credit: false,
+  statut: { cle: "ignored", libelle: "Écartée" }, par: "Léa Martin", traitee_le: "2026-08-10", ttc_cents: 2500, credit_note: false,
   depense: null, remettre: true,
 };
 
 const proposal = (id: number, name: string, extra: Record<string, unknown> = {}) => ({
   id, nom: name, date: "2026-09-25", ecart: "1 jour après la facture", fournisseur: "Pépinière Exemple SRL", reference: null,
-  statut: { cle: "paid", libelle: "Payée" }, ttc_cents: 1399, ecart_cents: 0, justifiee: false,
+  statut: { cle: "paid", libelle: "Payée" }, ttc_cents: 1399, gap_cents: 0, justifiee: false,
   url: `/app/administration/expenses?fiscal_year=2026&record=${id}`, verrou: null,
-  niveau: { cle: "sur" as const, libelle: "sûr" }, raisons: ["montant exact", "même fournisseur"], alertes: [], meilleure: true, ...extra,
+  niveau: { cle: "sur" as const, libelle: "sûr" }, reasons: ["montant exact", "même fournisseur"], alerts: [], meilleure: true, ...extra,
 });
 
 const RECORD: PeppolRecord = {
   id: 1, nom: "Pépinière Exemple SRL, facture F-001", statut: { cle: "pending", libelle: "À traiter" }, date: "2026-09-24", numero: "F-001",
   objet: "Plants de haie", communication: null,
   fournisseur: { nom: "Pépinière Exemple SRL", tva: "BE0712345678", email: "factures@exemple.org", pays: "BE" },
-  ht_cents: 1156, tva_cents: 243, ttc_cents: 1399, groupes_tva: [{ taux: "21 %", ht_cents: 1156, tva_cents: 243 }],
-  note_de_credit: false, recue: "Reçue par Peppol (Recommand)", paiement: { payee: true, libelle: "Payée le 25/09/2026" },
+  ht_cents: 1156, vat_cents: 243, ttc_cents: 1399, vat_groups: [{ rate: "21 %", ht_cents: 1156, vat_cents: 243 }],
+  credit_note: false, received: "Reçue par Peppol (Recommand)", paiement: { paid: true, libelle: "Payée le 25/09/2026" },
   pdf: { nom: "F-001.pdf", url: "/rails/active_storage/blobs/x/F-001.pdf" },
   traitement: null, gestes: { creer: true, rattacher: true, ecarter: true, remettre: false },
-  verrou_creation: null,
+  creation_lock: null,
   propositions: [proposal(40, "Plants Pépinière Exemple, septembre")],
   recherche: { q: null, resultats: [] },
 };
@@ -84,7 +84,7 @@ function stub({
       if (tableOfContents) return tableOfContents;
       if (init?.method === "POST") {
         if (action) return action(url);
-        if (url.endsWith("/fetch")) return ok({ releve: { recuperees: 1, erreurs: 0, message: "1 nouvelle facture reçue.", a_traiter: 3 } });
+        if (url.endsWith("/fetch")) return ok({ releve: { fetched: 1, erreurs: 0, message: "1 nouvelle facture reçue.", a_traiter: 3 } });
         if (url.endsWith("/dismiss")) return ok({ facture: { ...record, statut: { cle: "ignored", libelle: "Écartée" } }, message: "Facture écartée. Tu la retrouves dans « Traitées »." });
         if (url.endsWith("/attach"))
           return ok({ facture: { ...record, statut: { cle: "attached", libelle: "Rattachée" } }, depense: { id: 40, nom: "x", url: "/app/administration/expenses?record=40" }, message: "Facture rattachée à « Plants Pépinière Exemple, septembre »." });
@@ -96,7 +96,7 @@ function stub({
         const q = new URL(url, "http://x").searchParams.get("q");
         return ok({ facture: q ? { ...record, recherche: { q, resultats: [{ ...proposal(41, "Téléphonie du trimestre"), niveau: undefined }] } } : record });
       }
-      if (url.includes("/my/administration/peppol")) return ok({ administratif_peppol: list });
+      if (url.includes("/my/administration/peppol")) return ok({ administration_peppol: list });
       if (url.includes("/my/administration/expenses")) return ok({});
       return ok({});
     }),
@@ -192,7 +192,7 @@ describe("Administratif, factures Peppol", () => {
   it("exercice clôturé : les gestes le disent et ne partent pas ; un refus du serveur s'affiche dans le tiroir", async () => {
     const lock = "L'exercice 2026 de Semisto ASBL est clôturé : cette pièce ne se modifie plus.";
     const calls = stub({
-      fiche: { ...RECORD, verrou_creation: lock, propositions: [proposal(40, "Plants Pépinière Exemple, septembre", { verrou: lock })] },
+      fiche: { ...RECORD, creation_lock: lock, propositions: [proposal(40, "Plants Pépinière Exemple, septembre", { verrou: lock })] },
       geste: () => Promise.resolve(new Response(JSON.stringify({ error: { code: "already_processed", messages: ["Cette facture a déjà été traitée."] } }), { status: 422 })),
     });
     renderPage("/administration/peppol?invoice=1");

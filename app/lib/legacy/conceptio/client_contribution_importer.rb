@@ -19,7 +19,7 @@ module Legacy
       private
 
       def attributes(row)
-        { terrain: flatten(row[:terrain_questionnaire]), wishlist: flatten(row[:wishlist]),
+        { terrain: flatten(row[:land_questionnaire]), wishlist: flatten(row[:wishlist]),
           journal: flatten(row[:plant_journal]) }.compact
       end
 

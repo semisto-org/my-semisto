@@ -233,8 +233,8 @@ class Expense < ApplicationRecord
 
   # ── Numéro de pièce et journal (NumberedRecord, FinanceJournaled) ──────────
   def record_kind = "expense"
-  def justificatif_requis? = numbered?
-  def justificatif_manquant? = !documents.attached?
+  def receipt_required? = numbered?
+  def receipt_missing? = !documents.attached?
   def record_date = invoice_date || created_at&.to_date
   def in_register? = status != "planned"
   def journal_reconciled? = reconciled_transactions.exists?

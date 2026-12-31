@@ -61,7 +61,7 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
     # …mais PAS une seconde fois dans le bilan Academy : le paiement y compte déjà.
     assert revenue.registration_income?
     finances = Academio::ActivityFinancialReport.for(act)
-    assert_equal 17_000, finances.inscriptions_cents
+    assert_equal 17_000, finances.registrations_cents
     assert_equal 0, finances.other_revenue_cents
     assert_equal "received", revenue.status
   end

@@ -72,7 +72,7 @@ export function EssentialContent({
     { cle: "messages", valeur: String(c.messages), libelle: plural(c.messages, "message publié", "messages publiés"), vide: c.messages === 0 },
     { cle: "evenements", valeur: String(c.evenements), libelle: plural(c.evenements, "événement tenu", "événements tenus"), vide: c.evenements === 0 },
     { cle: "taches", valeur: String(c.taches), libelle: plural(c.taches, "tâche terminée", "tâches terminées"), vide: c.taches === 0 },
-    { cle: "heures", valeur: c.heures_label, libelle: "prestées", vide: c.personnes_heures === 0 },
+    { cle: "heures", valeur: c.heures_label, libelle: "prestées", vide: c.people_hours === 0 },
   ];
   // Les sections se nomment comme leurs tuiles : « heures » mène à `essentiel-heures`.
   return (
@@ -168,7 +168,7 @@ export function EssentialContent({
             <Section id="taches" titre="Tâches terminées" compte={c.taches}>
               <div className={`grid gap-3 ${withProjects && data.taches.length > 1 ? "lg:grid-cols-2" : ""}`}>
                 {data.taches.map((g) => (
-                  <TaskGroup key={g.projet.id} groupe={g} max={data.taches_par_projet_max} withProjects={withProjects} />
+                  <TaskGroup key={g.projet.id} groupe={g} max={data.max_tasks_per_project} withProjects={withProjects} />
                 ))}
               </div>
             </Section>
@@ -188,18 +188,18 @@ export function EssentialContent({
 function MessageRow({ message: m, withProjects }: { message: PublishedMessage; withProjects: boolean }) {
   return (
     <AppLink lien={m.lien} className={`${linkRowClass} items-start`}>
-      {m.auteur && (
+      {m.author && (
         <span aria-hidden="true" className="flex-none">
-          <Avatar name={m.auteur.name} size={36} />
+          <Avatar name={m.author.name} size={36} />
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold [overflow-wrap:anywhere]">{m.titre}</span>
         <span className="mt-0.5 text-sm text-texte-discret">
-          {m.auteur ? `Par ${m.auteur.name} · ` : ""}
+          {m.author ? `Par ${m.author.name} · ` : ""}
           {shortDay(m.date)}
         </span>
-        {m.extrait && <span className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{m.extrait}</span>}
+        {m.excerpt && <span className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{m.excerpt}</span>}
       </span>
       <span className="flex flex-none flex-col items-end gap-2">
         {withProjects && <Badge projet={m.projet} />}
@@ -214,7 +214,7 @@ function MessageRow({ message: m, withProjects }: { message: PublishedMessage; w
 }
 
 function EventRow({ evenement: e, withProjects }: { evenement: HeldEvent; withProjects: boolean }) {
-  const when = e.toute_la_journee ? "Toute la journée" : [e.debut, e.fin].filter(Boolean).join(" à ");
+  const when = e.all_day ? "Toute la journée" : [e.debut, e.fin].filter(Boolean).join(" à ");
   return (
     <AppLink lien={e.lien} className={`${linkRowClass} items-center`}>
       <span aria-hidden="true" className="flex w-12 flex-none flex-col items-center rounded-lg bg-tuile-lavande py-1 text-prune">
@@ -301,7 +301,7 @@ function TaskRow({ tache: t }: { tache: FinishedTask }) {
         <span className="min-w-0 flex-1 text-sm leading-snug [overflow-wrap:anywhere]">{t.titre}</span>
         <span className="flex-none text-xs text-texte-discret">
           <span className="sr-only">Terminée {t.par ? `par ${t.par.name}, ` : ""}le </span>
-          {shortDay(t.terminee_le)}
+          {shortDay(t.finished_on)}
           {t.par && <span className="sr-only">.</span>}
         </span>
         {t.par && (

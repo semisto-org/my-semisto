@@ -3118,7 +3118,7 @@ end
       get "my/administration/invoices", to: "my_administration_invoices#index"
       get "my/administration/invoices/form", to: "my_administration_invoices#formulaire"
       get "my/administration/invoices/deposits", to: "my_administration_invoices#advances"
-      get "my/administration/invoices/buyers/:id", to: "my_administration_invoices#acheteur", constraints: { id: /\d+/ }
+      get "my/administration/invoices/buyers/:id", to: "my_administration_invoices#purchaser", constraints: { id: /\d+/ }
       post "my/administration/invoices", to: "my_administration_invoices#create"
       get "my/administration/invoices/:id", to: "my_administration_invoices#show", constraints: { id: /\d+/ }
       patch "my/administration/invoices/:id", to: "my_administration_invoices#update", constraints: { id: /\d+/ }
@@ -3365,7 +3365,7 @@ end
       post "my/contacts/:id/access/hub", to: "my_contact_access#activer", constraints: { id: /\d+/ }
       post "my/contacts/:id/access/projects", to: "my_contact_access#add_project", constraints: { id: /\d+/ }
       delete "my/contacts/:id/access/projects/:project_id", to: "my_contact_access#remove_project", constraints: { id: /\d+/, project_id: /\d+/ }
-      post "my/contacts/:id/access/impersonation", to: "my_contact_access#prise_identite", constraints: { id: /\d+/ }
+      post "my/contacts/:id/access/impersonation", to: "my_contact_access#impersonation", constraints: { id: /\d+/ }
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
@@ -3410,7 +3410,7 @@ end
       delete "my/academy/contacts/:id/bookmark", to: "my_academy_contacts#unbookmark", constraints: { id: /\d+/ }
       # v2 : les présences d'une session (la matrice) et son Jour J.
       get "my/academy/sessions/:id/attendance", to: "my_academy_attendances#show"
-      get "my/academy/sessions/:id/day-of", to: "my_academy_attendances#jour_j"
+      get "my/academy/sessions/:id/day-of", to: "my_academy_attendances#day_of"
       get "my/academy/sessions/:id/settings", to: "my_academy_settings#show"
       # v2 : le prix d'une session et ses autres tarifs (section « Prix » des réglages v1).
       get "my/academy/sessions/:id/pricing", to: "my_academy_price#show"

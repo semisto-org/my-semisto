@@ -32,7 +32,7 @@ module LibraryAccess
 
   # Les personnes actives du hub : un compte du hub (humain) et une adhésion
   # encore ouverte, la même porte que `active_member?`, en une requête.
-  def membres_actifs(hub)
+  def active_members(hub)
     return User.none if hub.nil?
 
     hub.users.where(kind: "human").where(
@@ -154,7 +154,7 @@ module LibraryAccess
   # quand il est restreint (l'auteur reste dans l'audience).
   def message_audience(message_recording)
     hub = message_recording.bucket.hub
-    active = membres_actifs(hub)
+    active = active_members(hub)
     groups = MessageGroupGrant.where(recording_id: message_recording.id).select(:group_id)
     return active unless MessageGroupGrant.exists?(recording_id: message_recording.id)
 
@@ -162,7 +162,7 @@ module LibraryAccess
           .or(active.where(id: message_recording.creator_id))
   end
 
-  def peut_ecrire?(user, recording)
+  def can_write?(user, recording)
     can_see?(user, recording) # même porte : membre actif du dossier
   end
 

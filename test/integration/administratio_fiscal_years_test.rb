@@ -150,7 +150,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/administration/governance", params: { structure_id: @structure.id }
     assert_response :success
-    accounts = response.parsed_body.dig("administratif_gouvernance", "comptes")
+    accounts = response.parsed_body.dig("administration_governance", "comptes")
     assert accounts.any? { |c| c["etape"] == "to_file" && c["titre"].include?("2025") }, "la gouvernance suit l'approbation : à déposer"
 
     patch approbation_administratio_fiscal_year_path(y2025), params: { approval: { approved_by_assembly_id: assembly.id, discharge_granted: "1", filed_on: "2026-05-01" } }

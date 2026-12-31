@@ -18,17 +18,17 @@ const ME = {
 const it_y_to_two_days = new Date(Date.now() - 2 * 86_400_000).toISOString();
 
 const row = (id: number, title: string, extra: Partial<NotifRow> = {}): NotifRow => ({
-  ids: [id], kind: "mention", phrase: "t'a mentionné dans",  complement: null, acteurs: ["Julie"], acteurs_total: 1, title,
+  ids: [id], kind: "mention", sentence: "t'a mentionné dans",  complement: null, actors: ["Julie"], actors_total: 1, title,
   recording_id: 100 + id, project: "Verger", hub_id: 1, created_at: it_y_to_two_days, count: 1, ...extra,
 });
 
 const DATA: ForYou = {
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
-  a_toi: [
+  is_yours: [
     row(1, "Tailler les pommiers"),
-    row(2, "Commander les plants", { kind: "comment", phrase: "ont commenté", acteurs: ["Julie", "Tom", "Zoé"], acteurs_total: 5, ids: [2, 3, 4], count: 3, hub_id: 2 }),
+    row(2, "Commander les plants", { kind: "comment", sentence: "ont commenté", actors: ["Julie", "Tom", "Zoé"], actors_total: 5, ids: [2, 3, 4], count: 3, hub_id: 2 }),
   ],
-  du_nouveau: [row(5, "Semer", { kind: "todo_completed", phrase: "a terminé la tâche" })],
+  has_news: [row(5, "Semer", { kind: "todo_completed", sentence: "a terminé la tâche" })],
 };
 
 function stub(initial: ForYou | null = DATA, failedReading = false) {
@@ -44,7 +44,7 @@ function stub(initial: ForYou | null = DATA, failedReading = false) {
         if (failedReading) return Promise.resolve(new Response("{}", { status: 500 }));
         if (state) {
           const read = (l: NotifRow) => (body.ids ? l.ids.some((i) => body.ids!.includes(i)) : false);
-          state = { ...state, a_toi: state.a_toi.filter((l) => !read(l)), du_nouveau: body.ids ? state.du_nouveau.filter((l) => !read(l)) : [] };
+          state = { ...state, is_yours: state.is_yours.filter((l) => !read(l)), has_news: body.ids ? state.has_news.filter((l) => !read(l)) : [] };
         }
         return Promise.resolve(new Response(JSON.stringify({ marked_read: 1 }), { status: 200 }));
       }
@@ -85,7 +85,7 @@ describe("Pour toi (contenu du panneau)", () => {
   });
 
   it("a line about an email opens its conversation, on the comment when it speaks of one", async () => {
-    stub({ ...DATA, du_nouveau: [], a_toi: [row(1, "La cour", { recording_id: null, mail_conversation_id: 7 }), row(2, "Le verger", { recording_id: null, mail_conversation_id: 8, kind: "mail_message" })] });
+    stub({ ...DATA, has_news: [], is_yours: [row(1, "La cour", { recording_id: null, mail_conversation_id: 7 }), row(2, "Le verger", { recording_id: null, mail_conversation_id: 8, kind: "mail_message" })] });
     renderContent();
     expect(await screen.findByRole("link", { name: /La cour/ })).toHaveAttribute("href", "/open/mail/7?to=comments");
     expect(screen.getByRole("link", { name: /Le verger/ })).toHaveAttribute("href", "/open/mail/8");
@@ -112,7 +112,7 @@ describe("Pour toi (contenu du panneau)", () => {
   });
 
   it("le complément suit le titre", async () => {
-    stub({ ...DATA, du_nouveau: [row(9, "Atelier taille", { kind: "cancelled", phrase: "a annulé", complement: "(pluie annoncée)" })] });
+    stub({ ...DATA, has_news: [row(9, "Atelier taille", { kind: "cancelled", sentence: "a annulé", complement: "(pluie annoncée)" })] });
     renderContent();
     expect(await screen.findByRole("link", { name: /a annulé «\sAtelier taille\s» \(pluie annoncée\)/ })).toBeInTheDocument();
   });
@@ -136,7 +136,7 @@ describe("Pour toi (contenu du panneau)", () => {
   });
 
   it("rien qui attend, rien de neuf", async () => {
-    stub({ hubs: [{ id: 1, name: "Semisto Wallonie" }], a_toi: [], du_nouveau: [] });
+    stub({ hubs: [{ id: 1, name: "Semisto Wallonie" }], is_yours: [], has_news: [] });
     renderContent();
     expect(await screen.findByText("Rien ne t'attend.")).toBeInTheDocument();
     expect(screen.getByText("Rien de neuf cette semaine.")).toBeInTheDocument();

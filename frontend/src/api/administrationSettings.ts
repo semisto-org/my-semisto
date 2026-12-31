@@ -42,16 +42,16 @@ export type Structure = {
   depenses: number;
   recettes: number;
   manquant: string[];
-  supprimable: boolean;
+  deletable: boolean;
 };
 
-export type StructureView = Frame & { structures: Structure[]; regimes: Option[]; liens: { messages_factures: string } };
+export type StructureView = Frame & { structures: Structure[]; regimes: Option[]; liens: { invoice_messages: string } };
 
 export function useStructures(params: URLSearchParams, active: boolean) {
   const url = path("/my/administration/structures", params);
   return useQuery<StructureView>({
     queryKey: ["administratif", "structures", url],
-    queryFn: ({ signal }) => api<{ administratif_structures: StructureView }>(url, { signal }).then((r) => r.administratif_structures),
+    queryFn: ({ signal }) => api<{ administration_structures: StructureView }>(url, { signal }).then((r) => r.administration_structures),
     enabled: active,
     placeholderData: keepPreviousData,
   });
@@ -88,42 +88,42 @@ export type Category = {
   depenses: number;
   recettes: number;
   premier: boolean;
-  dernier: boolean;
+  latest: boolean;
 };
 
 export type OutsideList = { libelle: string; depenses: number; recettes: number; cote: string };
 
-export type CategoryView = Frame & { actives: Category[]; archivees: Category[]; hors_liste: OutsideList[]; cotes: Option[] };
+export type CategoryView = Frame & { actives: Category[]; archivees: Category[]; outside_list: OutsideList[]; sides: Option[] };
 
 export function useCategories(params: URLSearchParams, active: boolean) {
   const url = path("/my/administration/categories", params);
   return useQuery<CategoryView>({
     queryKey: ["administratif", "categories", url],
-    queryFn: ({ signal }) => api<{ administratif_categories: CategoryView }>(url, { signal }).then((r) => r.administratif_categories),
+    queryFn: ({ signal }) => api<{ administration_categories: CategoryView }>(url, { signal }).then((r) => r.administration_categories),
     enabled: active,
     placeholderData: keepPreviousData,
   });
 }
 
 export const createCategory = (label: string, kind: string) =>
-  api<Message & { categorie_id: number }>("/my/administration/categories", { method: "POST", body: { label, kind } });
+  api<Message & { category_id: number }>("/my/administration/categories", { method: "POST", body: { label, kind } });
 export const editCategory = (id: number, fields: { label?: string; kind?: string; enabled?: boolean }) =>
   api<Message>(`/my/administration/categories/${id}`, { method: "PATCH", body: fields });
 export const deleteCategory = (id: number, replacement: number | null) =>
   api<Message & { resultat: string }>(`/my/administration/categories/${id}${replacement ? `?replace_with=${replacement}` : ""}`, { method: "DELETE" });
 export const moveCategory = (id: number, direction: "up" | "down") =>
-  api<Message & { deplace: boolean }>(`/my/administration/categories/${id}/move`, { method: "PATCH", body: { direction } });
+  api<Message & { moved: boolean }>(`/my/administration/categories/${id}/move`, { method: "PATCH", body: { direction } });
 export const attachLabel = (from: string, into: number) =>
   api<Message>("/my/administration/categories/attach", { method: "POST", body: { from, into } });
 
 // ── Import CODA ──────────────────────────────────────────────────────────────
 
 export type Period = { du: string | null; au: string | null };
-export type Check = { etat: "ok" | "ecart" | "inconnu"; ecart_cents: number | null; grand_livre_cents: number | null };
+export type Check = { etat: "ok" | "ecart" | "inconnu"; gap_cents: number | null; ledger_cents: number | null };
 
 export type ImportRow = {
   id: number;
-  quand: string;
+  at_time: string;
   compte: string;
   fichier: string | null;
   periode: Period;
@@ -134,19 +134,19 @@ export type ImportRow = {
 };
 
 export type ImportRecord = ImportRow & {
-  soldes: { ancien_le: string | null; ancien_cents: number | null; nouveau_le: string | null; nouveau_cents: number | null };
+  balances: { former_on: string | null; former_cents: number | null; new_on: string | null; new_cents: number | null };
   cree: number;
   bloquants: number;
-  fichier_url: string | null;
+  file_url: string | null;
   mouvements: {
     id: number;
     date: string;
-    montant_cents: number;
+    amount_cents: number;
     contrepartie: string | null;
     memo: string | null;
     cree: boolean;
-    rapproche: boolean;
-    ecarte: boolean;
+    reconciled: boolean;
+    dismissed: boolean;
     url: string;
   }[];
 };
@@ -154,11 +154,11 @@ export type ImportRecord = ImportRow & {
 export type Preview = {
   compte: { id: number; nom: string };
   iban: string | null;
-  iban_pose: boolean;
+  iban_set: boolean;
   periode: Period;
-  soldes: { ancien_cents: number | null; nouveau_cents: number | null };
+  balances: { former_cents: number | null; new_cents: number | null };
   comptes: { create: number; adopt: number; skip: number; ignored: number };
-  mouvements: { date: string; montant_cents: number; contrepartie: string | null; memo: string | null; action: string; libelle: string }[];
+  mouvements: { date: string; amount_cents: number; contrepartie: string | null; memo: string | null; action: string; libelle: string }[];
 };
 
 export type CodaView = Frame & { comptes: { id: number; nom: string; iban: string | null }[]; imports: ImportRow[] };
@@ -167,7 +167,7 @@ export function useCoda(params: URLSearchParams, active: boolean) {
   const url = path("/my/administration/coda", params);
   return useQuery<CodaView>({
     queryKey: ["administratif", "coda", url],
-    queryFn: ({ signal }) => api<{ administratif_coda: CodaView }>(url, { signal }).then((r) => r.administratif_coda),
+    queryFn: ({ signal }) => api<{ administration_coda: CodaView }>(url, { signal }).then((r) => r.administration_coda),
     enabled: active,
     placeholderData: keepPreviousData,
   });
@@ -217,12 +217,12 @@ export type RecordEvent = {
   sequence: number;
   action: string;
   libelle: string;
-  quand: string;
+  at_time: string;
   qui: string;
   source: string;
-  piece: { type: string; type_libelle: string; reference: string | null; id: number; url: string | null };
+  piece: { type: string; type_label: string; reference: string | null; id: number; url: string | null };
   structure: string | null;
-  changements: { champ: string; avant: string; apres: string }[];
+  changes: { champ: string; avant: string; apres: string }[];
   motif: string | null;
   documents: { nom: string; url: string | null }[];
 };
@@ -230,9 +230,9 @@ export type RecordEvent = {
 export type JournalView = Frame & {
   filtres: { type: string | null; geste: string | null; du: string | null; au: string | null };
   options: { types: Option[]; gestes: Option[] };
-  chaine: { intacte: boolean; premiere_rompue: number | null };
+  chaine: { intacte: boolean; first_broken: number | null };
   total: number;
-  page: { offset: number; par_page: number; precedent: number | null; suivant: number | null };
+  page: { offset: number; per_page: number; previous: number | null; following: number | null };
   evenements: RecordEvent[];
 };
 
@@ -242,7 +242,7 @@ export function useJournal(params: URLSearchParams, active: boolean) {
   const url = path("/my/administration/journal", params, JOURNAL_FILTERS);
   return useQuery<JournalView>({
     queryKey: ["administratif", "journal", url],
-    queryFn: ({ signal }) => api<{ administratif_journal: JournalView }>(url, { signal }).then((r) => r.administratif_journal),
+    queryFn: ({ signal }) => api<{ administration_journal: JournalView }>(url, { signal }).then((r) => r.administration_journal),
     enabled: active,
     placeholderData: keepPreviousData,
   });

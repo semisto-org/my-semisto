@@ -22,14 +22,14 @@ const DATA: ProjectMessage = {
   projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
   tableau: { id: 72, title: "Tableau de messages", premier: true },
   message: {
-    id: 101, title: "Plantation samedi", status: "active", category: null, auteur: JULIE,
-    created_at: "2026-11-20T10:00:00Z", body_html: "<p>On commence à 9 h.</p>", epingle: false, note_vocale: null,
+    id: 101, title: "Plantation samedi", status: "active", category: null, author: JULIE,
+    created_at: "2026-11-20T10:00:00Z", body_html: "<p>On commence à 9 h.</p>", pinned: false, voice_note: null,
   },
   commentaires: [],
   boosts: [],
-  abonnes: [],
+  subscribers: [],
   abonne: false,
-  lecteurs: { vus: [], pas_vus: [] },
+  lecteurs: { seen: [], not_seen: [] },
   edit: null,
 };
 

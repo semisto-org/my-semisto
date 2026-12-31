@@ -45,7 +45,7 @@ export function SlideView({
   point,
   deck,
   feedback,
-  onglet: tab,
+  tab: tab,
   setTab,
   onClose,
   onProcessed,
@@ -58,7 +58,7 @@ export function SlideView({
   point: AgendaPoint;
   deck: SlideDeck;
   feedback: Feedback;
-  onglet: SlideTab;
+  tab: SlideTab;
   setTab: (o: SlideTab) => void;
   onClose: () => void;
   onProcessed: () => void;
@@ -182,11 +182,11 @@ export function SlideView({
         <SlideRender deck={deck} index={i} className="flex-1 px-7 py-1" />
 
         <div className="flex flex-none items-center justify-center gap-3.5 px-5 pt-3 pb-2">
-          <SlideButton sens="avant" large={false} onClick={() => go(i - 1)} disabled={i <= 0} />
+          <SlideButton direction="avant" large={false} onClick={() => go(i - 1)} disabled={i <= 0} />
           <span aria-live="polite" className="min-w-16 text-center text-[15px] font-black tabular-nums" data-testid="slides-counter">
             {i + 1} / {deck.count}
           </span>
-          <SlideButton sens="apres" large={false} onClick={() => go(i + 1)} disabled={i >= deck.count - 1} />
+          <SlideButton direction="apres" large={false} onClick={() => go(i + 1)} disabled={i >= deck.count - 1} />
           {whoMoved && (
             <span key={`${i}-${deck.moved_by}`} className="text-[13px] text-[#cfcbe0] motion-safe:animate-[apparait_.3s_ease-out]" data-testid="slides-mover">
               {whoMoved}

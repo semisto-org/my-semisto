@@ -32,7 +32,7 @@ module Api
         events = activity_slice(scope, limit: PAGE_LIMIT)
         rest = next_event_cursor(events, PAGE_LIMIT)
         days = build_days(events, fold_ancestors: true,
-                           pointages: activity_clockings(events, rest, hub: hub, person: person_id, project: project_id, q: q))
+                           clockings: activity_clockings(events, rest, hub: hub, person: person_id, project: project_id, q: q))
         view = HubActivity.new(hub, jours: days, suite: rest, continuation: continuation_of?(days),
                                 projets: projects, personnes: people,
                                 filtres: { project_id: project_id&.to_i, person_id: person_id&.to_i, q: q })

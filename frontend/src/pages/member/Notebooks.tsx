@@ -69,7 +69,7 @@ export function NotebooksPage() {
           </h1>
           <p className="mp-hero__lead">Des carnets écrits par des membres de Semisto, à lire en ligne.</p>
           <div className="mp-hero__actions" data-testid="carnets-actions">
-            {d.gerer && (
+            {d.manage && (
               <Link to="/hub/settings/notebooks" className={lightPillClass} data-testid="carnets-manage">
                 Gérer les carnets
               </Link>
@@ -79,10 +79,10 @@ export function NotebooksPage() {
             </Link>
             <Link to="/member/notebooks/requests" className={lightPillClass} data-testid="carnets-requests">
               Sujets demandés
-              {d.demandes_ouvertes > 0 && (
+              {d.open_requests > 0 && (
                 <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-prune">
-                  {d.demandes_ouvertes}
-                  <span className="sr-only"> {d.demandes_ouvertes === 1 ? "ouvert" : "ouverts"}</span>
+                  {d.open_requests}
+                  <span className="sr-only"> {d.open_requests === 1 ? "ouvert" : "ouverts"}</span>
                 </span>
               )}
             </Link>
@@ -169,9 +169,9 @@ function NotebookTile({ c }: { c: NotebookCard }) {
               <span className="min-w-0 [overflow-wrap:anywhere]">{c.titre}</span>
             </Link>
           </h2>
-          {c.auteurs && (
+          {c.authors && (
             <p className="m-0 mt-0.5 text-sm text-texte-discret" data-testid="carnet-authors">
-              {c.auteurs}
+              {c.authors}
             </p>
           )}
           <p className="m-0 mt-0.5 text-xs text-texte-discret">{c.en_ligne}</p>
@@ -225,7 +225,7 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
         onError: (e) => {
           setProgress(null);
           const refusal = notebookRefusal(e);
-          setFileError(refusal.champs.manuscript ?? refusal.message);
+          setFileError(refusal.fields.manuscript ?? refusal.message);
           fileField.current?.focus();
         },
       },
@@ -254,17 +254,17 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
       <p className="m-0 mt-0.5 text-sm text-texte-discret" data-testid="my-proposal-state">
         {p.etat}
       </p>
-      {p.etapes && p.atteinte !== null && (
+      {p.etapes && p.reached !== null && (
         <ol className="m-0 mt-3 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0 text-xs" aria-label="Les étapes" data-testid="my-proposal-steps">
           {p.etapes.map((e, i) => (
-            <li key={e} className="flex items-center gap-2" aria-current={i === p.atteinte ? "step" : undefined}>
-              <span className={`flex items-center gap-1.5 ${i <= p.atteinte! ? "font-semibold text-ton-succes" : "text-texte-discret"}`}>
+            <li key={e} className="flex items-center gap-2" aria-current={i === p.reached ? "step" : undefined}>
+              <span className={`flex items-center gap-1.5 ${i <= p.reached! ? "font-semibold text-ton-succes" : "text-texte-discret"}`}>
                 <span
                   aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${i < p.atteinte! ? "bg-encre" : i === p.atteinte ? "bg-prune" : "bg-piste-switch"}`}
+                  className={`h-2 w-2 rounded-full ${i < p.reached! ? "bg-encre" : i === p.reached ? "bg-prune" : "bg-piste-switch"}`}
                 />
                 {e}
-                {i < p.atteinte! && <span className="sr-only"> (faite)</span>}
+                {i < p.reached! && <span className="sr-only"> (faite)</span>}
               </span>
               {i < p.etapes!.length - 1 && (
                 <span aria-hidden="true" className="text-filet-champ">
@@ -313,7 +313,7 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
             data-testid="my-proposal-manuscript-file"
           />
           <p id={`${id}-aide`} className="m-0 text-xs text-texte-discret">
-            {p.envoi.aide}
+            {p.envoi.help}
           </p>
           {fileError && (
             <p id={`${id}-erreur`} className="m-0 text-sm font-semibold text-alerte">

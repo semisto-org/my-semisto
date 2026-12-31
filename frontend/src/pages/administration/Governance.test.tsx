@@ -44,12 +44,12 @@ const ASSEMBLIES: AssemblyList = {
   lignes: [ag(2, { title: "AG ordinaire de printemps", suppression: "Cette AG a approuvé les comptes 2025 : elle ne se supprime pas." }), ag(1, { held_on: "2025-04-20" })],
   aucune: false,
   structures: [{ id: 1, nom: "Semisto ASBL" }],
-  structure_defaut: 1,
+  default_structure: 1,
 };
 
 const mandate = (id: number, extra: Partial<Mandate> = {}): Mandate => ({
   id, full_name: `Maëlle Exemple ${id}`, role: { cle: "tresorier", libelle: "Trésorier·ère" }, member_id: null, starts_on: "2026-01-10", ends_on: "2027-01-10",
-  ended_on: null, published_on: null, appointed_by_assembly_id: null, nomme_par: null, notes: null, alertes: [], ...extra,
+  ended_on: null, published_on: null, appointed_by_assembly_id: null, named_by: null, notes: null, alerts: [], ...extra,
 });
 
 const GOUV: Governance = {
@@ -57,12 +57,12 @@ const GOUV: Governance = {
   structure: { id: 1, nom: "Semisto ASBL" },
   admin: true,
   conseil: {
-    en_fonction: [mandate(1, { alertes: [{ cle: "to_publish", libelle: "À publier" }, { cle: "expiring", libelle: "À renouveler" }], nomme_par: "nommé·e par l'AG du 20/04/2026" })],
-    termines: [mandate(2, { full_name: "Ancien Exemple", role: { cle: "president", libelle: "Président·e" }, starts_on: "2022-01-01", ended_on: "2025-06-30" })],
+    in_office: [mandate(1, { alerts: [{ cle: "to_publish", libelle: "À publier" }, { cle: "expiring", libelle: "À renouveler" }], named_by: "nommé·e par l'AG du 20/04/2026" })],
+    finished: [mandate(2, { full_name: "Ancien Exemple", role: { cle: "president", libelle: "Président·e" }, starts_on: "2022-01-01", ended_on: "2025-06-30" })],
   },
   comptes: [{ id: 5, titre: "Exercice 2025", etape: "to_approve", texte: "À approuver en AG avant le 30 juin 2026.", en_retard: true, url: "/app/administration/fiscal-years?record=5" }],
-  ubo: { statut: "never", texte: "Aucune confirmation du registre UBO n'est encore inscrite.", confirme_le: null, echeance: null },
-  registre: { effectifs: 2, pdf: "/administratio/governance/registry?structure_id=1", sans_domicile: [{ id: 7, nom: "Zoé Exemple", url: "/app/administration/members?record=7" }] },
+  ubo: { statut: "never", texte: "Aucune confirmation du registre UBO n'est encore inscrite.", confirmed_on: null, echeance: null },
+  registre: { full_members: 2, pdf: "/administratio/governance/registry?structure_id=1", without_home: [{ id: 7, nom: "Zoé Exemple", url: "/app/administration/members?record=7" }] },
   options: {
     roles: [{ cle: "president", libelle: "Président·e" }, { cle: "tresorier", libelle: "Trésorier·ère" }, { cle: "administrateur", libelle: "Administrateur·rice" }],
     structures: [{ cle: "1", libelle: "Semisto ASBL" }],
@@ -77,7 +77,7 @@ function stub({
   gouv = GOUV,
   assemblees: assemblies = ASSEMBLIES,
   refus: refusal,
-}: { gouv?: Governance; assemblees?: AssemblyList; refus?: { code: string; messages?: string[]; champs?: Record<string, string[]> } } = {}) {
+}: { gouv?: Governance; assemblees?: AssemblyList; refus?: { code: string; messages?: string[]; fields?: Record<string, string[]> } } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -90,13 +90,13 @@ function stub({
       if (tableOfContents) return tableOfContents;
       if (method !== "GET" && refusal) return ok({ error: refusal }, 422);
       if (url.includes("/governance/ubo")) {
-        gouv = { ...gouv, ubo: { statut: "ok", texte: "Registre confirmé le 3 décembre 2026.", confirme_le: "2026-12-03", echeance: "2027-12-03" } };
-        return ok({ administratif_gouvernance: gouv });
+        gouv = { ...gouv, ubo: { statut: "ok", texte: "Registre confirmé le 3 décembre 2026.", confirmed_on: "2026-12-03", echeance: "2027-12-03" } };
+        return ok({ administration_governance: gouv });
       }
       if (url.includes("/administratio/mandates")) return method === "DELETE" ? ok(null, 204) : ok({ board_mandate: { id: 1 } }, method === "POST" ? 201 : 200);
       if (url.includes("/administratio/general_assemblies")) return method === "DELETE" ? ok(null, 204) : ok({ assembly: { id: 2 } }, method === "POST" ? 201 : 200);
-      if (url.includes("/my/administration/governance")) return ok({ administratif_gouvernance: gouv });
-      if (url.includes("/my/administration/assemblies")) return ok({ administratif_assemblees: assemblies });
+      if (url.includes("/my/administration/governance")) return ok({ administration_governance: gouv });
+      if (url.includes("/my/administration/assemblies")) return ok({ administration_assemblies: assemblies });
       return ok({});
     }),
   );
@@ -160,7 +160,7 @@ describe("Administratif, Gouvernance", () => {
   });
 
   it("sans structure : un état vide, sans geste", async () => {
-    stub({ gouv: { ...GOUV, structure: null, ubo: null, registre: null, conseil: { en_fonction: [], termines: [] }, comptes: [], options: null } });
+    stub({ gouv: { ...GOUV, structure: null, ubo: null, registre: null, conseil: { in_office: [], finished: [] }, comptes: [], options: null } });
     renderPage("/administration/governance");
     expect(await screen.findByTestId("sans-structure")).toHaveTextContent("Aucune structure pour l'instant");
     expect(screen.queryByRole("link", { name: "Nouveau mandat" })).toBeNull();
@@ -260,7 +260,7 @@ describe("Administratif, Gouvernance", () => {
   });
 
   it("un mandat refusé : l'alerte prend le focus, le champ en cause est marqué", async () => {
-    stub({ refus: { code: "invalid", messages: ["Fin effective ne peut pas précéder le début"], champs: { ended_on: ["ne peut pas précéder le début"] } } });
+    stub({ refus: { code: "invalid", messages: ["Fin effective ne peut pas précéder le début"], fields: { ended_on: ["ne peut pas précéder le début"] } } });
     renderPage("/administration/governance?record=1");
     const record = await screen.findByTestId("fiche-mandat");
     fireEvent.click(within(record).getByRole("button", { name: "Enregistrer le mandat" }));
@@ -314,7 +314,7 @@ describe("Administratif, Assemblées générales", () => {
 
   it("deux structures : ouvrir ?record=new, choisir la seconde dans le sélecteur, le POST porte son structure_id", async () => {
     const calls = stub({
-      assemblees: { ...ASSEMBLIES, structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Yggdrasil ASBL" }], structure_defaut: 1 },
+      assemblees: { ...ASSEMBLIES, structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Yggdrasil ASBL" }], default_structure: 1 },
     });
     renderPage("/administration/assemblies?record=new");
     const record = await screen.findByTestId("fiche-assemblee");

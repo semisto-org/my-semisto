@@ -133,7 +133,7 @@ module Api
         attributes = update_params.to_h
         # Ranger le projet (v1 : le select « Dossier » des réglages) : le dossier se cherche DANS le hub
         # courant, l'id d'un autre hub est un 404 et ne range rien ; un identifiant vide sort le projet de son dossier.
-        # C'est un réglage : les admins du projet et du hub seulement, comme le select de la v1 (`gerer`).
+        # C'est un réglage : les admins du projet et du hub seulement, comme le select de la v1 (`manage`).
         if attributes.key?("folder_id")
           return render_error("project_admins_only", :forbidden) unless project.manageable_by?(Current.user)
 
@@ -145,7 +145,7 @@ module Api
         if attributes[:description].present?
           @refused_field = "description"
           attributes[:description] = RichBodyWithAttachments.resolve(attributes[:description].to_s, user: Current.user, hub: Current.hub,
-                                                                  existants: RichBodyWithAttachments.sgids_of(project.description))
+                                                                  existing: RichBodyWithAttachments.sgids_of(project.description))
         end
         @refused_field = "icon"
         attributes[:icon] = ApiDirectUpload.blob_for!(params[:icon], user: Current.user, hub: Current.hub) if params[:icon].present?

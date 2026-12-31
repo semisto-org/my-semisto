@@ -55,7 +55,7 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
     foreign = @other_hub.groups.create!(name: "Cercle Design") # même nom, autre hub : permis
     assert foreign.persisted?, "l'unicité est [hub_id, name], pas globale"
     get "/api/v1/my/hub/settings/groups"
-    ids = JSON.parse(response.body)["hub_reglages_groupes"]["groupes"].map { |g| g["id"] }
+    ids = JSON.parse(response.body)["hub_settings_groups"]["groupes"].map { |g| g["id"] }
     assert_includes ids, @group.id
     assert_not_includes ids, foreign.id, "aucun groupe d'un autre hub à l'écran"
   end

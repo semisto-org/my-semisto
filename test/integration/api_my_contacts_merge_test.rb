@@ -63,15 +63,15 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/contacts/duplicates"
     assert_response :success
-    d = JSON.parse(response.body).fetch("contacts_doublons")
+    d = JSON.parse(response.body).fetch("contacts_duplicates")
     assert_equal 1, d["total"]
     g = d["groupes"].first
     assert_equal "person", g["type"]
-    assert_equal [ { "cle" => "nom", "libelle" => "même nom" } ], g["raisons"]
+    assert_equal [ { "cle" => "nom", "libelle" => "même nom" } ], g["reasons"]
     assert_equal [ a.id, b.id ], g["fiches"].map { |f| f["id"] }
-    assert_equal b.id, g["proposee_id"], "la fiche qui porte le plus est proposée, comme en v1"
+    assert_equal b.id, g["proposed_id"], "la fiche qui porte le plus est proposée, comme en v1"
     fb = g["fiches"].find { |f| f["id"] == b.id }
-    assert_equal [ "1 inscription" ], fb["porte"]
+    assert_equal [ "1 inscription" ], fb["gate"]
     assert_equal "/contacto/contacts/#{b.id}", fb["url"]
     assert_equal "+32 470 12 34 56", fb["telephone"]
   end
@@ -95,23 +95,23 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/contacts/merge", params: { contact_id: b.id }
     assert_response :success
-    d = JSON.parse(response.body).fetch("contacts_fusion")
-    assert_equal b.id, d.dig("perdant", "id")
-    assert_equal({ "inscriptions" => 1, "etiquettes" => 0, "liens" => 0 }, d.dig("perdant", "transfert"))
+    d = JSON.parse(response.body).fetch("contacts_merge")
+    assert_equal b.id, d.dig("losing", "id")
+    assert_equal({ "inscriptions" => 1, "labels" => 0, "liens" => 0 }, d.dig("losing", "transfer"))
     assert_equal [ a.id ], d["suggestions"].map { |f| f["id"] }
-    ids = d["candidats"].map { |f| f["id"] }
+    ids = d["candidates"].map { |f| f["id"] }
     assert_includes ids, c.id
     assert_not_includes ids, o.id, "une organisation ne se fusionne pas dans une personne"
     assert_not_includes ids, a.id
-    assert_equal 1, d["groupes_doublons"]
+    assert_equal 1, d["duplicate_groups"]
 
     get "/api/v1/my/contacts/merge", params: { contact_id: b.id, q: "Chloé" }
-    assert_equal [ c.id ], JSON.parse(response.body).dig("contacts_fusion", "candidats").map { |f| f["id"] }
+    assert_equal [ c.id ], JSON.parse(response.body).dig("contacts_merge", "candidates").map { |f| f["id"] }
 
     get "/api/v1/my/contacts/merge", params: { q: "Coopérative" }
-    d = JSON.parse(response.body).fetch("contacts_fusion")
-    assert_nil d["perdant"]
-    assert_equal [ o.id ], d["candidats"].map { |f| f["id"] }
+    d = JSON.parse(response.body).fetch("contacts_merge")
+    assert_nil d["losing"]
+    assert_equal [ o.id ], d["candidates"].map { |f| f["id"] }
   end
 
   test "une fiche d'un autre hub : 404 en lecture et en écriture, rien ne bouge" do
@@ -178,7 +178,7 @@ class ApiMyContactsMergeTest < ActionDispatch::IntegrationTest
     r = fusionner(kept.id, [ b.id, c.id ])
     assert_response :success
     assert_equal "2 fiches fusionnées dans « Alice EXEMPLE ».", r["message"]
-    assert_equal kept.id, r.dig("gardee", "id")
+    assert_equal kept.id, r.dig("kept", "id")
 
     assert_not Contact.exists?(b.id)
     assert_not Contact.exists?(c.id)

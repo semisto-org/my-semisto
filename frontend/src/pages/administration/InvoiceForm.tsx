@@ -39,14 +39,14 @@ export function InvoiceForm({
 }: {
   // null : une nouvelle facture.
   fiche: InvoiceRecord | null;
-  source: { recette: string | null; dupliquer: string | null };
+  source: { recette: string | null; duplicate: string | null };
   titleId: string;
   entete: ReactNode;
   onSaved: (id: number, created: boolean) => void;
   onCancel: () => void;
 }) {
   const query = useInvoiceForm(record ? {} : source, true);
-  const title = record ? (record.kind === "credit_note" ? "Modifier la note de crédit" : "Modifier le brouillon") : source.dupliquer ? "Dupliquer une facture" : "Nouvelle facture";
+  const title = record ? (record.kind === "credit_note" ? "Modifier la note de crédit" : "Modifier le brouillon") : source.duplicate ? "Dupliquer une facture" : "Nouvelle facture";
   return (
     <div className="flex flex-col">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -57,13 +57,13 @@ export function InvoiceForm({
       </header>
       {query.data ? (
         <Fields
-          key={`${record?.id ?? "nouvelle"}-${source.recette}-${source.dupliquer}`}
+          key={`${record?.id ?? "nouvelle"}-${source.recette}-${source.duplicate}`}
           fiche={record}
           data={query.data}
           initial={record ? record.valeurs : query.data.valeurs}
-          initialBuyer={record ? record.acheteur : query.data.acheteur}
+          initialBuyer={record ? record.purchaser : query.data.purchaser}
           recette={record ? null : source.recette}
-          duplication={!record && !!source.dupliquer}
+          duplication={!record && !!source.duplicate}
           onSaved={onSaved}
           onCancel={onCancel}
         />
@@ -137,7 +137,7 @@ function Fields({
     setAim(null);
   }, [aim]);
 
-  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.champs?.[c]?.length ?? 0) > 0);
+  const invalid = (...keys: string[]) => keys.some((c) => (refusal?.fields?.[c]?.length ?? 0) > 0);
   const aria = (...keys: string[]) => (invalid(...keys) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
   const visible = rows.filter((l) => !l._destroy);
 
@@ -257,9 +257,9 @@ function Fields({
             <Choice libelle="Émise par" valeur={v.structure_id} options={data.structures} onChange={(x) => setV({ ...v, structure_id: x })} />
             <div className={labelClass}>
               <span aria-hidden="true">Client</span>
-              <SearchedChoice valeur={v.contact_id} libelle={v.contact} search={searchContacts} vide="Aucun client" etiquette="Client" onChoose={chooseClient} testId="choix-client" />
+              <SearchedChoice valeur={v.contact_id} libelle={v.contact} search={searchContacts} vide="Aucun client" label="Client" onChoose={chooseClient} testId="choix-client" />
             </div>
-            {v.contact_id && <ClientRecord acheteur={buyer} onChange={setBuyer} />}
+            {v.contact_id && <ClientRecord purchaser={buyer} onChange={setBuyer} />}
             <Choice libelle="Pôle" valeur={v.pole_id} options={data.poles} vide="Aucun" onChange={(x) => setV({ ...v, pole_id: x })} />
           </>
         )}
@@ -325,7 +325,7 @@ function Fields({
                       {...aria("lines.unit_price_euros", "lines.unit_price_cents", "lines_attributes.unit_price_euros")}
                     />
                   </label>
-                  <Choice libelle={`TVA${sfx}`} valeur={l.vat_rate} options={data.taux} onChange={(x) => change(l.cle, { vat_rate: x })} />
+                  <Choice libelle={`TVA${sfx}`} valeur={l.vat_rate} options={data.rate} onChange={(x) => change(l.cle, { vat_rate: x })} />
                 </>
               )}
               <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
@@ -345,10 +345,10 @@ function Fields({
         })}
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" data-add="" onClick={() => add({ id: null, kind: "item", description: "", quantity: "1", unit_price_euros: "", vat_rate: data.taux_defaut })} className={secondaryClass}>
+          <button type="button" data-add="" onClick={() => add({ id: null, kind: "item", description: "", quantity: "1", unit_price_euros: "", vat_rate: data.default_rate })} className={secondaryClass}>
             Ajouter une ligne
           </button>
-          <button type="button" onClick={() => add({ id: null, kind: "section", description: "", quantity: "1", unit_price_euros: "", vat_rate: data.taux_defaut })} className={secondaryClass} title="Un titre de section, sans montant, pour regrouper les lignes qui suivent.">
+          <button type="button" onClick={() => add({ id: null, kind: "section", description: "", quantity: "1", unit_price_euros: "", vat_rate: data.default_rate })} className={secondaryClass} title="Un titre de section, sans montant, pour regrouper les lignes qui suivent.">
             Ajouter un séparateur
           </button>
         </div>
@@ -363,7 +363,7 @@ function Fields({
                 add({ id: null, kind: "advance", description: l.description, quantity: "1", unit_price_euros: euroEntered(l.unit_price_cents), vat_rate: String(l.vat_rate), advance_revenue_id: String(l.advance_revenue_id) }),
               )
             }
-            onManual={() => add({ id: null, kind: "advance", description: "", quantity: "1", unit_price_euros: "", vat_rate: data.taux_defaut })}
+            onManual={() => add({ id: null, kind: "advance", description: "", quantity: "1", unit_price_euros: "", vat_rate: data.default_rate })}
           />
         )}
       </fieldset>
@@ -419,7 +419,7 @@ const CONTACT_LABELS: Record<ContactField, string> = {
   country: "Pays",
 };
 
-function ClientRecord({ acheteur: buyer, onChange }: { acheteur: Buyer | null; onChange: (a: Buyer) => void }) {
+function ClientRecord({ purchaser: buyer, onChange }: { purchaser: Buyer | null; onChange: (a: Buyer) => void }) {
   const [editing, setEditing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   if (!buyer) {
@@ -429,10 +429,10 @@ function ClientRecord({ acheteur: buyer, onChange }: { acheteur: Buyer | null; o
       </p>
     );
   }
-  const okAddress = buyer.adresse_complete || !buyer.adresse_requise;
-  const address = buyer.adresse_complete
+  const okAddress = buyer.complete_address || !buyer.address_required;
+  const address = buyer.complete_address
     ? [buyer.street, [buyer.postal_code, buyer.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")
-    : buyer.adresse_requise
+    : buyer.address_required
       ? "incomplète : nécessaire pour émettre"
       : "aucune : facultative pour un particulier";
   const rows: [string, boolean, string][] = [
@@ -454,7 +454,7 @@ function ClientRecord({ acheteur: buyer, onChange }: { acheteur: Buyer | null; o
       </ul>
       {editing ? (
         <ClientEditing
-          acheteur={buyer}
+          purchaser={buyer}
           onClosed={(update) => {
             setEditing(false);
             if (update) onChange(update);
@@ -470,7 +470,7 @@ function ClientRecord({ acheteur: buyer, onChange }: { acheteur: Buyer | null; o
   );
 }
 
-function ClientEditing({ acheteur: buyer, onClosed }: { acheteur: Buyer; onClosed: (update: Buyer | null) => void }) {
+function ClientEditing({ purchaser: buyer, onClosed }: { purchaser: Buyer; onClosed: (update: Buyer | null) => void }) {
   const client = useQueryClient();
   const [values, setValues] = useState<Record<ContactField, string>>(() =>
     Object.fromEntries(CONTACT_FIELDS.map((c) => [c, String(buyer[c as keyof Buyer] ?? "")])) as Record<ContactField, string>,
@@ -507,7 +507,7 @@ function ClientEditing({ acheteur: buyer, onClosed }: { acheteur: Buyer; onClose
       (err) => {
         setSending(false);
         const r = refusalOf(err);
-        setInvalid(r.champs ?? {});
+        setInvalid(r.fields ?? {});
         setError(refusalMessage(r, "La fiche n'a pas pu être enregistrée."));
       },
     );
@@ -533,7 +533,7 @@ function ClientEditing({ acheteur: buyer, onClosed }: { acheteur: Buyer; onClose
               personne={person}
               base="/my/administration"
               libelle={CONTACT_LABELS[c]}
-              aide="Le registre TVA européen remplit seulement les champs vides ; ce que tu as saisi reste."
+              help="Le registre TVA européen remplit seulement les champs vides ; ce que tu as saisi reste."
               classeField={fieldClass}
               onEntry={save}
             />

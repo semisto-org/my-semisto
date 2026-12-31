@@ -58,7 +58,7 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     step.actions.create!(kind: "task", title: "Réserver la salle", assignee_role: "coordination")
 
     w = read
-    assert_nil w["lance_le"]
+    assert_nil w["launched_on"]
     assert_equal false, w["lecture"]
     assert_equal [ "Infos pratiques" ], w["etapes"].map { |e| e["titre"] }
     assert_equal "1 email · 1 tâche", w["etapes"].first["cree"]
@@ -71,7 +71,7 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/sessions/#{@list.id}/settings", w.dig("entete", "reglages"), "Réglages est en v2 (#48)"
     assert_equal %w[coordination trainers communication administration], w["roles"].map { |r| r["cle"] }
     assert_includes w["personnes"].map { |p| p["id"] }, @me.id
-    assert(w["verifications"].all? { |v| v.key?("libelle") && [ true, false ].include?(v["ok"]) })
+    assert(w["checks"].all? { |v| v.key?("libelle") && [ true, false ].include?(v["ok"]) })
   end
 
   test "lancé : les échéances par phase, libellés v1, gestes possibles" do
@@ -81,20 +81,20 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     start!
 
     w = read
-    assert_equal Date.current.iso8601, w["lance_le"]
+    assert_equal Date.current.iso8601, w["launched_on"]
     assert_equal %w[prepare before], w["phases"].map { |p| p["cle"] }
     assert_equal "Préparer", w["phases"].first["libelle"]
     email = w["phases"].last["echeances"].sole
     assert_equal "Infos pratiques", email["titre"]
-    assert_equal "Email", email["genre_libelle"]
-    assert_equal "À venir", email["statut_libelle"]
+    assert_equal "Email", email["kind_label"]
+    assert_equal "À venir", email["status_label"]
     assert_equal "À : Participant·es inscrit·es", email["detail"]
-    assert_match(/ · 9h\z/, email["quand"])
-    assert_equal({ "envoyer" => nil, "decaler" => true, "passer" => true, "retablir" => false }, email["gestes"])
+    assert_match(/ · 9h\z/, email["at_time"])
+    assert_equal({ "send_out" => nil, "shift_lines" => true, "pass" => true, "retablir" => false }, email["gestes"])
     task = w["phases"].first["echeances"].sole
-    assert_equal "Tâche", task["genre_libelle"]
-    assert_equal "À faire", task["statut_libelle"]
-    assert task["tache_id"], "la tâche créée s'ouvre"
+    assert_equal "Tâche", task["kind_label"]
+    assert_equal "À faire", task["status_label"]
+    assert task["task_id"], "la tâche créée s'ouvre"
   end
 
   test "un email à relire : aperçu nettoyé avec le prénom d'exemple, et « Envoyer » par la porte existante" do
@@ -106,10 +106,10 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
       Academio::WorkflowRunner.new(@activity.reload).run!
       e = read["phases"].sole["echeances"].sole
       assert_equal "review", e["statut"]
-      assert_equal "send", e.dig("gestes", "envoyer")
+      assert_equal "send", e.dig("gestes", "send_out")
       assert_equal "Détails pour l'équipe", e.dig("apercu", "sujet")
-      assert_includes e.dig("apercu", "corps_html"), "Bonjour Camille"
-      assert_not_includes e.dig("apercu", "corps_html"), "<script"
+      assert_includes e.dig("apercu", "body_html"), "Bonjour Camille"
+      assert_not_includes e.dig("apercu", "body_html"), "<script"
 
       post "/api/v1/participant_lists/#{@list.id}/workflow/runs/#{run.id}/deliver", headers: ORIGIN
       assert_response :success

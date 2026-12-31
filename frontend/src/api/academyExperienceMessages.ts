@@ -13,11 +13,11 @@ type Panes = { onglets: Tab[]; sous_onglets: Tab[]; volets: Tab[] };
 type ThreadHeader = { id: number; inscrit: string; session: string; formateur: string | null };
 
 export type ThreadRow = ThreadHeader & {
-  extrait: string;
-  a_repondre: boolean;
+  excerpt: string;
+  to_answer: boolean;
   messages: number;
-  messages_libelle: string;
-  dernier_le: string;
+  messages_label: string;
+  last_on: string;
   url: string;
 };
 
@@ -25,12 +25,12 @@ export type ThreadListPage = Panes & { fils: ThreadRow[] };
 
 export type RelayMessage = {
   id: number;
-  sens: "to_trainer" | "to_participant";
+  direction: "to_trainer" | "to_participant";
   de: string;
   coordination: boolean;
   objet: string | null;
   corps: string;
-  pieces_jointes: string | null;
+  attachments: string | null;
   le: string;
 };
 

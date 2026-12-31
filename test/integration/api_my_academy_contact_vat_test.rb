@@ -14,10 +14,10 @@ class ApiMyAcademyContactVatTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  teardown { ClientLives.default_http = SILENT_LIVES }
+  teardown { ViesClient.default_http = SILENT_LIVES }
 
   test "un n° de TVA rend le nom, l'adresse du siège et ce qu'on sait de Peppol" do
-    ClientLives.default_http = ->(_uri) { [ 200, { isValid: true, name: "Exemple SRL", address: "Rue Exemple 1\n5000 Namur" }.to_json ] }
+    ViesClient.default_http = ->(_uri) { [ 200, { isValid: true, name: "Exemple SRL", address: "Rue Exemple 1\n5000 Namur" }.to_json ] }
     get "/api/v1/my/academy/contacts/vat", params: { number: "BE 0790.631.657" }
     assert_response :success
     assert_equal({ "vat_number" => "BE0790631657", "found" => true, "name" => "Exemple SRL", "street" => "Rue Exemple 1",

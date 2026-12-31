@@ -85,7 +85,7 @@ const plural = (n: number, a: string, several: string) => `${n} ${n > 1 ? severa
 export function newcomersAnnouncement(messages: Message[]): string {
   if (messages.length === 0) return "";
   const text = plural(messages.length, "nouveau message", "nouveaux messages");
-  const authors = new Set(messages.map((m) => m.auteur?.name ?? ""));
+  const authors = new Set(messages.map((m) => m.author?.name ?? ""));
   const single = authors.size === 1 ? [...authors][0] : "";
   return single ? `${text} de ${single}.` : `${text}.`;
 }
@@ -122,7 +122,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
     // Plus de 30 messages arrivés entre deux lectures (onglet caché, cache
     // ancien) : la fenêtre fraîche ne touche plus ce qu'on a. Garder l'ancien
     // ferait un trou dans le fil ; on repart de la fenêtre, l'historique suit.
-    const hole = seen.current.size > 0 && data.plus_anciens && !fees.some((m) => seen.current.has(m.id));
+    const hole = seen.current.size > 0 && data.older && !fees.some((m) => seen.current.has(m.id));
     if (hole) {
       seen.current.clear();
       setMoreFormer(true);
@@ -133,7 +133,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
     if (start) {
       const ids = new Set(fees.map((m) => m.id));
       for (const m of [...seen.current.values()]) if (!ids.has(m.id) && byOrder(m, start) > 0) seen.current.delete(m.id);
-    } else if (!data.plus_anciens) {
+    } else if (!data.older) {
       seen.current.clear();
     }
     const fresh = hole ? [] : fees.filter((m) => !seen.current.has(m.id));
@@ -141,11 +141,11 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
     if (!firstTaken.current) {
       if (thread.isFetchedAfterMount) {
         firstTaken.current = true;
-        setFirst({ frontiere: data.frontiere_id });
-        setMoreFormer(data.plus_anciens);
+        setFirst({ frontiere: data.boundary_id });
+        setMoreFormer(data.older);
       }
     } else if (document.visibilityState !== "hidden") {
-      const others = fresh.filter((m) => !m.mien);
+      const others = fresh.filter((m) => !m.mine);
       if (others.length > 0) {
         // Vider d'abord : une phrase identique à la précédente serait tue.
         setNewAnnouncement("");
@@ -191,7 +191,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
   // Défilement : coller au bas à l'ouverture et quand on y était ; garder sous
   // les yeux le message qu'on lisait quand l'historique s'ajoute au-dessus.
   const toBottom = useRef(true);
-  const anchoring = useRef<{ id: number; decalage: number } | null>(null);
+  const anchoring = useRef<{ id: number; offset: number } | null>(null);
   const formerReady = useRef<{ n: number; lastId: number | null; focus: boolean } | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
@@ -202,7 +202,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
     if (ready) {
       formerReady.current = null;
       const landmark = anchoring.current && zone.querySelector<HTMLElement>(`[data-message="${anchoring.current.id}"]`);
-      if (landmark && anchoring.current) zone.scrollTop = landmark.offsetTop - anchoring.current.decalage;
+      if (landmark && anchoring.current) zone.scrollTop = landmark.offsetTop - anchoring.current.offset;
       anchoring.current = null;
       if (ready.focus && ready.lastId) zone.querySelector<HTMLElement>(`[data-message="${ready.lastId}"]`)?.focus({ preventScroll: true });
       setAnnouncement(ready.n > 0 ? `${plural(ready.n, "message plus ancien chargé", "messages plus anciens chargés")}.` : "");
@@ -218,12 +218,12 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
     const olderOne = messages[0];
     if (!moreFormer || former.inProgress || !olderOne || !zone) return;
     const visible = [...zone.querySelectorAll<HTMLElement>("[data-message]")].find((el) => el.offsetTop + el.offsetHeight > zone.scrollTop);
-    anchoring.current = visible ? { id: Number(visible.dataset.message), decalage: visible.offsetTop - zone.scrollTop } : null;
+    anchoring.current = visible ? { id: Number(visible.dataset.message), offset: visible.offsetTop - zone.scrollTop } : null;
     setFormer({ inProgress: true, erreur: false });
     readFormer(hubId, venue, id, olderOne.id)
       .then((page) => {
         for (const m of page.messages) seen.current.set(m.id, m);
-        setMoreFormer(page.plus_anciens);
+        setMoreFormer(page.older);
         formerReady.current = { n: page.messages.length, lastId: page.messages[page.messages.length - 1]?.id ?? null, focus: viaButton };
         setFormer({ inProgress: false, erreur: false });
         setVersion((v) => v + 1);
@@ -309,7 +309,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
   // Les fichiers et la note vocale du message à venir.
   const pj = useRecordsToSend(hubId, say);
   const note = useVoiceNote(hubId, say);
-  const openWriting = Boolean(data && !data.conversation.lecture_seule);
+  const openWriting = Boolean(data && !data.conversation.read_only);
   const upload = useUpload(pj.ajouter, openWriting);
   const allFiles = useMemo(() => messages.flatMap((m) => m.fichiers), [messages]);
   const nothingToSend = empty && pj.signedIds.length === 0 && !note.signedId;
@@ -353,9 +353,9 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
 
   const guardAction = useGuardAction(hubId);
   const keep = (m: Message) =>
-    guardAction.mutate(m.garde_id !== null ? { quoi: "retirer", garde: m.garde_id } : { quoi: "garder", lieu: venue, message: m.id }, {
+    guardAction.mutate(m.guard_id !== null ? { quoi: "retirer", garde: m.guard_id } : { quoi: "garder", lieu: venue, message: m.id }, {
       onSuccess: () => {
-        say(m.garde_id !== null ? "Message retiré des gardés de côté." : "Message gardé de côté.");
+        say(m.guard_id !== null ? "Message retiré des gardés de côté." : "Message gardé de côté.");
         setFocusAfter({ id: m.id, menu: true });
       },
       onError: () => say("Ça n'a pas marché. Réessaie."),
@@ -366,7 +366,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
     keep: () => keep(m),
     react: (emoji) => {
       // Le même emoji déjà posé par moi se retire, comme un clic sur sa pastille chez Slack.
-      const mine = m.boosts.find((b) => b.mien && b.contenu === emoji);
+      const mine = m.boosts.find((b) => b.mine && b.contenu === emoji);
       void launch(
         m,
         mine ? { quoi: "retirer_reaction", reaction: mine.id } : { quoi: "reagir", emoji },
@@ -384,9 +384,9 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
         return ok;
       }),
     supprimer: () => {
-      const question = m.mien
+      const question = m.mine
         ? "Supprimer ce message pour tout le monde ?"
-        : `Supprimer définitivement le message de ${m.auteur?.name ?? "quelqu'un"} ? Il disparaîtra pour tout le monde, sans corbeille ni rattrapage.`;
+        : `Supprimer définitivement le message de ${m.author?.name ?? "quelqu'un"} ? Il disparaîtra pour tout le monde, sans corbeille ni rattrapage.`;
       if (!window.confirm(question)) return;
       const neighbour = messages[i + 1] ?? messages[i - 1] ?? null;
       void launch(m, { quoi: "supprimer" }, "Message supprimé.", { id: neighbour?.id ?? null, menu: false });
@@ -464,7 +464,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
   const [toEdit, setToEdit] = useState<number | null>(null);
   const editedByArrow = useRef<number | null>(null);
   const topArrow = () => {
-    const last = [...messages].reverse().find((x) => x.mien && x.editable);
+    const last = [...messages].reverse().find((x) => x.mine && x.editable);
     if (!last) return false;
     editedByArrow.current = last.id;
     setToEdit(last.id);
@@ -680,8 +680,8 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
               const continuation =
                 !newDay &&
                 first?.frontiere !== m.id &&
-                previous?.auteur?.id === m.auteur?.id &&
-                m.auteur !== null &&
+                previous?.author?.id === m.author?.id &&
+                m.author !== null &&
                 new Date(m.created_at).getTime() - new Date(previous!.created_at).getTime() < 5 * 60_000;
               return (
                 <li key={m.id} id={`message-${m.id}`} data-message={m.id} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-prune">
@@ -701,7 +701,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
                   <ThreadRow
                     m={m}
                     suite={continuation}
-                    ecriture={!c.lecture_seule}
+                    ecriture={!c.read_only}
                     busy={action.isPending}
                     actions={actionsFor(m, i)}
                     mentionnables={mentionables.data}
@@ -732,7 +732,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
         </p>
       )}
 
-      {c.lecture_seule ? (
+      {c.read_only ? (
         <p className={`m-0 rounded-xl bg-tuile-ble px-4 py-3 text-encre ${card ? "mx-4 mb-4 md:mx-6" : ""}`}>
           {c.archive
             ? "Ce projet est archivé, son canal est en lecture seule. Pour y écrire à nouveau, un membre du projet doit le désarchiver."
@@ -748,7 +748,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
           {aAnswer && (
             <div className="flex items-center gap-2 rounded-ligne border border-encre/10 bg-canevas py-1 pl-3">
               <p className="m-0 min-w-0 flex-1 text-sm text-encre [overflow-wrap:anywhere]" id="reponse-a">
-                En réponse à <span className="font-bold">{aAnswer.mien ? "toi" : (aAnswer.auteur?.name ?? "quelqu'un")}</span> :{" "}
+                En réponse à <span className="font-bold">{aAnswer.mine ? "toi" : (aAnswer.author?.name ?? "quelqu'un")}</span> :{" "}
                 {aAnswer.corps.length > 80 ? `${aAnswer.corps.slice(0, 79)}…` : aAnswer.corps}
               </p>
               <button
@@ -783,7 +783,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
             footer={(shape) => (
               <>
                 <ComposerTools pj={pj} note={note} editor={field} shape={shape} />
-                <SendButton inactive={write.isPending || nothingToSend || waiting} envoi={write.isPending} aide={touch ? undefined : sendingHelp} />
+                <SendButton inactive={write.isPending || nothingToSend || waiting} envoi={write.isPending} help={touch ? undefined : sendingHelp} />
               </>
             )}
           />

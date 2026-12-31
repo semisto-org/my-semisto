@@ -17,7 +17,7 @@ export type ProjectTask = {
   // Une série porte ↻ à la place de la case ; une occurrence mène à sa série.
   recurrence: { role: "series" | "instance"; label: string | null; series_id: number | null } | null;
   assignees: { id: number; name: string }[];
-  sous_taches: { total: number; done: number } | null;
+  subtasks: { total: number; done: number } | null;
   commentaires: number;
   notes: boolean;
 };
@@ -28,7 +28,7 @@ export type TaskList = {
   id: number;
   title: string;
   description: string | null;
-  terminee: boolean;
+  finished: boolean;
   taches: ProjectTask[];
   groupes: TaskGroup[];
   terminees: ProjectTask[];
@@ -39,8 +39,8 @@ export type TodosetProject = {
   title: string;
   // « Afficher les listes terminées », retenu par personne et par outil (v1 #792).
   listes_terminees_affichees: boolean;
-  libres: { list_id: number | null; taches: ProjectTask[]; terminees: ProjectTask[] };
-  listes: TaskList[];
+  free: { list_id: number | null; taches: ProjectTask[]; terminees: ProjectTask[] };
+  lists: TaskList[];
   // « Déplacer… » de la page : les projets où j'écris (vide en lecture seule).
   destinations?: { id: number; name: string; hq: boolean }[];
   // Le « Filtrer… » en vigueur (v1 : sous un filtre, les listes terminées ne se replient plus).
@@ -49,9 +49,9 @@ export type TodosetProject = {
   abonne?: boolean;
   // Les gestes groupés (v1 #791), vides en lecture seule : les personnes à assigner, les listes et groupes où ranger un lot.
   personnes?: { id: number; name: string }[];
-  cibles?: { id: number; title: string; liste: string | null }[];
+  targets?: { id: number; title: string; liste: string | null }[];
   // La page d'une liste : les autres listes de l'outil dont elle peut devenir un groupe.
-  autres_listes?: { id: number; title: string }[];
+  other_lists?: { id: number; title: string }[];
 };
 
 export type ProjectHeader = {

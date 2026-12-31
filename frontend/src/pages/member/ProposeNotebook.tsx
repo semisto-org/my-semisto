@@ -31,14 +31,14 @@ export function ProposeNotebook() {
             hubs={query.data.hubs}
             testId="carnet-proposal-form"
             inProgress={propose.isPending}
-            libelles={{
+            labels={{
               sujet: "Le sujet",
               example: "Ex. Les champignons comestibles du jardin-forêt",
               descriptif: "Descriptif",
-              aide: "Ce que ton carnet raconterait : l'idée, le public, ce que le lecteur saura faire après.",
+              help: "Ce que ton carnet raconterait : l'idée, le public, ce que le lecteur saura faire après.",
               bouton: "Proposer ce sujet",
             }}
-            envoyer={(body) =>
+            send_out={(body) =>
               propose.mutateAsync(body).then((r) => navigate("/member/notebooks", { state: { message: r.message } }))
             }
           />

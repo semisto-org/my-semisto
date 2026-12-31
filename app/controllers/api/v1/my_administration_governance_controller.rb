@@ -20,13 +20,13 @@ module Api
       def assemblees
         structure = requested_structure
         view = ::Administratio::AssembliesView.new(hub: current_hub, structure: structure)
-        render json: { administratif_assemblees: cadre(structure, requested_fiscal_year).merge(view.as_json) }
+        render json: { administration_assemblies: cadre(structure, requested_fiscal_year).merge(view.as_json) }
       end
 
       # La gouvernance regarde toujours UNE structure : celle demandée, sinon la
       # structure par défaut du hub (v1 `set_structure_filter(required: true)`).
       def gouvernance
-        render json: { administratif_gouvernance: governance_body }
+        render json: { administration_governance: governance_body }
       end
 
       # Le registre UBO a été confirmé (ou mis à jour) sur MyMinfin : on garde
@@ -49,7 +49,7 @@ module Api
         end
         return render_error("ubo_bad_date", :unprocessable_content, messages: [ I18n.t("administratio.governance.#{reason}") ]) if reason
         governed_structure.update!(ubo_confirmed_on: date)
-        render json: { administratif_gouvernance: governance_body }
+        render json: { administration_governance: governance_body }
       end
 
       private

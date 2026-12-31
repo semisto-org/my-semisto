@@ -35,10 +35,10 @@
     <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
       <span class="text-sm text-loam-400"><%= t("ui.vitesse_lecture") %></span>
       <div class="inline-flex items-center overflow-hidden rounded-full border border-loam-200 bg-white">
-        <% [ [ "1", t("ui.vitesse_1") ], [ "1.5", t("ui.vitesse_1_5") ], [ "2", t("ui.vitesse_2") ] ].each do |taux, libelle| %>
-          <button type="button" data-rate="<%= taux %>" aria-pressed="false"
+        <% [ [ "1", t("ui.vitesse_1") ], [ "1.5", t("ui.vitesse_1_5") ], [ "2", t("ui.vitesse_2") ] ].each do |rate, libelle| %>
+          <button type="button" data-rate="<%= rate %>" aria-pressed="false"
                   data-playback-rate-target="button" data-action="playback-rate#select"
-                  data-testid="playback-rate-<%= taux.tr('.', '-') %>"
+                  data-testid="playback-rate-<%= rate.tr('.', '-') %>"
                   class="px-3 py-1.5 text-sm font-semibold text-loam-500 transition hover:bg-loam-50 hover:text-loam-800 aria-pressed:bg-brand-600 aria-pressed:text-white">
             <%= libelle %>
           </button>

@@ -32,11 +32,11 @@ const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 const PROJECTS: MyProjects = {
   vue: "all",
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
-  types: [], dossiers: [], accueil: { qg: [], mis_en_avant: [], actifs: [], modeles: [], recents: [] },
+  types: [], folders: [], accueil: { qg: [], featured: [], actifs: [], modeles: [], recents: [] },
   projets: [
     {
       id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null, archived: false, hq: false,
-      member: true, starred: false, read_only: false, membres: [], membres_total: 0, derniere_activite: days(1), nouveau: false,
+      member: true, starred: false, read_only: false, membres: [], members_total: 0, last_activity: days(1), nouveau: false,
     },
   ],
 };
@@ -97,7 +97,7 @@ const DRAFTS: Draft[] = [
 
 type Options = {
   fiche?: Partial<ProjectRecord>;
-  tronque?: boolean;
+  truncated?: boolean;
   panne?: { time: number };
   refus?: string;
   vue?: ReaderView;
@@ -154,7 +154,7 @@ function stub(o: Options = {}) {
           folders: x.folders.map((f) => ({ ...f, position: positions.get(f.id) ?? f.position })),
           items: x.items.map((f) => ({ ...f, position: positions.get(f.id) ?? f.position })),
         });
-        return d ? ok({ vault: structuredClone(range(d)), truncated: !!o.tronque, ...(o.vue ? { view: structuredClone(o.vue) } : {}) }) : absent();
+        return d ? ok({ vault: structuredClone(range(d)), truncated: !!o.truncated, ...(o.vue ? { view: structuredClone(o.vue) } : {}) }) : absent();
       }
       const r = /\/recordings\/(\d+)$/.exec(url);
       if (r && LINKS[Number(r[1])]) return ok({ recording: structuredClone(LINKS[Number(r[1])]) });
@@ -394,7 +394,7 @@ describe("Documents d'un projet", () => {
   });
 
   it("dossier coupé par le serveur : on le dit, sans lien qui bouclerait vers cet écran", async () => {
-    stub({ tronque: true });
+    stub({ truncated: true });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.getByText(/La liste est coupée/)).toBeInTheDocument();

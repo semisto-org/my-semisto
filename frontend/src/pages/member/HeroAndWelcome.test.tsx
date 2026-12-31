@@ -49,7 +49,7 @@ const QUEST: WelcomeDayQuest = {
 
 type Answer = { status: number; body: unknown };
 
-function stub({ hero = HERO, quest = QUEST, refus: refusal = null as Answer | null, vote = null as Answer | null, pointage: clocking = null as Answer | null } = {}) {
+function stub({ hero = HERO, quest = QUEST, refus: refusal = null as Answer | null, vote = null as Answer | null, clocking: clocking = null as Answer | null } = {}) {
   const calls: { url: string; method: string; body?: unknown }[] = [];
   // Le serveur se souvient : une relecture après le vote rend la voix et la rencontre.
   let hero_ = hero;
@@ -204,7 +204,7 @@ describe("Welcome Day : la quête de Semeur", () => {
   });
 
   it("un refus au pointage se dit", async () => {
-    stub({ pointage: { status: 403, body: { error: { code: "impersonation_refused", message: "Tu ne peux pas agir au nom de quelqu'un d'autre." } } } });
+    stub({ clocking: { status: 403, body: { error: { code: "impersonation_refused", message: "Tu ne peux pas agir au nom de quelqu'un d'autre." } } } });
     renderPage("/member/missions/welcome");
     fireEvent.click(await screen.findByRole("button", { name: "A rencontré l'équipe : Tom Dupont" }));
     expect(await screen.findByTestId("welcome-day-alerte")).toHaveTextContent("Tu ne peux pas agir au nom de quelqu'un d'autre.");

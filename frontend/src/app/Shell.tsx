@@ -181,17 +181,17 @@ function Frame() {
   useHelpShortcut(help, true);
   // One docked panel at a time on the right.
   useEffect(() => {
-    if (forYou.ouvert && bar.ouvert) bar.fermer(false);
+    if (forYou.ouvert && bar.ouvert) bar.close(false);
     if (forYou.ouvert && help.open) help.close(false);
   }, [forYou.ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (bar.ouvert && forYou.ouvert) forYou.fermer(false);
+    if (bar.ouvert && forYou.ouvert) forYou.close(false);
     if (bar.ouvert && help.open) help.close(false);
   }, [bar.ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!help.open) return;
-    if (bar.ouvert) bar.fermer(false);
-    if (forYou.ouvert) forYou.fermer(false);
+    if (bar.ouvert) bar.close(false);
+    if (forYou.ouvert) forYou.close(false);
   }, [help.open]); // eslint-disable-line react-hooks/exhaustive-deps
   const sidePanel = (bar.ouvert && bar.wide) || (forYou.ouvert && forYou.wide) || (help.open && help.wide);
   const location = useLocation();
@@ -242,7 +242,7 @@ function Frame() {
     ...(me.data?.grants.includes("mail") ? [MAIL] : []),
     ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATION] : []),
-    ...(me.data?.grants.includes("financio") || me.data?.apercu_rapports ? [FINANCES] : []),
+    ...(me.data?.grants.includes("financio") || me.data?.reports_preview ? [FINANCES] : []),
     ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
     ...(me.data && me.data.hubs.length > 1 ? [CHANGE_HUB] : []),
   ];
@@ -310,7 +310,7 @@ function Frame() {
           </Fragment>
         ))}
         {/* Trainer / Experience / Adminland stay at the bottom of the rail. */}
-        {me.data?.espace_membre && me.data.espace_formateur && (
+        {me.data?.espace_membre && me.data.trainer_space && (
           <NavLink
             to="/member/trainer"
             className={({ isActive }) => `${railItem} mt-auto ${isActive ? railActive : ""}`}
@@ -320,11 +320,11 @@ function Frame() {
             <Icon name={TRAINER_SPACE.icon} size={RAIL_ICON_SIZE} />
           </NavLink>
         )}
-        {me.data?.espace_membre && me.data.espace_experience && (
+        {me.data?.espace_membre && me.data.experience_space && (
           <NavLink
             to="/member/experience"
             className={({ isActive }) =>
-              `${railItem} ${me.data?.espace_formateur ? "" : "mt-auto "}${isActive ? railActive : ""}`
+              `${railItem} ${me.data?.trainer_space ? "" : "mt-auto "}${isActive ? railActive : ""}`
             }
             aria-label={EXPERIENCE_SPACE.label}
             data-tip={EXPERIENCE_SPACE.label}
@@ -339,7 +339,7 @@ function Frame() {
             end
             className={({ isActive }) =>
               `${railItem} ${
-                me.data?.espace_membre && (me.data.espace_formateur || me.data.espace_experience) ? "" : "mt-auto "
+                me.data?.espace_membre && (me.data.trainer_space || me.data.experience_space) ? "" : "mt-auto "
               }${isActive ? railActive : ""}`
             }
             aria-label={ADMINLAND.label}
@@ -412,11 +412,11 @@ function Frame() {
           openSearch={openSearch}
           onSearch={() => setRequest(true)}
           forYou={forYou}
-          aide={help}
+          help={help}
           onSignOut={signOut.leave}
           entrees={[...entries.filter((e) => !isPrimary(primary)(e)), ...(portal ? [] : PERSONAL),
-            ...(me.data?.espace_membre && me.data.espace_formateur ? [TRAINER_SPACE] : []),
-            ...(me.data?.espace_membre && me.data.espace_experience ? [EXPERIENCE_SPACE] : []),
+            ...(me.data?.espace_membre && me.data.trainer_space ? [TRAINER_SPACE] : []),
+            ...(me.data?.espace_membre && me.data.experience_space ? [EXPERIENCE_SPACE] : []),
             ...(portal ? [MY_PROFILE, SIGN_OUT] : [ACCOUNT]),
             ...(hubAdmin ? [ADMINLAND] : []),
           ]}
@@ -428,10 +428,10 @@ function Frame() {
           side panel (Messagerie or Pour toi), otherwise at the Messagerie bubble.
           A member session has no Messagerie: its bar runs to the right edge. */}
       {portal ? (
-        <MyBar portal onSignOut={signOut.leave} aide={help} />
+        <MyBar portal onSignOut={signOut.leave} help={help} />
       ) : (
         <>
-          <MyBar docked={sidePanel} bouton={!bar.onMessaging} forYou={forYou} aide={help} />
+          <MyBar docked={sidePanel} bouton={!bar.onMessaging} forYou={forYou} help={help} />
 
       {/* La Messagerie, en bouton rond flottant en bas à droite, au bout de My Bar
           (à partir de md ; la barre mobile du bas la garde). Le panneau, quand il
@@ -530,7 +530,7 @@ function MoreMenu({
   onSearch,
   openSearch,
   forYou,
-  aide: help,
+  help: help,
   onSignOut,
 }: {
   entrees: Entry[];
@@ -539,7 +539,7 @@ function MoreMenu({
   onSearch: () => void;
   openSearch: boolean;
   forYou: ReturnType<typeof useForYouBar>;
-  aide: HelpPanelState;
+  help: HelpPanelState;
 }) {
   const stopFocus = useRef<(() => void) | null>(null);
   useEffect(() => () => stopFocus.current?.(), []);

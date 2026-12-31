@@ -19,10 +19,10 @@ export type ProjectTodolist = RecordingThread & {
   date: string;
   projet: { id: number; name: string; hub_id: number; archived: boolean; read_only: boolean; writable: boolean };
   // Pour qui écrit : à qui assigner une tâche, et les autres listes dont celle-ci peut devenir un groupe.
-  todoset: { id: number; title: string; personnes?: { id: number; name: string }[]; autres_listes?: { id: number; title: string }[] };
+  todoset: { id: number; title: string; personnes?: { id: number; name: string }[]; other_lists?: { id: number; title: string }[] };
   liste: TaskList & {
     status: "active" | "archived";
-    auteur: Person | null;
+    author: Person | null;
     created_at: string;
     description_html: string | null;
   };

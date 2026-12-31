@@ -150,10 +150,10 @@ export function Contacts() {
 // Les liens qui changent la famille ou le tri gardent la recherche et
 // l'étiquette ; la page repart de 1, le filtre Accès (propre aux personnes)
 // tombe en changeant de famille, comme en v1.
-function withIt(params: URLSearchParams, changements: Record<string, string | null>) {
+function withIt(params: URLSearchParams, changes: Record<string, string | null>) {
   const p = new URLSearchParams(params);
   p.delete("page");
-  Object.entries(changements).forEach(([key, value]) => (value ? p.set(key, value) : p.delete(key)));
+  Object.entries(changes).forEach(([key, value]) => (value ? p.set(key, value) : p.delete(key)));
   const s = p.toString();
   return s ? `?${s}` : "?";
 }
@@ -177,7 +177,7 @@ function Content({
 }) {
   const f = d.filtres;
   // Every link of the page keeps the chosen display.
-  const link = (changements: Record<string, string | null>) => withIt(params, { ...changements, display: table ? "list" : null });
+  const link = (changes: Record<string, string | null>) => withIt(params, { ...changes, display: table ? "list" : null });
   const people = d.type === "person";
   const filter = Boolean(f.q || f.tag_id || f.acces);
   const promote = usePromoteContact();
@@ -239,12 +239,12 @@ function Content({
 
   const sort = (key: "name" | "updated") => {
     const active = f.tri === key;
-    const next = active && f.sens === "asc" ? "desc" : "asc";
+    const next = active && f.direction === "asc" ? "desc" : "asc";
     return {
       actif: active,
-      aria: (active ? (f.sens === "asc" ? "ascending" : "descending") : "none") as "ascending" | "descending" | "none",
+      aria: (active ? (f.direction === "asc" ? "ascending" : "descending") : "none") as "ascending" | "descending" | "none",
       url: link({ sort: key, direction: next }),
-      arrow: active ? (f.sens === "desc" ? "▾" : "▴") : "",
+      arrow: active ? (f.direction === "desc" ? "▾" : "▴") : "",
     };
   };
   const header = (key: "name" | "updated", label: string) => {
@@ -257,7 +257,7 @@ function Content({
       >
         {label}
         <span aria-hidden="true">{t.arrow}</span>
-        {t.actif && <span className="sr-only">{f.sens === "desc" ? ", tri décroissant" : ", tri croissant"}</span>}
+        {t.actif && <span className="sr-only">{f.direction === "desc" ? ", tri décroissant" : ", tri croissant"}</span>}
       </Link>
     );
   };
@@ -302,16 +302,16 @@ function Content({
       <FilterBar actifs={filter} keep={["type", "display"]}>
         <Search onSearch={(q) => set("q", q)} testId="contacts-q" />
         <SearchableList
-          etiquette="Filtrer par étiquette"
+          label="Filtrer par étiquette"
           testId="contacts-etiquette"
           className="w-full sm:w-64"
           valeur={f.tag_id ? String(f.tag_id) : ""}
-          options={[{ valeur: "", libelle: "Toutes les étiquettes" }, ...d.etiquettes.map((t) => ({ valeur: String(t.id), libelle: t.nom }))]}
+          options={[{ valeur: "", libelle: "Toutes les étiquettes" }, ...d.labels.map((t) => ({ valeur: String(t.id), libelle: t.nom }))]}
           onChoose={(v) => set("tag_id", v)}
         />
         {people && (
           <SearchableList
-            etiquette="Filtrer par accès à My Semisto"
+            label="Filtrer par accès à My Semisto"
             testId="contacts-acces"
             className="w-full sm:w-56"
             valeur={f.acces ?? ""}
@@ -329,7 +329,7 @@ function Content({
         <p role="status" className="m-0 text-sm text-texte-discret" aria-busy={loading} data-testid="contacts-compte">
           {people ? plural(d.total, "personne", "personnes", "Aucune personne") : plural(d.total, "organisation", "organisations", "Aucune organisation")}
         </p>
-        {d.autre_famille ? (
+        {d.other_family ? (
           <Link
             to={link({ type: other === "person" ? null : other, access: null })}
             state={{ famille: other }}
@@ -337,12 +337,12 @@ function Content({
             data-testid="contacts-autre-famille"
           >
             {other === "organisation"
-              ? d.autre_famille === 1
+              ? d.other_family === 1
                 ? `1 organisation correspond aussi à « ${f.q} »`
-                : `${d.autre_famille} organisations correspondent aussi à « ${f.q} »`
-              : d.autre_famille === 1
+                : `${d.other_family} organisations correspondent aussi à « ${f.q} »`
+              : d.other_family === 1
                 ? `1 personne correspond aussi à « ${f.q} »`
-                : `${d.autre_famille} personnes correspondent aussi à « ${f.q} »`}
+                : `${d.other_family} personnes correspondent aussi à « ${f.q} »`}
           </Link>
         ) : null}
         {!people && (
@@ -432,7 +432,7 @@ function Content({
                   </>
                 )}
                 <td className="px-3 py-2 align-middle" data-testid="contact-etiquettes">
-                  <Labels noms={c.etiquettes} />
+                  <Labels noms={c.labels} />
                 </td>
                 {people && (
                   <>
@@ -454,7 +454,7 @@ function Content({
                         <time dateTime={c.derniere_visite} className="text-encre-douce">
                           {from(c.derniere_visite)}
                         </time>
-                      ) : c.jamais_venu ? (
+                      ) : c.never_came ? (
                         <span className="text-texte-discret">Jamais</span>
                       ) : (
                         <No says="pas d'accès" />
@@ -514,17 +514,17 @@ function OrganisationCards({ contacts, onPreview }: { contacts: ContactRow[]; on
             >
               {c.nom}
             </AppLink>
-            {(c.ville || !!c.personnes) && (
-              <span className="text-sm text-encre-douce">{[c.ville, c.personnes ? plural(c.personnes, "personne", "personnes").replace(" ", "\u00a0") : null].filter(Boolean).join(" · ")}</span>
+            {(c.city || !!c.personnes) && (
+              <span className="text-sm text-encre-douce">{[c.city, c.personnes ? plural(c.personnes, "personne", "personnes").replace(" ", "\u00a0") : null].filter(Boolean).join(" · ")}</span>
             )}
             {c.site && (
               <span className="relative z-10 min-w-0 self-start max-sm:hidden">
                 <SiteLink url={c.site} />
               </span>
             )}
-            {c.etiquettes.length > 0 && (
+            {c.labels.length > 0 && (
               <span className="mt-auto pt-2">
-                <Labels noms={c.etiquettes} />
+                <Labels noms={c.labels} />
               </span>
             )}
           </div>
@@ -703,7 +703,7 @@ function Preview({ id, onClose }: { id: number; onClose: () => void }) {
         ) : (
           <>
             <Coordinates c={d.contact} />
-            <RecordLabels noms={d.contact.etiquettes} />
+            <RecordLabels noms={d.contact.labels} />
             <Linked liees={d.contact.liees} titleId={`${titleId}-liees`} organisations={!d.contact.organisation} />
             <div className="flex flex-wrap gap-2">
               <AppLink url={`/app/contacts/${d.contact.id}`} className={`${buttonClass} bg-encre text-white`} data-testid="contacts-apercu-fiche">

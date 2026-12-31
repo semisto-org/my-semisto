@@ -23,12 +23,12 @@ class MessageAudience
   end
 
   # Les personnes que ces groupes touchent (membres actifs), auteur compris.
-  def self.destinataires(hub, groups, auteur:)
-    active = LibraryAccess.membres_actifs(hub)
+  def self.destinataires(hub, groups, author:)
+    active = LibraryAccess.active_members(hub)
     return active if groups.empty?
 
     active.where(id: GroupMembership.where(group_id: groups.map(&:id)).select(:user_id))
-          .or(active.where(id: auteur&.id))
+          .or(active.where(id: author&.id))
   end
 
   # Pose l'audience. Renvoie les personnes qui viennent de la gagner.

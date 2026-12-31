@@ -95,7 +95,7 @@ class MemberActivityScreen
       countdown: my_semisto_session_countdown(entry, @now),
       heading: featured.title.present? ? t("my_semisto.academy.featured.heading", n: index, topic: featured.title) : fallback(index),
       dates: my_semisto_session_dates(entry),
-      rdv: appointment && t("my_semisto.academy.featured.rdv", details: appointment),
+      appointment: appointment && t("my_semisto.academy.featured.rdv", details: appointment),
       **session_body(entry)
     }
   end

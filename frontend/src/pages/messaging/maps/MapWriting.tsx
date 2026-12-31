@@ -21,7 +21,7 @@ const newKey = () => (typeof crypto.randomUUID === "function" ? crypto.randomUUI
 const touch = () => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
 
 export const callable = (people: MapPerson[]): Mentionable[] =>
-  people.map((p) => ({ nom: p.name, inserer: p.handle, cherche: p.handle, nombre: null, etiquette: p.agent ? "Collègue IA" : null, genre: "personne" }));
+  people.map((p) => ({ nom: p.name, insert: p.handle, cherche: p.handle, nombre: null, label: p.agent ? "Collègue IA" : null, genre: "personne" }));
 
 type Props = {
   hubId: number | null;
@@ -216,7 +216,7 @@ export function MapWriting({ hubId, userId, map, people, side, guests, root = nu
             footer={(format) => (
               <>
                 <ComposerTools pj={files} note={voice} editor={field} shape={guests ? null : format} short={guests !== null} withoutFiles={!map.files} />
-                <SendButton inactive={sending || nothing || waiting !== null} envoi={sending} aide={touch() ? undefined : help} to={to || undefined} />
+                <SendButton inactive={sending || nothing || waiting !== null} envoi={sending} help={touch() ? undefined : help} to={to || undefined} />
               </>
             )}
           />

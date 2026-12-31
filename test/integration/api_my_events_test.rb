@@ -28,12 +28,12 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
-  def ecrire(method, path, body = {}, hub: @hub)
+  def write(method, path, body = {}, hub: @hub)
     send(method, "/api/v1#{path}", params: body, as: :json, headers: WRITE.merge("X-Hub-Id" => hub.id.to_s))
   end
 
   def create_series
-    ecrire(:post, "/calendar/events", {
+    write(:post, "/calendar/events", {
       target_project_id: @projet.id.to_s, organizers_in_participants: "1",
       schedule_entry: { title: TITLE, starts_at: "2026-11-04T09:00", ends_at: "2026-11-04T10:30", all_day: false,
                         recurrence: "weekly", meeting_mode: true, organizer_ids: [ @me.id ], participant_ids: [ @me.id, @colleague.id ] }
@@ -151,7 +151,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   end
 
   test "créer / éditer : public_registrations ouvre ou ferme le formulaire d'inscription" do
-    ecrire(:post, "/calendar/events", {
+    write(:post, "/calendar/events", {
       target_project_id: @projet.id.to_s, organizers_in_participants: "1",
       schedule_entry: { title: "Journée bénévoles", starts_at: "2026-12-01T09:00", ends_at: "2026-12-01T17:00",
                         all_day: false, meeting_mode: false, participant_ids: [ @me.id ],
@@ -161,7 +161,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     entry = ScheduleEntry.order(:id).last
     assert entry.registration_form&.enabled?, "cocher crée et ouvre le formulaire"
 
-    ecrire(:patch, "/recordings/#{entry.recording.id}/schedule_entry", {
+    write(:patch, "/recordings/#{entry.recording.id}/schedule_entry", {
       recurring_scope: "this",
       schedule_entry: { title: "Journée bénévoles", starts_at: "2026-12-01T09:00", ends_at: "2026-12-01T17:00",
                         all_day: false, public_registrations: false }
@@ -170,7 +170,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_not entry.reload.registration_form.enabled?, "décocher ferme sans détruire"
     assert entry.registration_form.present?
 
-    ecrire(:patch, "/recordings/#{entry.recording.id}/schedule_entry", {
+    write(:patch, "/recordings/#{entry.recording.id}/schedule_entry", {
       recurring_scope: "this",
       schedule_entry: { title: "Journée bénévoles", starts_at: "2026-12-01T09:00", ends_at: "2026-12-01T17:00",
                         all_day: false, public_registrations: true }
@@ -365,7 +365,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   test "écrire la logistique par la porte du composer : une entrée par ligne, les animateurs sont des contacts du hub et d'aucun autre" do
     iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
     elsewhere = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Ailleurs", last_name: "Etranger")
-    ecrire(:post, "/calendar/events", {
+    write(:post, "/calendar/events", {
       target_project_id: academy_activity.id.to_s, organizers_in_participants: "1",
       schedule_entry: { title: "Jour 1", starts_at: "2026-11-12T09:00", ends_at: "2026-11-12T17:00", all_day: false, participant_ids: [],
                         meeting_point: "Gare", day_program: "<div>9h accueil</div>", accommodation_info: "<div>Gîte</div>", meals_info: "<div>Soupe</div>",
@@ -379,13 +379,13 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal "Gîte", entry.accommodation_info.to_plain_text
     assert_equal "9h accueil", entry.day_program.to_plain_text
 
-    ecrire(:patch, "/recordings/#{entry.recording.id}/schedule_entry", { recurring_scope: "this", schedule_entry: {
+    write(:patch, "/recordings/#{entry.recording.id}/schedule_entry", { recurring_scope: "this", schedule_entry: {
       title: "Jour 1", starts_at: "2026-11-12T09:00", ends_at: "2026-11-12T17:00", all_day: false, facilitator_ids: [ elsewhere.id ]
     } })
     assert_response :unprocessable_content
     assert_equal [ iris.id ], entry.reload.facilitator_ids, "un contact d'un autre hub n'anime rien ici"
 
-    ecrire(:patch, "/recordings/#{entry.recording.id}/schedule_entry", { recurring_scope: "this", schedule_entry: {
+    write(:patch, "/recordings/#{entry.recording.id}/schedule_entry", { recurring_scope: "this", schedule_entry: {
       title: "Jour 1", starts_at: "2026-11-12T09:00", ends_at: "2026-11-12T17:00", all_day: false, facilitator_ids: [], packing_list: ""
     } })
     assert_response :success
@@ -408,7 +408,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     create_series
     day = Date.new(2026, 11, 18)
     occ = occurrence_on(day)
-    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry",
+    write(:patch, "/recordings/#{occ.recording.id}/schedule_entry",
            composer_charge(occ, scope: "this", title: "Point déplacé", debut: "14:00", fin: "15:00"))
     assert_response :success
 
@@ -461,7 +461,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   test "« toute la série » depuis une occurrence, titre seul : la règle ne bouge pas, les dates d'avant restent, le titre suit" do
     create_series
     occ = occurrence_on(Date.new(2026, 11, 18))
-    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", composer_charge(occ, scope: "all", title: "Point renommé"))
+    write(:patch, "/recordings/#{occ.recording.id}/schedule_entry", composer_charge(occ, scope: "all", title: "Point renommé"))
     assert_response :success
 
     @series.reload
@@ -476,7 +476,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   test "« et les suivants » depuis une occurrence, nouvelle heure : les dates d'avant restent à 9 h, l'avenir passe à 10 h" do
     create_series
     occ = occurrence_on(Date.new(2026, 11, 18))
-    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry",
+    write(:patch, "/recordings/#{occ.recording.id}/schedule_entry",
            composer_charge(occ, scope: "following", title: "Point renommé", debut: "10:00", fin: "11:30"))
     assert_response :success
 
@@ -497,7 +497,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   test "« toute la série » depuis une occurrence, un jour plus tard : toute la série passe au jeudi, sans reste le mercredi" do
     create_series
     occ = occurrence_on(Date.new(2026, 11, 18))
-    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", composer_charge(occ, scope: "all", jours: 1))
+    write(:patch, "/recordings/#{occ.recording.id}/schedule_entry", composer_charge(occ, scope: "all", jours: 1))
     assert_response :success
 
     assert_equal Time.zone.local(2026, 11, 5, 9, 0), @series.reload.starts_at
@@ -510,7 +510,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     detached = Date.new(2026, 12, 2)
     occurrence_on(detached).detach_from_series!
     occ = occurrence_on(Date.new(2026, 11, 18))
-    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", composer_charge(occ, scope: "all", debut: "08:00", fin: "09:00"))
+    write(:patch, "/recordings/#{occ.recording.id}/schedule_entry", composer_charge(occ, scope: "all", debut: "08:00", fin: "09:00"))
     assert_response :success
 
     assert_equal 8, @series.reload.starts_at.hour
@@ -525,7 +525,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     create_series
     day = Date.new(2026, 12, 9)
     occ = occurrence_on(day)
-    ecrire(:delete, "/recordings/#{occ.recording.id}/schedule_entry?recurring_scope=this")
+    write(:delete, "/recordings/#{occ.recording.id}/schedule_entry?recurring_scope=this")
     assert_response :no_content
     assert_equal 0, active_on(day).count
 
@@ -539,7 +539,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   test "supprimer « celui-ci et les suivants » d'une occurrence : la série s'arrête la veille" do
     create_series
     occ = occurrence_on(Date.new(2026, 11, 18))
-    ecrire(:delete, "/recordings/#{occ.recording.id}/schedule_entry?recurring_scope=following")
+    write(:delete, "/recordings/#{occ.recording.id}/schedule_entry?recurring_scope=following")
     assert_response :no_content
 
     assert_equal Date.new(2026, 11, 17), @series.reload.recurrence_until
@@ -552,7 +552,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   test "le pôle choisi au composer colore l'événement dans l'agenda, et ses occurrences le portent" do
     pole = @hub.poles.create!(label: "Jardin des exemples", enabled: true)
-    ecrire(:post, "/calendar/events", {
+    write(:post, "/calendar/events", {
       target_project_id: "hub",
       schedule_entry: { title: "Les midis", starts_at: "2026-11-04T12:00", ends_at: "2026-11-04T13:00", recurrence: "weekly",
                         pole_id: pole.id.to_s, participant_ids: [] }
@@ -578,7 +578,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     occ = occurrence_on(Date.new(2026, 11, 18))
     charge = composer_charge(occ, scope: "all")
     charge[:schedule_entry][:pole_id] = pole.id.to_s
-    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge)
+    write(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge)
     assert_response :success
     assert_equal pole.id, @series.reload.pole_id
     assert(@series.series_instances.reload.all? { |i| i.pole_id == pole.id })
@@ -587,7 +587,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     occ = occurrence_on(Date.new(2026, 11, 25))
     charge = composer_charge(occ, scope: "all")
     charge[:schedule_entry][:pole_id] = ""
-    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge)
+    write(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge)
     assert_response :success
     assert_nil @series.reload.pole_id
   end
@@ -597,7 +597,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     elsewhere = hubs(:catalunya).poles.create!(label: "Allà", enabled: true)
     [ off, elsewhere ].each do |pole|
       assert_no_difference -> { ScheduleEntry.where(pole_id: pole.id).count } do
-        ecrire(:post, "/calendar/events", { target_project_id: "hub",
+        write(:post, "/calendar/events", { target_project_id: "hub",
                                             schedule_entry: { title: "X", starts_at: "2026-11-04T12:00", pole_id: pole.id.to_s, participant_ids: [] } })
       end
       assert_response :not_found

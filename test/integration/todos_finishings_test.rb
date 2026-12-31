@@ -104,7 +104,7 @@ class TodosFinishingsTest < ActionDispatch::IntegrationTest
     assert form.css("input[type=hidden][name='todo[completed]']").any?,
       "le champ caché permet de DÉCOCHER (rouvrir) en soumettant"
 
-    get todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
+    get todoset_path(@set, new_task: @selected_list.id, ancienne: 1)
     form = css_select("[data-testid=todo-add-form]").first
     assert_empty form.css("input[name='todo[completed]']"),
       "à la création, cocher une tâche qui n'existe pas ne veut rien dire — le span reste"

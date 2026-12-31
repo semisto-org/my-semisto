@@ -8,13 +8,13 @@
 <% file = attente[:queue] %>
 <% if @digest.waiting.size > 1 %><%= attente[:hub].name %>
 <% end %>
-<% file.pings.each do |ligne| %>  - <%= ligne.conversation.title_for(@user) %> · <%= t("mailers.digest.waiting_ping_count", count: ligne.count) %> · <%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %>
+<% file.pings.each do |ligne| %>  - <%= ligne.conversation.title_for(@user) %> · <%= t("mailers.digest.waiting_ping_count", count: ligne.count) %> · <%= t("mailers.digest.waiting_since", duration: time_ago_in_words(ligne.at)) %>
     <%= ligne.author&.display_name %> : <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %>
     <%= root_url.chomp("/") + MessagingHub::Links.direct(ligne.conversation) %>
 <% end %>
 <% if file.pings_extra.positive? %>  <%= t("mailers.digest.waiting_more_pings", count: file.pings_extra) %>
 <% end %>
-<% file.chats.each do |ligne| %>  - <%= ligne.project.name %> (<%= t("mailers.digest.waiting_chat") %>) · <%= t("mailers.digest.waiting_ping_count", count: ligne.count) %> · <%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %>
+<% file.chats.each do |ligne| %>  - <%= ligne.project.name %> (<%= t("mailers.digest.waiting_chat") %>) · <%= t("mailers.digest.waiting_ping_count", count: ligne.count) %> · <%= t("mailers.digest.waiting_since", duration: time_ago_in_words(ligne.at)) %>
     <%= ligne.author&.display_name %> : <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %>
     <%= root_url.chomp("/") + MessagingHub::Links.salon(ligne.recording) %>
 <% end %>
@@ -25,9 +25,9 @@
 <% if @digest.touched_count.positive? %>
 
 <%= t("mailers.digest.moved_heading").upcase %> · <%= l(@digest.blocks.first[:date], format: :long) %>
-<% plusieurs_hubs = @digest.blocks.size > 1 %>
+<% several_hubs = @digest.blocks.size > 1 %>
 <% @digest.blocks.each do |bloc| %>
-<% if plusieurs_hubs && bloc[:projects].any? %><%= bloc[:hub].name %>
+<% if several_hubs && bloc[:projects].any? %><%= bloc[:hub].name %>
 <% end %>
 <% bloc[:projects].each do |projet| %>
 <%= projet[:starred] ? "#{t('mailers.digest.starred_mark')} " : "" %><%= projet[:project]&.name || t("mailers.digest.no_project") %>

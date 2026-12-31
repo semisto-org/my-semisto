@@ -39,11 +39,11 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   def as_boss
     previous = Current.user
     Current.user = @patron
-    Current.projets_ecrivables = nil
+    Current.writable_projects = nil
     yield
   ensure
     Current.user = previous
-    Current.projets_ecrivables = nil
+    Current.writable_projects = nil
   end
 
   def project_with_agenda(name, access: "invite_only", **attrs)

@@ -248,14 +248,14 @@ class ApiThreadCommentActionsTest < ActionDispatch::IntegrationTest
     m = poster(p)
 
     # Rien n'est lu tant que personne n'a ouvert la page ; l'écran pose « lu » à l'ouverture.
-    assert_equal [], read(p, m)["lecteurs"]["vus"]
+    assert_equal [], read(p, m)["lecteurs"]["seen"]
     post "/api/v1/recordings/#{m.id}/read", headers: request_headers(p)
     assert_response :no_content
     readers = read(p, m)["lecteurs"]
-    assert_equal [ @me.id ], readers["vus"].map { _1["id"] }
-    assert readers["vus"].first["first_seen_at"].present?
-    assert_equal [ third_party.id ], readers["pas_vus"].map { _1["id"] }
-    assert_not_includes readers["vus"].map { _1["id"] } + readers["pas_vus"].map { _1["id"] }, @other_one.id
+    assert_equal [ @me.id ], readers["seen"].map { _1["id"] }
+    assert readers["seen"].first["first_seen_at"].present?
+    assert_equal [ third_party.id ], readers["not_seen"].map { _1["id"] }
+    assert_not_includes readers["seen"].map { _1["id"] } + readers["not_seen"].map { _1["id"] }, @other_one.id
   end
 
   test "pas de lecteurs hors du hub du projet : un projet d'un hub dont je ne suis pas membre reste un 404" do

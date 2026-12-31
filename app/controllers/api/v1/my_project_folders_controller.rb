@@ -41,7 +41,7 @@ module Api
       # own (when that is not the vault it already sits in).
       def destinations
         movable_folder do |folder, vaults|
-          render json: { folder: folder_json(folder), destinations: destinations_of(folder, vaults).map { { id: _1.id, title: _1.title, plus_haut: _1.id == folder.parent.parent_id } } }
+          render json: { folder: folder_json(folder), destinations: destinations_of(folder, vaults).map { { id: _1.id, title: _1.title, higher: _1.id == folder.parent.parent_id } } }
         end
       end
 

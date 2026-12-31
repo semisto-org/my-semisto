@@ -184,12 +184,12 @@ export function MemberActivity() {
                 {v.heading}
               </h2>
               {v.dates && <p className="m-0 mt-1 text-sm font-medium text-encre-douce">{v.dates}</p>}
-              {v.rdv && <p className="m-0 mt-0.5 text-sm text-texte-discret">{v.rdv}</p>}
+              {v.appointment && <p className="m-0 mt-0.5 text-sm text-texte-discret">{v.appointment}</p>}
               {v.notes_html && <RichText html={v.notes_html} level={3} className="mt-3 text-sm text-encre-douce" />}
               <Album url={v.album_url} />
               <TrainerAlbum sessionId={v.id} valeur={v.album_input} />
               <DocumentsSession documents={v.documents} />
-              <SessionReview activityId={f.id} sessionId={v.id} avis={v.feedback} />
+              <SessionReview activityId={f.id} sessionId={v.id} review={v.feedback} />
             </section>
             {v.practical && (
               <section className={`${cardClass} p-6`} aria-labelledby="activite-pratique" data-testid="activite-pratique">
@@ -322,7 +322,7 @@ function Row({ s, activityId }: { s: TimelineSession; activityId: number }) {
         <Album url={s.album_url} />
         <TrainerAlbum sessionId={s.id} valeur={s.album_input} />
         <DocumentsSession documents={s.documents} />
-        <SessionReview activityId={activityId} sessionId={s.id} avis={s.feedback} />
+        <SessionReview activityId={activityId} sessionId={s.id} review={s.feedback} />
       </div>
     </details>
   );

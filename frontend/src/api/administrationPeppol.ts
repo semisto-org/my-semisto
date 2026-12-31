@@ -6,7 +6,7 @@ import type { AdministrationHome, Columns } from "./administration";
 // /peppol/:id), réservées à la lentille `administratio`. Les types suivent les
 // entrées OpenAPI des mêmes routes.
 
-export type Payment = { payee: boolean; libelle: string };
+export type Payment = { paid: boolean; libelle: string };
 export type Status = { cle: string; libelle: string };
 export type ExpenseLink = { id: number; nom: string; url: string };
 
@@ -18,7 +18,7 @@ export type ToProcessRow = {
   numero: string | null;
   objet: string | null;
   ttc_cents: number;
-  note_de_credit: boolean;
+  credit_note: boolean;
   paiement: Payment;
   pdf: boolean;
 };
@@ -33,7 +33,7 @@ export type ProcessedRow = {
   par: string | null;
   traitee_le: string | null;
   ttc_cents: number;
-  note_de_credit: boolean;
+  credit_note: boolean;
   depense: ExpenseLink | null;
   remettre: boolean;
 };
@@ -47,7 +47,7 @@ export type PeppolList = Pick<AdministrationHome, "contexte" | "barre"> & {
   lignes: (ToProcessRow | ProcessedRow)[];
   total: number;
   plafond: number;
-  tronque: boolean;
+  truncated: boolean;
   totaux: { ttc_cents: number };
 };
 
@@ -60,7 +60,7 @@ export type CandidateExpense = {
   reference: string | null;
   statut: Status;
   ttc_cents: number;
-  ecart_cents: number;
+  gap_cents: number;
   justifiee: boolean;
   url: string;
   // Le message de l'exercice clôturé qui la fige, ou null.
@@ -69,8 +69,8 @@ export type CandidateExpense = {
 
 export type Proposal = CandidateExpense & {
   niveau: { cle: "sur" | "probable" | "faible"; libelle: string };
-  raisons: string[];
-  alertes: string[];
+  reasons: string[];
+  alerts: string[];
   meilleure: boolean;
 };
 
@@ -84,17 +84,17 @@ export type PeppolRecord = {
   communication: string | null;
   fournisseur: { nom: string | null; tva: string | null; email: string | null; pays: string | null };
   ht_cents: number;
-  tva_cents: number;
+  vat_cents: number;
   ttc_cents: number;
-  groupes_tva: { taux: string; ht_cents: number; tva_cents: number }[];
-  note_de_credit: boolean;
-  recue: string | null;
+  vat_groups: { rate: string; ht_cents: number; vat_cents: number }[];
+  credit_note: boolean;
+  received: string | null;
   paiement: Payment;
   pdf: { nom: string; url: string } | null;
   traitement: { par: string | null; le: string | null; depense: ExpenseLink | null } | null;
   gestes: { creer: boolean; rattacher: boolean; ecarter: boolean; remettre: boolean };
   // Seulement tant qu'elle attend.
-  verrou_creation?: string | null;
+  creation_lock?: string | null;
   propositions?: Proposal[];
   recherche?: { q: string | null; resultats: CandidateExpense[] };
 };
@@ -114,7 +114,7 @@ export function usePeppol(params: URLSearchParams, active: boolean) {
   const path = peppolQuery(params);
   return useQuery<PeppolList>({
     queryKey: ["administratif", "peppol", path],
-    queryFn: ({ signal }) => api<{ administratif_peppol: PeppolList }>(path, { signal }).then((r) => r.administratif_peppol),
+    queryFn: ({ signal }) => api<{ administration_peppol: PeppolList }>(path, { signal }).then((r) => r.administration_peppol),
     enabled: active,
     placeholderData: keepPreviousData,
   });
@@ -138,7 +138,7 @@ export function peppolAction(id: number, action: "create" | "attach" | "dismiss"
 }
 
 export function recordPeppol() {
-  return api<{ releve: { recuperees: number; erreurs: number; message: string; a_traiter: number } }>("/my/administration/peppol/fetch", {
+  return api<{ releve: { fetched: number; erreurs: number; message: string; a_traiter: number } }>("/my/administration/peppol/fetch", {
     method: "POST",
     body: {},
   }).then((r) => r.releve);

@@ -1,7 +1,7 @@
 <%# #1204 — ce ••• ne porte QUE des gestes d'écriture (modifier, déplacer,
     copier, colorer, archiver, corbeille) : il ne se rend pas à qui ne peut pas
     les faire. La porte est `lecture_seule?`, la même partout. %>
-<% return if lecture_seule?(recording) %>
+<% return if read_only?(recording) %>
 <%# ••• d'un élément de coffre (Docs & Files, art. 1069).
     locals : recording · open_url · edit_url (nil si N/A) · download_url (nil si N/A) ·
              vault (le coffre parent, requis pour les gestes de couleur).

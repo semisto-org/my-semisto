@@ -13,7 +13,7 @@ require "uri"
 # rend nil : la fiche se remplit alors à la main, comme avant.
 #
 # Injectable en test : `http` est un callable `(uri) → [code Integer, corps String]`.
-class ClientLives
+class ViesClient
   BASE_URL = "https://ec.europa.eu/taxation_customs/vies/rest-api/ms".freeze
   TIMEOUT = 8
   RETRYABLE = %w[MS_UNAVAILABLE MS_MAX_CONCURRENT_REQ GLOBAL_MAX_CONCURRENT_REQ SERVICE_UNAVAILABLE TIMEOUT].freeze

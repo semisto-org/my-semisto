@@ -25,13 +25,13 @@ class PublicMinutesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def ecrire!(html = "<h2>Décisions</h2><p>On plante la haie en mars.</p>")
+  def write!(html = "<h2>Décisions</h2><p>On plante la haie en mars.</p>")
     patch schedule_entry_minutes_path(@recording), params: { schedule_entry: { minutes: html } }
     @entry.reload
   end
 
   test "la personne extérieure lit le compte rendu, et rien d'autre de la réunion" do
-    ecrire!
+    write!
     @recording.comment!(creator: @organizer, body: "<p>Commentaire interne</p>")
     post public_links_path, params: { recording_id: @recording.id, include_comments: "1" }
     link = @recording.reload.public_link
@@ -51,7 +51,7 @@ class PublicMinutesTest < ActionDispatch::IntegrationTest
   end
 
   test "un compte rendu vidé ferme le lien, avec la page de refus" do
-    ecrire!
+    write!
     post public_links_path, params: { recording_id: @recording.id }
     token = @recording.reload.public_link.token
     @entry.update!(minutes: "")
@@ -63,7 +63,7 @@ class PublicMinutesTest < ActionDispatch::IntegrationTest
   end
 
   test "un lien désactivé ne s'ouvre plus" do
-    ecrire!
+    write!
     post public_links_path, params: { recording_id: @recording.id }
     link = @recording.reload.public_link
     patch public_link_path(link), params: { active: "0" }

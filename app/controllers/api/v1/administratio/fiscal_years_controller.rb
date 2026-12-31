@@ -91,7 +91,7 @@ module Api
         def detail(year)
           report = year.report
           summary(year).merge(
-            bilan: year.closed? ? year.closing : report.to_snapshot,
+            summary: year.closed? ? year.closing : report.to_snapshot,
             checks: year.closed? ? [] : report.checks.map { |c| check_json(c) },
             closable: year.open? && report.closable?,
             legal: year.legal,

@@ -19,9 +19,9 @@ const me = (superadmin: boolean) => ({
 });
 
 const hub = { id: 1, name: "Semisto Wallonie" };
-const CAMILLE = { id: 10, name: "Camille Gagnante", display_name: "Camille", email: "gagnante@exemple.org", hubs: [hub], hors_portee: false };
-const DUPLICATE = { id: 11, name: "Camille Doublon", display_name: "Camille D.", email: "doublon@exemple.org", hubs: [hub], hors_portee: false };
-const ELSEWHERE = { id: 12, name: "Camille Voyageuse", display_name: "Camille V.", email: "voyageuse@exemple.org", hubs: [hub], hors_portee: true };
+const CAMILLE = { id: 10, name: "Camille Gagnante", display_name: "Camille", email: "gagnante@exemple.org", hubs: [hub], out_of_reach: false };
+const DUPLICATE = { id: 11, name: "Camille Doublon", display_name: "Camille D.", email: "doublon@exemple.org", hubs: [hub], out_of_reach: false };
+const ELSEWHERE = { id: 12, name: "Camille Voyageuse", display_name: "Camille V.", email: "voyageuse@exemple.org", hubs: [hub], out_of_reach: true };
 const RECAP = {
   preview: { recordings: 3, events: 1, comments: 0, boosts: 2, subscriptions: 1, assignments: 4, timesheet_hours: 1.5, enrollments: 1, double_paid_hubs: [] },
   survivor: CAMILLE,

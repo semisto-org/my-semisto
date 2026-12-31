@@ -11,10 +11,10 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
     @organizer = users(:one)
     @participant = users(:two)
     @hub = hubs(:wallonie)
-    @lecteur = User.create!(email_address: "lecteur-web-prop@example.com", password: "password", full_name: "Lou Lecteur")
-    Membership.create!(user: @lecteur, hub: @hub, role: "member")
+    @reader = User.create!(email_address: "lecteur-web-prop@example.com", password: "password", full_name: "Lou Lecteur")
+    Membership.create!(user: @reader, hub: @hub, role: "member")
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
-    [ @organizer, @participant, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @organizer, @participant, @reader ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @type = @hub.meeting_types.create!(name: "Semisto Day")
     @entry = reunion!("Semisto Day — automne", 3.days.from_now)
@@ -67,7 +67,7 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un lecteur qui forge le POST reçoit 403, rien n'est créé" do
-    sign_in @lecteur
+    sign_in @reader
     assert_no_difference -> { AgendaProposal.count } do
       post schedule_entry_agenda_proposals_path(@recording), params: { agenda_proposal: { title: "Intrusion" } }
     end

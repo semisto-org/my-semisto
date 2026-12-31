@@ -45,14 +45,14 @@ class ApiMyAcademySettingsTest < ActionDispatch::IntegrationTest
   test "la matière de l'écran v1, et l'onglet Réglages de l'en-tête mène à la v2" do
     r = read
     assert_equal @activity.id, r["projet_id"]
-    c = r["champs"]
+    c = r["fields"]
     assert_equal [ "CFC 2027", "2027-01-09", "2027-01-10" ], c.values_at("nom", "du", "au")
     assert_equal [ @type.id, nil, "planned", "closed" ], c.values_at("training_type_id", "training_location_id", "academy_status", "registration_mode")
     assert_equal [ "Les 4 Sources" ], r["lieux"].map { |l| l["nom"] }, "les lieux du hub, et seulement eux"
-    assert_includes r["statuts"], { "cle" => "published", "libelle" => "Publiée" }
+    assert_includes r["statuses"], { "cle" => "published", "libelle" => "Publiée" }
     assert_equal %w[Ouverte Sur\ invitation Fermée], r["modes"].map { |m| m["libelle"] }
-    assert_equal [ "Fanny EXEMPLE" ], r["animateurs_proposables"].map { |p| p["nom"] }
-    assert_includes r["acces_proposables"].map { |p| p["id"] }, @fanny.id
+    assert_equal [ "Fanny EXEMPLE" ], r["offerable_facilitators"].map { |p| p["nom"] }
+    assert_includes r["offerable_access"].map { |p| p["id"] }, @fanny.id
     assert r["gabarit"]
     assert_equal "/app/academy/sessions/#{@list.id}/pricing", r.dig("prix", "modifier")
     assert_equal({ "admin" => false, "inscrits" => 0, "possible" => false, "jours" => 30 }, r["suppression"])
@@ -70,7 +70,7 @@ class ApiMyAcademySettingsTest < ActionDispatch::IntegrationTest
     patch "/api/v1/projects/#{@activity.id}", headers: ORIGIN, as: :json, params: { name: "CFC printemps 2027", ends_on: "" }
     assert_response :success
 
-    c = read["champs"]
+    c = read["fields"]
     assert_equal [ "CFC printemps 2027", nil, "published", "open", @venue.id, 12, true, [ @fanny.id ], "Salle\nRepas" ],
                  c.values_at("nom", "au", "academy_status", "registration_mode", "training_location_id", "max_participants", "documents_sent", "facilitator_ids", "checklist")
   end

@@ -2,11 +2,11 @@ require "test_helper"
 
 # 2026-10-28 — la porte JSON du remplissage par n° de TVA (`vat_lookup_controller.js`).
 class VatLookupsTest < ActionDispatch::IntegrationTest
-  teardown { ClientLives.default_http = SILENT_LIVES }
+  teardown { ViesClient.default_http = SILENT_LIVES }
 
   test "un n° de TVA rend le nom, l'adresse du siège et ce qu'on sait de Peppol" do
     sign_in_as users(:one)
-    ClientLives.default_http = ->(_uri) { [ 200, { isValid: true, name: "ASBL Semisto", address: "Fonds d' Ahinvaux 1\n5530 Yvoir" }.to_json ] }
+    ViesClient.default_http = ->(_uri) { [ 200, { isValid: true, name: "ASBL Semisto", address: "Fonds d' Ahinvaux 1\n5530 Yvoir" }.to_json ] }
 
     get vat_lookup_path(vat: "BE 0790.631.657")
     assert_response :success

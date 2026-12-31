@@ -139,7 +139,7 @@ export function Marketplace() {
   // Sans données, une relance repasse la requête en « pending » : on garde
   // l'alerte et son bouton à l'écran (et le focus dessus) tant qu'elle court.
   const inFollowUp = followUp && query.isFetching && !data;
-  const announcements = data?.annonces ?? [];
+  const announcements = data?.announcements ?? [];
   const outlets = data?.debouches ?? [];
   const result =
     data && !query.isPlaceholderData && (filter || announce)
@@ -169,8 +169,8 @@ export function Marketplace() {
           {data?.moderation && (
             <Link to="/marketplace/review" className={`${buttonClass} border border-encre/14 bg-white text-prune`}>
               Modération
-              {data.moderation.a_relire > 0 && " "}
-              {data.moderation.a_relire > 0 && <span className="ml-1 font-normal text-encre-douce">({data.moderation.a_relire} à relire)</span>}
+              {data.moderation.to_reread > 0 && " "}
+              {data.moderation.to_reread > 0 && <span className="ml-1 font-normal text-encre-douce">({data.moderation.to_reread} à relire)</span>}
             </Link>
           )}
           <Link to="/marketplace/orders" className={`${buttonClass} border border-encre/14 bg-white text-prune`}>

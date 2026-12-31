@@ -45,12 +45,12 @@ class CollectiveMessage
   # « Lu par » (Michael, 2026-12-15 : visible de tous) et « Pas encore lu » :
   # l'audience est celle du message (tous les membres actifs, ou ses groupes).
   def lecteurs
-    seen = RecordingReaders.new(message).vus
+    seen = RecordingReaders.new(message).seen
     already = seen.map { |l| l.user.id } << message.creator_id
     not_seen = LibraryAccess.message_audience(message).where(kind: "human").where.not(id: already).par_nom.to_a
     {
-      vus: seen.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
-      pas_vus: not_seen.map { |u| { id: u.id, name: u.display_name } }
+      seen: seen.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
+      not_seen: not_seen.map { |u| { id: u.id, name: u.display_name } }
     }
   end
 
@@ -63,7 +63,7 @@ class CollectiveMessage
       body_source_html: (html_source_with_attachments(m.body) if body_editable?),
       categories: MySemisto::MonthlyNews.proposed(CollectiveMessages.categories(library), user, garder: m.message_category)
                                             .map { |c| { id: c.id, label: c.label, news: MySemisto::MonthlyNews.categorie?(c) } },
-      groupes: CollectiveMessages.groupes_du_hub(hub, user)
+      groupes: CollectiveMessages.hub_groups(hub, user)
     }
   end
 
@@ -75,11 +75,11 @@ class CollectiveMessage
       title: message.title,
       status: message.status,
       category: label && { id: m.message_category&.id, label: label },
-      auteur: personne(message.creator),
+      author: personne(message.creator),
       created_at: message.created_at.iso8601,
       body_html: html(m.body, "h1" => "h2"),
-      epingle: m.pinned?,
-      note_vocale: nil,
+      pinned: m.pinned?,
+      voice_note: nil,
       groupes: MessageAudience.json(message)
     }
   end

@@ -15,19 +15,19 @@ export type RemainderRow = {
   id: number;
   nom: string;
   url: string;
-  attendu_cents: number;
-  encaisse_cents: number;
-  reste_cents: number;
-  en_retard_cents: number;
-  en_retard_personnes: number;
+  expected_cents: number;
+  collected_cents: number;
+  remainder_cents: number;
+  overdue_cents: number;
+  overdue_people: number;
 };
 
 export type SummaryType = {
   type: ActivityType | null;
   activites: number;
-  recettes_cents: number;
-  depenses_cents: number;
-  solde_cents: number;
+  revenues_cents: number;
+  expenses_cents: number;
+  balance_cents: number;
 };
 
 export type ActivitySummary = {
@@ -35,12 +35,12 @@ export type ActivitySummary = {
   nom: string;
   url: string;
   type: string | null;
-  inscriptions_cents: number;
-  en_attente_cents: number;
-  autres_recettes_cents: number;
-  depenses_cents: number;
-  solde_cents: number;
-  pot_commun: { cents: number; cloture: boolean } | null;
+  registrations_cents: number;
+  pending_cents: number;
+  other_revenues_cents: number;
+  expenses_cents: number;
+  balance_cents: number;
+  shared_pot: { cents: number; cloture: boolean } | null;
   season: number | null;
   finished: boolean;
   shared_cents: number;
@@ -64,22 +64,22 @@ export type Season = {
 export type FinancesAcademy = {
   onglets: Tab[];
   sous_onglets: Tab[];
-  statut: { encaisse_cents: number; attendu_cents: number; en_retard_cents: number; en_retard_personnes: number };
+  statut: { collected_cents: number; expected_cents: number; overdue_cents: number; overdue_people: number };
   totaux: {
-    recettes_cents: number;
-    inscriptions_cents: number;
-    depenses_cents: number;
-    solde_cents: number;
-    attendu_cents: number;
-    remises_cents: number;
-    reste_a_encaisser_cents: number;
+    revenues_cents: number;
+    registrations_cents: number;
+    expenses_cents: number;
+    balance_cents: number;
+    expected_cents: number;
+    discounts_cents: number;
+    remainder_to_collect_cents: number;
   };
-  pot_commun: { verse_cents: number; bilans_clotures: number; estime_cents: number; bilans_ouverts: number };
-  reste_a_encaisser: RemainderRow[];
-  argent_a_circule: boolean;
+  shared_pot: { paid_cents: number; closed_balances: number; estime_cents: number; open_balances: number };
+  remainder_to_collect: RemainderRow[];
+  money_moved: boolean;
   vide: boolean;
-  par_type: SummaryType[];
-  par_activite: ActivitySummary[];
+  by_type: SummaryType[];
+  by_activity: ActivitySummary[];
   seasons: Season[];
   liens: { administratif_depenses: string };
 };
@@ -94,10 +94,10 @@ export type FillRow = {
   lieu: string | null;
   annulee: boolean;
   inscrits: number;
-  en_attente_acompte: number;
+  awaiting_deposit: number;
   places: number;
   remplissage: number | null;
-  seances: number;
+  class_sessions: number;
   presence: number | null;
 };
 

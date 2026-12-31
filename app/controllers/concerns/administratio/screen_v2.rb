@@ -32,7 +32,7 @@ module Administratio::ScreenV2
     require_readable_body!("notes_not_editable", "notes", html || attrs.key?("notes"), record.notes) if record&.persisted?
     if html
       attrs["notes"] = ::RichBodyWithAttachments.resolve(html.to_s, user: Current.user, hub: current_hub,
-                                                       existants: ::RichBodyWithAttachments.sgids_of(record&.notes))
+                                                       existing: ::RichBodyWithAttachments.sgids_of(record&.notes))
     elsif attrs.key?("notes")
       attrs["notes"] = text_as_html(attrs["notes"])
     end
@@ -44,13 +44,13 @@ module Administratio::ScreenV2
     lock = (record.errors.details[:base].map { |d| d[:error] } & self.class::FISCAL_YEAR_LOCKS).any?
     code = lock ? "fiscal_year_closed" : "invalid"
     messages = field ? [ ::Administratio::RecordField.message(record, field) ] : record.errors.full_messages
-    render_error(code, :unprocessable_content, messages: messages, field: field, champs: record.errors.to_hash.transform_keys(&:to_s))
+    render_error(code, :unprocessable_content, messages: messages, field: field, fields: record.errors.to_hash.transform_keys(&:to_s))
   end
 
   # `from_transaction` d'un formulaire de pièce neuve : le mouvement du hub à
   # prérécrire (un mouvement d'ailleurs ou inconnu est ignoré en silence), refusé
   # sous un code nommé quand l'écran ne le rapprocherait pas (déjà rapproché,
-  # écarté, né d'une pièce en espèces, ou de mauvais sens : `sens` est « out »
+  # écarté, né d'une pièce en espèces, ou de mauvais sens : `direction` est « out »
   # pour une dépense, « in » pour une recette). Rend `[mouvement, refuse]` :
   # `refuse` vaut true quand la réponse 422 est déjà rendue.
   def transaction_to_prefill(direction)

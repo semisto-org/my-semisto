@@ -115,7 +115,7 @@ type PropsPage = { data: Data; titre: React.RefObject<HTMLHeadingElement | null>
 
 function Page({ data, titre: title, announce, texte: text, setText }: PropsPage) {
   const { message } = data;
-  const author = message.auteur?.name ?? "Quelqu'un";
+  const author = message.author?.name ?? "Quelqu'un";
   const target: Target = {
     ...data,
     genre: "message",
@@ -126,12 +126,12 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
     <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10">
       <div className="flex min-w-0 max-w-[740px] flex-1 flex-col gap-8">
         <article className="rounded-carte bg-white p-6 shadow-card sm:px-11 sm:py-10">
-          {(message.category || message.epingle || message.status === "archived") && (
+          {(message.category || message.pinned || message.status === "archived") && (
             <div className="mb-3.5 flex flex-wrap items-center gap-2">
               {message.category && (
                 <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-[12px] font-bold text-prune [overflow-wrap:anywhere]">{message.category.label}</span>
               )}
-              {message.epingle && <span className="rounded-full bg-fond-vide px-2.5 py-0.5 text-[12px] font-bold text-encre-douce ring-1 ring-inset ring-encre/10">Épinglé</span>}
+              {message.pinned && <span className="rounded-full bg-fond-vide px-2.5 py-0.5 text-[12px] font-bold text-encre-douce ring-1 ring-inset ring-encre/10">Épinglé</span>}
               {message.status === "archived" && <span className="rounded-full bg-fond-vide px-2.5 py-0.5 text-[12px] font-bold text-encre-douce ring-1 ring-inset ring-encre/10">Archivé</span>}
             </div>
           )}
@@ -189,8 +189,8 @@ const onTitleClass = "m-0 text-[12px] font-black uppercase tracking-[.1em] text-
 
 // « Lu par 3 sur 4 » : les visages de qui l'a vu, et le détail en dépliant.
 function ReadBy({ lecteurs: readers }: { lecteurs: RecordingReaders | undefined }) {
-  if (!readers || (readers.vus.length === 0 && readers.pas_vus.length === 0)) return null;
-  const { vus: seen, pas_vus: notSeen } = readers;
+  if (!readers || (readers.seen.length === 0 && readers.not_seen.length === 0)) return null;
+  const { seen: seen, not_seen: notSeen } = readers;
   const total = seen.length + notSeen.length;
   return (
     <section aria-labelledby="t-lu-par" data-testid="lecteurs" className="flex flex-col gap-2 border-b border-encre/10 pb-3.5">
@@ -228,7 +228,7 @@ function ReadBy({ lecteurs: readers }: { lecteurs: RecordingReaders | undefined 
 function Follow({ cible: target, announce }: { cible: Target; announce: Announce }) {
   const follow = useFollowRecording(target.recordingId, target.cles);
   const [error, setError] = useState<string | null>(null);
-  const names = target.abonnes.map((a) => a.name);
+  const names = target.subscribers.map((a) => a.name);
   const sentence =
     names.length === 0
       ? "Personne n'est prévenu des commentaires."
@@ -308,7 +308,7 @@ function Actions({ data, announce }: { data: Data; announce: Announce }) {
               aria-disabled={busy || undefined}
               onClick={() => {
                 if (busy) return;
-                const wanted = !message.epingle;
+                const wanted = !message.pinned;
                 pin.mutate(wanted, {
                   onSuccess: () => {
                     setError(null);
@@ -320,7 +320,7 @@ function Actions({ data, announce }: { data: Data; announce: Announce }) {
               className={rowClass}
             >
               {PINNED}
-              {message.epingle ? "Désépingler" : "Épingler en tête"}
+              {message.pinned ? "Désépingler" : "Épingler en tête"}
             </button>
           </li>
         )}

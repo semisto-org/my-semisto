@@ -9,7 +9,7 @@
 <%# ISC-1071 (#1170) — sur un projet lu sans en être membre : le fil se LIT
     entier, le composeur ne se rend pas, et le bloc d'abonnés non plus
     (s'abonner écrit sur le projet et fera sonner d'autres boîtes). %>
-<% lecture = lecture_seule?(porteur) %>
+<% lecture = read_only?(porteur) %>
 <%# #651 — la section SŒUR du fil : ce qui LIE ce recording, juste avant la
     discussion (leur `thread--backlinks` vit dans la section discussion). %>
 <%= render "shared/recording_references", recording: porteur if porteur %>

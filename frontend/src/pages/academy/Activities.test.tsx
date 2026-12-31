@@ -29,51 +29,51 @@ const HOME: AcademyHome = {
     tab("settings", "Réglages", "/app/academy/settings/promo-codes"),
   ],
   sous_onglets: [tab("activities", "Prochainement", "/app/academy"), tab("types", "Types d'activité", "/academio/types"), tab("experience", "Experience", "/academio/experience")],
-  actions: { ajouter_activite: "/app/academy/sessions/new", ajouter_type: "/app/academy/types/new" },
+  actions: { add_activity: "/app/academy/sessions/new", add_type: "/app/academy/types/new" },
   a_venir: [
     {
       id: 10, nom: "Taille productive des fruitiers", url: "/app/academy/sessions/3", type: { id: 1, nom: "Taille" }, couleur: "#EF4444",
-      du: "2027-01-15", au: "2027-01-16", statut: "confirmed", annulee: false, lieu: "Les 4 Sources · Jardins d'ici", inscrits: 14, capacite: 16,
-      workflow: { etat: "en_cours", phase: "before", phase_libelle: "Avant", prochaine: { titre: "Envoyer le programme", echeance: "2027-01-08" }, a_traiter: 2 },
+      du: "2027-01-15", au: "2027-01-16", statut: "confirmed", annulee: false, lieu: "Les 4 Sources · Jardins d'ici", inscrits: 14, capacity: 16,
+      workflow: { etat: "en_cours", phase: "before", phase_label: "Avant", prochaine: { titre: "Envoyer le programme", echeance: "2027-01-08" }, a_traiter: 2 },
     },
     {
       id: 11, nom: "Concevoir sa forêt comestible", url: "/app/academy/sessions/4", type: null, couleur: "#5b5781",
-      du: null, au: null, statut: "planned", annulee: false, lieu: null, inscrits: 3, capacite: null,
-      workflow: { etat: "a_lancer", phase: null, phase_libelle: null, prochaine: null, a_traiter: 0 },
+      du: null, au: null, statut: "planned", annulee: false, lieu: null, inscrits: 3, capacity: null,
+      workflow: { etat: "a_lancer", phase: null, phase_label: null, prochaine: null, a_traiter: 0 },
     },
   ],
   passees: [
     {
       id: 9, nom: "Visite de la forêt comestible d'Erpent", url: "/app/academy/sessions/2", type: null, couleur: "#5b5781",
-      du: "2026-10-03", au: "2026-10-03", statut: "done", annulee: false, lieu: "Erpent", inscrits: 20, capacite: 20, workflow: null,
+      du: "2026-10-03", au: "2026-10-03", statut: "done", annulee: false, lieu: "Erpent", inscrits: 20, capacity: 20, workflow: null,
     },
   ],
   cette_semaine: {
     total: 2,
     echeances: [
-      { id: 5, titre: "Relire l'email de bienvenue", genre: "email", genre_libelle: "Email", echeance: "2027-01-08", en_retard: true, statut: "planned", statut_libelle: null, session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" },
-      { id: 6, titre: "Infos pratiques", genre: "email", genre_libelle: "Email", echeance: "2027-01-09", en_retard: false, statut: "review", statut_libelle: "À relire", session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" },
+      { id: 5, titre: "Relire l'email de bienvenue", genre: "email", kind_label: "Email", echeance: "2027-01-08", en_retard: true, statut: "planned", status_label: null, session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" },
+      { id: 6, titre: "Infos pratiques", genre: "email", kind_label: "Email", echeance: "2027-01-09", en_retard: false, statut: "review", status_label: "À relire", session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" },
     ],
   },
-  echeances_en_retard: [
+  overdue_due_dates: [
     {
       id: 77, nom: "Bruno EXEMPLE", session: "Focus sur mon jardin-forêt", couleur: "#5b5781",
       url: "/app/academy/sessions/4?collect=77",
-      retard: { en_retard_cents: 40000, echeances: 1, depuis: "2026-12-01", jours: 15, relances: 2, derniere_relance: "2026-12-11", prochaine_relance: "2026-12-18", relance_coupee: false },
+      retard: { overdue_cents: 40000, echeances: 1, depuis: "2026-12-01", jours: 15, follow_ups: 2, last_follow_up: "2026-12-11", next_follow_up: "2026-12-18", reminder_off: false },
     },
   ],
   frise: {
-    debut: "2027-01", fin: "2027-10-31", precedent: "2026-10", suivant: "2027-04",
+    debut: "2027-01", fin: "2027-10-31", previous: "2026-10", following: "2027-04",
     mois: ["2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01", "2027-06-01", "2027-07-01", "2027-08-01", "2027-09-01", "2027-10-01"],
     phases: [],
     lignes: [
       {
         nom: "Taille", url: "/app/academy/types/1/sessions", couleur: "#EF4444",
-        seances: [{
+        class_sessions: [{
           id: 70, session_id: 10, session: "Taille productive des fruitiers", type: "Taille", url: "/app/academy/sessions/3", couleur: "#EF4444",
           du: "2027-01-15", au: "2027-01-15", debut: "2027-01-15T08:00:00Z", fin: "2027-01-15T16:00:00Z", journee: false,
-          session_du: null, session_au: null, lieu: "Les 4 Sources", animateurs: ["Fanny Exemple"], inscrits: 14, capacite: 16,
-          workflow: null, conflits: [],
+          session_from: null, session_to: null, lieu: "Les 4 Sources", animateurs: ["Fanny Exemple"], inscrits: 14, capacity: 16,
+          workflow: null, conflicts: [],
         }],
       },
     ],
@@ -233,7 +233,7 @@ describe("Academy, Activités", () => {
 
   it("la frise : un vrai conflit (même lieu) apparaît sous la frise", async () => {
     const home = structuredClone(HOME);
-    home.frise.lignes[0]!.seances[0]!.conflits = ["Même lieu que Greffe"];
+    home.frise.lignes[0]!.class_sessions[0]!.conflicts = ["Même lieu que Greffe"];
     stub({ accueil: home });
     renderPage("/academy");
     const classSession = await screen.findByTestId("frise-seance");

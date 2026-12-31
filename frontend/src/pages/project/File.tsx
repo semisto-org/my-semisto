@@ -157,8 +157,8 @@ type PropsPage = {
 };
 
 function Page({ data, titre: title, announce, texte: text, setText }: PropsPage) {
-  const { fichier: file, projet: project, voisins: neighbours } = data;
-  const author = file.auteur?.name ?? "Quelqu'un";
+  const { fichier: file, projet: project, neighbours: neighbours } = data;
+  const author = file.author?.name ?? "Quelqu'un";
   const target: Target = {
     ...data,
     genre: "fichier",
@@ -167,26 +167,26 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
   };
   return (
     <>
-      {(neighbours.precedent || neighbours.suivant) && (
+      {(neighbours.previous || neighbours.following) && (
         <nav aria-label="Fichiers voisins du dossier" className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          {neighbours.precedent ? (
+          {neighbours.previous ? (
             <Link
-              to={linkOfFile(project.id, neighbours.precedent.id)}
+              to={linkOfFile(project.id, neighbours.previous.id)}
               className={`inline-flex min-h-11 min-w-0 items-center gap-1 text-encre-douce hover:text-encre ${focus}`}
             >
               <span aria-hidden="true">‹</span>
               <span className="font-bold">Précédent</span>
-              <span className="min-w-0 truncate text-texte-discret">{neighbours.precedent.title}</span>
+              <span className="min-w-0 truncate text-texte-discret">{neighbours.previous.title}</span>
             </Link>
           ) : (
             <span />
           )}
-          {neighbours.suivant && (
+          {neighbours.following && (
             <Link
-              to={linkOfFile(project.id, neighbours.suivant.id)}
+              to={linkOfFile(project.id, neighbours.following.id)}
               className={`inline-flex min-h-11 min-w-0 items-center gap-1 text-encre-douce hover:text-encre ${focus}`}
             >
-              <span className="min-w-0 truncate text-texte-discret">{neighbours.suivant.title}</span>
+              <span className="min-w-0 truncate text-texte-discret">{neighbours.following.title}</span>
               <span className="font-bold">Suivant</span>
               <span aria-hidden="true">›</span>
             </Link>
@@ -306,14 +306,14 @@ function Preview({ fichier: file }: { fichier: ProjectFile["fichier"] }) {
 // `localStorage` est toujours sous try/catch : en navigation privée, il peut jeter.
 const SPEED_KEY = "terranova:playback-rate";
 const SPEEDS = [
-  { taux: 1, libelle: "×1", nom: "Vitesse 1 fois" },
-  { taux: 1.5, libelle: "×1,5", nom: "Vitesse 1,5 fois" },
-  { taux: 2, libelle: "×2", nom: "Vitesse 2 fois" },
+  { rate: 1, libelle: "×1", nom: "Vitesse 1 fois" },
+  { rate: 1.5, libelle: "×1,5", nom: "Vitesse 1,5 fois" },
+  { rate: 2, libelle: "×2", nom: "Vitesse 2 fois" },
 ];
 function rememberedSpeed(): number {
   try {
     const rate = parseFloat(window.localStorage.getItem(SPEED_KEY) ?? "");
-    return SPEEDS.some((v) => v.taux === rate) ? rate : 1;
+    return SPEEDS.some((v) => v.rate === rate) ? rate : 1;
   } catch {
     return 1;
   }
@@ -358,13 +358,13 @@ function MediaReader({ genre: kind, src, titre: title }: { genre: "audio" | "vid
         <div className="inline-flex items-center overflow-hidden rounded-full border border-encre/10 bg-white">
           {SPEEDS.map((v) => (
             <button
-              key={v.taux}
+              key={v.rate}
               type="button"
-              aria-pressed={rate === v.taux}
+              aria-pressed={rate === v.rate}
               aria-label={v.nom}
-              onClick={() => choose(v.taux)}
+              onClick={() => choose(v.rate)}
               className={`inline-flex min-h-11 min-w-11 items-center justify-center px-3 text-sm font-semibold hover:bg-survol-liste focus-visible:outline-offset-[-3px] ${
-                rate === v.taux
+                rate === v.rate
                   ? "bg-encre text-white hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-white"
                   : `text-encre-douce ${focus}`
               }`}
@@ -606,7 +606,7 @@ function Versions({ versions }: { versions: ProjectFile["versions"] }) {
           {versions.map((v) => (
             <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-encre/10 bg-white px-4 py-2 text-sm">
               <span className="min-w-0 text-encre-douce [overflow-wrap:anywhere]">
-                <span className="font-bold text-encre">{v.filename ?? "Sans nom"}</span> · {v.auteur?.name ?? "quelqu'un"} ·{" "}
+                <span className="font-bold text-encre">{v.filename ?? "Sans nom"}</span> · {v.author?.name ?? "quelqu'un"} ·{" "}
                 <time dateTime={v.created_at}>{dateAndHour(v.created_at)}</time>
               </span>
               {v.file?.download_url && (
