@@ -15,8 +15,9 @@ class TodosetBoard
               :completed_list_ids, :show_completed_lists, :members, :loose_list, :loose_todos,
               :loose_done, :comment_counts, :subtask_counts, :only_ids
 
-  def initialize(todoset, q: nil, show_completed_lists: false, only_ids: nil)
+  def initialize(todoset, q: nil, show_completed_lists: false, only_ids: nil, user: Current.user)
     @todoset = todoset
+    @user = user
     @q = q
     @only_ids = only_ids
     @show_completed_lists = show_completed_lists
@@ -73,6 +74,8 @@ class TodosetBoard
     # listes : elle se rend en bloc de tête, jamais en liste.
     @lists = @todoset.children.where(recordable_type: "Todolist").without_loose_todolist
                      .active.order(:position, :created_at)
+    # Hors projet, une liste peut être réservée à des groupes (`TodolistGroupGrant`).
+    @lists = LibraryAccess.without_closed(@lists, @user) if @todoset.bucket.is_a?(Library)
     # « Filter… » de Basecamp, présent sur chacun de leurs écrans de liste. Sur une
     # structure imbriquée il ne suffit pas de filtrer les tâches : une liste dont le
     # TITRE correspond reste entière (on cherchait la liste, pas une de ses lignes),
@@ -87,6 +90,7 @@ class TodosetBoard
     @bulk_targets = @todoset.bucket.recordings.active
                             .where(recordable_type: Recording::TODO_CONTAINER_TYPES)
                             .where(parent_id: [ @todoset.id ] + @lists.map(&:id))
+                            .where("recordings.recordable_type <> 'Todolist' OR recordings.id IN (?)", @lists.map(&:id).presence || [ 0 ])
                             .without_loose_todolist
                             .order(:position, :created_at)
     @completed_list_ids = completed_list_ids_of(@lists)

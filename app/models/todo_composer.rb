@@ -20,15 +20,16 @@ class TodoComposer
     end
   end
 
-  # Les personnes demandées qui ne sont ni dans `bucket.assignable_users` ni
+  # Les personnes demandées qui ne sont ni dans `place.assignable_users` (un
+  # recording ou son seau) ni
   # déjà assignées (`already`) lèvent `NotProjectMembers`. Un assigné déjà présent
   # qui a quitté le projet reste accepté au renvoi du formulaire. Les clés
   # d'ids sont lues telles qu'elles viennent du formulaire (blancs écartés).
-  def self.clamp_assignees!(bucket, *lists, already: [])
+  def self.clamp_assignees!(place, *lists, already: [])
     requests = lists.flat_map { |l| Array(l) }.reject(&:blank?).map(&:to_i).uniq - Array(already).map(&:to_i)
     return if requests.empty?
 
-    intruder = requests - bucket.assignable_users.where(id: requests).pluck(:id)
+    intruder = requests - place.assignable_users.where(id: requests).pluck(:id)
     raise NotProjectMembers, intruder if intruder.any?
   end
 
@@ -42,7 +43,7 @@ class TodoComposer
   # `api_my_academy_lens_test`). Tout autre appelant est borné au projet.
   def self.add!(list, creator:, attrs:, after: nil, at_top: false, clamp: true)
     attrs = attrs.to_h.with_indifferent_access
-    clamp_assignees!(list.bucket, attrs[:assignee_ids], attrs[:subtask_assignee_ids]) if clamp
+    clamp_assignees!(list, attrs[:assignee_ids], attrs[:subtask_assignee_ids]) if clamp
     recording = Recording.compose!(
       bucket: list.bucket, creator: creator, parent: list,
       position: insertion_position(list, after: after, at_top: at_top),
@@ -76,8 +77,8 @@ class TodoComposer
     attrs = attrs.to_h.with_indifferent_access
     todo = recording.recordable
     # Avant TOUTE écriture : un assigné déjà présent reste accepté.
-    clamp_assignees!(recording.bucket, (attrs[:assignee_ids] if attrs.key?(:assignee_ids)), already: todo.assignee_ids)
-    clamp_assignees!(recording.bucket, attrs[:subtask_assignee_ids]) if attrs[:subtask_titles].present?
+    clamp_assignees!(recording, (attrs[:assignee_ids] if attrs.key?(:assignee_ids)), already: todo.assignee_ids)
+    clamp_assignees!(recording, attrs[:subtask_assignee_ids]) if attrs[:subtask_titles].present?
     recording.update!(title: attrs[:title]) if attrs.key?(:title) && attrs[:title].present?
     fields = {}
     fields[:due_on] = attrs[:due_on].presence if attrs.key?(:due_on)

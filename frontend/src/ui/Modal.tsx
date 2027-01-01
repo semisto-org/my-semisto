@@ -14,6 +14,7 @@ export function Modal({
   onClose,
   bar: bar,
   wide = false,
+  flush = false,
   children,
 }: {
   titleId?: string;
@@ -22,6 +23,8 @@ export function Modal({
   bar?: ReactNode;
   // Une modale qui pose plusieurs colonnes côte à côte (la clôture d'une réunion) : 1000 px au plus.
   wide?: boolean;
+  // Le contenu va jusqu'aux bords et pose ses propres marges (un mini-projet, ses deux colonnes).
+  flush?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -86,7 +89,7 @@ export function Modal({
     >
       {bar && <div className="sticky top-0 z-10 border-b border-encre/8 bg-surface/95 backdrop-blur-sm">{bar}</div>}
       {/* Dans la modale, les cartes d'une page (`carte-page`) s'aplatissent : la modale est déjà la carte. */}
-      <div className="px-4 pt-4 sm:px-7 sm:pt-5 [&_.carte-page]:rounded-none [&_.carte-page]:border-0 [&_.carte-page]:bg-transparent [&_.carte-page]:p-0 [&_.carte-page]:shadow-none sm:[&_.carte-page]:p-0 [&_h1]:text-[length:clamp(1.375rem,3.6vw,1.625rem)]!">
+      <div className={flush ? "" : "px-4 pt-4 sm:px-7 sm:pt-5 [&_.carte-page]:rounded-none [&_.carte-page]:border-0 [&_.carte-page]:bg-transparent [&_.carte-page]:p-0 [&_.carte-page]:shadow-none sm:[&_.carte-page]:p-0 [&_h1]:text-[length:clamp(1.375rem,3.6vw,1.625rem)]!"}>
         {children}
       </div>
     </dialog>

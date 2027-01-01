@@ -74,9 +74,9 @@ module LibraryAccess
     return false if recording.nil?
     return false unless recording.bucket.is_a?(Library)
     # Hors des dossiers (Tâches et Discussions du collectif) : tout membre actif,
-    # sauf un message restreint à des groupes (et ce qui vit sous lui).
+    # sauf un message ou une liste restreints à des groupes (et ce qui vit dessous).
     unless in_folders?(recording)
-      return active_member?(user, recording.bucket.hub) && open_message?(user, recording)
+      return active_member?(user, recording.bucket.hub) && open_carrier?(user, recording)
     end
 
     folder = recording.recordable_type == "Vault" ? recording : recording.parent
@@ -98,68 +98,90 @@ module LibraryAccess
     false
   end
 
-  # ── Discussions du collectif restreints à des groupes (`MessageGroupGrant`) ──
+  # ── Discussions et listes de tâches du collectif restreintes à des groupes ──
   #
-  # Un message sans restriction : tout membre actif. Restreint : les membres de
-  # l'un de ses groupes, et toujours son auteur. Ses commentaires (et ce qui
-  # vit sous eux) suivent le message.
+  # Un message (`MessageGroupGrant`) ou une liste (`TodolistGroupGrant`) sans
+  # restriction : tout membre actif. Restreint : les membres de l'un de ses
+  # groupes, et toujours son auteur (pour une liste, la personne responsable
+  # aussi). Tout ce qui vit dessous, à n'importe quelle profondeur, suit.
 
-  # Le message du collectif qui porte ce recording (lui-même, ou son ancêtre).
-  def carrier_message(recording)
+  CARRIER_GRANTS = { "Message" => "MessageGroupGrant", "Todolist" => "TodolistGroupGrant" }.freeze
+
+  # Le message ou la liste du collectif qui porte ce recording (lui-même, ou son ancêtre).
+  def carrier(recording)
     node = recording
     while node
-      return node if node.recordable_type == "Message" && node.bucket_type == "Library"
+      return node if CARRIER_GRANTS.key?(node.recordable_type) && node.bucket_type == "Library"
 
       node = node.parent
     end
     nil
   end
 
-  def open_message?(user, recording)
-    message = carrier_message(recording)
-    return true if message.nil?
+  def grants_of(carrier) = CARRIER_GRANTS.fetch(carrier.recordable_type).constantize.where(recording_id: carrier.id)
 
-    groups = MessageGroupGrant.where(recording_id: message.id).pluck(:group_id)
-    return true if groups.empty?
-    return false if user.nil?
-    return true if message.creator_id == user.id
-
-    GroupMembership.exists?(user_id: user.id, group_id: groups)
+  # Ce recording vit-il sous un message ou une liste restreints ?
+  def restricted_carrier(recording)
+    found = carrier(recording)
+    found if found && grants_of(found).exists?
   end
 
-  # Les ids des messages du collectif qu'un utilisateur ne peut PAS lire, en
-  # sous-requête : restreints, sans qu'il soit dans l'un de leurs groupes ni
-  # leur auteur. Sert aux scopes de lecture de la spine, pour que la recherche,
-  # « Tout », les références et les listes ne laissent rien passer.
-  def closed_messages(user)
-    restricted = MessageGroupGrant.select(:recording_id)
+  def open_carrier?(user, recording)
+    found = restricted_carrier(recording)
+    return true if found.nil?
+    return false if user.nil?
+    return true if standing_readers(found).include?(user.id)
+
+    GroupMembership.exists?(user_id: user.id, group_id: grants_of(found).select(:group_id))
+  end
+
+  # Qui garde l'accès quels que soient les groupes.
+  def standing_readers(carrier)
+    [ carrier.creator_id, (carrier.recordable.responsible_id if carrier.recordable_type == "Todolist") ].compact
+  end
+
+  # Les ids des messages et des listes du collectif qu'un utilisateur ne peut
+  # PAS lire, en SQL : restreints, sans qu'il soit dans l'un de leurs groupes ni
+  # leur auteur ni responsable. Sert aux scopes de lecture de la spine, pour que
+  # la recherche, « Tout », les références et les listes ne laissent rien passer.
+  def closed_carriers(user)
+    CARRIER_GRANTS.values.map { |name| closed_by(name.constantize, user).to_sql }.join(" UNION ")
+  end
+
+  def closed_by(grants, user)
+    restricted = grants.select(:recording_id)
     return restricted if user.nil?
 
-    open = MessageGroupGrant.where(group_id: GroupMembership.where(user_id: user.id).select(:group_id)).select(:recording_id)
-    my_messages = Recording.where(creator_id: user.id, bucket_type: "Library", recordable_type: "Message").select(:id)
-    MessageGroupGrant.where.not(recording_id: open).where.not(recording_id: my_messages).select(:recording_id)
+    open = grants.where(group_id: GroupMembership.where(user_id: user.id).select(:group_id)).select(:recording_id)
+    mine = Recording.unscoped.where(creator_id: user.id, bucket_type: "Library", recordable_type: CARRIER_GRANTS.keys).select(:id)
+    led = Recording.unscoped.where(recordable_type: "Todolist", recordable_id: Todolist.where(responsible_id: user.id).select(:id)).select(:id)
+    restricted.where.not(recording_id: open).where.not(recording_id: mine).where.not(recording_id: led)
   end
 
-  # Retire d'un scope de recordings de Bibliothèque les messages fermés à cette
-  # personne, leurs commentaires et ce qui vit sous ces commentaires. En SQL.
-  def without_closed_messages(scope, user)
-    closed = closed_messages(user)
-    closed_below = Recording.unscoped.where(parent_id: closed).select(:id)
-    scope.where.not(id: closed)
-         .where("recordings.parent_id IS NULL OR recordings.parent_id NOT IN (#{closed.to_sql}) " \
-                "AND recordings.parent_id NOT IN (#{closed_below.to_sql})")
+  # Retire d'un scope de recordings de Bibliothèque les messages et les listes
+  # fermés à cette personne, et tout ce qui vit dessous. En SQL.
+  def without_closed(scope, user)
+    scope.where("recordings.id NOT IN (#{subtree_sql(closed_carriers(user))})")
   end
 
-  # Qui lit un message du collectif : les membres actifs, bornés à ses groupes
-  # quand il est restreint (l'auteur reste dans l'audience).
-  def message_audience(message_recording)
-    hub = message_recording.bucket.hub
-    active = active_members(hub)
-    groups = MessageGroupGrant.where(recording_id: message_recording.id).select(:group_id)
-    return active unless MessageGroupGrant.exists?(recording_id: message_recording.id)
+  # Ces racines et toute leur descendance.
+  def subtree_sql(roots)
+    "WITH RECURSIVE subtree(id) AS (SELECT roots.recording_id FROM (#{roots}) AS roots " \
+      "UNION SELECT child.id FROM recordings child JOIN subtree ON child.parent_id = subtree.id) SELECT subtree.id FROM subtree"
+  end
 
-    active.where(id: GroupMembership.where(group_id: groups).select(:user_id))
-          .or(active.where(id: message_recording.creator_id))
+  def subtree_ids(root_id)
+    Recording.connection.select_values(subtree_sql("SELECT #{root_id.to_i}::bigint AS recording_id"))
+  end
+
+  # Qui lit un message ou une liste du collectif : les membres actifs, bornés à
+  # ses groupes quand il est restreint (auteur et responsable compris).
+  def carrier_audience(carrier)
+    active = active_members(carrier.bucket.hub)
+    return active unless grants_of(carrier).exists?
+
+    active.where(id: GroupMembership.where(group_id: grants_of(carrier).select(:group_id)).select(:user_id))
+          .or(active.where(id: standing_readers(carrier)))
   end
 
   def can_write?(user, recording)

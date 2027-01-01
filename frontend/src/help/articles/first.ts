@@ -175,11 +175,26 @@ export const FIRST_ARTICLES: HelpArticle[] = [
         ],
       },
       {
-        title: "Les listes",
+        title: "Les mini-projets",
         points: [
-          "Chaque carte est une liste : ses tâches à faire, sa progression et les deux plus urgentes.",
+          "Un mini-projet est une liste avec un objectif, une personne responsable et une date de fin : un événement, un chantier.",
+          "Ses tâches se rangent en étapes. L'étape en cours est ouverte, les autres se déplient d'un clic.",
+          "La discussion et les fichiers sont à côté des tâches. « ··· » permet de le modifier ou de le repasser en liste simple.",
+        ],
+      },
+      {
+        title: "Les listes en continu",
+        points: [
+          "C'est le travail courant, sans date de fin. Chaque carte donne le nombre de tâches à faire et la prochaine.",
           "Ouvre une carte pour ajouter des tâches, les assigner, leur donner une échéance et les cocher.",
-          "Glisse une carte par sa poignée, en haut, pour changer l'ordre des listes.",
+          "Glisse une carte par sa poignée pour changer l'ordre. Dans « ··· », une liste peut devenir un mini-projet.",
+        ],
+      },
+      {
+        title: "Réserver une liste à un groupe",
+        points: [
+          "Dans « ··· », « Choisir qui y a accès » réserve la liste à un ou plusieurs groupes, par exemple le CA. Un cadenas le rappelle sur sa carte.",
+          "Les autres ne voient ni la liste, ni ses tâches, ni sa discussion, nulle part dans My Semisto.",
         ],
       },
       {
@@ -189,7 +204,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
       {
         title: "Créer",
         points: [
-          "« Nouvelle liste » rassemble les tâches d'un même sujet.",
+          "« Nouvelle liste » demande d'abord la sorte : en continu, ou mini-projet.",
           "Une liste entièrement faite se replie toute seule. Tu peux la réafficher sous les cartes.",
         ],
       },
@@ -208,7 +223,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
       {
         target: ["[data-card-list]"],
         title: "Une liste",
-        text: "Son nombre de tâches à faire, sa progression et les deux plus urgentes. Clique dessus pour l'ouvrir et travailler dedans.",
+        text: "Ce qui reste à faire et la prochaine tâche. Clique dessus pour l'ouvrir et travailler dedans.",
       },
       {
         target: ["[data-card-list] [id^='poignee-liste-']"],
@@ -218,7 +233,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
       {
         target: ['[data-help="tasks-new-list"]', 'main [data-help="page-actions"]'],
         title: "Une nouvelle liste",
-        text: "Pour un nouveau sujet. Donne-lui un nom, puis ajoute-y des tâches.",
+        text: "Pour un nouveau sujet : du travail courant, ou un mini-projet avec un objectif et une fin.",
       },
     ],
   },

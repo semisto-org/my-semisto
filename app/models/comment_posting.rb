@@ -29,7 +29,7 @@ class CommentPosting
 
   # La pièce du projet (bug 2026-08-19) : on ne cite que qui peut VOIR.
   def self.mentioned(recording, body, hub, actor)
-    MentionParser.new(hub: hub, text: body, audience: recording.bucket.mentionable_users).users - [ actor ]
+    MentionParser.new(hub: hub, text: body, audience: recording.mentionable_users).users - [ actor ]
   end
   private_class_method :mentioned
 end

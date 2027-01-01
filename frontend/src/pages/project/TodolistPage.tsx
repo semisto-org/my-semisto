@@ -20,6 +20,10 @@ import { useMigrateToTasks } from "../../api/hubTasks";
 import { taskScreen, isCollective, bucketPages, routeBucket } from "./taskBucket";
 import { AddGroup } from "./TasksOrganisation";
 import { TransformInGroup } from "./TasksGroups";
+import { ListForm } from "./ListForm";
+import { MiniProject } from "./MiniProject";
+import { ListFiles } from "./ListFiles";
+import { toGroups } from "./miniProject";
 
 // La page d'une liste de tâches (v1 todolists/show) : son nom (modifiable avec
 // sa description), la fraction accomplie, la description, les abonnés et les
@@ -68,7 +72,7 @@ export function TodolistPage({ inModal = false }: { inModal?: boolean } = {}) {
   useScrollToHash(ready);
 
   return (
-    <div className={`flex flex-col gap-5 pb-10 ${inModal ? "" : "max-w-[860px]"}`}>
+    <div className={data?.list.mini_project && inModal ? "" : `flex flex-col gap-5 pb-10 ${inModal ? "" : "max-w-[860px]"}`}>
       {!inModal && (
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link
@@ -101,6 +105,8 @@ export function TodolistPage({ inModal = false }: { inModal?: boolean } = {}) {
             </Link>
           </p>
         </>
+      ) : data?.list.mini_project ? (
+        <MiniProject data={data} title={heading} announce={announce} text={text} setText={setText} />
       ) : data ? (
         <Page data={data} projectId={id} title={heading} announce={announce} text={text} setText={setText} fromAcademy={fromAcademy} />
       ) : query.isError ? (
@@ -141,6 +147,8 @@ function Page({ data, projectId, title: heading, announce, text, setText, fromAc
   const [deletion, setDeletion] = useState(false);
   const [openGroup, setOpenGroup] = useState(false);
   const [transformation, setTransformation] = useState(false);
+  // The hub's own lists: who sees it, or turning it into a mini-project.
+  const [settings, setSettings] = useState<"mini" | "access" | null>(null);
   const navigate = useNavigate();
   const otherLists = data.todoset.other_lists ?? [];
   const organize = project.writable && list.status === "active";
@@ -171,6 +179,26 @@ function Page({ data, projectId, title: heading, announce, text, setText, fromAc
     [data, project, list],
   );
   const archived = list.status === "archived";
+  const settable = isCollective(projectId) && organize;
+
+  if (settings) {
+    const close = () => {
+      setSettings(null);
+      setBackToButton((n) => n + 1);
+    };
+    return (
+      <ListForm
+        mode={settings}
+        list={list}
+        hubId={project.hub_id}
+        onCancel={close}
+        onDone={() => {
+          announce(settings === "mini" ? "La liste est maintenant un mini-projet." : "Accès enregistré.");
+          close();
+        }}
+      />
+    );
+  }
 
   return (
     <>
@@ -248,12 +276,26 @@ function Page({ data, projectId, title: heading, announce, text, setText, fromAc
                     onDelete={() => setDeletion(true)}
                     onHistory={() => setHistory((n) => n + 1)}
                     onAddGroup={organize ? () => setOpenGroup(true) : undefined}
+                    extra={
+                      settable
+                        ? [
+                            { label: "Transformer en mini-projet", onClick: () => setSettings("mini") },
+                            { label: "Choisir qui y a accès", onClick: () => setSettings("access") },
+                          ]
+                        : undefined
+                    }
                     onTransform={organize && otherLists.length > 0 ? () => setTransformation(true) : undefined}
                   />
                 )}
               </div>
             </div>
             <Fraction done={fraction.done} total={fraction.total} />
+            {!!list.access_groups?.length && (
+              <p className="m-0 mt-2 flex items-center gap-2 text-sm text-texte-discret">
+                <Icon name="cadenas" size={16} />
+                Réservé {toGroups(list.access_groups)}
+              </p>
+            )}
             {list.description_html && <div className={`${richBodyClass} mt-3`} dangerouslySetInnerHTML={{ __html: list.description_html }} />}
             {organize && (
               <AddGroup
@@ -308,6 +350,8 @@ function Page({ data, projectId, title: heading, announce, text, setText, fromAc
       <section aria-label="Tâches de la liste" className="carte-page rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
         <TaskTool data={tool} projectId={projectId} title={heading} taskPage listPage fromAcademy={fromAcademy} />
       </section>
+
+      {!!data.files?.length && <ListFiles data={data} announce={announce} />}
 
       {project.writable && <Actions data={data} projectId={projectId} title={heading} announce={announce} fromAcademy={fromAcademy} />}
 
@@ -487,7 +531,9 @@ function BookmarkButton({ recordingId, hubId, announce }: { recordingId: number;
 }
 
 // Le menu ··· de la liste, à droite de son titre : modifier, archiver, supprimer (une liste vide seulement).
-function ListMenu({
+export type MenuItem = { label: string; onClick: () => void };
+
+export function ListMenu({
   data,
   projectId,
   title: heading,
@@ -498,6 +544,8 @@ function ListMenu({
   onHistory,
   onAddGroup,
   onTransform,
+  extra = [],
+  editLabel = "Modifier la liste",
 }: {
   data: ProjectTodolist;
   projectId: string;
@@ -509,6 +557,9 @@ function ListMenu({
   onHistory: () => void;
   onAddGroup?: () => void;
   onTransform?: () => void;
+  // What only a list of the hub's section offers, after « Modifier ».
+  extra?: MenuItem[];
+  editLabel?: string;
 }) {
   const { list, project, fraction } = data;
   const [open, setOpen] = useState(false);
@@ -547,9 +598,23 @@ function ListMenu({
               onEdit();
             }}
           >
-            Modifier la liste
+            {editLabel}
           </button>
         )}
+        {extra.map((x) => (
+          <button
+            key={x.label}
+            type="button"
+            role="menuitem"
+            className={contextualMenuItemClass}
+            onClick={() => {
+              close(false);
+              x.onClick();
+            }}
+          >
+            {x.label}
+          </button>
+        ))}
         {onAddGroup && (
           <button
             type="button"
@@ -641,7 +706,7 @@ function ListMenu({
 }
 
 // « Supprimer » une liste vide : elle part à la corbeille, après confirmation.
-function DeleteList({
+export function DeleteList({
   data,
   projectId,
   title: heading,

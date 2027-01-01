@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_030000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -4640,6 +4640,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_030000) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "todolist_group_grants", force: :cascade do |t|
+    t.bigint "recording_id", null: false
+    t.bigint "group_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["group_id"], name: "index_todolist_group_grants_on_group_id"
+    t.index ["recording_id", "group_id"], name: "index_todolist_group_grants_uniqueness", unique: true
+    t.index ["recording_id"], name: "index_todolist_group_grants_on_recording_id"
+  end
+
   create_table "todolist_template_items", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "due_offset_days"
@@ -4672,6 +4682,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_030000) do
     t.bigint "schedule_entry_id"
     t.boolean "tracked_on_hill", default: false, null: false
     t.datetime "updated_at", null: false
+    t.boolean "mini_project", default: false, null: false
+    t.string "objective"
+    t.date "ends_on"
+    t.bigint "responsible_id"
+    t.index ["responsible_id"], name: "index_todolists_on_responsible_id"
     t.index ["schedule_entry_id"], name: "index_todolists_on_schedule_entry_id_unique", unique: true, where: "(schedule_entry_id IS NOT NULL)"
   end
 
@@ -5751,10 +5766,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_030000) do
   add_foreign_key "todo_assignments", "users", column: "assigner_id"
   add_foreign_key "todo_completion_watchers", "todos"
   add_foreign_key "todo_completion_watchers", "users"
+  add_foreign_key "todolist_group_grants", "groups", on_delete: :cascade
+  add_foreign_key "todolist_group_grants", "recordings", on_delete: :cascade
   add_foreign_key "todolist_template_items", "todolist_templates"
   add_foreign_key "todolist_templates", "hubs"
   add_foreign_key "todolist_templates", "users", column: "creator_id"
   add_foreign_key "todolists", "schedule_entries", on_delete: :nullify
+  add_foreign_key "todolists", "users", column: "responsible_id", on_delete: :nullify
   add_foreign_key "todos", "todos", column: "series_id"
   add_foreign_key "todos", "users", column: "completer_id"
   add_foreign_key "tools", "projects"

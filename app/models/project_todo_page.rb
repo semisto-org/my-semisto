@@ -27,7 +27,7 @@ class ProjectTodoPage
     @todo = Recording.where(bucket: project, recordable_type: "Todo").where.not(status: "trashed")
                      .includes(:creator, recordable: [ :rich_text_notes, :assignees, :completion_watchers, :completer ])
                      .find(todo_id)
-    raise ActiveRecord::RecordNotFound unless @todo.ancestor_todoset&.id == todoset.id && chain_active?
+    raise ActiveRecord::RecordNotFound unless @todo.ancestor_todoset&.id == todoset.id && chain_active? && LibraryAccess.open_carrier?(user, @todo)
 
     @todoset = todoset
   end
@@ -171,7 +171,7 @@ class ProjectTodoPage
   end
 
   def people
-    allowed = project.assignable_users.pluck(:id).to_set
+    allowed = todo.assignable_users.pluck(:id).to_set
     project.people_candidates.select { allowed.include?(_1.id) }.map { person(_1) }
   end
 

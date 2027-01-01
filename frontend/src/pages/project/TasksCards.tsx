@@ -1,9 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/me";
 import { moveInOrder, useOrderLists, useRetainFinishedLists, useProjectTasks, type TaskList, type ProjectTask, type TodosetProject } from "../../api/projectTodoset";
-import { useCreateTodolist } from "../../api/projectTodolist";
+import { useProjectTodolist } from "../../api/projectTodolist";
 import { useActivityCards, type ActivityCard } from "../../api/academySessionTasks";
 import { dayAndMonth, dayNumber, gapInDays, dueDate, range, shortMonth } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
@@ -18,11 +18,13 @@ import { TodoDetail } from "./TodoDetail";
 import { TodolistPage } from "./TodolistPage";
 import { TasksTabs } from "./TasksTabs";
 import { COLLECTIVE } from "./taskBucket";
+import { ListForm } from "./ListForm";
+import { doneOutOf, stepsOf, toGroups } from "./miniProject";
 
 // La section « Tâches » du collectif (Michael, 2026-12-16) : une carte par liste,
-// plus les tâches elles-mêmes. Une carte dit ce qui reste à faire, l'avancement,
-// les deux tâches les plus proches de leur échéance (sinon les deux premières),
-// le retard, les groupes et les personnes assignées. Cliquer ouvre la liste dans
+// en deux familles (2027-01-01). Un mini-projet montre son objectif, ses étapes, sa
+// prochaine tâche, qui en répond et sa fin ; une liste « En continu » tient en deux
+// lignes : sa prochaine tâche et ce qui reste à faire. Cliquer ouvre la liste dans
 // une modale ; cliquer une tâche la montre dans la même modale, avec le retour à
 // sa liste et la tâche voisine. L'adresse suit (/tasks/todolists/:id,
 // /tasks/todos/:id) : un lien partagé rouvre la même modale sur les cartes.
@@ -74,11 +76,7 @@ export function TaskSection() {
         <Cards todoset={todoset} date={data.date} hubId={data.project.hub_id} singleReading={data.project.read_only} title={title} />
       )}
 
-      {todolistId && (
-        <Modal key="liste" onClose={close} bar={<ListBar onClose={close} />}>
-          <TodolistPage inModal />
-        </Modal>
-      )}
+      {todolistId && <ListModal key="liste" id={Number(todolistId)} todoset={todoset} onClose={close} />}
       {todoId && (
         <Modal key="tache" onClose={close} bar={<TaskBar todoId={Number(todoId)} todoset={todoset} onClose={close} />}>
           <TodoDetail inModal />
@@ -88,23 +86,30 @@ export function TaskSection() {
   );
 }
 
+// A mini-project puts its steps and its discussion side by side: a wider window.
+function ListModal({ id, todoset, onClose }: { id: number; todoset: TodosetProject | null; onClose: () => void }) {
+  const page = useProjectTodolist(COLLECTIVE, String(id)).data;
+  const mini = (page?.list ?? todoset?.lists.find((l) => l.id === id))?.mini_project ?? false;
+  // The window widens as soon as the card says so, the page spreads to its edges once it is there.
+  return (
+    <Modal onClose={onClose} bar={<ListBar onClose={onClose} />} wide={mini} flush={page?.list.mini_project ?? false}>
+      <TodolistPage inModal />
+    </Modal>
+  );
+}
+
 // ── Les cartes ───────────────────────────────────────────────────────────────
 
 const openOf = (l: TaskList): ProjectTask[] => [...l.tasks, ...l.groups.flatMap((g) => g.tasks)];
 
-// Les deux tâches de l'aperçu : les plus proches de leur échéance (le retard
-// d'abord, c'est le plus proche), puis, s'il en manque, les premières de la liste.
-export function previewOf(l: TaskList): ProjectTask[] {
-  const open = openOf(l);
-  const dated = open.filter((t) => t.due_on).sort((a, b) => (a.due_on! < b.due_on! ? -1 : a.due_on! > b.due_on! ? 1 : 0));
-  return [...dated, ...open.filter((t) => !t.due_on)].slice(0, 2);
+// La prochaine tâche d'une liste : la plus proche de son échéance (le retard d'abord,
+// c'est le plus proche), sinon la première de la liste.
+export function nextOf(tasks: ProjectTask[]): ProjectTask | undefined {
+  const dated = tasks.filter((t) => t.due_on).sort((a, b) => (a.due_on! < b.due_on! ? -1 : a.due_on! > b.due_on! ? 1 : 0));
+  return dated[0] ?? tasks[0];
 }
 
-function peopleOf(l: TaskList) {
-  const views = new Map<number, string>();
-  for (const t of openOf(l)) for (const a of t.assignees) views.set(a.id, a.name);
-  return [...views].map(([id, name]) => ({ id, name }));
-}
+const overdueIn = (l: TaskList, date: string) => openOf(l).filter((t) => t.due_on && gapInDays(t.due_on, date) < 0).length;
 
 function Cards({
   todoset,
@@ -120,6 +125,7 @@ function Cards({
   title: React.RefObject<HTMLHeadingElement | null>;
 }) {
   const me = useMe().data?.id;
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>("toutes");
   const [announcement, setAnnouncement] = useState("");
   const timer = useRef<number | undefined>(undefined);
@@ -150,11 +156,13 @@ function Cards({
 
   const keep = (l: TaskList) => {
     if (l.finished && !finished) return false;
-    if (filter === "moi") return openOf(l).some((t) => t.assignees.some((a) => a.id === me));
-    if (filter === "echeance") return openOf(l).some((t) => t.due_on);
+    if (filter === "moi") return (l.mini_project && l.responsible?.id === me) || openOf(l).some((t) => t.assignees.some((a) => a.id === me));
+    if (filter === "echeance") return (l.mini_project && !!l.ends_on) || openOf(l).some((t) => t.due_on);
     return true;
   };
   const visible = lists.filter(keep);
+  const minis = visible.filter((l) => l.mini_project);
+  const ongoing = visible.filter((l) => !l.mini_project);
   const draggable = filter === "toutes" && !singleReading;
 
   const save = (fresh: number[], says: string) => {
@@ -171,7 +179,7 @@ function Cards({
     );
   };
 
-  const drag = useDragCards(visible.map((l) => l.id), (ids, id) => {
+  const release = (ids: number[], id: number) => {
     // L'ordre complet : les listes cachées (terminées repliées) gardent leur place relative.
     const remaining = all.filter((x) => !ids.includes(x));
     const full = [...ids];
@@ -181,13 +189,15 @@ function Cards({
     if (full.join() === all.join()) return;
     const l = byId.get(id);
     save(full, `« ${l?.title ?? "La liste"} » est en position ${ids.indexOf(id) + 1} sur ${ids.length}.`);
-  });
+  };
+  const dragMinis = useDragCards(minis.map((l) => l.id), release);
+  const dragOngoing = useDragCards(ongoing.map((l) => l.id), release);
 
   const toKeyboard = (e: KeyboardEvent<HTMLButtonElement>, l: TaskList) => {
     const to = e.key === "ArrowLeft" || e.key === "ArrowUp" ? "haut" : e.key === "ArrowRight" || e.key === "ArrowDown" ? "bas" : null;
     if (!to) return;
     e.preventDefault();
-    const ids = visible.map((x) => x.id);
+    const ids = (l.mini_project ? minis : ongoing).map((x) => x.id);
     const fresh = moveInOrder(all, ids, l.id, to);
     if (!fresh) return;
     const rank = ids.indexOf(l.id) + (to === "haut" ? 0 : 2);
@@ -202,7 +212,9 @@ function Cards({
   const overdue = open.filter((t) => t.due_on && gapInDays(t.due_on, date) < 0).length + activities.reduce((n, a) => n + a.overdue, 0);
   const shownActivities = activities.filter((a) => (filter === "moi" ? a.mine : filter === "echeance" ? a.dated : true));
   const free = todoset.free.tasks;
-  const [creation, setCreation] = useState(false);
+  // La fenêtre « Nouvelle liste », et la sorte qu'elle propose d'abord.
+  const [creation, setCreation] = useState<"ongoing" | "mini" | null>(null);
+  const canCreate = !singleReading && filter === "toutes";
 
   return (
     <>
@@ -213,7 +225,7 @@ function Cards({
           <>
             <ToolActions todoset={todoset} hubId={hubId} projectId={COLLECTIVE} singleReading={singleReading} announce={announce} />
             {!singleReading && (
-              <Button variant="create" onClick={() => setCreation(true)}>
+              <Button variant="create" onClick={() => setCreation("ongoing")}>
                 Nouvelle liste
               </Button>
             )}
@@ -223,8 +235,8 @@ function Cards({
 
       <TasksTabs />
 
-      {todoset.lists.length === 0 && activities.length === 0 && !creation ? (
-        <EmptyState title="Pas encore de liste" sentence="Une liste rassemble les tâches d'un même sujet. Crée la première." action={singleReading ? undefined : { label: "Nouvelle liste", onClick: () => setCreation(true) }} />
+      {todoset.lists.length === 0 && activities.length === 0 ? (
+        <EmptyState title="Pas encore de liste" sentence="Une liste rassemble les tâches d'un même sujet. Crée la première." action={singleReading ? undefined : { label: "Nouvelle liste", onClick: () => setCreation("ongoing") }} />
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -264,40 +276,61 @@ function Cards({
 
           {shownActivities.length > 0 && <Activities activities={shownActivities} date={date} />}
 
-          {activities.length > 0 && (visible.length > 0 || filter === "toutes") && (
-            <GroupTitle id="autres-listes" title="Les autres listes" hint="Le reste du travail du collectif, par sujet." />
+          {(minis.length > 0 || canCreate) && (
+            <section aria-labelledby="mini-projets" className="flex flex-col gap-5 max-sm:gap-4" data-testid="mini-projects">
+              <GroupTitle id="mini-projets" title="Mini-projets" hint="Un objectif, une personne responsable, une fin." />
+              <ul role="list" className={grid} {...dragMinis.zone}>
+                {minis.map((l) => (
+                    <MiniProjectCard
+                      key={l.id}
+                      list={l}
+                      date={date}
+                      handle={draggable && minis.length > 1 ? <Handle list={l} onPointerDown={dragMinis.enter(l.id)} onKeyDown={(e) => toKeyboard(e, l)} /> : undefined}
+                      inProgress={dragMinis.inProgress === l.id}
+                    />
+                ))}
+                {canCreate && (
+                  <li className="order-last list-none">
+                    <NewCard label="Nouveau mini-projet" hint="Par exemple un événement ou un chantier" onClick={() => setCreation("mini")} className="min-h-[120px] sm:min-h-[200px]" />
+                  </li>
+                )}
+              </ul>
+            </section>
           )}
 
-          <ul role="list" aria-labelledby={activities.length > 0 && (visible.length > 0 || filter === "toutes") ? "autres-listes" : undefined} className={grid} {...drag.zone}>
-            {visible.map((l) => (
-              <Card
-                key={l.id}
-                list={l}
-                date={date}
-                draggable={draggable}
-                inProgress={drag.inProgress === l.id}
-                onHandle={drag.enter(l.id)}
-                onPKey={(e) => toKeyboard(e, l)}
-              />
-            ))}
-            {creation && (
-              <li className="list-none">
-                <NewList todosetId={todoset.id} hubId={hubId} onClose={() => setCreation(false)} />
-              </li>
-            )}
-            {!creation && !singleReading && filter === "toutes" && (
-              <li className="list-none" data-help="tasks-new-list">
-                <button
-                  type="button"
-                  onClick={() => setCreation(true)}
-                  className={`flex h-full min-h-[120px] w-full flex-col items-center justify-center gap-2 rounded-carte border-2 border-dashed border-encre/15 bg-transparent text-courant font-bold text-prune hover:bg-white/60 sm:min-h-[200px] ${focus}`}
-                >
-                  <Icon name="add" size={22} />
-                  Nouvelle liste
-                </button>
-              </li>
-            )}
-          </ul>
+          {(ongoing.length > 0 || canCreate) && (
+            <section aria-labelledby="en-continu" className="flex flex-col gap-5 max-sm:gap-4" data-testid="ongoing-lists">
+              <GroupTitle id="en-continu" title="En continu" hint="Le travail courant, sans date de fin." />
+              {/* Sur téléphone, une seule carte blanche et une ligne par liste. */}
+              <ul
+                role="list"
+                className="m-0 grid list-none grid-cols-1 p-0 max-sm:rounded-carte max-sm:bg-white max-sm:px-[18px] max-sm:py-1.5 max-sm:shadow-carte-douce sm:grid-cols-2 sm:gap-3.5 xl:grid-cols-3"
+                {...dragOngoing.zone}
+              >
+                {ongoing.map((l) => (
+                    <OngoingCard
+                      key={l.id}
+                      list={l}
+                      date={date}
+                      handle={draggable && ongoing.length > 1 ? <Handle list={l} onPointerDown={dragOngoing.enter(l.id)} onKeyDown={(e) => toKeyboard(e, l)} compact /> : undefined}
+                      inProgress={dragOngoing.inProgress === l.id}
+                    />
+                ))}
+                {canCreate && (
+                  <li className="order-last list-none max-sm:border-t max-sm:border-encre/10 max-sm:first:border-t-0" data-help="tasks-new-list">
+                    <button
+                      type="button"
+                      onClick={() => setCreation("ongoing")}
+                      className={`flex min-h-14 w-full items-center gap-2 text-courant font-bold text-prune sm:h-full sm:min-h-[72px] sm:justify-center sm:rounded-[18px] sm:border-2 sm:border-dashed sm:border-encre/20 sm:hover:bg-white/60 ${focus}`}
+                    >
+                      <Icon name="add" size={18} />
+                      Nouvelle liste
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </section>
+          )}
 
           {visible.length === 0 && shownActivities.length === 0 && filter !== "toutes" && (
             <p className="m-0 text-encre-douce">{filter === "moi" ? "Aucune liste ne t'assigne une tâche à faire." : "Aucune liste n'a de tâche avec échéance."}</p>
@@ -330,6 +363,22 @@ function Cards({
       <p role="status" className="sr-only">
         {announcement}
       </p>
+      {creation && (
+        <Modal onClose={() => setCreation(null)} bar={<CreationBar onClose={() => setCreation(null)} />}>
+          <div className="pb-6 pt-1 sm:pb-8">
+            <ListForm
+              mode="create"
+              mini={creation === "mini"}
+              hubId={hubId}
+              onCancel={() => setCreation(null)}
+              onDone={(id) => {
+                setCreation(null);
+                navigate(`${SECTION}/todolists/${id}`);
+              }}
+            />
+          </div>
+        </Modal>
+      )}
     </>
   );
 }
@@ -486,102 +535,192 @@ function People({ people }: { people: { id: number; name: string }[] }) {
   );
 }
 
-// ── Une liste ────────────────────────────────────────────────────────────────
+// ── Un mini-projet ───────────────────────────────────────────────────────────
 
-function Card({
-  list,
-  date,
-  draggable,
-  inProgress,
-  onHandle,
-  onPKey,
-}: {
-  list: TaskList;
-  date: string;
-  draggable: boolean;
-  inProgress: boolean;
-  onHandle: (e: PointerEvent<HTMLButtonElement>) => void;
-  onPKey: (e: KeyboardEvent<HTMLButtonElement>) => void;
-}) {
+const BAR = { done: "bg-vert-action", current: "bg-vert-action/40", next: "bg-terre" };
+
+function MiniProjectCard({ list, date, handle, inProgress }: { list: TaskList; date: string; handle?: ReactNode; inProgress: boolean }) {
+  const titleId = `carte-liste-${list.id}`;
   const open = openOf(list);
   const done = list.completed.length;
-  const total = open.length + done;
-  const pct = total ? Math.round((done / total) * 100) : 0;
-  const preview = previewOf(list);
-  const remainder = open.length - preview.length;
-  const delay = open.filter((t) => t.due_on && gapInDays(t.due_on, date) < 0).length;
-  const next = preview.find((t) => t.due_on && gapInDays(t.due_on, date) >= 0);
-  const people = peopleOf(list);
-  const titleId = `carte-liste-${list.id}`;
-
+  const steps = stepsOf(list);
+  const at = steps.findIndex((s) => s.state === "current");
+  // Dans l'étape en cours d'abord : c'est là qu'on en est.
+  const next = (at >= 0 && nextOf(steps[at]!.tasks)) || nextOf(open);
+  const overdue = overdueIn(list, date);
+  const where = list.finished
+    ? "Tout est fait"
+    : steps.length > 0
+      ? at >= 0
+        ? `Étape ${at + 1} sur ${steps.length} : ${steps[at]!.title}`
+        : "Toutes les étapes sont faites"
+      : open.length + done === 0
+        ? "Aucune tâche pour l'instant"
+        : doneOutOf(done, open.length + done);
   return (
     <li
       data-card-list={list.id}
       className={`group relative list-none rounded-carte bg-white shadow-carte-douce transition-[box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-card-hover focus-within:shadow-card-hover ${inProgress ? "z-10 scale-[1.02] opacity-80 shadow-card-hover" : ""}`}
     >
-      <Link
-        to={`${SECTION}/todolists/${list.id}`}
-        aria-labelledby={titleId}
-        className={`flex h-full flex-col gap-3 rounded-carte px-[22px] pb-[18px] pt-5 text-encre no-underline sm:min-h-[212px] ${focus}`}
-      >
-        <span className="flex items-start justify-between gap-3">
-          <h3 id={titleId} className="m-0 line-clamp-2 text-h3-carte font-black leading-[1.2] [overflow-wrap:anywhere]">
+      <Link to={`${SECTION}/todolists/${list.id}`} aria-labelledby={titleId} className={`flex h-full flex-col gap-3 rounded-carte px-[22px] py-5 text-encre no-underline ${focus}`}>
+        <span className="flex items-start gap-1.5">
+          <h3 id={titleId} className="m-0 line-clamp-2 text-lg font-black leading-tight [overflow-wrap:anywhere]">
             {list.title}
           </h3>
-          <span className="shrink-0 text-[22px] font-black leading-none tabular-nums" aria-label={`${open.length} à faire`}>
-            {open.length}
+          <Lock list={list} className="mt-[3px]" />
+        </span>
+        {list.objective && <span className="line-clamp-2 text-courant leading-snug text-encre-douce">{list.objective}</span>}
+        <span className="flex flex-col gap-[7px]">
+          {steps.length > 0 ? (
+            <span aria-hidden="true" className="flex gap-[5px]">
+              {steps.map((s) => (
+                <span key={s.id} className={`h-1.5 flex-1 rounded-full ${BAR[s.state]}`} />
+              ))}
+            </span>
+          ) : (
+            <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-terre">
+              <span className="block h-full rounded-full bg-vert-action" style={{ width: `${open.length + done ? Math.round((done / (open.length + done)) * 100) : 0}%` }} />
+            </span>
+          )}
+          <span className="flex items-baseline justify-between gap-2 text-[13.5px] font-bold text-encre-douce">
+            <span className="min-w-0 truncate">{where}</span>
+            {overdue > 0 && <span className="shrink-0 text-ton-erreur">{overdue} en retard</span>}
           </span>
         </span>
-
-        <span className="block">
-          <span className="block h-1.5 overflow-hidden rounded-full bg-terre" aria-hidden="true">
-            <span className="block h-full rounded-full bg-vert-action" style={{ width: `${pct}%` }} />
-          </span>
-          <span className="mt-1.5 flex justify-between text-xs text-texte-discret">
-            <span>{total === 0 ? "Liste vide" : list.finished ? "Tout est fait" : done ? `${done} faite${done > 1 ? "s" : ""} sur ${total}` : "Rien de coché pour l'instant"}</span>
-            {done > 0 && open.length > 0 && <span className="tabular-nums">{pct} %</span>}
-          </span>
+        {next && <TaskLine t={next} date={date} />}
+        <span className="mt-auto flex min-h-7 items-center justify-between gap-3 text-[13.5px]">
+          {list.responsible ? (
+            <span className="flex min-w-0 items-center gap-2">
+              <Avatar name={list.responsible.name} size={28} />
+              <span className="sr-only">Responsable : </span>
+              <span className="truncate text-sm font-bold text-encre-douce">{list.responsible.name}</span>
+            </span>
+          ) : (
+            <span className="text-texte-discret">Sans responsable</span>
+          )}
+          {list.ends_on && <span className={`shrink-0 ${!list.finished && gapInDays(list.ends_on, date) < 0 ? "font-bold text-ton-erreur" : "text-texte-discret"}`}>{endLabel(list.ends_on, date)}</span>}
         </span>
-
-        <Preview tasks={preview} remainder={remainder} date={date} empty={total === 0} />
-
-        {(delay > 0 || next || list.groups.length > 0 || list.finished || people.length > 0) && (
-        <span className="flex min-h-7 items-center justify-between gap-2">
-          <span className="flex flex-wrap gap-1.5">
-            <DueChip overdue={delay} next={next?.due_on ?? null} date={date} />
-            {list.groups.length > 0 && (
-              <span className="inline-flex h-6 items-center rounded-full bg-tuile-lavande px-2.5 text-pastille font-bold text-encre-douce">
-                {list.groups.length} groupe{list.groups.length > 1 ? "s" : ""}
-              </span>
-            )}
-            {list.finished && <span className="inline-flex h-6 items-center rounded-full bg-tuile-pousse px-2.5 text-pastille font-bold text-ton-succes">Terminée</span>}
-          </span>
-          <People people={people} />
-        </span>
-        )}
       </Link>
-
-      {draggable && (
-        <button
-          type="button"
-          id={`poignee-liste-${list.id}`}
-          aria-label={`Déplacer la liste « ${list.title} »`}
-          title="Glisser pour déplacer la liste (ou flèches du clavier)"
-          onPointerDown={onHandle}
-          onKeyDown={onPKey}
-          className={`absolute left-1/2 top-0.5 flex h-6 w-11 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded-full text-prune/50 opacity-100 hover:text-prune focus-visible:opacity-100 active:cursor-grabbing sm:opacity-0 sm:group-hover:opacity-100 ${focus}`}
-        >
-          <svg aria-hidden="true" width="22" height="10" viewBox="0 0 22 10" fill="currentColor">
-            <circle cx="5" cy="3" r="1.4" />
-            <circle cx="11" cy="3" r="1.4" />
-            <circle cx="17" cy="3" r="1.4" />
-            <circle cx="5" cy="7" r="1.4" />
-            <circle cx="11" cy="7" r="1.4" />
-            <circle cx="17" cy="7" r="1.4" />
-          </svg>
-        </button>
-      )}
+      {handle}
     </li>
+  );
+}
+
+// « Fin le 30 juin », avec l'année quand ce n'est pas celle-ci.
+const endLabel = (iso: string, date: string) => `Fin le ${dayAndMonth(iso)}${iso.slice(0, 4) === date.slice(0, 4) ? "" : ` ${iso.slice(0, 4)}`}`;
+
+function TaskLine({ t, date }: { t: ProjectTask; date: string }) {
+  const overdue = !!t.due_on && gapInDays(t.due_on, date) < 0;
+  return (
+    <span className="flex items-center gap-2.5 text-courant text-encre-douce">
+      <span aria-hidden="true" className="size-[18px] shrink-0 rounded-[5px] border-2 border-filet-champ bg-white" />
+      <span className="min-w-0 flex-1 truncate">
+        <span className="sr-only">Prochaine tâche : </span>
+        {t.title}
+      </span>
+      {t.due_on && (
+        <span className={`shrink-0 text-[13px] font-bold ${overdue ? "text-ton-erreur" : "text-ton-attention"}`}>
+          <span className="sr-only">{overdue ? "En retard, échéance : " : "Échéance : "}</span>
+          {dueDate(t.due_on, date)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Lock({ list, className = "" }: { list: TaskList; className?: string }) {
+  if (!list.access_groups?.length) return null;
+  const label = `Réservé ${toGroups(list.access_groups)}`;
+  return (
+    <span role="img" aria-label={label} title={label} className={`inline-flex shrink-0 text-texte-discret ${className}`}>
+      <Icon name="cadenas" size={15} />
+    </span>
+  );
+}
+
+// ── Une liste « En continu » ─────────────────────────────────────────────────
+
+function OngoingCard({ list, date, handle, inProgress }: { list: TaskList; date: string; handle?: ReactNode; inProgress: boolean }) {
+  const titleId = `carte-liste-${list.id}`;
+  const open = openOf(list);
+  const overdue = overdueIn(list, date);
+  const next = nextOf(open);
+  return (
+    <li
+      data-card-list={list.id}
+      className={`group relative list-none transition-[box-shadow,transform,opacity] max-sm:border-t max-sm:border-encre/10 max-sm:first:border-t-0 sm:rounded-[18px] sm:bg-white sm:shadow-carte-douce sm:hover:-translate-y-0.5 sm:hover:shadow-card-hover sm:focus-within:shadow-card-hover ${inProgress ? "z-10 scale-[1.02] opacity-80 shadow-card-hover" : ""}`}
+    >
+      <Link to={`${SECTION}/todolists/${list.id}`} aria-labelledby={titleId} className={`flex h-full items-center gap-3 py-[13px] text-encre no-underline sm:gap-3.5 sm:rounded-[18px] sm:px-[18px] sm:py-[15px] ${focus}`}>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:gap-1">
+          <span className="flex items-center gap-1.5">
+            <h3 id={titleId} className="m-0 min-w-0 text-base font-black leading-tight [overflow-wrap:anywhere] sm:truncate">
+              {list.title}
+            </h3>
+            <Lock list={list} />
+          </span>
+          <span className="truncate text-[13.5px] leading-snug text-texte-discret">
+            {overdue > 0 && <span className="font-bold text-ton-erreur">{overdue} en retard · </span>}
+            {list.access_groups?.length ? (
+              `Réservé ${toGroups(list.access_groups)}`
+            ) : next ? (
+              <>
+                <span className="max-sm:sr-only">Ensuite : </span>
+                {next.title}
+              </>
+            ) : list.finished ? (
+              "Tout est fait"
+            ) : (
+              "Aucune tâche pour l'instant"
+            )}
+          </span>
+        </span>
+        <span className="shrink-0 text-[19px] font-black leading-none tabular-nums sm:text-[22px]" aria-label={`${open.length} à faire`}>
+          {open.length}
+        </span>
+        <span aria-hidden="true" className="inline-flex text-texte-discret sm:hidden">
+          <Icon name="chevronRight" size={16} />
+        </span>
+      </Link>
+      {handle}
+    </li>
+  );
+}
+
+function NewCard({ label, hint, onClick, className }: { label: string; hint: string; onClick: () => void; className: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex h-full w-full flex-col items-center justify-center gap-2 rounded-carte border-2 border-dashed border-encre/20 bg-transparent p-[18px] text-courant font-bold text-prune hover:bg-white/60 ${className} ${focus}`}
+    >
+      <Icon name="add" size={24} />
+      {label}
+      <span className="max-w-[230px] text-[13.5px] font-normal leading-snug text-texte-discret">{hint}</span>
+    </button>
+  );
+}
+
+// La poignée d'une carte : glisser, ou les flèches du clavier. Une ligne de téléphone n'en a pas (`compact`).
+function Handle({ list, onPointerDown, onKeyDown, compact = false }: { list: TaskList; onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void; onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void; compact?: boolean }) {
+  return (
+    <button
+      type="button"
+      id={`poignee-liste-${list.id}`}
+      aria-label={`Déplacer la liste « ${list.title} »`}
+      title="Glisser pour déplacer la liste (ou flèches du clavier)"
+      onPointerDown={onPointerDown}
+      onKeyDown={onKeyDown}
+      className={`absolute left-1/2 flex w-11 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded-full text-prune/50 hover:text-prune focus-visible:opacity-100 active:cursor-grabbing sm:opacity-0 sm:group-hover:opacity-100 ${compact ? "top-0 h-4 max-sm:hidden" : "top-0.5 h-6"} ${focus}`}
+    >
+      <svg aria-hidden="true" width="22" height="10" viewBox="0 0 22 10" fill="currentColor">
+        <circle cx="5" cy="3" r="1.4" />
+        <circle cx="11" cy="3" r="1.4" />
+        <circle cx="17" cy="3" r="1.4" />
+        <circle cx="5" cy="7" r="1.4" />
+        <circle cx="11" cy="7" r="1.4" />
+        <circle cx="17" cy="7" r="1.4" />
+      </svg>
+    </button>
   );
 }
 
@@ -607,6 +746,8 @@ function useDragCards(ids: number[], release: (ordering: number[], id: number) =
       if (!under || target === null || target === s.id) return;
       const r = under.getBoundingClientRect();
       const after = ev.clientX > r.left + r.width / 2 || ev.clientY > r.bottom - r.height / 4;
+      // The card of the other family is not a place to land.
+      if (!s.order.includes(target)) return;
       const without = s.order.filter((x) => x !== s.id);
       const j = without.indexOf(target);
       without.splice(after ? j + 1 : j, 0, s.id);
@@ -642,80 +783,6 @@ function useDragCards(ids: number[], release: (ordering: number[], id: number) =
   return { inProgress, enter, zone };
 }
 
-function NewList({ todosetId, hubId, onClose }: { todosetId: number; hubId: number; onClose: () => void }) {
-  const create = useCreateTodolist(COLLECTIVE);
-  const navigate = useNavigate();
-  const ids = useId();
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const field = useRef<HTMLInputElement>(null);
-  useEffect(() => field.current?.focus(), []);
-
-  const send = (e: FormEvent) => {
-    e.preventDefault();
-    if (create.isPending) return;
-    const title = name.trim();
-    if (!title) {
-      setError("Donne un nom à la liste.");
-      field.current?.focus();
-      return;
-    }
-    create.mutate(
-      { todosetId, hubId, title: title, description: "" },
-      {
-        onSuccess: (r) => {
-          onClose();
-          navigate(`${SECTION}/todolists/${r.recording.id}`);
-        },
-        onError: () => setError("La liste n'a pas pu être créée. Réessaie."),
-      },
-    );
-  };
-
-  return (
-    <form
-      noValidate
-      onSubmit={send}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          onClose();
-        }
-      }}
-      aria-label="Nouvelle liste"
-      className="flex h-full flex-col gap-3 rounded-carte bg-white px-[22px] py-5 shadow-carte-douce sm:min-h-[212px]"
-    >
-      <label htmlFor={`${ids}-nom`} className="text-sm font-bold text-encre">
-        Nom de la liste
-      </label>
-      <input
-        ref={field}
-        id={`${ids}-nom`}
-        type="text"
-        value={name}
-        autoComplete="off"
-        maxLength={500}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${ids}-erreur` : undefined}
-        onChange={(e) => setName(e.target.value)}
-        className={`min-h-11 w-full rounded-champ border border-filet-champ bg-white px-3 text-base font-bold text-encre sm:text-[15px] ${focus}`}
-      />
-      {error && (
-        <p id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {error}
-        </p>
-      )}
-      <p className="m-0 text-xs text-texte-discret">Elle s'ajoute à la fin. Tu pourras la glisser ailleurs.</p>
-      <span className="mt-auto flex flex-wrap gap-2">
-        <Button type="submit" variant="create" aria-disabled={create.isPending || undefined}>
-          {create.isPending ? "Création…" : "Créer la liste"}
-        </Button>
-        <Button onClick={onClose}>Annuler</Button>
-      </span>
-    </form>
-  );
-}
-
 // ── Les barres de la modale ──────────────────────────────────────────────────
 
 const circleClass = `inline-flex size-11 shrink-0 items-center justify-center rounded-full text-encre sm:size-9 ${focus}`;
@@ -725,6 +792,14 @@ function Close({ onClose }: { onClose: () => void }) {
     <button type="button" onClick={onClose} aria-label="Fermer" title="Fermer (Échap)" className={`${circleClass} bg-canevas hover:bg-terre`}>
       <Icon name="close" size={16} />
     </button>
+  );
+}
+
+function CreationBar({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="flex justify-end px-4 py-2.5 sm:px-7 sm:py-3">
+      <Close onClose={onClose} />
+    </div>
   );
 }
 

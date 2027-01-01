@@ -95,7 +95,7 @@ type Screen = {
   otherLists: { id: number; title: string }[];
 };
 const ScreenCtx = createContext<Screen | null>(null);
-const useScreen = () => useContext(ScreenCtx)!;
+export const useScreen = () => useContext(ScreenCtx)!;
 
 // « 2026-11-28 » → « 28/11 », la date d'une accomplie en v1.
 const jjmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -270,6 +270,7 @@ export function TaskTool({
   moveTool = true,
   fromAcademy = null,
   grouped = false,
+  body,
 }: {
   data: ProjectTasks;
   projectId: string;
@@ -285,6 +286,8 @@ export function TaskTool({
   fromAcademy?: Origin | null;
   // La liste unique d'une activité Academy (Michael, 2027-01-01) : les listes y sont des groupes, en cartes.
   grouped?: boolean;
+  // A list shown its own way (the steps of a mini-project), with the same rows and gestures.
+  body?: ReactNode;
 }) {
   const check = useCheckTask(projectId);
   const [announcement, setAnnouncement] = useState("");
@@ -402,7 +405,7 @@ export function TaskTool({
         {announcement}
       </p>
       <DragAndDrop data={data} projectId={projectId} active={taskPage && !data.project.read_only && !data.todoset!.filter} announce={announce}>
-        {listPage ? <SingleList list={data.todoset!.lists[0]!} /> : <Table data={data} onEmpty={() => setSelection([])} title={title} />}
+        {body ?? (listPage ? <SingleList list={data.todoset!.lists[0]!} /> : <Table data={data} onEmpty={() => setSelection([])} title={title} />)}
       </DragAndDrop>
     </ScreenCtx.Provider>
   );
@@ -535,7 +538,7 @@ function Table({ data, onEmpty, title }: { data: ProjectTasks; onEmpty: () => vo
           screen.announce(`Liste « ${list.title} » déplacée : ${rank + 1} sur ${ids.length}.`);
           window.setTimeout(() => document.getElementById(`ordre-liste-${list.id}-${to === "haut" ? "haut" : "bas"}`)?.focus());
         },
-        onError: (e) => setOrderError(e instanceof ApiError && e.code === "read_only_project" ? "Tu lis ce projet sans pouvoir y écrire." : "L'ordre n'a pas pu être changé. Rien n'a été modifié."),
+        onError: (e) => setOrderError(e instanceof ApiError && e.code === "read_only_project" ? "Tu lis ce projet sans pouvoir y écrire." : "L'ordre des groupes n'a pas pu être changé. Rien n'a été modifié."),
       },
     );
   };
@@ -1119,7 +1122,20 @@ function General({ free, todosetId }: { free: TodosetProject["free"]; todosetId:
 
 // L'en-tête d'un groupe : son nom (double clic pour le changer) et son menu
 // (renommer, monter, descendre, transformer en liste, archiver).
-function GroupHeader({ g, listId, siblings, Title }: { g: TaskGroup; listId: number; siblings: TaskGroup[]; Title: "h2" | "h3" | "h4" }) {
+export function GroupHeader({
+  g,
+  listId,
+  siblings,
+  Title,
+  step,
+}: {
+  g: TaskGroup;
+  listId: number;
+  siblings: TaskGroup[];
+  Title: "h2" | "h3" | "h4";
+  // The groups of a mini-project are its steps: the whole title folds and unfolds the step.
+  step?: { state: string; count: string; open: boolean; onToggle: () => void };
+}) {
   const screen = useScreen();
   const organize = screen.inReact && !screen.singleReading;
   const [renaming, setRenaming] = useState(false);
@@ -1132,7 +1148,10 @@ function GroupHeader({ g, listId, siblings, Title }: { g: TaskGroup; listId: num
   const promote = usePromote(screen.projectId, screen.hubId, screen.announce);
   const ids = siblings.map((x) => x.id);
   const rank = ids.indexOf(g.id);
-  const label = `Actions du groupe ${g.title}`;
+  const of = step ? `de l'étape ${g.title}` : `du groupe ${g.title}`;
+  const label = `Actions ${of}`;
+  const named = step ? `Étape « ${g.title} »` : `Groupe « ${g.title} »`;
+  const e = step ? "e" : "";
   const close = (render: boolean) => {
     setOpen(false);
     if (render) window.setTimeout(() => trigger.current?.focus());
@@ -1145,35 +1164,49 @@ function GroupHeader({ g, listId, siblings, Title }: { g: TaskGroup; listId: num
     order.mutate(
       { listId: listId, ids: fresh, hubId: screen.hubId },
       {
-        onSuccess: () => screen.announce(`Groupe « ${g.title} » déplacé : ${fresh.indexOf(g.id) + 1} sur ${ids.length}.`),
+        onSuccess: () => screen.announce(`${named} déplacé${e} : ${fresh.indexOf(g.id) + 1} sur ${ids.length}.`),
         onError: () => screen.announce("L'ordre des groupes n'a pas pu être changé. Rien n'a été modifié."),
       },
     );
   };
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className={`flex items-center justify-between ${step ? "group/etape relative gap-1" : "gap-2"}`}>
       <Title id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 min-w-0 flex-1 text-base font-bold text-encre [overflow-wrap:anywhere] ${focusTitleClass}`}>
         {renaming ? (
           <EditingTitle
             value={g.title}
-            label={`Nom du groupe ${g.title}`}
+            label={`Nom ${of}`}
             className="text-base font-bold"
             onClose={() => setRenaming(false)}
             save={(title, end) =>
               rename.mutate(
                 { groupId: g.id, title, hubId: screen.hubId },
-                { onSuccess: () => screen.announce(`Groupe renommé « ${title} ».`), onError: () => screen.announce("Le groupe n'a pas pu être renommé."), onSettled: end },
+                { onSuccess: () => screen.announce(`${step ? "Étape renommée" : "Groupe renommé"} « ${title} ».`), onError: () => screen.announce(step ? "L'étape n'a pas pu être renommée." : "Le groupe n'a pas pu être renommé."), onSettled: end },
               )
             }
           />
         ) : (
+          step ? (
+            <button type="button" aria-expanded={step.open} onClick={step.onToggle} className={`flex min-h-11 w-full items-center gap-2 rounded-ligne text-left text-lg font-black text-encre ${focusable}`}>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="sr-only">{`${step.state} : `}</span>
+                {g.title}
+                <span className="sr-only">, </span>
+              </span>
+              <span className="flex-none text-sm font-normal text-texte-discret">{step.count}</span>
+              <span aria-hidden="true" className="inline-flex text-texte-discret">
+                <Icon name={step.open ? "chevronDown" : "chevronRight"} size={16} />
+              </span>
+            </button>
+          ) : (
           <span onDoubleClick={organize ? () => setRenaming(true) : undefined} className="inline-flex min-h-11 items-center">
             {g.title}
           </span>
+          )
         )}
       </Title>
       {organize && (
-        <div className="relative flex-none">
+        <div className={`flex-none ${step ? "max-sm:relative sm:absolute sm:-right-9 sm:top-0 sm:z-10" : "relative"} ${step && !open ? `sm:opacity-0 sm:focus-within:opacity-100 sm:group-hover/etape:opacity-100 ${step.open ? "" : "max-sm:hidden"}` : ""}`}>
           <button
             ref={trigger}
             type="button"
@@ -1197,7 +1230,7 @@ function GroupHeader({ g, listId, siblings, Title }: { g: TaskGroup; listId: num
                 setRenaming(true);
               }}
             >
-              Renommer le groupe
+              {step ? "Renommer l'étape" : "Renommer le groupe"}
             </button>
             {ids.length > 1 && (
               <>
@@ -1253,15 +1286,15 @@ function GroupHeader({ g, listId, siblings, Title }: { g: TaskGroup; listId: num
                   { groupId: g.id, hubId: screen.hubId },
                   {
                     onSuccess: () => {
-                      screen.announce(`Groupe « ${g.title} » archivé.`);
+                      screen.announce(`${named} archivé${e}.`);
                       toList();
                     },
-                    onError: () => screen.announce(`Le groupe « ${g.title} » n'a pas pu être archivé.`),
+                    onError: () => screen.announce(`${step ? "L'étape" : "Le groupe"} « ${g.title} » n'a pas pu être archivé${e}.`),
                   },
                 );
               }}
             >
-              Archiver le groupe
+              {step ? "Archiver l'étape" : "Archiver le groupe"}
             </button>
           </ContextualMenu>
         </div>
@@ -1477,7 +1510,7 @@ const NEW_GROUP = {
 // `containerId` : la liste ou le groupe où vivent ces tâches, pour « Insérer une tâche » sous l'une d'elles
 // (absent des accomplies repliées : une tâche née « à faire » n'a pas sa place sous une accomplie).
 // Sous le glisser-déposer, la liste est aussi une zone de dépôt (`data-drop`), même vide pendant le geste.
-function Rows({ tasks, fallbacks, containerId }: { tasks: ProjectTask[]; fallbacks: string[]; containerId?: number }) {
+export function Rows({ tasks, fallbacks, containerId }: { tasks: ProjectTask[]; fallbacks: string[]; containerId?: number }) {
   const g = useDrag();
   const upload = g.active && containerId !== undefined;
   const held = upload && g.order?.[containerId!];
@@ -1498,7 +1531,7 @@ function Rows({ tasks, fallbacks, containerId }: { tasks: ProjectTask[]; fallbac
 }
 
 // Les accomplies d'un bloc, repliées par défaut (v1 : « N accomplies »).
-function Completed({ block, tasks, fallbacks }: { block: string; tasks: ProjectTask[]; fallbacks: string[] }) {
+export function Completed({ block, tasks, fallbacks }: { block: string; tasks: ProjectTask[]; fallbacks: string[] }) {
   const [open, setOpen] = useState(false);
   const { grouped } = useScreen();
   if (tasks.length === 0) return null;
@@ -1842,7 +1875,7 @@ function Badges({ t, overdue }: { t: ProjectTask; overdue: boolean }) {
 
 // L'ajout rapide : un titre, Entrée. Le champ reste ouvert pour une saisie en
 // rafale ; Échap ou « Annuler » le referme et rend le focus au déclencheur.
-function Addition({ container, name }: { container: Container; name: string }) {
+export function Addition({ container, name }: { container: Container; name: string }) {
   const { grouped } = useScreen();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);

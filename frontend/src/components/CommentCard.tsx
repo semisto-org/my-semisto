@@ -64,6 +64,7 @@ export function CommentCard({
   sourceHtml,
   upload,
   permalink,
+  bare = false,
 }: {
   c: CommentMenuData;
   author: string;
@@ -91,6 +92,8 @@ export function CommentCard({
   // L'adresse à copier pour « Copier le lien », quand la page courante n'est pas
   // celle du fil (« Tout » : le fil est ailleurs). Absente : la page courante.
   permalink?: string;
+  // A conversation in a narrow column: no frame around each message, the menu shows on hover.
+  bare?: boolean;
 }) {
   const client = useQueryClient();
   const panel = useId();
@@ -183,14 +186,15 @@ export function CommentCard({
   };
 
   return (
-    <li ref={card} id={`comment-${c.id}`} data-comment tabIndex={-1} className={`flex gap-3 rounded-xl border border-encre/10 bg-white p-4 ${focus}`}>
+    <li ref={card} id={`comment-${c.id}`} data-comment tabIndex={-1} className={`group/message flex ${bare ? "gap-2.5" : "gap-3 rounded-xl border border-encre/10 bg-white p-4"} ${focus}`}>
       <span aria-hidden="true" className="flex-none">
-        <Avatar name={author} size={32} />
+        <Avatar name={author} size={bare ? 30 : 32} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <p className="m-0 min-w-0 pt-3 text-xs text-texte-discret [overflow-wrap:anywhere]">
-            {authorLink ?? <span className="font-bold text-encre">{author}</span>} · {meta}
+          <p className={`m-0 min-w-0 text-texte-discret [overflow-wrap:anywhere] ${bare ? "text-[13.5px] leading-5" : "pt-3 text-xs"}`}>
+            {authorLink ?? <span className="font-bold text-encre">{author}</span>} {bare ? "" : "· "}
+            {meta}
           </p>
           {!editing && (
             <button
@@ -202,9 +206,9 @@ export function CommentCard({
                 setOpen((o) => !o);
                 setDiscard(false);
               }}
-              className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:bg-survol-liste hover:text-encre ${focus}`}
+              className={`inline-flex flex-none items-center justify-center rounded-full ${bare ? "-my-3 h-11 w-11 sm:-my-1 sm:h-7 sm:w-7 sm:opacity-0 sm:focus-visible:opacity-100 sm:group-hover/message:opacity-100 sm:aria-expanded:opacity-100" : "h-11 w-11"} text-texte-discret hover:bg-survol-liste hover:text-encre ${focus}`}
             >
-              <span aria-hidden="true">•••</span>
+              <span aria-hidden="true">{bare ? "···" : "•••"}</span>
               <span className="sr-only">Actions sur le commentaire de {author}</span>
             </button>
           )}

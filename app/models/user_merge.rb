@@ -262,6 +262,7 @@ class UserMerge
     "todo_assignments.assigner_id"          => {},
     "todo_completion_watchers.user_id"      => { dedupe: %w[todo_id] },
     "todolist_templates.creator_id"         => {},
+    "todolists.responsible_id"              => {},
     "todos.completer_id"                    => {},
     "up_next_items.user_id"                 => { dedupe: %w[recording_id] },
     # #1259 — la personne qui a demandé la transcription d'un fichier. Elle est

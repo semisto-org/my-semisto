@@ -2915,6 +2915,10 @@ end
       patch "my/hub_tasks/todoset",                  to: "my_hub_tasks#update"
       get   "my/hub_tasks/academy_activities",       to: "my_hub_tasks#academy_activities"
       get   "my/hub_tasks/todolists/:id",            to: "my_hub_tasks#todolist", constraints: { id: /\d+/ }
+      post  "my/hub_tasks/todolists",                to: "my_hub_tasks#create_todolist"
+      patch "my/hub_tasks/todolists/:id",            to: "my_hub_tasks#update_todolist", constraints: { id: /\d+/ }
+      post  "my/hub_tasks/todolists/:id/files",      to: "my_hub_tasks#add_files", constraints: { id: /\d+/ }
+      delete "my/hub_tasks/todolists/:id/files/:file_id", to: "my_hub_tasks#remove_file", constraints: { id: /\d+/, file_id: /\d+/ }
       get   "my/hub_tasks/todos/:id",                to: "my_hub_tasks#todo", constraints: { id: /\d+/ }
       get   "my/hub_tasks/todos/:id/destinations",   to: "my_hub_tasks#destinations", constraints: { id: /\d+/ }
       post  "my/hub_tasks/import",                   to: "my_hub_tasks#import"

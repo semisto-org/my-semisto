@@ -21,6 +21,7 @@ class ProjectTodolistPage < ProjectTasks
     @list_recording = todoset.children.where(recordable_type: "Todolist", status: %w[active archived])
                               .without_loose_todolist.includes(:creator, recordable: :rich_text_description)
                               .find(list_id)
+    raise ActiveRecord::RecordNotFound if collective? && !LibraryAccess.open_carrier?(user, @list_recording)
   end
 
   def as_json(*)
@@ -46,6 +47,7 @@ class ProjectTodolistPage < ProjectTasks
         created_at: l.created_at.iso8601,
         description_html: html(description, "h1" => "h2")
       ),
+      files: (files if collective?),
       fraction: { done: content[:completed].size, total: @total },
       **thread(l, user),
       edit: (single_reading ? nil : { description_editable: readable_description?(description), description_source_html: (html_source_with_attachments(description) if readable_description?(description)) })
@@ -57,8 +59,24 @@ class ProjectTodolistPage < ProjectTasks
   # Comme la description d'un projet (`ProjectSettings`) : l'éditeur ne la reprend
   # que s'il sait la relire, fichiers joints compris (un tableau ne passe pas).
   def other_lists
-    todoset.children.where(recordable_type: "Todolist").active.without_loose_todolist
-           .where.not(id: list_recording.id).order(:position, :created_at).map { { id: _1.id, title: _1.title } }
+    lists = todoset.children.where(recordable_type: "Todolist").active.without_loose_todolist
+    lists = LibraryAccess.without_closed(lists, user) if collective?
+    lists.where.not(id: list_recording.id).order(:position, :created_at).map { { id: _1.id, title: _1.title } }
+  end
+
+  # Whom a to-do of THIS list can go to: a restricted list offers only its readers.
+  def people
+    return super unless collective?
+    return [] if project.read_only_for?(user)
+
+    list_recording.assignable_users.map { |u| { id: u.id, name: u.display_name } }.sort_by { _1[:name].to_s.downcase }
+  end
+
+  def files
+    list_recording.recordable.files.attachments.includes(:blob).order(:created_at, :id).map do |f|
+      { id: f.id, name: f.filename.to_s, size: f.byte_size, type: f.content_type.to_s, added_at: f.created_at.iso8601,
+        url: Rails.application.routes.url_helpers.rails_blob_path(f, disposition: "attachment", only_path: true) }
+    end
   end
 
   def readable_description?(description) = RichEditor.readable_back_with_attachments?(description)
@@ -73,6 +91,7 @@ class ProjectTodolistPage < ProjectTasks
     @subtasks = Recording.subtask_counts_for(ids)
     @comment_rows = Recording.comment_counts_for(ids)
     @total = tasks.size
+    @access = collective? ? TodolistAudience.groups_by_list([ list_recording.id ]) : {}
     list(list_recording, groups, tasks.group_by(&:parent_id), false)
   end
 end

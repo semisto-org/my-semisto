@@ -588,7 +588,7 @@ module Api
         # sur un projet ouvert à tout le hub, tout le hub (Michael, 2026-10-31).
         # L'interface n'offre que ces personnes ; l'API doit refuser les autres
         # explicitement, sinon la règle ne tient que par l'écran.
-        members = recording.bucket.assignable_users.pluck(:id)
+        members = recording.assignable_users.pluck(:id)
         intruder = requests - members
         if intruder.any?
           return render_error("not_project_members", :unprocessable_content, user_ids: intruder)
