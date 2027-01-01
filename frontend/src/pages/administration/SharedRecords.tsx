@@ -473,13 +473,13 @@ export function Filters({ screen, list }: { screen: Screen; list: RecordList<unk
       </label>
       {f.options.allocated_projects ? (
         <label className={caption}>
-          Projet ventilé
+          Ventilé sur
           <SearchedChoice
             value={v.project_id}
             chosenLabel={v.project}
             search={(q, signal) => searchProjects(q, signal, screen.allocated)}
-            empty="Tous les projets"
-            label="Projet ventilé"
+            empty="Tout"
+            label="Ventilé sur"
             onChoose={(itemKey, label) => setV({ ...v, project_id: itemKey, project: label })}
             testId="filtre-projet"
           />
@@ -643,7 +643,7 @@ export type Go = (changes: Record<string, string | null>) => void;
 
 export function Close({ onClose }: { onClose: () => void }) {
   return (
-    <button type="button" onClick={onClose} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-survol-liste ${focus}`}>
+    <button type="button" onClick={onClose} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-0 bg-canevas text-encre-douce hover:bg-survol-liste ${focus}`}>
       <span aria-hidden="true" className="text-xl leading-none">
         ×
       </span>

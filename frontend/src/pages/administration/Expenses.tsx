@@ -2,7 +2,6 @@ import { useEffect, useId, useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   searchContacts,
-  searchProjects,
   saveField,
   euros,
   deleteExpense,
@@ -14,6 +13,7 @@ import {
   type ExpenseList,
   type ExpenseOptions,
 } from "../../api/administration";
+import { searchTargets } from "../../api/allocationTargets";
 import { button as buttonClass, focus, AppLink } from "../academy/AcademyLayout";
 import { AdministrationFrame, useAdministrationLens } from "./AdministrationLayout";
 import { ExpenseForm, type Reconciled } from "./ExpenseForm";
@@ -217,8 +217,8 @@ function definitions(list: ExpenseList, params: URLSearchParams, cell: Cells<Exp
     category: { render: editable("category", "category", (d) => d.category, (d) => d.field_values.category, { type: "texte", suggestions: o?.categories }) },
     poles: { render: editable("poles", "pole_ids", poles, (d) => d.field_values.pole_ids, o && { type: "multiple", options: o.poles }) },
     project: {
-      render: editable("project", "project_id", (d) => d.project.join(", "), (d) => d.field_values.project_id ?? "", { type: "recherche", search: (q, signal) => searchProjects(q, signal), empty: "Aucun projet" }, {
-        frozen: (d) => (d.field_values.several_projects ? "plusieurs projets : se répartit depuis la fiche" : null),
+      render: editable("project", "project_id", (d) => d.project.join(", "), (d) => d.field_values.project_id ?? "", { type: "recherche", search: searchTargets, empty: "Aucun" }, {
+        frozen: (d) => (d.field_values.several_projects ? "plusieurs lignes : se répartit depuis la fiche" : null),
         label: (d) => (d.field_values.project_id ? (d.project[0] ?? null) : null),
       }),
     },
@@ -422,7 +422,7 @@ function RecordView({
           )}
           {record.allocation.length > 0 && (
             <div className="col-span-2">
-              <dt className={dt}>Ventilation par projet</dt>
+              <dt className={dt}>Ventilée sur</dt>
               <dd className="m-0">{record.allocation.map((v) => `${v.project ?? "Projet retiré"} : ${euros(v.amount_cents)}`).join(" · ")}</dd>
             </div>
           )}

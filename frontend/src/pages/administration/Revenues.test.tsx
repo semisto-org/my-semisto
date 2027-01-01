@@ -17,7 +17,7 @@ const me = (grants: string[]) => ({
 
 const LABELS: Record<string, string> = {
   date: "Date", number: "N° pièce", allocation: "Ventilée", pole: "Pôle", amount_excl_vat: "Montant HTVA", category: "Catégorie", name: "Libellé",
-  client: "Client", project: "Projet", vat_rate: "TVA", status: "Statut", received_at: "Encaissée le", payment_method: "Mode d'encaissement",
+  client: "Client", project: "Ventilé sur", vat_rate: "TVA", status: "Statut", received_at: "Encaissée le", payment_method: "Mode d'encaissement",
   piece: "Pièce", total_incl_vat: "TTC",
 };
 
@@ -207,7 +207,7 @@ describe("Administratif, Recettes", () => {
     renderPage("/administration/revenues");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("heading", { level: 1, name: "Recettes" })).toBeInTheDocument();
-    expect(headers()).toEqual(["Date", "N° pièce", "Pôle", "Montant HTVA", "Catégorie", "Libellé", "Client", "Projet", "TVA", "Statut", "Encaissée le", "Pièce", "TTC"]);
+    expect(headers()).toEqual(["Date", "N° pièce", "Pôle", "Montant HTVA", "Catégorie", "Libellé", "Client", "Ventilé sur", "TVA", "Statut", "Encaissée le", "Pièce", "TTC"]);
     const [plants, counterSale] = screen.getAllByTestId("rangee");
     expect(within(plants!).getByRole("link", { name: "Vente de plants" })).toHaveAttribute("href", "/administration/revenues?record=1");
     expect(within(plants!).getByRole("link", { name: "Ferme Exemple" })).toHaveAttribute("href", "/administration/suppliers?contact=3");
@@ -335,11 +335,11 @@ describe("Administratif, Recettes", () => {
     await waitFor(() => expect(fields).toEqual([{ field: "contact_id", value: "5" }]));
   });
 
-  it("le filtre « Projet ventilé » se cherche, groupé par type de projet", async () => {
+  it("le filtre « Ventilé sur » se cherche, groupé par type de projet", async () => {
     stub({ list: { ...LIST, filters: { ...LIST.filters, options: { ...LIST.filters.options, allocated_projects: true } } } });
     const router = renderPage("/administration/revenues");
     await screen.findByTestId("tableau");
-    const field = screen.getByRole("combobox", { name: "Projet ventilé" });
+    const field = screen.getByRole("combobox", { name: "Ventilé sur" });
     fireEvent.click(field);
     const group = await screen.findByRole("group", { name: "Standard" });
     expect(within(group).getByRole("option", { name: "Forêt comestible d'Erpent" })).toBeInTheDocument();

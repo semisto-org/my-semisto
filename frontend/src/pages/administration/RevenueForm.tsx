@@ -17,16 +17,18 @@ import {
   type RevenueValues,
   type InputAllocation,
 } from "../../api/administration";
+import { amountToSplit, blankAllocation, incomplete, INCOMPLETE, sentAllocations } from "../../api/allocationTargets";
 import { sendFile } from "../../api/directUpload";
 import { focus } from "../academy/AcademyLayout";
 import { DocumentEditor } from "../messaging/RichEditor";
-import { Choice, ProjectChoice, afterRemoval, field as fieldClass, labelClass, secondary as secondaryClass, type Reconciled } from "./ExpenseForm";
+import { AllocationSplit } from "./AllocationSplit";
+import { Choice, FormActions, afterRemoval, field as fieldClass, labelClass, secondary as secondaryClass, type Reconciled } from "./ExpenseForm";
 import { SearchedChoice } from "./SearchSelect";
 
 // Le formulaire d'une recette dans le tiroir (v1 `administratio/revenues/_form`) :
 // Nouvelle recette, Modifier, Dupliquer. Le montant se saisit HT ou TVA
-// comprise, en texte (« 1 234,56 », « 12.345,67 ») ; les lignes multi-taux, la
-// ventilation par projet, la contribution au fonctionnement et les
+// comprise, en texte (« 1 234,56 », « 12.345,67 ») ; les lignes multi-taux,
+// « Ventiler sur », la contribution au fonctionnement et les
 // justificatifs suivent. Rien ne part avant « Enregistrer ». Dans un exercice
 // clôturé, seuls l'encaissement et l'affectation se modifient encore (v1
 // `Revenue::FISCAL_FREE_ATTRIBUTES`) : le reste est figé à l'écran et ne part pas.
@@ -54,7 +56,7 @@ export function RevenueForm({
   return (
     <div className="flex flex-col">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h2 id={titleId} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
+        <h2 id={titleId} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
           {title}
         </h2>
         {header}
@@ -77,7 +79,7 @@ export function RevenueForm({
 const cleanRows = (rows: InputRow[]) =>
   rows.filter((l) => l.id || !l._destroy).map(({ id, label, amount_euros, vat_rate, _destroy }) => ({ id: id ?? undefined, label, amount_euros, vat_rate, _destroy: _destroy || undefined }));
 const cleanAllocations = (v: InputAllocation[]) =>
-  v.filter((a) => a.id || !a._destroy).map(({ id, project_id, amount_euros, note, _destroy }) => ({ id: id ?? undefined, project_id, amount_euros, note, _destroy: _destroy || undefined }));
+  sentAllocations(v).map(({ id, project_id, amount_euros, note, _destroy }) => ({ id: id ?? undefined, project_id, amount_euros, note, _destroy: _destroy || undefined }));
 
 function Fields({
   id,
@@ -96,7 +98,7 @@ function Fields({
 }) {
   const uid = useId();
   const client = useQueryClient();
-  const [v, setV] = useState<RevenueValues>(initial);
+  const [v, setV] = useState<RevenueValues>(() => ({ ...initial, allocations: initial.allocations.length ? initial.allocations : [blankAllocation()] }));
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -120,6 +122,7 @@ function Fields({
   const send = async (e: FormEvent) => {
     e.preventDefault();
     if (sending) return;
+    if (incomplete(v.allocations)) return setRefusal({ code: "invalid", messages: [INCOMPLETE] });
     setSending(true);
     setRefusal(null);
     try {
@@ -187,13 +190,10 @@ function Fields({
   };
 
   const rows = v.lines.filter((l) => !l._destroy);
-  const allocations = v.allocations.filter((a) => !a._destroy);
   const changeRow = (i: number, row: Partial<InputRow>) => set("lines", v.lines.map((l, j) => (j === i ? { ...l, ...row } : l)));
   // Une rangée retirée reste dans la liste, marquée `_destroy` : les autres
   // gardent leur clé, et le focus peut passer à la voisine.
   const removeRow = (i: number) => set("lines", v.lines.map((l, j) => (j === i ? { ...l, _destroy: true } : l)));
-  const changeAllocation = (i: number, a: Partial<InputAllocation>) => set("allocations", v.allocations.map((x, j) => (j === i ? { ...x, ...a } : x)));
-  const removeAllocation = (i: number) => set("allocations", v.allocations.map((x, j) => (j === i ? { ...x, _destroy: true } : x)));
   const grey = "disabled:bg-fond-vide disabled:text-texte-discret";
 
   return (
@@ -203,7 +203,7 @@ function Fields({
       </p>
       {frozen && (
         <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention">
-          Cette pièce est dans un exercice clôturé : seuls l'encaissement, le pôle, la contribution et la ventilation par projet se modifient encore.
+          Cette pièce est dans un exercice clôturé : seuls l'encaissement, le pôle, la contribution et « Ventiler sur » se modifient encore.
         </p>
       )}
       {initial.peppol && <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce">Cette recette est rattachée à une facture de vente Billit : la synchro ne la proposera plus.</p>}
@@ -361,7 +361,7 @@ function Fields({
           ),
         )}
         <button type="button" data-add="" onClick={() => set("lines", [...v.lines, { id: null, label: "", amount_euros: "", vat_rate: v.vat_rate }])} className={`${secondaryClass} self-start`}>
-          Ajouter une ligne
+          Ajouter un taux
         </button>
       </fieldset>
 
@@ -386,42 +386,20 @@ function Fields({
         </label>
       </div>
 
-      {(
-        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="mb-2 p-0 text-sm font-black text-encre">Ventilation par projet</legend>
-          {allocations.length === 0 && <p className="m-0 text-sm text-encre-douce">Aucun projet. Le plus souvent : une seule ligne avec tout le HT.</p>}
-          {v.allocations.map((a, i) =>
-            a._destroy ? null : (
-              <div key={a.id ?? `n${i}`} data-line="" className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_auto]">
-                <ProjectChoice allocation={a} row={allocations.length > 1 ? allocations.indexOf(a) + 1 : undefined} onChoose={(project_id, project) => changeAllocation(i, { project_id, project: project })} />
-                <label className={labelClass}>
-                  Montant HT
-                  <input type="text" inputMode="decimal" autoComplete="off" value={a.amount_euros} onChange={(e) => changeAllocation(i, { amount_euros: e.target.value })} className={`${fieldClass} tabular-nums`} />
-                </label>
-                <button type="button" onClick={(e) => afterRemoval(e.currentTarget, () => removeAllocation(i))} className={`${secondaryClass} self-end`}>
-                  Retirer<span className="sr-only">{a.project ? ` le projet « ${a.project} »` : " ce projet"}</span>
-                </button>
-              </div>
-            ),
-          )}
-          <button type="button" data-add="" onClick={() => set("allocations", [...v.allocations, { id: null, project_id: "", amount_euros: "", note: "" }])} className={`${secondaryClass} self-start`}>
-            Ventiler sur un projet
-          </button>
-          <label className="flex items-start gap-2 text-sm text-encre">
-            <input
-              type="checkbox"
-              checked={v.registration_income}
-              onChange={(e) => set("registration_income", e.target.checked)}
-              disabled={frozen}
-              className="mt-3 h-5 w-5 flex-none accent-prune"
-            />
-            <span className="flex min-h-11 flex-col justify-center">
-              Recette d'inscriptions
-              <span className="text-xs text-texte-discret">Ces inscriptions sont déjà comptées dans Academy par leurs paiements : le bilan de la formation ne la compte pas une seconde fois.</span>
-            </span>
-          </label>
-        </fieldset>
-      )}
+      <AllocationSplit piece="recette" allocations={v.allocations} total={amountToSplit(v)} onChange={(x) => set("allocations", x)} />
+      <label className="flex items-start gap-2 text-sm text-encre">
+        <input
+          type="checkbox"
+          checked={v.registration_income}
+          onChange={(e) => set("registration_income", e.target.checked)}
+          disabled={frozen}
+          className="mt-3 h-5 w-5 flex-none accent-prune"
+        />
+        <span className="flex min-h-11 flex-col justify-center">
+          Recette d'inscriptions
+          <span className="text-xs text-texte-discret">Ces inscriptions sont déjà comptées dans Academy par leurs paiements : le bilan de la formation ne la compte pas une seconde fois.</span>
+        </span>
+      </label>
 
       <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
         <legend className="mb-2 p-0 text-sm font-black text-encre">Encaissement</legend>
@@ -470,14 +448,7 @@ function Fields({
         )}
       </div>
 
-      <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-encre/7 bg-white px-6 py-3">
-        <button type="submit" aria-disabled={sending || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
-          {sending ? "Enregistrement…" : "Enregistrer"}
-        </button>
-        <button type="button" onClick={onCancel} className={secondaryClass}>
-          Annuler
-        </button>
-      </div>
+      <FormActions sending={sending} onCancel={onCancel} />
     </form>
   );
 }

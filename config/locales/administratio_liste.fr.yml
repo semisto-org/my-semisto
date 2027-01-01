@@ -10,9 +10,9 @@ fr:
       ht: "HT"
       montant_htva: "Montant HTVA"
       ventilation:
-        colonne: "Ventilation par projet"
+        colonne: "Ventilation"
         oui: "Ventilée : %{projects}"
-        non: "Pas ventilée sur un projet"
+        non: "Pas ventilée"
       pieces:
         zero: "aucune pièce"
         one: "1 pièce"
@@ -49,13 +49,13 @@ fr:
           amount_excl_vat: "Montant HTVA"
           total_incl_vat: "Montant TTC"
           vat_rate: "Taux de TVA"
-          project_id: "Projet"
+          project_id: "Ventilé sur"
           payment_method: "Mode d'encaissement"
           payment_type: "Mode de paiement"
         montant_invalide: "n'est pas un montant lisible (ex. 1 234,56)"
         multi_taux: "Plusieurs taux de TVA : les montants se modifient ligne par ligne depuis la fiche"
-        plusieurs_projets: "Ventilée sur plusieurs projets : la ventilation se modifie depuis la fiche"
-        aucun_projet: "Aucun projet"
+        plusieurs_projets: "Ventilée sur plusieurs lignes : la ventilation se modifie depuis la fiche"
+        aucun_projet: "Aucun"
       colonnes:
         bouton: "Colonnes"
         titre: "Colonnes du tableau"
@@ -80,7 +80,7 @@ fr:
           name: "Libellé"
           client: "Client"
           supplier: "Fournisseur"
-          project: "Projet"
+          project: "Ventilé sur"
           vat_rate: "TVA"
           status: "Statut"
           received_at: "Encaissée le"
@@ -92,8 +92,8 @@ fr:
       pied:
         total: "Total"
       projet_filtre:
-        libelle: "Projet ventilé"
-        tous: "Tous les projets"
+        libelle: "Ventilé sur"
+        tous: "Tout"
       justificatif:
         manquant: "Manquant"
         manquant_titre: "Justificatif manquant : ouvrir la pièce pour l'ajouter"

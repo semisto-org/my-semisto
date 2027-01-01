@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { useQueryClient } from "@tanstack/react-query";
 import {
   searchContacts, createContact,
-  searchProjects,
   saveExpense,
   refusalMessage,
   transactionRefusalMessage,
@@ -15,21 +14,22 @@ import {
   type InputRow,
   type Refusal,
   type ExpenseValues,
-  type InputAllocation,
 } from "../../api/administration";
+import { amountToSplit, blankAllocation, incomplete, INCOMPLETE, sentAllocations } from "../../api/allocationTargets";
 import { sendFile } from "../../api/directUpload";
 import { focus } from "../academy/AcademyLayout";
 import { DocumentEditor } from "../messaging/RichEditor";
 import { SearchedChoice } from "./SearchSelect";
+import { AllocationSplit } from "./AllocationSplit";
 import { PlannedCostQuestion } from "./PlannedCostQuestion";
 
 // Le formulaire d'une dépense dans le tiroir (v1 `administratio/expenses/_form`) :
 // Nouvelle dépense, Modifier, Dupliquer (la copie part des champs qui se
 // répètent, montants vides). Le montant se saisit HT ou TVA comprise, en texte
-// (« 1 234,56 », « 12.345,67 ») ; les lignes multi-taux, la ventilation par
-// projet et les justificatifs suivent. Rien ne part avant « Enregistrer ».
+// (« 1 234,56 », « 12.345,67 ») ; les lignes multi-taux, « Ventiler
+// sur » et les justificatifs suivent. Rien ne part avant « Enregistrer ».
 
-export const field = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-encre ${focus}`;
+export const field = `min-h-11 w-full rounded-xl border border-texte-discret/70 bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
 export const labelClass = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
 export const secondary = `inline-flex min-h-11 items-center rounded-full border border-encre/10 bg-white px-4 text-sm font-bold text-encre ${focus}`;
 
@@ -56,7 +56,7 @@ export function ExpenseForm({
   return (
     <div className="flex flex-col">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h2 id={titleId} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
+        <h2 id={titleId} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
           {title}
         </h2>
         {header}
@@ -98,7 +98,7 @@ function Fields({
 }) {
   const uid = useId();
   const client = useQueryClient();
-  const [v, setV] = useState<ExpenseValues>(initial);
+  const [v, setV] = useState<ExpenseValues>(() => ({ ...initial, allocations: initial.allocations.length ? initial.allocations : [blankAllocation()] }));
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -121,6 +121,7 @@ function Fields({
   const send = async (e: FormEvent) => {
     e.preventDefault();
     if (sending) return;
+    if (incomplete(v.allocations)) return setRefusal({ code: "invalid", messages: [INCOMPLETE] });
     setSending(true);
     setRefusal(null);
     try {
@@ -146,7 +147,7 @@ function Fields({
         payment_date: v.payment_date ?? "",
         reimbursed: v.reimbursed,
         lines_attributes: v.lines.filter((l) => l.id || !l._destroy).map(({ id: lid, label, amount_euros, vat_rate, _destroy }) => ({ id: lid ?? undefined, label, amount_euros, vat_rate, _destroy: _destroy || undefined })),
-        allocations_attributes: v.allocations.filter((a) => a.id || !a._destroy).map(({ id: aid, project_id, amount_euros, note, budget_line_id, budget_line_settled, _destroy }) => ({
+        allocations_attributes: sentAllocations(v.allocations).map(({ id: aid, project_id, amount_euros, note, budget_line_id, budget_line_settled, _destroy }) => ({
           id: aid ?? undefined, project_id, amount_euros, note, budget_line_id: budget_line_id ?? "", budget_line_settled: budget_line_settled ?? true, _destroy: _destroy || undefined,
         })),
       };
@@ -190,14 +191,11 @@ function Fields({
   };
 
   const rows = v.lines.filter((l) => !l._destroy);
-  const allocations = v.allocations.filter((a) => !a._destroy);
   const changeRow = (i: number, row: Partial<InputRow>) => set("lines", v.lines.map((l, j) => (j === i ? { ...l, ...row } : l)));
   // Une rangée retirée reste dans la liste, marquée `_destroy` (Rails ne crée
   // pas une rangée neuve ainsi marquée) : les autres gardent leur clé, et le
   // focus peut passer à la voisine.
   const removeRow = (i: number) => set("lines", v.lines.map((l, j) => (j === i ? { ...l, _destroy: true } : l)));
-  const changeAllocation = (i: number, a: Partial<InputAllocation>) => set("allocations", v.allocations.map((x, j) => (j === i ? { ...x, ...a } : x)));
-  const removeAllocation = (i: number) => set("allocations", v.allocations.map((x, j) => (j === i ? { ...x, _destroy: true } : x)));
 
   return (
     <form onSubmit={send} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="formulaire-depense">
@@ -206,7 +204,7 @@ function Fields({
       </p>
       {initial.locked && (
         <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention">
-          Cette pièce est dans un exercice clôturé : seuls le suivi du paiement et l'affectation (pôles, projets) se modifient encore.
+          Cette pièce est dans un exercice clôturé : seuls le suivi du paiement et l'affectation (pôles, « Ventiler sur ») se modifient encore.
         </p>
       )}
       {from && (
@@ -331,7 +329,7 @@ function Fields({
           ),
         )}
         <button type="button" data-add="" onClick={() => set("lines", [...v.lines, { id: null, label: "", amount_euros: "", vat_rate: v.vat_rate }])} className={`${secondary} self-start`}>
-          Ajouter une ligne
+          Ajouter un taux
         </button>
       </fieldset>
 
@@ -370,37 +368,14 @@ function Fields({
         </fieldset>
       )}
 
-      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 p-0 text-sm font-black text-encre">Ventilation par projet</legend>
-        {allocations.length === 0 && <p className="m-0 text-sm text-encre-douce">Aucun projet.</p>}
-        {v.allocations.map((a, i) =>
-          a._destroy ? null : (
-            <div key={a.id ?? `n${i}`} data-line="" className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_auto]">
-              <ProjectChoice allocation={a} row={allocations.length > 1 ? allocations.indexOf(a) + 1 : undefined} onChoose={(project_id, project) => changeAllocation(i, { project_id, project: project, budget_line_id: undefined, budget_line_settled: undefined })} />
-              <label className={labelClass}>
-                Montant HT
-                <input type="text" inputMode="decimal" autoComplete="off" value={a.amount_euros} onChange={(e) => changeAllocation(i, { amount_euros: e.target.value })} className={`${field} tabular-nums`} />
-              </label>
-              <button type="button" onClick={(e) => afterRemoval(e.currentTarget, () => removeAllocation(i))} className={`${secondary} self-end`}>
-                Retirer<span className="sr-only">{a.project ? ` le projet « ${a.project} »` : " ce projet"}</span>
-              </button>
-              {a.project_id && (
-                <PlannedCostQuestion
-                  key={a.project_id}
-                  allocation={a}
-                  expenseId={id}
-                  supplier={{ id: v.supplier_contact_id, name: v.supplier || v.supplier_contact }}
-                  isNew={!a.id || a.budget_line_id === undefined}
-                  onChange={(change) => changeAllocation(i, change)}
-                />
-              )}
-            </div>
-          ),
-        )}
-        <button type="button" data-add="" onClick={() => set("allocations", [...v.allocations, { id: null, project_id: "", amount_euros: "", note: "" }])} className={`${secondary} self-start`}>
-          Ajouter un projet
-        </button>
-      </fieldset>
+      <AllocationSplit piece="dépense" allocations={v.allocations} total={amountToSplit(v)} onChange={(x) => set("allocations", x)}>
+        {(a, change) =>
+          // A map without accounts here yet has nothing planned.
+          a.project_id.startsWith("map:") ? null : (
+            <PlannedCostQuestion key={a.project_id} allocation={a} expenseId={id} supplier={{ id: v.supplier_contact_id, name: v.supplier || v.supplier_contact }} isNew={!a.id || a.budget_line_id === undefined} onChange={change} />
+          )
+        }
+      </AllocationSplit>
 
       <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
         <legend className="mb-2 p-0 text-sm font-black text-encre">Paiement</legend>
@@ -453,26 +428,22 @@ function Fields({
         )}
       </div>
 
-      <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-encre/7 bg-white px-6 py-3">
-        <button type="submit" aria-disabled={sending || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
-          {sending ? "Enregistrement…" : "Enregistrer"}
-        </button>
-        <button type="button" onClick={onCancel} className={secondary}>
-          Annuler
-        </button>
-      </div>
+      <FormActions sending={sending} onCancel={onCancel} />
     </form>
   );
 }
 
-// Le projet d'une ligne de ventilation : il se cherche, groupé par type (v1).
-// Plusieurs lignes, plusieurs champs « Projet » : le nom dit laquelle.
-export function ProjectChoice({ allocation: allocation, onChoose, row: row }: { allocation: InputAllocation; onChoose: (key: string, label: string | null) => void; row?: number }) {
+// « Annuler » and « Enregistrer », always in sight at the foot of the drawer.
+export function FormActions({ sending, onCancel }: { sending: boolean; onCancel: () => void }) {
   return (
-    <label className={labelClass}>
-      Projet
-      <SearchedChoice value={allocation.project_id} chosenLabel={allocation.project ?? null} search={(q, signal) => searchProjects(q, signal)} empty="Choisir un projet" label={row ? `Projet, ligne ${row}` : "Projet"} onChoose={onChoose} />
-    </label>
+    <div className="sticky bottom-0 z-10 -mx-6 flex gap-2.5 border-t border-encre/7 bg-white px-6 py-3 sm:justify-end">
+      <button type="button" onClick={onCancel} className={`${secondary} flex-1 justify-center sm:flex-none`}>
+        Annuler
+      </button>
+      <button type="submit" aria-disabled={sending || undefined} className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-full border-0 bg-vert-action px-5 text-sm font-bold text-white hover:bg-vert-action-fort aria-disabled:opacity-50 sm:flex-none ${focus}`}>
+        {sending ? "Enregistrement…" : "Enregistrer"}
+      </button>
+    </div>
   );
 }
 

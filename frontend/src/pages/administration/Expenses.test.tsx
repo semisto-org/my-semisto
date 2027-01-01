@@ -17,7 +17,7 @@ const me = (grants: string[]) => ({
 
 const LABELS: Record<string, string> = {
   date: "Date", number: "N° pièce", allocation: "Ventilée", supplier: "Fournisseur", name: "Libellé", category: "Catégorie", poles: "Pôles",
-  project: "Projet", amount_excl_vat: "Montant HTVA", vat_rate: "TVA", status: "Statut", payment_date: "Payée le", payment_type: "Mode de paiement",
+  project: "Ventilé sur", amount_excl_vat: "Montant HTVA", vat_rate: "TVA", status: "Statut", payment_date: "Payée le", payment_type: "Mode de paiement",
   piece: "Pièce", total_incl_vat: "TTC",
 };
 
@@ -122,6 +122,16 @@ const FORM: ExpenseForm = {
   },
 };
 
+const TARGETS = {
+  from_terranova: true,
+  groups: [
+    { key: "academy", label: "Activités Academy", options: [{ key: "31", label: "Création d'une mare", detail: "13 mars 2027" }, { key: "32", label: "Taille des fruitiers", detail: "20 mars 2027" }] },
+    { key: "design", label: "Projets de design", options: [{ key: "map:9", label: "Clos Exemple" }, { key: "40", label: "Verger du Moulin", also: "Chantier des noyers" }] },
+    { key: "past_activities", label: "Activités passées", options: [{ key: "20", label: "Semis", detail: "1 avril 2025" }] },
+    { key: "former_projects", label: "Anciens projets", options: [{ key: "12", label: "Jardin sans carte" }] },
+  ],
+};
+
 type Writing = (url: string, init: RequestInit) => Promise<Response> | undefined;
 
 function stub({
@@ -157,6 +167,8 @@ function stub({
         return ok({ contacts: CONTACTS.filter((c) => c.label.toLowerCase().includes(q.toLowerCase())) });
       }
       if (url.includes("/my/administration/projects?")) return ok({ groups: PROJECTS });
+      if (url.includes("/my/administration/allocation_targets")) return ok({ allocation_targets: TARGETS });
+      if (url.includes("/my/administration/budget_lines")) return ok({ budget_lines: [] });
       if (url.includes("/my/administration/expenses/form")) {
         const id = new URL(url, "http://x").searchParams.get("id");
         return ok({ form: id ? { ...FORM, field_values: { ...FORM.field_values, id: Number(id), name: "Plants de haie", amount_euros: "100,00", ...formValues } } : FORM });
@@ -201,7 +213,7 @@ describe("Administratif, Dépenses", () => {
     renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("heading", { level: 1, name: "Dépenses" })).toBeInTheDocument();
-    expect(headers()).toEqual(["Date", "N° pièce", "Fournisseur", "Libellé", "Catégorie", "Pôles", "Projet", "TVA", "Statut", "Payée le", "Pièce", "TTC"]);
+    expect(headers()).toEqual(["Date", "N° pièce", "Fournisseur", "Libellé", "Catégorie", "Pôles", "Ventilé sur", "TVA", "Statut", "Payée le", "Pièce", "TTC"]);
     const [plants, stationery] = screen.getAllByTestId("rangee");
     expect(within(plants!).getByRole("link", { name: "Plants de haie" })).toHaveAttribute("href", "/administration/expenses?record=1");
     expect(within(plants!).getByText("20/11/2026")).toBeInTheDocument();
@@ -691,23 +703,81 @@ describe("Administratif, Dépenses", () => {
     expect(screen.queryByRole("link", { name: "Ouvrir le détail de « Plants de haie »" })).toBeNull();
   });
 
-  it("Retirer une ligne ou un projet : le focus passe à la rangée voisine, puis à « Ajouter … »", async () => {
+  it("Retirer un taux ou une ligne de ventilation : le focus passe à la rangée voisine, puis à « Ajouter … »", async () => {
     stub();
     renderPage("/administration/expenses?record=new");
     const form = await screen.findByTestId("formulaire-depense");
-    const add = within(form).getByRole("button", { name: "Ajouter une ligne" });
+    const add = within(form).getByRole("button", { name: "Ajouter un taux" });
     fireEvent.click(add);
     fireEvent.click(add);
     const labels = within(form).getAllByRole("textbox", { name: "Libellé de la ligne" });
     fireEvent.change(labels[1]!, { target: { value: "Services" } });
-    fireEvent.click(within(form).getAllByRole("button", { name: /^Retirer\s*(la ligne|ce projet|le projet)/ })[0]!);
+    fireEvent.click(within(form).getAllByRole("button", { name: /^Retirer\s*la ligne \S/ })[0]!);
     await waitFor(() => expect(document.activeElement).toHaveValue("Services"));
-    fireEvent.click(within(form).getByRole("button", { name: /^Retirer\s*(la ligne|ce projet|le projet)/ }));
-    await waitFor(() => expect(document.activeElement).toBe(within(form).getByRole("button", { name: "Ajouter une ligne" })));
+    fireEvent.click(within(form).getByRole("button", { name: /^Retirer\s*la ligne \S/ }));
+    await waitFor(() => expect(document.activeElement).toBe(within(form).getByRole("button", { name: "Ajouter un taux" })));
 
-    fireEvent.click(within(form).getByRole("button", { name: "Ajouter un projet" }));
-    fireEvent.click(within(form).getByRole("button", { name: /^Retirer\s*(la ligne|ce projet|le projet)/ }));
-    await waitFor(() => expect(document.activeElement).toBe(within(form).getByRole("button", { name: "Ajouter un projet" })));
+    // « Ventiler sur » opens on one blank line.
+    fireEvent.click(within(form).getByRole("button", { name: "Retirer la ligne" }));
+    await waitFor(() => expect(document.activeElement).toBe(within(form).getByRole("button", { name: "Ajouter une ligne" })));
+  });
+
+  it("« Ventiler sur » : une activité puis un projet de Terranova, le reste proposé, la somme suivie", async () => {
+    const sent: { allocations_attributes: unknown[] }[] = [];
+    const write: Writing = (_url, init) => {
+      sent.push(JSON.parse(init.body as string));
+      return Promise.resolve(new Response(JSON.stringify({ expense: RECORD }), { status: 200 }));
+    };
+    stub({ write });
+    renderPage("/administration/expenses?record=1&mode=edit");
+    const split = await screen.findByTestId("allocation-split");
+    expect(split).toHaveTextContent("la dépense reste sur le pôle");
+
+    fireEvent.click(within(split).getByRole("button", { name: "Activité ou projet : à choisir" }));
+    const academy = await within(split).findByRole("group", { name: "Activités Academy" });
+    expect(within(academy).getByRole("option", { name: /Création d'une mare.*13 mars 2027/ })).toBeInTheDocument();
+    expect(within(split).getByText("depuis Terranova")).toBeInTheDocument();
+    expect(within(split).queryByRole("option", { name: "Jardin sans carte" })).toBeNull();
+    fireEvent.click(within(split).getByRole("option", { name: /Création d'une mare/ }));
+    // An empty amount takes the whole piece.
+    const amount = within(split).getByRole("textbox", { name: "Montant HTVA" });
+    expect(amount).toHaveValue("100,00");
+    expect(split).toHaveTextContent(/Reste 0,00\s€/);
+    fireEvent.change(amount, { target: { value: "75" } });
+    expect(split).toHaveTextContent(/Reste 25,00\s€/);
+
+    fireEvent.click(within(split).getByRole("button", { name: "Ajouter une ligne" }));
+    fireEvent.click(within(split).getByRole("button", { name: "Activité ou projet, ligne 2 : à choisir" }));
+    const field = await within(split).findByRole("combobox", { name: "Chercher une activité ou un projet" });
+    fireEvent.change(field, { target: { value: "clos" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(within(split).getByRole("button", { name: "Activité ou projet, ligne 2 : Clos Exemple" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.allocations_attributes).toMatchObject([{ project_id: "31", amount_euros: "75" }, { project_id: "map:9", amount_euros: "25,00" }]);
+  });
+
+  it("« Ventiler sur » : les anciens projets à un pas, la recherche les trouve, et une ligne sans choix ne part pas", async () => {
+    const calls = stub();
+    renderPage("/administration/expenses?record=1&mode=edit");
+    const split = await screen.findByTestId("allocation-split");
+    fireEvent.click(within(split).getByRole("button", { name: "Activité ou projet : à choisir" }));
+    fireEvent.click(await within(split).findByRole("button", { name: "Anciens projets" }));
+    expect(within(split).getAllByRole("option").map((o) => o.textContent)).toEqual(["Jardin sans carte"]);
+    fireEvent.click(within(split).getByRole("button", { name: "Retour" }));
+    const field = within(split).getByRole("combobox", { name: "Chercher une activité ou un projet" });
+    fireEvent.change(field, { target: { value: "noyers" } });
+    expect(within(split).getAllByRole("option").map((o) => o.textContent)).toEqual(["Verger du Moulin"]);
+    fireEvent.change(field, { target: { value: "semis" } });
+    expect(within(split).getByRole("option", { name: /Semis/ })).toBeInTheDocument();
+    // Escape closes the list, not the drawer.
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(within(split).queryByTestId("target-list")).toBeNull();
+
+    fireEvent.change(within(split).getByRole("textbox", { name: "Montant HTVA" }), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText(/Choisis une activité ou un projet pour chaque ligne/)).toBeInTheDocument();
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
   });
 
   it("une pièce rapprochée ne se supprime pas, et la fiche le dit", async () => {
