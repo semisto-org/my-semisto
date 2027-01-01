@@ -7,6 +7,7 @@ import { SearchableList } from "../../ui/SearchableList";
 import { button as buttonClass, createButton as createButtonClass, focus } from "../academy/AcademyLayout";
 import { EmptyState, sectionTitle as sectionTitleClass, useRefocus, type Feedback } from "./Common";
 import { TaskDetail, TaskDetailReading } from "./TaskDetail";
+import { birthOptions, destination, filingOptions } from "./taskLists";
 
 // The tasks of a meeting, after the v1 `meeting_actions/_section`: each action
 // with its assignees and where its task lives, then, for whoever writes in the
@@ -89,7 +90,7 @@ export function MeetingTasks({ m, feedback, startAdding = false }: { m: MeetingP
           </button>
         )}
       </div>
-      {ended && m.can_write && n > 0 && <p className="m-0 text-encre-douce">Range chaque tâche dans le bon projet, ou marque « Réglé » ce qui s'est fait en séance.</p>}
+      {ended && m.can_write && n > 0 && <p className="m-0 text-encre-douce">Range chaque tâche dans la bonne liste, ou marque « Réglé » ce qui s'est fait en séance.</p>}
 
       {n === 0 ? (
         <EmptyState>{m.can_write ? "Pas encore de tâche. Ajoute-en une pour la suivre après la séance." : "Pas encore de tâche."}</EmptyState>
@@ -223,10 +224,10 @@ function Facts({ a }: { a: MeetingAction }) {
   else if (a.todo)
     state = a.todo.url ? (
       <Link to={a.todo.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center ${link}`}>
-        Tâche créée dans {a.todo.location ?? "un projet"}
+        Tâche créée dans {a.todo.location ?? "une liste"}
       </Link>
     ) : (
-      `Tâche créée dans ${a.todo.location ?? "un projet"}`
+      `Tâche créée dans ${a.todo.location ?? "une liste"}`
     );
   return (
     <div className="flex min-w-0 flex-col gap-0.5" data-task-facts>
@@ -261,7 +262,7 @@ const persons = (people: Person[], empty: string) => [{ value: "", label: empty 
 function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; onClose: () => void }) {
   const add = useAddAction(m.id);
   const [body, setBody] = useState("");
-  const [project, setProject] = useState("");
+  const [place, setPlace] = useState("");
   const [holder, setHolder] = useState("");
   const error = useFieldError();
   const bodyField = useRef<HTMLInputElement>(null);
@@ -280,7 +281,7 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
       {
         body: t,
         assignee_ids: holder ? [Number(holder)] : [],
-        project_id: project ? Number(project) : null,
+        ...destination(place),
       },
       {
         onSuccess: () => {
@@ -296,14 +297,6 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
       },
     );
   };
-
-  const projects = [
-    { value: "", label: "La liste de cet événement" },
-    ...(m.task_targets?.projects ?? []).map((p) => ({
-      value: String(p.id),
-      label: p.name,
-    })),
-  ];
 
   return (
     <form
@@ -337,8 +330,8 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
         {error.message("task-add-body")}
       </div>
       <div className={labelClass}>
-        <span aria-hidden="true">Projet (optionnel)</span>
-        <SearchableList label="Projet (optionnel)" options={projects} value={project} onChoose={setProject} testId="task-add-project" />
+        <span aria-hidden="true">Liste (optionnel)</span>
+        <SearchableList label="Liste (optionnel)" options={birthOptions(m.task_targets)} value={place} onChoose={setPlace} testId="task-add-list" />
       </div>
       <div className={labelClass}>
         <span aria-hidden="true">Porteur (optionnel)</span>
@@ -487,9 +480,11 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
   const t = m.task_targets ?? { projects: [], lists: [], list_projects: [] };
   const birth = !a.todo;
   const ident = `task-${a.id}-file`;
-  const current = a.todo?.list_id && t.lists.some((l) => l.id === a.todo?.list_id) ? String(a.todo.list_id) : String(t.lists[0]?.id ?? "");
+  const options = filingOptions(t);
+  const here = `l:${a.todo?.list_id}`;
+  const current = options.some((o) => o.value === here) ? here : (options[0]?.value ?? "");
   const [list, setList] = useState(current);
-  const [fresh, setNew] = useState(t.lists.length === 0);
+  const [fresh, setNew] = useState(options.length === 0);
   const [project, setProject] = useState(String(t.list_projects[0]?.id ?? ""));
   const [listName, setListName] = useState("");
   const [assigned, setAssigned] = useState(a.assignee_ids[0] ? String(a.assignee_ids[0]) : "");
@@ -500,10 +495,10 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
     if (error.text) nameField.current?.focus();
   }, [error.text, error.key]);
 
-  if (t.lists.length === 0 && t.list_projects.length === 0)
+  if (options.length === 0 && t.list_projects.length === 0)
     return (
       <div className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3">
-        <p className="m-0 text-encre-douce">Aucun projet avec des tâches ne t'est accessible.</p>
+        <p className="m-0 text-encre-douce">Aucune liste de tâches ne t'est accessible.</p>
         <div>
           <button type="button" data-focus={`${a.id}-file-first`} onClick={onDone} className={secondaryClass}>
             Fermer
@@ -534,19 +529,19 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
       action = {
         kind: "promote",
         actionId: a.id,
-        todolist_recording_id: Number(list),
+        ...destination(list)!,
         ...continuation,
       };
     else
       action = {
         kind: "move",
         actionId: a.id,
-        todolist_recording_id: Number(list),
+        ...destination(list)!,
       };
     error.setText(null);
     file.mutate(action, {
       onSuccess: () => {
-        const either = fresh ? `la nouvelle liste « ${listName.trim()} »` : (t.lists.find((l) => String(l.id) === list)?.label ?? "la liste choisie");
+        const either = fresh ? `la nouvelle liste « ${listName.trim()} »` : (options.find((o) => o.value === list)?.label ?? "la liste choisie");
         feedback.announce(`« ${a.body} » est rangée dans ${either}.`);
         onDone();
       },
@@ -572,7 +567,7 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
       data-testid="task-file-form"
     >
       {a.todo?.location && <p className="m-0 text-sm text-encre-douce">Aujourd'hui dans {a.todo.location}.</p>}
-      {t.lists.length > 0 && (
+      {options.length > 0 && (
         <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-x-4 border-0 p-0">
           <legend className="mb-1 p-0 text-sm font-bold text-encre-douce">Où la ranger ?</legend>
           {t.list_projects.length > 0 &&
@@ -593,26 +588,23 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
       )}
       {!fresh ? (
         <div className={labelClass}>
-          <span aria-hidden="true">Projet et liste</span>
+          <span aria-hidden="true">Liste</span>
           <div data-focus={t.list_projects.length > 0 ? undefined : `${a.id}-file-first`}>
             <SearchableList
-              label="Projet et liste"
-              options={t.lists.map((l) => ({
-                value: String(l.id),
-                label: l.label,
-              }))}
+              label="Liste"
+              options={options}
               value={list}
               onChoose={setList}
               testId="task-file-list"
             />
           </div>
-          <span className="text-xs font-normal text-texte-discret">Seulement les projets auxquels tu as accès.</span>
+          <span className="text-xs font-normal text-texte-discret">Seulement les listes où tu peux écrire.</span>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <div className={labelClass}>
             <span aria-hidden="true">Dans quel projet ?</span>
-            <div data-focus={t.lists.length === 0 ? `${a.id}-file-first` : undefined}>
+            <div data-focus={options.length === 0 ? `${a.id}-file-first` : undefined}>
               <SearchableList
                 label="Dans quel projet ?"
                 options={t.list_projects.map((p) => ({

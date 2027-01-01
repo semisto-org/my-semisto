@@ -7,10 +7,11 @@ import { SearchableList } from "../../../ui/SearchableList";
 import { focus } from "../../academy/AcademyLayout";
 import { refusal, type Feedback } from "../Common";
 import { firstName } from "./calculations";
+import { birthOptions, destination } from "../taskLists";
 
 // La colonne de droite : ce qu'on tire de la réunion, sans quitter le point.
 // « Une tâche à ajouter » : quoi, qui (des visages à cocher, plusieurs
-// possibles) et, si on veut, le projet où la ranger. La tâche part dans le
+// possibles) et, si on veut, la liste où la ranger. La tâche part dans le
 // tiroir du bas, qui sautille pour le dire.
 
 export type DecideHandle = { focusTask: () => void };
@@ -41,7 +42,7 @@ function NewTask({ m, me, feedback, onAddition, field: fieldWhat }: { m: Meeting
   const add = useAddAction(m.id);
   const [text, setText] = useState("");
   const [who, setWho] = useState<number[] | null>(null);
-  const [project, setProject] = useState("");
+  const [place, setPlace] = useState("");
   const [more, setMore] = useState(false);
   const [error, setError, key] = useAlertText();
   const self = me && m.people.some((p) => p.id === me.id) ? [me.id] : [];
@@ -53,7 +54,7 @@ function NewTask({ m, me, feedback, onAddition, field: fieldWhat }: { m: Meeting
   const near = (id: number) => participants.has(id) || id === me?.id || chosen.includes(id);
   const other = participants.size > 0 ? m.people.filter((p) => !near(p.id)).length : 0;
   const visible = m.people.filter((p) => all || other === 0 || near(p.id));
-  const projects = m.task_targets?.projects ?? [];
+  const lists = birthOptions(m.task_targets);
 
   const toggle = (id: number) => setWho(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
 
@@ -67,7 +68,7 @@ function NewTask({ m, me, feedback, onAddition, field: fieldWhat }: { m: Meeting
       return;
     }
     add.mutate(
-      { body: t, assignee_ids: chosen, project_id: project ? Number(project) : null },
+      { body: t, assignee_ids: chosen, ...destination(place) },
       {
         onSuccess: () => {
           setText("");
@@ -143,15 +144,15 @@ function NewTask({ m, me, feedback, onAddition, field: fieldWhat }: { m: Meeting
           )}
         </fieldset>
       )}
-      {more && projects.length > 0 && (
+      {more && lists.length > 1 && (
         <div className="mt-3">
           <SearchableList
-            label="Projet où la ranger"
-            visibleLabel="Projet"
-            options={[{ value: "", label: "La liste de cet événement" }, ...projects.map((p) => ({ value: String(p.id), label: p.name }))]}
-            value={project}
-            onChoose={setProject}
-            testId="focus-task-project"
+            label="Liste où la ranger"
+            visibleLabel={labelClass}
+            options={lists}
+            value={place}
+            onChoose={setPlace}
+            testId="focus-task-list"
           />
         </div>
       )}
@@ -164,9 +165,9 @@ function NewTask({ m, me, feedback, onAddition, field: fieldWhat }: { m: Meeting
         >
           {add.isPending ? "Ajout…" : "Ajouter la tâche"}
         </button>
-        {projects.length > 0 && !more && (
+        {lists.length > 1 && !more && (
           <button type="button" onClick={() => setMore(true)} className={`text-[13px] text-prune underline underline-offset-[3px] hover:text-encre ${focus}`}>
-            Dans un projet…
+            Choisir la liste…
           </button>
         )}
       </div>

@@ -20,7 +20,8 @@ class MeetingRecapTest < ActiveSupport::TestCase
     @hub = hubs(:wallonie)
     @type = @hub.meeting_types.create!(name: "Semisto Day")
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer,
-                               access: "all_access")
+                               access: "invite_only")
+    [ @maelle ].compact.each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
     @june = edit!("Semisto Day — été", 90.days.ago)
     @september = edit!("Semisto Day — automne", 2.days.from_now)

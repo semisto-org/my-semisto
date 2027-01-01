@@ -110,6 +110,38 @@ describe("Academy, l'onglet Tâches d'une session", () => {
     expect(screen.getByRole("link", { name: "Organisation" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("is the one list of the activity: groups in cards, what is done in place, where a task comes from", async () => {
+    const list = WITH.todoset!.lists[0]!;
+    stub({
+      data: {
+        ...WITH,
+        todoset: {
+          ...WITH.todoset!,
+          lists: [
+            {
+              ...list,
+              tasks: [...list.tasks, task(22, "Chercher un verger", { origin: { kind: "meeting", on: "2026-12-15" }, assignees: [{ id: 5, name: "Julie Exemple" }] }), task(23, "Annoncer", { origin: { kind: "workflow", on: null } })],
+              completed: [task(24, "Fixer la date", { completed: true })],
+            },
+          ],
+        },
+      },
+    });
+    renderPage();
+    expect(await screen.findByTestId("session-tasks-progress")).toHaveTextContent("1 faite sur 5");
+    expect(screen.getByTestId("session-tasks-single")).toHaveTextContent("La même liste se trouve dans Tâches. Cette activité n'en a pas d'autre.");
+    const group = screen.getByRole("region", { name: "Avant le week-end" });
+    expect(within(group).getByText("3 à faire")).toBeInTheDocument();
+    expect(within(group).getByText("Décidée en réunion le 15 décembre")).toBeInTheDocument();
+    expect(within(group).getByText("Ajoutée par le workflow")).toBeInTheDocument();
+    expect(within(group).getByRole("img", { name: "Assignée à Julie Exemple" })).toBeInTheDocument();
+    expect(within(group).getByRole("checkbox", { name: "Fixer la date" })).toBeChecked();
+    expect(within(screen.getByRole("region", { name: "Général" })).getByText("1 à faire")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nouveau groupe" })).toBeInTheDocument();
+    expect(screen.queryByText("Nouvelle liste")).toBeNull();
+    expect(screen.getByRole("link", { name: "Annoncer" })).toHaveAttribute("href", "/projects/11/todos/23?from=activity-4");
+  });
+
   it("adds a task with its due date and who it is for, announces it and gives the focus back", async () => {
     const { calls } = stub();
     renderPage();
@@ -128,7 +160,10 @@ describe("Academy, l'onglet Tâches d'une session", () => {
 
     fireEvent.change(within(form).getByRole("textbox", { name: "Tâche" }), { target: { value: " Prévoir le pique-nique " } });
     fireEvent.change(within(form).getByLabelText("Échéance"), { target: { value: "2027-01-08" } });
-    fireEvent.change(within(form).getByRole("combobox", { name: "Pour" }), { target: { value: "6" } });
+    const who = within(form).getByRole("combobox", { name: "Pour" });
+    fireEvent.click(who);
+    fireEvent.change(who, { target: { value: "tom" } });
+    fireEvent.click(within(form).getByRole("option", { name: "Tom Exemple" }));
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter" }));
 
     await waitFor(() => expect(screen.getByTestId("taches-annonce")).toHaveTextContent("Tâche ajoutée : Prévoir le pique-nique. Tom Exemple est absent·e, de retour le 9 janv."));

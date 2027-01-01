@@ -236,13 +236,13 @@ const SESSION_ARTICLES: HelpArticle[] = [
     sections: [
       section(
         "Organiser",
-        "Range les tâches en listes : logistique, supports, suivi des participants…",
-        "« Utiliser un modèle de liste » dépose d'un coup les étapes qu'on refait à chaque session.",
+        "Cette activité n'a qu'une liste, la même que dans la section « Tâches ». Range ses tâches en groupes : logistique, supports, suivi des participants…",
+        "« Partir d'un modèle » dépose d'un coup les étapes qu'on refait à chaque session.",
         "Si le workflow est lancé, ses tâches arrivent ici toutes seules.",
       ),
     ],
     tour: [
-      step(['main section[aria-labelledby="session-taches-titre"]', "#session-taches-titre"], "Les listes", "Coche une tâche faite, clique dessus pour l'ouvrir."),
+      step(['main section[aria-labelledby="session-taches-titre"]', "#session-taches-titre"], "Les tâches", "Coche une tâche faite, clique dessus pour l'ouvrir."),
       SESSION_TABS,
     ],
   },

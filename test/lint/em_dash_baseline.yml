@@ -1,4 +1,4 @@
-# 3580 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 3579 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/new.html.erb: 1
@@ -747,7 +747,6 @@ app/models/meeting_note.rb: 1
 app/models/member.rb: 1
 app/models/member_enrollment.rb: 1
 app/models/payment.rb: 3
-app/models/schedule_entry.rb: 1
 app/models/wal_on_map_client.rb: 1
 app/services/demo/seeder.rb: 22
 app/services/mcp/server.rb: 6

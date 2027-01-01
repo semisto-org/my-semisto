@@ -169,9 +169,9 @@ function TaskRow({ m, a, feedback, news_item: fresh }: { m: MeetingPage; a: Meet
   const remove = useRemoveAction(m.id);
   const [mode, setMode] = useState<"lire" | "modifier" | "supprimer" | "ranger">("lire");
   const [text, setText] = useState(a.body);
-  const filable = (m.task_targets?.collective_lists?.length ?? 0) > 0 || (m.task_targets?.collective_todoset_id ?? null) !== null;
+  const filable = (m.task_targets?.activities?.length ?? 0) > 0 || (m.task_targets?.collective_lists?.length ?? 0) > 0 || (m.task_targets?.collective_todoset_id ?? null) !== null;
   const checkmark = done(a);
-  const row = a.todo && a.todo.in_meeting_list === false ? a.todo.location : null;
+  const row = a.todo && a.todo.to_file === false ? a.todo.location : null;
 
   const save = () => {
     const t = text.trim();

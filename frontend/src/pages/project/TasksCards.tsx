@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/me";
 import { moveInOrder, useOrderLists, useRetainFinishedLists, useProjectTasks, type TaskList, type ProjectTask, type TodosetProject } from "../../api/projectTodoset";
 import { useCreateTodolist } from "../../api/projectTodolist";
-import { gapInDays, dueDate } from "../../lib/dates";
+import { useActivityCards, type ActivityCard } from "../../api/academySessionTasks";
+import { dayAndMonth, dayNumber, gapInDays, dueDate, range, shortMonth } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
@@ -25,6 +26,8 @@ import { COLLECTIVE } from "./taskBucket";
 // une modale ; cliquer une tâche la montre dans la même modale, avec le retour à
 // sa liste et la tâche voisine. L'adresse suit (/tasks/todolists/:id,
 // /tasks/todos/:id) : un lien partagé rouvre la même modale sur les cartes.
+// En tête, les activités Academy (Michael, 2027-01-01) : chacune a une seule liste,
+// la même que sur sa page, où sa carte mène.
 // L'ordre des cartes est celui des listes ; tout membre le change en glissant une
 // carte (ou au clavier, flèches sur sa poignée). Une liste neuve arrive à la fin.
 
@@ -193,7 +196,11 @@ function Cards({
   };
 
   const open = lists.filter((l) => !l.finished).flatMap(openOf);
-  const overdue = open.filter((t) => t.due_on && gapInDays(t.due_on, date) < 0).length;
+  const activities = useActivityCards().data ?? [];
+  const nbLists = lists.filter((l) => !l.finished).length + activities.length;
+  const nbOpen = open.length + activities.reduce((n, a) => n + a.open, 0);
+  const overdue = open.filter((t) => t.due_on && gapInDays(t.due_on, date) < 0).length + activities.reduce((n, a) => n + a.overdue, 0);
+  const shownActivities = activities.filter((a) => (filter === "moi" ? a.mine : filter === "echeance" ? a.dated : true));
   const free = todoset.free.tasks;
   const [creation, setCreation] = useState(false);
 
@@ -202,7 +209,6 @@ function Cards({
       <PageHeader
         title="Tâches"
         titleRef={title}
-        lead="Les listes du collectif, hors projet. Tous les membres actifs y ont accès et peuvent s'y assigner."
         actions={
           <>
             <ToolActions todoset={todoset} hubId={hubId} projectId={COLLECTIVE} singleReading={singleReading} announce={announce} />
@@ -217,17 +223,17 @@ function Cards({
 
       <TasksTabs />
 
-      {todoset.lists.length === 0 && !creation ? (
+      {todoset.lists.length === 0 && activities.length === 0 && !creation ? (
         <EmptyState title="Pas encore de liste" sentence="Une liste rassemble les tâches d'un même sujet. Crée la première." action={singleReading ? undefined : { label: "Nouvelle liste", onClick: () => setCreation(true) }} />
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-secondaire text-texte-discret" data-help="tasks-summary">
               <span>
-                <b className="text-encre">{lists.filter((l) => !l.finished).length}</b> liste{lists.filter((l) => !l.finished).length > 1 ? "s" : ""}
+                <b className="text-encre">{nbLists}</b> liste{nbLists > 1 ? "s" : ""}
               </span>
               <span>
-                <b className="text-encre">{open.length}</b> tâche{open.length > 1 ? "s" : ""} à faire
+                <b className="text-encre">{nbOpen}</b> tâche{nbOpen > 1 ? "s" : ""} à faire
               </span>
               {overdue > 0 && (
                 <span className="font-bold text-ton-erreur">
@@ -239,7 +245,7 @@ function Cards({
               {(
                 [
                   ["toutes", "Toutes"],
-                  ["moi", "Assignées à moi"],
+                  ["moi", "Les miennes"],
                   ["echeance", "Avec échéance"],
                 ] as const
               ).map(([id, label]) => (
@@ -256,7 +262,13 @@ function Cards({
             </div>
           </div>
 
-          <ul role="list" className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 xl:gap-5" {...drag.zone}>
+          {shownActivities.length > 0 && <Activities activities={shownActivities} date={date} />}
+
+          {activities.length > 0 && (visible.length > 0 || filter === "toutes") && (
+            <GroupTitle id="autres-listes" title="Les autres listes" hint="Le reste du travail du collectif, par sujet." />
+          )}
+
+          <ul role="list" aria-labelledby={activities.length > 0 && (visible.length > 0 || filter === "toutes") ? "autres-listes" : undefined} className={grid} {...drag.zone}>
             {visible.map((l) => (
               <Card
                 key={l.id}
@@ -287,7 +299,7 @@ function Cards({
             )}
           </ul>
 
-          {visible.length === 0 && filter !== "toutes" && (
+          {visible.length === 0 && shownActivities.length === 0 && filter !== "toutes" && (
             <p className="m-0 text-encre-douce">{filter === "moi" ? "Aucune liste ne t'assigne une tâche à faire." : "Aucune liste n'a de tâche avec échéance."}</p>
           )}
 
@@ -322,6 +334,160 @@ function Cards({
   );
 }
 
+const grid = "m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 xl:gap-5";
+
+function GroupTitle({ id, title, hint, children }: { id: string; title: string; hint: string; children?: ReactNode }) {
+  return (
+    <div className="-mb-1 mt-2 flex items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h2 id={id} className="m-0 text-2xl font-extrabold text-encre">
+          {title}
+        </h2>
+        <p className="m-0 mt-0.5 text-courant text-texte-discret">{hint}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// ── Les activités Academy ────────────────────────────────────────────────────
+
+const AHEAD = 3;
+
+function Activities({ activities, date }: { activities: ActivityCard[]; date: string }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? activities : activities.slice(0, AHEAD);
+  return (
+    <section aria-labelledby="activites-academy" className="flex flex-col gap-5" data-testid="academy-activities">
+      <GroupTitle id="activites-academy" title="Activités Academy" hint="La liste se crée toute seule avec l'activité.">
+        {activities.length > AHEAD && (
+          <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={`inline-flex min-h-11 shrink-0 items-end rounded text-courant font-bold text-prune underline sm:min-h-0 ${focus}`}>
+            {all ? "Voir moins" : <>Voir les {activities.length}<span className="max-sm:sr-only">&nbsp;activités</span></>}
+          </button>
+        )}
+      </GroupTitle>
+      <ul role="list" className={grid}>
+        {shown.map((a) => (
+          <ActivityCardItem key={a.id} a={a} date={date} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// « 13 février au 13 mars », « 13 et 14 mars », « 20 mars ».
+export function activityDates(from: string | null, until: string | null): string {
+  if (!from) return "Date à fixer";
+  if (!until || until === from) return dayAndMonth(from);
+  if (gapInDays(until, from) === 1 && from.slice(0, 7) === until.slice(0, 7)) return `${dayNumber(from)} et ${dayAndMonth(until)}`;
+  return range(from, until).replace(/ \d{4}/g, "");
+}
+
+function ActivityCardItem({ a, date }: { a: ActivityCard; date: string }) {
+  const total = a.open + a.done;
+  const titleId = `carte-activite-${a.id}`;
+  const next = a.preview.find((t) => t.due_on && gapInDays(t.due_on, date) >= 0);
+  return (
+    <li className="relative list-none rounded-carte bg-white shadow-carte-douce transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-card-hover focus-within:shadow-card-hover">
+      <Link to={`/academy/sessions/${a.id}/tasks`} aria-labelledby={titleId} className={`flex h-full flex-col gap-3 rounded-carte px-[22px] pb-[18px] pt-5 text-encre no-underline ${focus}`}>
+        <span className="flex items-start gap-3">
+          <span aria-hidden="true" className="flex h-[45px] w-[50px] shrink-0 flex-col items-center justify-center rounded-xl bg-tuile-rose leading-none text-ton-erreur">
+            {a.from ? (
+              <>
+                <span className="text-lg font-black leading-none tabular-nums">{dayNumber(a.from)}</span>
+                <span className="mt-0.5 text-xs font-bold leading-none">{shortMonth(a.from)}</span>
+              </>
+            ) : (
+              <span className="text-lg font-black">?</span>
+            )}
+          </span>
+          <span className="min-w-0">
+            <h3 id={titleId} className="m-0 line-clamp-2 text-h3-carte font-black leading-[1.2] [overflow-wrap:anywhere]">
+              {a.name}
+            </h3>
+            <span className="mt-0.5 block text-secondaire text-texte-discret">{activityDates(a.from, a.until)}</span>
+          </span>
+        </span>
+        <Progress done={a.done} total={total} open={a.open} />
+        <Preview tasks={a.preview} remainder={a.open - a.preview.length} date={date} empty={total === 0} />
+        {(a.overdue > 0 || next || a.people.length > 0) && (
+          <span className="flex min-h-7 items-center justify-between gap-2">
+            <span className="flex flex-wrap gap-1.5">
+              <DueChip overdue={a.overdue} next={next?.due_on ?? null} date={date} />
+            </span>
+            <People people={a.people} />
+          </span>
+        )}
+      </Link>
+    </li>
+  );
+}
+
+function Progress({ done, total, open }: { done: number; total: number; open: number }) {
+  return (
+    <span className="block">
+      <span className="block h-1.5 overflow-hidden rounded-full bg-terre" aria-hidden="true">
+        <span className="block h-full rounded-full bg-vert-action" style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
+      </span>
+      <span className="mt-1.5 flex justify-between text-xs text-texte-discret">
+        <span>{total === 0 ? "Liste vide" : open === 0 ? "Tout est fait" : done ? `${done} faite${done > 1 ? "s" : ""} sur ${total}` : "Rien de coché pour l'instant"}</span>
+        {open > 0 && <b className="text-encre">{open} à faire</b>}
+      </span>
+    </span>
+  );
+}
+
+function Preview({ tasks, remainder, date, empty }: { tasks: { id: number; title: string; due_on: string | null }[]; remainder: number; date: string; empty: boolean }) {
+  return (
+    <span className="flex flex-1 flex-col gap-1.5">
+      {tasks.map((t) => {
+        const overdue = !!t.due_on && gapInDays(t.due_on, date) < 0;
+        return (
+          <span key={t.id} className="flex items-center gap-2 text-[13.5px] text-encre-douce">
+            <span aria-hidden="true" className="size-[13px] shrink-0 rounded-[4px] ring-[1.5px] ring-inset ring-prune/40" />
+            <span className="line-clamp-1 min-w-0 flex-1">{t.title}</span>
+            {t.due_on && (
+              <span className={`shrink-0 text-[11.5px] font-bold ${overdue ? "text-ton-erreur" : "text-ton-attention"}`}>
+                <span className="sr-only">{overdue ? "En retard, échéance : " : "Échéance : "}</span>
+                {dueDate(t.due_on, date)}
+              </span>
+            )}
+          </span>
+        );
+      })}
+      {remainder > 0 && (
+        <span className="pl-[21px] text-[12.5px] text-texte-discret">
+          + {remainder} autre{remainder > 1 ? "s" : ""}
+        </span>
+      )}
+      {empty && <span className="text-[13.5px] italic text-texte-discret">Aucune tâche pour l'instant</span>}
+    </span>
+  );
+}
+
+function DueChip({ overdue, next, date }: { overdue: number; next: string | null; date: string }) {
+  if (overdue > 0) return <span className="inline-flex h-6 items-center rounded-full bg-tuile-rose px-2.5 text-pastille font-bold text-ton-erreur">{overdue} en retard</span>;
+  if (next) return <span className="inline-flex h-6 items-center rounded-full bg-tuile-ble px-2.5 text-pastille font-bold text-ton-attention">Échéance {dueDate(next, date)}</span>;
+  return null;
+}
+
+function People({ people }: { people: { id: number; name: string }[] }) {
+  if (people.length === 0) return null;
+  const visible = people.slice(0, 4);
+  return (
+    <span role="img" aria-label={`Tâches assignées à ${people.map((p) => p.name).join(", ")}`} className="flex items-center">
+      <span className="flex -space-x-1.5">
+        {visible.map((p) => (
+          <Avatar key={p.id} name={p.name} size={28} />
+        ))}
+      </span>
+      {people.length > visible.length && <span className="ml-1 text-xs font-bold text-texte-discret">+{people.length - visible.length}</span>}
+    </span>
+  );
+}
+
+// ── Une liste ────────────────────────────────────────────────────────────────
+
 function Card({
   list,
   date,
@@ -346,7 +512,6 @@ function Card({
   const delay = open.filter((t) => t.due_on && gapInDays(t.due_on, date) < 0).length;
   const next = preview.find((t) => t.due_on && gapInDays(t.due_on, date) >= 0);
   const people = peopleOf(list);
-  const visible = people.slice(0, 4);
   const titleId = `carte-liste-${list.id}`;
 
   return (
@@ -360,9 +525,9 @@ function Card({
         className={`flex h-full flex-col gap-3 rounded-carte px-[22px] pb-[18px] pt-5 text-encre no-underline sm:min-h-[212px] ${focus}`}
       >
         <span className="flex items-start justify-between gap-3">
-          <h2 id={titleId} className="m-0 line-clamp-2 text-h3-carte font-black leading-[1.2] [overflow-wrap:anywhere]">
+          <h3 id={titleId} className="m-0 line-clamp-2 text-h3-carte font-black leading-[1.2] [overflow-wrap:anywhere]">
             {list.title}
-          </h2>
+          </h3>
           <span className="shrink-0 text-[22px] font-black leading-none tabular-nums" aria-label={`${open.length} à faire`}>
             {open.length}
           </span>
@@ -378,34 +543,12 @@ function Card({
           </span>
         </span>
 
-        <span className="flex flex-1 flex-col gap-1.5">
-          {preview.map((t) => {
-            const overdue = !!t.due_on && gapInDays(t.due_on, date) < 0;
-            return (
-              <span key={t.id} className="flex items-center gap-2 text-[13.5px] text-encre-douce">
-                <span aria-hidden="true" className="size-[13px] shrink-0 rounded-[4px] ring-[1.5px] ring-inset ring-prune/40" />
-                <span className="line-clamp-1 min-w-0 flex-1">{t.title}</span>
-                {t.due_on && (
-                  <span className={`shrink-0 text-[11.5px] font-bold ${overdue ? "text-ton-erreur" : "text-ton-attention"}`}>
-                    <span className="sr-only">{overdue ? "En retard, échéance : " : "Échéance : "}</span>
-                    {dueDate(t.due_on, date)}
-                  </span>
-                )}
-              </span>
-            );
-          })}
-          {remainder > 0 && <span className="pl-[21px] text-[12.5px] text-texte-discret">+ {remainder} autre{remainder > 1 ? "s" : ""}</span>}
-          {total === 0 && <span className="text-[13.5px] italic text-texte-discret">Aucune tâche pour l'instant</span>}
-        </span>
+        <Preview tasks={preview} remainder={remainder} date={date} empty={total === 0} />
 
         {(delay > 0 || next || list.groups.length > 0 || list.finished || people.length > 0) && (
         <span className="flex min-h-7 items-center justify-between gap-2">
           <span className="flex flex-wrap gap-1.5">
-            {delay > 0 ? (
-              <span className="inline-flex h-6 items-center rounded-full bg-tuile-rose px-2.5 text-pastille font-bold text-ton-erreur">{delay} en retard</span>
-            ) : next ? (
-              <span className="inline-flex h-6 items-center rounded-full bg-tuile-ble px-2.5 text-pastille font-bold text-ton-attention">Échéance {dueDate(next.due_on!, date)}</span>
-            ) : null}
+            <DueChip overdue={delay} next={next?.due_on ?? null} date={date} />
             {list.groups.length > 0 && (
               <span className="inline-flex h-6 items-center rounded-full bg-tuile-lavande px-2.5 text-pastille font-bold text-encre-douce">
                 {list.groups.length} groupe{list.groups.length > 1 ? "s" : ""}
@@ -413,16 +556,7 @@ function Card({
             )}
             {list.finished && <span className="inline-flex h-6 items-center rounded-full bg-tuile-pousse px-2.5 text-pastille font-bold text-ton-succes">Terminée</span>}
           </span>
-          {people.length > 0 && (
-            <span role="img" aria-label={`Tâches assignées à ${people.map((p) => p.name).join(", ")}`} className="flex items-center">
-              <span className="flex -space-x-1.5">
-                {visible.map((p) => (
-                  <Avatar key={p.id} name={p.name} size={28} />
-                ))}
-              </span>
-              {people.length > visible.length && <span className="ml-1 text-xs font-bold text-texte-discret">+{people.length - visible.length}</span>}
-            </span>
-          )}
+          <People people={people} />
         </span>
         )}
       </Link>

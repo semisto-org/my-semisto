@@ -5072,6 +5072,7 @@ fr:
     porteur_optionnel: "Porteur (optionnel)"
     projet_optionnel: "Projet (optionnel)"
     projet_refuse: "Ce projet n'accepte pas de tâche de ta part."
+    liste_refusee: "Cette liste n'accepte pas de tâche de ta part."
     porteur_a_definir: "porteur à définir"
     ajouter_bouton: "Ajouter"
     enregistrer: "Enregistrer"

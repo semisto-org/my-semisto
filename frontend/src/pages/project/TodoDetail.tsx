@@ -39,7 +39,7 @@ import { PeopleChoice } from "../academy/Settings";
 import { DocumentEditor, type EditorHandle } from "../messaging/RichEditor";
 import { emptyBody, textOf } from "../messaging/rich";
 import { useAlertText } from "../../lib/announce";
-import { FROM_ACADEMY, ACADEMY_TASKS, useFromAcademy } from "./fromAcademy";
+import { useOrigin, type Origin } from "./fromAcademy";
 
 // Le seau de la tâche : son projet, ou la section « Tâches » du collectif.
 const bucketOf = (data: ProjectTodo): Bucket => (data.project.collective ? COLLECTIVE : data.project.id);
@@ -106,7 +106,7 @@ type Ctx = {
   hubId: number;
   heading: React.RefObject<HTMLHeadingElement | null>;
   // Ouverte depuis Academy › Tâches (`?from=academy`) : les retours y reviennent et les liens voisins le gardent.
-  fromAcademy: boolean;
+  fromAcademy: Origin | null;
 };
 
 // `inModal` : ouverte dans la modale de la section « Tâches » du collectif (TasksCards.tsx), qui porte
@@ -146,9 +146,9 @@ export function TodoDetail({ inModal = false }: { inModal?: boolean } = {}) {
 
   // Data already shown stays if a reload fails.
   const notFound = !valid || (!data && query.error instanceof ApiError && [403, 404].includes(query.error.status));
-  const fromAcademy = useFromAcademy();
-  const back = fromAcademy ? ACADEMY_TASKS : taskScreen(projectId);
-  const continuation = fromAcademy ? FROM_ACADEMY : "";
+  const fromAcademy = useOrigin();
+  const back = fromAcademy ? fromAcademy.back : taskScreen(projectId);
+  const continuation = fromAcademy?.query ?? "";
 
   return (
     <div className={`flex flex-col gap-5 pb-10 ${inModal ? "" : "max-w-[860px]"}`}>
@@ -159,7 +159,7 @@ export function TodoDetail({ inModal = false }: { inModal?: boolean } = {}) {
           className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}
         >
           <span aria-hidden="true">←</span>
-          {fromAcademy ? "Academy › Tâches" : data ? data.todoset.title : "Tâches"}
+          {fromAcademy ? fromAcademy.label : data ? data.todoset.title : "Tâches"}
         </Link>
         {data && (
           <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">
@@ -190,7 +190,7 @@ export function TodoDetail({ inModal = false }: { inModal?: boolean } = {}) {
           <p className="m-0 text-encre-douce">
             Cette tâche est introuvable, ou tu n'y as pas accès.{" "}
             <Link to={valid || fromAcademy ? back : "/projects"} className={`font-bold text-prune underline ${focus}`}>
-              {fromAcademy ? "Voir les tâches d'Academy" : valid ? (isCollective(projectId) ? "Voir les tâches" : "Voir les tâches du projet") : "Voir les projets"}
+              {fromAcademy ? fromAcademy.see : valid ? (isCollective(projectId) ? "Voir les tâches" : "Voir les tâches du projet") : "Voir les projets"}
             </Link>
           </p>
           {valid && !isCollective(projectId) && <TrashLink projectId={Number(projectId)} classe={quiet} />}
@@ -227,10 +227,10 @@ function Page({
   data: ProjectTodo;
   heading: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
-  fromAcademy: boolean;
+  fromAcademy: Origin | null;
 }) {
   const ctx: Ctx = { data, announce, writable: data.project.writable, hubId: data.project.hub_id, heading, fromAcademy };
-  const continuation = fromAcademy ? FROM_ACADEMY : "";
+  const continuation = fromAcademy?.query ?? "";
   const { todo } = data;
   const creator = todo.creator?.name ?? "Quelqu'un";
   return (
@@ -1424,7 +1424,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
             trash.mutate(
               { hubId: ctx.hubId, id: data.todo.id },
               {
-                onSuccess: () => navigate(ctx.fromAcademy ? ACADEMY_TASKS : taskScreen(bucketOf(data)), { state: { announcement: `« ${data.todo.title} » est à la corbeille.` } }),
+                onSuccess: () => navigate(ctx.fromAcademy ? ctx.fromAcademy.back : taskScreen(bucketOf(data)), { state: { announcement: `« ${data.todo.title} » est à la corbeille.` } }),
                 onError: (x) => setError(failure(x, "La tâche n'a pas pu être mise à la corbeille.")),
               },
             )

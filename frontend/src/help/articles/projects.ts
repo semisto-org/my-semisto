@@ -414,7 +414,7 @@ export const PROJECT_ARTICLES: HelpArticle[] = [
         title: "Avancer",
         points: [
           "Chaque étape a sa feuille ; tout le monde peut écrire en même temps.",
-          "Les tâches décidées à la fin rejoignent les listes du projet.",
+          "Les tâches décidées à la fin se rangent dans la liste de leur sujet.",
         ],
       },
     ],

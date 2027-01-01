@@ -20,6 +20,8 @@ export type ProjectTask = {
   subtasks: { total: number; done: number } | null;
   comments: number;
   notes: boolean;
+  // La liste d'une activité Academy : posée par son workflow, ou décidée en réunion (`on`, le jour de la réunion).
+  origin?: { kind: "workflow" | "meeting"; on: string | null } | null;
 };
 
 export type TaskGroup = { id: number; title: string; tasks: ProjectTask[] };

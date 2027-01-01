@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ProjectTask, ProjectTasks } from "../../api/projectTodoset";
+import type { ActivityCard } from "../../api/academySessionTasks";
 import type { ProjectTodolist } from "../../api/projectTodolist";
 
 // La section « Tâches » du collectif (hors projet) : les écrans de l'onglet Tâches
@@ -80,7 +81,7 @@ const TODO = {
 
 type Call = { url: string; method: string; body: Record<string, unknown> | undefined };
 
-function stub({ withOther = false }: { withOther?: boolean } = {}) {
+function stub({ withOther = false, activities = [] }: { withOther?: boolean; activities?: ActivityCard[] } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -90,6 +91,7 @@ function stub({ withOther = false }: { withOther?: boolean } = {}) {
       calls.push({ url, method, body });
       const answer = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return answer(ME);
+      if (url.endsWith("/my/hub_tasks/academy_activities")) return answer({ academy_activities: activities });
       if (url.endsWith("/my/hub_tasks/todoset")) return answer({ project_todoset: SECTION });
       if (url.endsWith("/my/hub_tasks/import") && method === "POST") return answer({ item: { id: 200, type: "todolist", title: "Printemps", parent_id: 500 } });
       if (url.endsWith("/my/hub_tasks/todolists/200"))
@@ -156,9 +158,8 @@ describe("Tâches du collectif", () => {
   it("la section : une carte par liste, qui ouvre la liste sous /tasks, sans modèles ni projet", async () => {
     const calls = stub();
     renderPage("/tasks");
-    expect(await screen.findByText(/Tous les membres actifs y ont accès/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Tâches" })).toBeInTheDocument();
-    const card = screen.getByRole("link", { name: "Rangement de la grange" });
+    const card = await screen.findByRole("link", { name: "Rangement de la grange" });
     expect(card).toHaveAttribute("href", "/tasks/todolists/600");
     // Ce qui reste à faire, l'avancement, les personnes assignées ; les tâches elles-mêmes restent dans la liste.
     expect(within(card).getByLabelText("2 à faire")).toBeInTheDocument();
@@ -171,6 +172,39 @@ describe("Tâches du collectif", () => {
     expect(calls.some((a) => a.url.endsWith("/api/v1/my/hub_tasks/todoset"))).toBe(true);
     // L'entrée de la barre latérale mène à la section.
     expect(screen.getAllByRole("link", { name: "Tâches" }).some((l) => l.getAttribute("href") === "/tasks")).toBe(true);
+  });
+
+  it("les activités Academy en tête : une carte par activité, qui mène à sa liste, comptée et filtrée avec les autres", async () => {
+    const activity = (id: number, name: string, extra: Partial<ActivityCard> = {}): ActivityCard => ({
+      id, project_id: id + 100, name, from: "2027-02-13", until: "2027-03-13", open: 7, done: 1, overdue: 0, dated: false, mine: false,
+      preview: [{ id: 901, title: "Lancer la campagne", due_on: null }, { id: 902, title: "Réserver les espaces", due_on: null }], people: [], ...extra,
+    });
+    stub({
+      activities: [
+        activity(1, "Formation des pros", { mine: true }),
+        activity(2, "Création d'une mare", { from: "2027-03-13", until: "2027-03-14" }),
+        activity(3, "Découverte de la greffe", { from: "2027-03-13", until: "2027-03-13" }),
+        activity(4, "Visite de verger", { from: null, until: null }),
+      ],
+    });
+    renderPage("/tasks");
+    const card = await screen.findByRole("link", { name: "Formation des pros" });
+    expect(card).toHaveAttribute("href", "/academy/sessions/1/tasks");
+    expect(card).toHaveTextContent("13 février au 13 mars");
+    expect(card).toHaveTextContent("1 faite sur 8");
+    expect(card).toHaveTextContent("7 à faire");
+    expect(card).toHaveTextContent("+ 5 autres");
+    expect(screen.getByRole("link", { name: "Création d'une mare" })).toHaveTextContent("13 et 14 mars");
+    expect(document.querySelector('[data-help="tasks-summary"]')).toHaveTextContent("6 listes33 tâches à faire1 en retard");
+    expect(screen.getByRole("heading", { level: 2, name: "Les autres listes" })).toBeInTheDocument();
+
+    expect(screen.queryByRole("link", { name: "Visite de verger" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Voir les 4/ }));
+    expect(screen.getByRole("link", { name: "Visite de verger" })).toHaveTextContent("Date à fixer");
+
+    fireEvent.click(screen.getByRole("button", { name: "Les miennes" }));
+    expect(screen.getByRole("link", { name: "Formation des pros" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Création d'une mare" })).toBeNull();
   });
 
   it("l'aperçu d'une carte : les deux tâches à l'échéance la plus proche, le retard d'abord", async () => {

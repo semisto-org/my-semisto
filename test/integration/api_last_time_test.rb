@@ -66,7 +66,7 @@ class ApiLastTimeTest < ActionDispatch::IntegrationTest
     # Seules les OUVERTES voyagent en clair — jamais les quatre.
     assert_equal 2, body["outstanding_actions"].size
     assert_includes body["outstanding_actions"].map { |a| a["id"] }, open.id
-    assert_equal "outstanding", body["outstanding_actions"].first["state"]
+    assert_equal "todo_open", body["outstanding_actions"].first["state"]
   end
 
   test "sans édition précédente, last_time est null — l'absence est une réponse" do

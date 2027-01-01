@@ -2912,6 +2912,7 @@ end
       # v2 : « Tâches » du collectif (hors projet), ouvertes à tous les membres actifs.
       get   "my/hub_tasks/todoset",                  to: "my_hub_tasks#show"
       patch "my/hub_tasks/todoset",                  to: "my_hub_tasks#update"
+      get   "my/hub_tasks/academy_activities",       to: "my_hub_tasks#academy_activities"
       get   "my/hub_tasks/todolists/:id",            to: "my_hub_tasks#todolist", constraints: { id: /\d+/ }
       get   "my/hub_tasks/todos/:id",                to: "my_hub_tasks#todo", constraints: { id: /\d+/ }
       get   "my/hub_tasks/todos/:id/destinations",   to: "my_hub_tasks#destinations", constraints: { id: /\d+/ }

@@ -24,12 +24,17 @@ module Api
         render json: { meeting_actions: entry.meeting_actions.includes(:owner, :created_by).map { |a| serialize(a) } }
       end
 
+      # `todolist_recording_id` (une liste de « Tâches ») ou `project_id` (un projet,
+      # une activité Academy) : où la tâche naît ; sans l'un ni l'autre, là où la
+      # réunion range les siennes (`ScheduleEntry#default_task_list!`).
+      #
       # ISC-1053 (#1167) — la réponse porte la tâche NÉE avec l'action et le
       # titre de sa liste : un client qui crée une action sait immédiatement où
       # atterrit le travail, sans second appel.
       def create
         action = entry.meeting_actions.new(action_params.merge(created_by: Current.user,
-                                                               target_project_id: params[:project_id].presence))
+                                                               target_project_id: params[:project_id].presence,
+                                                               target_list_id: params[:todolist_recording_id].presence))
         # Ajout EN QUEUE par défaut — le défaut de colonne (0) n'est pas une
         # position, c'est un placeholder : sans ceci, tout arriverait « premier ».
         action.position = (entry.meeting_actions.maximum(:position) || -1) + 1 if params[:position].blank?

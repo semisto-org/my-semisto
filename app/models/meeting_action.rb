@@ -45,12 +45,15 @@ class MeetingAction < ApplicationRecord
   validates :body, presence: true
   validate :admissible_holder
 
-  # Michael (2026-11-11) — à la création, la tâche peut naître DIRECTEMENT dans
-  # un projet choisi, sans liste (ses « Tâches libres »), au lieu de la liste de
-  # la réunion. Attribut de passage, lu une fois par `born_with_todo` :
-  # après la naissance, c'est la tâche elle-même qui dit où elle vit.
+  # Michael (2026-11-11, 2027-01-01) — à la création, la tâche peut naître
+  # DIRECTEMENT là où est son sujet : dans un projet ou une activité Academy
+  # (ses tâches libres), ou dans une liste de « Tâches ». Attributs de passage, lus
+  # une fois par `born_with_todo` : après la naissance, c'est la tâche elle-même
+  # qui dit où elle vit.
   attribute :target_project_id, :integer
+  attribute :target_list_id, :integer
   validate :admissible_target_project, on: :create, if: -> { target_project_id.present? }
+  validate :admissible_target_list, on: :create, if: -> { target_list_id.present? }
 
   scope :ordered, -> { order(:position, :id) }
 
@@ -65,8 +68,8 @@ class MeetingAction < ApplicationRecord
   # ── ISC-1053 (#1167) — UNE ACTION NAÎT TO-DO ───────────────────────────────
   # Renversement du 2026-09-09 : la promotion n'est plus un geste de tri
   # d'après-réunion, c'est la NAISSANCE. Dans la même transaction que l'action,
-  # un vrai `Todo` de la spine est composé dans la liste de la réunion
-  # (ISC-1054), par le chemin EXISTANT (`Recording.compose!`, patron de
+  # un vrai `Todo` de la spine est composé dans la liste de son sujet
+  # (`ScheduleEntry#default_task_list!`), par le chemin EXISTANT (`Recording.compose!`, patron de
   # `promote!`). `promoted?` est donc vrai dès la première seconde.
   after_create :born_with_todo
   # ISC-1057 — le to-do SUIT son action : supprimer la ligne met sa tâche à la
@@ -179,8 +182,9 @@ class MeetingAction < ApplicationRecord
   end
 
   # ── ISC-1053 (#1167) — LA NAISSANCE ────────────────────────────────────────
-  # Le to-do naît AVEC l'action, dans la liste de la réunion. Pas de choix de
-  # projet à faire à cet instant : on note, on range après (ISC-1055).
+  # Le to-do naît AVEC l'action, dans la liste choisie, sinon là où la réunion
+  # range les siennes (`default_task_list!`). Aucun choix n'est imposé à cet
+  # instant : on note, on range après (ISC-1055).
   #
   # ROBUSTE PAR DESSEIN : un projet sans outil To-dos ne fait pas échouer la
   # création de l'action — une réunion ne s'arrête pas parce qu'un projet est
@@ -192,7 +196,7 @@ class MeetingAction < ApplicationRecord
     return if promoted?
 
     self.class.transaction(requires_new: true) do
-      list = target_project ? target_project_loose_list : schedule_entry.meeting_todolist!(creator: created_by)
+      list = target_list || (target_project ? target_project_loose_list : schedule_entry.default_task_list!(creator: created_by))
       compose_todo!(list, by: created_by, assignee_id: owner_id)
     end
   rescue NoTodolist, ProjectOffLimits, ActiveRecord::RecordInvalid => e
@@ -244,6 +248,8 @@ class MeetingAction < ApplicationRecord
   def todo_assignees_without_access
     project = todo_recording&.bucket
     return [] if project.nil?
+    # « Tâches » (hors projet) s'ouvre à tous les membres actifs du hub.
+    return assignees.reject { |person| LibraryAccess.active_member?(person, project.hub) } if project.is_a?(Library)
 
     assignees.reject { |person| Project.accessible_to(person, project.hub).exists?(id: project.id) }
   end
@@ -349,6 +355,18 @@ class MeetingAction < ApplicationRecord
     under
   end
 
+  # « À ranger » : née sans qu'on ait choisi sa liste (ou encore dans une liste
+  # datée d'avant 2027). La liste d'une activité Academy est déjà la bonne.
+  def to_file?
+    list = todo_recording&.parent&.recordable
+    return false unless list.is_a?(Todolist)
+    return true if list.schedule_entry_id.present?
+    return false unless list.loose
+
+    bucket = todo_recording.bucket
+    bucket.is_a?(Library) || (bucket == schedule_entry&.recording&.bucket && !bucket.academy?)
+  end
+
   # « Projet · Liste » — où vit la tâche, en un coup d'œil. Nil sans tâche.
   def todo_location
     return nil unless todo_recording
@@ -387,9 +405,8 @@ class MeetingAction < ApplicationRecord
   #
   # C'est la MÊME tâche qui continue (2026-12-24) : la reprise porte le to-do de
   # sa source au lieu d'en faire naître un second, sinon la personne voyait sa
-  # tâche en double dans « Mes tâches » à chaque réunion. Encore dans la liste de
-  # la réunion source, la tâche passe dans celle d'aujourd'hui ; rangée ailleurs,
-  # elle y reste. `assignee_id` : la confier à quelqu'un d'autre au passage.
+  # tâche en double dans « Mes tâches » à chaque réunion. Elle reste dans sa liste ;
+  # seule une tâche encore dans une liste datée d'avant 2027 rejoint celle de son sujet. `assignee_id` : la confier à quelqu'un d'autre au passage.
   def carry_forward!(to:, by:, assignee_id: nil)
     raise NotPreviousEdition unless to&.earlier_meetings(by)&.exists?(id: schedule_entry_id)
     raise AlreadySettled unless outstanding?
@@ -400,7 +417,7 @@ class MeetingAction < ApplicationRecord
     wanted = assignee_id.present? ? [ assignee_id.to_i ] : [ owner_id, *assignee_ids ].compact.uniq
     people = wanted & to.designatable_ids(wanted)
     transaction do
-      change_meeting_list!(to, by)
+      leave_dated_list!(to, by)
       resumption = MeetingAction.create!(
         schedule_entry: to, body: body, created_by: by, carried_from: self,
         owner_id: people.first,
@@ -564,6 +581,20 @@ class MeetingAction < ApplicationRecord
     errors.add(:base, I18n.t("meeting_actions.projet_refuse")) if target_project.nil?
   end
 
+  # La liste choisie : une liste de « Tâches », relue dans l'offre de l'AUTEUR.
+  def target_list
+    return nil if target_list_id.blank?
+
+    hub = schedule_entry&.recording&.bucket&.hub
+    return nil if hub.nil? || created_by.nil?
+
+    @target_list ||= self.class.hub_task_lists(created_by, hub).map(&:first).find { |l| l.id == target_list_id }
+  end
+
+  def admissible_target_list
+    errors.add(:base, I18n.t("meeting_actions.liste_refusee")) if target_list.nil?
+  end
+
   # Sans liste : les « Tâches libres » du projet (`loose_todolist!`, ISC-598),
   # là où « Mes tâches » pose aussi les siennes.
   def target_project_loose_list
@@ -604,14 +635,13 @@ class MeetingAction < ApplicationRecord
     todo_recording.trash!
   end
 
-  def change_meeting_list!(following, by)
+  def leave_dated_list!(following, by)
     list = todo_recording&.parent&.recordable
-    return unless list.is_a?(Todolist) && list.schedule_entry_id == schedule_entry_id
+    return unless list.is_a?(Todolist) && list.schedule_entry_id.present?
 
-    target = following.meeting_todolist!(creator: by)
-    todo_recording.move_to_list!(target, actor: by, clamp_assignees: false)
+    todo_recording.move_to_list!(following.default_task_list!(creator: by), actor: by, clamp_assignees: false)
   rescue NoTodolist
-    nil # Ce projet n'a pas de tâches : elle reste où elle est.
+    nil # Nulle part où la mettre : elle reste où elle est.
   end
 
   # La liste d'arrivée. Deux chemins :
@@ -633,7 +663,8 @@ class MeetingAction < ApplicationRecord
     else
       project = accessible.find_by(id: project_id)
       raise ProjectOffLimits if project.nil?
-      first_list_of(project) || loose_list_of(project, by)
+      # Une activité Academy n'a qu'une liste : la tâche n'est pas glissée dans un de ses groupes.
+      (first_list_of(project) unless project.academy?) || loose_list_of(project, by)
     end
   end
 

@@ -662,12 +662,12 @@ class OpenapiGenerator
       # bornée AU MODÈLE aux projets accessibles au porteur du jeton.
       "/recordings/{recording_id}/meeting_actions" => {
         "get" => { "summary" => "Meeting actions of a ScheduleEntry recording (ordered by position)" },
-        "post" => { "summary" => "Add a meeting action (body, owner_id?, assignee_ids[]?, project_id?). Open to anyone who can see the event (D2). Authored by the token bearer. " \
-                                 "project_id: the todo is born in that project's loose list (no list), instead of the meeting's list; " \
-                                 "it must be a project the bearer can write with tasks enabled (422 otherwise). " \
-                                 "ISC-1053: a REAL spine Todo is composed WITH it, in the meeting's own list " \
-                                 "(title '<meeting title> - <date>', created on the fly in the meeting's project). " \
-                                 "The response carries todo_recording_id and todolist_title. If the project has no " \
+        "post" => { "summary" => "Add a meeting action (body, owner_id?, assignee_ids[]?, project_id?, todolist_recording_id?). Open to anyone who can see the event (D2). Authored by the token bearer. " \
+                                 "ISC-1053: a REAL spine Todo is composed WITH it, in the list of its subject: todolist_recording_id (a list of the hub's « Tâches »), " \
+                                 "or project_id (a project, or the one list of an Academy activity; the todo joins its loose tasks). Either must be one the bearer can write in (422 otherwise). " \
+                                 "With neither: the activity's list for a session of an Academy activity, the hub's « Tâches » without a list for an event the whole hub may open, " \
+                                 "the project's loose tasks for a closed project. A meeting no longer makes a dated list of its own. " \
+                                 "The response carries todo_recording_id and todolist_title. If a closed project has no " \
                                  "todoset the action is still created, without a todo (todo_recording_id null)." }
       },
       "/recordings/{recording_id}/meeting_actions/{id}" => {
@@ -938,6 +938,12 @@ class OpenapiGenerator
                                                           "patch" => { "summary" => "Remember, for the bearer, whether this project's Tasks tool shows its completed lists (v1 #792, the key todoset:<id>:completed_lists is fixed server side, the project being taken like GET). Body {shown_finished_lists: boolean}; answers {project_todoset: {id, shown_finished_lists}}. 404 when the project cannot be opened (a closed session included), 422 invalid_value, 403 impersonation_refused during an impersonation. A display choice: a reader may make it. Scope projecto.",
                                                                        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true,
                                                                                            "schema" => { "type" => "integer" } } ] } },
+      "/my/hub_tasks/academy_activities" => { "get" => {
+        "summary" => "The Academy activities of the current hub as cards of its « Tâches » section: each activity has ONE list of tasks, shown on its own page and here. " \
+                     "Only the sessions the bearer can open, tasks tool on, not cancelled, to come or under way (by first day), then those finished for less than 60 days that still have open tasks. " \
+                     "date, academy_activities [{id (the ParticipantList recording, as in /my/academy/sessions/{id}/tasks), project_id, name, from, until, open, done, overdue (counts), " \
+                     "dated (one open task at least has a due date), mine (one is assigned to the bearer), preview [{id, title, due_on}] (the two next), people [{id, name}]}]. " \
+                     "403 hub_tasks_forbidden for someone who is not an active member. Scope projecto." } },
       "/my/marketplace" => { "get" => { "summary" => "The members' marketplace screen, every hub the bearer is an ASBL member of merged, as My Semisto shows it: " \
                                                      "published listings (unvalidated ones included, flagged validated=false; archived and withdrawn ones never), " \
                                                      "newest first, with v1's price, stock and place labels and a photo; « Proposé par Semisto » outlets on sale " \
@@ -4287,6 +4293,7 @@ class OpenapiGenerator
                        "can_write (the bearer writes in the project and the hub offers the To-dos tool), can_enable (same, and the session has no To-dos tool yet), " \
                        "people [{id, name}] (the session's human members, who a task can be for; empty when read only), tool_url (/app project To-dos tab) or null, " \
                        "then the project To-dos tab matter (date, project, todoset or null), as GET /my/projects/{id}/todoset. " \
+                       "Each task also says where it comes from: origin {kind (workflow|meeting), on (the day of the meeting) or null}, null when someone just added it. " \
                        "Check and add in a list through PATCH /recordings/{id} and POST /todolists/{id}/todos.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },

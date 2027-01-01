@@ -39,6 +39,11 @@ export function longDate(iso: string): string {
   return new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long" }).format(localDay(iso));
 }
 
+// « 15 décembre ».
+export function dayAndMonth(iso: string): string {
+  return new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long" }).format(localDay(iso));
+}
+
 // L'échéance d'une tâche : « Aujourd'hui », « Hier », « Il y a 3 jours ».
 export function dueDate(dueOn: string, today: string): string {
   const gap = gapInDays(dueOn, today);

@@ -43,71 +43,85 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     [ project, list ]
   end
 
-  # ── ISC-1054 — la liste de réunion ─────────────────────────────────────────
+  # ── Where it is born without a chosen list (Michael, 2027-01-01) ────────────
 
-  test "meeting_todolist! compose « Titre — date » dans le projet de la réunion, et la réutilise" do
-    list = @entry.meeting_todolist!(creator: @organizer)
-
-    assert_equal "Todolist", list.recordable_type
-    assert_equal "Weekly Academy du 9 septembre 2026", list.title
-    assert_equal @project, list.bucket
-    assert_equal @todoset, list.parent
-    assert_equal @entry.id, list.recordable.schedule_entry_id
-    assert_not list.recordable.loose, "c'est une liste ORDINAIRE, pas la liste système"
-
-    # Idempotent : un second appel ne compose pas une seconde liste.
-    assert_no_difference -> { Todolist.count } do
-      assert_equal list.id, @entry.meeting_todolist!(creator: @reader).id
-    end
+  def event_in(project, title: "Réunion")
+    calendar = (project.tools.find_by(kind: "schedule") || project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer)).root_recording
+    Recording.compose!(bucket: project, creator: @organizer, parent: calendar,
+                       recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 9, 9, 30)), title: title).recordable
   end
 
-  test "une liste d'avant décembre 2026, titrée avec un tiret cadratin, est adoptée et pas doublée" do
-    former = Recording.compose!(bucket: @project, creator: @organizer, parent: @todoset, recordable: Todolist.new,
-                                  title: "Weekly Academy \u2014 9 septembre 2026")
-
-    assert_no_difference -> { Todolist.count } do
-      assert_equal former.id, @entry.meeting_todolist!(creator: @organizer).id
-    end
-    assert_equal @entry.id, former.recordable.reload.schedule_entry_id
+  def library_list(title = "Communication")
+    library = Library.ensure_for!(@hub, creator: @organizer)
+    Todolist.add_to!(library.ensure_todoset!(@organizer), creator: @organizer, title: title)
   end
 
-  test "la liste de réunion reste offerte par without_loose_todolist (liste ordinaire)" do
-    list = @entry.meeting_todolist!(creator: @organizer)
-    offered = Recording.active.where(recordable_type: "Todolist", bucket_id: @project.id).without_loose_todolist
-    assert_includes offered.map(&:id), list.id
+  test "a closed project keeps its tasks: born in its loose tasks, no dated list" do
+    action = create!
+
+    todo = action.todo_recording
+    assert_equal @project, todo.bucket
+    assert todo.parent.recordable.loose
+    assert_not Todolist.exists?(schedule_entry_id: @entry.id)
+    assert action.to_file?
   end
 
-  test "renommer la liste à la main ne la perd pas — la colonne fait foi" do
-    list = @entry.meeting_todolist!(creator: @organizer)
-    list.update!(title: "Les trucs du mercredi")
+  test "an event the whole hub may open sends its tasks to « Tâches », to file" do
+    open = Project.create!(hub: @hub, name: "QG", kind: "circle", creator: @organizer, access: "all_access")
+    action = event_in(open).meeting_actions.create!(body: "Envoyer l'affiche", created_by: @organizer, owner: @reader)
 
-    assert_equal list.id, @entry.meeting_todolist!(creator: @organizer).id
+    library = Library.find_by!(hub: @hub)
+    todo = action.todo_recording
+    assert_equal library, todo.bucket
+    assert todo.parent.recordable.loose
+    assert action.to_file?
+    assert_equal [ @reader.id ], action.assignee_ids
+    assert action.assignee_has_project_access?, "every active member opens « Tâches »"
+
+    list = library_list
+    action.reparent_todo!(by: @organizer, todolist_recording_id: list.id)
+    assert_not action.reload.to_file?
   end
 
-  test "une liste écrite à la main sous le bon titre est ADOPTÉE, jamais doublée" do
-    house = Recording.compose!(bucket: @project, creator: @organizer, parent: @todoset,
-                                recordable: Todolist.new, title: @entry.meeting_todolist_title)
-
-    assert_no_difference -> { Todolist.count } do
-      assert_equal house.id, @entry.meeting_todolist!(creator: @organizer).id
-    end
-    assert_equal @entry.id, house.recordable.reload.schedule_entry_id
+  test "someone who is not an active member still gets the task, in the project" do
+    @reader.member.member_enrollments.find_by!(hub: @hub).update!(left_on: Date.current - 1, leave_reason: "demission")
+    open = Project.create!(hub: @hub, name: "QG", kind: "circle", creator: @organizer, access: "all_access")
+    open.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
+    open.project_memberships.create!(user: @reader)
+    Current.user = @reader
+    action = event_in(open).meeting_actions.create!(body: "Envoyer l'affiche", created_by: @reader)
+    assert_equal open, action.todo_recording.bucket
+  ensure
+    Current.user = nil
   end
 
-  test "un projet sans outil To-dos est un refus NOMMÉ" do
-    bare = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @organizer)
-    calendar = bare.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
-    rec = Recording.compose!(bucket: bare, creator: @organizer, parent: calendar,
-                             recordable: ScheduleEntry.new(starts_at: 1.day.from_now), title: "Réunion nue")
+  test "a session of an Academy activity feeds the one list of that activity, already filed" do
+    activity = Project.create!(hub: @hub, name: "Taille des fruitiers", kind: "academy", creator: @organizer, access: "invite_only")
+    action = event_in(activity).meeting_actions.create!(body: "Affûter les sécateurs", created_by: @organizer)
 
-    assert_raises(MeetingAction::NoTodolist) { rec.recordable.meeting_todolist!(creator: @organizer) }
+    todo = action.todo_recording
+    assert_equal activity, todo.bucket, "the tool is installed on the way"
+    assert todo.parent.recordable.loose
+    assert_not action.to_file?
+  end
+
+  test "the chosen list of « Tâches » receives the task at birth; any other id is refused" do
+    list = library_list
+    action = create!(target_list_id: list.id)
+    assert_equal list, action.todo_recording.parent
+    assert_not action.to_file?
+
+    _project, closed_list = target_project(name: "Comité", access: "invite_only", members: [ @organizer ])
+    forged = @entry.meeting_actions.new(body: "Forgé", created_by: @reader, target_list_id: closed_list.id)
+    assert_not forged.save
+    assert_includes forged.errors.full_messages, I18n.t("meeting_actions.liste_refusee")
   end
 
   # ── ISC-1053 — la naissance ────────────────────────────────────────────────
 
-  test "créer une action compose un VRAI to-do dans la liste de la réunion" do
+  test "créer une action compose un VRAI to-do" do
     action = nil
-    assert_difference -> { Todo.count } => 1, -> { Todolist.count } => 1 do
+    assert_difference -> { Todo.count } => 1 do
       action = create!(owner: @organizer)
     end
 
@@ -115,7 +129,6 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     todo_rec = action.todo_recording
     assert_equal "Todo", todo_rec.recordable_type
     assert_equal @project, todo_rec.bucket
-    assert_equal "Weekly Academy du 9 septembre 2026", todo_rec.parent.title
     assert_equal action.body, todo_rec.title
     assert_equal [ @organizer.id ], todo_rec.recordable.assignee_ids, "le porteur devient l'assigné"
     assert_includes todo_rec.recordable.notes.body.to_html,
@@ -124,7 +137,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     assert todo_rec.events.exists?(action: "created"), "la tâche née est journalisée comme une vraie"
   end
 
-  test "la deuxième action de la même réunion RÉUTILISE la liste" do
+  test "deux actions de la même réunion partagent la même liste" do
     one = create!
     two = create!(body: "Recompter la caisse")
 
@@ -150,7 +163,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
 
   # Renversé le 2026-12-24 (Michael) : une tâche gardée de réunion en réunion
   # apparaissait en double dans « Mes tâches ».
-  test "une action REPRISE porte la MÊME tâche, passée dans la liste de la nouvelle réunion" do
+  test "une action REPRISE porte la MÊME tâche, sortie de la liste datée d'avant 2027" do
     type = @hub.meeting_types.create!(name: "Weekly Academy")
     @entry.assign_meeting_type!(id: type.id)
     next_rec = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
@@ -159,6 +172,10 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     following.assign_meeting_type!(id: type.id)
 
     source = create!(owner: @organizer)
+    dated = Recording.compose!(bucket: @project, creator: @organizer, parent: @todoset,
+                               recordable: Todolist.new(schedule_entry_id: @entry.id), title: "Weekly Academy du 9 septembre 2026")
+    source.todo_recording.move_to_list!(dated, actor: @organizer)
+    assert source.to_file?
     resumption = nil
     assert_no_difference -> { Todo.count } do
       resumption = source.carry_forward!(to: following, by: @organizer)
@@ -167,7 +184,8 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     assert_equal source.id, resumption.carried_from_id, "la provenance est intacte"
     assert resumption.promoted?
     assert_equal source.todo_recording_id, resumption.todo_recording_id
-    assert_equal "Weekly Academy du 16 septembre 2026", resumption.todo_recording.reload.parent.title
+    assert resumption.todo_recording.reload.parent.recordable.loose
+    assert_not Todolist.exists?(schedule_entry_id: following.id)
     assert_equal [ @organizer.id ], resumption.assignee_ids
 
     resumption.destroy!
@@ -290,13 +308,13 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
 
   test "todo_location dit « Projet · Liste », et rien quand il n'y a pas de tâche" do
     action = create!
-    assert_equal "Coordination · Weekly Academy du 9 septembre 2026", action.todo_location
+    assert_equal "Coordination · #{I18n.t('ui.taches_libres')}", action.todo_location
     assert_nil MeetingAction.new.todo_location
   end
 
   # ── 2026-11-11 — la tâche naît dans un projet choisi, sans liste ────────────
 
-  test "avec un projet choisi, la tâche naît dans ses « Tâches libres », pas dans la liste de la réunion" do
+  test "avec un projet choisi, la tâche naît dans ses « Tâches libres », pas dans celles de la réunion" do
     project, _list = target_project(members: [ @reader ])
 
     action = create!(target_project_id: project.id, owner: @organizer)
@@ -305,7 +323,6 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     assert_equal project, todo.bucket
     assert todo.parent.recordable.loose, "la liste système du projet, sans liste choisie"
     assert_equal [ @organizer ], action.assignees
-    assert_not Todolist.exists?(schedule_entry_id: @entry.id), "la liste de la réunion n'est pas composée"
   end
 
   test "un projet hors de l'offre de l'auteur est refusé au modèle, rien ne naît" do
