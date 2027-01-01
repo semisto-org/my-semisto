@@ -167,6 +167,14 @@ const NOVA = { id: 99, name: "Nova", short_name: "Nova" };
 
 const at = (router: ReturnType<typeof createMemoryRouter>) => router.state.location.pathname + router.state.location.search;
 
+// The dates of the samples are read from December 2026: a later year changes what the screen writes.
+beforeEach(() => {
+  vi.setSystemTime(new Date("2026-12-28T10:00:00+01:00"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("Mail", () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = () => undefined;
