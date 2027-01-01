@@ -5,7 +5,8 @@ import type { Tab } from "./academy";
 // « Bons-cadeaux » de l'Academy (GET /my/academy/gift-vouchers), lentille
 // `academio`. Les types de bon se règlent par /academio/gift_voucher_kinds
 // (POST, PATCH, DELETE) ; un bon s'envoie tout de suite ou s'annule par
-// POST /academio/gift_vouchers/:id/deliver et /cancel. Les types suivent les
+// POST /academio/gift_vouchers/:id/deliver et /cancel, et un bon valable
+// repart par /resend. Les types suivent les
 // entrées OpenAPI des mêmes routes.
 
 export type VoucherType = {
@@ -119,6 +120,8 @@ export const useSaveType = () =>
 export const useDeleteType = () => useWriting<number, unknown>((id) => api(`/academio/gift_voucher_kinds/${id}`, { method: "DELETE" }));
 
 export const useSendVoucher = () => useWriting<number, unknown>((id) => api(`/academio/gift_vouchers/${id}/deliver`, { method: "POST" }));
+
+export const useResendVoucher = () => useWriting<number, unknown>((id) => api(`/academio/gift_vouchers/${id}/resend`, { method: "POST" }));
 
 export const useCancelVoucher = () => useWriting<number, unknown>((id) => api(`/academio/gift_vouchers/${id}/cancel`, { method: "POST" }));
 

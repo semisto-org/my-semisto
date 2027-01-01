@@ -3,6 +3,8 @@ require "test_helper"
 # 2026-12-09, l'écran « Bons-cadeaux » de l'Academy et ses gestes, par l'API,
 # sous la lentille `academio`.
 class ApiAcademyGiftVouchersTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
+
   setup do
     @hub = hubs(:wallonie)
     @me = users(:one)
@@ -47,6 +49,30 @@ class ApiAcademyGiftVouchersTest < ActionDispatch::IntegrationTest
     post "/api/v1/academio/gift_vouchers/#{voucher.id}/cancel", headers: academio_headers
     assert_response :success
     assert voucher.reload.cancelled?
+  end
+
+  test "resend a delivered voucher; refused when unpaid, from another hub, or without academio" do
+    kind = @hub.gift_voucher_kinds.create!(name: "Semaine Focus", training_type: @type, price_cents: 98_000, duo: false, vat_rate: "21")
+    voucher = GiftVoucher.order!(kind: kind, places: 1, buyer_name: "Léa Fictive", buyer_email: "lea@exemple.org",
+                                 recipient_name: "Tom", delivery: "buyer")
+    url = "/api/v1/academio/gift_vouchers/#{voucher.id}/resend"
+    post url, headers: academio_headers
+    assert_response :conflict
+    assert_includes response.body, "gift_voucher_not_resendable"
+
+    voucher.pending_payment.update!(status: "paid", paid_at: Time.current)
+    assert_enqueued_emails(1) { post url, headers: academio_headers }
+    assert_response :success
+    assert_equal voucher.code, JSON.parse(response.body).dig("gift_voucher", "code")
+
+    assert_no_enqueued_emails { post url, headers: headers_for(%w[projecto]) }
+    assert_response :forbidden
+
+    other = hubs(:catalunya)
+    other_kind = other.gift_voucher_kinds.create!(name: "Autre", training_type: other.training_types.create!(name: "Autre"), price_cents: 5_000, duo: false, vat_rate: other.vat_rate_options.first)
+    elsewhere = GiftVoucher.order!(kind: other_kind, places: 1, buyer_name: "Pau Fictiu", buyer_email: "pau@exemple.org", recipient_name: "Ona", delivery: "buyer")
+    post "/api/v1/academio/gift_vouchers/#{elsewhere.id}/resend", headers: academio_headers
+    assert_response :not_found
   end
 
   test "offre entreprises : palier de remise, commandes, relance de la facture et annulation" do

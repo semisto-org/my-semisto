@@ -606,6 +606,7 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
     intro: "Les bons à offrir, vendus en ligne aux particuliers et en nombre aux entreprises.",
     sections: [
       section("Vendre", "Crée un type de bon, puis partage le lien de la page d'achat sur le site ou dans la newsletter."),
+      section("Un bon n'est pas arrivé ?", "« Renvoyer le bon » le fait repartir avec le même code et la même date de validité."),
       section("Les entreprises", "Elles commandent en nombre. La facture part tout de suite, les bons partent dès qu'elle est payée.", "La remise sur quantité est figée sur chaque commande."),
     ],
     tour: [

@@ -4823,7 +4823,7 @@ class OpenapiGenerator
                      "Business offer: companies_link (the public business order page), discount {threshold (vouchers, null = none), percentage}, " \
                      "commandes [{id, company, vat_number, contact, contact_email, vouchers, amount_cents, discount_percent, state (ordered|invoiced|paid|cancelled), " \
                      "state_label, invoice {id, number, sent} or null, invoice_error, ordered_on, paid_on, tracked_link, logo (url or null), rows [{type, places, quantity, price_cents}]}], newest first. " \
-                     "Gestures: /academio/gift_voucher_kinds, POST /academio/gift_vouchers/{id}/deliver and /cancel, PATCH /academio/gift_voucher_settings, " \
+                     "Gestures: /academio/gift_voucher_kinds, POST /academio/gift_vouchers/{id}/deliver, /resend and /cancel, PATCH /academio/gift_voucher_settings, " \
                      "POST /academio/gift_voucher_orders/{id}/invoice and /cancel."
       } },
       "/my/academy/promo-codes/new" => { "get" => {

@@ -61,6 +61,37 @@ class GiftVoucherTest < ActiveSupport::TestCase
     assert_equal voucher.expires_on, code.ends_on
   end
 
+  test "the e-mails wait for the payment to be committed, and never leave if it is rolled back" do
+    voucher = order
+    Payment.transaction do
+      assert_no_enqueued_emails { pay!(voucher) }
+    end
+    assert_enqueued_emails 3
+
+    assert_no_enqueued_emails do
+      Payment.transaction(requires_new: true) do
+        pay!(order)
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
+  test "resend: a valid voucher leaves again, same code and same expiry date" do
+    voucher = order
+    assert_no_enqueued_emails { assert_not voucher.resend! }
+    pay!(voucher)
+    before = voucher.attributes.slice("code", "expires_on", "delivered_at")
+    assert_enqueued_emails(2) { assert voucher.resend! }
+    assert_equal before, voucher.reload.attributes.slice("code", "expires_on", "delivered_at")
+
+    to_buyer = order(delivery: "buyer", recipient_email: nil)
+    pay!(to_buyer)
+    assert_enqueued_emails(1) { assert to_buyer.resend! }
+
+    voucher.cancel!
+    assert_no_enqueued_emails { assert_not voucher.resend! }
+  end
+
   test "envoi programmé : rien ne part avant l'heure, le balayage le livre ensuite" do
     voucher = order(delivery: "scheduled", deliver_at: 3.days.from_now)
     pay!(voucher)

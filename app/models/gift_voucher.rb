@@ -139,8 +139,19 @@ class GiftVoucher < ApplicationRecord
     end
     return unless delivered
 
-    GiftVoucherMailer.delivery(self).deliver_later
-    GiftVoucherMailer.delivered_notice(self).deliver_later unless to_buyer?
+    send_delivery_emails
+  end
+
+  # The voucher's e-mails leave again (lost, deleted, never arrived): to whoever
+  # holds it, and the copy to the buyer. Same code, same expiry date. A business
+  # voucher travels with its order, in one e-mail for all of them.
+  def resendable? = state == :valid && !business?
+
+  def resend!
+    return false unless resendable?
+
+    send_delivery_emails
+    true
   end
 
   # Un bon d'une commande entreprise dont la facture est payée : payé, codé et
@@ -222,6 +233,11 @@ class GiftVoucher < ApplicationRecord
   end
 
   private
+
+  def send_delivery_emails
+    GiftVoucherMailer.delivery(self).deliver_later
+    GiftVoucherMailer.delivered_notice(self).deliver_later unless to_buyer?
+  end
 
   def issue_promo_code!
     return if promo_code
