@@ -6,6 +6,7 @@ class MySemistoHerbariumTest < ActionDispatch::IntegrationTest
   include PortalOnDedicatedHost
 
   setup do
+    travel_to Time.zone.local(2026, 12, 10, 12) # les pièces du décor sont datées de 2026
     MySemisto::AuthThrottle.reset!
     @member = members(:one_member)
     @user = users(:one)

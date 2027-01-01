@@ -7,6 +7,7 @@ class AdministratioVolunteerTableTest < ActionDispatch::IntegrationTest
   FRAME = { "Turbo-Frame" => "document_modal" }.freeze
 
   setup do
+    travel_to Time.zone.local(2026, 12, 10, 12) # les pièces du décor sont datées de 2026
     @user = users(:one)
     @hub = hubs(:wallonie)
     sign_in_as @user

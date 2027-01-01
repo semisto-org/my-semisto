@@ -67,7 +67,7 @@ class Administratio::VolunteersView
       hub_rate_above: VolunteeringScale.rate_above?(hub.mileage_rate_cents),
       flat_rate: flat_rate && {
         day_cents: (flat_rate[:day] * 100).to_i, an_cents: (flat_rate[:an] * 100).to_i,
-        an_majore_cents: (flat_rate[:an_majore] * 100).to_i, bike: flat_rate[:bike]&.to_s("F")
+        an_majore_cents: flat_rate[:an_majore] && (flat_rate[:an_majore] * 100).to_i, bike: flat_rate[:bike]&.to_s("F")
       },
       unknown_flat_rate: flat_rate ? nil : t("bareme.forfait_unknown", year: year),
       max_cumulated_km: VolunteeringScale::MAX_RUNNING_KM,

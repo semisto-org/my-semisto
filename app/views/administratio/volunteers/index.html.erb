@@ -46,7 +46,7 @@
           <dt class="text-loam-500"><%= t("administratio.volunteers.bareme.forfait") %></dt>
           <dd class="text-right tabular-nums text-loam-900">
             <%= t("administratio.volunteers.bareme.forfait_value", day: eur_cents((flat_rate[:day] * 100).to_i), year: eur_cents((flat_rate[:an] * 100).to_i)) %>
-            <div class="text-xs text-loam-400"><%= t("administratio.volunteers.bareme.forfait_special", year: eur_cents((flat_rate[:an_majore] * 100).to_i)) %></div>
+            <% if flat_rate[:an_majore] %><div class="text-xs text-loam-400"><%= t("administratio.volunteers.bareme.forfait_special", year: eur_cents((flat_rate[:an_majore] * 100).to_i)) %></div><% end %>
           </dd>
         </div>
         <% if flat_rate[:bike] %>

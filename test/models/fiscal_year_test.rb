@@ -66,6 +66,7 @@ class FiscalYearTest < ActiveSupport::TestCase
   end
 
   test "les contrôles bloquants empêchent la clôture" do
+    travel_to Time.zone.local(2026, 6, 15, 12) # 2026 n'est pas encore fini
     expense!(status: "planned")
     bank.transactions.create!(date: Date.new(2025, 6, 1), amount_cents: 1_000)
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31))

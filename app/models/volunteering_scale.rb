@@ -28,7 +28,10 @@ module VolunteeringScale
   # année => { jour, an, an majoré (catégories spéciales), vélo € par km }
   FLAT_RATES = {
     2025 => { day: BigDecimal("42.31"), an: BigDecimal("1692.51"), an_majore: BigDecimal("3108.44"), bike: nil },
-    2026 => { day: BigDecimal("44.02"), an: BigDecimal("1760.83"), an_majore: BigDecimal("3233.91"), bike: BigDecimal("0.37") }
+    2026 => { day: BigDecimal("44.02"), an: BigDecimal("1760.83"), an_majore: BigDecimal("3233.91"), bike: BigDecimal("0.37") },
+    # 2027: day and year published by INAMI (riziv.fgov.be, read on 2027-01-01). The
+    # increased yearly cap and the bike rate are not published yet: nil until then.
+    2027 => { day: BigDecimal("45.80"), an: BigDecimal("1832.02"), an_majore: nil, bike: nil }
   }.freeze
 
   module_function
@@ -45,6 +48,12 @@ module VolunteeringScale
 
   # Les plafonds forfaitaires de l'année, ou nil si l'année n'est pas au barème.
   def flat_rate(year) = FLAT_RATES[year.to_i]
+
+  # The yearly cap in cents that holds for a person. While the increased cap of the
+  # special categories is unknown, the ordinary one applies: never an invented figure.
+  def yearly_cap_cents(flat_rate, special: false)
+    (((flat_rate[:an_majore] if special) || flat_rate[:an]) * 100).to_i
+  end
 
   # Un tarif (en cents par km) dépasse-t-il le plafond à cette date ? nil quand
   # la date est hors barème (on ne sait pas).

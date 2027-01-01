@@ -7,7 +7,7 @@ class MemberBackfillPortalTest < ActiveSupport::TestCase
     @hub = hubs(:wallonie)
   end
 
-  test "un membre portal_enabled sans adhésion reçoit adhérent + cotisation offerte fin 2026" do
+  test "un membre portal_enabled sans adhésion reçoit adhérent + cotisation offerte jusqu'à la fin de l'année" do
     orphan = Member.create!(email: "historique@example.com", name: "Membre Historique", locale: "fr",
       portal_enabled: true, portal_enabled_at: Time.zone.local(2026, 5, 1, 10))
 
@@ -18,7 +18,7 @@ class MemberBackfillPortalTest < ActiveSupport::TestCase
     assert_equal "adherent", enrollment.membership_type
     assert_equal Date.new(2026, 5, 1), enrollment.joined_on, "membre depuis = activation portail"
     fee = enrollment.membership_fees.sole
-    assert_equal [ "offered_manual", "paid", 0, Date.new(2026, 12, 31) ],
+    assert_equal [ "offered_manual", "paid", 0, Date.current.end_of_year ],
       [ fee.source, fee.status, fee.amount_cents, fee.ends_on ]
     assert orphan.asbl_member?, "l'accès My Semisto est préservé par la bascule"
   end

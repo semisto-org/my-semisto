@@ -84,9 +84,16 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
     enrollment = member.member_enrollments.find_by(hub: @hub)
     assert_equal "adherent", enrollment.membership_type
     fee = enrollment.membership_fees.sole
-    assert_equal [ "offered_manual", "paid", 0, Date.new(2026, 12, 31) ],
+    assert_equal [ "offered_manual", "paid", 0, Date.current.end_of_year ],
       [ fee.source, fee.status, fee.amount_cents, fee.ends_on ]
     assert_equal :offered, enrollment.fee_status
+  end
+
+  test "promu le 1er janvier : l'adhésion offerte court jusqu'au 31 décembre, pas un seul jour" do
+    travel_to Time.zone.local(2027, 1, 1, 12)
+    contact = @hub.contacts.create!(first_name: "Nora", last_name: "Janvier", email: "nora@example.com")
+    fee = contact.promote_to_member!(send_welcome: false).membership_fees.sole
+    assert_equal [ Date.new(2027, 1, 1), Date.new(2027, 12, 31) ], [ fee.starts_on, fee.ends_on ]
   end
 
   test "promotion sans case bienvenue n'envoie aucun email" do
@@ -146,7 +153,18 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
   # ── P3 — campagne 2026, marquage manuel ────────────────────────────────────
+  test "campagne 2026 finie : personne ne reçoit en 2027 une demande pour 2026" do
+    MembershipFeeRate.create!(hub: @hub, membership_type: "adherent", amount_cents: 2000, valid_from: Date.new(2026, 1, 1))
+    travel_to Time.zone.local(2026, 12, 31, 12)
+    assert_not_empty MembershipFeeCampaign.new(@hub).targets
+    travel_to Time.zone.local(2027, 1, 1, 12)
+    assert_empty MembershipFeeCampaign.new(@hub).targets
+    assert_no_enqueued_emails { assert_equal 0, MembershipFeeCampaign.new(@hub).send! }
+    assert_nil Administratio::MembersView.new(hub: @hub, user: @user, structure: nil).sendings[:campagne]
+  end
+
   test "campagne 2026 : cotisation + email pour les pas-en-ordre, idempotente" do
+    travel_to Time.zone.local(2026, 12, 10, 12)
     MembershipFeeRate.create!(hub: @hub, membership_type: "adherent", amount_cents: 2000,
       valid_from: Date.new(2026, 1, 1), valid_until: Date.new(2027, 12, 31))
     never = MemberEnrollment.create!(member: Member.create!(email: "jamais@example.com", name: "Ja Mais", locale: "fr"),
@@ -208,6 +226,7 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
   end
 
   test "la campagne pose requested_at sur les cotisations créées" do
+    travel_to Time.zone.local(2026, 12, 10, 12)
     MembershipFeeRate.create!(hub: @hub, membership_type: "adherent", amount_cents: 2000,
       valid_from: Date.new(2026, 1, 1), valid_until: Date.new(2027, 12, 31))
     enrollment = MemberEnrollment.create!(member: Member.create!(email: "campagne@example.com", name: "Cam Pagne", locale: "fr"),

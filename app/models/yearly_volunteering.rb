@@ -31,7 +31,7 @@ class YearlyVolunteering
     def over_flat_rate_year?
       rate_scale = VolunteeringScale.flat_rate(year) or return false
       special = payments.any? { |p| p.flat_rate? && p.allowance&.special_category }
-      flat_rate_cents > ((special ? rate_scale[:an_majore] : rate_scale[:an]) * 100).to_i
+      flat_rate_cents > VolunteeringScale.yearly_cap_cents(rate_scale, special: special)
     end
 
     def alert? = over_rate? || overlap_violation? || over_flat_rate_year?

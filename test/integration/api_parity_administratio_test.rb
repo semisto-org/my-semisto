@@ -470,6 +470,7 @@ class ApiParityAdministratioTest < ActionDispatch::IntegrationTest
   end
 
   test "fee_campaign (bulk email) queues one request per member not in good standing, and is idempotent" do
+    travel_to Time.zone.local(2026, 12, 10, 12) # the 2026 campaign closes with its year
     MembershipFeeRate.create!(hub: @hub, membership_type: "adherent", amount_cents: 2_000,
                               valid_from: Date.new(2026, 1, 1), valid_until: Date.new(2027, 12, 31))
     expected = @hub.member_enrollments.count # fixtures : aucune cotisation payée

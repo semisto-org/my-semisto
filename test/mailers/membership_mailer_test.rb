@@ -3,6 +3,7 @@ require "test_helper"
 # Epic #355 (P2) — email de bienvenue d'un contact promu membre adhérent.
 class MembershipMailerTest < ActionMailer::TestCase
   setup do
+    travel_to Time.zone.local(2026, 12, 10, 12) # les pièces du décor sont datées de 2026
     @hub = hubs(:wallonie)
     @member = Member.create!(email: "bienvenue@example.com", name: "Léa Bienvenue", locale: "fr")
     @enrollment = MemberEnrollment.create!(member: @member, hub: @hub, status: "active", joined_on: Date.current)

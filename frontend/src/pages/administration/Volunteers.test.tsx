@@ -213,6 +213,12 @@ describe("Administratif, Volontaires", () => {
     expect(screen.getByRole("link", { name: "Enregistrer un défraiement forfaitaire" })).toBeInTheDocument();
   });
 
+  it("le plafond majoré pas encore publié : l'écran le dit, sans montant", async () => {
+    stub({ list: { ...LIST, fee_scale: { ...LIST.fee_scale, flat_rate: { day_cents: 4_580, an_cents: 183_202, an_majore_cents: null, bike: null } } } });
+    renderPage("/administration/volunteers");
+    expect(await screen.findByText(/Plafond majoré des catégories spéciales pas encore publié/)).toBeInTheDocument();
+  });
+
   it("un membre : sa ligne, sans le geste d'ajout ; une année sans défraiement le dit", async () => {
     stub({ list: { ...LIST, rows: [], gestures: { add: false }, form: null, empty: "Aucun défraiement approuvé ou payé en 2026." } });
     renderPage("/administration/volunteers?allowance=1");

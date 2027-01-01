@@ -1181,7 +1181,7 @@ function Allocation({ vat }: { vat: VatData }) {
       {v.empty ? (
         <p className={`${cardClass} m-0 p-6 text-encre-douce`}>{v.empty}</p>
       ) : (
-        <div className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+        <div className="-mx-3 overflow-x-auto px-3 lg:mx-0 lg:px-0">
           <table className={`${cardClass} min-w-full border-collapse text-sm`} data-testid="ventilation">
             <caption className="sr-only">Ventilation par taux</caption>
             <thead>

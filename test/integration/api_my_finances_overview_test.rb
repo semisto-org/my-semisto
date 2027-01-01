@@ -10,6 +10,7 @@ class ApiMyFinancesOverviewTest < ActionDispatch::IntegrationTest
   URL = "/api/v1/my/finances/overview".freeze
 
   setup do
+    travel_to Time.zone.local(2026, 12, 10, 12) # le décor se pose autour d'aujourd'hui : tout doit tenir dans une année
     @hub = hubs(:wallonie)
     @user = users(:two)
     @world = build_financio_world!(@hub, users(:one))
@@ -61,21 +62,20 @@ class ApiMyFinancesOverviewTest < ActionDispatch::IntegrationTest
   end
 
   test "à décider : le retard, la dépense sans pôle, et le budget en fin d'année, chacun avec son écran" do
-    travel_to Time.zone.local(Date.current.year, 11, 12, 12) do
-      @hub.revenues.find_by!(name: "Conférence Province").update!(date: Date.current - 100)
-      @hub.expenses.find_by!(name: "Assurance").update!(invoice_date: Date.current - 5)
-      sign_in_as @user
-      post switch_hub_path(@hub)
-      financio_grant!(@user)
-      get URL, as: :json
-      items = page["decide"].index_by { _1["key"] }
-      assert_includes items.dig("late", "title"), "en retard"
-      assert items.dig("late", "url").start_with?("/app/finances/treasury?")
-      assert_equal "Donner un pôle à une dépense", items.dig("without_pole", "title")
-      items.each_value { assert_match %r{\A/app/finances/[a-z-]+\?}, _1["url"] }
-      assert_includes items.dig("without_pole", "url"), "pole=none"
-      assert_includes items.dig("budget", "title"), (Date.current.year + 1).to_s
-    end
+    travel_to Time.zone.local(2026, 11, 12, 12)
+    @hub.revenues.find_by!(name: "Conférence Province").update!(date: Date.current - 100)
+    @hub.expenses.find_by!(name: "Assurance").update!(invoice_date: Date.current - 5)
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    financio_grant!(@user)
+    get URL, as: :json
+    items = page["decide"].index_by { _1["key"] }
+    assert_includes items.dig("late", "title"), "en retard"
+    assert items.dig("late", "url").start_with?("/app/finances/treasury?")
+    assert_equal "Donner un pôle à une dépense", items.dig("without_pole", "title")
+    items.each_value { assert_match %r{\A/app/finances/[a-z-]+\?}, _1["url"] }
+    assert_includes items.dig("without_pole", "url"), "pole=none"
+    assert_includes items.dig("budget", "title"), (Date.current.year + 1).to_s
   end
 
   test "un exercice passé : ses douze mois, sans prévision ni « À décider » ; une année inconnue retombe sur celle-ci" do
