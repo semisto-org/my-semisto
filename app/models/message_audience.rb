@@ -33,11 +33,11 @@ class MessageAudience
 
   # Pose l'audience. Renvoie les personnes qui viennent de la gagner.
   def self.apply_all!(recording, groups)
-    before = LibraryAccess.message_audience(recording).pluck(:id)
+    before = LibraryAccess.carrier_audience(recording).pluck(:id)
     ids = groups.map(&:id)
     MessageGroupGrant.where(recording_id: recording.id).where.not(group_id: ids).delete_all
     ids.each { |gid| MessageGroupGrant.find_or_create_by!(recording_id: recording.id, group_id: gid) }
-    after = LibraryAccess.message_audience(recording).pluck(:id)
+    after = LibraryAccess.carrier_audience(recording).pluck(:id)
 
     lost = before - after
     if lost.any?

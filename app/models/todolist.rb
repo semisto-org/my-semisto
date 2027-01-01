@@ -9,6 +9,17 @@ class Todolist < ApplicationRecord
   # colonne reconnaît celles qui restent (`MeetingAction#to_file?`).
   belongs_to :schedule_entry, optional: true
 
+  # A MINI-PROJECT (Michael, 2027-01-01): a list of the hub's « Tâches » section
+  # with an objective in one sentence, someone responsible and an end. Its steps
+  # are its groups; its discussion, its comments. Written by `HubTodolist`.
+  OBJECTIVE_MAX = 200
+  MAX_FILES = 30
+  belongs_to :responsible, class_name: "User", optional: true
+  has_many_attached :files
+
+  normalizes :objective, with: ->(v) { v.to_s.squish.presence }
+  validates :objective, length: { maximum: OBJECTIVE_MAX }
+
   # Stable dot colours for lists tracked on the Hill Chart (ISC-138). Assigned
   # once when a list is first tracked, cycling through the palette per todoset.
   HILL_COLORS = %w[#15803d #b45309 #1d4ed8 #be185d #0f766e #7c3aed #c2410c #0369a1].freeze

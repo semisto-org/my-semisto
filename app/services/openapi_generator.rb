@@ -938,6 +938,24 @@ class OpenapiGenerator
                                                           "patch" => { "summary" => "Remember, for the bearer, whether this project's Tasks tool shows its completed lists (v1 #792, the key todoset:<id>:completed_lists is fixed server side, the project being taken like GET). Body {shown_finished_lists: boolean}; answers {project_todoset: {id, shown_finished_lists}}. 404 when the project cannot be opened (a closed session included), 422 invalid_value, 403 impersonation_refused during an impersonation. A display choice: a reader may make it. Scope projecto.",
                                                                        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true,
                                                                                            "schema" => { "type" => "integer" } } ] } },
+      "/my/hub_tasks/todolists" => { "post" => {
+        "summary" => "A new list of the current hub's « Tâches » section, or a mini-project: a list with an objective, someone responsible and an end (its steps are its groups, its discussion its comments). " \
+                     "Body {title, mini_project (boolean), objective (one sentence, 200 characters), responsible_id (an active member), ends_on (YYYY-MM-DD), group_ids}. " \
+                     "group_ids keeps it to the members of these groups, its creator and the person responsible; empty or absent, every active member. 201 with {project_todolist} as GET /my/hub_tasks/todolists/{id}. " \
+                     "422 title_required, unknown_person, invalid_date, unknown_group, would_lock_you_out; 403 hub_tasks_forbidden. Scope projecto." } },
+      "/my/hub_tasks/todolists/{id}" => { "patch" => {
+        "summary" => "Change what makes a list of the section a mini-project, or who it is kept to: mini_project, objective, responsible_id, ends_on, group_ids, each only when present (null or empty clears). " \
+                     "Title and description go through PATCH /todolists/{id}. Whoever loses access is no longer assigned, subscribed nor notified under the list. Answers {project_todolist}. " \
+                     "404 for a list the bearer cannot see, same 422 codes as POST /my/hub_tasks/todolists. Scope projecto.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
+      "/my/hub_tasks/todolists/{id}/files" => { "post" => {
+        "summary" => "Attach files to a list of the section. Body {signed_ids: [...]} from POST /direct_uploads (30 files at most on a list). 201 with {project_todolist}, its files [{id, name, size, type, added_at, url}]. " \
+                     "422 files_required, too_many_files, invalid_signed_id, upload_incomplete. Scope projecto.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
+      "/my/hub_tasks/todolists/{id}/files/{file_id}" => { "delete" => {
+        "summary" => "Remove a file from a list of the section, for good. Answers {project_todolist}. Scope projecto.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "file_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
       "/my/hub_tasks/academy_activities" => { "get" => {
         "summary" => "The Academy activities of the current hub as cards of its « Tâches » section: each activity has ONE list of tasks, shown on its own page and here. " \
                      "Only the sessions the bearer can open, tasks tool on, not cancelled, to come or under way (by first day), then those finished for less than 60 days that still have open tasks. " \

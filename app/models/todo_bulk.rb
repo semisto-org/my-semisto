@@ -56,7 +56,7 @@ class TodoBulk
     # Borné AVANT toute écriture (`NotProjectMembers`) : un assigné déjà présent
     # reste accepté, un intrus fait tout refuser, sans assignation partielle.
     @selection.each do |todo|
-      TodoComposer.clamp_assignees!(todo.bucket, ids, already: todo.recordable.assignee_ids)
+      TodoComposer.clamp_assignees!(todo, ids, already: todo.recordable.assignee_ids)
     end
 
     @selection.count do |todo|

@@ -34,6 +34,7 @@ class TodoDestinations
 
   def entries_of(set, exclude)
     lists = set.children.where(recordable_type: "Todolist").without_loose_todolist.active.order(:position, :created_at)
+    lists = LibraryAccess.without_closed(lists, @user) if set.bucket.is_a?(Library)
     entries = lists.flat_map { |l| [ [ l.title, l.id ] ] + l.todo_groups.map { |g| [ "#{l.title} › #{g.title}", g.id ] } }
     exclude ? entries.reject { |(_, id)| id == exclude } : entries
   end

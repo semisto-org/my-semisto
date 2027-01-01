@@ -14,7 +14,7 @@ import {
 } from "../../api/recordingThread";
 import { CommentCard } from "../../components/CommentCard";
 import { useReachComment } from "../../lib/reachComment";
-import { TIMEZONE } from "../../lib/dates";
+import { itYa, TIMEZONE } from "../../lib/dates";
 import { openRecording } from "../../lib/v1";
 import { PersonName } from "../../components/PersonName";
 import { DocumentEditor, type EditorHandle } from "../messaging/RichEditor";
@@ -193,6 +193,8 @@ type CommentProps = {
   followToTitle?: boolean;
   // L'éditeur reste un champ d'une ligne jusqu'au clic (la page d'un message du collectif), et le titre porte le compte.
   compact?: boolean;
+  // The discussion of a mini-project, in its side column: short words, messages without a frame.
+  discussion?: boolean;
 };
 
 // « Référencé dans » (v1 `shared/_recording_references`) : chaque endroit qui lie cet
@@ -223,7 +225,9 @@ export function References({ references }: { references: RecordingReference[] | 
   );
 }
 
-export function Comments({ target, announce, text, setText, answerTo, followToTitle = false, compact = false }: CommentProps) {
+export function Comments({ target, announce, text, setText, answerTo, followToTitle = false, compact: asCompact = false, discussion = false }: CommentProps) {
+  const compact = asCompact || discussion;
+  const words = discussion ? MESSAGE : COMMENT;
   const [open, setOpen] = useState(!compact);
   const openField = () => {
     setOpen(true);
@@ -274,7 +278,7 @@ export function Comments({ target, announce, text, setText, answerTo, followToTi
     const html = editor.current?.html() ?? "";
     if (!textOf(html) && !note.signedId) {
       // Le focus sur le champ fait entendre aria-invalid et la phrase liée.
-      setError(voice ? "Écris ton commentaire ou enregistre une note vocale avant de le publier." : "Écris ton commentaire avant de le publier.");
+      setError(voice ? words.emptyOrVoice : "Écris ton commentaire avant de le publier.");
       setNError((n) => n + 1);
       editor.current?.focus();
       return;
@@ -287,12 +291,12 @@ export function Comments({ target, announce, text, setText, answerTo, followToTi
           setText("");
           editor.current?.empty();
           note.empty();
-          announce(answerTo && kind === "reply" ? `Réponse envoyée à ${answerTo}.` : "Commentaire publié.");
+          announce(answerTo && kind === "reply" ? `Réponse envoyée à ${answerTo}.` : words.published);
           setKind("internal");
           setFocusLast(true);
         },
         onError: (err) => {
-          const sentence = refusal(err, "Le commentaire n'a pas pu être publié. Ton texte est gardé.");
+          const sentence = refusal(err, words.failed);
           setError(sentence);
           setNError((n) => n + 1);
           if (!isARefusal(err)) return; // l'alerte suffit, une seule annonce
@@ -313,9 +317,9 @@ export function Comments({ target, announce, text, setText, answerTo, followToTi
     <References references={target.references} />
     <section aria-labelledby="t-commentaires" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 ref={title} id="t-commentaires" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
-          Commentaires
-          {compact && target.comments.length > 0 && <span className="ml-2 font-bold text-texte-discret">{target.comments.length}</span>}
+        <h2 ref={title} id="t-commentaires" tabIndex={-1} className={`m-0 text-lg text-encre focus:outline-none ${discussion ? "font-black leading-tight" : "font-bold"}`}>
+          {words.title}
+          {compact && !discussion && target.comments.length > 0 && <span className="ml-2 font-bold text-texte-discret">{target.comments.length}</span>}
         </h2>
         {followToTitle && <FollowThread target={target} announce={announce} />}
       </div>
@@ -331,6 +335,7 @@ export function Comments({ target, announce, text, setText, answerTo, followToTi
               keys={target.keys}
               announce={announce}
               onTrashed={() => title.current?.focus()}
+              bare={discussion}
             />
           ))}
         </ol>
@@ -342,19 +347,19 @@ export function Comments({ target, announce, text, setText, answerTo, followToTi
           onClick={openField}
           className="flex min-h-12 w-full items-center rounded-champ bg-white px-4 text-left text-[15px] text-texte-discret ring-1 ring-inset ring-encre/16 hover:ring-prune/40 focus-visible:outline-2 focus-visible:outline-prune print:hidden"
         >
-          Écrire un commentaire… (@ pour citer quelqu'un)
+          {words.write}
         </button>
       )}
       {write && (open || Boolean(textOf(text))) && (
         <form onSubmit={send} className="flex flex-col gap-2 print:hidden" noValidate>
           <span id="nouveau-commentaire-libelle" className="text-sm font-bold text-encre">
-            Ajouter un commentaire
+            {words.add}
           </span>
           <div className="min-w-0">
             <DocumentEditor
               ref={editor}
               id="nouveau-commentaire"
-              label="Ajouter un commentaire"
+              label={words.add}
               labelledBy="nouveau-commentaire-libelle"
               invalid={error ? true : undefined}
               describedBy={error ? "aide-commentaire erreur-commentaire" : "aide-commentaire"}
@@ -363,7 +368,7 @@ export function Comments({ target, announce, text, setText, answerTo, followToTi
             />
           </div>
           <p id="aide-commentaire" className="m-0 text-xs text-texte-discret">
-            La barre met en forme le commentaire. Pour citer quelqu'un, écris @ suivi de son identifiant (le début de son e-mail, avant le @).
+            {!discussion && "La barre met en forme le commentaire. "}Pour citer quelqu'un, écris @ suivi de son identifiant (le début de son e-mail, avant le @).
           </p>
           {answerTo && (
             <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 text-[15px] text-encre">
@@ -386,7 +391,7 @@ export function Comments({ target, announce, text, setText, answerTo, followToTi
           {voice && <ComposerNote note={note} />}
           <div className="flex flex-wrap items-center gap-2">
             <button type="submit" aria-disabled={comment.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
-              {comment.isPending ? "Publication…" : answerTo && kind === "reply" ? "Envoyer la réponse" : "Commenter"}
+              {comment.isPending ? "Publication…" : answerTo && kind === "reply" ? "Envoyer la réponse" : words.send}
             </button>
             {voice && note.possible && note.state === "repos" && (
               <button ref={note.refs.microphone} type="button" onClick={() => void note.start()} className={`${buttonClass} gap-2 bg-white text-encre ring-1 ring-inset ring-encre/14`}>
@@ -402,19 +407,40 @@ export function Comments({ target, announce, text, setText, answerTo, followToTi
   );
 }
 
+const COMMENT = {
+  title: "Commentaires",
+  write: "Écrire un commentaire… (@ pour citer quelqu'un)",
+  add: "Ajouter un commentaire",
+  send: "Commenter",
+  published: "Commentaire publié.",
+  failed: "Le commentaire n'a pas pu être publié. Ton texte est gardé.",
+  emptyOrVoice: "Écris ton commentaire ou enregistre une note vocale avant de le publier.",
+};
+const MESSAGE: typeof COMMENT = {
+  title: "Discussion",
+  write: "Écrire un message",
+  add: "Ton message",
+  send: "Envoyer",
+  published: "Message envoyé.",
+  failed: "Le message n'a pas pu être envoyé. Ton texte est gardé.",
+  emptyOrVoice: "Écris ton message ou enregistre une note vocale avant de l'envoyer.",
+};
+
 function Comment({
-  c, hubId, keys, announce, onTrashed,
+  c, hubId, keys, announce, onTrashed, bare = false,
 }: {
   c: RecordingComment;
   hubId: number;
   keys: readonly QueryKey[];
   announce: Announce;
   onTrashed: () => void;
+  bare?: boolean;
 }) {
   const author = c.author?.name ?? "Quelqu'un";
   const client = useQueryClient();
   return (
     <CommentCard
+      bare={bare}
       c={{
         id: c.id,
         body_html: c.body_html,
@@ -426,10 +452,12 @@ function Comment({
         notified: c.notified ?? [],
       }}
       author={author}
-      authorLink={c.author?.id ? <PersonName id={c.author.id} name={author} hubId={hubId} className="inline-flex min-h-11 items-center text-encre" /> : undefined}
+      authorLink={c.author?.id ? <PersonName id={c.author.id} name={author} hubId={hubId} className={bare ? "font-bold text-encre" : "inline-flex min-h-11 items-center text-encre"} /> : undefined}
       meta={
         <>
-          <time dateTime={c.created_at}>{dateAndHour(c.created_at)}</time>
+          <time dateTime={c.created_at} title={bare ? dateAndHour(c.created_at) : undefined}>
+            {bare ? itYa(c.created_at) : dateAndHour(c.created_at)}
+          </time>
           {c.nature === "inbound" && <span className="ml-2 rounded bg-tuile-lavande px-1.5 py-0.5 font-bold text-prune">Réponse reçue par e-mail</span>}
           {c.nature === "reply" && <span className="ml-2 rounded bg-tuile-ble px-1.5 py-0.5 font-bold text-ton-attention">Envoyé par e-mail</span>}
         </>

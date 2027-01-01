@@ -79,11 +79,11 @@ class ProjectTasks
   end
 
   def table
-    board = TodosetBoard.new(todoset, q: @q)
+    board = TodosetBoard.new(todoset, q: @q, user: @user)
     @filter = board.todo_filter
     @whole = board.whole_list_ids
     lists = board.lists.to_a
-    ActiveRecord::Associations::Preloader.new(records: lists, associations: { recordable: :rich_text_description }).call
+    ActiveRecord::Associations::Preloader.new(records: lists, associations: { recordable: [ :rich_text_description, :responsible ] }).call
     groups = Recording.where(recordable_type: "TodoGroup", parent_id: lists.map(&:id)).active
                        .order(:position, :created_at).group_by(&:parent_id)
     containers = lists.map(&:id) + groups.values.flatten.map(&:id)
@@ -93,6 +93,7 @@ class ProjectTasks
     ActiveRecord::Associations::Preloader.new(records: free, associations: { recordable: PRELOADED }).call
     @subtasks = board.subtask_counts
     @comment_rows = board.comment_counts
+    @access = collective? ? TodolistAudience.groups_by_list(lists.map(&:id)) : {}
     @origins = project.academy? ? TodoOrigins.for(tasks.values.flatten.map(&:id) + free.map(&:id)) : {}
 
     {
@@ -168,8 +169,19 @@ class ProjectTasks
       # pli, dans l'ordre `position, created_at` de la liste entière (NULLS LAST).
       completed: guard.call(all).select { _1.recordable.completed? }
                        .sort_by { [ _1.position.nil? ? 1 : 0, _1.position.to_i, _1.created_at ] }
-                       .map { row(_1) }
-    }
+                       .map { |r| collective? ? row(r).merge(group_id: (r.parent_id unless r.parent_id == recording.id)) : row(r) }
+    }.merge(collective? ? mini_project(recording) : {})
+  end
+
+  # What makes a list of the section a mini-project, and who it is kept to
+  # (empty: every active member). The steps are the groups; a completed to-do
+  # says which one it belongs to (`group_id`).
+  def mini_project(recording)
+    list = recording.recordable
+    responsible = list.responsible
+    { mini_project: list.mini_project, objective: list.objective, ends_on: list.ends_on&.iso8601,
+      responsible: responsible && { id: responsible.id, name: responsible.display_name },
+      access_groups: @access.fetch(recording.id, []) }
   end
 
   def row(recording)

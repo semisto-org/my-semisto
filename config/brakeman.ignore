@@ -409,6 +409,29 @@
         601
       ],
       "note": "Faux positif. L'URL est celle de la session Stripe Checkout que l'application vient de créer côté serveur (`Payment#start_checkout!`), jamais un paramètre de la requête ; `allow_other_host` est voulu pour quitter vers checkout.stripe.com. Le moyen de paiement est borné par `presence_in(%w[bancontact card])`."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "f150ab2c9502d21a1043fc09899d35929e6de50a8db1d7384e2ec60bee36d95b",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/library_access.rb",
+      "line": 164,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "scope.where(\"recordings.id NOT IN (#{subtree_sql(closed_carriers(user))})\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "LibraryAccess",
+        "method": "without_closed"
+      },
+      "user_input": "subtree_sql(closed_carriers(user))",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "No user input: both parts are `to_sql` of Active Record relations built in this file (TodolistGroupGrant, MessageGroupGrant, GroupMembership), and ids come from the signed-in user record."
     }
   ],
   "brakeman_version": "8.0.5"

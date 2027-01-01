@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { ProjectTask, ProjectTasks } from "../../api/projectTodoset";
+import type { ProjectTask, ProjectTasks, TaskList } from "../../api/projectTodoset";
 import type { ActivityCard } from "../../api/academySessionTasks";
 import type { ProjectTodolist } from "../../api/projectTodolist";
 
@@ -64,6 +64,13 @@ const PROJECT_LIST: ProjectTodolist = {
   comments: [], boosts: [], subscribers: [], subscriber: false, edit: null,
 } as unknown as ProjectTodolist;
 
+const FEST: TaskList = {
+  id: 800, title: "Semisto Fest", description: null, finished: false, mini_project: true, objective: "Réunir les membres.",
+  ends_on: "2027-06-30", responsible: { id: 1, name: "Léa Martin" }, access_groups: [],
+  tasks: [], completed: [task(811, "Choisir le lieu", { completed: true, group_id: 810 })],
+  groups: [{ id: 810, title: "Lieu", tasks: [] }, { id: 820, title: "Programme", tasks: [task(821, "Confirmer les musicien·nes", { due_on: "2027-01-20" })] }],
+} as TaskList;
+
 const TODO = {
   project: { id: 3, name: "Tâches", hub_id: 1, archived: false, writable: true, collective: true },
   todoset: { id: 500, title: "Tâches" },
@@ -81,7 +88,7 @@ const TODO = {
 
 type Call = { url: string; method: string; body: Record<string, unknown> | undefined };
 
-function stub({ withOther = false, activities = [] }: { withOther?: boolean; activities?: ActivityCard[] } = {}) {
+function stub({ withOther = false, activities = [], lists }: { withOther?: boolean; activities?: ActivityCard[]; lists?: TaskList[] } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -92,7 +99,19 @@ function stub({ withOther = false, activities = [] }: { withOther?: boolean; act
       const answer = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return answer(ME);
       if (url.endsWith("/my/hub_tasks/academy_activities")) return answer({ academy_activities: activities });
-      if (url.endsWith("/my/hub_tasks/todoset")) return answer({ project_todoset: SECTION });
+      if (url.endsWith("/my/hub_tasks/todoset")) return answer({ project_todoset: lists ? { ...SECTION, todoset: { ...SECTION.todoset!, lists } } : SECTION });
+      if (url.match(/\/my\/hub_tasks\/todolists(\/800(\/files\/31)?)?$/))
+        return answer({
+          project_todolist: {
+            ...PROJECT_LIST,
+            project: { ...PROJECT_LIST.project, id: 3, name: "Tâches", collective: true },
+            todoset: { id: 500, title: "Tâches", people: SECTION.todoset!.people, other_lists: [] },
+            edit: { description_editable: true, description_source_html: null },
+            list: { ...PROJECT_LIST.list, ...FEST },
+            fraction: { done: 1, total: 2 },
+            files: [{ id: 31, name: "Budget.xlsx", size: 900, type: "application/vnd.ms-excel", added_at: "2026-12-12T10:00:00Z", url: "/f/31" }],
+          },
+        });
       if (url.endsWith("/my/hub_tasks/import") && method === "POST") return answer({ item: { id: 200, type: "todolist", title: "Printemps", parent_id: 500 } });
       if (url.endsWith("/my/hub_tasks/todolists/200"))
         return answer({
@@ -161,10 +180,8 @@ describe("Tâches du collectif", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Tâches" })).toBeInTheDocument();
     const card = await screen.findByRole("link", { name: "Rangement de la grange" });
     expect(card).toHaveAttribute("href", "/tasks/todolists/600");
-    // Ce qui reste à faire, l'avancement, les personnes assignées ; les tâches elles-mêmes restent dans la liste.
+    // Ce qui reste à faire ; les tâches elles-mêmes restent dans la liste.
     expect(within(card).getByLabelText("2 à faire")).toBeInTheDocument();
-    expect(within(card).getByText("1 faite sur 3")).toBeInTheDocument();
-    expect(within(card).getByRole("img", { name: "Tâches assignées à Tom Exemple" })).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("link", { name: "Utiliser un modèle de liste" })).toBeNull();
     expect(screen.queryByRole("searchbox", { name: "Filtrer les tâches" })).toBeNull();
@@ -196,7 +213,7 @@ describe("Tâches du collectif", () => {
     expect(card).toHaveTextContent("+ 5 autres");
     expect(screen.getByRole("link", { name: "Création d'une mare" })).toHaveTextContent("13 et 14 mars");
     expect(document.querySelector('[data-help="tasks-summary"]')).toHaveTextContent("6 listes33 tâches à faire1 en retard");
-    expect(screen.getByRole("heading", { level: 2, name: "Les autres listes" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "En continu" })).toBeInTheDocument();
 
     expect(screen.queryByRole("link", { name: "Visite de verger" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Voir les 4/ }));
@@ -207,14 +224,70 @@ describe("Tâches du collectif", () => {
     expect(screen.queryByRole("link", { name: "Création d'une mare" })).toBeNull();
   });
 
-  it("l'aperçu d'une carte : les deux tâches à l'échéance la plus proche, le retard d'abord", async () => {
+  it("la carte d'une liste en continu : le retard, puis la prochaine tâche à l'échéance la plus proche", async () => {
     stub();
     renderPage("/tasks");
     const card = await screen.findByRole("link", { name: "Fête des semis" });
-    const rows = within(card).getAllByText(/Prévenir les voisins|Réserver la salle|Choisir la date/).map((n) => n.textContent);
-    expect(rows).toEqual(["Prévenir les voisins", "Réserver la salle"]);
-    expect(within(card).getByText("1 en retard")).toBeInTheDocument();
-    expect(within(card).getByText("+ 1 autre")).toBeInTheDocument();
+    expect(card).toHaveTextContent("1 en retard · Ensuite : Prévenir les voisins");
+    expect(screen.queryByRole("heading", { level: 2, name: "Mini-projets" })).toBeInTheDocument();
+  });
+
+  it("un mini-projet : sa carte dit l'objectif, l'étape en cours, la personne et la fin ; une liste réservée porte un cadenas", async () => {
+    stub({ lists: [FEST, { ...SECTION.todoset!.lists[1]!, access_groups: [{ id: 9, name: "CA" }] }] });
+    renderPage("/tasks");
+    const card = await screen.findByRole("link", { name: "Semisto Fest" });
+    expect(card).toHaveTextContent("Réunir les membres.");
+    expect(card).toHaveTextContent("Étape 2 sur 2 : Programme");
+    expect(card).toHaveTextContent("Confirmer les musicien·nes");
+    expect(card).toHaveTextContent("Fin le 30 juin");
+    expect(screen.getByRole("link", { name: /Fête des semis/ })).toHaveTextContent("Réservé au groupe CA");
+  });
+
+  it("la page d'un mini-projet : faits, étapes dont la seule en cours est ouverte, discussion, fichiers", async () => {
+    const calls = stub({ lists: [FEST] });
+    renderPage("/tasks/todolists/800");
+    expect(await screen.findByRole("heading", { level: 1, name: "Semisto Fest" })).toBeInTheDocument();
+    expect(screen.getByText("30 juin 2027")).toBeInTheDocument();
+    expect(screen.getByText("Toute l'équipe")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Étape 1 sur 2, faite :\s*Lieu/ })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: /Étape 2 sur 2, en cours :\s*Programme/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByText("Choisir le lieu")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Étape 1 sur 2/ }));
+    expect(screen.getByText("Choisir le lieu")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Discussion" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Écrire un message" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer Budget.xlsx" }));
+    fireEvent.click(within(screen.getByRole("group", { name: /Supprimer « Budget.xlsx »/ })).getByRole("button", { name: "Supprimer" }));
+    await waitFor(() => expect(calls.some((a) => a.method === "DELETE" && a.url.endsWith("/my/hub_tasks/todolists/800/files/31"))).toBe(true));
+
+    fireEvent.click(screen.getByRole("button", { name: "Actions de la liste Semisto Fest" }));
+    expect(screen.queryByRole("menuitem", { name: "Transformer en mini-projet" })).toBeNull();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Repasser en liste simple" }));
+    await waitFor(() => expect(calls.find((a) => a.method === "PATCH" && a.url.endsWith("/my/hub_tasks/todolists/800"))?.body).toEqual({ mini_project: false }));
+  });
+
+  it("« Modifier le mini-projet » : la fiche prend la place de la page, et enregistre", async () => {
+    const calls = stub({ lists: [FEST] });
+    renderPage("/tasks/todolists/800");
+    fireEvent.click(await screen.findByRole("button", { name: "Actions de la liste Semisto Fest" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Modifier le mini-projet" }));
+    fireEvent.change(screen.getByLabelText("Objectif, en une phrase"), { target: { value: "Danser." } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(calls.find((a) => a.method === "PATCH" && a.url.endsWith("/my/hub_tasks/todolists/800"))?.body).toMatchObject({ mini_project: true, objective: "Danser.", responsible_id: 1, ends_on: "2027-06-30", group_ids: [] }));
+  });
+
+  it("« Nouvelle liste » crée un mini-projet, puis l'ouvre", async () => {
+    const calls = stub({ lists: [FEST] });
+    const router = renderPage("/tasks");
+    await screen.findByRole("link", { name: "Semisto Fest" });
+    fireEvent.click(screen.getByRole("button", { name: /^Nouveau mini-projet/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Créer le mini-projet" }));
+    expect(await screen.findByText(/Donne un nom au mini-projet/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Nom du mini-projet"), { target: { value: "Journée au vert" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le mini-projet" }));
+    await waitFor(() => expect(calls.find((a) => a.method === "POST" && a.url.endsWith("/my/hub_tasks/todolists"))?.body).toMatchObject({ title: "Journée au vert", mini_project: true }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tasks/todolists/800"));
   });
 
   it("une carte ouvre sa liste en modale ; une tâche s'ouvre dans la même modale, avec le retour et la voisine", async () => {
@@ -337,7 +410,7 @@ describe("Tâches du collectif", () => {
     expect(await screen.findByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
     const menu = screen.getByRole("button", { name: "Actions de la liste Printemps" });
     fireEvent.click(menu);
-    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Ajouter un groupe", "Archiver", "Historique des modifications", "Supprimer"]);
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Transformer en mini-projet", "Choisir qui y a accès", "Ajouter un groupe", "Archiver", "Historique des modifications", "Supprimer"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Historique des modifications" }));
     const panel = await screen.findByRole("region", { name: "Historique des modifications" });
     fireEvent.click(within(panel).getByRole("button", { name: "Fermer l'historique" }));

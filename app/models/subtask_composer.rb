@@ -9,7 +9,7 @@ class SubtaskComposer
 
   def self.add!(parent, creator:, title:, due_on: nil, assignee_ids: nil)
     # 2e relecture #292 : bornés à qui voit le projet, avant toute écriture.
-    TodoComposer.clamp_assignees!(parent.bucket, assignee_ids)
+    TodoComposer.clamp_assignees!(parent, assignee_ids)
     position = parent.children.where(recordable_type: "Todo").count
     recording = Recording.compose!(
       bucket: parent.bucket, creator: creator, parent: parent,

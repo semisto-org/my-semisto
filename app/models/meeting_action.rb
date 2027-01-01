@@ -249,7 +249,7 @@ class MeetingAction < ApplicationRecord
     project = todo_recording&.bucket
     return [] if project.nil?
     # « Tâches » (hors projet) s'ouvre à tous les membres actifs du hub.
-    return assignees.reject { |person| LibraryAccess.active_member?(person, project.hub) } if project.is_a?(Library)
+    return assignees.reject { |person| LibraryAccess.can_see?(person, todo_recording) } if project.is_a?(Library)
 
     assignees.reject { |person| Project.accessible_to(person, project.hub).exists?(id: project.id) }
   end
@@ -472,7 +472,7 @@ class MeetingAction < ApplicationRecord
     todoset = hub_todoset_for(user, hub)
     return [] unless todoset
 
-    lists = todoset.children.active.where(recordable_type: "Todolist").without_loose_todolist.order(:position, :id).to_a
+    lists = LibraryAccess.without_closed(todoset.children.active.where(recordable_type: "Todolist").without_loose_todolist, user).order(:position, :id).to_a
     open = Recording.active.where(recordable_type: "Todo", parent_id: lists.map(&:id))
                         .joins("INNER JOIN todos ON todos.id = recordings.recordable_id").where(todos: { completed: false })
                         .group(:parent_id).count

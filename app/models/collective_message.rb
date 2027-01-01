@@ -47,7 +47,7 @@ class CollectiveMessage
   def readers
     seen = RecordingReaders.new(message).seen
     already = seen.map { |l| l.user.id } << message.creator_id
-    not_seen = LibraryAccess.message_audience(message).where(kind: "human").where.not(id: already).by_name.to_a
+    not_seen = LibraryAccess.carrier_audience(message).where(kind: "human").where.not(id: already).by_name.to_a
     {
       seen: seen.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
       not_seen: not_seen.map { |u| { id: u.id, name: u.display_name } }

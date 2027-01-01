@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } fr
 import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAddGroup, useArchiveGroup, useMoveTool, useRenameGroup } from "../../api/projectTodoset";
+import { Icon } from "../../ui/Icon";
 import { SearchableList } from "../../ui/SearchableList";
 import { useFocusAfter } from "./cards";
 
@@ -166,6 +167,7 @@ export function AddGroup({
   onOpenChange,
   withoutButton = false,
   focusBack,
+  step = false,
 }: {
   listId: number;
   titleList: string;
@@ -176,6 +178,8 @@ export function AddGroup({
   onOpenChange?: (open: boolean) => void;
   withoutButton?: boolean;
   focusBack?: RefObject<HTMLElement | null>;
+  // The groups of a mini-project are its steps.
+  step?: boolean;
 }) {
   const add = useAddGroup(projectId);
   const id = useId();
@@ -228,7 +232,7 @@ export function AddGroup({
     e.preventDefault();
     if (add.isPending) return;
     const name = title.trim();
-    if (!name) return fail("Donne un nom au groupe.");
+    if (!name) return fail(step ? "Donne un nom à l'étape." : "Donne un nom au groupe.");
     setError(null);
     add.mutate(
       { listId: listId, title: name, hubId },
@@ -236,16 +240,24 @@ export function AddGroup({
         onSuccess: (r) => {
           setOpen(false);
           setTitle("");
-          announce(`Groupe « ${name} » ajouté à la liste « ${titleList} ».`);
+          announce(step ? `Étape « ${name} » ajoutée.` : `Groupe « ${name} » ajouté à la liste « ${titleList} ».`);
           setTarget(`groupe-${r.recording.id}`);
         },
-        onError: (err) => fail(refusalOf(err, "Le groupe n'a pas pu être ajouté. Réessaie.")),
+        onError: (err) => fail(refusalOf(err, step ? "L'étape n'a pas pu être ajoutée. Réessaie." : "Le groupe n'a pas pu être ajouté. Réessaie.")),
       },
     );
   };
 
   if (!open) {
     if (withoutButton) return null;
+    if (step) {
+      return (
+        <button ref={trigger} type="button" onClick={() => setOpen(true)} className={`inline-flex min-h-11 items-center gap-2 self-start rounded text-[15px] font-bold text-prune ${focusable}`}>
+          <Icon name="add" size={17} />
+          <span className="underline underline-offset-[3px]">Ajouter une étape</span>
+        </button>
+      );
+    }
     return (
       <button ref={trigger} type="button" onClick={() => setOpen(true)} className={subtleClass}>
         Ajouter un groupe <span className="sr-only">à la liste {titleList}</span>
@@ -262,11 +274,11 @@ export function AddGroup({
           close();
         }
       }}
-      aria-label={`Ajouter un groupe à la liste ${titleList}`}
+      aria-label={step ? `Ajouter une étape à ${titleList}` : `Ajouter un groupe à la liste ${titleList}`}
       className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3"
     >
       <label htmlFor={`${id}-titre`} className="text-sm font-bold text-encre">
-        Nom du groupe
+        {step ? "Nom de l'étape" : "Nom du groupe"}
       </label>
       <input
         ref={field}
@@ -288,7 +300,7 @@ export function AddGroup({
       )}
       <div className="flex flex-wrap gap-2">
         <button type="submit" aria-disabled={add.isPending || undefined} className={`${buttonClass} bg-encre px-4 text-white aria-disabled:opacity-60`}>
-          {add.isPending ? "Ajout…" : "Ajouter le groupe"}
+          {add.isPending ? "Ajout…" : step ? "Ajouter l'étape" : "Ajouter le groupe"}
         </button>
         <button type="button" onClick={close} className={subtleClass}>
           Annuler

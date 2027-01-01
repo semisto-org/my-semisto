@@ -15,6 +15,8 @@ import type { RecordingThread, Person } from "./recordingThread";
 //   · mettre à la corbeille : DELETE /recordings/:id (la restauration se fait
 //     depuis la corbeille du projet, POST /recordings/:id/restore).
 
+export type ListFile = { id: number; name: string; size: number; type: string; added_at: string; url: string };
+
 export type ProjectTodolist = RecordingThread & {
   date: string;
   project: { id: number; name: string; hub_id: number; archived: boolean; read_only: boolean; writable: boolean };
@@ -26,6 +28,8 @@ export type ProjectTodolist = RecordingThread & {
     created_at: string;
     description_html: string | null;
   };
+  // The hub's « Tâches » section only.
+  files?: ListFile[] | null;
   fraction: { done: number; total: number };
   edit: { description_editable: boolean; description_source_html: string | null } | null;
 };

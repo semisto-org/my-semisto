@@ -4,8 +4,9 @@ module Api
   module V1
     # v2 : la section « Tâches » du collectif, hors projet. Comme la
     # Bibliothèque, elle vit dans le seau `Library` du hub et s'ouvre à TOUS les
-    # membres actifs, sans restriction ; une tâche s'y assigne à n'importe
-    # lequel d'entre eux (`Library#assignable_users`).
+    # membres actifs ; une tâche s'y assigne à n'importe lequel d'entre eux
+    # (`Library#assignable_users`), sauf dans une liste réservée à des groupes
+    # (`TodolistGroupGrant`), que seuls ses lecteurs voient et reçoivent.
     #
     # Les lectures rendent la même forme que l'onglet Tâches d'un projet
     # (`ProjectTasks`, `ProjectTodolistPage`, `ProjectTodoPage`, le seau en
@@ -55,6 +56,29 @@ module Api
         render_not_found
       end
 
+      # POST /my/hub_tasks/todolists { title, mini_project, objective,
+      # responsible_id, ends_on, group_ids } : a list or a mini-project, born
+      # with its access (a restricted one is never seen by others, even briefly).
+      def create_todolist
+        write_list(:created) { HubTodolist.create!(library, actor: Current.user, title: params[:title], attrs: list_attributes) }
+      end
+
+      # PATCH /my/hub_tasks/todolists/:id : the same keys but the title, each
+      # only when present.
+      def update_todolist
+        write_list { hub_list.update!(list_attributes) }
+      end
+
+      # POST /my/hub_tasks/todolists/:id/files { signed_ids } (after POST /direct_uploads)
+      def add_files
+        write_list(:created) { hub_list.add_files!(params[:signed_ids]) }
+      end
+
+      # DELETE /my/hub_tasks/todolists/:id/files/:file_id
+      def remove_file
+        write_list { hub_list.remove_file!(params[:file_id]) }
+      end
+
       # GET /my/hub_tasks/todos/:id
       def todo
         page = ProjectTodoPage.new(Current.user, library, current_hub, params[:id])
@@ -101,10 +125,37 @@ module Api
         @library ||= Library.ensure_for!(current_hub, creator: Current.user) || raise(ActiveRecord::RecordNotFound)
       end
 
+      # A list of the section the person can open, whatever they want to do to it.
+      def hub_list
+        HubTodolist.new(ProjectTodolistPage.new(Current.user, library, params[:id]).list_recording, actor: Current.user)
+      end
+
+      def list_attributes
+        params.permit(:mini_project, :objective, :responsible_id, :ends_on, group_ids: []).to_h
+              .merge(params.key?(:group_ids) ? { "group_ids" => Array(params[:group_ids]) } : {})
+      end
+
+      def write_list(status = :ok)
+        list = yield
+        page = ProjectTodolistPage.new(Current.user, library, list.id)
+        render json: { project_todolist: page.as_json }, status: status
+      rescue ActiveRecord::RecordNotFound
+        render_not_found
+      rescue HubTodolist::Refused => e
+        render_error(e.code, :unprocessable_content, field: e.field)
+      rescue MessageAudience::UnknownGroup
+        render_error("unknown_group", :unprocessable_content, field: "group_ids")
+      rescue TodolistAudience::WouldLockYouOut
+        render_error("would_lock_you_out", :unprocessable_content, field: "group_ids")
+      rescue ApiDirectUpload::Refused => e
+        render_error(e.code, :unprocessable_content, field: "signed_ids")
+      end
+
       def destination_param
         return nil if params[:destination_id].blank?
 
-        Recording.where(bucket: library, recordable_type: Recording::TODO_CONTAINER_TYPES).active.find(params[:destination_id])
+        Recording.where(bucket: library, recordable_type: Recording::TODO_CONTAINER_TYPES).active
+                 .merge(Recording.openable_by(Current.user, current_hub)).find(params[:destination_id])
       end
 
       def require_active_member!

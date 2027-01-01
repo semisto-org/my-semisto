@@ -491,7 +491,7 @@ class Recording < ApplicationRecord
     # Bibliothèque : seaux du hub pour un membre actif, en SOUS-REQUÊTE (pas de
     # EXISTS Ruby — ISC-884 compte les allers-retours du résumé de pointage).
     # Les dossiers restreints se filtrent ensuite (`Bibliotheque.can_see?`).
-    in_library = LibraryAccess.without_closed_messages(where(bucket_type: "Library", bucket_id: LibraryAccess.visible_libraries(user, hub).select(:id)), user)
+    in_library = LibraryAccess.without_closed(where(bucket_type: "Library", bucket_id: LibraryAccess.visible_libraries(user, hub).select(:id)), user)
     in_projects.or(in_library)
   }
 
@@ -524,7 +524,7 @@ class Recording < ApplicationRecord
   # L'écriture, elle, ne passe pas par ici : elle bute sur `ProjectWriteGuarded`.
   scope :openable_by, ->(user, hub) {
     in_projects = where(bucket_type: "Project", bucket_id: Project.openable_by(user, hub).select(:id))
-    in_library = LibraryAccess.without_closed_messages(where(bucket_type: "Library", bucket_id: LibraryAccess.visible_libraries(user, hub).select(:id)), user)
+    in_library = LibraryAccess.without_closed(where(bucket_type: "Library", bucket_id: LibraryAccess.visible_libraries(user, hub).select(:id)), user)
     in_projects.or(in_library)
   }
 
@@ -650,6 +650,8 @@ class Recording < ApplicationRecord
 
     recipients = containers.compact.flat_map { |c| c.subscriptions.includes(:user).map(&:user) }
                               .compact.uniq.reject(&:ai?) - [ creator ]
+    # Qui suit toute la section n'apprend rien d'une liste qui lui est fermée.
+    recipients &= mentionable_users.to_a if recipients.any? && bucket.is_a?(Library) && LibraryAccess.restricted_carrier(self)
     return if recipients.empty?
 
     parent.notify!(kind: kind, actor: creator, recipients: recipients)
@@ -1174,13 +1176,18 @@ class Recording < ApplicationRecord
   end
 
   # Qui l'on peut citer, abonner ou prévenir sur CE recording : les personnes de
-  # son seau, bornées à l'audience d'un message du collectif restreint à des
-  # groupes (le message, ses commentaires). Ailleurs, le seau décide seul.
-  def mentionable_users
-    bearer = bucket.is_a?(Library) ? LibraryAccess.carrier_message(self) : nil
-    return bucket.mentionable_users if bearer.nil? || !MessageGroupGrant.exists?(recording_id: bearer.id)
+  # son seau, bornées à l'audience d'un message ou d'une liste du collectif
+  # restreints à des groupes (et de tout ce qui vit dessous). Ailleurs, le seau
+  # décide seul.
+  def mentionable_users = within_audience(bucket.mentionable_users)
 
-    bucket.mentionable_users.where(id: LibraryAccess.message_audience(bearer).select(:id))
+  # À qui l'on peut confier une tâche ICI : la même borne. Une liste réservée au
+  # CA n'offre, et n'accepte, que les personnes qui la voient.
+  def assignable_users = within_audience(bucket.assignable_users)
+
+  private def within_audience(people)
+    bearer = bucket.is_a?(Library) ? LibraryAccess.restricted_carrier(self) : nil
+    bearer ? people.where(id: LibraryAccess.carrier_audience(bearer).select(:id)) : people
   end
 
   def subscribe!(user)
@@ -1567,7 +1574,9 @@ class Recording < ApplicationRecord
       # Le seau est polymorphe (Project ou Library) : un id seul ne dit pas qu'on reste chez soi.
       if [ list.bucket_type, list.bucket_id ] != [ bucket_type, bucket_id ]
         reassign_bucket_to!(list.bucket)
-        remove_assignees_outside_project!(list.bucket) if clamp_assignees
+        remove_assignees_outside_project!(list) if clamp_assignees
+      else
+        remove_assignees_outside_restricted!(list)
       end
       # Le pied N'EST le pied que si la destination est numérotée — règle
       # commune aux deux déménagements, tenue par `landing_position_for`.
@@ -1587,6 +1596,14 @@ class Recording < ApplicationRecord
       recordable.todo_assignments.where(user_id: intruder).destroy_all if intruder.any?
     end
     children.each { |child| child.remove_assignees_outside_project!(project, allowed: allowed) }
+  end
+
+  # Entrer dans une liste du collectif réservée à des groupes, sans changer de
+  # seau : qui ne la voit pas ne garde pas la tâche.
+  def remove_assignees_outside_restricted!(destination)
+    return unless destination.bucket.is_a?(Library) && LibraryAccess.restricted_carrier(destination)
+
+    remove_assignees_outside_project!(destination)
   end
 
   # 2026-08-28 — IMBRIQUER une tâche SOUS une autre : elle en devient une
@@ -1631,7 +1648,9 @@ class Recording < ApplicationRecord
     transaction do
       if host.bucket_id != bucket_id
         reassign_bucket_to!(host.bucket)
-        remove_assignees_outside_project!(host.bucket)
+        remove_assignees_outside_project!(host)
+      else
+        remove_assignees_outside_restricted!(host)
       end
       update!(parent: host, position: host.landing_position_for("Todo"))
     end
@@ -1655,7 +1674,9 @@ class Recording < ApplicationRecord
       # Le seau est polymorphe (Project ou Library) : un id seul ne dit pas qu'on reste chez soi.
       if [ list.bucket_type, list.bucket_id ] != [ bucket_type, bucket_id ]
         reassign_bucket_to!(list.bucket)
-        remove_assignees_outside_project!(list.bucket)
+        remove_assignees_outside_project!(list)
+      else
+        remove_assignees_outside_restricted!(list)
       end
       update!(parent: list, position: list.landing_position_for("Todo"))
     end
@@ -1730,7 +1751,8 @@ class Recording < ApplicationRecord
 
     transaction do
       copy = Recording.compose!(bucket: set.bucket, creator: actor, parent: set,
-                                 recordable: Todolist.new, title: title)
+                                 recordable: Todolist.new(**recordable.slice(:mini_project, :objective).symbolize_keys), title: title)
+      TodolistAudience.copy!(self, copy)
       copy.recordable.update!(description: recordable.description.body) if recordable.description.present?
       # Fusion #648×#649 (revue de pile) — la copie TRAVERSE les groupes : les
       # tâches libres d'abord, puis chaque GROUPE (l'entité, copiée avec son
@@ -1782,7 +1804,7 @@ class Recording < ApplicationRecord
       copy.recordable.update!(notes: src.notes.body) if src.notes.present?
       # La copie ne garde que les assignés que le projet d'arrivée voit : vers un projet sur
       # invitation, un non-membre ne serait ni assigné ni prévenu (`Assigning#notify_assignee`).
-      assigned = src.assignee_ids & list.bucket.assignable_users.ids
+      assigned = src.assignee_ids & list.assignable_users.ids
       copy.recordable.assignee_ids = assigned if assigned.any?
       children.where(recordable_type: "Todo").active.order(:position, :created_at).each_with_index do |st, i|
         Recording.compose!(bucket: list.bucket, creator: actor, parent: copy,

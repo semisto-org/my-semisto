@@ -7,7 +7,7 @@
 # Un message peut être restreint à un ou plusieurs groupes
 # (`MessageGroupGrant`) : seuls leurs membres (et l'auteur) le voient. La liste
 # passe par `Recording.visible_to`, qui retire en SQL les messages fermés à la
-# personne (`Bibliotheque.without_closed_messages`).
+# personne (`LibraryAccess.without_closed`).
 #
 # La forme suit l'onglet Messages d'un projet (`ProjectMessages`), le seau en
 # guise de projet, sans brouillons (la section n'en a pas) :

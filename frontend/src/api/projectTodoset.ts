@@ -22,6 +22,8 @@ export type ProjectTask = {
   notes: boolean;
   // La liste d'une activité Academy : posée par son workflow, ou décidée en réunion (`on`, le jour de la réunion).
   origin?: { kind: "workflow" | "meeting"; on: string | null } | null;
+  // A done task of the hub's « Tâches » section: the group (step) it was done in, if any.
+  group_id?: number | null;
 };
 
 export type TaskGroup = { id: number; title: string; tasks: ProjectTask[] };
@@ -34,6 +36,12 @@ export type TaskList = {
   tasks: ProjectTask[];
   groups: TaskGroup[];
   completed: ProjectTask[];
+  // The hub's « Tâches » section only: a list can be a mini-project (its steps are its groups) and be kept to some groups.
+  mini_project?: boolean;
+  objective?: string | null;
+  ends_on?: string | null;
+  responsible?: { id: number; name: string } | null;
+  access_groups?: { id: number; name: string }[];
 };
 
 export type TodosetProject = {
