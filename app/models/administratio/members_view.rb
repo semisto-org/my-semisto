@@ -67,7 +67,8 @@ class Administratio::MembersView
   def sendings
     conversion = OfferedMembershipConversion.new(hub)
     {
-      campagne: { until_date: MembershipFeeCampaign::PERIOD_END.iso8601, number: MembershipFeeCampaign.new(hub).targets.size },
+      # nil une fois l'année de la campagne finie : rien à proposer.
+      campagne: ({ until_date: MembershipFeeCampaign::PERIOD_END.iso8601, number: MembershipFeeCampaign.new(hub).targets.size } unless MembershipFeeCampaign.over?),
       value: conversion.value_pending.size,
       invitation: conversion.invitation_ready.size,
       invitation_pending: conversion.invitation_waiting.size

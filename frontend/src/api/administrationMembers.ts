@@ -49,7 +49,8 @@ export type HeadcountRequest = { id: number; name: string; requested_on: string;
 
 export type GroupSendings = {
   // nombre : les demandes qui partiraient aujourd'hui (mêmes règles que l'envoi).
-  campagne: { until_date: string; number: number };
+  // null une fois l'année de la campagne finie : on ne demande pas 2026 en 2027.
+  campagne: { until_date: string; number: number } | null;
   value: number;
   invitation: number;
   invitation_pending: number;

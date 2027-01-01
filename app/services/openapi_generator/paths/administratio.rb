@@ -758,7 +758,7 @@ class OpenapiGenerator
             }
           },
           "/administratio/members/fee_campaign" => {
-            "post" => { "summary" => "BULK EMAIL: membership fee campaign 2026: for every member not in good standing until Dec 31, opens a pending fee + payment link and emails it. Hub admins only (403 forbidden). Idempotent; returns `sent`" }
+            "post" => { "summary" => "BULK EMAIL: membership fee campaign 2026: for every member not in good standing until Dec 31, opens a pending fee + payment link and emails it. Hub admins only (403 forbidden). Idempotent; returns `sent`. Closed once 2026 is over: sends nothing, `sent` is 0" }
           },
           "/administratio/members/conversion_value_emails" => {
             "post" => { "summary" => "BULK EMAIL: offered-membership conversion, send #1: the value email (no amount). Hub admins only (403 forbidden). Each enrollment receives it once; returns `sent`" }

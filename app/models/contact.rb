@@ -139,14 +139,15 @@ class Contact < ApplicationRecord
 
   # Epic #355 (P6, critère verrouillé Michael 2026-07-14) — promotion d'un contact
   # en membre ADHÉRENT de l'ASBL : Member par email + lien CRM + adhésion offerte
-  # (0 €, jusqu'à fin 2026) + email de bienvenue optionnel. Chemin UNIQUE de
+  # (0 €, jusqu'à la fin de l'année) + email de bienvenue optionnel. Chemin UNIQUE de
   # promotion, partagé par Administratio « Membres » (unitaire/masse, P2) et
   # l'action Contacto (ex-toggle portail, P6). Renvoie l'enrollment ; nil si pas
   # d'email ou déjà membre du hub (idempotent).
-  # La fin de l'adhésion offerte à la promotion : celle de la campagne de
-  # cotisation (MembershipFeeCampaign::PERIOD_END), au plus tôt aujourd'hui.
+  # La fin de l'adhésion offerte à la promotion : le 31 décembre de l'année en
+  # cours. Une date en dur (fin 2026) offrait, dès le 1er janvier 2027, une
+  # adhésion d'un seul jour.
   # L'écran de promotion (v2) la lit ici pour la dire, sans date recopiée.
-  def self.offered_membership_end(on = Date.current) = [ MembershipFeeCampaign::PERIOD_END, on ].max
+  def self.offered_membership_end(on = Date.current) = on.end_of_year
 
   def promote_to_member!(send_welcome: true)
     return nil if email.blank?

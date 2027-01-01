@@ -94,7 +94,7 @@ class VolunteerAllowance < ApplicationRecord
 
     day = (flat_rate[:day] * 100).to_i
     errors.add(:amount_cents, :over_day, max: format_eur(day * days)) if amount_cents > day * days
-    yearly = ((special_category ? flat_rate[:an_majore] : flat_rate[:an]) * 100).to_i
+    yearly = VolunteeringScale.yearly_cap_cents(flat_rate, special: special_category)
     total = same_person_allowances.sum(:amount_cents) + amount_cents
     errors.add(:amount_cents, :over_year, max: format_eur(yearly), total: format_eur(total)) if total > yearly
     km = same_person_kilometers

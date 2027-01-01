@@ -316,7 +316,7 @@ class Member < ApplicationRecord
       )
       enrollment.membership_fees.create!(
         hub: hub, source: "offered_manual", status: "paid", paid_at: Time.current,
-        starts_on: Date.current, ends_on: [ Date.new(2026, 12, 31), Date.current ].max,
+        starts_on: Date.current, ends_on: Contact.offered_membership_end,
         amount_cents: 0
       )
     end

@@ -39,11 +39,11 @@ class TimesheetsWebTest < ActionDispatch::IntegrationTest
     post project_timesheets_path(@project), params: { timesheet: { worked_on: "2026-07-01", hours: "3.0", description: "Taille", billable: "1" } }
 
     # Le lien d'export est présent sur la page HTML.
-    get my_timesheets_path(ancienne: 1)
+    get my_timesheets_path(ancienne: 1, preset: "all")
     assert_select "[data-testid=timesheets-csv]", 1
 
     # L'export CSV renvoie un fichier CSV avec en-tête + la ligne.
-    get my_timesheets_path(format: :csv)
+    get my_timesheets_path(format: :csv, preset: "all")
     assert_response :success
     assert_equal "text/csv", response.media_type
     assert_match "Date,Projet,Heures,Facturable,Hors_forfait,Kilometres,Phase,Description", response.body

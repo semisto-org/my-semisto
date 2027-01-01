@@ -236,6 +236,15 @@ describe("Administratif, Membres : gestes de masse", () => {
     await waitFor(() => expect(alert).toHaveFocus());
   });
 
+  it("la campagne de cotisation disparaît une fois son année finie ; les deux envois de conversion restent", async () => {
+    stub({ members: () => list({ sendings: { campagne: null, value: 3, invitation: 2, invitation_pending: 1 } }) });
+    renderPage("/administration/members");
+    const section = await screen.findByTestId("envois-groupes");
+    fireEvent.click(within(section).getByRole("button", { name: "Envois groupés" }));
+    expect(within(section).queryByText(/Demande de cotisation/)).not.toBeInTheDocument();
+    expect(within(section).getAllByRole("listitem")).toHaveLength(2);
+  });
+
   it("promouvoir : chercher, tout sélectionner parmi les affichés, promouvoir avec ou sans bienvenue", async () => {
     let promoted: number[] = [];
     const calls = stub({

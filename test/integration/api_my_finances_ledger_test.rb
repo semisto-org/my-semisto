@@ -11,6 +11,7 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
   RECORDS = "/api/v1/my/finances/records".freeze
 
   setup do
+    travel_to Time.zone.local(2026, 12, 10, 12) # le décor se pose autour d'aujourd'hui : tout doit tenir dans une année
     @hub = hubs(:wallonie)
     @user = users(:two)
     @world = build_financio_world!(@hub, users(:one))

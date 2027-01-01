@@ -813,7 +813,7 @@ fr:
     contacts_member_on: Membre ASBL
     contacts_promote: Promouvoir en membre
     contacts_promote_for: "Promouvoir %{name} en membre adhérent"
-    contacts_promote_confirm: "Promouvoir %{name} en membre adhérent ? Adhésion offerte jusqu'à fin 2026 + email de bienvenue avec accès My Semisto."
+    contacts_promote_confirm: "Promouvoir %{name} en membre adhérent ? Adhésion offerte jusqu'à la fin de l'année + email de bienvenue avec accès My Semisto."
     contacts_portal_no_email: Pas d'e-mail
     contacts_portal_no_email_hint: "Ajoute un e-mail au contact pour ouvrir l'accès My Semisto."
     prenom: Prénom

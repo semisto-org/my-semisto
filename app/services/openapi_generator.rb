@@ -3184,7 +3184,7 @@ class OpenapiGenerator
                      "fee {key, label, requested_on, paid_on, reminder_on}, fee_due (cents or null), account, address, address_multiligne, left_on, field_values}], " \
                      "total, totals {fee_due}, none, options {types, membership_fees, exits}, admin (hub admin), requests [{id, name, requested_on, motivation}] " \
                      "(pending « become effectif » requests of the hub; decided by admins at /administratio/full-member-requests/{id}/…), next_ag (date or null), " \
-                     "sendings {campagne {until_date}, value, invitation, invitation_pending} (how many each bulk send would reach today; null unless hub admin), " \
+                     "sendings {campagne {until_date, number} or null once its year is over, value, invitation, invitation_pending} (how many each bulk send would reach today; null unless hub admin), " \
                      "links {new_item, promote, fee_scale}}.",
         "parameters" => %w[structure_id fiscal_year membership_type fee_status].map { |name| { "name" => name, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
@@ -4653,7 +4653,7 @@ class OpenapiGenerator
         "summary" => "The yearly nominative list of volunteer allowances, as the v1 /administratio/volunteers screen (VolontariatAnnuel, BaremeVolontariat). " \
                      "Requires administratio (403 insufficient_scope otherwise). A hub admin sees every person; a member only their own mileage claims and allowances. " \
                      "structure_id (another hub's is ignored), fiscal_year (a year; all: the current year). administration_volunteers {context, bar, year, subtitle, " \
-                     "bareme {car_km, car_km_from, car_km_to, hub_rate_cents, hub_rate_above, flat_rate {day_cents, an_cents, an_majore_cents, bike} or null, " \
+                     "bareme {car_km, car_km_from, car_km_to, hub_rate_cents, hub_rate_above, flat_rate {day_cents, an_cents, an_majore_cents (null until published), bike} or null, " \
                      "unknown_flat_rate, max_cumulated_km, running_total}, obligations [text], totals {people, km, amount_cents, flat_rate_cents, payments}, columns {table: volunteers, ...}, " \
                      "rows [{key, name, email, payments, flat_rate_cents, km, amount_cents, checks [{key (rate|plafond_annuel|running_total|km|ok), label, tone}]}], empty, csv (v1 export), " \
                      "gestes {add (hub admin)}, form {members [{id, name}], structures [{id, name}], structure_id, day_cents} or null (non-admins)}.",

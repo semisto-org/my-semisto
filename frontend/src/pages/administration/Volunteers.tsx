@@ -252,7 +252,9 @@ function RateScale({ list: list }: { list: VolunteerList }) {
               <>
                 {euros(b.flat_rate.day_cents)} par jour, {euros(b.flat_rate.an_cents)} par an
                 <span className="block text-xs text-texte-discret">
-                  {euros(b.flat_rate.an_majore_cents)} par an pour les catégories spéciales (sport, garde de nuit, transport de malades)
+                  {b.flat_rate.an_majore_cents
+                    ? `${euros(b.flat_rate.an_majore_cents)} par an pour les catégories spéciales (sport, garde de nuit, transport de malades)`
+                    : "Plafond majoré des catégories spéciales pas encore publié : le plafond ordinaire s'applique."}
                 </span>
               </>,
               "forfait",

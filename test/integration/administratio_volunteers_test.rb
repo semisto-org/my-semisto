@@ -5,6 +5,7 @@ require "test_helper"
 # ne voit que sa propre ligne.
 class AdministratioVolunteersTest < ActionDispatch::IntegrationTest
   setup do
+    travel_to Time.zone.local(2026, 12, 10, 12) # les pièces du décor sont datées de 2026
     @hub = hubs(:wallonie)
     @admin = users(:one)
     @member = users(:two)

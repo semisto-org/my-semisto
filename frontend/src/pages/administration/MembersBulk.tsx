@@ -258,17 +258,7 @@ type DefinitionSending = {
 
 function definitionsSendings(list: MemberList): DefinitionSending[] {
   const e = list.sendings!;
-  const year = e.campagne.until_date.slice(0, 4);
-  return [
-    {
-      key: "fee_campaign",
-      title: `Demande de cotisation ${year}`,
-      detail: `${plural(e.campagne.number, "membre en cours d'adhésion n'est pas en ordre", "membres en cours d'adhésion ne sont pas en ordre")} jusqu'au ${day(e.campagne.until_date)}, sans demande en cours.`,
-      label: `Envoyer la demande de cotisation ${year} (${e.campagne.number})`,
-      question: `Envoyer la demande de cotisation ${year} à ${plural(e.campagne.number, "membre", "membres")} qui ne ${e.campagne.number === 1 ? "est" : "sont"} pas en ordre jusqu'au ${day(e.campagne.until_date)} ? Chaque membre ne la reçoit qu'une fois : tu peux relancer sans créer de doublon.`,
-      result: (n) =>
-        n === 0 ? "Tout le monde est déjà en ordre (ou a une demande en cours) : aucun envoi." : `${plural(n, "demande de cotisation envoyée", "demandes de cotisation envoyées")}.`,
-    },
+  const conversions: DefinitionSending[] = [
     {
       key: "conversion_value_emails",
       title: "Adhésions offertes · 1. E-mail de valeur",
@@ -292,6 +282,21 @@ function definitionsSendings(list: MemberList): DefinitionSending[] {
           ? "Aucune invitation à envoyer pour l'instant (délai de 7 jours après l'e-mail de valeur, ou pas de barème)."
           : `${plural(n, "invitation à cotiser envoyée", "invitations à cotiser envoyées")}.`,
     },
+  ];
+  const c = e.campagne;
+  if (!c) return conversions;
+  const year = c.until_date.slice(0, 4);
+  return [
+    {
+      key: "fee_campaign",
+      title: `Demande de cotisation ${year}`,
+      detail: `${plural(c.number, "membre en cours d'adhésion n'est pas en ordre", "membres en cours d'adhésion ne sont pas en ordre")} jusqu'au ${day(c.until_date)}, sans demande en cours.`,
+      label: `Envoyer la demande de cotisation ${year} (${c.number})`,
+      question: `Envoyer la demande de cotisation ${year} à ${plural(c.number, "membre", "membres")} qui ne ${c.number === 1 ? "est" : "sont"} pas en ordre jusqu'au ${day(c.until_date)} ? Chaque membre ne la reçoit qu'une fois : tu peux relancer sans créer de doublon.`,
+      result: (n) =>
+        n === 0 ? "Tout le monde est déjà en ordre (ou a une demande en cours) : aucun envoi." : `${plural(n, "demande de cotisation envoyée", "demandes de cotisation envoyées")}.`,
+    },
+    ...conversions,
   ];
 }
 

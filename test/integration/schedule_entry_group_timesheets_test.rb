@@ -489,7 +489,7 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     sign_in @guest
-    get my_timesheets_path(ancienne: 1)
+    get my_timesheets_path(ancienne: 1, preset: "all")
     assert_response :success
     assert_match "Semisto Day — automne", response.body
   end

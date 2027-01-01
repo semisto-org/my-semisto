@@ -27,7 +27,7 @@ export type VolunteeringRateScale = {
   car_km_to: string | null;
   hub_rate_cents: number;
   hub_rate_above: boolean | null;
-  flat_rate: { day_cents: number; an_cents: number; an_majore_cents: number; bike: string | null } | null;
+  flat_rate: { day_cents: number; an_cents: number; an_majore_cents: number | null; bike: string | null } | null;
   unknown_flat_rate: string | null;
   max_cumulated_km: number;
   running_total: string;

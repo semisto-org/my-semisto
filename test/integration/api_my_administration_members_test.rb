@@ -12,6 +12,7 @@ class ApiMyAdministrationMembersTest < ActionDispatch::IntegrationTest
   SAME_ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
+    travel_to Time.zone.local(2026, 12, 10, 12) # les pièces du décor sont datées de 2026
     @user = users(:one)
     @hub = hubs(:wallonie)
     sign_in_as @user

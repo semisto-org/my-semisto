@@ -25,7 +25,12 @@ class MembershipFeeCampaign
   # - pas déjà en ordre jusqu'à la fin de la période, pas de demande en cours ;
   # - le barème de SA structure (#405 : une demande ne mélange jamais deux ASBL),
   #   valable au début de la période ; pas de barème, pas de demande.
+  #
+  # The period over, the campaign is closed: nobody is asked in 2027 to pay for
+  # 2026. Renewals and the conversion of offered memberships have their own path.
   def targets
+    return [] if self.class.over?
+
     @hub.member_enrollments.includes(:membership_fees, :member, :structure).filter_map do |enrollment|
       next unless self.class.in_progress?(enrollment)
       next if enrollment.paid_through && enrollment.paid_through >= PERIOD_END
@@ -39,6 +44,8 @@ class MembershipFeeCampaign
       [ enrollment, starts_on, amount_cents ]
     end
   end
+
+  def self.over?(on = Date.current) = on > PERIOD_END
 
   # L'adhésion court-elle jusqu'à la fin de la période ?
   def self.in_progress?(enrollment)

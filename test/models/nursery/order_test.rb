@@ -125,27 +125,30 @@ class Nursery::OrderTest < ActiveSupport::TestCase
     a = create_order
     b = create_order
     c = create_order
-    assert_equal %w[PEP-2026-0001 PEP-2026-0002 PEP-2026-0003], [ a, b, c ].map(&:order_number)
+    year = Date.current.year
+    assert_equal [ "PEP-#{year}-0001", "PEP-#{year}-0002", "PEP-#{year}-0003" ], [ a, b, c ].map(&:order_number)
   end
 
   test "séquence isolée par hub" do
     wal = create_order(hub: hubs(:wallonie))
     cat = create_order(hub: hubs(:catalunya))
-    assert_equal "PEP-2026-0001", wal.order_number
-    assert_equal "PEP-2026-0001", cat.order_number
+    assert_equal "PEP-#{Date.current.year}-0001", wal.order_number
+    assert_equal "PEP-#{Date.current.year}-0001", cat.order_number
   end
 
   test "la séquence repart à 0001 par année" do
-    create_order # 2026-0001
-    travel_to Time.utc(2027, 3, 1) do
-      assert_equal "PEP-2027-0001", create_order.order_number
+    create_order
+    following = Date.current.year + 1
+    travel_to Time.utc(following, 3, 1) do
+      assert_equal "PEP-#{following}-0001", create_order.order_number
     end
   end
 
   test "numéros legacy préservés : la génération reprend au-dessus" do
-    imported = create_order(order_number: "PEP-2026-0005")
-    assert_equal "PEP-2026-0005", imported.order_number
-    assert_equal "PEP-2026-0006", create_order.order_number
+    year = Date.current.year
+    imported = create_order(order_number: "PEP-#{year}-0005")
+    assert_equal "PEP-#{year}-0005", imported.order_number
+    assert_equal "PEP-#{year}-0006", create_order.order_number
   end
 
   test "index unique [hub_id, order_number] = garde-fou anti-collision concurrente" do

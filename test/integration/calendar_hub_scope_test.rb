@@ -235,7 +235,8 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1078 le bandeau multi-jours porte le marqueur" do
-    start = Date.current.beginning_of_month + 8
+    # Un mardi : à cheval sur deux semaines, un bandeau se dessine en deux morceaux.
+    start = (Date.current.beginning_of_month + 7).next_occurring(:tuesday)
     event(@collective, title: "Stage immersion", starts_at: start.to_time,
               ends_at: (start + 2).to_time, all_day: true, participants: [ @intern ])
     event(@collective, title: "Chantier collectif", starts_at: start.to_time,

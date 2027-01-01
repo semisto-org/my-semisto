@@ -13,6 +13,7 @@ class FinancioCalculationsOutsideViewTest < ActionDispatch::IntegrationTest
   include FinancioTestHelper
 
   setup do
+    travel_to Time.zone.local(2026, 12, 10, 12)
     @hub = hubs(:wallonie)
     @user = users(:two)
     build_financio_world!(@hub, users(:one))

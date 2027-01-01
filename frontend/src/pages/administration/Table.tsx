@@ -62,7 +62,7 @@ export function Table<T>({
         <ColumnMenu columns={columns} onColumns={onColumns} />
       </div>
       {/* `relative` : les textes pour lecteur d'écran (absolus) restent dans la zone qui défile. */}
-      <div className="relative -mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+      <div className="relative -mx-3 overflow-x-auto px-3 lg:mx-0 lg:px-0">
         <table ref={pane.ref} aria-rowcount={rows.length + 2} className="min-w-full border-separate border-spacing-0 text-sm" data-testid="tableau">
           <caption className="sr-only">{caption}</caption>
           <thead>
