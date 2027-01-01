@@ -2636,6 +2636,7 @@ end
         resources :gift_vouchers, only: [] do
           member do
             post :deliver
+            post :resend
             post :cancel
           end
         end

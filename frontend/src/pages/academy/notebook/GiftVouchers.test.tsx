@@ -35,6 +35,9 @@ const PAGE: GiftVouchers = {
     { id: 12, code: "CADEAU-EEEE-FFFF", type: "Semisto Experience", places: 1, used_seats: 0, amount_cents: 4500, state: "pending", state_label: "En attente de paiement",
       purchaser: "Fictive SRL", buyer_email: "lina@exemple.org", beneficiary: "", beneficiary_email: null, sending: "buyer",
       sending_on: null, delivered_on: null, expires_on: null, bought_on: "2026-12-15T10:00:00+01:00", order_id: 7 },
+    { id: 13, code: "CADEAU-GGGG-HHHH", type: "Semisto Experience", places: 1, used_seats: 0, amount_cents: 5000, state: "valid", state_label: "Livré, valable",
+      purchaser: "Léa Fictive", buyer_email: "lea@exemple.org", beneficiary: "Tom", beneficiary_email: "tom@exemple.org", sending: "now",
+      sending_on: null, delivered_on: "2026-12-28T10:00:00+01:00", expires_on: "2027-12-28", bought_on: "2026-12-28T10:00:00+01:00", order_id: null },
   ],
   companies_link: "https://my.exemple.org/gift-vouchers/wallonie/business",
   discount: { threshold: 10, percentage: 10 },
@@ -103,6 +106,19 @@ describe("Academy, Bons-cadeaux", () => {
 
     fireEvent.click(within(vouchers[0]!).getByRole("button", { name: "Envoyer maintenant" }));
     await waitFor(() => expect(calls.some((a) => a.url.includes("/academio/gift_vouchers/10/deliver") && a.method === "POST")).toBe(true));
+  });
+
+  it("renvoyer un bon valable, après confirmation des adresses", async () => {
+    stub();
+    renderPage("/academy/gift-vouchers");
+    const vouchers = await screen.findAllByTestId("bon");
+    expect(within(vouchers[1]!).queryByRole("button", { name: "Renvoyer le bon" })).toBeNull();
+    fireEvent.click(within(vouchers[3]!).getByRole("button", { name: "Renvoyer le bon" }));
+    expect(vouchers[3]!).toHaveTextContent("Renvoyer le bon à tom@exemple.org, et sa copie à lea@exemple.org ?");
+    expect(calls.some((a) => a.url.includes("/resend"))).toBe(false);
+    fireEvent.click(within(vouchers[3]!).getByRole("button", { name: "Renvoyer" }));
+    await waitFor(() => expect(calls.some((a) => a.url.includes("/academio/gift_vouchers/13/resend") && a.method === "POST")).toBe(true));
+    expect(await screen.findByText("Bon CADEAU-GGGG-HHHH renvoyé à Tom.")).toBeInTheDocument();
   });
 
   it("nouveau type de bon : le type d'activité se cherche, le prix part en euros", async () => {

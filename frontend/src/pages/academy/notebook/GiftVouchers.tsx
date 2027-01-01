@@ -8,6 +8,7 @@ import {
   useSaveDiscount,
   useSaveType,
   useSendVoucher,
+  useResendVoucher,
   useInvoiceCommand,
   useDeleteType,
   type Voucher,
@@ -24,7 +25,7 @@ import { button as buttonClass, createButton as createButtonClass, AcademyFrame,
 // types de bon, une place à une activité d'un type d'activité, en simple ou en
 // duo), le lien de la page publique d'achat à partager, et les bons vendus,
 // leur état, à qui ils sont partis et combien de places ont servi. Un bon payé
-// dont l'envoi est programmé peut partir tout de suite ; un bon sans place
+// dont l'envoi est programmé peut partir tout de suite ; un bon valable peut être renvoyé ; un bon sans place
 // utilisée peut s'annuler.
 //
 // 2026-12-15 : l'offre entreprises. Le lien de la page de commande en nombre,
@@ -56,6 +57,7 @@ const errorMessage = (e: unknown) => {
     if (error?.messages?.length) return error.messages.join(" ");
     if (e.code === "gift_voucher_kind_in_use") return "Ce type de bon a déjà été vendu : désactive-le plutôt que de le supprimer.";
     if (e.code === "gift_voucher_used") return "Une place de ce bon a déjà servi : il ne peut plus être annulé.";
+    if (e.code === "gift_voucher_not_resendable") return "Ce bon ne peut pas être renvoyé : il n'est pas ou plus valable.";
     if (e.code === "gift_voucher_order_paid") return "Cette commande est payée et ses bons sont partis : elle ne peut plus être annulée.";
     if (e.code === "gift_voucher_order_cancelled") return "Cette commande est annulée.";
   }
@@ -585,9 +587,10 @@ function Sold({ d, announce }: { d: Data; announce: (t: string) => void }) {
           Aucun bon vendu pour l'instant. Partage le lien de la page d'achat sur le site, la newsletter ou les réseaux.
         </p>
       ) : (
-        <div className={`${cardClass} overflow-x-auto`}>
-          <table className="w-full min-w-[56rem] border-collapse text-left text-sm" data-testid="bons">
-            <thead className="text-xs uppercase tracking-wide text-texte-discret">
+        <div className={`${cardClass} md:overflow-x-auto`}>
+          {/* On a phone, each voucher is a card: the table would hide its state and its gestures off screen. */}
+          <table className="w-full border-collapse max-md:block md:min-w-[68rem] text-left text-sm" data-testid="bons">
+            <thead className="max-md:hidden text-xs uppercase tracking-wide text-texte-discret">
               <tr className="border-b border-encre/10">
                 <th scope="col" className="px-4 py-3 font-semibold">Acheté le</th>
                 <th scope="col" className="px-4 py-3 font-semibold">Bon</th>
@@ -599,7 +602,7 @@ function Sold({ d, announce }: { d: Data; announce: (t: string) => void }) {
                 <th scope="col" className="px-4 py-3"><span className="sr-only">Gestes</span></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-encre/5">
+            <tbody className="max-md:block divide-y divide-encre/5">
               {d.vouchers.map((b) => (
                 <VoucherRow key={b.id} b={b} announce={announce} />
               ))}
@@ -611,12 +614,23 @@ function Sold({ d, announce }: { d: Data; announce: (t: string) => void }) {
   );
 }
 
+// The column's name, on a phone, where the table's header is hidden.
+function MobileLabel({ children }: { children: string }) {
+  return <span className="block text-xs font-semibold text-texte-discret md:hidden">{children}</span>;
+}
+
 function VoucherRow({ b, announce }: { b: Voucher; announce: (t: string) => void }) {
   const send = useSendVoucher();
+  const resend = useResendVoucher();
   const cancel = useCancelVoucher();
   const [confirmed, setConfirmed] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState("");
   const cancelAction = useRef<HTMLButtonElement>(null);
+  const resendAction = useRef<HTMLButtonElement>(null);
+  // Les bons d'une commande entreprise partent ensemble, pas un par un.
+  const resendable = b.state === "valid" && !b.order_id;
+  const toBuyer = b.sending === "buyer" || !b.beneficiary_email;
   // Un bon d'entreprise en attente s'annule avec sa commande, pas seul.
   const cancellable = (b.state === "pending" || b.state === "scheduled" || b.state === "valid") && b.used_seats === 0 && !(b.order_id && b.state === "pending");
 
@@ -630,39 +644,48 @@ function VoucherRow({ b, announce }: { b: Voucher; announce: (t: string) => void
           : null;
 
   return (
-    <tr className="align-top" data-testid="bon">
-      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-encre-douce">{day(b.bought_on)}</td>
-      <td className="px-4 py-3">
+    <tr className="align-top max-md:grid max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-3 max-md:p-5" data-testid="bon">
+      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-encre-douce max-md:order-3 max-md:p-0">
+        <MobileLabel>Acheté le</MobileLabel>
+        {day(b.bought_on)}
+      </td>
+      <td className="px-4 py-3 max-md:order-1 max-md:col-span-2 max-md:p-0">
         <span className="block font-bold text-encre">{b.type}</span>
-        <span className="block font-mono text-xs tracking-wide text-texte-discret">{b.code}</span>
+        <span className="block whitespace-nowrap font-mono text-xs tracking-wide text-texte-discret">{b.code}</span>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-3 max-md:order-4 max-md:p-0 md:min-w-44">
+        <MobileLabel>Offert par</MobileLabel>
         <span className="block text-encre">{b.purchaser}</span>
-        <span className="block break-all text-xs text-texte-discret">{b.buyer_email}</span>
+        <span className="block [overflow-wrap:anywhere] text-xs text-texte-discret">{b.buyer_email}</span>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-3 max-md:order-5 max-md:p-0 md:min-w-44">
+        <MobileLabel>Pour</MobileLabel>
         <span className="block text-encre">{b.order_id ? "À compléter" : b.beneficiary}</span>
-        <span className="block break-all text-xs text-texte-discret">
+        <span className="block [overflow-wrap:anywhere] text-xs text-texte-discret">
           {b.order_id ? "Commande entreprise" : b.sending === "buyer" ? "Remis par l'acheteur·euse" : b.beneficiary_email}
         </span>
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre">
+      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre max-md:order-6 max-md:p-0 max-md:text-left">
+        <MobileLabel>Places utilisées</MobileLabel>
         {b.used_seats} / {b.places}
         {b.places === 2 && <span className="block text-xs text-texte-discret">duo</span>}
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre">{euros(b.amount_cents)}</td>
-      <td className="px-4 py-3">
+      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre max-md:order-7 max-md:p-0 max-md:text-left">
+        <MobileLabel>Montant</MobileLabel>
+        {euros(b.amount_cents)}
+      </td>
+      <td className="px-4 py-3 max-md:order-2 max-md:p-0">
         <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${TINTS[b.state] ?? TINTS.pending}`} data-testid="bon-etat">
           {b.state_label}
         </span>
         {detailState && <span className="mt-1 block text-xs text-texte-discret">{detailState}</span>}
       </td>
-      <td className="px-4 py-3 text-right">
-        <span className="flex flex-col items-end gap-1">
+      <td className="px-4 py-3 text-right max-md:order-8 max-md:col-span-2 max-md:p-0 max-md:empty:hidden">
+        <span className="flex flex-col items-end gap-1 max-md:flex-row max-md:flex-wrap max-md:items-center">
           {b.state === "scheduled" && (
             <button
               type="button"
-              className={`${buttonClass} min-h-9 bg-white px-3 text-sm text-encre ring-1 ring-inset ring-filet-champ`}
+              className={`${buttonClass} whitespace-nowrap min-h-9 bg-white px-3 text-sm text-encre ring-1 ring-inset ring-filet-champ`}
               aria-disabled={send.isPending}
               onClick={() =>
                 send.mutate(b.id, {
@@ -674,8 +697,31 @@ function VoucherRow({ b, announce }: { b: Voucher; announce: (t: string) => void
               Envoyer maintenant
             </button>
           )}
-          {cancellable && !confirmed && (
-            <button ref={cancelAction} type="button" className={`${buttonClass} min-h-9 px-3 text-sm text-alerte`} onClick={() => setConfirmed(true)}>
+          {resendable && !resending && !confirmed && (
+            <button ref={resendAction} type="button" className={`${buttonClass} whitespace-nowrap min-h-9 bg-white px-3 text-sm text-encre ring-1 ring-inset ring-filet-champ`} onClick={() => { setError(""); setResending(true); }}>
+              Renvoyer le bon
+            </button>
+          )}
+          {resending && (
+            <ConfirmationOnline
+              text={toBuyer ? `Renvoyer le bon à ${b.buyer_email} ?` : `Renvoyer le bon à ${b.beneficiary_email}, et sa copie à ${b.buyer_email} ?`}
+              label="Renvoyer"
+              sending={resend.isPending}
+              onConfirm={() =>
+                resend.mutate(b.id, {
+                  onSuccess: () => announce(`Bon ${b.code} renvoyé à ${toBuyer ? b.purchaser : b.beneficiary}.`),
+                  onError: (e) => setError(errorMessage(e)),
+                  onSettled: () => setResending(false),
+                })
+              }
+              onCancel={() => {
+                setResending(false);
+                requestAnimationFrame(() => resendAction.current?.focus());
+              }}
+            />
+          )}
+          {cancellable && !confirmed && !resending && (
+            <button ref={cancelAction} type="button" className={`${buttonClass} whitespace-nowrap min-h-9 px-3 text-sm text-alerte`} onClick={() => setConfirmed(true)}>
               Annuler le bon
             </button>
           )}

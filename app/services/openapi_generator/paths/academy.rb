@@ -206,6 +206,10 @@ class OpenapiGenerator
             "post" => { "summary" => "Send now a paid gift voucher whose delivery was scheduled. It is valid one year from today. 409 gift_voucher_not_paid otherwise.",
                         "parameters" => [ id_param ] }
           },
+          "/academio/gift_vouchers/{id}/resend" => {
+            "post" => { "summary" => "Send a delivered, still valid gift voucher again: the e-mail with its PDF to its holder, and the copy to the buyer. Same code, same expiry date. 409 gift_voucher_not_resendable otherwise (not delivered, used, expired, cancelled, or part of a business order).",
+                        "parameters" => [ id_param ] }
+          },
           "/academio/gift_voucher_settings" => {
             "patch" => { "summary" => "Volume discount of business gift voucher orders (scope academio): discount_percent % off every voucher from discount_threshold vouchers ordered. Empty threshold or 0 % = no discount. Frozen on each order when it is placed.",
                          "parameters" => [ param("discount_threshold", type: "integer", description: "Number of vouchers from which the discount applies (2 to #{GiftVoucherOrder::MAX_VOUCHERS}); empty = none."),
