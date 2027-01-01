@@ -50,11 +50,11 @@ class ApiMeetingActionTodoTest < ActionDispatch::IntegrationTest
     payload = create_by_api!
 
     assert payload["todo_recording_id"].present?, "la tâche naît avec l'action"
-    assert_equal "Weekly Academy du 9 septembre 2026", payload["todolist_title"]
+    assert_equal "Tâches libres", payload["todolist_title"]
     action = payload["meeting_action"]
     assert_equal payload["todo_recording_id"], action["todo_recording_id"]
     assert_equal "Coordination", action["todo_project"]
-    assert_equal "Weekly Academy du 9 septembre 2026", action["todo_todolist"]
+    assert_equal "Tâches libres", action["todo_todolist"]
     assert action["assignee_has_project_access"], "sans assigné, il n'y a rien à signaler"
   end
 
@@ -106,7 +106,8 @@ class ApiMeetingActionTodoTest < ActionDispatch::IntegrationTest
   end
 
   test "PATCH …/todo sur une action SANS tâche est un 422 no_todo" do
-    bare = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @organizer, access: "all_access")
+    bare = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @organizer, access: "invite_only")
+    [ @organizer, @reader ].each { |u| bare.project_memberships.find_or_create_by!(user: u) }
     calendar = bare.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
     rec = Recording.compose!(bucket: bare, creator: @organizer, parent: calendar,
                              recordable: ScheduleEntry.new(starts_at: 1.day.from_now), title: "Réunion nue")
@@ -184,7 +185,8 @@ class ApiMeetingActionTodoTest < ActionDispatch::IntegrationTest
 
   test "une action sans tâche en fait une dans une liste du collectif" do
     library, list = collective_list
-    bare = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @organizer, access: "all_access")
+    bare = Project.create!(hub: @hub, name: "Sans outils", kind: "circle", creator: @organizer, access: "invite_only")
+    [ @organizer, @reader ].each { |u| bare.project_memberships.find_or_create_by!(user: u) }
     calendar = bare.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
     rec = Recording.compose!(bucket: bare, creator: @organizer, parent: calendar,
                              recordable: ScheduleEntry.new(starts_at: 1.day.from_now), title: "Réunion nue")

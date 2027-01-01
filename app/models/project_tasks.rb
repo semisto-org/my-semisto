@@ -93,6 +93,7 @@ class ProjectTasks
     ActiveRecord::Associations::Preloader.new(records: free, associations: { recordable: PRELOADED }).call
     @subtasks = board.subtask_counts
     @comment_rows = board.comment_counts
+    @origins = project.academy? ? TodoOrigins.for(tasks.values.flatten.map(&:id) + free.map(&:id)) : {}
 
     {
       id: todoset.id,
@@ -185,7 +186,9 @@ class ProjectTasks
       assignees: todo.assignees.map { |u| { id: u.id, name: u.display_name } },
       subtasks: st && { total: st[:total], done: st[:done] },
       comments: @comment_rows.fetch(recording.id, 0),
-      notes: todo.notes.present?
+      notes: todo.notes.present?,
+      # D'où vient la tâche d'une activité : son workflow, ou une réunion (`TodoOrigins`).
+      origin: @origins&.dig(recording.id)
     }
   end
 

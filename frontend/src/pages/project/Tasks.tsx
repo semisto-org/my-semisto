@@ -21,12 +21,13 @@ import {
 import { moveInOrder, useOrderGroups, useOrderLists } from "../../api/projectTodoset";
 import { useCreateTodolist } from "../../api/projectTodolist";
 import { useNavigate } from "react-router";
-import { gapInDays, dueDate } from "../../lib/dates";
+import { gapInDays, dueDate, dayAndMonth } from "../../lib/dates";
 import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
 import { openRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
+import { Icon } from "../../ui/Icon";
 import { type EditorHandle } from "../messaging/RichEditor";
-import { FROM_ACADEMY } from "./fromAcademy";
+import type { Origin } from "./fromAcademy";
 import { COLLECTIVE, isCollective, bucketPages, routeBucket } from "./taskBucket";
 import { Body, field as fieldClass } from "./editing";
 import { GroupedBar } from "./TasksGroupActions";
@@ -73,6 +74,8 @@ type Screen = {
   toggle: (t: ProjectTask, neighbours: ProjectTask[], fallbacks: string[], focusAtClick?: Element | null) => void;
   // Le niveau du titre d'une liste ; ses groupes sont un cran plus bas.
   level: 2 | 3;
+  // La liste unique d'une activité : ses listes sont des groupes, montrés en cartes.
+  grouped: boolean;
   // Le chemin d'une tâche : la page React sous l'onglet du projet, la v1 ailleurs.
   toTask: (id: number) => string;
   // Le chemin de la page d'une liste (avec `?from=academy` quand l'outil est monté sous Academy › Tâches).
@@ -265,7 +268,8 @@ export function TaskTool({
   taskPage = false,
   listPage = false,
   moveTool = true,
-  fromAcademy = false,
+  fromAcademy = null,
+  grouped = false,
 }: {
   data: ProjectTasks;
   projectId: string;
@@ -276,8 +280,11 @@ export function TaskTool({
   // « Déplacer les listes » (tout l'outil vers un autre projet) : l'onglet Tâches d'un projet l'offre, l'écran
   // Tâches de l'Academy, qui empile les outils de plusieurs projets, non (la v1 ne l'y offrait pas).
   moveTool?: boolean;
-  // Monté sous Academy › Tâches : les pages d'une liste et d'une tâche portent `?from=academy`, pour y revenir.
-  fromAcademy?: boolean;
+  // Monté ailleurs que dans un projet (Academy › Tâches, l'activité) : les pages d'une liste et d'une tâche
+  // portent `?from=…`, pour y revenir.
+  fromAcademy?: Origin | null;
+  // La liste unique d'une activité Academy (Michael, 2027-01-01) : les listes y sont des groupes, en cartes.
+  grouped?: boolean;
 }) {
   const check = useCheckTask(projectId);
   const [announcement, setAnnouncement] = useState("");
@@ -378,8 +385,9 @@ export function TaskTool({
         failure: failure,
         toggle,
         level: level,
-        toTask: (task: number) => (taskPage ? `${bucketPages(projectId)}/todos/${task}${fromAcademy ? FROM_ACADEMY : ""}` : openRecording(task)),
-        toList: (list: number) => `${bucketPages(projectId)}/todolists/${list}${fromAcademy ? FROM_ACADEMY : ""}`,
+        grouped,
+        toTask: (task: number) => (taskPage ? `${bucketPages(projectId)}/todos/${task}${fromAcademy?.query ?? ""}` : openRecording(task)),
+        toList: (list: number) => `${bucketPages(projectId)}/todolists/${list}${fromAcademy?.query ?? ""}`,
         inReact: taskPage,
         moveTool: moveTool && !isCollective(projectId),
         collective: isCollective(projectId),
@@ -532,6 +540,41 @@ function Table({ data, onEmpty, title }: { data: ProjectTasks; onEmpty: () => vo
     );
   };
 
+  const card = (l: TaskList, i: number) => <List key={l.id} list={l} rank={i} on_dark={visible.length} busy={order.isPending} onMove={(to) => move(l, to)} />;
+
+  if (screen.grouped) {
+    const withGeneral = withFree || visible.length === 0;
+    const cards = visible.length + (withGeneral ? 1 : 0);
+    return (
+      <>
+        {orderError && (
+          <p role="alert" className="m-0 text-sm font-bold text-alerte">
+            {orderError}
+          </p>
+        )}
+        <div className={`grid grid-cols-1 items-start gap-5 ${cards > 1 ? "lg:grid-cols-2" : ""}`} data-testid="task-groups">
+          {withGeneral && <General free={free} todosetId={todoset.id} />}
+          {visible.map(card)}
+        </div>
+        {(!screen.singleReading || nbFinished > 0) && (
+          <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
+            {!screen.singleReading && <NewList data={todoset} empty={false} />}
+            {!screen.singleReading && (
+              <Link to={`/projects/${screen.projectId}/tasks/templates`} className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focusable}`}>
+                Partir d'un modèle
+              </Link>
+            )}
+            {nbFinished > 0 && (
+              <button id={`listes-terminees-${todoset.id}`} type="button" aria-expanded={showFinished} onClick={toggleFinished} className={`inline-flex min-h-11 items-center text-sm font-bold text-texte-discret underline hover:text-encre ${focusable}`}>
+                {showFinished ? "Masquer" : "Afficher"} {nbFinished > 1 ? `les ${nbFinished} groupes terminés` : "le groupe terminé"}
+              </button>
+            )}
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <>
       {!screen.singleReading && !screen.collective && (
@@ -612,9 +655,7 @@ function Table({ data, onEmpty, title }: { data: ProjectTasks; onEmpty: () => vo
         </div>
       )}
 
-      {visible.map((l, i) => (
-        <List key={l.id} list={l} rank={i} on_dark={visible.length} busy={order.isPending} onMove={(to) => move(l, to)} />
-      ))}
+      {visible.map(card)}
     </>
   );
 }
@@ -853,25 +894,27 @@ function ListActionMenu({
             onClick={() => setOpen(false)}
             className={`${itemMenu} no-underline`}
           >
-            Déplacer ou copier <span className="sr-only">la liste {list.title}</span>
+            Déplacer ou copier <span className="sr-only">{screen.grouped ? "le groupe" : "la liste"} {list.title}</span>
           </Link>
           {screen.migratable && (
             <Link role="menuitem" to={`${screen.toList(list.id)}#deplacer-vers-taches`} onClick={() => setOpen(false)} className={`${itemMenu} no-underline`}>
               Déplacer vers Tâches <span className="sr-only">la liste {list.title}</span>
             </Link>
           )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              onAddGroup();
-            }}
-            className={itemMenu}
-          >
-            Ajouter un groupe <span className="sr-only">à la liste {list.title}</span>
-          </button>
-          {onTransform && (
+          {!screen.grouped && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onAddGroup();
+              }}
+              className={itemMenu}
+            >
+              Ajouter un groupe <span className="sr-only">à la liste {list.title}</span>
+            </button>
+          )}
+          {onTransform && !screen.grouped && (
             <button
               type="button"
               role="menuitem"
@@ -891,7 +934,7 @@ function ListActionMenu({
                 type="button"
                 role="menuitem"
                 aria-disabled={first || busy || undefined}
-                aria-label={`Monter la liste ${list.title}`}
+                aria-label={`Monter ${screen.grouped ? "le groupe" : "la liste"} ${list.title}`}
                 onClick={() => {
                   if (first || busy) return;
                   onMove("haut");
@@ -905,7 +948,7 @@ function ListActionMenu({
                 type="button"
                 role="menuitem"
                 aria-disabled={last || busy || undefined}
-                aria-label={`Descendre la liste ${list.title}`}
+                aria-label={`Descendre ${screen.grouped ? "le groupe" : "la liste"} ${list.title}`}
                 onClick={() => {
                   if (last || busy) return;
                   onMove("bas");
@@ -950,11 +993,12 @@ function List({
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const ListTitle = screen.level === 3 ? "h3" : "h2";
   const GroupTitle = screen.level === 3 ? "h4" : "h3";
-  const menuLabel = `Actions de la liste ${list.title}`;
+  const menuLabel = `Actions ${screen.grouped ? "du groupe" : "de la liste"} ${list.title}`;
+  const remaining = list.tasks.length + list.groups.reduce((n, g) => n + g.tasks.length, 0);
   return (
-    <section aria-labelledby={titleId} className="flex flex-col rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
-      <div className="flex items-start justify-between gap-2">
-        <ListTitle id={titleId} tabIndex={-1} className={`m-0 min-w-0 flex-1 text-xl font-black text-encre [overflow-wrap:anywhere] ${focusTitleClass}`}>
+    <section aria-labelledby={titleId} className={screen.grouped ? groupCard : "flex flex-col rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6"}>
+      <div className={`flex items-start justify-between gap-2 ${screen.grouped ? "-mr-2.5" : ""}`}>
+        <ListTitle id={titleId} tabIndex={-1} className={`m-0 min-w-0 flex-1 ${screen.grouped ? "text-lg" : "text-xl"} font-black text-encre [overflow-wrap:anywhere] ${focusTitleClass}`}>
           {screen.inReact && renaming ? (
             <EditingTitle
               value={list.title}
@@ -982,6 +1026,7 @@ function List({
             </a>
           )}
         </ListTitle>
+        {screen.grouped && <Remaining n={remaining} alone={!organize} />}
         {organize && (
           <ListActionMenu
             triggerRef={menuTrigger}
@@ -1040,6 +1085,34 @@ function List({
       ))}
       <Completed block={String(list.id)} tasks={list.completed} fallbacks={[`ajout-${list.id}`, titleId]} />
       {!withGroups && addition}
+    </section>
+  );
+}
+
+// Les cartes de la liste d'une activité : un groupe par carte, ce qui reste à faire en tête.
+const groupCard = "flex min-w-0 flex-col rounded-carte bg-white px-[22px] pb-3 pt-2.5 shadow-carte-douce";
+
+function Remaining({ n, alone }: { n: number; alone: boolean }) {
+  return <span className={`inline-flex min-h-11 flex-none items-center text-sm text-texte-discret ${alone ? "mr-2.5" : ""}`}>{n === 0 ? "Tout est fait" : `${n} à faire`}</span>;
+}
+
+// Les tâches d'une activité qui ne sont dans aucun groupe.
+function General({ free, todosetId }: { free: TodosetProject["free"]; todosetId: number }) {
+  const screen = useScreen();
+  const Title = screen.level === 3 ? "h3" : "h2";
+  const nothing = free.tasks.length === 0 && free.completed.length === 0;
+  return (
+    <section aria-labelledby={`general-${todosetId}`} className={groupCard}>
+      <div className="flex items-start justify-between gap-2">
+        <Title id={`general-${todosetId}`} tabIndex={-1} className={`m-0 flex min-h-11 items-center text-lg font-black text-encre ${focusTitleClass}`}>
+          Général
+        </Title>
+        {!nothing && <Remaining n={free.tasks.length} alone={false} />}
+      </div>
+      {nothing && <p className="m-0 pb-2 text-courant text-texte-discret">Aucune tâche pour l'instant.</p>}
+      <Rows tasks={free.tasks} fallbacks={[`ajout-libres-${todosetId}`, `general-${todosetId}`]} containerId={free.list_id ?? undefined} />
+      <Completed block={`libres-${todosetId}`} tasks={free.completed} fallbacks={[`ajout-libres-${todosetId}`, `general-${todosetId}`]} />
+      {!screen.singleReading && <Addition container={{ kind: "libre", todosetId }} name="les tâches sans groupe" />}
     </section>
   );
 }
@@ -1242,6 +1315,7 @@ function NewList({ data, empty }: { data: TodosetProject; empty: boolean }) {
   const trigger = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const editor = useRef<EditorHandle>(null);
+  const words = screen.grouped ? NEW_GROUP : NEW_LIST;
   const closeAgain = useRef(false);
 
   useEffect(() => {
@@ -1279,7 +1353,7 @@ function NewList({ data, empty }: { data: TodosetProject; empty: boolean }) {
     e.preventDefault();
     if (create.isPending) return;
     const title = name.trim();
-    if (!title) return fail("Donne un nom à la liste.");
+    if (!title) return fail(words.missing);
     setError(null);
     create.mutate(
       { todosetId: data.id, hubId: screen.hubId, title: title, description: editor.current?.html() ?? "" },
@@ -1287,14 +1361,14 @@ function NewList({ data, empty }: { data: TodosetProject; empty: boolean }) {
         onSuccess: (r) => {
           setOpen(false);
           setName("");
-          screen.announce(`Liste « ${title} » créée.`);
+          screen.announce(words.created(title));
           setTarget(`liste-${r.recording.id}`);
         },
         onError: (err) =>
           fail(
             err instanceof ApiError && err.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire."
-              : "La liste n'a pas pu être créée. Réessaie.",
+              : words.failed,
           ),
       },
     );
@@ -1318,9 +1392,13 @@ function NewList({ data, empty }: { data: TodosetProject; empty: boolean }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={`${buttonClass.replace("rounded-full", "rounded-icone")} bg-vert-action px-4 text-white hover:bg-vert-action-fort focus-visible:outline-offset-2`}
+          className={
+            screen.grouped
+              ? `inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-prune underline ${focusable}`
+              : `${buttonClass.replace("rounded-full", "rounded-icone")} bg-vert-action px-4 text-white hover:bg-vert-action-fort focus-visible:outline-offset-2`
+          }
         >
-          Nouvelle liste
+          {words.title}
         </button>
       </div>
     );
@@ -1336,12 +1414,12 @@ function NewList({ data, empty }: { data: TodosetProject; empty: boolean }) {
           close();
         }
       }}
-      aria-label="Nouvelle liste"
-      className="flex flex-col gap-4 rounded-2xl border border-encre/10 bg-white px-4 py-4 shadow-sm sm:px-6"
+      aria-label={words.title}
+      className="flex basis-full flex-col gap-4 rounded-2xl border border-encre/10 bg-white px-4 py-4 shadow-sm sm:px-6"
     >
       <div className="flex flex-col gap-1">
         <label htmlFor={`${ids}-nom`} className="text-sm font-bold text-encre">
-          Nom de la liste
+          {words.name}
         </label>
         <input
           ref={field}
@@ -1362,14 +1440,14 @@ function NewList({ data, empty }: { data: TodosetProject; empty: boolean }) {
           </p>
         )}
       </div>
-      <Body ids={ids} editor={editor} initial="" label="Description (facultative)" />
+      {!screen.grouped && <Body ids={ids} editor={editor} initial="" label="Description (facultative)" />}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="submit"
           aria-disabled={create.isPending || undefined}
           className={`${buttonClass} bg-vert-action px-4 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
         >
-          {create.isPending ? "Création…" : "Créer la liste"}
+          {create.isPending ? "Création…" : words.create}
         </button>
         <button type="button" onClick={close} className={`${buttonClass} border border-encre/14 bg-white text-encre-douce`}>
           Annuler
@@ -1378,6 +1456,23 @@ function NewList({ data, empty }: { data: TodosetProject; empty: boolean }) {
     </form>
   );
 }
+
+const NEW_LIST = {
+  title: "Nouvelle liste",
+  name: "Nom de la liste",
+  create: "Créer la liste",
+  missing: "Donne un nom à la liste.",
+  failed: "La liste n'a pas pu être créée. Réessaie.",
+  created: (t: string) => `Liste « ${t} » créée.`,
+};
+const NEW_GROUP = {
+  title: "Nouveau groupe",
+  name: "Nom du groupe",
+  create: "Créer le groupe",
+  missing: "Donne un nom au groupe.",
+  failed: "Le groupe n'a pas pu être créé. Réessaie.",
+  created: (t: string) => `Groupe « ${t} » créé.`,
+};
 
 // `containerId` : la liste ou le groupe où vivent ces tâches, pour « Insérer une tâche » sous l'une d'elles
 // (absent des accomplies repliées : une tâche née « à faire » n'a pas sa place sous une accomplie).
@@ -1405,7 +1500,10 @@ function Rows({ tasks, fallbacks, containerId }: { tasks: ProjectTask[]; fallbac
 // Les accomplies d'un bloc, repliées par défaut (v1 : « N accomplies »).
 function Completed({ block, tasks, fallbacks }: { block: string; tasks: ProjectTask[]; fallbacks: string[] }) {
   const [open, setOpen] = useState(false);
+  const { grouped } = useScreen();
   if (tasks.length === 0) return null;
+  // Dans une activité, deux ou trois tâches faites se lisent sans geste, barrées, au pied du groupe.
+  if (grouped && tasks.length <= 3) return <Rows tasks={tasks} fallbacks={fallbacks} />;
   const account = tasks.length > 1 ? `les ${tasks.length} tâches faites` : "la tâche faite";
   return (
     <details className="group mt-1" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
@@ -1436,7 +1534,7 @@ function Row({ t, neighbours, fallbacks, containerId }: { t: ProjectTask; neighb
   const afterInsertion = useFocusAfter();
   const { completing, begin, cancel } = useTaskCheckOff();
   const flourish = completingClasses(completing, !t.completed);
-  const canInsert = containerId !== undefined && !screen.singleReading && !t.completed;
+  const canInsert = !screen.grouped && containerId !== undefined && !screen.singleReading && !t.completed;
   const inProgress = screen.inProgress?.id === t.id;
   const checked = completing || (inProgress ? screen.inProgress!.done : t.completed);
   const overdue = !t.completed && !!t.due_on && gapInDays(t.due_on, screen.date) < 0;
@@ -1467,7 +1565,7 @@ function Row({ t, neighbours, fallbacks, containerId }: { t: ProjectTask; neighb
   const canAssign = screen.inReact && !screen.singleReading && !t.completed && screen.people.length > 0;
 
   return (
-    <li ref={row} data-todo={containerId !== undefined ? t.id : undefined} className={`group/ligne relative flex flex-wrap items-start gap-2 py-0.5 ${flourish.row}`}>
+    <li ref={row} data-todo={containerId !== undefined ? t.id : undefined} className={`group/ligne relative flex flex-wrap items-start gap-2 ${screen.grouped ? "border-b border-encre/8 py-1" : "py-0.5"} ${flourish.row}`}>
       {withHandle && (
         <TaskHandle
           t={t}
@@ -1524,18 +1622,35 @@ function Row({ t, neighbours, fallbacks, containerId }: { t: ProjectTask; neighb
           <TaskLink
             id={t.id}
             onDoubleClick={screen.singleReading || !screen.inReact ? undefined : () => setRenaming(true)}
-            className={`inline-flex min-h-11 min-w-0 items-center py-1 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed || completing ? "text-texte-discret" : "text-encre"} no-underline ${focusable} ${flourish.title}`}
+            className={`inline-flex min-h-11 min-w-0 items-center leading-snug [overflow-wrap:anywhere] hover:underline ${screen.grouped ? "py-[11px]" : "py-1"} ${t.completed || completing ? "text-texte-discret" : "text-encre"} ${screen.grouped && t.completed ? "line-through" : "no-underline"} ${focusable} ${flourish.title}`}
           >
             {t.title}
           </TaskLink>
         )}
-        <Badges t={t} overdue={overdue} />
+        {screen.grouped && t.origin ? (
+          <OriginLine origin={t.origin}>
+            <Badges t={t} overdue={overdue} />
+          </OriginLine>
+        ) : (
+          <Badges t={t} overdue={overdue} />
+        )}
         {screen.failure === t.id && (
           <p id={`erreur-${t.id}`} className="m-0 basis-full text-sm text-alerte">
             Ça n'a pas marché. Réessaie.
           </p>
         )}
       </div>
+      {screen.grouped && t.due_on && (
+        <span className={`inline-flex min-h-11 flex-none items-center text-[13.5px] font-bold ${t.completed ? "text-texte-discret" : overdue ? "text-ton-erreur" : "text-ton-attention"}`}>
+          <span className="sr-only">{overdue ? "En retard, échéance : " : "Échéance : "}</span>
+          {t.completed ? jjmm(t.due_on) : dueDate(t.due_on, screen.date)}
+        </span>
+      )}
+      {screen.grouped && !canAssign && t.assignees.length > 0 && (
+        <span className="inline-flex min-h-11 flex-none items-center">
+          <Carriers t={t} />
+        </span>
+      )}
       {screen.selection && (
         <label className="inline-flex h-11 w-11 flex-none cursor-pointer items-center justify-center">
           <input
@@ -1554,13 +1669,19 @@ function Row({ t, neighbours, fallbacks, containerId }: { t: ProjectTask; neighb
           aria-expanded={panel === "assigner"}
           onClick={() => setPanel((p) => (p === "assigner" ? null : "assigner"))}
           title="Assigner"
-          className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-texte-discret transition-opacity hover:text-encre md:opacity-0 md:group-hover/ligne:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100 ${focusable}`}
+          className={`inline-flex h-11 flex-none items-center rounded-lg text-texte-discret transition-opacity hover:text-encre ${
+            screen.grouped ? "min-w-7 justify-end" : "w-11 justify-center"
+          } ${screen.grouped && t.assignees.length > 0 ? "" : "md:opacity-0 md:group-hover/ligne:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100"} ${focusable}`}
         >
+          {screen.grouped && t.assignees.length > 0 ? (
+            <Carriers t={t} />
+          ) : (
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="9" cy="8" r="4" />
             <path d="M2 21a7 7 0 0 1 14 0" />
             <path d="M19 8v6M16 11h6" />
           </svg>
+          )}
           <span className="sr-only">Assigner « {t.title} »</span>
         </button>
       )}
@@ -1620,12 +1741,40 @@ function TaskLink({ id, className, title, children, onDoubleClick }: { id: numbe
   );
 }
 
+// Qui porte la tâche, au bout de sa ligne.
+function Carriers({ t }: { t: ProjectTask }) {
+  const visible = t.assignees.slice(0, 2);
+  const remainder = t.assignees.length - visible.length;
+  return (
+    <span role="img" aria-label={`Assignée à ${t.assignees.map((a) => a.name).join(", ")}`} className="inline-flex items-center gap-1 text-xs">
+      <span className="flex -space-x-1.5">
+        {visible.map((a) => (
+          <Avatar key={a.id} name={a.name} size={26} />
+        ))}
+      </span>
+      {remainder > 0 && <span className="font-bold text-texte-discret">+{remainder}</span>}
+    </span>
+  );
+}
+
+// Personne n'a tapé cette tâche : le workflow de l'activité l'a posée, ou une réunion l'a décidée.
+function OriginLine({ origin, children }: { origin: NonNullable<ProjectTask["origin"]>; children: ReactNode }) {
+  const text = origin.kind === "workflow" ? "Ajoutée par le workflow" : origin.on ? `Décidée en réunion le ${dayAndMonth(origin.on)}` : "Décidée en réunion";
+  return (
+    <span className="-mt-2 flex basis-full items-center gap-1.5 pb-1.5 text-[13px] leading-snug text-texte-discret">
+      <Icon name={origin.kind === "workflow" ? "activity" : "contacts"} size={14} />
+      {text}
+      {children}
+    </span>
+  );
+}
+
 function Badges({ t, overdue }: { t: ProjectTask; overdue: boolean }) {
   const screen = useScreen();
   const visible = t.assignees.slice(0, 2);
   const remainder = t.assignees.length - visible.length;
   const occurrence = t.recurrence?.role === "instance" && t.recurrence.series_id ? t.recurrence : null;
-  if (!t.due_on && t.assignees.length === 0 && !t.subtasks && !occurrence && t.comments === 0 && !t.notes) return null;
+  if ((screen.grouped || (!t.due_on && t.assignees.length === 0)) && !t.subtasks && !occurrence && t.comments === 0 && !t.notes) return null;
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-xs">
       {occurrence && (
@@ -1655,7 +1804,7 @@ function Badges({ t, overdue }: { t: ProjectTask; overdue: boolean }) {
           </svg>
         </span>
       )}
-      {t.assignees.length > 0 && (
+      {!screen.grouped && t.assignees.length > 0 && (
         <span role="img" aria-label={`Assignée à ${t.assignees.map((a) => a.name).join(", ")}`} className="inline-flex items-center gap-1">
           <span className="flex -space-x-1">
             {visible.map((a) => (
@@ -1665,7 +1814,7 @@ function Badges({ t, overdue }: { t: ProjectTask; overdue: boolean }) {
           {remainder > 0 && <span className="font-bold text-texte-discret">+{remainder}</span>}
         </span>
       )}
-      {t.due_on && (
+      {!screen.grouped && t.due_on && (
         <span
           className={`rounded px-1.5 py-0.5 font-bold ${
             // Neutral by default; blé only for today and tomorrow, rose when late (audit design, lot 6).
@@ -1694,6 +1843,7 @@ function Badges({ t, overdue }: { t: ProjectTask; overdue: boolean }) {
 // L'ajout rapide : un titre, Entrée. Le champ reste ouvert pour une saisie en
 // rafale ; Échap ou « Annuler » le referme et rend le focus au déclencheur.
 function Addition({ container, name }: { container: Container; name: string }) {
+  const { grouped } = useScreen();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const closeAgain = useRef(false);
@@ -1715,7 +1865,7 @@ function Addition({ container, name }: { container: Container; name: string }) {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`Ajouter une tâche dans ${name}`}
-          className={`-ml-3 inline-flex min-h-11 items-center gap-2 rounded-lg pr-3 text-[15px] text-prune underline ${focusable}`}
+          className={`-ml-3 inline-flex min-h-11 items-center gap-2 rounded-lg pr-3 text-[15px] text-prune ${grouped ? "mt-1 font-bold no-underline hover:underline" : "underline"} ${focusable}`}
         >
           <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center">
             <span className="h-5 w-5 rounded-md border-2 border-dashed border-encre/20" />
@@ -1962,7 +2112,7 @@ function TaskHandle({
   };
   const label = `Actions de la tâche ${t.title}`;
   return (
-    <div className="relative -ml-2 flex-none">
+    <div className={screen.grouped ? "absolute -left-[23px] top-1 z-[1]" : "relative -ml-2 flex-none"}>
       <button
         ref={handle}
         type="button"

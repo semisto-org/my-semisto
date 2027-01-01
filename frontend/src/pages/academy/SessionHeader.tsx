@@ -71,6 +71,7 @@ export function SessionHeader({
   title,
   dayOf = true,
   register,
+  pageAction,
 }: {
   header: SessionHeaderBar;
   active: string;
@@ -79,6 +80,8 @@ export function SessionHeader({
   dayOf?: boolean;
   // The registrations page puts its own button here: it opens the form below. Elsewhere it is a link to it.
   register?: ReactNode;
+  // What the open page offers, on the line of its switch. Its green button is then the only one.
+  pageAction?: ReactNode;
 }) {
   const s = header.session;
   const channels = s.rooms ?? [];
@@ -107,7 +110,7 @@ export function SessionHeader({
           ))}
           {register ??
             (header.settings && registrations && !s.canceled && (
-              <AppLink url={`${registrations}?register=1`} className={`${registerLook} hidden md:inline-flex`}>
+              <AppLink url={`${registrations}?register=1`} className={`${pageAction ? registerQuiet : registerLook} hidden md:inline-flex`}>
                 <Icon name="add" size={15} />
                 Inscrire quelqu'un
               </AppLink>
@@ -116,12 +119,14 @@ export function SessionHeader({
       </header>
 
       <Steps stage={s.track} />
-      <SessionTabs header={header} active={active} />
+      <SessionTabs header={header} active={active} pageAction={pageAction} />
     </div>
   );
 }
 
 export const registerLook = `min-h-11 items-center justify-center gap-2 rounded-full bg-vert-action px-4 text-[15px] font-bold text-white no-underline hover:bg-vert-action-fort md:min-h-[38px] md:text-bouton ${focus}`;
+
+const registerQuiet = `min-h-11 items-center justify-center gap-2 rounded-full border border-encre/14 bg-white px-4 text-[15px] font-bold text-encre no-underline hover:bg-canevas md:min-h-[38px] md:text-bouton ${focus}`;
 
 // Where the session is on its path. On a phone, one chip says it.
 function Steps({ stage }: { stage: PageSession["session"]["track"] }) {
@@ -151,7 +156,7 @@ function Steps({ stage }: { stage: PageSession["session"]["track"] }) {
   );
 }
 
-function SessionTabs({ header, active }: { header: SessionHeaderBar; active: string }) {
+function SessionTabs({ header, active, pageAction }: { header: SessionHeaderBar; active: string; pageAction?: ReactNode }) {
   const tabs = useRef<HTMLDivElement>(null);
   const pages = useRef<HTMLDivElement>(null);
   // On a phone the rows scroll: the page we are on must be visible in them. Horizontal only, never the page.
@@ -184,8 +189,10 @@ function SessionTabs({ header, active }: { header: SessionHeaderBar; active: str
           )}
         </div>
       </nav>
+      {((open && open.tabs.length > 1) || pageAction) && (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
       {open && open.tabs.length > 1 && (
-        <nav aria-label={open.label} className="max-w-full self-start">
+        <nav aria-label={open.label} className="min-w-0 max-w-full">
           <div ref={pages} className="relative flex gap-0.5 overflow-x-auto rounded-full bg-tuile-lavande p-1 [scrollbar-width:none]">
             {open.tabs.map((o) => (
               <AppLink
@@ -199,6 +206,9 @@ function SessionTabs({ header, active }: { header: SessionHeaderBar; active: str
             ))}
           </div>
         </nav>
+      )}
+      {pageAction}
+      </div>
       )}
     </>
   );

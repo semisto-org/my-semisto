@@ -62,7 +62,7 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=last-time-person-modal]" do
       assert_select "[data-testid=last-time-person-action]", count: 2
       assert_select "[data-testid=last-time-person-state][data-state=done_inline]", text: "Réglée en séance"
-      assert_select "[data-testid=last-time-person-state][data-state=outstanding]", text: "Encore ouverte"
+      assert_select "[data-testid=last-time-person-state][data-state=todo_open]"
     end
     assert_no_match(/quelqu'un d'autre/, response.body, "la modale ne montre QUE ses actions à elle")
   end

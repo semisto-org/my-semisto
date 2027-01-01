@@ -223,7 +223,7 @@ describe("Meeting tasks", () => {
 
     fireEvent.change(field, { target: { value: "Commander les plants" } });
     expect(field).not.toHaveAttribute("aria-invalid");
-    choose(form, "Projet (optionnel)", "Bureau");
+    choose(form, "Liste (optionnel)", "Bureau");
     choose(form, "Porteur (optionnel)", "Tom Exemple");
     press(form.getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(said()).toHaveTextContent("« Commander les plants » est ajoutée aux tâches."));
@@ -255,7 +255,7 @@ describe("Meeting tasks", () => {
     const form = within(screen.getByTestId("task-file-form"));
     expect(form.getByText("Aujourd'hui dans Coordination · Réunion.")).toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Dans une liste existante"));
-    choose(form, "Projet et liste", "Bureau · Suivis");
+    choose(form, "Liste", "Bureau · Suivis");
     press(form.getByRole("button", { name: "Ranger ici" }));
     await waitFor(() => expect(said()).toHaveTextContent("« Demander un second devis » est rangée dans Bureau · Suivis."));
     expect(calls.at(-1)).toEqual({ method: "PATCH", path: "/recordings/40/meeting_actions/8/todo", body: { todolist_recording_id: 31 } });
@@ -281,7 +281,7 @@ describe("Meeting tasks", () => {
     renderPage();
     press(await screen.findByRole("button", { name: "En faire une tâche « Arroser le verger »" }));
     const form = within(screen.getByTestId("task-file-form"));
-    choose(form, "Projet et liste", "Bureau · Suivis");
+    choose(form, "Liste", "Bureau · Suivis");
     choose(form, "Assignée à", "Tom Exemple");
     press(form.getByRole("button", { name: "Créer la tâche" }));
     await waitFor(() => expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/meeting_actions/9/promote", body: { todolist_recording_id: 31, assignee_id: 2, due_on: null } }));

@@ -72,7 +72,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
       {
         target: ['[data-testid="meeting-tasks-card"]'],
         title: "Les tâches décidées",
-        text: "Chaque tâche a ses personnes et son échéance. Elle se range ensuite dans un projet ou dans les tâches du collectif.",
+        text: "Chaque tâche a ses personnes et son échéance. Elle se range ensuite dans la liste d'une activité Academy ou dans les tâches du collectif.",
       },
       {
         target: ['[data-testid="meeting-folds"]', '[data-testid="meeting-notes-card"]'],
@@ -165,8 +165,15 @@ export const FIRST_ARTICLES: HelpArticle[] = [
     title: "Les tâches du collectif",
     matches: [/^\/tasks(\/.*)?$/],
     intro:
-      "Ici vivent les listes de tâches qui n'appartiennent à aucun projet. Chaque membre actif peut les lire, en créer et s'y assigner. Ce qui t'est assigné, ici ou ailleurs, se retrouve aussi dans « Mes tâches ».",
+      "Ici vivent les listes de tâches du collectif, et celles des activités Academy. Chaque membre actif peut lire les listes du collectif, en créer et s'y assigner. Ce qui t'est assigné, ici ou ailleurs, se retrouve aussi dans « Mes tâches ».",
     sections: [
+      {
+        title: "Les activités Academy",
+        points: [
+          "Chaque activité a une seule liste de tâches, créée avec elle. Sa carte mène à cette liste, sur la page de l'activité.",
+          "Tu ne vois que les activités auxquelles tu as accès.",
+        ],
+      },
       {
         title: "Les listes",
         points: [
@@ -177,7 +184,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
       },
       {
         title: "Trier ce que tu vois",
-        points: ["« Assignées à moi » ne garde que les listes où tu as quelque chose à faire, « Avec échéance » celles qui ont une date."],
+        points: ["« Les miennes » ne garde que les listes où tu as quelque chose à faire, « Avec échéance » celles qui ont une date."],
       },
       {
         title: "Créer",
@@ -196,7 +203,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
       {
         target: ['[data-help="tasks-filters"]'],
         title: "Trier",
-        text: "« Assignées à moi » pour ne voir que ce qui te concerne, « Avec échéance » pour ce qui a une date.",
+        text: "« Les miennes » pour ne voir que ce qui te concerne, « Avec échéance » pour ce qui a une date.",
       },
       {
         target: ["[data-card-list]"],

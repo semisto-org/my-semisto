@@ -84,7 +84,7 @@ export type MeetingAction = {
   added_by: string | null;
   state: "outstanding" | "todo_open" | "todo_done" | "done_inline" | "abandoned";
   carried: boolean;
-  todo: { location: string | null; list_id: number | null; url: string | null; in_meeting_list?: boolean } | null;
+  todo: { location: string | null; list_id: number | null; url: string | null; to_file?: boolean } | null;
   // Le détail de la tâche née : sa description et ses sous-tâches (null sans tâche).
   detail?: { description_html: string; subtasks: { id: number; title: string; completed: boolean }[] } | null;
   no_access: string | null;
@@ -96,6 +96,10 @@ export type Person = { id: number; name: string };
 
 export type TaskTargets = {
   projects: Person[];
+  // The Academy activities to come or under way: each has one list of tasks (`id` is its project's).
+  activities?: { id: number; name: string; from: string | null }[];
+  // The activity this meeting is a session of: its tasks join that list on their own.
+  default_activity?: string | null;
   lists: { id: number; label: string }[];
   list_projects: Person[];
   // The lists of the collective's « Tâches » (outside any project), offered first by « Ranger ».
@@ -649,7 +653,7 @@ export const useCoverPoint = (id: number) =>
 // My note: POST creates it or rewrites it (the API only ever writes the bearer's own).
 export const useSaveMyNote = (id: number) => useGesture(id, (body: string) => api(`/recordings/${id}/meeting_notes`, { method: "POST", body: { body } }));
 
-export type ActionFields = { body: string; assignee_ids: number[]; project_id?: number | null };
+export type ActionFields = { body: string; assignee_ids: number[]; project_id?: number | null; todolist_recording_id?: number | null };
 
 const actions = (id: number) => `/recordings/${id}/meeting_actions`;
 export const useAddAction = (id: number) => useGesture(id, (f: ActionFields) => api(actions(id), { method: "POST", body: f }));
@@ -702,9 +706,11 @@ export const useSettleAction = (id: number) =>
 // Filing the task born with the action (v1 « Ranger la tâche »): into an
 // existing list, into a new list of a project, or, when no task was born (a
 // meeting project without to-dos), by promoting it with its assignee and date.
+// `project_id` alone files the task among the loose ones of a project: for an Academy activity, its one list.
+type Place = { todolist_recording_id: number } | { project_id: number };
 export type FileTask =
-  | { kind: "move"; actionId: number; todolist_recording_id: number }
-  | { kind: "promote"; actionId: number; todolist_recording_id: number; assignee_id: number | null; due_on: string | null }
+  | ({ kind: "move"; actionId: number } & Place)
+  | ({ kind: "promote"; actionId: number } & Place & { assignee_id: number | null; due_on: string | null })
   | { kind: "new_list"; actionId: number; project_id: number; name: string; assignee_id?: number | null; due_on?: string | null };
 
 export const useFileTask = (id: number) =>

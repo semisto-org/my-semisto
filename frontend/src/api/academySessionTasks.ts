@@ -28,6 +28,32 @@ export function useSessionTasks(id: string | undefined) {
   });
 }
 
+// Les activités Academy dans la section « Tâches » (GET /my/hub_tasks/academy_activities) : une carte par
+// activité, pour la liste unique qu'elle montre aussi sur sa page. Même début de clé : cocher relit les cartes.
+export type ActivityCard = {
+  id: number;
+  project_id: number;
+  name: string;
+  from: string | null;
+  until: string | null;
+  open: number;
+  done: number;
+  overdue: number;
+  dated: boolean;
+  mine: boolean;
+  preview: { id: number; title: string; due_on: string | null }[];
+  people: { id: number; name: string }[];
+};
+
+const cardsKey = ["academy", "taches", "cards"] as const;
+
+export function useActivityCards() {
+  return useQuery({
+    queryKey: cardsKey,
+    queryFn: () => api<{ academy_activities: ActivityCard[] }>("/my/hub_tasks/academy_activities").then((r) => r.academy_activities),
+  });
+}
+
 function useSessionAction<V, R = unknown>(sessionId: number, projectId: number | null, call: (v: V) => Promise<R>) {
   const client = useQueryClient();
   return useMutation({
@@ -37,6 +63,7 @@ function useSessionAction<V, R = unknown>(sessionId: number, projectId: number |
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ["my-tasks"] });
       if (projectId) void client.invalidateQueries({ queryKey: projectTodosetKey(projectId) });
+      void client.invalidateQueries({ queryKey: cardsKey });
       return client.invalidateQueries({ queryKey: key(sessionId) });
     },
   });

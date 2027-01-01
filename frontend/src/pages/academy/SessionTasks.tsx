@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useEnableTasks, useAddSessionTask, useSessionTasks, type SessionTasks } from "../../api/academySessionTasks";
+import { fromActivity } from "../project/fromAcademy";
 import { TaskTool } from "../project/Tasks";
-import { classesButton, ButtonContent } from "../../ui/Button";
+import { Icon } from "../../ui/Icon";
+import { SearchableList } from "../../ui/SearchableList";
 import { button as buttonClass, card as cardClass, focus } from "./AcademyLayout";
-import { SessionHeader } from "./SessionHeader";
+import { registerLook, SessionHeader } from "./SessionHeader";
 import { SessionThread } from "./Attendances";
 
-// L'onglet « Tâches » d'une session, d'après l'écran v1 `participant_lists/tasks` :
-// les vraies to-dos de l'outil Tâches de la session, qu'on coche ici et qui
-// apparaissent aussi dans « Mes tâches » de qui les porte. Les listes se lisent
-// comme l'onglet Tâches d'un projet (même composant, mêmes gestes). Propres à
+// La liste de tâches d'une activité (Michael, 2027-01-01) : elle n'en a qu'une,
+// montrée ici et dans la section « Tâches ». Ce que le modèle appelle des listes
+// y sont ses groupes, en cartes ; les tâches sans groupe sont dans « Général »
+// (même composant que l'onglet Tâches d'un projet, mêmes gestes). Propres à
 // l'onglet : « Ajouter une tâche » (titre, échéance, pour qui) et, sur une
 // session sans outil, « Activer les tâches ».
 
-const classeTitleClass = "m-0 text-2xl font-extrabold text-encre outline-none";
 const secondaryClass = `${buttonClass} border border-encre/20 bg-white text-encre`;
 
 export function SessionTasks() {
@@ -42,10 +43,7 @@ export function SessionTasks() {
           <p className="m-0 text-encre-douce">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
-        <>
-          <SessionHeader header={page.data.header} active="tasks" />
-          <Tab d={page.data} sessionId={Number(id)} />
-        </>
+        <Tab d={page.data} sessionId={Number(id)} />
       )}
     </div>
   );
@@ -83,32 +81,46 @@ function Tab({ d, sessionId }: { d: SessionTasks; sessionId: number }) {
   };
 
   const canAdd = d.can_write && d.todoset !== null;
+  const t = d.todoset;
+  const openCount = t ? t.free.tasks.length + t.lists.reduce((n, l) => n + l.tasks.length + l.groups.reduce((m, g) => m + g.tasks.length, 0), 0) : 0;
+  const done = t ? t.free.completed.length + t.lists.reduce((n, l) => n + l.completed.length, 0) : 0;
+  const total = openCount + done;
+
+  const progress = total === 0 ? null : done === 0 ? `${total} à faire` : done === total ? "Tout est fait" : `${done} faite${done > 1 ? "s" : ""} sur ${total}`;
+  const pageAction = (
+    <>
+      {progress && (
+        <p className="m-0 text-courant text-texte-discret max-sm:hidden" data-testid="session-tasks-progress">
+          {progress}
+        </p>
+      )}
+      {canAdd && (
+        <button
+          ref={trigger}
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? "session-nouvelle-tache" : undefined}
+          onClick={() => (open ? close(false) : setOpen(true))}
+          className={`${registerLook} ml-auto inline-flex`}
+          data-testid="add-session-task"
+        >
+          <Icon name="add" size={15} />
+          <span>
+            Ajouter <span className="max-sm:sr-only">une tâche</span>
+          </span>
+        </button>
+      )}
+    </>
+  );
 
   return (
+    <>
+    <SessionHeader header={d.header} active="tasks" pageAction={pageAction} />
     <section aria-labelledby="session-taches-titre" className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id="session-taches-titre" ref={title} tabIndex={-1} className={classeTitleClass}>
-            Tâches
-          </h2>
-          <p className="m-0 mt-1 max-w-2xl text-texte-discret">
-            Les tâches de la session : on les coche ici, elles apparaissent aussi dans « Mes tâches » de la personne qui les porte.
-          </p>
-        </div>
-        {canAdd && (
-          <button
-            ref={trigger}
-            type="button"
-            aria-expanded={open}
-            aria-controls={open ? "session-nouvelle-tache" : undefined}
-            onClick={() => (open ? close(false) : setOpen(true))}
-            className={classesButton("create")}
-            data-testid="add-session-task"
-          >
-            <ButtonContent variant="create">Ajouter une tâche</ButtonContent>
-          </button>
-        )}
-      </div>
+      {/* The switch above already says « Tâches » : the title stays for screen readers. */}
+      <h2 id="session-taches-titre" ref={title} tabIndex={-1} className="sr-only">
+        Tâches
+      </h2>
       <p role="status" className="sr-only" data-testid="taches-annonce">
         {announcement}
       </p>
@@ -131,8 +143,23 @@ function Tab({ d, sessionId }: { d: SessionTasks; sessionId: number }) {
         />
       )}
 
+      {d.todoset && (
+        <p className="m-0 flex items-center gap-3.5 rounded-carte bg-tuile-lavande px-5 py-3 text-courant leading-snug text-encre" data-testid="session-tasks-single">
+          <span className="flex-none">
+            <Icon name="tasks" size={18} />
+          </span>
+          <span>
+            La même liste se trouve dans{" "}
+            <Link to="/tasks" className={`font-bold text-encre no-underline hover:underline ${focus}`}>
+              Tâches
+            </Link>
+            . Cette activité n'en a pas d'autre.
+          </span>
+        </p>
+      )}
+
       {d.todoset ? (
-        <TaskTool data={d} projectId={String(d.project.id)} title={title} level={3} />
+        <TaskTool data={d} projectId={String(d.project.id)} title={title} level={3} taskPage grouped moveTool={false} fromAcademy={fromActivity(sessionId)} />
       ) : (
         <div className="flex flex-col items-start gap-3" data-testid="session-tasks-no-tool">
           <p className="m-0 w-full rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">La session n'a pas encore de liste de tâches.</p>
@@ -169,6 +196,7 @@ function Tab({ d, sessionId }: { d: SessionTasks; sessionId: number }) {
         </div>
       )}
     </section>
+    </>
   );
 }
 
@@ -248,17 +276,16 @@ function NewTask({ d, sessionId, onCancel, onAdded }: { d: SessionTasks; session
           Échéance
           <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={check} />
         </label>
-        <label className={label}>
-          Pour
-          <select value={forWhom} onChange={(e) => setFor(e.target.value)} className={check}>
-            <option value="">Personne</option>
-            {d.people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className={label}>
+          <span aria-hidden="true">Pour</span>
+          <SearchableList
+            label="Pour"
+            options={[{ value: "", label: "Personne pour l'instant" }, ...d.people.map((p) => ({ value: String(p.id), label: p.name }))]}
+            value={forWhom}
+            onChoose={setFor}
+            testId="session-task-assignee"
+          />
+        </div>
         {error && (
           <p key={error.n} id="session-erreur-tache" role="alert" className="m-0 text-sm text-alerte sm:col-span-2 lg:col-span-4">
             {error.text}

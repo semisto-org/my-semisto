@@ -102,7 +102,7 @@ class MeetingPageResource
         actions: entry.meeting_actions.includes(:owner, :created_by, todo_recording: %i[recordable bucket parent]).map { |a| action(a, viewer) },
         # Les décisions consignées en séance (Michael, 2026-12-17), de l'événement.
         decisions: entry.meeting_decisions.includes(:created_by).map { |d| decision(d) },
-        task_targets: (targets(viewer, project.hub) if holds),
+        task_targets: (targets(viewer, project) if holds),
         # Le compte rendu se lit dès qu'il existe, réunion à venir, en cours ou
         # terminée, comme en v1 (`show` l.339/412 : `_details`, `skip_minutes:
         # meeting_ended?`). Le lien public l'accompagne pour qui écrit au projet,
@@ -480,9 +480,16 @@ class MeetingPageResource
     # lecteur (la garde reste au modèle). `projects` pour l'ajout,
     # `lists` (« Projet · Liste ») pour ranger, `list_projects` pour y créer
     # une liste neuve.
-    def targets(viewer, hub)
+    def targets(viewer, project)
+      hub = project.hub
+      activities, projects = MeetingAction.target_projects(viewer, hub).partition(&:academy?)
       {
-        projects: MeetingAction.target_projects(viewer, hub).map { |p| { id: p.id, name: p.name } },
+        projects: projects.map { |p| { id: p.id, name: p.name } },
+        # Chaque activité Academy en cours ou à venir a sa liste (Michael, 2027-01-01).
+        activities: Academio::TaskCards.current(activities).map { |p| { id: p.id, name: p.name, from: p.academy_first_day&.iso8601 } },
+        # Où va une tâche dont on ne choisit pas la liste (`ScheduleEntry#default_task_list!`) :
+        # la liste de l'activité quand la réunion en est une séance, « à ranger » sinon.
+        default_activity: (project.name if project.academy?),
         lists: MeetingAction.promotion_targets(viewer, hub).map { |label, id| { id: id, label: label } },
         list_projects: MeetingAction.promotion_projects(viewer, hub).map { |p| { id: p.id, name: p.name } },
         # Michael, 2026-12-17 : les listes des « Tâches du collectif », en tête de « Ranger ».
@@ -507,8 +514,8 @@ class MeetingPageResource
         carried: a.carried_from_id.present?,
         detail: (task_detail(a, todo) if todo),
         todo: todo && { location: a.todo_location, list_id: todo.parent_id, url: (workable ? "/app/projects/#{todo.bucket_id}/todos/#{todo.id}" : (todo.bucket.is_a?(Library) && todo.bucket.writable_by?(viewer) ? "/app/tasks/todos/#{todo.id}" : nil)),
-                       # Still in the list born with the meeting (« à ranger ») or filed elsewhere.
-                       in_meeting_list: meeting_list?(todo, a) },
+                       # « À ranger » : née sans liste choisie, ou déjà dans celle de son sujet.
+                       to_file: a.to_file? },
         # ISC-1058 : un fait, pas un refus. L'assigné ne pourra pas ouvrir la tâche.
         no_access: (without_access(a, todo) if todo)
       }
@@ -517,11 +524,6 @@ class MeetingPageResource
     def decision(d)
       { id: d.id, subject: d.subject, outcome: d.outcome, created_by: d.created_by&.display_name,
         created_at: d.created_at&.iso8601 }
-    end
-
-    def meeting_list?(todo, a)
-      list = todo.parent&.recordable
-      list.is_a?(Todolist) && list.schedule_entry_id == a.schedule_entry_id
     end
 
     # La modale de détail de la v1 (ISC-1056) : la description (notes de la

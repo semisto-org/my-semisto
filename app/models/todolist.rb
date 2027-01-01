@@ -3,16 +3,10 @@ class Todolist < ApplicationRecord
   include HillChartBroadcasting
   has_rich_text :description
 
-  # ISC-1054 (#1167) — LA LISTE D'UNE RÉUNION. Quand une action de réunion naît,
-  # son to-do naît avec elle dans une liste « <Nom de la réunion> — <date> » du
-  # projet de la réunion, composée à la volée. Le TITRE sert à l'humain, cette
-  # colonne sert à la machine : renommer la liste à la main ne la perd pas, et
-  # l'unicité en base (index partiel) est ce qui rend `meeting_todolist!`
-  # idempotent sous deux créations simultanées.
-  #
-  # `optional` de très loin : l'immense majorité des listes n'est née d'aucune
-  # réunion. Et c'est une liste ORDINAIRE — pas la « loose todolist » système :
-  # elle reste offerte par `without_loose_todolist`, visible et déplaçable.
+  # LA LISTE DATÉE D'UNE RÉUNION d'avant 2027 (ISC-1054) : jusque-là, chaque
+  # réunion composait la sienne. Aucune ne naît plus (Michael, 2027-01-01 : une
+  # tâche va dans la liste de son sujet, `ScheduleEntry#default_task_list!`) ; la
+  # colonne reconnaît celles qui restent (`MeetingAction#to_file?`).
   belongs_to :schedule_entry, optional: true
 
   # Stable dot colours for lists tracked on the Hill Chart (ISC-138). Assigned

@@ -14,7 +14,7 @@ import { TaskTool, EditingTitle } from "./Tasks";
 import { ContextualMenu, contextualMenuItem as contextualMenuItemClass } from "./ContextualMenu";
 import { useRecordingAction, useRecordingActions } from "../../api/recordingActions";
 import { Icon } from "../../ui/Icon";
-import { FROM_ACADEMY, ACADEMY_TASKS, useFromAcademy } from "./fromAcademy";
+import { useOrigin, type Origin } from "./fromAcademy";
 import { ConfirmationOnline } from "../../ui/InlineConfirmation";
 import { useMigrateToTasks } from "../../api/hubTasks";
 import { taskScreen, isCollective, bucketPages, routeBucket } from "./taskBucket";
@@ -36,8 +36,8 @@ export function TodolistPage({ inModal = false }: { inModal?: boolean } = {}) {
   // Sans `id` dans la route (/tasks/todolists/:id) : la section « Tâches » du collectif.
   const id = routeBucket(routeId);
   // Ouverte depuis Academy › Tâches : le fil et les retours y reviennent.
-  const fromAcademy = useFromAcademy();
-  const back = fromAcademy ? ACADEMY_TASKS : taskScreen(id);
+  const fromAcademy = useOrigin();
+  const back = fromAcademy ? fromAcademy.back : taskScreen(id);
   const valid = (isCollective(id) || /^[1-9]\d*$/.test(id)) && /^[1-9]\d*$/.test(todolistId);
   const query = useProjectTodolist(valid ? id : "", valid ? todolistId : "");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -76,7 +76,7 @@ export function TodolistPage({ inModal = false }: { inModal?: boolean } = {}) {
           className="inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune"
         >
           <span aria-hidden="true">←</span>
-          {fromAcademy ? "Academy › Tâches" : data ? data.todoset.title : "Tâches"}
+          {fromAcademy ? fromAcademy.label : data ? data.todoset.title : "Tâches"}
         </Link>
         {data && !isCollective(id) && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.project.name}</span>}
       </nav>
@@ -97,7 +97,7 @@ export function TodolistPage({ inModal = false }: { inModal?: boolean } = {}) {
               to={valid || fromAcademy ? back : "/projects"}
               className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
             >
-              {fromAcademy ? "Voir les tâches d'Academy" : valid ? (isCollective(id) ? "Voir les tâches" : "Voir les tâches du projet") : "Voir les projets"}
+              {fromAcademy ? fromAcademy.see : valid ? (isCollective(id) ? "Voir les tâches" : "Voir les tâches du projet") : "Voir les projets"}
             </Link>
           </p>
         </>
@@ -131,7 +131,7 @@ type PropsPage = {
   announce: Announce;
   text: string;
   setText: (t: string) => void;
-  fromAcademy: boolean;
+  fromAcademy: Origin | null;
 };
 
 function Page({ data, projectId, title: heading, announce, text, setText, fromAcademy }: PropsPage) {
@@ -282,7 +282,7 @@ function Page({ data, projectId, title: heading, announce, text, setText, fromAc
                 }}
                 onDone={(target) => {
                   const name = otherLists.find((l) => l.id === target)?.title ?? "";
-                  navigate(`${bucketPages(projectId)}/todolists/${target}${fromAcademy ? FROM_ACADEMY : ""}`, {
+                  navigate(`${bucketPages(projectId)}/todolists/${target}${fromAcademy?.query ?? ""}`, {
                     state: { announcement: `« ${list.title} » est maintenant un groupe de la liste « ${name} ».` },
                   });
                 }}
@@ -653,7 +653,7 @@ function DeleteList({
   projectId: string;
   title: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
-  fromAcademy: boolean;
+  fromAcademy: Origin | null;
   onClose: () => void;
 }) {
   const { list, project } = data;
@@ -671,7 +671,7 @@ function DeleteList({
         onConfirm={() => {
           if (trash.isPending) return;
           trash.mutate(project.hub_id, {
-            onSuccess: () => navigate(fromAcademy ? ACADEMY_TASKS : taskScreen(projectId), { state: { announcement: `Liste « ${list.title} » supprimée.` } }),
+            onSuccess: () => navigate(fromAcademy ? fromAcademy.back : taskScreen(projectId), { state: { announcement: `Liste « ${list.title} » supprimée.` } }),
             onError: (e) => {
               if (e instanceof ApiError && e.code === "read_only_project") {
                 announce(READ_ONLY);
@@ -703,7 +703,7 @@ function Actions({
   projectId: string;
   title: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
-  fromAcademy: boolean;
+  fromAcademy: Origin | null;
 }) {
   const { list, project } = data;
   const navigate = useNavigate();

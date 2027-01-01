@@ -26,6 +26,12 @@ module Api
         render json: { project_todoset: tasks.as_json }
       end
 
+      # GET /my/hub_tasks/academy_activities : the one list of each Academy activity
+      # the person may open, as a card (`Academio::TaskCards`).
+      def academy_activities
+        render json: { date: Date.current.iso8601, academy_activities: ::Academio::TaskCards.new(Current.user, current_hub).as_json }
+      end
+
       # PATCH /my/hub_tasks/todoset { shown_finished_lists } : le choix
       # d'affichage de la personne, comme l'onglet d'un projet.
       def update

@@ -6,6 +6,7 @@ import { shortRange } from "../../../lib/dates";
 import { emptyBody } from "../../messaging/rich";
 import { type EditorHandle } from "../../messaging/RichEditor";
 import { Body } from "../../project/editing";
+import { FROM_ACADEMY } from "../../project/fromAcademy";
 import { TaskTool } from "../../project/Tasks";
 import { SearchableList } from "../../../ui/SearchableList";
 import { button as buttonClass, card as cardClass, ChromeLens, focus, AppLink } from "./Chrome";
@@ -191,7 +192,7 @@ function ProjectBlock({ block: b }: { block: TaskBlock }) {
         {announcement}
       </p>
       {b.todoset ? (
-        <TaskTool data={b} projectId={String(b.id)} title={heading} level={3} taskPage moveTool={false} fromAcademy />
+        <TaskTool data={b} projectId={String(b.id)} title={heading} level={3} taskPage moveTool={false} fromAcademy={FROM_ACADEMY} />
       ) : (
         <>
           <p className="m-0 text-sm text-texte-discret">Aucune liste pour l'instant.</p>

@@ -355,44 +355,29 @@ class ScheduleEntry < ApplicationRecord
     starts_at <= now && now < (ends_at.presence || starts_at + 1.hour)
   end
 
-  # ── ISC-1054 (#1167) — LA LISTE DE RÉUNION, composée à la volée ─────────────
-  #
-  # Depuis le retour d'usage du 2026-09-09, une action de réunion NAÎT to-do
-  # (ISC-1053) : elle a donc besoin d'un endroit où poser ce to-do avant même
-  # qu'on ait décidé du projet. Cet endroit, c'est une liste ordinaire du projet
-  # de la réunion, nommée « <titre de la réunion> — <date au format long> ».
-  # Ce qui reste dedans à la fin de la séance, ce sont les tâches propres à
-  # cette réunion — et c'est très bien ainsi (arbitrage Michael).
-  #
-  # Le geste vit AU MODÈLE, jamais au contrôleur (règle spine #876) : l'écran,
-  # l'API et la console composent la même liste.
-  #
-  # Deux clés, dans cet ordre : la COLONNE (`todolists.schedule_entry_id`, la
-  # vérité de la machine — renommer la liste à la main ne la perd pas), puis le
-  # TITRE exact sous le todoset du projet (la vérité de l'humain — une liste
-  # créée à la main sous ce nom est ADOPTÉE plutôt que doublée).
-  #
-  # IDEMPOTENT y compris sous deux créations simultanées : l'index unique
-  # partiel est la garde réelle, le `rescue` ne fait que relire ce que l'autre
-  # transaction vient d'écrire.
-  #
-  # Refus nommé quand le projet n'est pas outillé : `MeetingAction::NoTodolist`
-  # — c'est le cas que la naissance du to-do rattrape en silence (une réunion ne
-  # s'arrête pas parce qu'un projet n'a pas de To-dos).
-  def meeting_todolist!(creator:)
+  # WHERE A TASK DECIDED IN MEETING IS BORN when nobody chose a list (Michael,
+  # 2027-01-01: a meeting no longer makes a dated list of its own, its tasks go to
+  # the list of their subject):
+  #   · a session of an Academy activity: the one list of that activity;
+  #   · an event everyone may open (the hub calendar, an open project): « Tâches »,
+  #     without a list, until someone files it;
+  #   · an event of a closed project (the board…): the loose tasks of that project,
+  #     so that what was said there never becomes readable by the whole hub.
+  # `MeetingAction::NoTodolist` when that closed project has no tasks tool: the
+  # action is kept, without a task.
+  def default_task_list!(creator:)
     project = recording&.bucket
-    raise MeetingAction::NoTodolist if project.nil?
+    raise MeetingAction::NoTodolist unless project.is_a?(Project)
+    return Academio::SessionTasks.todoset!(project, creator: creator).loose_todolist!(creator: creator) if project.academy?
 
-    todoset = project.tools.find_by(kind: "todoset")&.root_recording
+    if (library = open_task_library(project, creator))
+      return library.ensure_todoset!(creator).loose_todolist!(creator: creator)
+    end
+
+    todoset = project.tools.enabled.find_by(kind: "todoset")&.root_recording
     raise MeetingAction::NoTodolist if todoset.nil?
 
-    existing_meeting_todolist(todoset) || compose_meeting_list(todoset, creator)
-  end
-
-  # Le titre que l'humain lit : « Weekly Academy du 9 septembre 2026 ». Avant
-  # décembre 2026 il portait un tiret cadratin : `separator:` sert à retrouver ces listes-là.
-  def meeting_todolist_title(separator: " du ")
-    [ recording&.title, starts_at && I18n.l(starts_at.to_date, format: :long) ].compact.join(separator)
+    todoset.loose_todolist!(creator: creator)
   end
 
   # ── ANNULATION (ISC-1038→1045, #1161) ───────────────────────────────────────
@@ -1836,27 +1821,13 @@ class ScheduleEntry < ApplicationRecord
     end
   end
 
-  # ── ISC-1054 — les deux moitiés de `meeting_todolist!` ──────────────────────
+  # « Tâches » of the collective, for an event the whole hub may open; nil when the
+  # event is closed, or when whoever is writing is not an active member.
+  private def open_task_library(project, creator)
+    return nil unless project.hq? || (project.access == "all_access" && project.kind != "design")
 
-  # Déjà là ? Par la colonne d'abord (la vérité de la machine), par le titre
-  # exact sous CE todoset ensuite — une liste écrite à la main sous ce nom est
-  # adoptée (on lui pose la colonne) plutôt que doublée.
-  private def existing_meeting_todolist(todoset)
-    by_column = Recording.active.where(recordable_type: "Todolist",
-                                         recordable_id: Todolist.where(schedule_entry_id: id).select(:id)).first
-    return by_column if by_column
+    return nil unless Current.user.nil? || LibraryAccess.active_member?(Current.user, project.hub)
 
-    by_title = todoset.children.active.where(recordable_type: "Todolist", title: [ meeting_todolist_title, meeting_todolist_title(separator: " \u2014 ") ]).first
-    by_title&.tap { |l| l.recordable.update!(schedule_entry_id: id) }
-  end
-
-  private def compose_meeting_list(todoset, creator)
-    Recording.compose!(bucket: todoset.bucket, creator: creator, parent: todoset,
-                       recordable: Todolist.new(schedule_entry_id: id),
-                       title: meeting_todolist_title,
-                       position: (todoset.children.where(recordable_type: "Todolist").maximum(:position) || -1) + 1)
-  rescue ActiveRecord::RecordNotUnique
-    # L'autre transaction a gagné la course : on relit sa liste.
-    existing_meeting_todolist(todoset) || raise
+    Library.ensure_for!(project.hub, creator: creator)
   end
 end

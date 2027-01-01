@@ -22,12 +22,12 @@ export function Closing({ m, feedback, onClose, decisions }: { m: MeetingPage; f
   const remaining = m.agenda.filter((p) => p.kind === "point" && p.state !== "covered" && !p.postponed_to);
   const possiblePostponement = Boolean(m.proposals?.postpone_to);
   const [keep, setKeep] = useState<Set<number>>(() => new Set(possiblePostponement ? remaining.map((p) => p.id) : []));
-  // Still in the list born with the meeting (or without any task): to file.
-  const toFile = m.actions.filter((a) => (!a.todo || a.todo.in_meeting_list !== false) && a.state !== "done_inline" && a.state !== "todo_done" && a.state !== "abandoned");
+  // Born without a list (or without any task): to file.
+  const toFile = m.actions.filter((a) => (!a.todo || a.todo.to_file !== false) && a.state !== "done_inline" && a.state !== "todo_done" && a.state !== "abandoned");
   const canNova = Boolean(m.minutes_gestures?.can_request ?? m.can_organize) && !m.minutes_gestures?.by_hand;
   const [send, setSend] = useState(canNova);
   const [range, setRange] = useState<number | null>(null);
-  const lists = (m.task_targets?.collective_lists?.length ?? 0) + (m.task_targets?.collective_todoset_id ? 1 : 0);
+  const lists = (m.task_targets?.activities?.length ?? 0) + (m.task_targets?.collective_lists?.length ?? 0) + (m.task_targets?.collective_todoset_id ? 1 : 0);
   const processed = m.agenda.filter((p) => p.kind === "point" && p.state === "covered").length;
   const total = m.agenda.filter((p) => p.kind === "point").length;
   const people = new Set([...m.organizers, ...m.participants]).size;
@@ -116,7 +116,7 @@ export function Closing({ m, feedback, onClose, decisions }: { m: MeetingPage; f
               <p className="m-0 text-sm text-texte-discret">Toutes les tâches sont rangées ou faites.</p>
             ) : (
               <>
-                <p className="m-0 mb-2 text-[13px] text-texte-discret">Non rangées, elles restent dans la liste de la réunion.</p>
+                <p className="m-0 mb-2 text-[13px] text-texte-discret">Non rangées, elles attendent dans Tâches, sans liste.</p>
                 <ul className="m-0 list-none p-0">
                   {toFile.map((a) => (
                     <li key={a.id} className="relative flex items-center gap-2.5 border-b border-encre/7 py-2 text-sm text-encre">

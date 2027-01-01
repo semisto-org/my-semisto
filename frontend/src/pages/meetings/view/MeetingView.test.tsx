@@ -106,7 +106,7 @@ const RUNNING: MeetingPage = {
   participants: ["Léa Martin", "Tom Exemple"],
   starts_at: new Date(Date.now() - 30 * 60000).toISOString(),
   actions: [
-    { id: 7, body: "Commander les piquets", assignees: ["Tom Exemple"], assignee_ids: [2], added_by: "Léa Martin", state: "todo_open", carried: false, todo: { location: "Chantiers · Réunion d'équipe", list_id: 3, url: null, in_meeting_list: true }, no_access: null },
+    { id: 7, body: "Commander les piquets", assignees: ["Tom Exemple"], assignee_ids: [2], added_by: "Léa Martin", state: "todo_open", carried: false, todo: { location: "Chantiers · Réunion d'équipe", list_id: 3, url: null, to_file: true }, no_access: null },
   ],
   minutes_gestures: { can_request: true, by_hand: false } as MeetingPage["minutes_gestures"],
 };
@@ -384,7 +384,7 @@ describe("Les slides du point", () => {
       const { calls } = stub(FILE);
       renderPage();
       const menu = await open();
-      expect(within(menu).getByText("Ranger dans les tâches du collectif")).toBeInTheDocument();
+      expect(within(menu).getByText("Ranger dans une liste")).toBeInTheDocument();
       expect(within(within(menu).getByTestId("file-collective")).getByRole("button", { name: "Grange" })).not.toHaveTextContent("tâches");
       expect(within(menu).queryByText("Semis de printemps")).toBeNull();
       fireEvent.change(within(menu).getByLabelText("Chercher une liste"), { target: { value: "eco" } });
@@ -393,7 +393,17 @@ describe("Les slides du point", () => {
       await waitFor(() => expect(calls.some((c) => c.method === "PATCH" && c.url.endsWith("/meeting_actions/7/todo"))).toBe(true));
       const call = calls.find((c) => c.method === "PATCH" && c.url.endsWith("/meeting_actions/7/todo"))!;
       expect(JSON.parse(call.body!)).toMatchObject({ todolist_recording_id: 51 });
-      expect(await screen.findByText("« Commander les piquets » est rangée dans Tâches du collectif · Éco-système.")).toBeInTheDocument();
+      expect(await screen.findByText("« Commander les piquets » est rangée dans Tâches · Éco-système.")).toBeInTheDocument();
+    });
+
+    it("offers the Academy activities first: the task joins the one list of the activity", async () => {
+      const { calls } = stub({ ...FILE, task_targets: { ...FILE.task_targets!, activities: [{ id: 71, name: "Taille des fruitiers", from: "2027-03-20" }] } });
+      renderPage();
+      const menu = await open();
+      fireEvent.click(within(within(menu).getByTestId("file-activities")).getByRole("button", { name: /Taille des fruitiers/ }));
+      await waitFor(() => expect(calls.some((c) => c.method === "PATCH" && c.url.endsWith("/meeting_actions/7/todo"))).toBe(true));
+      expect(JSON.parse(calls.find((c) => c.method === "PATCH" && c.url.endsWith("/todo"))!.body!)).toEqual({ project_id: 71 });
+      expect(await screen.findByText("« Commander les piquets » est rangée dans la liste de Taille des fruitiers.")).toBeInTheDocument();
     });
 
     it("« + Nouvelle liste… » crée la liste dans le collectif puis y range la tâche", async () => {
