@@ -48,4 +48,34 @@ class AcademyInstallmentsSelfServiceMailerTest < ActionMailer::TestCase
     assert_match "Nina", mail.subject
     assert_match "/sessions/", text(mail)
   end
+
+  test "confirmation, première mensualité payée : rien à payer maintenant, le calendrier seul" do
+    travel_to Date.new(2026, 12, 16) do
+      @plan.payment_installments.first.payment.mark_paid!
+      mail = with_stripe { AcademyMailer.registration_confirmation(@participant.reload).message }
+      assert_match(/Mensualité 1 sur 3.*payée/, text(mail))
+      assert_match "Visa •••• 4242", text(mail)
+      assert_no_match "Reste à régler", text(mail)
+      [ mail.text_part, mail.html_part ].each { |part| assert_no_match %r{/pay/}, part.body.decoded }
+    end
+  end
+
+  test "confirmation, première mensualité impayée : on ne réclame qu'elle, avec son lien" do
+    travel_to Date.new(2026, 12, 16) do
+      mail = with_stripe { AcademyMailer.registration_confirmation(@participant.reload).message }
+      assert_match "Reste à régler : 150", text(mail)
+      assert_equal [ @plan.payment_installments.first.payment.pay_token ], text(mail).scan(%r{/pay/([\w-]+)}).flatten
+    end
+  end
+
+  private
+
+  def with_stripe
+    ENV["STRIPE_SECRET_KEY"] = "sk_test_x"
+    ENV["STRIPE_PUBLISHABLE_KEY"] = "pk_test_x"
+    yield
+  ensure
+    ENV.delete("STRIPE_SECRET_KEY")
+    ENV.delete("STRIPE_PUBLISHABLE_KEY")
+  end
 end
