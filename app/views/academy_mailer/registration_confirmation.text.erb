@@ -30,7 +30,7 @@
 <% if (plan = @participant.payment_plan)&.self_service? %>
 
 --- <%= t("echeancier.mail.self_service.title") %> ---
-<%= strip_tags(t("echeancier.mail.self_service.intro_html", total: eur_cents(plan.payment_installments.select(&:due_on).sum(&:amount_cents)),
+<%= strip_tags(t(plan.auto_debit? ? "echeancier.mail.self_service.intro_html" : "echeancier.mail.self_service.intro_unsaved_html", total: eur_cents(plan.payment_installments.select(&:due_on).sum(&:amount_cents)),
       count: plan.payment_installments.count(&:due_on), method: plan.payment_method_label.presence || t("echeancier.mail.self_service.method_fallback"))) %>
 <%= render "academy_mailer/installments_table", plan: plan, highlight: nil %>
 <%= t("echeancier.mail.self_service.commitment") %>

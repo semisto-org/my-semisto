@@ -12,12 +12,12 @@ export default class extends Controller {
   static targets = ["phone", "phoneError", "departure", "city", "submit", "submitLabel",
     "methodSection", "methodRadio", "stripeNote", "fullAmount", "depositAmount", "companions",
     "promoInput", "promoMessage", "installmentsOption", "installmentsFrom", "installmentsPanel",
-    "installmentsCount", "installmentsCalendar", "installmentsTotal", "installmentsCommitment",
+    "installmentsCount", "installmentsLimit", "installmentsCalendar", "installmentsTotal", "installmentsCommitment",
     "installmentsCommitmentText", "methodOption", "methodGrid"]
   static values = { stripe: Boolean, payVia: String, submitLabel: String, phoneInvalid: String,
     promoUrl: String, promoTotal: String, promoError: String,
     today: String, installmentsMax: Number, installmentsMinCents: Number, installmentsSubmit: String,
-    installmentsCommitment: String, installmentsFrom: String, installmentLabel: String, todayLabel: String }
+    installmentsCommitment: String, installmentsFrom: String, installmentsLimit: String, installmentLabel: String, todayLabel: String }
 
   connect() {
     this.promo = null
@@ -195,8 +195,14 @@ export default class extends Controller {
     }
 
     if (this.hasInstallmentsCountTarget) {
-      Array.from(this.installmentsCountTarget.options).forEach((o) => { o.disabled = parseInt(o.value, 10) > max })
+      Array.from(this.installmentsCountTarget.options).forEach((o) => {
+        o.disabled = o.hidden = parseInt(o.value, 10) > max
+      })
       if (possible && this.installmentCount() > max) this.installmentsCountTarget.value = String(max)
+    }
+    if (this.hasInstallmentsLimitTarget) {
+      this.installmentsLimitTarget.hidden = max >= (this.installmentsMaxValue || 6)
+      this.installmentsLimitTarget.textContent = this.installmentsLimitValue.replace("%{count}", max)
     }
     if (this.hasInstallmentsFromTarget) {
       const lowest = possible ? this.installmentRows(total, max)[max - 1].cents : 0

@@ -127,6 +127,7 @@ fr:
       self_service:
         title: "Ton calendrier de paiement"
         intro_html: "Tu as choisi de payer <strong>%{total}</strong> en %{count} mensualités. Les suivantes seront prélevées automatiquement sur %{method}, et tu recevras un e-mail une semaine avant chaque prélèvement."
+        intro_unsaved_html: "Tu as choisi de payer <strong>%{total}</strong> en %{count} mensualités. Une semaine avant chaque échéance, tu recevras un e-mail qui annonce le prélèvement automatique ou te donne le lien pour payer."
         method_fallback: "le moyen de paiement que tu as utilisé"
         commitment: "Pour rappel, tu t'es engagé·e à payer la totalité de l'activité, même si tu ne viens pas ou si tu arrêtes en cours de route. Une inscription payée en plusieurs fois ne peut être ni annulée ni remboursée, sauf cas particulier accepté par Semisto."
   training:

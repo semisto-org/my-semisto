@@ -319,7 +319,10 @@ module Public
     # `Payment` existant est réutilisé tel quel). Sinon, il n'y a rien à reprendre :
     # on le dit sur le formulaire, sans page de remerciement trompeuse.
     def resume_existing_registration(participant)
-      payment = participant.payments.where(status: "pending").order(:created_at).last
+      # With a payment plan, every installment has its pending payment: the one to
+      # pay now is the first still due, not the last one created.
+      payment = participant.payment_plan&.next_due_installment&.payment ||
+                participant.payments.where(status: "pending").order(:created_at).last
       if payment&.payable?
         redirect_to public_payment_path(payment.pay_token),
           notice: t("public.inscription.already_registered_pay")

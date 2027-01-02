@@ -25,6 +25,7 @@
      data-registration-form-installments-submit-value="<%= t("public.inscription.installments.submit", amount: "%{amount}", method: "%{method}") %>"
      data-registration-form-installments-commitment-value="<%= t("public.inscription.installments.commitment", amount: "%{amount}") %>"
      data-registration-form-installments-from-value="<%= t("public.inscription.pay_installments_from", amount: "%{amount}") %>"
+     data-registration-form-installments-limit-value="<%= t("public.inscription.installments.limit", count: "%{count}", amount: eur_cents(PaymentPlan::SELF_SERVICE_MIN_CENTS)) %>"
      data-registration-form-installment-label-value="<%= t("echeancier.labels.monthly", n: "%{n}", count: "%{count}") %>"
      data-registration-form-today-label-value="<%= t("public.inscription.installments.today") %>">
 
@@ -326,6 +327,7 @@
                     (2..PaymentPlan::SELF_SERVICE_MAX_COUNT).map { |n| [ t("public.inscription.installments.count_option", count: n), n ] },
                     { selected: params.dig(:participant, :installments_count).presence&.to_i || 3 },
                     class: "select w-auto", data: { registration_form_target: "installmentsCount", action: "change->registration-form#refresh", testid: "installments-count" } %>
+              <p class="w-full text-sm text-loam-500" hidden data-registration-form-target="installmentsLimit" data-testid="installments-limit"></p>
             </div>
 
             <div class="rounded-xl border border-loam-200/70 bg-loam-50/50 p-4" data-testid="installments-calendar">
@@ -386,7 +388,7 @@
     </section>
 
     <div class="space-y-3">
-      <%= button_tag type: :submit, class: "btn btn-primary w-full text-base", data: { testid: "submit", registration_form_target: "submit" } do %>
+      <%= button_tag type: :submit, class: "btn btn-primary w-full whitespace-normal text-base", data: { testid: "submit", registration_form_target: "submit" } do %>
         <span data-registration-form-target="submitLabel"><%= t("public.inscription.submit") %></span>
       <% end %>
       <p class="text-center text-xs text-loam-400" hidden data-registration-form-target="stripeNote"><%= t("public.inscription.stripe_note") %></p>

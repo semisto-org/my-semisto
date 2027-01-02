@@ -270,11 +270,27 @@ class Payment < ApplicationRecord
       }
     end
 
-    session = Stripe::Checkout::Session.create(params)
+    session = create_checkout_session(params, method)
     update!(stripe_checkout_session_id: session.id, payment_method: method)
     session
   end
   private :open_checkout!
+
+  # 2027-01-02: saving a Bancontact payment creates a SEPA mandate, and Stripe
+  # refuses the whole session when SEPA Direct Debit is not active on the account.
+  # Nobody loses their place over that: the installment is then paid by Bancontact
+  # without being saved, and the next ones go by payment link (the plan has no
+  # saved method, see `PaymentPlan#auto_debit?`). The refusal is still reported.
+  def create_checkout_session(params, method)
+    Stripe::Checkout::Session.create(params)
+  rescue Stripe::InvalidRequestError => e
+    saving = params.dig(:payment_intent_data, :setup_future_usage).present?
+    raise unless method == "bancontact" && saving && e.message.include?("allowed_payment_method_types")
+
+    Rails.error.report(e, handled: true, context: { payment_id: id, method: method, fallback: "without_saved_method" })
+    Stripe::Checkout::Session.create(params.merge(payment_intent_data: params[:payment_intent_data].except(:setup_future_usage)))
+  end
+  private :create_checkout_session
 
   # L'échéancier en self-service dont ce paiement porte une mensualité, s'il y en a un.
   def self_service_plan
