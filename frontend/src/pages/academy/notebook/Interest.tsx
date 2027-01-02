@@ -36,6 +36,7 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 function Results({ d, test }: { d: IdeaInterest; test: InterestTest }) {
   const [editing, setEditing] = useState(false);
   const write = useWriteInterest(d.idea.id);
+  const publicPage = test.url;
   const title = test.total === 0 ? "Pas encore de réponse" : plural(test.total, "personne intéressée", "personnes intéressées");
   return (
     <>
@@ -94,7 +95,7 @@ function Results({ d, test }: { d: IdeaInterest; test: InterestTest }) {
             <Refusal error={write.error} />
             <div className={test.open ? "-mb-2.5 flex flex-wrap justify-between gap-x-4" : "flex flex-col"}>
               {test.open && (
-                <a href={test.url} target="_blank" rel="noreferrer" className={textLink}>
+                <a href={publicPage} target="_blank" rel="noreferrer" className={textLink}>
                   Voir la page publique
                 </a>
               )}
