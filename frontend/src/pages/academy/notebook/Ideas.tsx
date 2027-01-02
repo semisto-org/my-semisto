@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useIdeaGesture, useIdeas, type Idea, type Ideas as IdeaData } from "../../../api/academyIdeas";
 import { Avatar } from "../../../ui/Avatar";
+import { Icon } from "../../../ui/Icon";
 import { AcademyFrame, AppLink, card as cardClass, createButton, focus, useLens } from "../AcademyLayout";
 import { answers, inputClass, pathOf, plain, plural, questionTitle, Refusal, sectionTitle, SevenBar, StartButton, textLink } from "./parts";
 
@@ -234,17 +235,25 @@ function InProgress({ idea }: { idea: Idea }) {
         <span className="text-[13px] text-texte-discret">{idea.next_question ? "Prochaine question" : "Tout est prêt"}</span>
         <span className="text-base font-bold text-encre">{idea.next_question ? questionTitle(idea.next_question) : "Il ne reste que la date"}</span>
       </div>
-      <p className="m-0 mt-auto flex min-h-7 items-center gap-2 text-sm font-bold text-encre-douce">
-        {idea.owner ? (
-          <>
-            <Avatar name={idea.owner.name} size={28} />
-            <span className="sr-only">Portée par </span>
-            {idea.owner.first_name}
-          </>
-        ) : (
-          <span className="font-normal text-texte-discret">Personne ne la porte encore</span>
-        )}
-      </p>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3">
+        <p className="m-0 flex min-h-7 min-w-0 items-center gap-2 text-sm font-bold text-encre-douce">
+          {idea.owner ? (
+            <>
+              <Avatar name={idea.owner.name} size={28} />
+              <span className="sr-only">Portée par </span>
+              {idea.owner.first_name}
+            </>
+          ) : (
+            <span className="font-normal text-texte-discret">Personne ne la porte encore</span>
+          )}
+        </p>
+        <p className={`m-0 flex min-h-7 items-center gap-1.5 text-sm font-bold ${idea.interested === null ? "text-texte-discret" : "text-encre"}`}>
+          <span aria-hidden="true" className={idea.interested === null ? undefined : "text-prune"}>
+            <Icon name="contacts" size={16} />
+          </span>
+          {idea.interested === null ? "Pas encore testé" : plural(idea.interested, "intéressé·e", "intéressé·es")}
+        </p>
+      </div>
       <Link to={pathOf(idea.url)} className={plain}>
         Continuer<span className="sr-only"> « {idea.title} »</span>
       </Link>

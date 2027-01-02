@@ -1,0 +1,7 @@
+<% content_for :footer, t("interest_test.mailer.once") %>
+<h1 style="<%= tn_mail(:titre) %>"><%= @answer.first_name.present? ? t("interest_test.mailer.hello", name: @answer.first_name) : t("interest_test.mailer.hello_all") %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("interest_test.mailer.intro", title: @project.name) %></p>
+<% if @dates.any? %><p style="<%= tn_mail(:ligne) %>"><strong><%= t("interest_test.mailer.#{@dates.many? ? "from_to" : "on"}", from: l(@dates.first, format: :long), to: l(@dates.last, format: :long)) %></strong></p><% end %>
+<% if @venue %><p style="<%= tn_mail(:ligne) %>"><%= [ @venue.name, @venue.town ].compact_blank.join(", ") %></p><% end %>
+<% if @price_cents.positive? %><p style="<%= tn_mail(:ligne) %>"><%= price(@price_cents) %></p><% end %>
+<p style="margin:20px 0;"><a href="<%= @url %>" style="<%= tn_mail(:bouton) %>"><%= t("interest_test.mailer.button") %></a></p>

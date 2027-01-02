@@ -1,0 +1,45 @@
+fr:
+  # The interest test of an idea of the Academy notebook.
+  interest_test:
+    default_question: "%{title}, ça te tenterait ?"
+    price_answers:
+      "yes": "Oui"
+      too_expensive: "Trop cher"
+      unsure: "Je ne sais pas"
+    errors:
+      no_period: "Propose au moins une période."
+      too_many_periods: "Propose %{max} périodes au plus."
+      long_period: "Une période se dit en %{max} caractères au plus."
+      price_kept: "Des personnes ont déjà répondu sur ce prix : il ne change plus."
+    public:
+      brand: "Semisto Academy"
+      honeypot: "Ne pas remplir"
+      organised_if: "On l'organise si assez de monde en a envie."
+      when: "Quand pourrais-tu venir ?"
+      several: "Plusieurs réponses possibles"
+      price: "À %{price}, tu viens ?"
+      comment: "Un mot à ajouter ?"
+      optional: "Facultatif"
+      first_name: "Ton prénom"
+      email: "Ton e-mail, pour te prévenir"
+      email_hint: "On t'écrit une seule fois, si l'activité se fait."
+      submit: "Ça me tente"
+      thanks_title: "Merci, c'est noté !"
+      thanks_body: "Si l'activité se fait, tu reçois un e-mail dès que les inscriptions ouvrent. Un seul, rien d'autre."
+      closed: "Cette question est close. Merci à toutes les personnes qui ont répondu."
+      happening: "C'est décidé, l'activité se fait. Les inscriptions sont ouvertes."
+      too_many: "Beaucoup de réponses viennent d'arriver d'ici. Réessaie dans dix minutes."
+      errors:
+        incomplete: "Il manque une réponse, regarde ci-dessous."
+        period: "Choisis au moins une période."
+        price: "Choisis une réponse."
+        email: "Écris une adresse e-mail valable, comme prenom@exemple.org."
+    mailer:
+      subject: "%{title} : les inscriptions sont ouvertes"
+      hello: "Bonjour %{name},"
+      hello_all: "Bonjour,"
+      intro: "Tu nous avais dit que ça te tentait : « %{title} » se fait, et les inscriptions sont ouvertes."
+      "on": "Le %{from}"
+      from_to: "Du %{from} au %{to}"
+      button: "Voir et m'inscrire"
+      once: "Tu reçois ce message parce que tu as répondu à notre question publique. C'est le seul à ce sujet."

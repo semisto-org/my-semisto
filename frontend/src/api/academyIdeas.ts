@@ -26,6 +26,8 @@ export type Idea = {
   owner: Owner | null;
   answered: number;
   next_question: Question | null;
+  // Answers to its interest test, null when it has none.
+  interested: number | null;
 };
 
 export type Ideas = {
@@ -84,6 +86,7 @@ export type IdeaCard = {
     notes_source_html: string | null;
   };
   sessions: IdeaSession[];
+  interest: { total: number; open: boolean; to_notify: number; preferred_period: string | null } | null;
   calculation: Calculation;
   choices: { themes: Theme[]; types: (Named & { color: string | null })[]; people: Named[]; facilitators: Named[]; venues: IdeaVenue[] };
   session_preview: {
@@ -97,6 +100,30 @@ export type IdeaCard = {
     public_text: boolean;
   };
 };
+
+// The interest test of an idea: what the public page asks, and what the answers say.
+export type PriceAnswer = "yes" | "too_expensive" | "unsure";
+export type InterestTest = {
+  question: string;
+  intro: string;
+  periods: string[];
+  price_cents: number | null;
+  open: boolean;
+  url: string;
+  total: number;
+  since: string;
+  to_notify: number;
+  period_counts: { label: string; count: number; yes: number }[];
+  price_counts: Record<PriceAnswer, number>;
+  comments: { id: number; text: string; first_name: string | null }[];
+};
+export type IdeaInterest = {
+  tabs: Tab[];
+  idea: { id: number; title: string; period: string; break_even: number | null };
+  test: InterestTest | null;
+  suggestion: Pick<InterestTest, "question" | "intro" | "periods" | "price_cents">;
+};
+export type InterestWriting = Partial<Pick<InterestTest, "question" | "intro" | "periods" | "price_cents" | "open">>;
 
 export type PromoCode = {
   id: number;
@@ -148,6 +175,22 @@ export function useIdeaCard(id: number, enabled = true) {
     queryKey: ideaKey(id),
     queryFn: ({ signal }) => api<{ academy_idea: IdeaCard }>(`/my/academy/ideas/${id}`, { signal }).then((r) => r.academy_idea),
     enabled: enabled && Number.isInteger(id) && id > 0,
+  });
+}
+
+export function useIdeaInterest(id: number, enabled = true) {
+  return useQuery({
+    queryKey: [...ideaKey(id), "interest"],
+    queryFn: ({ signal }) => api<{ academy_idea_interest: IdeaInterest }>(`/my/academy/ideas/${id}/interest`, { signal }).then((r) => r.academy_idea_interest),
+    enabled: enabled && Number.isInteger(id) && id > 0,
+  });
+}
+
+export function useWriteInterest(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: InterestWriting) => api<{ interest_test: InterestTest }>(`/academio/ideas/${id}/interest_test`, { method: "PUT", body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["academy"] }),
   });
 }
 
@@ -211,7 +254,7 @@ export function useIdeaGesture() {
 export function useCreateIdeaSession(id: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { days: { date: string; starts: string; ends: string }[]; start_workflow: boolean }) =>
+    mutationFn: (body: { days: { date: string; starts: string; ends: string }[]; start_workflow: boolean; announce?: boolean }) =>
       api<{ session: { id: number; session_id: number | null; url: string } }>(`/academio/ideas/${id}/sessions`, { method: "POST", body }).then((r) => r.session),
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy"] }),
   });

@@ -44,7 +44,8 @@ class AcademyIdeasResource
     {
       id: idea.id, title: idea.title, url: Academio::ReactLinks.idea(idea.id), preview: idea.notes_text.to_s.squish.truncate(PREVIEW).presence,
       theme: idea.theme && I18n.t("idea_card.themes.#{idea.theme}"), type: idea.training_type&.name, owner: owner(idea),
-      answered: idea.answered.size, next_question: idea.missing.first
+      answered: idea.answered.size, next_question: idea.missing.first,
+      interested: idea.interest_test&.answers&.size
     }
   end
 

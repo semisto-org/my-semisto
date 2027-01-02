@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // porte `openRecording` (/ouvrir) et le composant `AppLink` lui-même. Les pages publiques
 // rendues par Rails (page entreprises, suivi d'un bon cadeau) s'ouvrent dans un nouvel onglet,
 // comme la page semisto.org d'une session (parcours d'inscription) et la page publique
-// Semisto Experience à diffuser (`publicPage`). A venue's sheet leads out to Google Maps, to its
+// Semisto Experience à diffuser ou le test d'envie d'une idée (`publicPage`). A venue's sheet leads out to Google Maps, to its
 // website and to its booking contact (`contactLink`).
 const sources = import.meta.glob("./**/*.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 

@@ -1,0 +1,57 @@
+<% content_for :title, @test.question %>
+<% wrong = ->(field) { @answer.errors[field].first } %>
+<header class="interest-head">
+  <h1><%= @test.question %></h1>
+  <p><%= [ @test.intro.presence, t("interest_test.public.organised_if") ].compact.join(" ") %></p>
+</header>
+
+<% if flash[:alert] || @answer.errors.any? %>
+  <p role="alert" class="interest-error"><%= flash[:alert] || t("interest_test.public.errors.incomplete") %></p>
+<% end %>
+
+<%= form_with url: public_interest_path(@test.token), method: :post, data: { testid: "interest-form" }, html: { novalidate: true } do %>
+  <fieldset<% if wrong[:periods] %> aria-describedby="error-periods"<% end %>>
+    <legend><%= t("interest_test.public.when") %></legend>
+    <p class="interest-hint"><%= t("interest_test.public.several") %></p>
+    <div class="interest-choices">
+      <% @test.periods.each do |period| %>
+        <%= render "public/interest_tests/choice", type: "checkbox", name: "periods[]", value: period, label: period, checked: @answer.periods.include?(period) %>
+      <% end %>
+    </div>
+    <% if wrong[:periods] %><p id="error-periods" class="interest-error"><%= wrong[:periods] %></p><% end %>
+  </fieldset>
+
+  <% if @test.price_cents %>
+    <fieldset<% if wrong[:price_answer] %> aria-describedby="error-price"<% end %>>
+      <legend><%= t("interest_test.public.price", price: InterestMailer.price(@test.price_cents)) %></legend>
+      <div class="interest-choices">
+        <% InterestAnswer::PRICE_ANSWERS.each do |key| %>
+          <%= render "public/interest_tests/choice", type: "radio", name: "price_answer", value: key, label: t("interest_test.price_answers.#{key}"), checked: @answer.price_answer == key, half: key != "unsure" %>
+        <% end %>
+      </div>
+      <% if wrong[:price_answer] %><p id="error-price" class="interest-error"><%= wrong[:price_answer] %></p><% end %>
+    </fieldset>
+  <% end %>
+
+  <div class="interest-field">
+    <label for="comment"><%= t("interest_test.public.comment") %></label>
+    <textarea id="comment" name="comment" rows="1" maxlength="1000" placeholder="<%= t("interest_test.public.optional") %>"><%= @answer.comment %></textarea>
+  </div>
+
+  <div class="interest-field">
+    <label for="first_name"><%= t("interest_test.public.first_name") %></label>
+    <input id="first_name" name="first_name" value="<%= @answer.first_name %>" maxlength="100" autocomplete="given-name" placeholder="<%= t("interest_test.public.optional") %>">
+  </div>
+
+  <div class="interest-field">
+    <label for="email"><%= t("interest_test.public.email") %></label>
+    <input id="email" name="email" type="email" inputmode="email" value="<%= @answer.email %>" required maxlength="200" autocomplete="email" placeholder="prenom@exemple.org" aria-describedby="email-hint<%= " error-email" if wrong[:email] %>"<% if wrong[:email] %> aria-invalid="true"<% end %>>
+    <% if wrong[:email] %><p id="error-email" class="interest-error"><%= t("interest_test.public.errors.email") %></p><% end %>
+    <p id="email-hint" class="interest-hint"><%= t("interest_test.public.email_hint") %></p>
+  </div>
+
+  <div class="interest-trap" aria-hidden="true">
+    <label><%= t("interest_test.public.honeypot") %> <input name="website" tabindex="-1" autocomplete="off"></label>
+  </div>
+  <button type="submit" class="interest-button"><%= t("interest_test.public.submit") %></button>
+<% end %>

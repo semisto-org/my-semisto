@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../../app/App";
-import type { Idea, IdeaCard, Ideas, IdeasSorting, IdeaToSort } from "../../../api/academyIdeas";
+import type { Idea, IdeaCard, IdeaInterest, Ideas, IdeasSorting, IdeaToSort } from "../../../api/academyIdeas";
 import { answerEmptyTableOfContents } from "../../../test/emptyTableOfContents";
 
 const me = {
@@ -18,7 +18,7 @@ const LEA = { id: 1, name: "Léa Martin", first_name: "Léa" };
 const THEMES = [{ key: "skills", label: "Savoir-faire" }, { key: "visits", label: "Visites" }];
 
 const line = (id: number, title: string, x: Partial<Idea> = {}): Idea => ({
-  id, title, url: `/app/academy/ideas/${id}`, preview: null, theme: null, type: null, owner: null, answered: 0, next_question: "venue", ...x,
+  id, title, url: `/app/academy/ideas/${id}`, preview: null, theme: null, type: null, owner: null, answered: 0, next_question: "venue", interested: null, ...x,
 });
 const PAGE: Ideas = {
   tabs: [{ key: "ideas", label: "Idées", url: "/app/academy/ideas" }],
@@ -43,6 +43,7 @@ const CARD: IdeaCard = {
     notes: "<p>Vue chez un voisin</p>", notes_editable: true, notes_source_html: "<p>Vue chez un voisin</p>",
   },
   sessions: [],
+  interest: null,
   calculation: {} as IdeaCard["calculation"],
   choices: {
     themes: THEMES, types: [{ id: 7, name: "Atelier", color: null }, { id: 8, name: "Visite", color: null }], people: [{ id: 1, name: "Léa Martin" }], facilitators: [{ id: 4, name: "Alice Exemple" }],
@@ -54,9 +55,19 @@ const CARD: IdeaCard = {
 const old = (id: number, title: string): IdeaToSort => ({ id, title, url: `/app/academy/ideas/${id}`, preview: null, answered: 0, stage: "reserve", tags: [], created_at: "2026-05-04T10:00:00Z" });
 const SORTING: IdeasSorting = { tabs: [], themes: THEMES, duplicates: [{ ideas: [old(40, "Troc de plantes"), old(41, "Troc de plantes")] }], without_theme: [old(50, "Balade du soir"), old(51, "Appeler la commune")], set_aside: [old(60, "Acheter des chaises")] };
 
+const INTEREST: IdeaInterest = {
+  tabs: [], idea: { id: 1, title: "Cuisine des plantes sauvages", period: "", break_even: 2 },
+  suggestion: { question: "Cuisine des plantes sauvages, ça te tenterait ?", intro: "Les familles", periods: ["En mai"], price_cents: 7500 },
+  test: {
+    question: "Ça te tenterait ?", intro: "", periods: ["Mai", "Juin"], price_cents: 7500, open: true, url: "https://exemple.org/interest/abc", total: 4, since: "2027-01-04", to_notify: 4,
+    period_counts: [{ label: "Juin", count: 3, yes: 2 }, { label: "Mai", count: 1, yes: 1 }], price_counts: { yes: 3, too_expensive: 1, unsure: 0 },
+    comments: [{ id: 1, text: "Avec mes enfants", first_name: "Aline" }],
+  },
+};
+
 type Write = { method: string; url: string; body: unknown };
 
-function open(entry: string, { page = PAGE, card = CARD, refuse }: { page?: Ideas; card?: IdeaCard; refuse?: string } = {}) {
+function open(entry: string, { page = PAGE, card = CARD, interest = INTEREST, refuse }: { page?: Ideas; card?: IdeaCard; interest?: IdeaInterest; refuse?: string } = {}) {
   const writes: Write[] = [];
   const reads: string[] = [];
   vi.stubGlobal(
@@ -77,6 +88,7 @@ function open(entry: string, { page = PAGE, card = CARD, refuse }: { page?: Idea
       }
       reads.push(url);
       if (url.startsWith("/my/academy/ideas/sorting")) return ok({ academy_ideas_sorting: SORTING });
+      if (url.endsWith("/interest")) return ok({ academy_idea_interest: interest });
       if (/^\/my\/academy\/ideas\/\d+/.test(url)) return ok({ academy_idea: card });
       if (url.startsWith("/my/academy/ideas")) return ok({ academy_ideas: page });
       return ok({});
@@ -245,6 +257,56 @@ describe("Creating the activity", () => {
     fireEvent.click(screen.getByRole("button", { name: "Créer l'activité" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Choisis d'abord le type d'activité.");
     expect(writes).toHaveLength(0);
+  });
+});
+
+describe("The interest test", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens from the card, with what the idea already says", async () => {
+    const { writes } = open("/academy/ideas/1", { interest: { ...INTEREST, test: null } });
+    fireEvent.click(await screen.findByRole("link", { name: "Tester l'envie" }));
+    expect(await screen.findByRole("textbox", { name: "Question" })).toHaveValue("Cuisine des plantes sauvages, ça te tenterait ?");
+    expect(screen.getByRole("textbox", { name: /Prix/ })).toHaveValue("75");
+    fireEvent.change(screen.getByRole("textbox", { name: "Période 1" }), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir le test" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Propose au moins une période.");
+    expect(writes).toHaveLength(0);
+    fireEvent.change(screen.getByRole("textbox", { name: "Période 2" }), { target: { value: "Juin" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Prix/ }), { target: { value: "62,50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir le test" }));
+    await waitFor(() => expect(writes).toEqual([{ method: "PUT", url: "/academio/ideas/1/interest_test", body: { question: "Cuisine des plantes sauvages, ça te tenterait ?", intro: "Les familles", periods: ["Juin"], price_cents: 6250 } }]));
+  });
+
+  it("says what the answers add up to, and keeps the period", async () => {
+    const copied = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: copied }, configurable: true });
+    const { writes } = open("/academy/ideas/1/interest");
+    expect(await screen.findByRole("heading", { level: 1, name: "4 personnes intéressées" })).toBeInTheDocument();
+    expect(screen.getByText("Juin et 75 € tiennent la route : 2 oui, il en faut 2 pour couvrir les frais.")).toBeInTheDocument();
+    expect(screen.getByText("Aline")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Copier le lien" }));
+    expect(await screen.findByRole("button", { name: "Lien copié" })).toBeInTheDocument();
+    expect(copied).toHaveBeenCalledWith("https://exemple.org/interest/abc");
+    fireEvent.click(screen.getByRole("button", { name: "Garder juin" }));
+    await waitFor(() => expect(writes).toEqual([{ method: "PATCH", url: "/academio/ideas/1", body: { period: "Juin" } }]));
+  });
+
+  it("does not promise more than the answers say", async () => {
+    open("/academy/ideas/1/interest", { interest: { ...INTEREST, idea: { ...INTEREST.idea, break_even: 8 } } });
+    expect(await screen.findByText("Juin arrive en tête : 2 oui à 75 €, il en faut 8 pour couvrir les frais.")).toBeInTheDocument();
+  });
+
+  it("warns the interested people only when the box stays ticked", async () => {
+    const { writes } = open("/academy/ideas/1/create", { card: { ...CARD, interest: { total: 4, open: true, to_notify: 4, preferred_period: "Juin" } } });
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Prévenir les 4 personnes intéressées/ }));
+    expect(screen.getByText("Période préférée des personnes intéressées : Juin")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Journée"), { target: { value: "2027-06-05" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer l'activité" }));
+    await waitFor(() => expect(writes[0]?.body).toMatchObject({ announce: false }));
   });
 });
 

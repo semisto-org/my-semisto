@@ -33,6 +33,9 @@ class AcademyIdeaResource
 
   attribute(:sessions) { |p| p.sessions.map { |s| AcademyIdeasResource.session(s) } }
 
+  # « Ça intéresse qui ? »: null as long as the idea was not tested.
+  attribute(:interest) { |p| AcademyIdeaInterestResource.summary(p.idea) }
+
   # The calculator of a type, on the costs of the idea.
   attribute :calculation do |p|
     { estimation: p.idea.price.as_json, source: nil, distribute: false, shared_pot_rate: nil, kinds: PriceEstimate.kinds_catalogue }

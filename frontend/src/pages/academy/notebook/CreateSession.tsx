@@ -51,8 +51,11 @@ function Page({ d }: { d: IdeaCard }) {
   const write = useIdeaGesture();
   const [days, setDays] = useState<Day[]>(() => Array.from({ length: idea.duration_days }, (_, i) => ({ date: "", ...hoursOf(idea.program, i + 1) })));
   const [workflow, setWorkflow] = useState(true);
+  const [announce, setAnnounce] = useState(true);
   const [refusal, setRefusal] = useState<{ text: string; field: "date" | "type" | null } | null>(null);
   const alert = useRef<HTMLParagraphElement>(null);
+
+  const toNotify = d.interest?.to_notify ?? 0;
 
   const change = (i: number, x: Partial<Day>) => {
     setRefusal(null);
@@ -81,7 +84,7 @@ function Page({ d }: { d: IdeaCard }) {
     }
     setRefusal(null);
     create.mutate(
-      { days, start_workflow: workflow && p.workflow_steps > 0 },
+      { days, start_workflow: workflow && p.workflow_steps > 0, ...(toNotify > 0 ? { announce } : {}) },
       {
         onSuccess: (session) => void navigate(pathOf(session.url)),
         onError: (err) => {
@@ -132,7 +135,8 @@ function Page({ d }: { d: IdeaCard }) {
                 </label>
               </div>
             ))}
-            {idea.period && <p className="m-0 text-[15px] text-texte-discret">Période imaginée : {idea.period}</p>}
+            {d.interest?.preferred_period && <p className="m-0 text-[15px] text-texte-discret [overflow-wrap:anywhere]">Période préférée des personnes intéressées : {d.interest.preferred_period}</p>}
+            {idea.period && idea.period !== d.interest?.preferred_period && <p className="m-0 text-[15px] text-texte-discret">Période imaginée : {idea.period}</p>}
           </section>
 
           <section aria-labelledby="create-taken" className={`${card} flex flex-col gap-1.5 px-[22px] py-5`}>
@@ -186,6 +190,15 @@ function Page({ d }: { d: IdeaCard }) {
                 <span>
                   <span className="block text-base font-bold text-encre">Lancer le workflow</span>
                   <span className="block text-sm text-texte-discret">Les tâches de préparation arrivent dans Tâches</span>
+                </span>
+              </label>
+            )}
+            {toNotify > 0 && (
+              <label className="flex items-start gap-3 py-1">
+                <input type="checkbox" checked={announce} onChange={(e) => setAnnounce(e.target.checked)} className="mt-0.5 size-[22px] flex-none accent-vert-action" />
+                <span>
+                  <span className="block text-base font-bold text-encre">{toNotify > 1 ? `Prévenir les ${toNotify} personnes intéressées` : "Prévenir la personne intéressée"}</span>
+                  <span className="block text-sm text-texte-discret">Un e-mail, le jour où l'activité passe à «&nbsp;Publiée&nbsp;» avec les inscriptions ouvertes</span>
                 </span>
               </label>
             )}

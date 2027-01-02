@@ -558,6 +558,21 @@ export const ACADEMY_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "academy-idea-interest",
+    title: "Tester l'envie",
+    matches: [academy("\\/ideas\\/\\d+\\/interest")],
+    intro: "Une question publique, à partager par un lien : qui viendrait, à quelle période, à ce prix ?",
+    sections: [
+      section("Ouvrir le test", "Propose une ou plusieurs périodes et un prix, puis copie le lien. On y répond sans compte.", "Après la première réponse, le prix ne change plus."),
+      section("Lire les réponses", "« Ce que ça dit » compte les personnes disponibles à la période préférée et d'accord avec le prix, puis le compare au nombre qui couvre les frais.", "« Garder » écrit cette période dans la fiche."),
+      section("Prévenir", "En créant l'activité, coche « Prévenir ». Chaque personne reçoit un seul e-mail, le jour où la session passe à « Publiée » ou « Confirmée » avec les inscriptions ouvertes à tous. Le test se clôt alors."),
+    ],
+    tour: [
+      step(['section[aria-labelledby="interest-question"]', 'section[aria-labelledby="interest-verdict"]'], "Le test", "La question d'abord, ce que disent les réponses ensuite."),
+      step(['section[aria-labelledby="interest-share"]', 'section[aria-labelledby="interest-how"]'], "Partager", "Un lien public, sans compte à créer."),
+    ],
+  },
+  {
     id: "academy-idea-create",
     title: "Créer l'activité depuis l'idée",
     matches: [academy("\\/ideas\\/\\d+\\/create")],

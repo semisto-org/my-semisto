@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_02_130000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1574,6 +1574,33 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_130000) do
     t.string "token", null: false
     t.datetime "updated_at", null: false
     t.index ["token"], name: "index_inboxes_on_token", unique: true
+  end
+
+  create_table "interest_answers", force: :cascade do |t|
+    t.bigint "interest_test_id", null: false
+    t.string "email", null: false
+    t.string "first_name", default: "", null: false
+    t.jsonb "periods", default: [], null: false
+    t.string "price_answer"
+    t.text "comment", default: "", null: false
+    t.datetime "notified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["interest_test_id", "email"], name: "index_interest_answers_on_interest_test_id_and_email", unique: true
+  end
+
+  create_table "interest_tests", force: :cascade do |t|
+    t.bigint "idea_note_id", null: false
+    t.string "token", null: false
+    t.string "question", null: false
+    t.text "intro", default: "", null: false
+    t.jsonb "periods", default: [], null: false
+    t.integer "price_cents"
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["idea_note_id"], name: "index_interest_tests_on_idea_note_id", unique: true
+    t.index ["token"], name: "index_interest_tests_on_token", unique: true
   end
 
   create_table "interface_grants", force: :cascade do |t|
@@ -3760,6 +3787,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_130000) do
     t.boolean "program_shared", default: false, null: false
     t.bigint "terranova_map_id"
     t.bigint "idea_note_id"
+    t.boolean "announce_to_interested", default: false, null: false
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["demo"], name: "index_projects_on_demo", where: "demo"
     t.index ["design_on_hold_since"], name: "index_projects_on_design_on_hold_since", where: "(design_on_hold_since IS NOT NULL)"
@@ -5394,6 +5422,8 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_130000) do
   add_foreign_key "impersonation_sessions", "hubs"
   add_foreign_key "impersonation_sessions", "users", column: "superadmin_id"
   add_foreign_key "impersonation_sessions", "users", column: "target_user_id"
+  add_foreign_key "interest_answers", "interest_tests", on_delete: :cascade
+  add_foreign_key "interest_tests", "idea_notes", on_delete: :cascade
   add_foreign_key "interface_grants", "hubs"
   add_foreign_key "interface_grants", "hubs", column: "source_hub_id"
   add_foreign_key "interface_grants", "users"

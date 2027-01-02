@@ -70,12 +70,26 @@ module Api
         def create_session
           rows = params.permit(days: %i[date starts ends])[:days]
           launch = ActiveModel::Type::Boolean.new.cast(params.fetch(:start_workflow, true))
-          creation = ::Academio::SessionFromIdea.new(find_idea, days: rows, start_workflow: launch, training_type_id: params[:training_type_id])
+          creation = ::Academio::SessionFromIdea.new(find_idea, days: rows, start_workflow: launch, training_type_id: params[:training_type_id],
+                                                                         announce: ActiveModel::Type::Boolean.new.cast(params[:announce]))
           project = creation.save(creator: Current.user)
           return render_error("invalid", :unprocessable_content, messages: creation.errors.full_messages) unless project
 
           render json: { session: { id: project.id, session_id: project.training_root&.id, url: ::Academio::ReactLinks.session_or_project(project) } },
                  status: :created
+        end
+
+        # The interest test of the idea: written the first time, corrected after. Only the
+        # keys sent are written; `open` closes or reopens it. The price follows the
+        # calculator when it is not given, and no longer moves once someone answered.
+        def write_interest_test
+          idea = find_idea
+          test = idea.interest_test || idea.build_interest_test(AcademyIdeaInterestResource.suggestion(idea).slice(:question, :intro, :periods, :price_cents))
+          test.assign_attributes(params.permit(:question, :intro, :price_cents, periods: []))
+          test.closed_at = ActiveModel::Type::Boolean.new.cast(params[:open]) ? nil : (test.closed_at || Time.current) if params.key?(:open)
+          status = test.new_record? ? :created : :ok
+          test.save!
+          render json: { interest_test: AcademyIdeaInterestResource.test(test) }, status: status
         end
 
         private

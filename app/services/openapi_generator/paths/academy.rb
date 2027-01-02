@@ -337,7 +337,13 @@ class OpenapiGenerator
             "post" => { "summary" => "Create a SESSION from an idea: the template of its type, then its own venue, facilitators, seats, price, programme and public text. The idea stays, as launched. Returns session {id, session_id, url}. 422 invalid (messages) without a type or with a day without a date.",
                         "parameters" => [ id_param, param("days", type: "array", items: { "type" => "object" }, description: "[{date (YYYY-MM-DD), starts, ends (HH:MM)}]"),
                                           param("training_type_id", type: "integer", description: "Defaults to the idea's type."),
-                                          param("start_workflow", type: "boolean", description: "Launch the workflow of the type (default true).") ] }
+                                          param("start_workflow", type: "boolean", description: "Launch the workflow of the type (default true)."),
+                                          param("announce", type: "boolean", description: "Warn by e-mail, once, whoever answered the interest test, when the session is published or confirmed with registrations open (default false).") ] }
+          },
+          "/academio/ideas/{id}/interest_test" => {
+            "put" => { "summary" => "Open the interest test of an idea (a public question behind a random link), correct it, close or reopen it. Only the keys sent are written; the first time, the others come from the idea. Returns interest_test. 422 without a period, or when the price changes once someone answered.",
+                       "parameters" => [ id_param, param("question"), param("intro"), param("periods[]", type: "array", items: { "type" => "string" }, description: "1 to #{InterestTest::MAX_PERIODS} periods, in plain words."),
+                                         param("price_cents", type: "integer", description: "VAT included; empty = no question about the price."), param("open", type: "boolean") ] }
           },
           "/academio/ideas/{id}/promote" => {
             "post" => { "summary" => "Promote an idea: it BECOMES a catalogue activity (an activity type, see /academio/types; its notes are the idea's) and leaves the notebook — IdeaNote#promote!, the screen's gesture. Sessions are then organised from that activity. Returns the activity type. 422 if the name is already taken in the catalogue.",

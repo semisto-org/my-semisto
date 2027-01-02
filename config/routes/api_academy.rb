@@ -63,6 +63,8 @@ namespace :academio do
       post :start
       post :merge
       post :sessions, action: :create_session
+      # « Ça te tenterait ? »: open, correct, close or reopen the public question.
+      put :interest_test, action: :write_interest_test
     end
   end
   # 2026-10-22 — les sondages (dates ou réponses libres) et leurs réponses.
