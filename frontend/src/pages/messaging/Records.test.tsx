@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Pane, DiscussionThread, FileItem, Message } from "../../api/messaging";
-import { sonderDuration } from "./Records";
+import { sonderDuration, VoiceNoteReader } from "./Records";
 import { waitFocus, findDialog } from "../../test/waitFor";
 import { simulateMicrophone } from "../../test/voiceNote";
 
@@ -284,6 +284,33 @@ describe("Messagerie : fichiers et notes vocales", () => {
     expect(await screen.findByText("Note vocale prête à partir.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(calls.some((x) => x.method === "POST" && x.url.endsWith("/messages") && Boolean((x.body as { voice_note?: string }).voice_note))).toBe(true));
+  });
+
+  it("une note sans un son ne part pas : elle le dit et rend le 🎙 ; une note vide déjà envoyée le dit aussi", async () => {
+    const calls = stub();
+    simulateMicrophone();
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class {
+        decodeAudioData() {
+          return Promise.reject(new Error("EncodingError"));
+        }
+      },
+    );
+    renderPage("/messaging/channel/40");
+    fireEvent.click(await screen.findByRole("button", { name: "Enregistrer une note vocale" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
+    expect(await screen.findByText(/L'enregistrement est vide ou trop court/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enregistrer une note vocale" })).toBeInTheDocument();
+    expect(calls.some((c) => c.url.endsWith("/direct_uploads"))).toBe(false);
+
+    const { unmount } = render(<VoiceNoteReader note={{ url: "/vide.webm", type: "video/webm", size: 110 }} />);
+    fireEvent.error(document.querySelector('audio[src="/vide.webm"]')!);
+    expect(screen.getByText(/Cette note vocale est vide/)).toBeInTheDocument();
+    unmount();
+    render(<VoiceNoteReader note={{ url: "/longue.webm", type: "video/webm", size: 90000 }} />);
+    fireEvent.error(document.querySelector('audio[src="/longue.webm"]')!);
+    expect(screen.getByRole("link", { name: "Télécharger la note" })).toHaveAttribute("href", "/longue.webm");
   });
 
   it("sans MediaRecorder, le 🎙 ne s'affiche pas ; la durée d'une note WebM se sonde avant lecture", async () => {

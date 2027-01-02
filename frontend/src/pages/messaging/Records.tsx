@@ -1,4 +1,5 @@
 import { useKeyboardHeight } from "../../lib/keyboard";
+import { isEmptyRecording, watchMicrophone } from "./microphone";
 import {
   createContext,
   useCallback,
@@ -181,6 +182,9 @@ export function useVoiceNote(hubId: number | null, say: (sentence: string) => vo
   const cancelled = useRef(false);
   const timer = useRef<number | null>(null);
   const check = useRef<AbortController | null>(null);
+  // Le micro ne donne rien depuis le début de l'enregistrement.
+  const [mute, setMute] = useState(false);
+  const unwatch = useRef<(() => void) | null>(null);
   // L'enregistrement dont l'envoi a échoué : « Réessayer » le renvoie tel quel.
   const [toResend, setToResend] = useState<File | null>(null);
   // Le navigateur sait-il enregistrer ? Sinon le 🎙 ne s'affiche pas.
@@ -205,6 +209,9 @@ export function useVoiceNote(hubId: number | null, say: (sentence: string) => vo
   const cut = () => {
     if (timer.current) window.clearInterval(timer.current);
     timer.current = null;
+    unwatch.current?.();
+    unwatch.current = null;
+    setMute(false);
     flow.current?.getTracks().forEach((t) => t.stop());
     flow.current = null;
     delete document.body.dataset.voiceRecording;
@@ -229,12 +236,17 @@ export function useVoiceNote(hubId: number | null, say: (sentence: string) => vo
     rec.addEventListener("dataavailable", (e) => {
       if (e.data && e.data.size) chunks.current.push(e.data);
     });
-    rec.addEventListener("stop", () => void finish(rec.mimeType));
+    rec.addEventListener("stop", () => {
+      // Un micro débranché arrête l'enregistreur tout seul : le chrono s'arrête aussi.
+      cut();
+      void finish(rec.mimeType);
+    });
     rec.start();
     setSeconds(0);
     setState("enregistre");
     document.body.dataset.voiceRecording = "true";
     timer.current = window.setInterval(() => setSeconds((s) => s + 1), 1000);
+    unwatch.current = watchMicrophone(flow.current, setMute);
     say("Enregistrement en cours.");
   };
 
@@ -248,6 +260,15 @@ export function useVoiceNote(hubId: number | null, say: (sentence: string) => vo
     }
     const type = mime || "audio/webm";
     const blob = new Blob(chunks.current, { type });
+    // Une note sans un son ne part pas : personne ne pourrait la lire.
+    const nothing = await isEmptyRecording(blob);
+    if (cancelled.current) return;
+    if (nothing) {
+      chunks.current = [];
+      setState("repos");
+      setMessage("L'enregistrement est vide ou trop court. Vérifie le micro choisi dans ton navigateur, puis recommence.");
+      return;
+    }
     const ext = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm";
     const file = new File([blob], `voice-note.${ext}`, { type });
     if (blob.size > NOTE_MAX) {
@@ -330,6 +351,7 @@ export function useVoiceNote(hubId: number | null, say: (sentence: string) => vo
   return {
     state: state,
     seconds,
+    mute,
     url,
     signedId: state === "prete" ? signedId : null,
     message,
@@ -375,6 +397,11 @@ export function ComposerNote({ note }: { note: Note }) {
           <button type="button" onClick={note.cancel} className={`${toolClass} underline`}>
             Annuler
           </button>
+        </p>
+      )}
+      {note.state === "enregistre" && note.mute && (
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
+          Ton micro ne capte aucun son. Vérifie le micro choisi dans ton navigateur.
         </p>
       )}
       {(note.state === "envoi" || note.state === "prete" || note.state === "erreur") && (
@@ -853,13 +880,34 @@ export function sonderDuration(audio: HTMLAudioElement) {
   audio.currentTime = Number.MAX_SAFE_INTEGER;
 }
 
+// L'en-tête d'un fichier WebM sans aucun son pèse 110 octets.
+const EMPTY_NOTE = 200;
+
 export function VoiceNoteReader({ note }: { note: VoiceNote }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <p className="m-0 mt-1 text-sm text-texte-discret">
+        {note.size < EMPTY_NOTE ? (
+          "Cette note vocale est vide : aucun son n'a été enregistré."
+        ) : (
+          <>
+            Cette note vocale ne se lit pas ici.{" "}
+            <a href={note.url} download className={`inline-flex min-h-11 items-center rounded font-bold text-prune underline ${focus}`}>
+              Télécharger la note
+            </a>
+          </>
+        )}
+      </p>
+    );
+  }
   return (
     <audio
       controls
       preload="metadata"
       src={note.url}
       aria-label="Note vocale"
+      onError={() => setFailed(true)}
       onLoadedMetadata={(e) => sonderDuration(e.currentTarget)}
       className="mt-1 h-11 w-full max-w-xs"
     >
