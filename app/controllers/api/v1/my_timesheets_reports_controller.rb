@@ -22,21 +22,17 @@ module Api
         send_data report.to_csv, filename: report.csv_filename, type: "text/csv"
       end
 
-      # Ce que le panneau v1 (`my_timesheets#tray`) donne au formulaire : les
-      # projets pointables, groupés par type et alphabétiques, mes lignes du jour
-      # (pour ne pas pointer deux fois), et le renvoi vers Terranova pour les
-      # projets de design (2026-11-17).
+      # What the form needs: where hours can be noted (`HoursTargets`: pôles,
+      # collective life, Academy activities; design projects are noted in
+      # Terranova), and my lines of the day, so as not to note them twice.
       def form
-        groups = MyTimesheetsReport.trackable_projects(Current.user, Current.hub)
-          .group_by { |p| I18n.t("enums.project_kind.#{p.kind}", default: p.kind.to_s.humanize) }
-          .sort_by { |label, _| label.to_s.downcase }
         render json: { timesheet_form: {
           today: Date.current.iso8601,
           note_max: Timesheet::NOTE_MAX,
           designer_url: SemistoDesigner::TIME_ENTRIES_URL,
-          groups: groups.map { |label, projects| { label: label, projects: projects.map { |p| { id: p.id, name: p.name } } } },
+          groups: HoursTargets.new(Current.user, Current.hub).groups,
           today_entries: MyTimesheetsReport.todays_timesheets(Current.user, Current.hub).map do |ts|
-            { id: ts.recording.id, project: ts.recording.bucket&.name, hours: ts.hours.to_f,
+            { id: ts.recording.id, project: HoursTargets.label(ts.recording.bucket), hours: ts.hours.to_f,
               nature: ts.billable ? (ts.beyond_package ? "beyond_package" : "billable") : "volunteer" }
           end
         } }

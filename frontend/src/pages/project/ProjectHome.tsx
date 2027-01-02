@@ -114,7 +114,7 @@ export function ProjectHome() {
         {arrival}
       </p>
       <header className="flex flex-col gap-2">
-        <Breadcrumb items={[{ label: "Projets", to: "/projects" }, ...(data ? [{ label: data.project.name }] : [])]} />
+        <Breadcrumb items={[ ...(data ? [{ label: data.project.name }] : [])]} />
         {data && (
           <p className="m-0 flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
             <PoleChip pole={poleFromKey(data.project.pole?.key)} label={data.project.pole?.label ?? data.project.kind} />
@@ -149,8 +149,8 @@ export function ProjectHome() {
       {notFound ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projects" className={`${underlinedLinkClass} text-prune`}>
-            Voir les projets
+          <Link to="/tasks" className={`${underlinedLinkClass} text-prune`}>
+            Voir les tâches
           </Link>
         </p>
       ) : query.isPending ? (
@@ -187,8 +187,8 @@ function Content({ data }: { data: Data }) {
               Demander l'accès
             </a>
           )}
-          <Link to="/projects?view=all" className={`${underlinedLinkClass} inline-flex min-h-11 items-center text-ton-attention`}>
-            Tous les projets
+          <Link to="/tasks" className={`${underlinedLinkClass} inline-flex min-h-11 items-center text-ton-attention`}>
+            Voir les tâches
           </Link>
         </div>
       )}
@@ -1011,7 +1011,7 @@ function ProjectActions({
           onConfirm={() => {
             if (leave.isPending) return;
             leave.mutate(project.me, {
-              onSuccess: () => navigate("/projects", { state: { announcement: `Tu as quitté « ${project.name} ».` } }),
+              onSuccess: () => navigate("/tasks", { state: { message: `Tu as quitté « ${project.name} ».` } }),
               onError: (e) => setAlert(departureRefusal(e)),
             });
           }}

@@ -187,7 +187,7 @@ describe("Documents d'un projet", () => {
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     const h1 = screen.getByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
-    expect(within(h1.closest("header") as HTMLElement).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projects");
+    expect(within(h1.closest("header") as HTMLElement).queryByRole("link", { name: "Projets" })).toBeNull();
     const tabs = screen.getByRole("navigation", { name: "Outils du projet" });
     expect(within(tabs).getByRole("link", { name: "Le fil" })).toHaveAttribute("href", "/projects/7/messages");
     expect(within(tabs).getByRole("link", { name: "À faire" })).toHaveAttribute("href", "/projects/7/tasks");

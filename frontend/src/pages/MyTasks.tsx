@@ -229,16 +229,16 @@ export function MyTasks() {
               onChange={(id) => setParams(id === "project" ? { view: "all", group: "project" } : { view: "all" }, { replace: true })}
               choice={[
                 { value: "deadline", label: "Par échéance" },
-                { value: "project", label: "Par projet" },
+                { value: "project", label: "Par équipe ou activité" },
               ]}
             />
           )}
           {(view === "day" || view === "all") && (
             <>
               <label className="sr-only" htmlFor="filtre-projet">
-                Projet
+                Équipe ou activité
               </label>
-              <input id="filtre-projet" list={projectList} placeholder="Tous les projets" value={project} onChange={(e) => setProject(e.target.value)} className={`${CLASSES_FIELD_CLASS} min-w-0 flex-1 basis-full sm:max-w-56 sm:basis-0`} />
+              <input id="filtre-projet" list={projectList} placeholder="Toutes les équipes" value={project} onChange={(e) => setProject(e.target.value)} className={`${CLASSES_FIELD_CLASS} min-w-0 flex-1 basis-full sm:max-w-56 sm:basis-0`} />
               <datalist id={projectList}>
                 {projects.map((p) => (
                   <option key={p} value={p} />
@@ -799,7 +799,7 @@ function ProjectGroups({ rows, date, hubName }: { rows: Extract<Row, { kind: "ta
   const projects = new Map<string, { name: string; t: Task; under: Map<string, Task[]> }>();
   for (const { t } of rows) {
     const projectKey = String(t.project_id ?? t.project ?? "");
-    const project = projects.get(projectKey) ?? { name: t.project ?? "Sans projet", t, under: new Map<string, Task[]>() };
+    const project = projects.get(projectKey) ?? { name: t.project ?? "Autres", t, under: new Map<string, Task[]>() };
     const under = underGroupOf(t);
     project.under.set(under, [...(project.under.get(under) ?? []), t]);
     projects.set(projectKey, project);

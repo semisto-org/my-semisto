@@ -142,7 +142,7 @@ describe("Activité du hub", () => {
     const router = renderPage();
     await screen.findByRole("heading", { level: 2, name: /2 décembre 2026/ });
 
-    const project = screen.getByRole("combobox", { name: "Projet" });
+    const project = screen.getByRole("combobox", { name: "Équipe ou activité" });
     fireEvent.change(project, { target: { value: "haie" } });
     fireEvent.click(await screen.findByRole("option", { name: "Haie vive" }));
     await waitFor(() => expect(router.state.location.search).toContain("project_id=8"));

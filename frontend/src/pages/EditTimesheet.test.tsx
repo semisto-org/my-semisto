@@ -58,7 +58,7 @@ describe("Modifier un timesheet", () => {
     renderPage("/timesheets/31/edit");
     expect(await screen.findByRole("heading", { level: 1, name: "Modifier mes heures" })).toBeInTheDocument();
     expect(await screen.findByTestId("timesheet-projet")).toHaveTextContent("Verger");
-    expect(await screen.findByTestId("timesheet-terranova")).toHaveTextContent("directement dans Terranova");
+    expect(await screen.findByTestId("timesheet-terranova")).toHaveTextContent("se notent dans Terranova");
     expect(screen.getByLabelText("Phase")).toHaveValue("Plantation");
     fireEvent.change(screen.getByLabelText("Heures"), { target: { value: "2,5" } });
     fireEvent.change(screen.getByLabelText("Phase"), { target: { value: "Entretien" } });

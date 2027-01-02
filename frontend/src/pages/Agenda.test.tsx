@@ -622,11 +622,11 @@ describe("Agenda", () => {
     stub({ ...WEEK, events: [], total: 5 });
     renderPage("/agenda?view=week&date=2026-12-02&projects=0");
     expect(screen.queryByRole("button", { name: /projects…/ })).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("0 projet sur 3"));
+    await waitFor(() => expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("0 équipe ou activité sur 3"));
     cleanup();
     stub();
     renderPage("/agenda?view=week&date=2026-12-02&projects=5,6");
     expect(screen.queryByRole("button", { name: /projects…/ })).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("2 projets sur 3"));
+    await waitFor(() => expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("2 équipes ou activités sur 3"));
   });
 });

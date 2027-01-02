@@ -159,7 +159,7 @@ function Form({ l, return_to: back }: { l: TimesheetLine; return_to: string }) {
   return (
     <>
       <p className="m-0 text-encre-douce" data-testid="timesheet-projet">
-        Projet : <strong className="text-encre">{l.project?.name ?? "sans projet"}</strong>. Le projet ne se change pas ici : pour déplacer ces heures, supprime la ligne et saisis-la de nouveau.
+        Pour : <strong className="text-encre">{l.project?.name ?? "rien de précisé"}</strong>. Cela ne se change pas ici : pour déplacer ces heures, supprime la ligne et saisis-la de nouveau.
       </p>
       <form onSubmit={send} noValidate aria-label="Modifier mes heures" className={`${cardClass} grid min-w-0 gap-4 p-5 sm:grid-cols-2 sm:p-6`} data-testid="timesheet-edit-form">
         {field("worked_on", "Date", <input id={ids.worked_on} type="date" value={v.worked_on} onChange={(e) => change("worked_on", e.target.value)} {...described(ids.worked_on)} className={inputClass} />)}
@@ -219,8 +219,8 @@ function Form({ l, return_to: back }: { l: TimesheetLine; return_to: string }) {
 
       {designer && (
         <div role="note" className="rounded-xl bg-fond-vide p-3 text-sm" data-testid="timesheet-terranova">
-          <p className="m-0 font-bold text-encre">Projets de design</p>
-          <p className="m-0 text-encre-douce">Les heures prestées sur les projets de design peuvent désormais être enregistrées directement dans Terranova.</p>
+          <p className="m-0 font-bold text-encre">Design</p>
+          <p className="m-0 text-encre-douce">Les heures passées sur un design se notent dans Terranova.</p>
           <a href={designer} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Pointer dans Terranova<span className="sr-only"> (nouvel onglet)</span>
           </a>

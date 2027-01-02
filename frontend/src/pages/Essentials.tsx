@@ -14,7 +14,7 @@ import { EssentialContent } from "./essentials/EssentialContent";
 // dans l'URL, donc un lien se partage. Lecture seulement. Le fil complet est
 // derrière « Voir tout le fil ».
 
-const ALL = { value: "", label: "Tous les projets" };
+const ALL = { value: "", label: "Toutes les équipes et activités" };
 const EVERYONE = { value: "", label: "Tout le monde" };
 
 export function Essentials() {
@@ -85,7 +85,7 @@ export function Essentials() {
         <form role="search" aria-label="Filtrer l'essentiel" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">
             <SearchableList
-              label="Projet"
+              label="Équipe ou activité"
               visibleLabel="text-sm font-bold text-encre-douce"
               options={projects}
               value={project}

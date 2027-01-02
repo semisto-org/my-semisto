@@ -242,7 +242,7 @@ export const FIRST_ARTICLES: HelpArticle[] = [
     title: "La Bibliothèque",
     matches: [/^\/library\/?$/, /^\/library\/folders\/\d+\/?$/],
     intro:
-      "La Bibliothèque garde les documents du collectif qui n'appartiennent à aucun projet : modèles, chartes, comptes rendus, photos. Elle se range en dossiers, comme sur un ordinateur.",
+      "La Bibliothèque garde les documents du collectif : modèles, chartes, comptes rendus, photos. Elle se range en dossiers, comme sur un ordinateur.",
     sections: [
       {
         title: "Ranger",

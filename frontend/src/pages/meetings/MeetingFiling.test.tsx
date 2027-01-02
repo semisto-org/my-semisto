@@ -138,11 +138,11 @@ describe("Le menu ··· (Organisation + Rangement) de la fiche d'événement (v
     renderPage("/events/40");
     await openMenu();
     fireEvent.click(await screen.findByTestId("meeting-move"));
-    const field = await screen.findByRole("combobox", { name: "Projet de destination" });
+    const field = await screen.findByRole("combobox", { name: "Destination" });
     fireEvent.focus(field);
     fireEvent.click(field);
     const options = await screen.findAllByRole("option");
-    expect(options.map((o) => o.textContent).filter((t) => t && t !== "Choisir un projet")[0]).toBe("Agenda du hub");
+    expect(options.map((o) => o.textContent).filter((t) => t && t !== "Choisir une équipe ou une activité")[0]).toBe("Agenda du hub");
   });
 
   it("dit qu'aucun projet ne peut accueillir l'événement quand la liste est vide", async () => {
@@ -150,7 +150,7 @@ describe("Le menu ··· (Organisation + Rangement) de la fiche d'événement (v
     renderPage("/events/40");
     await openMenu();
     fireEvent.click(await screen.findByTestId("meeting-move"));
-    expect(await screen.findByTestId("meeting-move-empty")).toHaveTextContent("Aucun autre projet ne peut accueillir l'événement");
+    expect(await screen.findByTestId("meeting-move-empty")).toHaveTextContent("Aucune autre équipe ni activité ne peut accueillir l'événement");
   });
 
   it("déplace l'événement vers un projet choisi dans une liste qu'on cherche, après confirmation", async () => {
@@ -158,7 +158,7 @@ describe("Le menu ··· (Organisation + Rangement) de la fiche d'événement (v
     renderPage("/events/40");
     await openMenu();
     fireEvent.click(await screen.findByTestId("meeting-move"));
-    const field = await screen.findByRole("combobox", { name: "Projet de destination" });
+    const field = await screen.findByRole("combobox", { name: "Destination" });
     fireEvent.change(field, { target: { value: "potager" } });
     fireEvent.click(await screen.findByRole("option", { name: "Potager des écoles" }));
     const confirmation = await screen.findByTestId("meeting-move-confirm");
@@ -178,7 +178,7 @@ describe("Le menu ··· (Organisation + Rangement) de la fiche d'événement (v
     renderPage("/events/40");
     await openMenu();
     fireEvent.click(await screen.findByTestId("meeting-move"));
-    fireEvent.change(await screen.findByRole("combobox", { name: "Projet de destination" }), { target: { value: "verger" } });
+    fireEvent.change(await screen.findByRole("combobox", { name: "Destination" }), { target: { value: "verger" } });
     fireEvent.click(await screen.findByRole("option", { name: "Verger commun" }));
     fireEvent.click(within(await screen.findByTestId("meeting-move-confirm")).getByRole("button", { name: "Oui, déplacer" }));
     expect(await screen.findByTestId("meeting-alert")).toHaveTextContent("Ce projet ne peut pas accueillir l'événement");
@@ -209,7 +209,7 @@ describe("Le menu ··· (Organisation + Rangement) de la fiche d'événement (v
     expect(within(menu).getByText("Organisation")).toBeInTheDocument();
     expect(within(menu).getByText("Rangement")).toBeInTheDocument();
     expect(within(menu).getByRole("menuitem", { name: "Modifier" })).toBeInTheDocument();
-    expect(within(menu).getByRole("menuitem", { name: "Déplacer vers un autre projet…" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Déplacer vers une autre équipe ou activité…" })).toBeInTheDocument();
     expect(within(menu).getByRole("menuitem", { name: "Archiver" })).toBeInTheDocument();
     expect(within(menu).queryByRole("menuitem", { name: /démarrer/i })).toBeNull();
     expect(within(menu).queryByTestId("meeting-spotlight")).toBeNull();

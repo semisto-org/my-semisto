@@ -84,7 +84,7 @@ export function Card() {
           </h1>
           <p className="m-0 text-encre-douce">
             Cette carte est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valid ? `/projects/${id}` : "/projects"} className={`font-bold text-prune underline ${focus}`}>
+            <Link to={valid ? `/projects/${id}` : "/tasks"} className={`font-bold text-prune underline ${focus}`}>
               Voir le projet
             </Link>
           </p>

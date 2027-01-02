@@ -37,7 +37,7 @@ export function TimesheetReport() {
   };
 
   return (
-    <ReportFrame section="figures" title="Feuilles de temps" intro="Les heures par personne et par projet, avec la part facturée, hors forfait et bénévole." ready={!!query.data} itemKey="timesheets" busy={query.isPlaceholderData}>
+    <ReportFrame section="figures" title="Feuilles de temps" intro="Les heures par personne et par équipe ou activité, avec la part facturée, hors forfait et bénévole." ready={!!query.data} itemKey="timesheets" busy={query.isPlaceholderData}>
       {!d || !form ? (
         inFailure(query) ? <Failure what="ce rapport" query={query} testId="rapports-echec" /> : null
       ) : (
@@ -60,9 +60,9 @@ export function TimesheetReport() {
               testId="timesheets-personne"
             />
             <SearchableList
-              label="Projet"
+              label="Équipe ou activité"
               visibleLabel="text-sm font-bold text-encre"
-              options={[{ value: "", label: "Tous les projets" }, ...d.projects.map((p) => ({ value: String(p.id), label: p.name }))]}
+              options={[{ value: "", label: "Toutes" }, ...d.projects.map((p) => ({ value: String(p.id), label: p.name }))]}
               value={form.project}
               onChoose={(v) => set({ project: v })}
               testId="timesheets-projet"
@@ -77,7 +77,7 @@ export function TimesheetReport() {
             <>
               <RatioHours r={d.ratio} title="Facturé et bénévole" testId="timesheets-ratio" />
               <Table title="Par personne" column="Personne" rows={d.by_person} testId="timesheets-par-personne" />
-              <Table title="Par projet" column="Projet" rows={d.by_project} testId="timesheets-par-projet" />
+              <Table title="Par équipe ou activité" column="Équipe ou activité" rows={d.by_project} testId="timesheets-par-projet" />
             </>
           )}
         </>

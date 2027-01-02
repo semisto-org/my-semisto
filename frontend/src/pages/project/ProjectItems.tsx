@@ -118,7 +118,7 @@ function Frame({
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link
-          to={valid ? `/projects/${projectId}` : "/projects"}
+          to={valid ? `/projects/${projectId}` : "/tasks"}
           className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-prune no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}
         >
           <span aria-hidden="true">←</span>
@@ -131,8 +131,8 @@ function Frame({
       {closed ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projects" className={`font-bold text-prune underline ${focus}`}>
-            Voir les projets
+          <Link to="/tasks" className={`font-bold text-prune underline ${focus}`}>
+            Voir les tâches
           </Link>
         </p>
       ) : error ? (

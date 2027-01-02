@@ -194,7 +194,7 @@ describe("Mes tâches", () => {
     expect(screen.getByText("Relire l'article")).toBeInTheDocument();
     expect(screen.queryByText("Confirmer les outils")).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Hub" }), { target: { value: "" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Projet" }), { target: { value: "chantier" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Équipe ou activité" }), { target: { value: "chantier" } });
     expect(screen.queryByText("Relire l'article")).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer" }), { target: { value: "piquets" } });
     expect(screen.getAllByRole("region")).toHaveLength(1);

@@ -603,10 +603,10 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <div className={labelClass}>
-            <span aria-hidden="true">Dans quel projet ?</span>
+            <span aria-hidden="true">Pour quelle équipe ou activité ?</span>
             <div data-focus={options.length === 0 ? `${a.id}-file-first` : undefined}>
               <SearchableList
-                label="Dans quel projet ?"
+                label="Pour quelle équipe ou activité ?"
                 options={t.list_projects.map((p) => ({
                   value: String(p.id),
                   label: p.name,

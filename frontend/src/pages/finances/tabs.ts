@@ -26,10 +26,10 @@ export const FIGURES_TABS: FiguresTab[] = [
   },
   {
     key: "poles",
-    label: "Pôles et projets",
+    label: "Pôles et activités",
     pages: [
       { path: "/finances/poles", label: "Par pôle" },
-      { path: "/finances/projects", label: "Par projet", open: true },
+      { path: "/finances/projects", label: "Par design ou activité", open: true },
       { path: "/finances/costs-and-budget", label: "Coûts et budget" },
     ],
   },

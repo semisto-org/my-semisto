@@ -58,7 +58,7 @@ module Api
       def row_json(recording)
         sheet = recording.recordable
         { id: recording.id,
-          project: recording.bucket && { id: recording.bucket.id, name: recording.bucket.name },
+          project: recording.bucket && { id: recording.bucket.id, name: HoursTargets.label(recording.bucket) },
           worked_on: sheet.worked_on.iso8601,
           hours: sheet.hours.to_f,
           nature: sheet.billable ? (sheet.beyond_package ? "beyond_package" : "billable") : "volunteer",

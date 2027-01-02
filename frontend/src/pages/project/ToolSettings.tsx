@@ -45,7 +45,7 @@ export function ToolSettings() {
   const tool = r ? [...r.tools, ...r.tools_outside_tabs].find((o) => o.id === toolId) : undefined;
   const error = query.error instanceof ApiError ? query.error : null;
   const closed = !valid || (error && [403, 404].includes(error.status)) || (r && !tool);
-  const back = valid ? `/projects/${projectId}/settings` : "/projects";
+  const back = valid ? `/projects/${projectId}/settings` : "/tasks";
   const ready = Boolean(tool) || Boolean(closed) || query.isError;
   const set = useRef(false);
   useEffect(() => {
@@ -70,7 +70,7 @@ export function ToolSettings() {
         <p className="m-0 text-encre-douce">
           {error?.code === "project_admins_only" ? "Seuls les admins du projet, ou du hub, règlent ses outils." : "Cet outil est introuvable, ou tu n'y as pas accès."}{" "}
           <Link to={error?.status === 403 && valid ? `/projects/${projectId}` : back} className={`font-bold text-prune underline ${focus}`}>
-            {error?.status === 403 && valid ? "Revenir au projet" : valid ? "Revenir aux réglages du projet" : "Voir les projets"}
+            {error?.status === 403 && valid ? "Revenir au projet" : valid ? "Revenir aux réglages du projet" : "Voir les tâches"}
           </Link>
         </p>
       ) : r && tool ? (

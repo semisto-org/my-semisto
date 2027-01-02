@@ -167,8 +167,8 @@ export function Messages() {
       {notFound ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projects" className="font-bold text-prune underline">
-            Voir les projets
+          <Link to="/tasks" className="font-bold text-prune underline">
+            Voir les tâches
           </Link>
         </p>
       ) : query.isPending ? (
@@ -315,7 +315,7 @@ function Header({ data, title, announce }: { data: ProjectMessages | undefined; 
   const tabs = tables.length > 1 ? tables.map((t, i) => ({ ...t, to: i === 0 ? base : `${base}?board=${t.id}` })) : [{ id: table?.id ?? 0, title: "Messages", to: base }];
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb items={[{ label: "Projets", to: "/projects" }, ...(data ? [{ label: data.project.name, to: `/projects/${data.project.id}` }] : [])]} />
+      <Breadcrumb items={[ ...(data ? [{ label: data.project.name, to: `/projects/${data.project.id}` }] : [])]} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={title} tabIndex={-1} className="m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] focus:outline-none">
           {data?.project.name ?? "Messages"}

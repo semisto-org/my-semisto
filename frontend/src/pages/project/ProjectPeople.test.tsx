@@ -233,8 +233,8 @@ describe("Personnes du projet", () => {
     const list = await screen.findByRole("region", { name: "Membres du projet" });
     fireEvent.click(within(list).getByRole("button", { name: "Quitter ce projet" }));
     fireEvent.click(within(within(list).getByRole("group", { name: "Te retirer de ce projet ?" })).getByRole("button", { name: "Me retirer" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projects"));
-    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "Tu as quitté « Verger des Sources ».")).toBe(true));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tasks"));
+    await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("Tu as quitté « Verger des Sources »."));
   });
 
   it("ce que le serveur refuserait est dit d'avance, à la place du bouton", async () => {

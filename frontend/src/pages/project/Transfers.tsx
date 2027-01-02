@@ -63,8 +63,8 @@ function NotFound({ title, h1, sentence, projectId }: { title: React.RefObject<H
       </h1>
       <p className="m-0 text-encre-douce">
         {sentence}{" "}
-        <Link to={projectId ? `/projects/${projectId}` : "/projects"} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-          {projectId ? "Revenir au projet" : "Voir les projets"}
+        <Link to={projectId ? `/projects/${projectId}` : "/tasks"} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+          {projectId ? "Revenir au projet" : "Voir les tâches"}
         </Link>
       </p>
     </>
@@ -93,7 +93,7 @@ export function ProjectInboxPage() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <Ariane to={valid ? `/projects/${projectId}` : "/projects"} label={data ? data.project.name : "Le projet"} />
+      <Ariane to={valid ? `/projects/${projectId}` : "/tasks"} label={data ? data.project.name : "Le projet"} />
       <p role="status" className="sr-only">
         {announcement}
       </p>
@@ -222,7 +222,7 @@ export function ProjectForwardPage() {
   const notFound = !valid || (!data && isNotFound(query.error));
   const failure = !notFound && initialFailure(query);
   useFocusToArrival(data ? `transfert-${data.forward.id}` : notFound ? "introuvable" : failure ? "echec" : null, title);
-  const back = data?.inbox ? boxLink(projectId, data.inbox.id) : valid ? `/projects/${projectId}` : "/projects";
+  const back = data?.inbox ? boxLink(projectId, data.inbox.id) : valid ? `/projects/${projectId}` : "/tasks";
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">

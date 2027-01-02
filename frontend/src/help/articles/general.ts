@@ -4,7 +4,7 @@ const SHELL_TOUR: TourStep[] = [
   {
     target: ["[data-rail]", '[data-help="mobile-nav"]'],
     title: "Les grandes sections",
-    text: "Chaque icône ouvre une section : Accueil, Agenda, Projets, Bibliothèque, Tâches, Discussions… Survole-la pour lire son nom. Certaines (Academy, Administratif, Contacts) n'apparaissent que si ta fonction dans le hub les ouvre.",
+    text: "Chaque icône ouvre une section : Accueil, Agenda, Bibliothèque, Tâches, Discussions… Survole-la pour lire son nom. Certaines (Academy, Administratif, Contacts) n'apparaissent que si ta fonction dans le hub les ouvre.",
   },
   {
     target: ['[data-rail] [aria-controls="recherche-spotlight"]'],
@@ -38,13 +38,13 @@ export const GENERAL_ARTICLE: HelpArticle = {
   title: "S'orienter dans My Semisto",
   matches: [],
   intro:
-    "My Semisto rassemble le travail du collectif : les projets, l'agenda, les tâches, les documents et les conversations. Voici comment t'y retrouver.",
+    "My Semisto rassemble le travail du collectif : l'agenda, les tâches, les documents et les conversations. Voici comment t'y retrouver.",
   sections: [
     {
       title: "Se déplacer",
       points: [
         "La barre de gauche (en bas sur téléphone) ouvre les grandes sections. Sur téléphone, « Plus » donne accès aux autres.",
-        "La recherche (⌘J ou Ctrl+J) trouve un projet, une personne, un document ou un message.",
+        "La recherche (⌘J ou Ctrl+J) trouve une tâche, une personne, un document ou un message.",
       ],
     },
     {

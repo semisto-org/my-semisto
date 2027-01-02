@@ -507,7 +507,7 @@ function NewChannelDialog({ hubId, link, close, return_to: back }: { hubId: numb
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (create.isPending) return;
-    if (!project) return setError("Choisis le projet du canal.");
+    if (!project) return setError("Choisis l'équipe ou l'activité du canal.");
     if (!name.trim()) return setError("Donne un nom au canal.");
     create.mutate(
       { project: Number(project), name: name.trim() },
@@ -520,7 +520,7 @@ function NewChannelDialog({ hubId, link, close, return_to: back }: { hubId: numb
         onError: (err) =>
           setError(
             err instanceof ApiError && err.code === "project_required"
-              ? "Choisis le projet du canal."
+              ? "Choisis l'équipe ou l'activité du canal."
               : err instanceof ApiError && err.code === "name_required"
                 ? "Donne un nom au canal."
                 : "Le canal n'a pas pu être créé. Réessaie.",
@@ -531,22 +531,22 @@ function NewChannelDialog({ hubId, link, close, return_to: back }: { hubId: numb
   return (
     <Dialog title="Nouveau canal" close={close} return_to={back} withoutBack={withoutBack}>
       {projects.isPending ? (
-        <p className="m-0 text-sm text-texte-discret">Chargement des projets…</p>
+        <p className="m-0 text-sm text-texte-discret">Chargement…</p>
       ) : projects.isError ? (
         <p role="alert" className="m-0 text-sm font-bold text-alerte">
-          Impossible de charger les projets.
+          Impossible de charger tes équipes et activités.
         </p>
       ) : list.length === 0 || !projects.data?.offered ? (
-        <p className="m-0 text-[15px] text-encre-douce">Tu n'es membre d'aucun projet actif. Pour créer un canal, il faut d'abord faire partie du projet.</p>
+        <p className="m-0 text-[15px] text-encre-douce">Tu n'es membre d'aucune équipe ni activité en cours. Pour créer un canal, il faut d'abord en faire partie.</p>
       ) : (
         <form onSubmit={send} className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <SearchableList
-              label="Projet"
+              label="Équipe ou activité"
               visibleLabel="text-sm font-bold text-encre-douce"
               inputId="nouveau-canal-projet"
               describedBy="nouveau-canal-projet-aide"
-              options={[{ value: "", label: "Choisir un projet…" }, ...list.map((p) => ({ value: String(p.id), label: p.name }))]}
+              options={[{ value: "", label: "Choisir une équipe ou une activité…" }, ...list.map((p) => ({ value: String(p.id), label: p.name }))]}
               value={project}
               onChoose={(v) => {
                 setError(null);
@@ -554,7 +554,7 @@ function NewChannelDialog({ hubId, link, close, return_to: back }: { hubId: numb
               }}
             />
             <span id="nouveau-canal-projet-aide" className="text-sm font-normal text-texte-discret">
-              Seuls les projets dont tu es membre sont proposés.
+              Seulement les équipes et activités dont tu es membre.
             </span>
           </div>
           <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
@@ -811,11 +811,11 @@ export function OptionsConversation({
       label: "Supprimer le canal",
       danger: true,
       can_act: () => {
-        if (!window.confirm(`Supprimer le canal « ${name} » ? Il disparaît de la Messagerie pour tout le monde. Il reste dans la corbeille du projet, d'où il peut être restauré.`)) return;
+        if (!window.confirm(`Supprimer le canal « ${name} » ? Il disparaît de la Messagerie pour tout le monde. Il reste dans la corbeille, d'où il peut être restauré.`)) return;
         channel.mutate(
           { what: "supprimer" },
           {
-            onSuccess: () => leave(`Canal « ${name} » supprimé. Il reste dans la corbeille du projet, d'où il peut être restauré.`),
+            onSuccess: () => leave(`Canal « ${name} » supprimé. Il reste dans la corbeille, d'où il peut être restauré.`),
             onError: () => say("Le canal n'a pas pu être supprimé. Réessaie."),
           },
         );

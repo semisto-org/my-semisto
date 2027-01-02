@@ -1072,7 +1072,7 @@ function OrganisationRow({
 const GROUPS: Record<TaskPlace["kind"], string | undefined> = {
   mine: undefined,
   collective: "Tâches du collectif",
-  project: "Projets",
+  project: "Équipes et activités",
 };
 
 function refusal(error: Error | null): string | null {
@@ -1109,7 +1109,7 @@ function NextActionDrawer({
         />
         {initialFailure(seats) ? (
           <div className="px-4 py-5 md:px-7">
-            <Failure what="les projets et les listes" query={seats} />
+            <Failure what="les listes" query={seats} />
           </div>
         ) : !seats.data ? (
           <div className="px-4 py-5 md:px-7">

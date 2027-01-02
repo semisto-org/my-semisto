@@ -90,7 +90,7 @@ const SECTIONS: Record<string, string> = {
   messaging: "Messagerie",
   messages: "Discussions",
   tools: "Outils",
-  projects: "Projet",
+  projects: "Équipe ou activité",
   reports: "Reporting",
   semos: "Semos",
   tasks: "Tâches",

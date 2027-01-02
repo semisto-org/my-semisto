@@ -217,7 +217,7 @@ describe("Messagerie", () => {
   it("un canal en lecture seule n'offre pas d'écrire", async () => {
     stub({ thread: { ...THREAD, conversation: { ...THREAD.conversation, archive: true, read_only: true } } });
     renderPage("/messaging/channel/40");
-    expect(await screen.findByText(/Ce projet est archivé, son canal est en lecture seule/)).toBeInTheDocument();
+    expect(await screen.findByText(/Cet espace est archivé, son canal est en lecture seule/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: "Envoyer" })).toBeNull();
   });

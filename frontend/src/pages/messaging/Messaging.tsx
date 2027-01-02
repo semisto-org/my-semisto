@@ -209,7 +209,7 @@ export function Messaging({ view = null, mapSide = "team" }: { view?: View | nul
             </span>
             <h2 className="m-0 text-h2 font-black text-encre">Choisis un canal ou une conversation</h2>
             <p className="m-0 max-w-sm text-courant text-texte-discret">
-              Les canaux sont les salons Chat de tes projets, rangés par dossier. Les messages directs sont tes conversations privées.
+              Les canaux sont les salons de tes équipes et activités, rangés par dossier. Les messages directs sont tes conversations privées.
             </p>
           </div>
         )}
@@ -262,7 +262,7 @@ export function Column({
   const visible = groupList.map((g) => ({ ...g, rows: guard(g.rows) })).filter((g) => g.rows.length > 0);
   const direct = guard(s.directs);
   // Les canaux des projets archivés : tous pendant une recherche ; sinon,
-  // seulement celui qui est ouvert (v1, `_sommaire`, « Projets archivés »).
+  // seulement celui qui est ouvert (v1, `_sommaire`, « Archivés »).
   const archives = s.archives ?? [];
   const archivesVisible = reason ? guard(archives) : archives.filter((a) => open?.location === "canal" && a.id === open.id);
   // La pastille « En ligne », pour un message direct à deux seulement (v1 :
@@ -429,7 +429,7 @@ export function Column({
         {archivesVisible.length > 0 && (
           <section aria-labelledby="messagerie-archives">
             <h2 id="messagerie-archives" className={sectionTitleClass}>
-              Projets archivés
+              Archivés
             </h2>
             <ul className="m-0 list-none p-0">
               {archivesVisible.map((l) => (
@@ -440,7 +440,7 @@ export function Column({
         )}
 
         {!reason && s.no_channel && (
-          <p className="m-0 mt-4 px-2 text-courant text-texte-discret">Aucun canal pour l'instant. Les salons Chat des projets dont tu es membre apparaîtront ici.</p>
+          <p className="m-0 mt-4 px-2 text-courant text-texte-discret">Aucun canal pour l'instant. Les salons des équipes et activités dont tu es membre apparaîtront ici.</p>
         )}
 
         <section aria-labelledby="messagerie-directs">

@@ -487,7 +487,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     title: "Ce qui arrive à échéance",
     matches: [/^\/tasks\/upcoming$/],
     intro:
-      "Le travail ouvert qui arrive à échéance dans les 14 prochains jours, dans les projets que tu peux voir.",
+      "Le travail ouvert qui arrive à échéance dans les 14 prochains jours, dans ce que tu peux voir du hub.",
     sections: [
       section(
         "À quoi il sert",
@@ -550,7 +550,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     title: "Les tâches d'une personne",
     matches: [/^\/tasks\/people$/, /^\/people\/\d+\/tasks$/],
     intro:
-      "Le travail ouvert assigné à une personne, dans les projets que tu peux voir.",
+      "Le travail ouvert assigné à une personne, dans ce que tu peux voir du hub.",
     sections: [
       section(
         "À quoi il sert",
@@ -562,7 +562,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
       step(
         ['main ul[aria-label*="assigné"]', PAGE_TITLE[1]!],
         "Son travail ouvert",
-        "Avec le projet et l'échéance.",
+        "Avec l'équipe ou l'activité, et l'échéance.",
       ),
       TASKS_NAV,
     ],
@@ -576,7 +576,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
       /^\/people\/\d+\/activity$/,
     ],
     intro:
-      "Ce qu'une personne a fait dans les projets du hub que tu peux voir, jour après jour.",
+      "Ce qu'une personne a fait dans ce que tu peux voir du hub, jour après jour.",
     sections: [
       section(
         "À quoi ça sert",
@@ -603,11 +603,11 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     title: "Les feuilles de temps",
     matches: [/^\/finances\/timesheets$/],
     intro:
-      "Les heures de l'équipe, par personne et par projet, avec la part facturée et la part bénévole.",
+      "Les heures de l'équipe, par personne et par équipe ou activité, avec la part facturée et la part bénévole.",
     sections: [
       section(
         "Filtrer",
-        "Une plage de dates, une personne, un projet, ou les trois à la fois.",
+        "Une plage de dates, une personne, une équipe ou une activité, ou les trois à la fois.",
       ),
     ],
     tour: [
@@ -624,16 +624,16 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
       step(
         ['[data-testid="timesheets-par-personne"]'],
         "Par personne",
-        "Et par projet, juste après.",
+        "Et par équipe ou activité, juste après.",
       ),
     ],
   },
   {
     id: "report-finances",
-    title: "Les finances par projet",
+    title: "Les finances par design ou activité",
     matches: [/^\/finances\/projects$/],
     intro:
-      "Recettes, dépenses et solde de l'exercice, hors TVA, projet par projet.",
+      "Recettes, dépenses et solde de l'exercice, hors TVA, par design et par activité.",
     sections: [
       section(
         "Bon à savoir",
@@ -649,7 +649,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
       ),
       step(
         ['[data-testid="finances-par-projet"]'],
-        "Par projet",
+        "Par design ou activité",
         "Le solde de chacun, avec ses recettes et ses dépenses.",
       ),
       FIGURES_NAV,
@@ -660,11 +660,11 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     title: "Tout",
     matches: [/^\/everything(\/[^/]+)?$/],
     intro:
-      "Tous les messages, documents, tâches et commentaires de tes projets, au même endroit.",
+      "Tous les messages, documents, tâches et commentaires de tes équipes et activités, au même endroit.",
     sections: [
       section(
         "Quand l'utiliser",
-        "Tu te souviens d'un contenu, pas du projet où il se trouve.",
+        "Tu te souviens d'un contenu, pas de l'endroit où il se trouve.",
         "Pour chercher un mot précis, la recherche va plus vite.",
       ),
     ],
@@ -685,11 +685,11 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     title: "Le fil d'activité",
     matches: [/^\/activity\/feed$/],
     intro:
-      "Tout ce qui s'est passé dans le hub, jour par jour, dans les projets que tu peux voir.",
+      "Tout ce qui s'est passé dans le hub, jour par jour, dans ce que tu peux voir du hub.",
     sections: [
       section(
         "Filtrer",
-        "Un projet ou une personne à la fois.",
+        "Une équipe, une activité ou une personne à la fois.",
         "Pour l'essentiel sans le détail, reviens à « Activité ».",
       ),
     ],
@@ -697,7 +697,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
       step(
         ['main form[aria-label="Filtrer l\'activité"]'],
         "Filtrer",
-        "Par projet ou par personne.",
+        "Par équipe, par activité ou par personne.",
       ),
       step(
         ['main section[aria-label="Activité du hub"]'],
@@ -750,9 +750,10 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     sections: [
       section(
         "Noter ses heures",
-        "« Nouveau timesheet » : le projet, la durée, et un mot sur ce que tu as fait.",
+        "« Nouveau timesheet » : pour quel pôle, quel cercle ou quelle activité, la durée, et un mot sur ce que tu as fait.",
         "Les kilomètres ne se notent que si c'est toi qui conduis.",
-        "Les heures de projets design se notent plutôt dans Terranova.",
+        "Ce qui concerne tout le monde va sur « Vie du collectif ».",
+        "Les heures de design se notent dans Terranova.",
       ),
     ],
     tour: [
@@ -774,7 +775,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     title: "Corriger une ligne d'heures",
     matches: [/^\/timesheets\/\d+\/edit$/],
     intro:
-      "Change la durée, le projet, la date ou le descriptif d'une ligne que tu as notée.",
+      "Change la durée, la date ou le descriptif d'une ligne que tu as notée.",
     sections: [
       section(
         "Bon à savoir",
@@ -815,7 +816,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     sections: [
       section(
         "Le publier",
-        "Quand il est prêt, choisis le projet : il devient un message.",
+        "Quand il est prêt, choisis l'équipe ou l'activité : il devient un message.",
       ),
     ],
     tour: [
@@ -881,7 +882,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     title: "Les outils d'équipe",
     matches: [tools("")],
     intro:
-      "Des petits outils pour s'organiser à plusieurs, en dehors des projets.",
+      "Des petits outils pour s'organiser à plusieurs.",
     sections: [
       section(
         "Les sondages",
@@ -1017,7 +1018,7 @@ export const REFERENCE_ARTICLES: HelpArticle[] = [
     title: "La visite de bienvenue",
     matches: [/^\/welcome(\/[^/]+)?$/],
     intro:
-      "Quelques étapes pour découvrir My Semisto : tes projets, Nova, les outils et les réunions.",
+      "Quelques étapes pour découvrir My Semisto : tes équipes et activités, Nova, les outils et les réunions.",
     sections: [
       section(
         "À ton rythme",

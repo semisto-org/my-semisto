@@ -59,7 +59,7 @@ describe("Brouillon partagé pour relecture", () => {
   it("un refus 404 se dit sans distinguer jeton inconnu et projet fermé", async () => {
     stub({ status: 404, body: { error: { code: "not_found" } } });
     renderPage("/drafts/shared/pasunjeton?hub=1");
-    expect(await screen.findByTestId("partage-introuvable")).toHaveTextContent("tu n'as pas accès au projet");
+    expect(await screen.findByTestId("partage-introuvable")).toHaveTextContent("tu n'as pas accès à ce brouillon");
     expect(screen.getByRole("heading", { level: 1, name: "Brouillon introuvable" })).toBeInTheDocument();
   });
 

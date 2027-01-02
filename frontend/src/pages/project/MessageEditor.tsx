@@ -159,8 +159,8 @@ export function NewMessage() {
       {!valid || (!c && refusal && [403, 404].includes(refusal.status)) ? (
         <NotFound
           h1={h1}
-          link={valid ? `/projects/${projectId}/messages` : "/projects"}
-          labelLink={valid ? "Voir les messages du projet" : "Voir les projets"}
+          link={valid ? `/projects/${projectId}/messages` : "/tasks"}
+          labelLink={valid ? "Voir les messages du projet" : "Voir les tâches"}
           text={
             refusal?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas y publier de message."
@@ -377,8 +377,8 @@ export function EditMessage() {
       {notFound ? (
         <NotFound
           h1={h1}
-          link={valid ? `/projects/${projectId}/messages` : "/projects"}
-          labelLink={valid ? "Voir les messages du projet" : "Voir les projets"}
+          link={valid ? `/projects/${projectId}/messages` : "/tasks"}
+          labelLink={valid ? "Voir les messages du projet" : "Voir les tâches"}
           text="Ce message est introuvable, ou tu n'y as pas accès."
         />
       ) : d ? (

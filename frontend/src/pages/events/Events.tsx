@@ -241,7 +241,7 @@ function Editing({ e }: { e: EventComposerEdit }) {
         inSeries={e.in_series}
         targets={e.projects}
         target={String(e.project_id)}
-        targetLabel="Projet"
+        targetLabel="Équipe ou activité"
         poles={e.poles}
         pole={e.pole_id}
         logistics={e.logistics}

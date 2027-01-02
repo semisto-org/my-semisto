@@ -128,7 +128,7 @@ describe("Recherche, en spotlight", () => {
     const router = renderPage("/nulle-part");
     fireEvent.click(await screen.findByRole("button", { name: "Recherche" }));
     const group = await screen.findByRole("group", { name: "Récemment visités" });
-    expect(within(group).getAllByRole("option").map((o) => o.textContent)).toEqual(["Focus forêt comestibleAcademy", "Verger des SourcesProjet", "Journée de greffeOutils"]);
+    expect(within(group).getAllByRole("option").map((o) => o.textContent)).toEqual(["Focus forêt comestibleAcademy", "Verger des SourcesÉquipe ou activité", "Journée de greffeOutils"]);
     expect(screen.queryByText(/Tape un mot pour chercher/)).toBeNull();
     fireEvent.keyDown(field(), { key: "Enter" });
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/sessions/7"));
@@ -243,7 +243,7 @@ describe("Recherche, en spotlight", () => {
     renderPage("/search?q=pommiers");
     const project = await screen.findByRole("option", { name: /^Verger des Sources/ });
     expect(project.getAttribute("href")).toBe("/open/project/10");
-    expect(screen.getByRole("heading", { name: "Projets (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Équipes et activités (1)" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Conversations (2)" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /Message direct/ })).toHaveAttribute("href", "/messaging/direct/12?hub=2&message=31");
     expect(screen.getByText("Pomme Exemple")).toBeInTheDocument();

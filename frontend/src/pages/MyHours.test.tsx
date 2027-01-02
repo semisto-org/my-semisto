@@ -100,7 +100,7 @@ describe("Mes heures", () => {
 
     const projects = screen.getAllByTestId("mes-heures-projet");
     expect(projects.map((p) => within(p).getByRole("heading").textContent)).toEqual(["Verger", "Potager"]);
-    expect(within(projects[0]!).getByRole("link", { name: "Reporting du projet Verger" })).toHaveAttribute("href", "/projects/4/reporting");
+    expect(within(projects[0]!).getByRole("link", { name: "Voir le détail: Verger" })).toHaveAttribute("href", "/projects/4/reporting");
     expect(within(projects[1]!).queryByRole("link")).toBeNull();
     // Le total en pied, à partir de deux projets ; le ratio vient APRÈS, comme en v1.
     const total = screen.getByTestId("mes-heures-total");
@@ -254,9 +254,9 @@ describe("Mes heures", () => {
 
     fireEvent.change(within(section).getByLabelText("Heures"), { target: { value: "2,5" } });
     fireEvent.click(within(section).getByRole("button", { name: "Enregistrer mon timesheet" }));
-    const project = within(section).getByRole("combobox", { name: "Projet" });
+    const project = within(section).getByRole("combobox", { name: "Pour" });
     await waitFor(() => expect(project).toHaveFocus());
-    expect(project).toHaveAccessibleDescription("Choisis un projet avant d'enregistrer.");
+    expect(project).toHaveAccessibleDescription("Choisis pour quoi tu as travaillé.");
     expect(writings).toHaveLength(0);
 
     fireEvent.change(project, { target: { value: "pepi" } });
@@ -285,7 +285,7 @@ describe("Mes heures", () => {
     const { writings } = stub(() => year);
     renderPage("/my/timesheets?project=6");
     const section = await screen.findByTestId("nouveau-timesheet-formulaire");
-    expect(within(section).getByRole("combobox", { name: "Projet" })).toHaveValue("Pépinière");
+    expect(within(section).getByRole("combobox", { name: "Pour" })).toHaveValue("Pépinière");
     await waitFor(() => expect(within(section).getByLabelText("Date")).toHaveFocus());
     fireEvent.change(within(section).getByLabelText("Heures"), { target: { value: "1" } });
     fireEvent.click(within(section).getByRole("button", { name: "Enregistrer mon timesheet" }));
@@ -295,8 +295,8 @@ describe("Mes heures", () => {
 
     renderPage("/my/timesheets?project=999");
     const other = await screen.findByTestId("nouveau-timesheet-formulaire");
-    expect(within(other).getByRole("combobox", { name: "Projet" })).toHaveValue("");
-    expect(within(other).getByTestId("nouveau-timesheet-projet-introuvable")).toHaveTextContent(/pas dans ce hub|suivi du temps/);
+    expect(within(other).getByRole("combobox", { name: "Pour" })).toHaveValue("");
+    expect(within(other).getByTestId("nouveau-timesheet-projet-introuvable")).toHaveTextContent(/On ne note pas d'heures à cet endroit/);
   });
 
   it("deux timesheets identiques de suite : le second « enregistré » est redit, la région se vide puis se remplit", async () => {
@@ -305,7 +305,7 @@ describe("Mes heures", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau timesheet" }));
     const section = await screen.findByTestId("nouveau-timesheet-formulaire");
     const announcement = screen.getByTestId("mes-heures-annonce");
-    fireEvent.change(within(section).getByRole("combobox", { name: "Projet" }), { target: { value: "verg" } });
+    fireEvent.change(within(section).getByRole("combobox", { name: "Pour" }), { target: { value: "verg" } });
     fireEvent.click(await within(section).findByRole("option", { name: "Verger" }));
     for (const tour of [1, 2]) {
       fireEvent.change(within(section).getByLabelText("Heures"), { target: { value: "1" } });
@@ -336,13 +336,13 @@ describe("Mes heures", () => {
     renderPage("/my/timesheets");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau timesheet" }));
     const section = await screen.findByTestId("nouveau-timesheet-formulaire");
-    fireEvent.change(within(section).getByRole("combobox", { name: "Projet" }), { target: { value: "verg" } });
+    fireEvent.change(within(section).getByRole("combobox", { name: "Pour" }), { target: { value: "verg" } });
     fireEvent.click(await within(section).findByRole("option", { name: "Verger" }));
     fireEvent.change(within(section).getByLabelText("Heures"), { target: { value: "1" } });
     fireEvent.click(within(section).getByRole("button", { name: "Enregistrer mon timesheet" }));
-    const project = within(section).getByRole("combobox", { name: "Projet" });
+    const project = within(section).getByRole("combobox", { name: "Pour" });
     await waitFor(() => expect(project).toHaveFocus());
-    expect(project).toHaveAccessibleDescription("Ce projet est archivé : on n'y pointe plus d'heures.");
+    expect(project).toHaveAccessibleDescription("C'est archivé : on n'y note plus d'heures.");
   });
 
   it("une période vide : ni « 0 % », ni export, et le détail le dit", async () => {

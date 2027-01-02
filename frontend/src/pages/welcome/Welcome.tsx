@@ -20,7 +20,7 @@ const STEPS = ["projects", "nova", "tools", "meetings"] as const;
 type Step = (typeof STEPS)[number];
 const ALREADY_DONE = 2;
 const TOTAL = ALREADY_DONE + STEPS.length;
-const NAMES: Record<Step, string> = { projects: "Tes projets", nova: "Nova", tools: "Les outils", meetings: "Les réunions" };
+const NAMES: Record<Step, string> = { projects: "Tes équipes et activités", nova: "Nova", tools: "Les outils", meetings: "Les réunions" };
 
 // Le fond doux d'un pôle : sa couleur à 12 %, comme `pole_soft_bg` de la v1.
 function softBackground(hex: string) {
@@ -117,8 +117,8 @@ function Content({ step: step, w, first_name: firstName, title: title }: { step:
   if (step === "projects")
     return (
       <>
-        <Title title={title} under={w.projects.length ? "Voilà ce qui t'est ouvert aujourd'hui. Chaque projet a ses membres, ses outils et son fil." : undefined}>
-          {`Tes projets, ${firstName}`}
+        <Title title={title} under={w.projects.length ? "Voilà ce qui t'est ouvert aujourd'hui. Chaque équipe et chaque activité a ses membres et ses outils." : undefined}>
+          {`Tes équipes et activités, ${firstName}`}
         </Title>
         {w.projects.length ? (
           <ul className="m-0 mt-2 grid list-none gap-2.5 p-0 sm:grid-cols-2" data-testid="bienvenue-projets">
@@ -139,7 +139,7 @@ function Content({ step: step, w, first_name: firstName, title: title }: { step:
           </ul>
         ) : (
           <div className="mt-3 rounded-[20px] bg-tuile-lavande px-5 py-6 text-center" data-testid="bienvenue-projets-vide">
-            <h2 className="m-0 text-base font-bold text-encre">Aucun projet ne t'est encore ouvert</h2>
+            <h2 className="m-0 text-base font-bold text-encre">Rien ne t'est encore ouvert</h2>
             <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-encre">Ça viendra : quelqu'un t'y invitera. Rien ne t'empêche de continuer la visite.</p>
           </div>
         )}
@@ -149,19 +149,19 @@ function Content({ step: step, w, first_name: firstName, title: title }: { step:
   if (step === "nova")
     return (
       <>
-        <Title title={title} under="Elle est membre de chacun de tes projets et travaille avec les mêmes outils que toi. On lui parle comme aux autres.">
+        <Title title={title} under="Elle fait partie de tes équipes et travaille avec les mêmes outils que toi. On lui parle comme aux autres.">
           Nova, ta coéquipière
         </Title>
         <div className={`${cardClass} flex items-center gap-3.5 py-3.5`}>
           <Avatar name={w.nova.name ?? "Nova"} size={44} />
           <p className="m-0 text-sm text-texte-discret">
-            Elle t'accompagne déjà sur <strong>{w.nova.projects_count}</strong> de tes projets.
+            Elle t'accompagne déjà sur <strong>{w.nova.projects_count}</strong> de tes équipes et activités.
           </p>
         </div>
         <h2 className={subtitleClass}>Trois façons de lui parler</h2>
         <ul className="m-0 mt-3 list-none space-y-2.5 p-0">
           {[
-            ["Écris @nova dans un commentaire", "Elle répond dans le fil, à sa place, et tout le projet lit la réponse."],
+            ["Écris @nova dans un commentaire", "Elle répond dans le fil, à sa place, et toute l'équipe lit la réponse."],
             ["Écris-lui depuis la barre latérale", "Pour une question qui ne regarde que toi. Le raccourci est ⇧ + S."],
             ["Laisse-la tenir le compte rendu", "Elle écoute la réunion, rédige le compte rendu et propose les tâches à retenir."],
           ].map(([t, b]) => (
@@ -189,8 +189,8 @@ function Content({ step: step, w, first_name: firstName, title: title }: { step:
   if (step === "tools")
     return (
       <>
-        <Title title={title} under="Un projet range ses outils sur son tableau de bord. Tu ouvres ce dont tu as besoin, tu ignores le reste.">
-          Les outils d'un projet
+        <Title title={title} under="Une équipe range ses outils sur sa page. Tu ouvres ce dont tu as besoin, tu ignores le reste.">
+          Les outils d'une équipe
         </Title>
         {w.tools.project ? (
           <>
@@ -206,14 +206,14 @@ function Content({ step: step, w, first_name: firstName, title: title }: { step:
                 ))}
               </ul>
             ) : (
-              <p className="mt-4 text-sm text-texte-discret">Ce projet n'a pas encore d'outil installé.</p>
+              <p className="mt-4 text-sm text-texte-discret">Cette équipe n'a pas encore d'outil installé.</p>
             )}
-            <p className="mt-4 text-sm text-texte-discret">Chaque projet choisit les siens, et le hub peut en éteindre pour tout le monde.</p>
+            <p className="mt-4 text-sm text-texte-discret">Chaque équipe choisit les siens, et le hub peut en éteindre pour tout le monde.</p>
           </>
         ) : (
           <div className="rounded-[20px] bg-tuile-lavande px-5 py-6 text-center">
-            <h2 className="m-0 text-base font-bold text-encre">Aucun projet ne t'est encore ouvert</h2>
-            <p className="mx-auto mt-1.5 max-w-sm text-sm text-encre">Tu verras ce dock dès qu'on t'aura ouvert un projet.</p>
+            <h2 className="m-0 text-base font-bold text-encre">Rien ne t'est encore ouvert</h2>
+            <p className="mx-auto mt-1.5 max-w-sm text-sm text-encre">Tu verras ce dock dès qu'on t'aura ouvert une équipe ou une activité.</p>
           </div>
         )}
       </>
@@ -308,7 +308,7 @@ export function ArrivalCelebration() {
         <h2 id="fete-titre" className="m-0 text-2xl font-semibold tracking-tight text-encre">
           Bienvenue !
         </h2>
-        <p className="mx-auto mt-2 text-sm text-texte-discret">Tu es chez toi. Voici tes projets, ce qui bouge aujourd'hui, et tout le reste à un clic.</p>
+        <p className="mx-auto mt-2 text-sm text-texte-discret">Tu es chez toi. Voici ce qui bouge aujourd'hui, et tout le reste à un clic.</p>
         <button ref={button} type="button" onClick={close} className={`${classeButtonClass} mt-6 w-full`} data-testid="bienvenue-fete-fermer">
           Commencer
         </button>

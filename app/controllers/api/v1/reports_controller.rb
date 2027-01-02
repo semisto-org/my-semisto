@@ -87,7 +87,7 @@ module Api
           from: from.iso8601, to: to.iso8601,
           person_id: person&.id, project_id: project&.id,
           people: people.map { |u| { id: u.id, display_name: u.display_name } },
-          projects: projects.map { |p| { id: p.id, name: p.name } },
+          projects: projects.map { |p| { id: p.id, name: HoursTargets.label(p) } },
           ratio: {
             share: query.billable_share,
             total_hours: query.total_hours,

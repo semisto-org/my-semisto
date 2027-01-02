@@ -34,7 +34,7 @@ export function PersonTasks() {
       </h1>
       {who && (
         <p className="m-0 text-encre-douce">
-          Le travail ouvert qui {who.me ? "t'est" : "lui est"} assigné, dans les projets de ce hub que tu peux voir.
+          Le travail ouvert qui {who.me ? "t'est" : "lui est"} assigné, dans ce que tu peux voir du hub.
         </p>
       )}
       {who && !who.me && (

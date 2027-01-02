@@ -166,12 +166,8 @@ import { DesignSystem } from "../pages/DesignSystem";
 import { SharedDraft } from "../pages/SharedDraft";
 import { MyDrafts } from "../pages/MyDrafts";
 import { NotificationHistory } from "../pages/NotificationHistory";
-import { NewProject } from "../pages/NewProject";
-import { ProjectFolder } from "../pages/ProjectFolder";
-import { Projects } from "../pages/Projects";
 import { ProjectPeople } from "../pages/project/ProjectPeople";
 import { ProjectTrashPage, ProjectArchivedItemsPage } from "../pages/project/ProjectItems";
-import { ArchivedProjectsPage } from "../pages/project/ArchivedProjects";
 import { ProjectSettings } from "../pages/project/ProjectSettings";
 import { ToolSettings } from "../pages/project/ToolSettings";
 import { Tasks as ProjectTasks } from "../pages/project/Tasks";
@@ -298,10 +294,12 @@ export const routes = [
       { path: "hubs", element: <HubChoice /> },
       // Hub info lives on `/` (no per-hub page). Old links land on Accueil.
       { path: "hubs/:id", element: <Navigate to="/" replace /> },
-      { path: "projects", element: <Projects /> },
-      { path: "projects/new", element: <NewProject /> },
-      { path: "projects/archives", element: <ArchivedProjectsPage /> },
-      { path: "projects/folders/:id", element: <ProjectFolder /> },
+      // « Projets » left the menu (Michael, 2027-01-02): its work lives in « Tâches ». The list, its folders
+      // and « Nouveau projet » lead there; the page of one project still opens by its own address.
+      { path: "projects", element: <Navigate to="/tasks" replace /> },
+      { path: "projects/new", element: <Navigate to="/tasks" replace /> },
+      { path: "projects/archives", element: <Navigate to="/tasks" replace /> },
+      { path: "projects/folders/:id", element: <Navigate to="/tasks" replace /> },
       { path: "projects/:id", element: <ProjectHome /> },
       { path: "projects/:id/people", element: <ProjectPeople /> },
       { path: "projects/:id/trash", element: <ProjectTrashPage /> },

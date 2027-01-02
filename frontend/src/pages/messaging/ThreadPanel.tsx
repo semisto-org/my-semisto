@@ -433,7 +433,7 @@ export function ThreadPanel({ hubId, userId, location: venue, id, root, target =
 
       {c.read_only ? (
         <p className="m-0 border-t border-encre/10 bg-tuile-ble px-4 py-3 text-encre">
-          {c.archive ? "Ce projet est archivé, son canal est en lecture seule." : "Tu n'es pas membre de ce projet : son canal est en lecture seule."}
+          {c.archive ? "Cet espace est archivé, son canal est en lecture seule." : "Tu n'es pas membre : ce canal est en lecture seule."}
         </p>
       ) : (
         <form onSubmit={send} className="flex flex-col gap-1 px-4 pb-3 pt-1">

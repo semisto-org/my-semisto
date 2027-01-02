@@ -630,12 +630,12 @@ export function Thread({ hubId, userId, location: venue, id, target = null, pane
           {c.project && (
             <Link
               to={`/projects/${c.project.id}`}
-              aria-label="Ouvrir le projet"
-              title={`Ouvrir le projet ${c.project.name}`}
+              aria-label="Ouvrir la page de l'équipe ou de l'activité"
+              title={`Ouvrir ${c.project.name}`}
               className={`inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-pastille font-bold text-prune no-underline hover:bg-survol-liste md:h-[29px] md:rounded-icone md:border md:border-encre/20 md:bg-white md:px-2.5 md:hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune`}
             >
               <Icon name="projects" size={14} />
-              <span className="hidden lg:inline">Projet</span>
+              <span className="hidden lg:inline">Ouvrir</span>
             </Link>
           )}
           {c.location === "canal" && <ChannelMembers hubId={hubId} id={c.id} />}
@@ -735,8 +735,8 @@ export function Thread({ hubId, userId, location: venue, id, target = null, pane
       {c.read_only ? (
         <p className={`m-0 rounded-xl bg-tuile-ble px-4 py-3 text-encre ${card ? "mx-4 mb-4 md:mx-6" : ""}`}>
           {c.archive
-            ? "Ce projet est archivé, son canal est en lecture seule. Pour y écrire à nouveau, un membre du projet doit le désarchiver."
-            : "Tu n'es pas membre de ce projet : son canal est en lecture seule."}
+            ? "Cet espace est archivé, son canal est en lecture seule. Pour y écrire à nouveau, un de ses membres doit le désarchiver."
+            : "Tu n'es pas membre : ce canal est en lecture seule."}
         </p>
       ) : (
         <form onSubmit={send} className={`flex shrink-0 scroll-mb-28 flex-col gap-1 ${card ? "px-4 pb-4 md:px-6" : ""}`}>

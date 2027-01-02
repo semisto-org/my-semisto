@@ -25,7 +25,7 @@ export function HoursPanel({ total, onNavigate }: { total: number | null | undef
         <ul className="m-0 mt-2 list-none p-0">
           {entries.map((e) => (
             <li key={e.id} className="flex min-h-9 items-center justify-between gap-3 border-t border-encre/7 py-1.5 first:border-t-0">
-              <span className="min-w-0 truncate text-courant">{e.project ?? "Sans projet"}</span>
+              <span className="min-w-0 truncate text-courant">{e.project ?? "Non précisé"}</span>
               <span className="flex-none text-courant font-bold tabular-nums">{hours(e.hours)}</span>
             </li>
           ))}

@@ -95,8 +95,8 @@ function useFieldError() {
 function serverRefusal(e: unknown, fields: Partial<Record<string, string>>, project?: string): { field: string | null; text: string } {
   if (e instanceof ApiError) {
     const err = (e.details as { error?: { messages?: string[]; fields?: string[] } }).error;
-    if (e.code === "time_tracking_disabled") return { field: project ?? null, text: "Le suivi du temps est désactivé pour ce projet." };
-    if (e.code === "project_archived") return { field: project ?? null, text: "Ce projet est archivé : on n'y pointe plus d'heures." };
+    if (e.code === "time_tracking_disabled") return { field: project ?? null, text: "On ne note pas d'heures ici : choisis un autre endroit." };
+    if (e.code === "project_archived") return { field: project ?? null, text: "C'est archivé : on n'y note plus d'heures." };
     if (e.code === "invalid") {
       const field = (err?.fields ?? []).map((f) => fields[f]).find(Boolean) ?? null;
       return { field: field, text: err?.messages?.join(" ") || "Ces heures n'ont pas pu être enregistrées." };
@@ -280,7 +280,7 @@ function ByProject({ d }: { d: MyTimesheets }) {
   return (
     <section aria-labelledby="mes-heures-par-projet" className={`${cardClass} flex min-w-0 flex-col gap-3 p-5 sm:p-6`}>
       <h2 id="mes-heures-par-projet" className="m-0 text-lg font-black text-encre">
-        Par projet
+        Où va ton temps
       </h2>
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {d.by_project.map((p) => (
@@ -303,7 +303,7 @@ function ByProject({ d }: { d: MyTimesheets }) {
             {volumes(p.within_package_hours, p.beyond_package_hours, p.volunteer_hours)}
             {p.reporting_url && (
               <a href={p.reporting_url} className={`inline-flex min-h-11 w-fit items-center text-sm font-bold text-prune underline ${focus}`}>
-                Reporting du projet {p.name}
+                Voir le détail<span className="sr-only"> : {p.name}</span>
               </a>
             )}
           </li>
@@ -675,8 +675,8 @@ function NewTimesheet({ announce, close: close, initialProject }: { announce: (t
       ) : (
         <>
           <div role="note" className="rounded-xl bg-fond-vide p-3 text-sm" data-testid="nouveau-timesheet-terranova">
-            <p className="m-0 font-bold text-encre">Projets de design</p>
-            <p className="m-0 text-encre-douce">Les heures prestées sur les projets de design peuvent désormais être enregistrées directement dans Terranova.</p>
+            <p className="m-0 font-bold text-encre">Design</p>
+            <p className="m-0 text-encre-douce">Les heures passées sur un design se notent dans Terranova.</p>
             {/* Comme en v1 : Terranova s'ouvre dans un nouvel onglet, et le lien le dit. */}
             <a href={f.designer_url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Pointer dans Terranova<span className="sr-only"> (nouvel onglet)</span>
@@ -698,7 +698,7 @@ function NewTimesheet({ announce, close: close, initialProject }: { announce: (t
           )}
           {f.groups.length === 0 ? (
             <p className="m-0 text-encre-douce" data-testid="nouveau-timesheet-aucun-projet">
-              Aucun projet n'a le suivi du temps activé ici.
+              Il n'y a pas encore d'endroit où noter des heures ici.
             </p>
           ) : (
             <Input f={f} announce={announce} initialProject={initialProject} />
@@ -746,7 +746,7 @@ function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t
     e.preventDefault();
     if (create.isPending) return;
     if (!worked) return errors.set(ids.worked_on, "Choisis le jour de ces heures.");
-    if (!project) return errors.set(ids.project, "Choisis un projet avant d'enregistrer.");
+    if (!project) return errors.set(ids.project, "Choisis pour quoi tu as travaillé.");
     const h = Number(number(v.hours));
     if (!v.hours.trim() || !Number.isFinite(h) || h <= 0) return errors.set(ids.hours, "Indique un nombre d'heures supérieur à 0 (ex. 1,5).");
     if (!/^\d*$/.test(v.kilometers.trim())) return errors.set(ids.kilometers, "Indique un nombre entier de kilomètres (ou laisse vide).");
@@ -814,18 +814,18 @@ function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t
 
       {notFoundProject && (
         <p role="alert" className="m-0 text-sm font-bold text-alerte sm:col-span-3" data-testid="nouveau-timesheet-projet-introuvable">
-          Le projet demandé n'est pas dans ce hub, ou son suivi du temps n'est pas activé : choisis un projet dans la liste.
+          On ne note pas d'heures à cet endroit. Choisis dans la liste ou, pour un design, note-les dans Terranova.
         </p>
       )}
       <div className="flex min-w-0 flex-col gap-1 sm:col-span-3">
-        <span className={labelClass}>Projet</span>
+        <span className={labelClass}>Pour</span>
         <SearchedChoice
           id={ids.project}
           value={project}
           chosenLabel={projectName}
           search={searchProject}
-          empty="Choisir un projet…"
-          label="Projet"
+          empty="Un pôle, le collectif, une activité…"
+          label="Pour"
           invalid={errors.described(ids.project)["aria-invalid"]}
           describedBy={errors.described(ids.project)["aria-describedby"]}
           onChoose={(key) => (setProject(key), clear(ids.project))}
@@ -839,7 +839,7 @@ function Input({ f, announce, initialProject }: { f: TimesheetForm; announce: (t
           id={ids.description}
           type="text"
           maxLength={f.note_max}
-          placeholder="Note ou précisions (phase du projet, …)"
+          placeholder="Ce que tu as fait"
           value={v.description}
           onChange={(e) => (setV((x) => ({ ...x, description: e.target.value })), clear(ids.description))}
           {...errors.described(ids.description)}

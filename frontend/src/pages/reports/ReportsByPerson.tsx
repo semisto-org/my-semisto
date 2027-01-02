@@ -70,7 +70,7 @@ export function PersonTaskReport() {
   const query = usePersonTasks(id, null, !pending);
   const who = query.data?.person;
   return (
-    <ReportFrame section="tasks" title="Par personne" intro="Le travail ouvert qui est assigné à une personne, dans les projets que tu peux voir." ready={!!query.data} itemKey={`taches-${id ?? "moi"}`}>
+    <ReportFrame section="tasks" title="Par personne" intro="Le travail ouvert qui est assigné à une personne, dans ce que tu peux voir du hub." ready={!!query.data} itemKey={`taches-${id ?? "moi"}`}>
       <PersonChoice id={id} choose={choose} />
       <AbsentPerson absent={absent} />
       {inFailure(query) ? (
@@ -104,7 +104,7 @@ export function PersonActivityReport() {
   const days = periodOf(params.get("days"));
   const target = id ?? me.data?.id ?? null;
   return (
-    <ReportFrame section="figures" title="Activité d'une personne" intro="Les messages, commentaires et mises à jour d'une personne, dans les projets que tu peux voir." ready={target !== null} itemKey={`activite-${target}`}>
+    <ReportFrame section="figures" title="Activité d'une personne" intro="Les messages, commentaires et mises à jour d'une personne, dans ce que tu peux voir du hub." ready={target !== null} itemKey={`activite-${target}`}>
       <PersonChoice id={id} choose={choose} />
       <AbsentPerson absent={absent} />
       {target !== null && !pending && <MyActivity key={String(target)} person={{ id: target, hubId: null, days, enRapport: true }} />}

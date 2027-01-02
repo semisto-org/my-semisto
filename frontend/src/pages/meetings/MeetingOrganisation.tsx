@@ -270,7 +270,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
     });
   };
 
-  const options = [{ value: "", label: "Choisir un projet" }, ...(targets.data ?? []).map((p) => ({ value: String(p.id), label: p.name }))];
+  const options = [{ value: "", label: "Choisir une équipe ou une activité" }, ...(targets.data ?? []).map((p) => ({ value: String(p.id), label: p.name }))];
   const project = targets.data?.find((p) => String(p.id) === target);
 
   const confirmMove = () => {
@@ -466,7 +466,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
                           className={item}
                           data-testid="meeting-move"
                         >
-                          Déplacer vers un autre projet…
+                          Déplacer vers une autre équipe ou activité…
                         </button>
                       )}
                       {e.can_archive && (
@@ -684,19 +684,19 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
         <div className="flex w-full max-w-md flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/80 p-3 text-left" data-testid="meeting-move-panel">
           {targets.isPending ? (
             <p role="status" className="m-0 text-sm text-texte-discret">
-              Chargement des projets…
+              Chargement des destinations…
             </p>
           ) : targets.error ? (
             <p role="alert" className="m-0 text-sm font-bold text-alerte">
-              Impossible de charger les projets. Réessaie dans un instant.
+              Impossible de charger les destinations. Réessaie dans un instant.
             </p>
           ) : (targets.data ?? []).length === 0 ? (
             <p role="status" className="m-0 text-sm text-texte-discret" data-testid="meeting-move-empty">
-              Aucun autre projet ne peut accueillir {name} : il faut y écrire et y avoir un Calendrier.
+              Aucune autre équipe ni activité ne peut accueillir {name} : il faut y écrire et y avoir un Calendrier.
             </p>
           ) : (
             <div data-focus="meeting-move-field">
-              <SearchableList label="Projet de destination" visibleLabel="text-sm font-bold text-encre" options={options} value={target} onChoose={setTarget} testId="meeting-move-project" />
+              <SearchableList label="Destination" visibleLabel="text-sm font-bold text-encre" options={options} value={target} onChoose={setTarget} testId="meeting-move-project" />
             </div>
           )}
           {project && (

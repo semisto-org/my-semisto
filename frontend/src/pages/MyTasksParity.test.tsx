@@ -167,9 +167,9 @@ describe("Mes tâches : la parité de la v1", () => {
     stub();
     renderPage("/my/tasks?view=all");
     expect(await screen.findByRole("button", { name: "Par échéance" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Par projet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Par équipe ou activité" }));
     expect(await screen.findByRole("region", { name: "Le reste de mes tâches" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Par projet" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Par équipe ou activité" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("Assignées par moi : le périmètre annoncé, le total, le compte et l'avatar de chaque personne", async () => {

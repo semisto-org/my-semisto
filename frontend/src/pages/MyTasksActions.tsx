@@ -32,7 +32,7 @@ const textErrorClass = "m-0 text-sm font-semibold text-alerte";
 const helpClass = "m-0 text-sm text-texte-discret";
 
 const DESTINATIONS: { id: Destination; label: string }[] = [
-  { id: "project", label: "Dans un projet" },
+  { id: "project", label: "Équipe ou activité" },
   { id: "meeting", label: "Pour une réunion" },
   { id: "reminder", label: "Rappel perso" },
 ];
@@ -109,7 +109,7 @@ export function NewTask({
   const several = hubs.length > 1;
   const prefix = (h: HubChoice) => (several ? `${h.name} › ` : "");
   const projectOptions: Option[] = [
-    { value: "", label: "Choisir un projet…" },
+    { value: "", label: "Choisir une équipe ou une activité…" },
     ...hubs.flatMap((h) => h.projects.map((p) => ({ value: `${h.id}:${p.id}`, label: `${prefix(h)}${p.name}` }))),
   ];
   const meetingOptions: Option[] = [
@@ -137,7 +137,7 @@ export function NewTask({
     setDone(null);
     if (!title.trim()) return refuse({ field: "title", message: "Écris d'abord ce qu'il y a à faire." });
     const [hubId, target] = (destination === "project" ? project : destination === "meeting" ? meeting : "").split(":").map(Number);
-    if (destination === "project" && !target) return refuse({ field: "project", message: "Choisis un projet." });
+    if (destination === "project" && !target) return refuse({ field: "project", message: "Choisis une équipe ou une activité." });
     if (destination === "meeting" && !target) return refuse({ field: "meeting", message: "Choisis une réunion." });
     const reminderHub = several ? Number(hubReminder) : hubs[0]?.id;
     if (destination === "reminder" && !reminderHub) return refuse({ field: "hub", message: "Choisis le hub du rappel." });
@@ -171,11 +171,11 @@ export function NewTask({
       </h2>
       {choice.isPending ? (
         <p role="status" className={helpClass}>
-          Chargement de tes projets…
+          Chargement des destinations…
         </p>
       ) : choice.isError ? (
         <div role="alert" className="mt-2 flex flex-wrap items-center gap-3">
-          <p className="m-0">Impossible de charger tes projets et tes réunions.</p>
+          <p className="m-0">Impossible de charger tes équipes, tes activités et tes réunions.</p>
           <button type="button" onClick={() => void choice.refetch()} className={mainClass}>
             Réessayer
           </button>
@@ -223,11 +223,11 @@ export function NewTask({
 
           {destination === "project" &&
             (noProject ? (
-              <p className={helpClass}>Aucun de tes projets n'a d'outil Tâches.</p>
+              <p className={helpClass}>Aucune de tes équipes n'a de liste de tâches.</p>
             ) : (
               <div className="flex flex-col gap-1">
                 <SearchableList
-                  label="Projet de la tâche"
+                  label="Équipe ou activité de la tâche"
                   visibleLabel="text-sm font-bold text-encre-douce"
                   options={projectOptions}
                   value={project}
@@ -241,7 +241,7 @@ export function NewTask({
                   testId="choix-projet"
                 />
                 <p id={`${base}-aide-projet`} className={helpClass}>
-                  Elle arrive dans les « Tâches libres » du projet, assignée à toi.
+                  Elle arrive dans les tâches sans liste, assignée à toi.
                 </p>
                 {errorOn("project") && <FieldErrorText key={error!.n} id={ids.error} message={error!.message} />}
               </div>
@@ -291,7 +291,7 @@ export function NewTask({
                   testId="choix-hub"
                 />
               )}
-              <p className={helpClass}>Rien que pour toi, sans projet. Il reste ici, dans « Mes tâches », jusqu'à ce que tu le coches.</p>
+              <p className={helpClass}>Rien que pour toi. Il reste ici, dans « Mes tâches », jusqu'à ce que tu le coches.</p>
               {errorOn("hub") && <FieldErrorText key={error!.n} id={ids.error} message={error!.message} />}
             </div>
           )}
@@ -389,7 +389,7 @@ export function RowActions({
         <div className="flex flex-wrap gap-2">
           {canMove && (
             <button id={ids.move} type="button" onClick={() => setMode("move")} className={secondaryClass}>
-              {target.kind === "rappel" ? "Ranger dans un projet" : "Déplacer"}
+              {target.kind === "rappel" ? "En faire une tâche" : "Déplacer"}
             </button>
           )}
           {target.kind === "tache" && (
@@ -514,7 +514,7 @@ function Move({
       <p ref={title} id={`${base}-titre`} className="m-0 font-bold text-encre">
         {textTitle}
       </p>
-      {target.kind === "rappel" && <p className={helpClass}>Il devient une tâche du projet choisi, assignée à toi, avec la même échéance.</p>}
+      {target.kind === "rappel" && <p className={helpClass}>Il devient une tâche là où tu le ranges, assignée à toi, avec la même échéance.</p>}
       {choice.isPending ? (
         <p role="status" className={helpClass}>
           Chargement des listes…
@@ -527,7 +527,7 @@ function Move({
         <p className={helpClass}>Aucune liste où la ranger dans ce hub.</p>
       ) : (
         <SearchableList
-          label="Chercher un projet ou une liste…"
+          label="Chercher une équipe, une activité ou une liste…"
           options={options}
           value={value}
           onChoose={(v) => {

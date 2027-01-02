@@ -33,7 +33,7 @@ export function SharedDraft() {
           Brouillon introuvable
         </h1>
         <p className="m-0 text-encre-douce" data-testid="partage-introuvable">
-          Ce lien n'ouvre rien : il n'est plus valable, ou tu n'as pas accès au projet de ce brouillon.
+          Ce lien n'ouvre rien : il n'est plus valable, ou tu n'as pas accès à ce brouillon.
         </p>
         <Link to="/drafts" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Mes brouillons
@@ -80,7 +80,7 @@ export function SharedDraft() {
       </p>
       <RichText html={draft.body_html} level={2} className="mt-2 text-encre" data-testid="partage-corps" />
       <p className="m-0 mt-4 text-sm text-texte-discret">
-        Cette page est en lecture seule. Seules les personnes qui ont accès au projet peuvent l'ouvrir.
+        Cette page est en lecture seule. Seules les personnes qui y ont accès peuvent l'ouvrir.
       </p>
     </article>
   );

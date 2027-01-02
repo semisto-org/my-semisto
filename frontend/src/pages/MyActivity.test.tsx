@@ -231,7 +231,7 @@ describe("Ce que X a fait récemment", () => {
     expect(within(period).getByRole("radio", { name: "30 jours" })).toBeChecked();
     expect(calls.at(-1)?.get("days")).toBe("30");
     fireEvent.click(within(period).getByRole("radio", { name: "7 jours" }));
-    expect(await screen.findByTestId("mon-activite-vide")).toHaveTextContent("Camille D. n'a rien fait ces 7 derniers jours dans les projets de ce hub que tu peux voir.");
+    expect(await screen.findByTestId("mon-activite-vide")).toHaveTextContent("Camille D. n'a rien fait ces 7 derniers jours dans ce que tu peux voir du hub.");
     expect(calls.at(-1)?.get("days")).toBe("7");
     expect(router.state.location.search).toContain("days=7");
     expect(router.state.location.search).toContain("hub=3");

@@ -111,8 +111,8 @@ export function HubChoice() {
         </ul>
       )}
       <p className="m-0">
-        <Link to="/projects" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-          Voir mes projets
+        <Link to="/tasks" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+          Voir les tâches
         </Link>
       </p>
     </div>

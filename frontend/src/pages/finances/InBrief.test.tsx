@@ -116,7 +116,7 @@ describe("Finances, En bref", () => {
     const h1 = await screen.findByRole("heading", { level: 1, name: "Chiffres" });
     await waitFor(() => expect(h1).toHaveFocus());
     const nav = screen.getByRole("navigation", { name: "Sections de Chiffres" });
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["En bref", "Trésorerie", "Recettes et dépenses", "Pôles et projets", "Semos", "Temps et activité"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["En bref", "Trésorerie", "Recettes et dépenses", "Pôles et activités", "Semos", "Temps et activité"]);
     expect(within(nav).getByRole("link", { name: "En bref" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Trésorerie" })).toHaveAttribute("href", "/finances/treasury?structure_id=1");
     expect(screen.queryByTestId("finances-pages")).toBeNull();

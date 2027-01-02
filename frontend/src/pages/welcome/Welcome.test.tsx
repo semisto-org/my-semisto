@@ -40,17 +40,17 @@ describe("La visite d'accueil", () => {
   it("montre SES projets, avec le pôle ou « Sans pôle », et le titre prend le focus", async () => {
     stubVisit();
     renderPage();
-    await waitFocus("heading", { level: 1, name: "Tes projets, Léa" });
+    await waitFocus("heading", { level: 1, name: "Tes équipes et activités, Léa" });
     expect(screen.getByText("Jardin des Fraises")).toBeInTheDocument();
     expect(screen.getByText("Academy")).toBeInTheDocument();
     expect(screen.getByText("Sans pôle")).toBeInTheDocument();
-    expect(screen.getByTestId("bienvenue-etape")).toHaveTextContent("Étape 3 sur 6 · Tes projets");
+    expect(screen.getByTestId("bienvenue-etape")).toHaveTextContent("Étape 3 sur 6 · Tes équipes et activités");
   });
 
   it("sans projet, l'écran le dit et la visite continue", async () => {
     stubVisit({ ...VISIT, projects: [], tools: { project: null, items: [] } });
     renderPage();
-    await waitFocus("heading", { level: 1, name: "Tes projets, Léa" });
+    await waitFocus("heading", { level: 1, name: "Tes équipes et activités, Léa" });
     expect(screen.getByTestId("bienvenue-projets-vide")).toBeInTheDocument();
     expect(screen.getByTestId("bienvenue-suivant")).toBeInTheDocument();
   });
@@ -58,14 +58,14 @@ describe("La visite d'accueil", () => {
   it("les trois découvertes se suivent, nourries du hub, puis « C'est parti ! » mène à la fête", async () => {
     stubVisit();
     renderPage();
-    await waitFocus("heading", { level: 1, name: "Tes projets, Léa" });
+    await waitFocus("heading", { level: 1, name: "Tes équipes et activités, Léa" });
     // Le focus est sur « Suivant » avant le clic : il doit passer au titre suivant.
     screen.getByTestId("bienvenue-suivant").focus();
     fireEvent.click(screen.getByTestId("bienvenue-suivant"));
     await waitFocus("heading", { level: 1, name: "Nova, ta coéquipière" });
     expect(screen.getByText("Reconnaître un noyer")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("bienvenue-suivant"));
-    await waitFocus("heading", { level: 1, name: "Les outils d'un projet" });
+    await waitFocus("heading", { level: 1, name: "Les outils d'une équipe" });
     expect(screen.getByText("Tâches du verger")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("bienvenue-suivant"));
     await waitFocus("heading", { level: 1, name: "Le facilitateur de réunion" });
@@ -80,7 +80,7 @@ describe("La visite d'accueil", () => {
   it("la pastille de pôle prend la couleur du pôle et son fond doux", async () => {
     stubVisit();
     renderPage();
-    await waitFocus("heading", { level: 1, name: "Tes projets, Léa" });
+    await waitFocus("heading", { level: 1, name: "Tes équipes et activités, Léa" });
     const badge = screen.getByText("Academy");
     expect(badge).toHaveStyle({ color: "rgb(176, 26, 25)", background: "rgba(176,26,25,0.12)" });
   });
@@ -91,7 +91,7 @@ describe("La visite d'accueil", () => {
       return undefined;
     });
     const router = renderPage();
-    await waitFocus("heading", { level: 1, name: "Tes projets, Léa" });
+    await waitFocus("heading", { level: 1, name: "Tes équipes et activités, Léa" });
     fireEvent.click(screen.getByTestId("bienvenue-passer"));
     expect(router.state.location.pathname).toBe("/");
     expect(router.state.location.state).toEqual({ celebration: true });
@@ -100,7 +100,7 @@ describe("La visite d'accueil", () => {
   it("un écran de la visite qui n'existe pas revient au premier", async () => {
     stubVisit();
     const router = renderPage("/welcome/licorne");
-    await waitFocus("heading", { level: 1, name: "Tes projets, Léa" });
+    await waitFocus("heading", { level: 1, name: "Tes équipes et activités, Léa" });
     expect(router.state.location.pathname).toBe("/welcome");
   });
 

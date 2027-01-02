@@ -119,8 +119,8 @@ export function FileItem() {
           </h1>
           <p className="m-0 text-encre-douce">
             Ce fichier est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valid ? `/projects/${projectId}/documents` : "/projects"} className={`font-bold text-prune underline ${focus}`}>
-              {valid ? "Voir les documents du projet" : "Voir les projets"}
+            <Link to={valid ? `/projects/${projectId}/documents` : "/tasks"} className={`font-bold text-prune underline ${focus}`}>
+              {valid ? "Voir les documents du projet" : "Voir les tâches"}
             </Link>
           </p>
           {valid && <TrashLink projectId={projectId} classe={`font-bold text-prune underline ${focus}`} />}

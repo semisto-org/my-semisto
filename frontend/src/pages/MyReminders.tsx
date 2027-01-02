@@ -186,7 +186,7 @@ export function ReminderPanel({ reminder, onClose, announce }: { reminder: Remin
           </p>
         ) : page.isError ? (
           <p role="alert" className="m-0 text-encre">
-            Ce rappel est introuvable. Il a peut-être été supprimé ou rangé dans un projet.
+            Ce rappel est introuvable. Il a peut-être été supprimé ou transformé en tâche.
           </p>
         ) : (
           <Form r={page.data} hubId={reminder.hub_id} announce={announce} onClose={onClose} onSale={(x) => (sale.current = x)} />
@@ -362,7 +362,7 @@ function Form({
             </button>
             {!r.completed && (
               <button type="button" onClick={() => setFile(true)} className={classesButton("secondary")} data-testid="rappel-ranger">
-                Ranger dans un projet
+                En faire une tâche
               </button>
             )}
             <button type="button" onClick={() => setConfirm(true)} className={`${classesButton("danger")} sm:ml-auto`} data-testid="rappel-supprimer">
