@@ -111,12 +111,15 @@ export function CalculationBlock({
   can_act: act,
   echos,
   template: template = false,
+  wording = { title: "Coûts habituels et prix conseillé", save: "Enregistrer le modèle de coûts", saved: SAVED_TEMPLATE },
 }: {
   page: Pick<PricePage, "calculation" | "base">;
   busy: boolean;
   can_act: Act;
   echos: (key: string) => { refusal: string | null; ok: string };
   template?: boolean;
+  // What the template mode says: the costs of a type, or those of an idea.
+  wording?: { title: string; save: string; saved: string };
 }) {
   const c = page.calculation;
   const e = c.estimation;
@@ -233,7 +236,7 @@ export function CalculationBlock({
       apply
         ? (rep) => `Prix de la session mis à ${euros((rep as { applied?: { price_cents?: number } }).applied?.price_cents ?? 0)} TVAC.`
         : template
-          ? SAVED_TEMPLATE
+          ? wording.saved
           : SAVED,
       "calcul",
       "prix-calcul",
@@ -259,7 +262,7 @@ export function CalculationBlock({
   const grid = "sm:grid-cols-[minmax(0,1fr)_7.5rem_8.5rem_6.5rem_2.75rem]";
 
   return (
-    <Block id="prix-calcul" title={template ? "Coûts habituels et prix conseillé" : "Calcul du prix"}>
+    <Block id="prix-calcul" title={template ? wording.title : "Calcul du prix"}>
       <p className="m-0 text-sm text-texte-discret">Montants HTVA : la TVA de nos achats se récupère.</p>
       {(c.source || (c.distribute && !confirmedDistribute)) && (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-tuile-lavande px-3 py-2 text-sm text-encre">
@@ -525,7 +528,7 @@ export function CalculationBlock({
               </>
             )}
             <button type="submit" value="enregistrer" aria-disabled={busy} className={`${template ? mainClass : secondaryClass} w-full`}>
-              {template ? "Enregistrer le modèle de coûts" : "Enregistrer le calcul"}
+              {template ? wording.save : "Enregistrer le calcul"}
             </button>
             <Done message={echo.ok} />
             <Refusal message={echo.refusal} />

@@ -13,7 +13,7 @@ const paths = screens.flatMap((screen) => ("path" in screen && screen.path && sc
 const ENGLISH_SEGMENTS = new Set(
   `academy account activities activity administration adminland agenda answers api-tokens api_tokens archived-items archives
    assemblies attendance bookmarks boosts budget card card-tables cards cash categories channels chapters charter chatbots chats
-   classes client coda columns compare contacts convention costs costs-and-budget dashboard day-of deadlines decide decisions design-system
+   classes client coda columns compare contacts convention costs costs-and-budget create dashboard day-of deadlines decide decisions design-system
    directory document documents drafts duplicates edit emails engagement events everything expenses experience exports fee-scale
    feed feedback file files finance-categories finances fiscal-years folder folders follow-ups forwards gift-vouchers
    google-calendar governance groups guide herbarium hero-month hill-chart hill-charts history hub hubs ideas impersonations inboxes
@@ -23,7 +23,7 @@ const ENGLISH_SEGMENTS = new Set(
    orders overdue overview pages participants password people people-merges peppol planned-expenses playbook poles polls positioning
    preferences pricing products profile program projection projects promo-codes promote propose reassign reconciliation records
    registration-form registrations reporting reports requests retrospectives revenues review sales saved school-holidays search
-   semisto semos semos-outlets send sessions settings share-rules shared snapshots structures styleguide subsidies suppliers tasks
+   semisto semos semos-outlets send sessions settings share-rules shared snapshots sorting structures styleguide subsidies suppliers tasks
    taxes templates terranova thread threads throughput timeline timesheets to-complete todolists todos tools trainer trainers transactions trash
    treasury types unassigned upcoming vat venues voices volunteers welcome welcome-screen workflow workshop`.split(/\s+/),
 );

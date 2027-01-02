@@ -127,6 +127,22 @@ class PriceEstimate
 
   def self.new_line_id = SecureRandom.hex(4)
 
+  # The calculation of an idea of the notebook: its own, otherwise its type's
+  # model, otherwise the blank one.
+  def self.for_idea(idea)
+    return from(idea.price_estimate, vat_rate: DEFAULT_VAT).tap { |e| e.source = "idea" } if idea.price_estimate.present?
+    return for_type(idea.training_type) if idea.training_type
+
+    blank(idea.hub, vat_rate: DEFAULT_VAT).tap { |e| e.source = "blank" }
+  end
+
+  # The name and unit of each kind of line, as the calculator shows them.
+  def self.kinds_catalogue
+    KINDS.to_h do |k|
+      [ k, { label: I18n.t("price_estimate.kinds.#{k}"), unit: I18n.t("price_estimate.units.#{k}", default: I18n.t("price_estimate.units.other")) } ]
+    end
+  end
+
   # Le modèle d'un type d'activité, ou le calcul vierge.
   def self.for_type(type)
     return from(type.cost_model, vat_rate: DEFAULT_VAT).tap { |e| e.source = "type" } if type.cost_model.present?

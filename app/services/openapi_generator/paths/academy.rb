@@ -103,7 +103,17 @@ class OpenapiGenerator
         ]
         idea_fields = [ param("title"), param("notes", description: "HTML (rich text); supersedes the legacy plain-text content"),
                         param("content"), param("category"),
-                        param("tags", description: "« a, b, c » or an array of strings.") ]
+                        param("tags", description: "« a, b, c » or an array of strings."),
+                        param("stage", description: "#{IdeaNote::STAGES.join(', ')}. At most #{IdeaNote::MAX_IN_PROGRESS} ideas in progress (422 otherwise)."),
+                        param("theme", description: "#{IdeaNote::THEMES.join(', ')}, or empty."),
+                        param("training_location_id", type: "integer", description: "Where."), param("period", description: "When, in words."),
+                        param("audience", description: "For whom, and why. HTML (rich text)."), param("takeaways", description: "What people take away. HTML (rich text)."),
+                        param("program", type: "array", items: { "type" => "object" }, description: "The WHOLE programme: [{day (1 for the first), starts, ends (HH:MM), title, note}]."),
+                        param("duration_days", type: "integer"),
+                        param("facilitator_ids[]", type: "array", items: { "type" => "integer" }, description: "Contact ids of the hub."), param("facilitators_note"),
+                        param("price_estimate", type: "object", description: "The price calculation: {participants, margin_percent, practiced_price_euros, lines [{kind, label, per, quantity, unit_euros}]}. Empty = removed."),
+                        param("owner_id", type: "integer", description: "Member who carries the idea."), param("training_type_id", type: "integer"),
+                        param("max_participants", type: "integer") ]
         {
           "/academio/types" => {
             "post" => { "summary" => "Create a training type of the hub (scope academio). Same fields as the template screen; 422 invalid on a duplicate name or a colour outside the palette.",
@@ -314,6 +324,20 @@ class OpenapiGenerator
           "/academio/ideas/{id}" => {
             "patch" => { "summary" => "Update an idea.", "parameters" => [ id_param ] + idea_fields },
             "delete" => { "summary" => "Delete an idea.", "parameters" => [ id_param ] }
+          },
+          "/academio/ideas/{id}/start" => {
+            "post" => { "summary" => "Put an idea in progress; the caller carries it unless someone already does. 422 when #{IdeaNote::MAX_IN_PROGRESS} are already in progress and instead_of is not given.",
+                        "parameters" => [ id_param, param("instead_of", type: "integer", description: "Idea in progress that goes back to the reserve.") ] }
+          },
+          "/academio/ideas/{id}/merge" => {
+            "post" => { "summary" => "Gather duplicates in this idea: it takes their notes, tags, sessions and the answers it does not have, then they are DELETED. 422 nothing_to_merge.",
+                        "parameters" => [ id_param, param("idea_ids[]", type: "array", items: { "type" => "integer" }, description: "The ideas gathered in this one.") ] }
+          },
+          "/academio/ideas/{id}/sessions" => {
+            "post" => { "summary" => "Create a SESSION from an idea: the template of its type, then its own venue, facilitators, seats, price, programme and public text. The idea stays, as launched. Returns session {id, session_id, url}. 422 invalid (messages) without a type or with a day without a date.",
+                        "parameters" => [ id_param, param("days", type: "array", items: { "type" => "object" }, description: "[{date (YYYY-MM-DD), starts, ends (HH:MM)}]"),
+                                          param("training_type_id", type: "integer", description: "Defaults to the idea's type."),
+                                          param("start_workflow", type: "boolean", description: "Launch the workflow of the type (default true).") ] }
           },
           "/academio/ideas/{id}/promote" => {
             "post" => { "summary" => "Promote an idea: it BECOMES a catalogue activity (an activity type, see /academio/types; its notes are the idea's) and leaves the notebook — IdeaNote#promote!, the screen's gesture. Sessions are then organised from that activity. Returns the activity type. 422 if the name is already taken in the catalogue.",

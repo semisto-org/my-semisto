@@ -3378,7 +3378,7 @@ end
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
       get "my/academy/ideas", to: "my_academy_ideas#index"
-      get "my/academy/ideas/new", to: "my_academy_ideas#news_item"
+      get "my/academy/ideas/sorting", to: "my_academy_ideas#sorting"
       get "my/academy/ideas/:id", to: "my_academy_ideas#show", constraints: { id: /\d+/ }
       get "my/academy/promo-codes", to: "my_academy_promo_codes#index"
       # 2026-12-09 : v2 : « Bons-cadeaux » de l'Academy (lentille `academio`).

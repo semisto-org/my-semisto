@@ -155,6 +155,8 @@ class UserMerge
     # trace « présent réel ». Se réécrit vers le survivant ; l'index unique
     # (événement × personne) impose le dédoublonnage quand les deux comptes ont
     # ouvert la même réunion.
+    # Academy › Idées: who carries an idea. It follows the survivor.
+    "idea_notes.owner_id"                   => {},
     # T5 Réunions (ISC-813/814) — une action de réunion porte DEUX références :
     # qui la portera (owner) et qui l'a relevée (created_by). Les deux suivent
     # le survivant — le travail relevé en séance ne s'efface pas parce que deux

@@ -24,38 +24,6 @@ class ApiMyAcademyIdeasPromoCodesTest < ActionDispatch::IntegrationTest
     Project.create!(hub: hub, name: name, kind: "academy", creator: @me)
   end
 
-  test "idées : les plus récentes d'abord, aperçu des notes, liens React, onglets" do
-    old = @hub.idea_notes.create!(title: "Visite d'une forêt comestible", content: "En mai, chez un voisin", category: "Visite", tags: %w[printemps])
-    old.update_column(:updated_at, 2.days.ago)
-    new = @hub.idea_notes.create!(title: "Atelier greffe", category: "Atelier", tags: %w[hiver arbres])
-
-    a = read("ideas")
-    assert_equal [ new.id, old.id ], a["ideas"].map { |i| i["id"] }
-    assert_equal 2, a["total"]
-    visit = a["ideas"].last
-    assert_equal({ "id" => old.id, "title" => "Visite d'une forêt comestible", "category" => "Visite", "tags" => %w[printemps],
-                   "preview" => "En mai, chez un voisin", "edit" => "/app/academy/ideas/#{old.id}" }, visit)
-    assert_equal %w[Atelier Visite], a["filters"]["categories"]
-    assert_equal %w[arbres hiver printemps], a["filters"]["tags"]
-    assert_equal "/app/academy/ideas/new", a["actions"]["news_item"]
-    assert_equal "/app/academy/types/{id}/sessions", a["actions"]["activity"]
-    assert_equal "/app/academy/ideas", a["tabs"].find { |o| o["key"] == "ideas" }["url"]
-  end
-
-  test "idées : recherche sans accents, filtres catégorie (sans la casse) et tag, comme la v1" do
-    @hub.idea_notes.create!(title: "Visite d'une forêt comestible", category: "Visite", tags: %w[printemps])
-    @hub.idea_notes.create!(title: "Atelier greffe", category: "Atelier", tags: %w[hiver])
-
-    searched = read("ideas", q: "foret")
-    assert_equal [ "Visite d'une forêt comestible" ], searched["ideas"].map { |i| i["title"] }
-    assert_equal [ "foret" ], searched["words"]
-    assert_equal 2, searched["total"], "le total reste celui du carnet"
-    assert_equal [ "Atelier greffe" ], read("ideas", category: "atelier")["ideas"].map { |i| i["title"] }
-    assert_equal "Atelier", read("ideas", category: "atelier")["filters"]["category"]
-    assert_equal [ "Visite d'une forêt comestible" ], read("ideas", tag: "printemps")["ideas"].map { |i| i["title"] }
-    assert_nil read("ideas", tag: "inconnu")["filters"]["tag"], "un tag qui n'existe pas n'est pas un filtre"
-  end
-
   test "codes promo : actifs d'abord, réduction, état, activités, validité, utilisations" do
     focus = activity!("Focus forêt comestible")
     active = @hub.promo_codes.create!(code: "FOCUS790", label: "Anciens", discount_kind: "price", amount_cents: 79_000, max_uses: 10,
@@ -117,49 +85,10 @@ class ApiMyAcademyIdeasPromoCodesTest < ActionDispatch::IntegrationTest
     catalunya.promo_codes.create!(code: "PODA", discount_kind: "percent", percent_off: 10)
 
     a = read("ideas")
-    assert_empty a["ideas"]
+    assert_empty a["reserve"]
     assert_equal 0, a["total"]
-    assert_empty a["filters"]["categories"]
-    assert_empty a["filters"]["tags"]
-    assert_empty read("ideas", q: "poda")["ideas"]
+    assert_empty read("ideas", q: "poda")["reserve"]
     assert_empty read("promo-codes")["codes"]
-  end
-
-  # ── Le formulaire d'une idée (noter, modifier) ──────────────────────────
-
-  def idea_json(path)
-    get "/api/v1/my/academy/ideas/#{path}"
-    assert_response :success
-    JSON.parse(response.body).fetch("academy_idea")
-  end
-
-  test "formulaire d'idée : une idée neuve est vide, avec ce que le carnet emploie déjà" do
-    @hub.idea_notes.create!(title: "Atelier greffe", category: "Atelier", tags: %w[hiver arbres])
-    f = idea_json("new")
-    assert_nil f["idea"]
-    assert_equal [ "Atelier" ], f["categories"]
-    assert_equal %w[arbres hiver], f["notebook_tags"]
-    assert_equal "/app/academy/ideas", f["return_to"]
-    assert_equal "/app/academy/ideas", f["tabs"].find { |o| o["key"] == "ideas" }["url"]
-  end
-
-  test "formulaire d'idée : une idée d'avant l'éditeur riche reprend son texte brut en paragraphes, échappé" do
-    idea = @hub.idea_notes.create!(title: "Idée", category: "Visite", tags: %w[mai], content: "Première ligne\nseconde <b>ligne</b>\n\nAutre paragraphe")
-    f = idea_json(idea.id)["idea"]
-    assert_equal [ idea.id, "Idée", "Visite", %w[mai], true ], f.values_at("id", "title", "category", "tags", "notes_editable")
-    assert_includes f["notes_source_html"], "<p>Première ligne<br>seconde &lt;b&gt;ligne&lt;/b&gt;</p>"
-    assert_includes f["notes_source_html"], "<p>Autre paragraphe</p>"
-  end
-
-  test "formulaire d'idée : l'idée d'un autre hub n'existe pas, et sans le grant academio c'est 403" do
-    elsewhere = hubs(:catalunya).idea_notes.create!(title: "Ailleurs")
-    get "/api/v1/my/academy/ideas/#{elsewhere.id}"
-    assert_response :not_found
-    InterfaceGrant.where(user: @me, hub: @hub, interface: "academio").delete_all
-    %w[new 1].each do |finish|
-      get "/api/v1/my/academy/ideas/#{finish}"
-      assert_response :forbidden
-    end
   end
 
   # ── Le formulaire d'un code promo (créer, modifier) ──────────────────────

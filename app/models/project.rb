@@ -80,6 +80,8 @@ class Project < ApplicationRecord
   # référentiel d'un autre hub, même via l'API (enforcement au niveau modèle).
   belongs_to :training_type, optional: true
   belongs_to :training_location, optional: true
+  # The idea of the notebook this session was created from.
+  belongs_to :idea_note, optional: true
 
   has_many :project_memberships, dependent: :destroy
   # #1021 (ISC-860) — les groupes du hub LIÉS à ce projet. Ils ne remplacent pas

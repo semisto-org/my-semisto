@@ -57,7 +57,13 @@ namespace :academio do
     end
   end
   resources :ideas, only: %i[index create update destroy] do
-    post :promote, on: :member
+    member do
+      post :promote
+      # The card of an idea: put it in progress, gather its duplicates, create a session.
+      post :start
+      post :merge
+      post :sessions, action: :create_session
+    end
   end
   # 2026-10-22 — les sondages (dates ou réponses libres) et leurs réponses.
   resources :polls, only: %i[index show create update destroy] do

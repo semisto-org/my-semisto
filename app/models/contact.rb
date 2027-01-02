@@ -659,6 +659,7 @@ class Contact < ApplicationRecord
       [ class_sessions.where("schedule_entries.facilitator_ids @> ?::jsonb OR schedule_entries.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
       [ SessionProgramItem.where(project_id: Project.where(hub_id: hub_id).select(:id))
                           .where("session_program_items.facilitator_ids @> ?::jsonb OR session_program_items.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
+      [ IdeaNote.where(hub_id: hub_id).where("idea_notes.facilitator_ids @> ?::jsonb OR idea_notes.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
       [ TrainingType.where(hub_id: hub_id).where("training_types.trainer_ids @> ?::jsonb OR training_types.trainer_ids @> ?::jsonb", n, t), "trainer_ids" ]
     ].each do |cites, column|
       cites.klass.where(id: cites.select(:id)).find_each do |row|

@@ -41,7 +41,7 @@ export function Breadcrumb({
             ...sep,
             <li key={key} className="min-w-0 [overflow-wrap:anywhere]">
               {it.to && !last ? (
-                <Link to={it.to} className={`inline-flex min-h-11 min-w-11 items-center font-bold text-prune underline hover:text-encre ${FOCUS}`}>
+                <Link to={it.to} className={`inline-flex min-h-11 min-w-11 items-center font-bold text-prune md:min-w-0 underline hover:text-encre ${FOCUS}`}>
                   {it.label}
                 </Link>
               ) : (

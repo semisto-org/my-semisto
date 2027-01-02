@@ -1,49 +1,42 @@
 module Api
   module V1
-    # v2 : l'onglet « Idées » de l'Academy en React (`/app/academy/ideas`), dans le
-    # hub courant. Les mêmes lectures que l'écran v1 (`Academio::IdeasController#index`) :
-    # la recherche plein texte (titre, notes, catégorie, tags), les filtres catégorie
-    # et tag, les idées les plus récemment modifiées d'abord. La garde est celle de la
-    # lentille v1 : le scope `academio` d'`Api::V1::Academio::BaseController`, relu à
-    # chaque requête. Les gestes passent par les routes qui existent déjà
-    # (`POST`, `PATCH` et `DELETE /academio/ideas`, `POST /academio/ideas/{id}/promote`).
-    # `news_item` et `show` lisent le formulaire d'une idée (noter, modifier) : l'idée
-    # d'un autre hub n'existe pas, 404.
+    # Academy › Idées in React (`/app/academy/ideas`), in the current hub: the page
+    # (what is in progress, what waits in the reserve, what became an activity), the
+    # card of one idea with its seven questions, and the sorting of the notebook.
+    # The guard is the scope `academio` of `Api::V1::Academio::BaseController`, read
+    # again at each request; the writes go through `/academio/ideas`. An idea of
+    # another hub does not exist: 404.
     class MyAcademyIdeasController < Academio::BaseController
+      # `q` searches titles, notes, category and tags; `theme` keeps one theme. Both
+      # only narrow the reserve.
       def index
-        notes = Current.hub.idea_notes
+        notes = Current.hub.idea_notes.kept.includes(:owner, :training_type, :training_location)
+                       .with_rich_text_notes.with_rich_text_audience.with_rich_text_takeaways.order(updated_at: :desc).to_a
         q = params[:q].to_s.strip
-        categories = notes.categories_employees
-        tags = notes.used_tags
-        category = categories.find { |c| c.casecmp?(params[:category].to_s) }
-        tag = tags.find { |t| t == params[:tag].to_s }
-
-        scope = notes
-        scope = scope.search_query(q) if q.present?
-        scope = scope.in_category(category) if category
-        scope = scope.taguees(tag) if tag
-        ideas = scope.with_rich_text_notes.order(updated_at: :desc).to_a
+        theme = IdeaNote::THEMES.find { |t| t == params[:theme] }
+        found = q.present? ? Current.hub.idea_notes.search_query(q).pluck(:id).to_set : nil
 
         render json: AcademyIdeasResource.new(
-          AcademyIdeasResource::Page.new(ideas: ideas, total: notes.count, q: q, categories: categories, tags: tags,
-                                         category: category, tag: tag)
+          AcademyIdeasResource::Page.new(ideas: notes, found: found, q: q, theme: theme, sessions: sessions_of(notes),
+                                         set_aside: Current.hub.idea_notes.where(stage: "set_aside").count)
         ).serialize
       end
 
-      def news_item
-        render json: form(nil)
+      def show
+        idea = Current.hub.idea_notes.find(params[:id])
+        render json: AcademyIdeaResource.new(AcademyIdeaResource::Page.new(idea: idea, sessions: sessions_of([ idea ]).fetch(idea.id, []))).serialize
       end
 
-      def show
-        render json: form(Current.hub.idea_notes.find(params[:id]))
+      def sorting
+        ideas = Current.hub.idea_notes.includes(:training_type).with_rich_text_notes.with_rich_text_audience.with_rich_text_takeaways.order(:title).to_a
+        render json: AcademyIdeasSortingResource.new(AcademyIdeasSortingResource::Page.new(ideas: ideas)).serialize
       end
 
       private
 
-      def form(idea)
-        notes = Current.hub.idea_notes
-        page = AcademyIdeaResource::Page.new(idea: idea, categories: notes.categories_employees, tags: notes.used_tags)
-        AcademyIdeaResource.new(page).serialize
+      # Only the sessions this person can open: a session is closed to who is not in it.
+      def sessions_of(ideas)
+        accessible_projects.where(idea_note_id: ideas.map(&:id)).where.not(status: "trashed").order(:starts_on, :id).group_by(&:idea_note_id)
       end
     end
   end

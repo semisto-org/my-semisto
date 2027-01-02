@@ -1,35 +1,22 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { ApiError } from "../../../api/client";
-import { usePromoteIdea, useIdeas, useDeleteIdea, type Idea, type Ideas as IdeaData } from "../../../api/academyIdeas";
-import { SearchableList } from "../../../ui/SearchableList";
-import { button as buttonClass, createButton as createButtonClass, AcademyFrame, AppLink, card as cardClass, focus, useLens } from "../AcademyLayout";
-import { Dialog } from "./Dialog";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
+import { useIdeaGesture, useIdeas, type Idea, type Ideas as IdeaData } from "../../../api/academyIdeas";
+import { Avatar } from "../../../ui/Avatar";
+import { AcademyFrame, AppLink, card as cardClass, createButton, focus, useLens } from "../AcademyLayout";
+import { answers, inputClass, pathOf, plain, plural, questionTitle, Refusal, sectionTitle, SevenBar, StartButton, textLink } from "./parts";
 
-// Academy › Idées, d'après l'écran v1 `/academio/ideas` : le carnet des
-// activités à monter un jour. Recherche dans le titre, les notes, la
-// catégorie et les tags (les mots trouvés sont surlignés), filtres par
-// catégorie et par tag. Sur chaque idée : « En faire une activité » (la
-// modale qui confirme et laisse corriger le nom), « Supprimer » (après
-// confirmation). Noter une idée et la modifier (éditeur riche) ouvrent `IdeaPage`.
+// Academy › Idées (Michael, 2027-01-02): from a drawer of notes to the place where an
+// activity takes shape. Note an idea in one line; work on three at a time, each with
+// its next question; find the others in the reserve, the most complete first; and see
+// those that became activities. The card of an idea is `IdeaPage`.
 export function Ideas() {
   const lens = useLens();
   const [params] = useSearchParams();
   const query = useIdeas(params, lens === true);
 
   return (
-    <AcademyFrame
-      section="Idées"
-      tab="ideas"
-      lens={lens}
-      query={query}
-      actions={(d) => (
-        <AppLink url={d.actions.news_item} className={createButtonClass} data-testid="nouvelle-idee">
-          <span aria-hidden="true">+</span>Nouvelle idée
-        </AppLink>
-      )}
-    >
-      {(d) => <Notebook d={d} loading={query.isPlaceholderData} />}
+    <AcademyFrame section="Idées" tab="ideas" lens={lens} query={query}>
+      {(d) => <Page d={d} loading={query.isPlaceholderData} />}
     </AcademyFrame>
   );
 }
@@ -80,23 +67,214 @@ export function highlight(text: string, words: string[]): ReactNode {
   return chunks;
 }
 
-function Notebook({ d, loading }: { d: IdeaData; loading: boolean }) {
-  const [, setParams] = useSearchParams();
-  const f = d.filters;
-  const filter = Boolean(f.q || f.category || f.tag);
-  const bar = useRef<HTMLDivElement>(null);
-  const [announcement, setAnnouncement] = useState("");
-  const status = useRef<HTMLParagraphElement>(null);
-  // Après une suppression : on attend le carnet relu pour y placer le focus.
-  const [after, setAfter] = useState<{ neighbourRecord: number | null; before: IdeaData } | null>(null);
-  useEffect(() => {
-    if (!after || d === after.before) return;
-    const target = after.neighbourRecord === null ? null : document.querySelector<HTMLElement>(`[data-idea="${after.neighbourRecord}"] h2`);
-    (target ?? status.current)?.focus();
-    setAfter(null);
-  }, [after, d]);
+const SHOWN = 8;
 
-  const set = (key: string, value: string) =>
+function Page({ d, loading }: { d: IdeaData; loading: boolean }) {
+  const { duplicates, without_theme: withoutTheme, set_aside: setAside } = d.sorting;
+  return (
+    <>
+      <Capture />
+      {d.total === 0 && (
+        <div className={`${cardClass} p-6`}>
+          <h2 className={sectionTitle}>Aucune idée pour l'instant</h2>
+          <p className="mb-0 mt-2 text-encre-douce">Les formations, visites et rencontres qu'on aimerait monter un jour, avant qu'elles ne se perdent.</p>
+        </div>
+      )}
+
+      {d.total > 0 && (
+        <section aria-labelledby="ideas-in-progress" className="flex flex-col gap-4">
+          <div>
+            <h2 id="ideas-in-progress" className={sectionTitle}>
+              En chantier
+            </h2>
+            <p className="m-0 mt-1 text-[15px] text-texte-discret">Trois idées à la fois au maximum, pour que chacune aboutisse.</p>
+          </div>
+          {d.in_progress.length > 0 ? (
+            <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-2 lg:grid-cols-3">
+              {d.in_progress.map((idea) => (
+                <InProgress key={idea.id} idea={idea} />
+              ))}
+            </ul>
+          ) : (
+            <p className="m-0 rounded-[18px] border border-dashed border-encre/25 px-5 py-6 text-encre-douce">Rien en chantier. Choisis « Creuser » sur une idée de la réserve pour commencer.</p>
+          )}
+        </section>
+      )}
+
+      {(duplicates > 0 || withoutTheme > 0) && (
+        <section aria-labelledby="ideas-sorting" className="flex flex-col gap-3.5 rounded-[18px] bg-tuile-ble px-5 py-4 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <h2 id="ideas-sorting" className="m-0 text-base font-black text-encre">
+              Le carnet a besoin d'un tri
+            </h2>
+            <p className="m-0 mt-0.5 text-[15px] text-encre-douce">{sortingText(duplicates, withoutTheme)}</p>
+          </div>
+          <Link to="/academy/ideas/sorting" className={plain}>
+            Trier les notes
+          </Link>
+        </section>
+      )}
+
+      {d.reserve_total > 0 && <Reserve d={d} loading={loading} />}
+
+      {d.launched.length > 0 && (
+        <section aria-labelledby="ideas-launched" className="flex flex-col gap-4">
+          <div>
+            <h2 id="ideas-launched" className={sectionTitle}>
+              Devenues des activités
+            </h2>
+            <p className="m-0 mt-1 text-[15px] text-texte-discret">Leur fiche reste ici, pour les refaire.</p>
+          </div>
+          <ul className={`${cardClass} m-0 list-none px-[18px] py-1 sm:px-6 sm:py-2`}>
+            {d.launched.map((idea) => (
+              <li key={idea.id} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 border-b border-encre/10 py-3 last:border-0">
+                <Title idea={idea} words={[]} />
+                <span className="flex flex-wrap gap-x-4">
+                  {idea.sessions.map((s) => (
+                    <AppLink key={s.id} url={s.url} className={textLink}>
+                      {s.starts_on ? `Session du ${day(s.starts_on)}` : "Session sans date"}
+                    </AppLink>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {setAside > 0 && duplicates === 0 && withoutTheme === 0 && (
+        <Link to="/academy/ideas/sorting" className={`${textLink} self-start`}>
+          {plural(setAside, "note mise de côté", "notes mises de côté")}
+        </Link>
+      )}
+    </>
+  );
+}
+
+const day = (iso: string) =>
+  new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`)).replace(/^1 /, "1er ");
+
+function sortingText(duplicates: number, withoutTheme: number): string {
+  const first = duplicates > 0 ? plural(duplicates, "idée est notée plusieurs fois", "idées sont notées plusieurs fois") : "";
+  const second = withoutTheme > 0 ? plural(withoutTheme, "attend un thème", "attendent un thème") : "";
+  return `${[first, second].filter(Boolean).join(", et ")}.`;
+}
+
+// One line, and the idea is kept. « Nouvelle idée » of before leads here.
+function Capture() {
+  const [title, setTitle] = useState("");
+  const [noted, setNoted] = useState<{ id: number; title: string } | null>(null);
+  const gesture = useIdeaGesture();
+  const field = useRef<HTMLInputElement>(null);
+  const asked = useLocation().pathname.endsWith("/ideas/new");
+  useEffect(() => {
+    if (asked) field.current?.focus();
+  }, [asked]);
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    if (gesture.isPending) return;
+    if (!title.trim()) return field.current?.focus();
+    setNoted(null);
+    gesture.mutate(
+      { gesture: "note", title: title.trim() },
+      {
+        onSuccess: (r) => {
+          setTitle("");
+          if (r) setNoted(r.idea);
+          field.current?.focus();
+        },
+      },
+    );
+  };
+  return (
+    <form onSubmit={send} noValidate className="flex flex-col gap-2">
+      <div className="flex items-center gap-2.5">
+        {/* The short wording is for a phone, where the long one would be cut. */}
+        <input
+          ref={field}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          aria-label="Nouvelle idée"
+          placeholder={typeof window.matchMedia === "function" && window.matchMedia("(max-width: 639px)").matches ? "Une idée ? Écris-la en une ligne" : "Une idée d'activité ? Écris-la en une ligne, on la creusera plus tard"}
+          autoComplete="off"
+          maxLength={250}
+          className={inputClass}
+        />
+        <button type="submit" aria-disabled={gesture.isPending} className={`${createButton} min-h-[46px]! px-[18px] aria-disabled:opacity-60`}>
+          Noter
+        </button>
+      </div>
+      <p role="status" className="m-0 text-[15px] text-encre empty:sr-only">
+        {noted && (
+          <>
+            « {noted.title} » est dans la réserve.{" "}
+            <Link to={`/academy/ideas/${noted.id}`} className={`font-bold text-prune underline underline-offset-[3px] ${focus}`}>
+              Ouvrir sa fiche
+            </Link>
+          </>
+        )}
+      </p>
+      <Refusal error={gesture.error} />
+    </form>
+  );
+}
+
+function InProgress({ idea }: { idea: Idea }) {
+  return (
+    <li className={`${cardClass} flex min-w-0 flex-col gap-3.5 px-[22px] py-5`} data-testid="idea-in-progress">
+      <div className="flex flex-col gap-0.5">
+        {idea.type && <span className="text-sm font-bold text-prune">{idea.type}</span>}
+        <h3 className="m-0 text-xl font-black leading-tight text-encre [overflow-wrap:anywhere]">{idea.title}</h3>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <SevenBar count={idea.answered} />
+        <span className="text-sm text-texte-discret">{answers(idea.answered)}</span>
+      </div>
+      <div className="flex flex-col gap-0.5 rounded-[14px] bg-[#f6f2ea] px-3.5 py-3">
+        <span className="text-[13px] text-texte-discret">{idea.next_question ? "Prochaine question" : "Tout est prêt"}</span>
+        <span className="text-base font-bold text-encre">{idea.next_question ? questionTitle(idea.next_question) : "Il ne reste que la date"}</span>
+      </div>
+      <p className="m-0 mt-auto flex min-h-7 items-center gap-2 text-sm font-bold text-encre-douce">
+        {idea.owner ? (
+          <>
+            <Avatar name={idea.owner.name} size={28} />
+            <span className="sr-only">Portée par </span>
+            {idea.owner.first_name}
+          </>
+        ) : (
+          <span className="font-normal text-texte-discret">Personne ne la porte encore</span>
+        )}
+      </p>
+      <Link to={pathOf(idea.url)} className={plain}>
+        Continuer<span className="sr-only"> « {idea.title} »</span>
+      </Link>
+    </li>
+  );
+}
+
+function Title({ idea, words }: { idea: Idea; words: string[] }) {
+  return (
+    <div className="min-w-0">
+      <h3 className="m-0 text-base font-bold leading-snug">
+        <Link to={pathOf(idea.url)} className={`text-encre no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}>
+          {highlight(idea.title, words)}
+        </Link>
+      </h3>
+      {idea.preview && <p className="m-0 truncate text-sm text-texte-discret">{highlight(idea.preview, words)}</p>}
+    </div>
+  );
+}
+
+function Reserve({ d, loading }: { d: IdeaData; loading: boolean }) {
+  const [params, setParams] = useSearchParams();
+  const [all, setAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const filtered = Boolean(d.filters.q || d.filters.theme);
+  const rows = all ? d.reserve : d.reserve.slice(0, SHOWN);
+  const more = d.reserve.length - rows.length;
+
+  const set = (key: string, value: string) => {
+    setAll(false);
     setParams(
       (before) => {
         const p = new URLSearchParams(before);
@@ -104,94 +282,83 @@ function Notebook({ d, loading }: { d: IdeaData; loading: boolean }) {
         else p.delete(key);
         return p;
       },
-      { replace: key === "q" },
+      { replace: true },
     );
+  };
+  const theme = params.get("theme") ?? "";
+  const chip = (key: string, label: string) => (
+    <button
+      key={key}
+      type="button"
+      aria-pressed={theme === key}
+      onClick={() => set("theme", key)}
+      className={`min-h-11 rounded-full border px-[15px] text-[14.5px] font-bold ${theme === key ? "border-encre bg-encre text-white" : "border-encre/18 bg-white text-encre-douce hover:bg-survol-liste"} ${focus}`}
+    >
+      {label}
+    </button>
+  );
 
   return (
-    <>
-      {d.total > 0 && (
-        <div ref={bar} role="search" aria-label="Filtres" className="flex flex-wrap items-center gap-2">
-          <Search onSearch={(q) => set("q", q)} />
-          {f.categories.length > 0 && (
-            <SearchableList
-              label="Filtrer par catégorie"
-              testId="idees-categorie"
-              className="w-full sm:w-60"
-              value={f.category ?? ""}
-              options={[{ value: "", label: "Toutes les catégories" }, ...f.categories.map((c) => ({ value: c, label: c }))]}
-              onChoose={(v) => set("category", v)}
-            />
-          )}
-          {f.tags.length > 0 && (
-            <SearchableList
-              label="Filtrer par tag"
-              testId="idees-tag"
-              className="w-full sm:w-60"
-              value={f.tag ?? ""}
-              options={[{ value: "", label: "Tous les tags" }, ...f.tags.map((t) => ({ value: t, label: `#${t}` }))]}
-              onChoose={(v) => set("tag", v)}
-            />
-          )}
-          {filter && (
-            <button
-              type="button"
-              onClick={() => {
-                setParams(new URLSearchParams());
-                bar.current?.querySelector<HTMLInputElement>("input[type=search]")?.focus();
-              }}
-              className={`inline-flex min-h-11 items-center px-2 text-sm text-encre-douce underline underline-offset-2 hover:text-encre ${focus}`}
-            >
-              Réinitialiser
-            </button>
-          )}
+    <section aria-labelledby="ideas-reserve" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="ideas-reserve" className={sectionTitle}>
+            En réserve
+          </h2>
+          <p role="status" aria-busy={loading} className="m-0 mt-1 text-[15px] text-texte-discret">
+            {filtered ? `${plural(d.reserve.length, "idée trouvée", "idées trouvées")} sur ${d.reserve_total}.` : d.reserve_total > 1 ? `${d.reserve_total} idées, les plus avancées en premier.` : "1 idée."}
+          </p>
+        </div>
+        <Search onSearch={(q) => set("q", q)} />
+      </div>
+      {d.themes.length > 0 && (
+        <div role="group" aria-label="Thème" className="flex flex-wrap gap-2">
+          {chip("", "Toutes")}
+          {d.themes.map((t) => chip(t.key, t.label))}
         </div>
       )}
-
-      {/* Vides, les deux régions restent dans l'arbre d'accessibilité (sr-only, pas hidden) : leur premier message est annoncé. */}
-      <p role="status" aria-busy={loading} className="m-0 text-sm text-texte-discret empty:sr-only" data-testid="idees-compte">
-        {filter ? account(d.ideas.length, d.total) : ""}
-      </p>
-      <p ref={status} tabIndex={-1} role="status" className="m-0 text-sm font-semibold text-ton-succes focus:outline-none empty:sr-only" data-testid="idees-annonce">
-        {announcement}
-      </p>
-
-      {d.ideas.length > 0 ? (
-        <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3" data-testid="idees">
-          {d.ideas.map((idea, i) => (
-            <Card
+      {rows.length > 0 ? (
+        <ul ref={list} className={`${cardClass} m-0 list-none px-[18px] py-1 sm:px-6 sm:py-2`}>
+          {rows.map((idea) => (
+            <li
               key={idea.id}
-              idea={idea}
-              words={d.words}
-              activity={d.actions.activity}
-              onDeleted={() => {
-                setAnnouncement("Idée supprimée.");
-                // Le focus va à l'idée suivante (sinon la précédente, sinon l'annonce).
-                setAfter({ neighbourRecord: (d.ideas[i + 1] ?? d.ideas[i - 1])?.id ?? null, before: d });
-              }}
-            />
+              data-testid="idea-in-reserve"
+              className="flex items-center gap-3 border-b border-encre/10 py-[13px] last:border-0 md:grid md:grid-cols-[minmax(0,1.9fr)_190px_130px_104px] md:gap-[18px] md:py-[11px]"
+            >
+              <div className="min-w-0 flex-1">
+                <Title idea={idea} words={d.words} />
+                <p className="m-0 text-sm text-texte-discret empty:hidden md:hidden">
+                  {[idea.theme, idea.answered > 0 ? answers(idea.answered) : null].filter(Boolean).join(", ")}
+                </p>
+              </div>
+              <span className="hidden text-[15px] text-encre-douce md:block">{idea.theme}</span>
+              <span className={`hidden text-sm md:block ${idea.answered > 0 ? "font-bold text-encre" : "text-texte-discret"}`}>{idea.answered > 0 ? answers(idea.answered) : "Pas commencée"}</span>
+              <div className="flex flex-none flex-col">
+                <StartButton idea={idea} current={d.in_progress} max={d.max_in_progress} />
+              </div>
+            </li>
           ))}
         </ul>
-      ) : filter ? (
-        <div className={`${cardClass} p-6`} data-testid="idees-aucune">
-          <h2 className="m-0 text-lg font-black text-encre">Aucune idée trouvée</h2>
-          <p className="mb-0 mt-2 text-encre-douce">Rien ne correspond à cette recherche. Essaie un autre mot, ou réinitialise les filtres.</p>
-        </div>
       ) : (
-        <div className={`${cardClass} p-6`} data-testid="idees-vide">
-          <h2 className="m-0 text-lg font-black text-encre">Aucune idée pour l'instant</h2>
-          <p className="mb-4 mt-2 text-encre-douce">Les formations, visites et activités qu'on aimerait monter un jour, avant qu'elles ne se perdent.</p>
-          <AppLink url={d.actions.news_item} className={createButtonClass}>
-            <span aria-hidden="true">+</span>Nouvelle idée
-          </AppLink>
-        </div>
+        <p className={`${cardClass} m-0 p-6 text-encre-douce`}>Aucune idée ne correspond. Essaie un autre mot, ou reviens à « Toutes ».</p>
       )}
-    </>
+      {more > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            setAll(true);
+            requestAnimationFrame(() => list.current?.querySelectorAll<HTMLElement>("h3 a")[SHOWN]?.focus());
+          }}
+          className={`${plain} self-center`}
+        >
+          {more > 1 ? `Voir les ${more} autres` : "Voir la dernière"}
+        </button>
+      )}
+    </section>
   );
 }
 
-const account = (n: number, total: number) => (n === 0 ? `Aucune idée sur ${total}` : `${n} ${n > 1 ? "idées" : "idée"} sur ${total}`);
-
-// La recherche, lancée en tapant ; le champ suit l'adresse (?q=).
+// The search starts while typing; the field follows the address (?q=).
 function Search({ onSearch }: { onSearch: (q: string) => void }) {
   const [params] = useSearchParams();
   const value = params.get("q") ?? "";
@@ -203,208 +370,16 @@ function Search({ onSearch }: { onSearch: (q: string) => void }) {
     <input
       type="search"
       value={text}
-      aria-label="Chercher dans le carnet"
-      placeholder="Chercher dans le carnet…"
+      aria-label="Chercher une idée"
+      placeholder="Chercher une idée"
       autoComplete="off"
-      data-testid="idees-q"
       onChange={(e) => {
         const q = e.target.value;
         setText(q);
         window.clearTimeout(timer.current);
         timer.current = window.setTimeout(() => onSearch(q.trim()), 300);
       }}
-      className="min-h-11 w-full min-w-0 rounded-full border border-encre/20 bg-white px-4 text-[15px] text-encre placeholder:text-texte-discret focus:outline-2 focus:outline-prune sm:max-w-xs"
+      className={`${inputClass} sm:w-[270px]`}
     />
   );
 }
-
-function Card({ idea, words, activity, onDeleted }: { idea: Idea; words: string[]; activity: string; onDeleted: () => void }) {
-  const [open, setOpen] = useState<"promouvoir" | "supprimer" | null>(null);
-  const promoteBtn = useRef<HTMLButtonElement>(null);
-  const deleteBtn = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    const back = open === "promouvoir" ? promoteBtn : deleteBtn;
-    setOpen(null);
-    window.setTimeout(() => back.current?.focus(), 0);
-  };
-  const filter = (key: string, value: string) => `?${new URLSearchParams({ [key]: value }).toString()}`;
-  const bullet = `inline-flex min-h-11 items-center no-underline ${focus}`;
-
-  return (
-    <li className={`${cardClass} flex flex-col p-4`} data-testid="idee" data-idea={idea.id}>
-      <div className="flex items-start justify-between gap-2">
-        <h2 tabIndex={-1} className="m-0 min-w-0 break-words text-lg font-bold text-encre focus:outline-none" data-testid="idee-titre">
-          {highlight(idea.title, words)}
-        </h2>
-        {idea.category && (
-          <Link to={filter("category", idea.category)} className={`${bullet} shrink-0`} data-testid="idee-categorie">
-            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-prune hover:bg-tuile-lavande">
-              <span className="sr-only">Voir les idées </span>
-              {idea.category}
-            </span>
-          </Link>
-        )}
-      </div>
-      {idea.preview && <p className="m-0 mt-1 line-clamp-4 whitespace-pre-line break-words text-sm text-encre-douce">{highlight(idea.preview, words)}</p>}
-      {idea.tags.length > 0 && (
-        <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-1 p-0">
-          {idea.tags.map((t) => (
-            <li key={t}>
-              <Link to={filter("tag", t)} className={bullet} data-testid="idee-tag">
-                <span className="rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce hover:bg-encre/10">
-                  <span className="sr-only">Voir les idées </span>#{t}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 border-t border-encre/5 pt-1 text-sm">
-        <button
-          ref={promoteBtn}
-          type="button"
-          aria-haspopup="dialog"
-          onClick={() => setOpen("promouvoir")}
-          className={`inline-flex min-h-11 items-center font-semibold text-ton-succes hover:text-ton-succes ${focus}`}
-          data-testid="idee-promouvoir"
-        >
-          En faire une activité
-        </button>
-        <span className="flex items-center gap-3">
-          <AppLink url={idea.edit} className={`inline-flex min-h-11 items-center font-medium text-prune hover:underline ${focus}`}>
-            Modifier<span className="sr-only"> « {idea.title} »</span>
-          </AppLink>
-          <button
-            ref={deleteBtn}
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => setOpen("supprimer")}
-            className={`inline-flex min-h-11 items-center text-texte-discret hover:text-alerte ${focus}`}
-            data-testid="idee-supprimer"
-          >
-            Supprimer<span className="sr-only"> « {idea.title} »</span>
-          </button>
-        </span>
-      </div>
-      {open === "promouvoir" && <Promote idea={idea} activity={activity} onClose={close} />}
-      {open === "supprimer" && (
-        <Delete
-          idea={idea}
-          onClose={close}
-          onDeleted={() => {
-            setOpen(null);
-            onDeleted();
-          }}
-        />
-      )}
-    </li>
-  );
-}
-
-// v1 (2026-10-05) : la promotion passe par une modale qui confirme et laisse
-// corriger le nom ; l'activité créée s'ouvre ensuite sur sa page (v2), avec
-// l'annonce du flash v1.
-function Promote({ idea, activity, onClose }: { idea: Idea; activity: string; onClose: () => void }) {
-  const [name, setName] = useState(idea.title);
-  const promote = usePromoteIdea();
-  const navigate = useNavigate();
-  const [empty, setEmpty] = useState(false);
-  const field = useRef<HTMLInputElement>(null);
-  const send = () => {
-    if (promote.isPending) return;
-    if (!name.trim()) {
-      setEmpty(true);
-      field.current?.focus();
-      return;
-    }
-    promote.mutate(
-      { id: idea.id, name: name.trim() },
-      {
-        onSuccess: (r) =>
-          navigate(activity.replace("{id}", String(r.activity_type.id)).replace(/^\/app/, ""), {
-            state: { announcement: `« ${r.activity_type.name} » est entrée au catalogue. Organise sa première session quand tu veux.` },
-          }),
-      },
-    );
-  };
-  return (
-    <Dialog title="En faire une activité" onClose={onClose}>
-      <p className="m-0 text-sm text-encre-douce">L'idée quitte le carnet et entre au catalogue des activités. Tu pourras ensuite y organiser des sessions.</p>
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-        className="flex flex-col gap-3"
-      >
-        <label className="flex flex-col gap-1 text-sm font-semibold text-encre">
-          Nom de l'activité
-          <input
-            ref={field}
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setEmpty(false);
-            }}
-            aria-invalid={empty || undefined}
-            aria-describedby={empty ? `nom-vide-${idea.id}` : undefined}
-            className="min-h-11 rounded-xl border border-encre/20 px-3 text-[15px] font-normal focus:outline-2 focus:outline-prune"
-            data-testid="idee-promouvoir-nom"
-          />
-        </label>
-        {empty && (
-          <p id={`nom-vide-${idea.id}`} role="alert" className="m-0 text-sm font-semibold text-encre">
-            Donne un nom à l'activité.
-          </p>
-        )}
-        {promote.isError && (
-          <p role="alert" className="m-0 text-sm font-semibold text-encre">
-            {error(promote.error)}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="submit" aria-disabled={promote.isPending} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`} data-testid="idee-promouvoir-confirmer">
-            {promote.isPending ? "Création…" : "Créer l'activité"}
-          </button>
-          <button type="button" onClick={onClose} className={`${buttonClass} text-encre-douce hover:bg-survol-liste`}>
-            Annuler
-          </button>
-        </div>
-      </form>
-    </Dialog>
-  );
-}
-
-function Delete({ idea, onClose, onDeleted }: { idea: Idea; onClose: () => void; onDeleted: () => void }) {
-  const remove = useDeleteIdea();
-  return (
-    <Dialog title="Supprimer cette idée ?" onClose={onClose}>
-      <p className="m-0 break-words text-sm text-encre-douce">« {idea.title} » quitte le carnet.</p>
-      {remove.isError && (
-        <p role="alert" className="m-0 text-sm font-semibold text-encre">
-          {error(remove.error)}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          aria-disabled={remove.isPending}
-          onClick={() => {
-            if (!remove.isPending) remove.mutate(idea.id, { onSuccess: onDeleted });
-          }}
-          className={`${buttonClass} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
-          data-testid="idee-supprimer-confirmer"
-        >
-          {remove.isPending ? "Suppression…" : "Supprimer"}
-        </button>
-        <button type="button" onClick={onClose} className={`${buttonClass} text-encre-douce hover:bg-survol-liste`}>
-          Annuler
-        </button>
-      </div>
-    </Dialog>
-  );
-}
-
-const error = (e: unknown) =>
-  e instanceof ApiError && e.status === 404 ? "Cette idée n'est plus dans le carnet. Recharge la page." : "Ça n'a pas abouti. Réessaie.";
