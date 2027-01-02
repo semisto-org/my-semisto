@@ -104,7 +104,6 @@ export function ProjectPeople() {
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { label: "Projets", to: "/projects" },
           ...(valid ? [{ label: d?.project.name ?? "Le projet", to: `/projects/${projectId}` }] : []),
           { label: "Personnes" },
         ]}
@@ -115,8 +114,8 @@ export function ProjectPeople() {
       {closed ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projects" className={`font-bold text-prune underline ${focus}`}>
-            Voir les projets
+          <Link to="/tasks" className={`font-bold text-prune underline ${focus}`}>
+            Voir les tâches
           </Link>
         </p>
       ) : d ? (
@@ -232,7 +231,7 @@ function Members({ d, announce }: Section) {
       onSuccess: () => {
         setConfirm(null);
         if (m.me) {
-          navigate("/projects", { state: { announcement: `Tu as quitté « ${d.project.name} ».` } });
+          navigate("/tasks", { state: { message: `Tu as quitté « ${d.project.name} ».` } });
           return;
         }
         announce(`${m.name} est retiré·e du projet.`);

@@ -1,4 +1,4 @@
-// Projects and their tools: the list, a project's home, people, settings,
+// A project's pages and tools: its home, people, settings,
 // tasks, messages, documents, card tables, retrospectives, reporting.
 import { BREADCRUMB, COMMENTS, ITEM_GESTURES, PAGE_ACTIONS, PAGE_TITLE, PROJECT_TABS, step, type HelpArticle } from "../types";
 
@@ -6,67 +6,6 @@ const P = String.raw`^\/projects\/\d+`;
 const path = (rest: string) => new RegExp(`${P}${rest}$`);
 
 export const PROJECT_ARTICLES: HelpArticle[] = [
-  {
-    id: "projects",
-    title: "Les projets",
-    matches: [/^\/projects$/, /^\/projects\/folders\/\d+$/],
-    intro: "Tous les projets du hub auxquels tu as accès : un chantier de forêt comestible, une formation, un cercle, une équipe.",
-    sections: [
-      {
-        title: "Retrouver un projet",
-        points: [
-          "HQ, en haut, est le projet de tout le hub : annonces, documents communs, tâches partagées.",
-          "Mets un projet en favori (l'étoile, sur sa page) pour le garder en tête de liste.",
-          "Range les projets dans des dossiers pour qu'on s'y retrouve.",
-        ],
-      },
-      {
-        title: "Créer",
-        points: [
-          "« Nouveau projet » : un nom, un type (Design, Standard…) et les personnes à inviter. Tu peux partir d'un modèle.",
-          "Un projet terminé s'archive : il sort de la liste mais reste consultable dans « Projets archivés ».",
-        ],
-      },
-    ],
-    tour: [
-      step(PAGE_ACTIONS, "Créer", "« Nouveau projet » ou « Nouveau dossier » pour ranger les projets."),
-      step(['[data-testid="home-hq-band"]'], "HQ", "Le projet de tout le hub, ouvert à toutes et tous."),
-      step(['main section:has(> #t-projets)', "main section"], "Tes projets", "Ouvre un projet pour voir ses outils : tâches, messages, documents…"),
-    ],
-  },
-  {
-    id: "project-new",
-    title: "Nouveau projet",
-    matches: [/^\/projects\/new$/],
-    intro: "Un projet rassemble des personnes et des outils autour d'un même travail.",
-    sections: [
-      {
-        title: "Bien démarrer",
-        points: [
-          "Le type règle les outils proposés : un projet Design reçoit ce qu'il faut pour un client, un projet Standard reste simple.",
-          "Partir d'un modèle recopie ses listes de tâches, ses documents et ses outils.",
-          "L'accès : sur invitation, ou ouvert à tout le hub.",
-        ],
-      },
-    ],
-    tour: [
-      step(["main form"], "Le projet", "Un nom, un type et, si tu veux, un modèle de départ."),
-      step(['main form button[type="submit"]'], "Créer", "Le projet s'ouvre, prêt à accueillir les personnes et les outils."),
-    ],
-  },
-  {
-    id: "projects-archived",
-    title: "Les projets archivés",
-    matches: [/^\/projects\/archives$/],
-    intro: "Les projets terminés. Rien n'est perdu : tout reste lisible, et un projet se désarchive en un clic.",
-    sections: [
-      {
-        title: "Désarchiver",
-        points: ["Ouvre le projet, puis « Désarchiver » dans son en-tête. Il revient dans la liste des projets."],
-      },
-    ],
-    tour: [step(PAGE_TITLE, "Les projets terminés", "Ouvre un projet pour le relire ou le désarchiver.")],
-  },
   {
     id: "project-home",
     title: "La page d'un projet",

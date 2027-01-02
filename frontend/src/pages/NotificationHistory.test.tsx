@@ -97,7 +97,7 @@ describe("Historique des notifications", () => {
     const groups = within(news).getAllByTestId("historique-groupe");
     expect(groups).toHaveLength(3);
     expect(within(groups[0]!).getByRole("heading", { level: 3, name: "Verger" })).toBeInTheDocument();
-    expect(within(groups[2]!).getByRole("heading", { level: 3, name: "Sans projet" })).toBeInTheDocument();
+    expect(within(groups[2]!).getByRole("heading", { level: 3, name: "Autres" })).toBeInTheDocument();
     // La ligne mène à la cible par la porte qui la marque lue ; sans élément, pas de lien.
     expect(within(groups[0]!).getByRole("link", { name: /Julie a commenté «\sTailler les pommiers\s»/ })).toHaveAttribute("href", "/open/notification/1");
     expect(within(groups[2]!).queryByRole("link")).not.toBeInTheDocument();

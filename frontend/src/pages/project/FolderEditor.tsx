@@ -45,8 +45,8 @@ export function NewFolder() {
       {!valid || (!c && refusal && [403, 404].includes(refusal.status)) ? (
         <NotFound
           h1={h1}
-          link={valid ? `/projects/${projectId}/documents` : "/projects"}
-          labelLink={valid ? "Voir les documents du projet" : "Voir les projets"}
+          link={valid ? `/projects/${projectId}/documents` : "/tasks"}
+          labelLink={valid ? "Voir les documents du projet" : "Voir les tâches"}
           text={
             refusal?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas y créer de dossier."
@@ -158,7 +158,7 @@ export function EditFolder() {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const d = query.data;
-  const back = valid ? folderLink(projectId, currentFolderId) : "/projects";
+  const back = valid ? folderLink(projectId, currentFolderId) : "/tasks";
   const refusal = query.error instanceof ApiError ? query.error : null;
 
   return (
@@ -166,8 +166,8 @@ export function EditFolder() {
       {!valid || (!d && refusal && [403, 404, 422].includes(refusal.status)) ? (
         <NotFound
           h1={h1}
-          link={valid ? back : "/projects"}
-          labelLink={valid ? "Revenir au dossier" : "Voir les projets"}
+          link={valid ? back : "/tasks"}
+          labelLink={valid ? "Revenir au dossier" : "Voir les tâches"}
           text={
             refusal?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas modifier ce dossier."

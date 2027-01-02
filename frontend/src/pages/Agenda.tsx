@@ -162,10 +162,10 @@ export function Agenda() {
     activeFilters.push(`Agenda de ${name ?? "cette personne"}`);
   }
   if (polesBeds) activeFilters.push(`Pôles : ${polesBeds.map((k) => data?.poles.find((p) => p.key === k)?.label ?? k).join(", ")}`);
-  if (filters.favorites) activeFilters.push("Projets favoris");
+  if (filters.favorites) activeFilters.push("Mes favoris");
   if (filters.projects.length > 0) {
     const n = knownProjects(filters.projects, choice.data);
-    activeFilters.push(`${n} projet${n > 1 ? "s" : ""} sur ${choice.data?.projects.length ?? "…"}`);
+    activeFilters.push(`${n} équipe${n > 1 ? "s" : ""} ou activité${n > 1 ? "s" : ""} sur ${choice.data?.projects.length ?? "…"}`);
   }
   if (filters.q) activeFilters.push(`Recherche « ${filters.q} »`);
   if (hubsOff.size > 0) activeFilters.push(`Hubs : ${(data?.hubs ?? []).filter((h) => !hubsOff.has(h.id)).map((h) => h.name).join(", ") || "aucun"}`);

@@ -52,7 +52,7 @@ describe("Chiffres, par projet", () => {
   it("totaux, solde négatif, deux tableaux, renvoi Academy et note des dépenses sans pôle", async () => {
     const { urls } = stub({ "/reports/finance": finances });
     renderPage("/finances/projects?year=2026");
-    await waitFocus("heading", { level: 1, name: "Chiffres: Par projet" });
+    await waitFocus("heading", { level: 1, name: "Chiffres: Par design ou activité" });
     expect(urls[0]).toBe("/api/v1/reports/finance?year=2026");
     expect(screen.getByTestId("finances-recettes").textContent).toMatch(/^1 000,00 €$/);
     expect(screen.getByTestId("finances-solde").textContent).toMatch(/^−30\d?\d?,00 €$/);
@@ -73,7 +73,7 @@ describe("Chiffres, par projet", () => {
       return url.includes("year=2025") ? ok({ error: { code: "boom" } }, 500) : ok(finances);
     }));
     const router = renderPage("/finances/projects?year=2026");
-    await waitFocus("heading", { level: 1, name: "Chiffres: Par projet" });
+    await waitFocus("heading", { level: 1, name: "Chiffres: Par design ou activité" });
     const field = screen.getByRole("combobox", { name: "Exercice" });
     field.focus();
     fireEvent.change(field, { target: { value: "2025" } });
@@ -87,7 +87,7 @@ describe("Chiffres, par projet", () => {
   it("l'état vide des tableaux, sans note quand tout est rattaché", async () => {
     stub({ "/reports/finance": { ...finances, by_pole: [], by_project: [], unallocated_expenses_cents: 0 } });
     renderPage("/finances/projects");
-    await waitFocus("heading", { level: 1, name: "Chiffres: Par projet" });
+    await waitFocus("heading", { level: 1, name: "Chiffres: Par design ou activité" });
     expect(screen.getAllByText("Aucune écriture sur cet exercice.")).toHaveLength(2);
     expect(screen.queryByTestId("finances-sans-pole")).toBeNull();
   });

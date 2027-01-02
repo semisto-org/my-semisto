@@ -123,7 +123,7 @@ export function NotificationHistory() {
                             {g.name}
                           </a>
                         ) : (
-                          (g.name ?? "Sans projet")
+                          (g.name ?? "Autres")
                         )}
                       </h3>
                       <span className="text-sm text-texte-discret" data-testid="historique-groupe-compte">
@@ -134,10 +134,10 @@ export function NotificationHistory() {
                       <button
                         type="button"
                         aria-disabled={action.isPending}
-                        onClick={() => perform({ gesture: "tout", group: key }, newsTitle, `Le groupe ${g.name ?? "sans projet"} est marqué comme lu.`, "Impossible de marquer ce groupe comme lu.")}
+                        onClick={() => perform({ gesture: "tout", group: key }, newsTitle, `Le groupe ${g.name ?? "Autres"} est marqué comme lu.`, "Impossible de marquer ce groupe comme lu.")}
                         className={`${buttonClass} text-prune underline aria-disabled:cursor-wait`}
                       >
-                        Tout marquer lu<span className="sr-only"> : {g.name ?? "sans projet"}</span>
+                        Tout marquer lu<span className="sr-only"> : {g.name ?? "Autres"}</span>
                       </button>
                     )}
                   </div>

@@ -124,13 +124,13 @@ describe("Messagerie : les canaux et la recherche", () => {
     const router = renderPage("/messaging");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau canal" }));
     const box = await findDialog("Nouveau canal");
-    const project = await within(box).findByRole("combobox", { name: "Projet" });
+    const project = await within(box).findByRole("combobox", { name: "Équipe ou activité" });
     // Les projets arrivés, le focus passe du titre au choix du projet.
     await waitFor(() => expect(project).toHaveFocus());
     fireEvent.click(project);
-    expect(within(box).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choisir un projet…", "Verger d'Erpent", "Forêt comestible de Bossière"]);
+    expect(within(box).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choisir une équipe ou une activité…", "Verger d'Erpent", "Forêt comestible de Bossière"]);
     fireEvent.click(within(box).getByRole("button", { name: "Créer le canal" }));
-    expect(within(box).getByRole("alert")).toHaveTextContent("Choisis le projet du canal.");
+    expect(within(box).getByRole("alert")).toHaveTextContent("Choisis l'équipe ou l'activité du canal.");
     fireEvent.click(project);
     fireEvent.click(within(box).getByRole("option", { name: "Verger d'Erpent" }));
     fireEvent.click(within(box).getByRole("button", { name: "Créer le canal" }));
@@ -149,7 +149,7 @@ describe("Messagerie : les canaux et la recherche", () => {
     renderPage("/messaging");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau canal" }));
     const box = await findDialog("Nouveau canal");
-    expect(await within(box).findByText(/Tu n'es membre d'aucun projet actif/)).toBeInTheDocument();
+    expect(await within(box).findByText(/Tu n'es membre d'aucune équipe ni activité en cours/)).toBeInTheDocument();
     expect(within(box).queryByRole("button", { name: "Créer le canal" })).toBeNull();
   });
 
@@ -172,7 +172,7 @@ describe("Messagerie : les canaux et la recherche", () => {
     m = await menu();
     fireEvent.click(within(m).getByRole("menuitem", { name: "Supprimer le canal" }));
     expect(confirm).toHaveBeenCalledWith(
-      "Supprimer le canal « Chat » ? Il disparaît de la Messagerie pour tout le monde. Il reste dans la corbeille du projet, d'où il peut être restauré.",
+      "Supprimer le canal « Chat » ? Il disparaît de la Messagerie pour tout le monde. Il reste dans la corbeille, d'où il peut être restauré.",
     );
     expect(calls.filter((a) => a.method === "DELETE")).toHaveLength(0);
     m = await menu();
@@ -180,7 +180,7 @@ describe("Messagerie : les canaux et la recherche", () => {
     await waitFor(() => expect(calls.find((a) => a.method === "DELETE")?.url).toMatch(/\/my\/messaging\/channels\/40$/));
     await waitFor(() => expect(router.state.location.pathname).toBe("/messaging"));
     await waitFor(() =>
-      expect(screen.getAllByRole("status").map((x) => x.textContent)).toContain("Canal « Chat » supprimé. Il reste dans la corbeille du projet, d'où il peut être restauré."),
+      expect(screen.getAllByRole("status").map((x) => x.textContent)).toContain("Canal « Chat » supprimé. Il reste dans la corbeille, d'où il peut être restauré."),
     );
     expect(screen.getByRole("heading", { level: 1, name: "Messagerie" })).toHaveFocus();
   });
@@ -190,12 +190,12 @@ describe("Messagerie : les canaux et la recherche", () => {
     renderPage("/messaging");
     const nav = await screen.findByRole("navigation", { name: "Conversations" });
     await within(nav).findByRole("link", { name: /Verger d'Erpent/ });
-    expect(within(nav).queryByRole("heading", { name: "Projets archivés" })).toBeNull();
+    expect(within(nav).queryByRole("heading", { name: "Archivés" })).toBeNull();
     fireEvent.change(within(nav).getByRole("searchbox"), { target: { value: "e" } });
     // Pendant une recherche, tous les canaux archivés qui correspondent.
     expect(within(nav).getByRole("link", { name: /Vieux potager/ })).toBeInTheDocument();
     fireEvent.change(within(nav).getByRole("searchbox"), { target: { value: "pepiniere" } });
-    expect(within(nav).getByRole("heading", { name: "Projets archivés" })).toBeInTheDocument();
+    expect(within(nav).getByRole("heading", { name: "Archivés" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: /Ancienne pépinière.*archivé/ })).toBeInTheDocument();
     cleanup();
 

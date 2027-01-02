@@ -106,7 +106,7 @@ export function CardTable() {
   return (
     <div className="flex flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={valid ? `/projects/${id}` : "/projects"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to={valid ? `/projects/${id}` : "/tasks"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {data ? data.project.name : "Projet"}
         </Link>
@@ -121,8 +121,8 @@ export function CardTable() {
           </h1>
           <p className="m-0 text-encre-douce">
             Ce tableau est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to="/projects" className={`font-bold text-prune underline ${focus}`}>
-              Voir les projets
+            <Link to="/tasks" className={`font-bold text-prune underline ${focus}`}>
+              Voir les tâches
             </Link>
           </p>
         </>

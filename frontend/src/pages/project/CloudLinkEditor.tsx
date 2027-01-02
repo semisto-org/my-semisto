@@ -167,8 +167,8 @@ export function NewCloudLink() {
       {!valid || (!c && refusal && [403, 404].includes(refusal.status)) ? (
         <NotFound
           h1={h1}
-          link={valid ? `/projects/${projectId}/documents` : "/projects"}
-          labelLink={valid ? "Voir les documents du projet" : "Voir les projets"}
+          link={valid ? `/projects/${projectId}/documents` : "/tasks"}
+          labelLink={valid ? "Voir les documents du projet" : "Voir les tâches"}
           text={
             refusal?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas y ajouter de lien."

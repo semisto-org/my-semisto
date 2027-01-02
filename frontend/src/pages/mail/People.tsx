@@ -100,7 +100,7 @@ function Known({ person, email, onCreate, onLeave }: { person: MailCorrespondent
         </Block>
       )}
       {projects && projects.length > 0 && (
-        <Block title="Ses projets">
+        <Block title="Ses équipes et activités">
           {projects.map((p) => <li key={p.id}><Link to={`/projects/${p.id}`} className={`${ROW} text-courant font-bold`}>{p.name}</Link></li>)}
         </Block>
       )}

@@ -40,21 +40,21 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
     id: "my-tasks",
     title: "Mes tâches",
     matches: [/^\/my\/tasks$/],
-    intro: "Toutes les tâches qui te sont assignées, tous projets confondus, avec tes rappels personnels.",
+    intro: "Toutes les tâches qui te sont assignées, où qu'elles soient, avec tes rappels personnels.",
     sections: [
       {
         title: "Organiser ta journée",
         points: [
           "Les tâches sont rangées par échéance : en retard, aujourd'hui, bientôt, puis sans date.",
           "Coche une tâche pour la marquer faite. L'étoile la met dans « Ma journée ».",
-          "Le menu ⋯ d'une ligne la déplace, change son échéance ou l'ouvre dans son projet.",
+          "Le menu ⋯ d'une ligne la déplace, change son échéance ou l'ouvre dans sa liste.",
         ],
       },
       {
         title: "Tes rappels",
         points: [
-          "Les rappels sont des post-its à toi seul·e, sans projet : une idée, un coup de fil à passer.",
-          "« Nouvelle tâche » crée une vraie tâche, dans le projet et la liste de ton choix.",
+          "Les rappels sont des post-its à toi seul·e : une idée, un coup de fil à passer.",
+          "« Nouvelle tâche » crée une vraie tâche, dans la liste de ton choix.",
         ],
       },
       {
@@ -63,8 +63,8 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
       },
     ],
     tour: [
-      step(PAGE_ACTIONS, "Nouvelle tâche", "Crée une tâche dans le projet et la liste de ton choix, assignée à toi ou à quelqu'un d'autre."),
-      step(["#filtre-texte", 'main input[aria-label="Filtrer"]'], "Filtrer", "Tape quelques lettres pour ne garder que les tâches qui en parlent, ou choisis un projet."),
+      step(PAGE_ACTIONS, "Nouvelle tâche", "Crée une tâche dans la liste de ton choix, assignée à toi ou à quelqu'un d'autre."),
+      step(["#filtre-texte", 'main input[aria-label="Filtrer"]'], "Filtrer", "Tape quelques lettres pour ne garder que les tâches qui en parlent, ou choisis une équipe ou une activité."),
       step(['[data-testid="post-its"]'], "Tes rappels", "Des post-its à toi seul·e. Clique sur l'un d'eux pour l'ouvrir, le compléter ou le transformer en tâche."),
       step(['main section[aria-label="Ma journée"]'], "Tes tâches", "Rangées par échéance. Coche pour terminer, le menu ⋯ pour déplacer ou replanifier."),
       step(['[data-testid="weekly-tasks-toggle"]'], "Le récapitulatif du lundi", "Reçois tes tâches de la semaine par e-mail, chaque lundi matin."),
@@ -469,7 +469,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
       {
         title: "Qui m'écrit",
         points: [
-          "Clique sur le nom de l'expéditeur pour voir sa fiche, ses inscriptions, ses projets et ses autres conversations.",
+          "Clique sur le nom de l'expéditeur pour voir sa fiche, ses inscriptions et ses autres conversations.",
           "« Créer le contact » apparaît à côté de son adresse quand la personne n'est pas dans nos contacts. La fiche se remplit avec sa signature. Si quelqu'un porte déjà ce nom, tu peux ajouter l'adresse à sa fiche.",
           "Il faut l'accès aux Contacts pour voir et créer les fiches, et l'accès à l'Academy pour les inscriptions.",
         ],
@@ -477,8 +477,8 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
       {
         title: "Une tâche, un fichier à garder",
         points: [
-          "Le menu ··· d'une conversation contient « Créer une tâche » : pour toi, dans les tâches du collectif ou dans un projet. La tâche garde le lien vers l'email, et la conversation montre la tâche.",
-          "Le dossier à côté d'une pièce jointe la copie dans la Bibliothèque ou dans les documents d'un projet. « Tout ranger » les copie ensemble.",
+          "Le menu ··· d'une conversation contient « Créer une tâche » : pour toi, dans les tâches du collectif ou dans une activité. La tâche garde le lien vers l'email, et la conversation montre la tâche.",
+          "Le dossier à côté d'une pièce jointe la copie dans la Bibliothèque ou dans les documents d'une activité. « Tout ranger » les copie ensemble.",
         ],
       },
       {
@@ -500,12 +500,12 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
     id: "messaging",
     title: "La Messagerie",
     matches: [/^\/messaging(\/.*)?$/],
-    intro: "Les conversations au fil de l'eau : les canaux des équipes et des projets, et les messages directs.",
+    intro: "Les conversations au fil de l'eau : les canaux des équipes et des activités, et les messages directs.",
     sections: [
       {
         title: "Les conversations",
         points: [
-          "Les canaux rassemblent une équipe ou un projet ; les messages directs, deux personnes ou plus.",
+          "Les canaux rassemblent une équipe ou une activité ; les messages directs, deux personnes ou plus.",
           "Réponds dans un fil pour ne pas mélanger les sujets. « Fils » rassemble ceux que tu suis.",
           "« Garder de côté » met un message de côté pour plus tard, et peut en faire une tâche.",
           "« Projets de design » montre les discussions des cartes de Terranova, avec leurs fils et les endroits dont on parle. Tu y réponds ici ou dans Terranova : ce sont les mêmes messages.",
@@ -552,7 +552,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
     id: "search",
     title: "La recherche",
     matches: [/^\/search$/],
-    intro: "La recherche trouve un projet, une personne, une tâche, un document ou un message, partout où tu as accès.",
+    intro: "La recherche trouve une tâche, une personne, un document ou un message, partout où tu as accès.",
     sections: [
       {
         title: "Chercher",
@@ -572,7 +572,7 @@ export const EVERYDAY_ARTICLES: HelpArticle[] = [
       {
         title: "Changer de hub",
         points: [
-          "Choisis un hub pour y travailler : les projets, l'agenda et les personnes sont propres à chacun.",
+          "Choisis un hub pour y travailler : les tâches, l'agenda et les personnes sont propres à chacun.",
           "Ton compte, lui, est le même partout.",
         ],
       },

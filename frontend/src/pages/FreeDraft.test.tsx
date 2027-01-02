@@ -128,11 +128,11 @@ describe("Reprendre un brouillon sans destination", () => {
     serve();
     const router = renderPage("/drafts/12?hub=1");
     await screen.findByRole("textbox", { name: "Texte du brouillon" });
-    const field = await screen.findByRole("combobox", { name: "Projet de destination" });
+    const field = await screen.findByRole("combobox", { name: "Destination" });
     await userEvent.click(field);
     expect(screen.queryByRole("option", { name: "Ancien projet" })).toBeNull();
     await userEvent.click(await screen.findByRole("option", { name: "Forêt comestible d'Erpent" }));
-    await userEvent.click(screen.getByRole("button", { name: "Reprendre dans ce projet" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reprendre là" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/messages/new"));
     expect(router.state.location.search).toBe("?draft=12");
   });

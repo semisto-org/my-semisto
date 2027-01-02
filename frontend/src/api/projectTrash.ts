@@ -6,8 +6,6 @@ import { api } from "./client";
 // Restaurer : POST /recordings/:id/restore, avec le hub du projet en X-Hub-Id.
 // La v1 n'a pas de suppression définitive ici : la purge est automatique, après
 // `retention_days`.
-// « Projets archivés » du hub : GET /api/v1/my/project_archives
-// (app/models/project_archives.rb). Désarchiver : PATCH /projects/:id.
 
 export type DiscardedItem = { id: number; title: string; kind: string; trashed_at: string | null; kept: string | null };
 export type ArchiveItem = { id: number; title: string; kind: string; archived_at: string | null; with_parent: string | null };
@@ -44,36 +42,5 @@ export function useRestore(id: number, hubId: number) {
         client.invalidateQueries({ queryKey: ["project-archived", id] }),
         client.invalidateQueries({ queryKey: ["project-home", id] }),
       ]),
-  });
-}
-
-export type ProjectRow = { id: number; name: string; folder: string | null; pole_color: string; can_unarchive: boolean };
-export type ArchivedProjects = {
-  hub: { id: number; name: string };
-  folder: { id: number; name: string } | null;
-  hub_admin: boolean;
-  trash_days: number;
-  archives: ProjectRow[];
-  trash: (ProjectRow & { trashed_at: string | null })[];
-};
-
-// `hubId` : le hub dont on veut les archives (X-Hub-Id), sinon le hub courant.
-export function useArchivedProjects(folder: string | null, hubId: number | null = null) {
-  return useQuery<ArchivedProjects>({
-    queryKey: ["project-archives", folder, hubId],
-    queryFn: ({ signal }) =>
-      api<{ project_archives: ArchivedProjects }>(`/my/project_archives${folder ? `?folder_id=${encodeURIComponent(folder)}` : ""}`, { signal, hubId }).then(
-        (r) => r.project_archives,
-      ),
-    retry: false,
-  });
-}
-
-export function useUnarchive(hubId: number) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (id: number) => api(`/projects/${id}`, { method: "PATCH", body: { status: "active" }, hubId }),
-    onSuccess: () =>
-      Promise.all([client.invalidateQueries({ queryKey: ["project-archives"] }), client.invalidateQueries({ queryKey: ["my-projects"] })]),
   });
 }

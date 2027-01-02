@@ -107,10 +107,10 @@ export function Message() {
           <p className="m-0 text-encre-douce">
             Ce message est introuvable, ou tu n'y as pas accès.{" "}
             <Link
-              to={valid ? `/projects/${projectId}/messages` : "/projects"}
+              to={valid ? `/projects/${projectId}/messages` : "/tasks"}
               className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
             >
-              {valid ? "Voir les messages du projet" : "Voir les projets"}
+              {valid ? "Voir les messages du projet" : "Voir les tâches"}
             </Link>
           </p>
           {valid && <TrashLink projectId={projectId} classe="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune" />}

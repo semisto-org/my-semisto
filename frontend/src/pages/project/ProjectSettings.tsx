@@ -72,7 +72,6 @@ export function ProjectSettings() {
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { label: "Projets", to: "/projects" },
           ...(valid ? [{ label: r?.project.name ?? "Le projet", to: `/projects/${projectId}` }] : []),
           { label: "Réglages" },
         ]}
@@ -85,8 +84,8 @@ export function ProjectSettings() {
           {error?.code === "project_admins_only"
             ? "Seuls les admins du projet, ou du hub, ouvrent ses réglages."
             : "Ce projet est introuvable, ou tu n'y as pas accès."}{" "}
-          <Link to={valid && error?.status === 403 ? `/projects/${projectId}` : "/projects"} className={`font-bold text-prune underline ${focus}`}>
-            {valid && error?.status === 403 ? "Revenir au projet" : "Voir les projets"}
+          <Link to={valid && error?.status === 403 ? `/projects/${projectId}` : "/tasks"} className={`font-bold text-prune underline ${focus}`}>
+            {valid && error?.status === 403 ? "Revenir au projet" : "Voir les tâches"}
           </Link>
         </p>
       ) : r ? (
@@ -527,7 +526,7 @@ function EndOfLife({ r, announce }: Section) {
     if (discard.isPending) return;
     setAlert(null);
     discard.mutate(undefined, {
-      onSuccess: () => navigate("/projects", { state: { announcement: `« ${r.project.name} » est à la corbeille.` } }),
+      onSuccess: () => navigate("/tasks", { state: { message: `« ${r.project.name} » est à la corbeille.` } }),
       onError: (e) => setAlert(refusal(e, "Le projet n'a pas pu être mis à la corbeille.")),
     });
   };

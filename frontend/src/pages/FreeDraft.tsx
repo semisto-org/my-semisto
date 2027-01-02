@@ -167,7 +167,7 @@ function Form({
     <form noValidate onSubmit={send} className={`${cardClass} flex flex-col gap-5`} data-testid="brouillon-libre">
       <p className="m-0 text-sm text-encre-douce">
         {draft
-          ? "Ce brouillon n'a pas encore de projet. Enregistre tes corrections, puis choisis où le publier."
+          ? "Ce brouillon n'a pas encore de destination. Enregistre tes corrections, puis choisis où le publier."
           : "Écris maintenant, choisis où le publier plus tard : ce brouillon n'a pas de destination."}
       </p>
       {hubs.length > 1 && !draft && (
@@ -257,11 +257,11 @@ function Destination({ draftId, hubId }: { draftId: number; hubId: number }) {
       <h2 id="destination-titre" className="m-0 text-lg font-bold text-encre">
         Où le publier
       </h2>
-      <p className="m-0 text-sm text-encre-douce">Enregistre d'abord tes corrections ci-dessus. Le projet choisi rouvre ce brouillon dans son composeur de messages.</p>
+      <p className="m-0 text-sm text-encre-douce">Enregistre d'abord tes corrections ci-dessus. L'endroit choisi rouvre ce brouillon dans son composeur de messages.</p>
       <SearchableList
-        label="Projet de destination"
+        label="Destination"
         visibleLabel="text-sm font-bold text-encre"
-        options={[{ value: "", label: "Choisir un projet" }, ...options.map((p) => ({ value: String(p.id), label: p.name }))]}
+        options={[{ value: "", label: "Choisir une équipe ou une activité" }, ...options.map((p) => ({ value: String(p.id), label: p.name }))]}
         value={project}
         onChoose={setProject}
       />
@@ -272,7 +272,7 @@ function Destination({ draftId, hubId }: { draftId: number; hubId: number }) {
           onClick={() => project && navigate(`/projects/${project}/messages/new?draft=${draftId}`)}
           className={`${secondaryButtonClass} ${focus}`}
         >
-          Reprendre dans ce projet
+          Reprendre là
         </button>
       </div>
     </section>

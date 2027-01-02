@@ -425,7 +425,7 @@ describe("the My Bar", () => {
     expect(fresh).toHaveAttribute("aria-expanded", "true");
     const field = await within(panel).findByLabelText("Intitulé de la tâche");
     fireEvent.change(field, { target: { value: "Arroser les semis" } });
-    fireEvent.click(within(panel).getByRole("combobox", { name: "Projet de la tâche" }));
+    fireEvent.click(within(panel).getByRole("combobox", { name: "Équipe ou activité de la tâche" }));
     fireEvent.click(within(panel).getByRole("option", { name: "Verger" }));
     fireEvent.click(within(panel).getByRole("button", { name: "Ajouter" }));
     await waitFor(() => {

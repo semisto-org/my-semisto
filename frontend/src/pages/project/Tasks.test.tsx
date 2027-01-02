@@ -202,7 +202,7 @@ describe("Tâches d'un projet", () => {
     stub();
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" })).toBeInTheDocument();
-    expect(within(screen.getByRole("main")).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projects");
+    expect(within(screen.getByRole("main")).queryByRole("link", { name: "Projets" })).toBeNull();
     const tabs = screen.getByRole("navigation", { name: "Onglets du projet" });
     expect(within(tabs).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projects/7/messages");
     expect(within(tabs).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projects/7/documents");
@@ -469,7 +469,7 @@ describe("Tâches d'un projet", () => {
     stub({ status: 404 });
     renderPage();
     expect(await screen.findByText(/Ce projet est introuvable/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voir mes projets" })).toHaveAttribute("href", "/projects");
+    expect(screen.getByRole("link", { name: "Voir les tâches" })).toHaveAttribute("href", "/tasks");
   });
 
   it("vide : sans outil Tâches, ou sans aucune liste", async () => {

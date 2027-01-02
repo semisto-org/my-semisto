@@ -52,7 +52,7 @@ export function Reporting() {
   return (
     <div className="flex max-w-page flex-col gap-6 pb-10">
       <header className="flex flex-col gap-2">
-        <Breadcrumb items={[{ label: "Projets", to: "/projects" }, ...(data ? [{ label: data.project.name, to: `/projects/${data.project.id}` }] : [])]} />
+        <Breadcrumb items={[ ...(data ? [{ label: data.project.name, to: `/projects/${data.project.id}` }] : [])]} />
         {data && (
           <p className="m-0 flex flex-wrap items-center gap-2">
             <PoleChip pole={poleFromKey(data.project.pole?.key)} label={data.project.pole?.label ?? data.project.kind} />
@@ -74,8 +74,8 @@ export function Reporting() {
       {notFound ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'as pas accès à son reporting.{" "}
-          <Link to="/projects" className={`${underlinedLinkClass} text-prune`}>
-            Voir les projets
+          <Link to="/tasks" className={`${underlinedLinkClass} text-prune`}>
+            Voir les tâches
           </Link>
         </p>
       ) : query.isPending ? (

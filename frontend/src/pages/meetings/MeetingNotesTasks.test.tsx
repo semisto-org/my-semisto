@@ -270,7 +270,7 @@ describe("Meeting tasks", () => {
     expect(name).toHaveAttribute("aria-invalid", "true");
     await waitFor(() => expect(document.activeElement).toBe(name));
     fireEvent.change(name, { target: { value: "Rentrée 2026" } });
-    choose(form2, "Dans quel projet ?", "Bureau");
+    choose(form2, "Pour quelle équipe ou activité ?", "Bureau");
     press(form2.getByRole("button", { name: "Ranger ici" }));
     await waitFor(() => expect(said()).toHaveTextContent("la nouvelle liste « Rentrée 2026 »"));
     expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/meeting_actions/8/new_todolist", body: { project_id: 12, name: "Rentrée 2026" } });

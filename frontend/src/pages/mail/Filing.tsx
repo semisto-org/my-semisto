@@ -20,7 +20,7 @@ export function FilingDrawer({ files, onClose }: { files: MailAttachment[]; onCl
       <div className="flex h-full flex-col">
         <DrawerHead titleId={titleId} title={files.length > 1 ? `Ranger ${files.length} fichiers` : "Ranger le fichier"} onClose={onClose} />
         {initialFailure(seats) ? (
-          <div className="px-4 py-5 md:px-7"><Failure what="les dossiers et les projets" query={seats} /></div>
+          <div className="px-4 py-5 md:px-7"><Failure what="les dossiers" query={seats} /></div>
         ) : !seats.data ? (
           <div className="px-4 py-5 md:px-7"><Skeleton rows={4} label="Chargement" /></div>
         ) : (

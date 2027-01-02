@@ -56,12 +56,12 @@ export function HubActivity() {
   // Les choix des filtres viennent de la première tranche ; pendant qu'un
   // filtre recharge, on garde ceux d'avant pour que la liste ne disparaisse pas.
   const choice = useRef<{ projects: Option[]; people: Option[] }>({
-    projects: [{ value: "", label: "Tous les projets" }],
+    projects: [{ value: "", label: "Toutes les équipes et activités" }],
     people: [{ value: "", label: "Tout le monde" }],
   });
   if (first) {
     choice.current = {
-      projects: [{ value: "", label: "Tous les projets" }, ...first.projects.map((p) => ({ value: String(p.id), label: p.name }))],
+      projects: [{ value: "", label: "Toutes les équipes et activités" }, ...first.projects.map((p) => ({ value: String(p.id), label: p.name }))],
       people: [{ value: "", label: "Tout le monde" }, ...first.people.map((p) => ({ value: String(p.id), label: p.name }))],
     };
   }
@@ -106,11 +106,11 @@ export function HubActivity() {
         >
           Activité
         </h1>
-        <p className="m-0 text-sm text-texte-discret">Tout ce qui bouge dans les projets du hub que tu peux lire, jour par jour.</p>
+        <p className="m-0 text-sm text-texte-discret">Tout ce qui bouge dans ce que tu peux lire du hub, jour par jour.</p>
         <form role="search" aria-label="Filtrer l'activité" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">
             <SearchableList
-              label="Projet"
+              label="Équipe ou activité"
               visibleLabel="text-sm font-bold text-encre-douce"
               options={choice.current.projects}
               value={project}
@@ -137,7 +137,7 @@ export function HubActivity() {
               type="search"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Un titre, un projet, une personne"
+              placeholder="Un titre, une équipe, une personne"
               aria-describedby="activite-texte-aide"
               className={fieldClass}
             />
@@ -153,7 +153,7 @@ export function HubActivity() {
           )}
         </form>
         <p id="activite-texte-aide" className="m-0 text-xs text-texte-discret">
-          Le filtre cherche dans les titres, les noms de projet et les personnes, pas dans le corps des messages (pour cela, la recherche).
+          Le filtre cherche dans les titres, les noms d'équipe ou d'activité et les personnes, pas dans le corps des messages (pour cela, la recherche).
         </p>
       </header>
 
@@ -168,8 +168,8 @@ export function HubActivity() {
           label="Activité du hub"
           empty={
             filter
-              ? { title: "Aucune activité pour ces filtres", text: "Essaie un autre projet, une autre personne, ou efface les filtres." }
-              : { title: "Rien n'a encore bougé ici", text: "Dès que quelqu'un écrira un message, cochera une tâche ou déposera un fichier dans un projet, le fil le racontera ici, jour par jour." }
+              ? { title: "Aucune activité pour ces filtres", text: "Essaie une autre équipe, une autre personne, ou efface les filtres." }
+              : { title: "Rien n'a encore bougé ici", text: "Dès que quelqu'un écrira un message, cochera une tâche ou déposera un fichier, le fil le racontera ici, jour par jour." }
           }
           days={days}
           more_available={query.hasNextPage}

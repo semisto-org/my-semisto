@@ -53,7 +53,7 @@ export function ListTemplatesView() {
   return (
     <div className="flex max-w-[960px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={valid ? `/projects/${id}/tasks` : "/projects"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to={valid ? `/projects/${id}/tasks` : "/tasks"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {data ? data.todoset.title : "Tâches"}
         </Link>
@@ -65,8 +65,8 @@ export function ListTemplatesView() {
       {notFound ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projects" className={`font-bold text-prune underline ${focus}`}>
-            Voir mes projets
+          <Link to="/tasks" className={`font-bold text-prune underline ${focus}`}>
+            Voir les tâches
           </Link>
         </p>
       ) : !data ? (

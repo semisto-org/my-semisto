@@ -108,7 +108,7 @@ export function CollectiveMessages() {
           <h1 ref={title} tabIndex={-1} className="m-0 text-h1-mobile font-black leading-[1.1] text-encre focus:outline-none md:text-h1 md:leading-[1.08] md:tracking-[-.02em]">
             Discussions
           </h1>
-          <p className="m-0 max-w-3xl text-corps text-texte-discret">Les annonces, les nouvelles et la veille du collectif, hors projet.</p>
+          <p className="m-0 max-w-3xl text-corps text-texte-discret">Les annonces, les nouvelles et la veille du collectif.</p>
         </div>
         {data?.project.writable && (
           <PageHeaderActions>
@@ -209,7 +209,7 @@ export function CollectiveMessages() {
               </p>
               {!filter && !archives && (
                 <p className="m-0 mt-1 text-sm text-encre-douce">
-                  Publie le premier, ou range ici un message d'un projet (bouton « Déplacer vers Discussions » sur sa page).
+                  Publie le premier, ou range ici un message d'une équipe (bouton « Déplacer vers Discussions » sur sa page).
                 </p>
               )}
             </div>

@@ -37,7 +37,7 @@ export function HeaderDocuments({
 
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb items={[{ label: "Projets", to: "/projects" }, ...(displayName ? [{ label: displayName, to: `/projects/${id}` }] : [])]} />
+      <Breadcrumb items={[ ...(displayName ? [{ label: displayName, to: `/projects/${id}` }] : [])]} />
       <div className="flex flex-wrap items-center gap-3">
         <h1
           ref={title}

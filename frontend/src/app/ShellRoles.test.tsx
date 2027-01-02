@@ -203,8 +203,8 @@ describe("la barre d'une session du portail", () => {
 
   it("garde la coque d'équipe hors de l'impression", async () => {
     vi.stubGlobal("fetch", answer(TEAM));
-    renderAt("/projects");
-    await screen.findAllByRole("link", { name: "Projets" });
+    renderAt("/tasks");
+    await screen.findAllByRole("link", { name: "Tâches" });
     for (const nav of screen.getAllByRole("navigation", { name: "Navigation principale", hidden: true })) {
       expect(nav).toHaveClass("print:hidden");
     }
@@ -215,7 +215,7 @@ describe("la barre d'une session du portail", () => {
     vi.stubGlobal("fetch", answer(TEAM));
     renderAt("/");
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Academy" }).length).toBeGreaterThan(0));
-    expect(screen.getAllByRole("link", { name: "Projets" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Tâches" }).length).toBeGreaterThan(0);
   });
 
   it("montre l'espace membre dans le rail d'équipe, après les entrées des membres actifs", async () => {
@@ -225,7 +225,7 @@ describe("la barre d'une session du portail", () => {
     await waitFor(() => expect(within(rail).getByRole("link", { name: "Missions" })).toBeInTheDocument());
     const links = within(rail).getAllByRole("link").map((l) => l.getAttribute("aria-label"));
     const start = links.indexOf("Agenda");
-    expect(links.slice(start, start + 10)).toEqual(["Agenda", "Projets", "Bibliothèque", "Tâches", "Discussions", "Playbook", "Outils d'équipe", "Mes activités", "Missions", "Carnets"]);
+    expect(links.slice(start, start + 9)).toEqual(["Agenda", "Bibliothèque", "Tâches", "Discussions", "Playbook", "Outils d'équipe", "Mes activités", "Missions", "Carnets"]);
     expect(within(rail).getByRole("link", { name: "Missions" })).toHaveAttribute("href", "/member/missions");
   });
 
@@ -297,7 +297,7 @@ describe("la barre d'une session du portail", () => {
   it("cache l'espace membre dans le rail d'équipe sans porte sur le portail", async () => {
     vi.stubGlobal("fetch", answer({ me: { ...TEAM.me, member_space: false } }));
     renderAt("/");
-    await waitFor(() => expect(screen.getAllByRole("link", { name: "Projets" }).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Tâches" }).length).toBeGreaterThan(0));
     for (const name of ["Mes activités", "Missions", "Carnets"]) expect(screen.queryByRole("link", { name: name }), name).toBeNull();
   });
 });

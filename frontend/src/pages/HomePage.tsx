@@ -23,7 +23,7 @@ import { InvitationDirectory } from "./member/DirectoryInvitation";
 import { MissionsFooter, NotebooksCard, SemosCard } from "./member/cardSpace";
 import { messagingLink } from "./messaging/Thread";
 import { ArrivalCelebration, HOME_TITLE } from "./welcome/Welcome";
-import { ActivePeople } from "./project/HomeBanners";
+import { ActivePeople } from "./home/ActivePeople";
 
 // L'accueil unique sur `/` pour équipe et portail. Blocs adaptés via des nil
 // (agir / semaine absents au portail). Plus de page « Espace membre »

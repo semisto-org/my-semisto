@@ -25,8 +25,8 @@ export const birthOptions = (t: TaskTargets | null | undefined): Option[] => [
   { value: "", label: withoutChoice(t) },
   ...activities(t),
   ...collective(t),
-  ...(t?.projects ?? []).map((p) => ({ value: `p:${p.id}`, label: p.name, group: "Projets" })),
+  ...(t?.projects ?? []).map((p) => ({ value: `p:${p.id}`, label: p.name, group: "Équipes et activités" })),
 ];
 
 // When filing: a precise list, those of the projects included.
-export const filingOptions = (t: TaskTargets | null | undefined): Option[] => [...activities(t), ...collective(t), ...(t?.lists ?? []).map((l) => ({ value: `l:${l.id}`, label: l.label, group: "Projets" }))];
+export const filingOptions = (t: TaskTargets | null | undefined): Option[] => [...activities(t), ...collective(t), ...(t?.lists ?? []).map((l) => ({ value: `l:${l.id}`, label: l.label, group: "Équipes et activités" }))];

@@ -277,8 +277,8 @@ describe("Accueil d'un projet : la barre permanente", () => {
     fireEvent.click((await openActions()).getByRole("menuitem", { name: "Quitter ce projet" }));
     fireEvent.click(within(await screen.findByRole("group", { name: "Te retirer de ce projet ?" })).getByRole("button", { name: "Me retirer" }));
     await waitFor(() => expect(calls.some((a) => a.url.endsWith("/projects/7/people/1") && a.method === "DELETE" && a.hub === "1")).toBe(true));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projects"));
-    expect(router.state.location.state).toEqual({ announcement: "Tu as quitté « Verger des Sources »." });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tasks"));
+    expect(router.state.location.state).toEqual({ message: "Tu as quitté « Verger des Sources »." });
   });
 
   it.each([

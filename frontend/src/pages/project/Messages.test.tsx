@@ -81,7 +81,7 @@ describe("Messages d'un projet", () => {
     renderPage("/projects/7/messages");
     const title = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
     expect(calls.some((u) => u.endsWith("/api/v1/my/projects/7/messages"))).toBe(true);
-    expect(within(title.closest("header")!).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projects");
+    expect(within(title.closest("header")!).queryByRole("link", { name: "Projets" })).toBeNull();
 
     const nav = screen.getByRole("navigation", { name: "Outils du projet" });
     expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute("aria-current", "page");

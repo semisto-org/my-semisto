@@ -129,10 +129,10 @@ describe("Mes tâches : les gestes", () => {
     const title = await screen.findByLabelText("Intitulé de la tâche");
     fireEvent.change(title, { target: { value: "Tailler les pommiers" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Choisis un projet.");
-    expect(screen.getByRole("combobox", { name: "Projet de la tâche" })).toHaveAttribute("aria-invalid", "true");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choisis une équipe ou une activité.");
+    expect(screen.getByRole("combobox", { name: "Équipe ou activité de la tâche" })).toHaveAttribute("aria-invalid", "true");
 
-    const combo = screen.getByRole("combobox", { name: "Projet de la tâche" });
+    const combo = screen.getByRole("combobox", { name: "Équipe ou activité de la tâche" });
     fireEvent.change(combo, { target: { value: "news" } });
     expect(screen.queryByRole("option", { name: /Chantier/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("option", { name: "Semisto Catalunya › Newsletter" }));
@@ -187,7 +187,7 @@ describe("Mes tâches : les gestes", () => {
     const button = await screen.findByRole("button", { name: /Nouvelle tâche/ });
     fireEvent.click(button);
     fireEvent.change(await screen.findByLabelText("Intitulé de la tâche"), { target: { value: "X" } });
-    await choose("Projet de la tâche", "Semisto Wallonie › Chantier participatif");
+    await choose("Équipe ou activité de la tâche", "Semisto Wallonie › Chantier participatif");
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("tu n’as pas les droits nécessaires");
     fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
@@ -200,7 +200,7 @@ describe("Mes tâches : les gestes", () => {
     renderPage();
     const actions = await openActions("Confirmer les outils");
     fireEvent.click(within(actions).getByRole("button", { name: "Déplacer" }));
-    const combo = await within(actions).findByRole("combobox", { name: "Chercher un projet ou une liste…" });
+    const combo = await within(actions).findByRole("combobox", { name: "Chercher une équipe, une activité ou une liste…" });
     await waitFor(() => expect(combo).toHaveFocus());
     fireEvent.click(combo);
     const names = within(actions).getAllByRole("option").map((o) => o.textContent);
@@ -233,10 +233,10 @@ describe("Mes tâches : les gestes", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Rappeler Julie" }));
     const drawer = await screen.findByTestId("panneau-rappel");
-    fireEvent.click(await within(drawer).findByRole("button", { name: "Ranger dans un projet" }));
+    fireEvent.click(await within(drawer).findByRole("button", { name: "En faire une tâche" }));
     const actions = within(drawer).getByTestId("gestes-ligne");
-    expect(within(actions).getByText(/Il devient une tâche du projet choisi/)).toBeInTheDocument();
-    await choose("Chercher un projet ou une liste…", "Chantier participatif › Préparatifs", actions);
+    expect(within(actions).getByText(/Il devient une tâche là où tu le ranges/)).toBeInTheDocument();
+    await choose("Chercher une équipe, une activité ou une liste…", "Chantier participatif › Préparatifs", actions);
     fireEvent.click(within(actions).getByRole("button", { name: "Ranger" }));
     await waitFor(() => expect(calls.some((a) => a.method === "POST")).toBe(true));
     const post = calls.find((a) => a.method === "POST")!;
@@ -266,7 +266,7 @@ describe("Mes tâches : les gestes", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /Nouvelle tâche/ }));
     const title = await screen.findByLabelText("Intitulé de la tâche");
-    fireEvent.change(screen.getByRole("combobox", { name: "Projet de la tâche" }), { target: { value: "news" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Équipe ou activité de la tâche" }), { target: { value: "news" } });
     fireEvent.click(screen.getByRole("option", { name: "Semisto Catalunya › Newsletter" }));
     const message = "Tâche ajoutée à « Chantier participatif ».";
     for (const n of [1, 2]) {

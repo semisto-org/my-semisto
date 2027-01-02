@@ -32,7 +32,7 @@ export function FinanceReport() {
   const years = lastYears.current.length > 0 ? lastYears.current : [Number(currentYear)];
 
   return (
-    <ReportFrame section="figures" title="Par projet" intro="Recettes, dépenses et solde de l'exercice, projet par projet, hors TVA." ready={!!d} itemKey="finances" busy={query.isPlaceholderData}>
+    <ReportFrame section="figures" title="Par design ou activité" intro="Recettes, dépenses et solde de l'exercice, par design et par activité, hors TVA." ready={!!d} itemKey="finances" busy={query.isPlaceholderData}>
       <SearchableList
         label="Exercice"
         visibleLabel="text-sm font-bold text-encre"
@@ -62,7 +62,7 @@ export function FinanceReport() {
           </dl>
           {/* With the finance right, the pôles have their own page next to this one. */}
           {!finance && <Table title="Par pôle" column="Pôle" rows={d.by_pole} testId="finances-par-pole" />}
-          <Table title="Par projet" column="Projet" rows={d.by_project} testId="finances-par-projet" />
+          <Table title="Par design ou activité" column="Design ou activité" rows={d.by_project} testId="finances-par-projet" />
           <section className={`${cardClass} p-5`} data-testid="finances-academy">
             <h2 className="m-0 text-lg font-black text-encre">Activités</h2>
             <p className="m-0 mt-1 text-sm text-encre-douce">

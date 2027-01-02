@@ -131,7 +131,7 @@ module Reports
         next if key.nil?
         Row.new(
           subject: key,
-          label: key.respond_to?(:display_name) ? key.display_name : key.name,
+          label: key.respond_to?(:display_name) ? key.display_name : HoursTargets.label(key),
           hours: sum(list),
           billable_hours: sum(list.select { |e| e[:sheet].billable? }),
           within_package_hours: sum(list.select { |e| e[:sheet].billable? && !e[:sheet].beyond_package? }),

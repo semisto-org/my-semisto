@@ -30,8 +30,10 @@ describe("App", () => {
   it("garde l'accès aux écrans v1 depuis la navigation", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     renderAt("/");
-    const projects = (await screen.findAllByRole("link", { name: "Projets" }))[0];
-    expect(projects?.getAttribute("href")).toBe("/projects");
+    const tasks = (await screen.findAllByRole("link", { name: "Tâches" }))[0];
+    expect(tasks?.getAttribute("href")).toBe("/tasks");
+    // « Projets » left the menu: its work lives in « Tâches ».
+    expect(screen.queryByRole("link", { name: "Projets" })).toBeNull();
     expect(screen.getAllByRole("link", { name: "Agenda" })[0]?.getAttribute("href")).toBe("/agenda");
     expect(screen.queryByRole("link", { name: "Recherche" })).toBeNull();
     const search = screen.getByRole("button", { name: "Recherche" });
@@ -113,7 +115,7 @@ describe("App", () => {
   it("Adminland n'apparaît pas dans la rail ni dans « Plus » pour un membre", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }))));
     renderAt("/");
-    await waitFor(() => expect(screen.getAllByRole("link", { name: "Projets" }).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Tâches" }).length).toBeGreaterThan(0));
     for (const nav of screen.getAllByRole("navigation", { name: "Navigation principale" })) {
       expect(within(nav).queryByRole("link", { name: "Adminland" })).toBeNull();
     }
@@ -166,7 +168,6 @@ describe("App", () => {
       expect(within(sheet).getByRole("button", { name: "Recherche" })).toHaveAttribute("aria-haspopup", "dialog");
       expect(within(sheet).getByRole("button", { name: "Pour toi" })).toHaveAttribute("aria-haspopup", "dialog");
       expect(within(sheet).getAllByRole("link").map((l) => l.textContent)).toEqual([
-        "Projets",
         "Bibliothèque",
         "Tâches",
         "Discussions",

@@ -31,7 +31,7 @@ export function NewTaskDrawer({ conversation, me, onClose, onCreated }: { conver
       <div className="flex h-full flex-col">
         <DrawerHead titleId={titleId} title="Nouvelle tâche" onClose={close} />
         {initialFailure(seats) ? (
-          <div className="px-4 py-5 md:px-7"><Failure what="les projets et les listes" query={seats} /></div>
+          <div className="px-4 py-5 md:px-7"><Failure what="les listes" query={seats} /></div>
         ) : !seats.data ? (
           <div className="px-4 py-5 md:px-7"><Skeleton rows={5} label="Chargement" /></div>
         ) : (
@@ -47,7 +47,7 @@ export function NewTaskDrawer({ conversation, me, onClose, onCreated }: { conver
   );
 }
 
-const GROUPS: Record<MailPlace["kind"], string | undefined> = { mine: undefined, collective: "Tâches du collectif", library: "Bibliothèque", project: "Projets" };
+const GROUPS: Record<MailPlace["kind"], string | undefined> = { mine: undefined, collective: "Tâches du collectif", library: "Bibliothèque", project: "Équipes et activités" };
 
 /** What `SearchableList` shows; `unnamed` is the place that has no name of its own. */
 export const placeOptions = (seats: MailPlace[], unnamed: string) => seats.map((p) => ({ value: p.value, label: p.name ?? unnamed, group: GROUPS[p.kind] }));

@@ -219,7 +219,7 @@ export function SpotlightSearch({
       })),
     },
     {
-      title: "Projets",
+      title: "Équipes et activités",
       links: projects.map((p) => ({
         key: `projet-${p.id}`,
         id: idOf(`projet-${p.id}`),
@@ -278,7 +278,7 @@ export function SpotlightSearch({
     else types.push({ key: key, label: label, n: 1 });
   };
   if (q) {
-    projects.forEach(() => count("projets", "Projets"));
+    projects.forEach(() => count("équipes et activités", "Équipes et activités"));
     results.forEach((r) => count(`contenu:${r.type}`, r.type_label));
     conversations.forEach(() => count("conversations", "Conversations"));
     contacts.forEach(() => count("contacts", "Contacts"));

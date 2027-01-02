@@ -160,7 +160,7 @@ describe("L'essentiel du hub", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?period=30"));
     await waitFor(() => expect(calls.some((u) => u.includes("period=30"))).toBe(true));
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Projet" }), { target: { value: "haie" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Équipe ou activité" }), { target: { value: "haie" } });
     fireEvent.click(await screen.findByRole("option", { name: "Haie vive" }));
     await waitFor(() => expect(calls.some((u) => u.includes("period=30") && u.includes("project_id=8"))).toBe(true));
     fireEvent.change(screen.getByRole("combobox", { name: "Personne" }), { target: { value: "tom" } });

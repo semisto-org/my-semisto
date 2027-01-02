@@ -190,8 +190,8 @@ export function Tasks() {
       ) : notFound ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projects" className={`font-bold text-prune underline ${focusable}`}>
-            Voir mes projets
+          <Link to="/tasks" className={`font-bold text-prune underline ${focusable}`}>
+            Voir les tâches
           </Link>
         </p>
       ) : query.isError || !data ? (
@@ -454,7 +454,7 @@ function Header({ data, title }: { data: ProjectTasks | undefined; title: RefObj
   // ··· sits in the header band (title / tabs), top-right, same placement as Messages GestesDeLOutil.
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb items={[{ label: "Projets", to: "/projects" }, ...(p ? [{ label: p.name, to: `/projects/${p.id}` }] : [])]} />
+      <Breadcrumb items={[ ...(p ? [{ label: p.name, to: `/projects/${p.id}` }] : [])]} />
       <div className="flex flex-wrap items-center gap-3">
         <h1 id="titre-projet" ref={title} tabIndex={-1} className={`m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] ${focusTitleClass}`}>
           {p?.name ?? "Tâches"}

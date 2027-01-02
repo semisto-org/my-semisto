@@ -255,11 +255,11 @@ describe("Réglages du projet", () => {
     fireEvent.click(within(end).getByRole("button", { name: "Mettre le projet à la corbeille" }));
     const group = within(end).getByRole("group", { name: /pendant 30 jours/ });
     fireEvent.click(within(group).getByRole("button", { name: "Mettre à la corbeille" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/projects"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tasks"));
     const post = calls.find((a) => a.method === "POST")!;
     expect(post.url).toMatch(/\/projects\/7\/trash$/);
     expect(post.hub).toBe("2");
-    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "« Verger des Sources » est à la corbeille.")).toBe(true));
+    await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("« Verger des Sources » est à la corbeille."));
   });
 
   it("sans corbeille pour un admin du projet", async () => {

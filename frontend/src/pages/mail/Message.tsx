@@ -133,7 +133,7 @@ function Attachment({ file, onFile }: { file: MailAttachment; onFile: () => void
         <span className="min-w-0 truncate">{file.filename}</span>{" "}
         <span className="flex-none font-normal text-texte-discret">{fileSize(file.byte_size)}</span>
       </a>
-      <button type="button" onClick={onFile} aria-label={`Ranger ${file.filename}`} data-hint="Ranger dans la Bibliothèque ou un projet" className={`${part} w-11 flex-none justify-center border-l border-encre/14 text-prune @min-[44rem]/mail:w-[34px]`}>
+      <button type="button" onClick={onFile} aria-label={`Ranger ${file.filename}`} data-hint="Ranger dans la Bibliothèque ou ailleurs" className={`${part} w-11 flex-none justify-center border-l border-encre/14 text-prune @min-[44rem]/mail:w-[34px]`}>
         <Icon name="folder" size={16} />
       </button>
     </li>

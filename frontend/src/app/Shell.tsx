@@ -35,11 +35,10 @@ const ACTIVE_MEMBER_ENTRIES: Entry[] = [
   // Search is a spotlight, not a page. ⌘J / Ctrl+J opens the same overlay.
   { label: "Recherche", icon: "search", action: "recherche" },
   { label: "Agenda", icon: "agenda", to: "/agenda" },
-  { label: "Projets", icon: "projects", to: "/projects" },
   { label: "Bibliothèque", icon: "library", to: "/library" },
-  // Les tâches du collectif, hors projet (≠ « Mes tâches », ce qui m'est assigné partout).
+  // Les tâches du collectif (≠ « Mes tâches », ce qui m'est assigné partout).
   { label: "Tâches", icon: "lists", to: "/tasks" },
-  // Les messages du collectif, hors projet (≠ Messagerie, la conversation instantanée).
+  // Les messages du collectif (≠ Messagerie, la conversation instantanée).
   { label: "Discussions", icon: "announcements", to: "/messages" },
   // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).
   { label: "Playbook", icon: "playbook", to: "/playbook" },
@@ -271,7 +270,7 @@ function Frame() {
   const bubble = useRef<HTMLDivElement>(null);
 
   // A team URL typed by hand in a member session: back to the single home.
-  if (portal && !isMemberScreen(location.pathname)) return <Navigate to="/" replace />;
+  if (portal && !isMemberScreen(location.pathname)) return <Navigate key={location.pathname} to="/" replace />;
 
   return (
     <div className="flex min-h-full">

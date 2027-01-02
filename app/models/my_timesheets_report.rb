@@ -75,7 +75,7 @@ class MyTimesheetsReport
         ts = e[:sheet]
         # Le nom du projet, la phase et la note sont saisis par des personnes :
         # aucune cellule ne doit s'exécuter comme une formule (`CellCsv`).
-        csv << [ ts.worked_on, e[:project]&.name, ts.hours, (ts.billable ? "oui" : "non"),
+        csv << [ ts.worked_on, HoursTargets.label(e[:project]), ts.hours, (ts.billable ? "oui" : "non"),
                  (ts.beyond_package ? "oui" : "non"),
                  ts.kilometers, ts.phase, ts.description ].map { |v| v.nil? ? nil : CellCsv.without_formula(v) }
       end
@@ -145,7 +145,7 @@ class MyTimesheetsReport
       {
         id: e[:recording].id,
         worked_on: sheet.worked_on.iso8601,
-        project: e[:project] && { id: e[:project].id, name: e[:project].name },
+        project: e[:project] && { id: e[:project].id, name: HoursTargets.label(e[:project]) },
         description: sheet.description.presence,
         hours: sheet.hours.to_f,
         nature: sheet.billable ? (sheet.beyond_package ? "beyond_package" : "billable") : "volunteer",

@@ -32,7 +32,7 @@ function labels(name: string | null, days?: number) {
       filter: "Filtrer mon activité",
       what: "ton activité",
       none: (q: string) => `Rien dans ton activité ne correspond à « ${q} ».`,
-      empty: "Rien encore : ce que tu feras dans les projets de ce hub s'inscrira ici, jour par jour.",
+      empty: "Rien encore : ce que tu feras dans ce hub s'inscrira ici, jour par jour.",
       section: "Mon activité, jour par jour",
       more_available: "Impossible de charger la suite de ton activité.",
     };
@@ -42,7 +42,7 @@ function labels(name: string | null, days?: number) {
     filter: "Filtrer son activité",
     what: "cette activité",
     none: (q: string) => `Rien dans son activité ne correspond à « ${q} ».`,
-    empty: `${name} n'a rien fait ${days ? `ces ${days} derniers jours ` : ""}dans les projets de ce hub que tu peux voir.`,
+    empty: `${name} n'a rien fait ${days ? `ces ${days} derniers jours ` : ""}dans ce que tu peux voir du hub.`,
     section: `Activité de ${name}, jour par jour`,
     more_available: "Impossible de charger la suite de cette activité.",
   };
@@ -135,7 +135,7 @@ export function MyActivity({ person }: { person?: AimedPerson } = {}) {
           type="search"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Un titre, un projet…"
+          placeholder="Un titre, une équipe…"
           aria-describedby={`${filterId}-etat`}
           className={`min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
           data-testid="mon-activite-filtre"

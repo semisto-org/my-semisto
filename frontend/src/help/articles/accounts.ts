@@ -315,7 +315,7 @@ const ADMIN_ARTICLES: HelpArticle[] = [
   },
 ];
 
-const FINANCE_TABS = step(['[data-testid="finances-nav"]'], "Les onglets", "Trésorerie, recettes et dépenses, pôles et projets, Semos, temps. Chacun range ses pages juste en dessous.");
+const FINANCE_TABS = step(['[data-testid="finances-nav"]'], "Les onglets", "Trésorerie, recettes et dépenses, pôles et activités, Semos, temps. Chacun range ses pages juste en dessous.");
 const PERIODS = step(['[data-testid="finances-periods"]'], "La période", "L'année en cours, la précédente ou les 12 derniers mois.");
 
 const FINANCE_ARTICLES: HelpArticle[] = [

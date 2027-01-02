@@ -864,8 +864,8 @@ class OpenapiGenerator
       } },
       "/my/timesheets/form" => { "get" => {
         "summary" => "What the « Nouveau timesheet » form needs (the v1 tray): today, note_max, designer_url (design projects log their " \
-                     "hours in Terranova), groups [{label, projects [{id, name}]}] (projects I can log time on in the current hub: accessible, " \
-                     "time tracking enabled, active; grouped by kind, alphabetical) and today_entries [{id, project, hours, nature}]. " \
+                     "hours in Terranova), groups [{label, projects [{id, name}]}] (where I can log time in the current hub: pôles, the " \
+                     "collective, Academy activities; accessible, time tracking enabled, active, never a design project) and today_entries [{id, project, hours, nature}]. " \
                      "Entries are created with POST /timesheets. Requires projecto."
       } },
       "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarks in the current hub, most recent first: the elements of projects, plus the contacts (with contacto, or academio " \
