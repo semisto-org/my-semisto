@@ -747,6 +747,7 @@ fr:
       installments:
         count_label: "En combien de fois ?"
         count_option: "%{count} mensualités"
+        limit: "Pour ce montant, %{count} mensualités au maximum : chacune est d'au moins %{amount}."
         calendar_title: "Ton calendrier de paiement"
         today: "Aujourd'hui"
         total: "Total"

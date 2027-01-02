@@ -349,6 +349,58 @@ class PublicRegistrationTest < ActionDispatch::IntegrationTest
     assert_equal "cus_iris", plan.reload.stripe_customer_id
   end
 
+  test "en plusieurs fois par Bancontact, mandat SEPA refusé par Stripe : la mensualité se paie quand même, sans être enregistrée" do
+    @activity.update!(installments_allowed: true)
+    seen = []
+    refusal = Stripe::InvalidRequestError.new("All types provided in `allowed_payment_method_types` are invalid.", "allowed_payment_method_types")
+    create = lambda do |params, *_rest|
+      seen << params
+      raise refusal if params.dig(:payment_intent_data, :setup_future_usage)
+
+      Struct.new(:id, :url).new("cs_sans_mandat", "https://checkout.stripe.com/c/pay/cs_sans_mandat")
+    end
+    stub_singleton(Stripe, :configured?, -> { true }) do
+      stub_singleton(Stripe::Customer, :create, ->(*_a, **_k) { Struct.new(:id).new("cus_iris") }) do
+        stub_singleton(Stripe::Checkout::Session, :create, create) do
+          post public_registration_path(@token), params: { participant: installments_params(payment_method: "bancontact") }
+        end
+      end
+    end
+
+    assert_redirected_to "https://checkout.stripe.com/c/pay/cs_sans_mandat"
+    assert_equal 2, seen.size
+    assert_equal [ "bancontact" ], seen.last[:allowed_payment_method_types]
+    assert seen.last.dig(:payment_intent_data, :metadata, :payment_id)
+    plan = @list_rec.children.where(recordable_type: "Participant").last.recordable.payment_plan
+    assert_not plan.auto_debit?
+    mail = AcademyMailer.registration_confirmation(plan.participant)
+    assert_includes mail.html_part.decoded, "te donne le lien pour payer"
+    assert_not_includes mail.html_part.decoded, "seront prélevées automatiquement"
+  end
+
+  test "en plusieurs fois : une autre erreur de Stripe n'est pas réessayée" do
+    @activity.update!(installments_allowed: true)
+    calls = 0
+    create = ->(*_a) { calls += 1; raise Stripe::InvalidRequestError.new("No such customer", "customer") }
+    stub_singleton(Stripe, :configured?, -> { true }) do
+      stub_singleton(Stripe::Customer, :create, ->(*_a, **_k) { Struct.new(:id).new("cus_iris") }) do
+        stub_singleton(Stripe::Checkout::Session, :create, create) do
+          post public_registration_path(@token), params: { participant: installments_params(payment_method: "bancontact") }
+        end
+      end
+    end
+    assert_equal 1, calls
+    assert_redirected_to public_registration_confirmation_path(@token)
+  end
+
+  test "en plusieurs fois : se réinscrire ramène à la première mensualité due, pas à la dernière" do
+    @activity.update!(installments_allowed: true)
+    post public_registration_path(@token), params: { participant: installments_params }
+    plan = @list_rec.children.where(recordable_type: "Participant").last.recordable.payment_plan
+    post public_registration_path(@token), params: { participant: installments_params }
+    assert_redirected_to public_payment_path(plan.first_due_installment.payment.pay_token)
+  end
+
   test "en plusieurs fois sans l'engagement coché, ou quand la session ne l'autorise pas : refusé" do
     assert_no_difference "Participant.count" do
       post public_registration_path(@token), params: { participant: installments_params }
