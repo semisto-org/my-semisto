@@ -781,6 +781,18 @@ class Project < ApplicationRecord
 
   def design? = kind == "design"
   def academy? = kind == "academy"
+  # Registrations open to everyone, for an activity the team announced: « Publiée » or
+  # « Confirmée ». Created « Prévue », it can still be completed in the quiet.
+  def announced?
+    academy? && %w[published confirmed].include?(academy_status) && training_root&.recordable&.registration_open? || false
+  end
+
+  # Whoever answered the interest test of the idea is warned at that moment, once. The
+  # job decides: it reads the registration afresh, where this object may hold an older one.
+  after_update_commit if: -> { announce_to_interested? && (saved_change_to_academy_status? || saved_change_to_registration_mode?) } do
+    InterestAnnouncementJob.perform_later(id)
+  end
+
   # #995 — la même règle que le scope `academy_cancelled`, côté Ruby.
   def academy_cancelled? = academy? && academy_status == "cancelled"
 

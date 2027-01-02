@@ -90,6 +90,7 @@ import { GiftVouchers as AcademyGiftVouchers } from "../pages/academy/notebook/G
 import { Ideas as AcademyIdeas } from "../pages/academy/notebook/Ideas";
 import { IdeaPage as AcademyIdea } from "../pages/academy/notebook/IdeaPage";
 import { CreateSession as AcademyIdeaSession } from "../pages/academy/notebook/CreateSession";
+import { Interest as AcademyIdeaInterest } from "../pages/academy/notebook/Interest";
 import { Sorting as AcademyIdeasSorting } from "../pages/academy/notebook/Sorting";
 import { PromoCodePage as AcademyPromoCodeRecord } from "../pages/academy/notebook/PromoCodePage";
 import { Experience as AcademyExperience } from "../pages/academy/Experience";
@@ -530,6 +531,7 @@ export const routes = [
       { path: "academy/ideas/new", element: <AcademyIdeas /> },
       { path: "academy/ideas/sorting", element: <AcademyIdeasSorting /> },
       { path: "academy/ideas/:id", element: <AcademyIdea /> },
+      { path: "academy/ideas/:id/interest", element: <AcademyIdeaInterest /> },
       { path: "academy/ideas/:id/create", element: <AcademyIdeaSession /> },
       { path: "academy/settings/promo-codes", element: <AcademyPromoCodes /> },
       { path: "academy/gift-vouchers", element: <AcademyGiftVouchers /> },

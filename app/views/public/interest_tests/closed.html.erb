@@ -1,0 +1,9 @@
+<% content_for :title, @test.question %>
+<% activity = @test.idea_note.announced_activity %>
+<header class="interest-head" data-testid="interest-closed">
+  <h1><%= @test.question %></h1>
+  <p><%= t(activity ? "interest_test.public.happening" : "interest_test.public.closed") %></p>
+</header>
+<% if activity %>
+  <a class="interest-button" href="<%= public_registration_path(activity.training_root.recordable.registration_token) %>"><%= t("interest_test.mailer.button") %></a>
+<% end %>

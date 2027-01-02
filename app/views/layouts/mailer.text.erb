@@ -4,4 +4,4 @@
 <%= yield %>
 
 --
-<%= t("mailers.pied") %>
+<%= content_for(:footer) || t("mailers.pied") %>

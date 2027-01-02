@@ -22,6 +22,7 @@ module IdeaCard
     belongs_to :training_type, optional: true
     belongs_to :training_location, optional: true
     has_many :projects, dependent: :nullify
+    has_one :interest_test, dependent: :destroy
 
     has_rich_text :audience
     has_rich_text :takeaways
@@ -87,6 +88,9 @@ module IdeaCard
     end
   end
 
+  # The activity created from this idea whose registrations are open to everyone.
+  def announced_activity = projects.where(kind: "academy").order(starts_on: :desc).detect(&:announced?)
+
   # The same idea written several times: this card keeps everything the others say
   # and that it does not, then they leave.
   def absorb!(others)
@@ -98,6 +102,7 @@ module IdeaCard
       others.each { |other| take_answers_of(other) }
       self.tags = [ self, *others ].flat_map(&:tags).uniq
       save!
+      others.each { |other| take_interest_test_of(other) }
       Project.where(idea_note_id: others.map(&:id)).update_all(idea_note_id: id)
       others.each { |o| o.reload.destroy! }
     end
@@ -136,6 +141,16 @@ module IdeaCard
       self.program = other.program
       self.duration_days = other.duration_days
     end
+  end
+
+  # The public link that was shared keeps working when this idea has none of its own.
+  def take_interest_test_of(other)
+    test = other.interest_test
+    return if test.nil?
+
+    interest_test ? interest_test.absorb!(test) : test.update_columns(idea_note_id: id)
+    other.association(:interest_test).reset
+    association(:interest_test).reset
   end
 
   def room_in_progress

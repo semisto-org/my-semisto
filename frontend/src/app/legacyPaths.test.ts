@@ -16,7 +16,7 @@ const ENGLISH_SEGMENTS = new Set(
    classes client coda columns compare contacts convention costs costs-and-budget create dashboard day-of deadlines decide decisions design-system
    directory document documents drafts duplicates edit emails engagement events everything expenses experience exports fee-scale
    feed feedback file files finance-categories finances fiscal-years folder folders follow-ups forwards gift-vouchers
-   google-calendar governance groups guide herbarium hero-month hill-chart hill-charts history hub hubs ideas impersonations inboxes
+   google-calendar governance groups guide herbarium hero-month hill-chart hill-charts history hub hubs ideas impersonations inboxes interest
    invoice-templates invoices journal journey language ledger library link links list-templates listing lists mail mailboxes manage
    maps marketplace meeting-types meetings member members membership merge message-categories messages messaging method mileage
    missions my network new news notebook-requests notebook-team notebooks notes notifications nova nova-usage nursery occupancy

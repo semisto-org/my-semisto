@@ -55,7 +55,7 @@
             </tr>
             <tr>
               <td style="<%= tn_mail(:pied) %><%= tn_mail_font %>">
-                <%= t("mailers.pied") %>
+                <%= content_for(:footer) || t("mailers.pied") %>
               </td>
             </tr>
           </table>

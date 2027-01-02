@@ -131,6 +131,7 @@ function Card({ d }: { d: IdeaCard }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-[18px] lg:col-start-2 lg:row-start-2">
+          <Interested d={d} />
           {d.sessions.length > 0 && (
             <section aria-labelledby="idea-sessions" className={`${card} flex flex-col gap-1 px-[22px] py-5`}>
               <h2 id="idea-sessions" className="m-0 text-lg font-black text-encre">
@@ -176,6 +177,34 @@ function Card({ d }: { d: IdeaCard }) {
 }
 
 const day = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`)).replace(/^1 /, "1er ");
+
+// « Ça intéresse qui ? »: the way to the interest test, or what it gathered.
+function Interested({ d }: { d: IdeaCard }) {
+  const { interest, idea } = d;
+  const to = `/academy/ideas/${idea.id}/interest`;
+  return (
+    <section aria-labelledby="idea-interest" className={`${card} flex flex-col gap-1 px-[22px] py-5`}>
+      <h2 id="idea-interest" className="m-0 text-lg font-black text-encre">
+        Ça intéresse qui ?
+      </h2>
+      {interest ? (
+        interest.total > 0 ? (
+          <p className="m-0 flex items-center gap-3">
+            <span className="text-[34px] font-black leading-tight text-encre">{interest.total}</span>
+            <span className="text-[15px] text-encre-douce">{`${interest.total > 1 ? "personnes" : "personne"} ${interest.to_notify === interest.total ? "à prévenir si elle se fait" : interest.total > 1 ? "intéressées" : "intéressée"}`}</span>
+          </p>
+        ) : (
+          <p className="m-0 text-[15px] text-encre-douce">{interest.open ? "Le test est ouvert, pas encore de réponse." : "Le test est clos, sans réponse."}</p>
+        )
+      ) : (
+        <p className="m-0 text-[15px] text-encre-douce">Une question publique pour savoir qui viendrait, quand et à quel prix.</p>
+      )}
+      <Link to={to} className={`${textLink} self-start`}>
+        {!interest ? "Tester l'envie" : interest.total > 0 ? "Voir les réponses" : "Ouvrir le test"}
+      </Link>
+    </section>
+  );
+}
 
 function StartHere({ idea }: { idea: IdeaCard["idea"] }) {
   const list = useIdeas(new URLSearchParams());

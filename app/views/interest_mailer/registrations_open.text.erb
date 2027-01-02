@@ -1,0 +1,9 @@
+<% content_for :footer, t("interest_test.mailer.once").html_safe %><%= @answer.first_name.present? ? t("interest_test.mailer.hello", name: @answer.first_name) : t("interest_test.mailer.hello_all") %>
+
+<%= t("interest_test.mailer.intro", title: @project.name) %>
+
+<% if @dates.any? %><%= t("interest_test.mailer.#{@dates.many? ? "from_to" : "on"}", from: l(@dates.first, format: :long), to: l(@dates.last, format: :long)) %>
+<% end %><% if @venue %><%= [ @venue.name, @venue.town ].compact_blank.join(", ") %>
+<% end %><% if @price_cents.positive? %><%= price(@price_cents) %>
+<% end %>
+<%= t("interest_test.mailer.button") %> : <%= @url %>

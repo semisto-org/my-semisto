@@ -4819,7 +4819,7 @@ class OpenapiGenerator
                      "tabs [{key, label, url}], total (ideas kept, those set aside excluded), max_in_progress, filters {q, theme}, words (the searched words, " \
                      "highlighted by the screen), themes [{key, label, count}] (in use in the reserve), reserve_total, sorting {duplicates (groups), without_theme, set_aside}, " \
                      "in_progress, reserve (the most complete first, narrowed by q and theme) and launched (with sessions [{id, name, starts_on, url}] the caller can open): " \
-                     "[{id, title, url, preview (plain text), theme (label), type, owner {id, name, first_name}, answered (out of 7), next_question}]. " \
+                     "[{id, title, url, preview (plain text), theme (label), type, owner {id, name, first_name}, answered (out of 7), next_question, interested (answers to its interest test, null when it has none)}]. " \
                      "Writes go through /academio/ideas.",
         "parameters" => [
           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
@@ -4836,9 +4836,16 @@ class OpenapiGenerator
                      "idea {id, title, stage, theme, tags, duration_days, max_participants, type, owner, answered, missing (among #{IdeaNote::QUESTIONS.join(', ')}), " \
                      "venue, period, program [{day, starts, ends, title, note}], facilitators, facilitators_note, price {price_cents, practiced, participants, break_even, net_cents}, " \
                      "audience, takeaways and notes (sanitized html), each with _editable (false when it holds something other than files) and _source_html (with its files as " \
-                     "<action-text-attachment sgid>)}, sessions (created from it, that the caller can open), calculation (as the cost model of a type), " \
+                     "<action-text-attachment sgid>)}, sessions (created from it, that the caller can open), interest {total, open, to_notify, preferred_period} or null, calculation (as the cost model of a type), " \
                      "choices {themes, types, people, facilitators, venues [{id, name, town, suits, sessions, suggested}]}, " \
                      "session_preview (what a session created now would take from the idea and its type). Writes go through PATCH /academio/ideas/{id}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/ideas/{id}/interest" => { "get" => {
+        "summary" => "The interest test of an idea of the current hub: one public question, without an account, that says when people could come and whether the price suits them. " \
+                     "Requires academio. tabs, idea {id, title, period, break_even}, test (null when there is none) {question, intro, periods, price_cents, open, url (public link), total, since, " \
+                     "to_notify, period_counts [{label, count, yes (those who also say yes to the price)}] (most wanted first), price_counts {yes, too_expensive, unsure}, " \
+                     "comments [{id, text, first_name}]}, suggestion {question, intro, periods, price_cents}. E-mail addresses are never given. Writes go through PUT /academio/ideas/{id}/interest_test.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/promo-codes" => { "get" => {

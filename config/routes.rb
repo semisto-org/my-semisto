@@ -1747,6 +1747,10 @@ end
   # Academy (2026-10-22) — un SONDAGE, lien ouvert : n'importe qui répond avec son nom.
   get  "poll/:token",           to: "public/polls#show", as: :public_poll
   post "poll/:token",           to: "public/polls#create"
+  # Academy › Idées (2027-01-02): « Ça te tenterait ? », the public question about an idea.
+  get  "interest/:token",        to: "public/interest_tests#show", as: :public_interest
+  post "interest/:token",        to: "public/interest_tests#create"
+  get  "interest/:token/thanks", to: "public/interest_tests#thanks", as: :public_interest_thanks
   post "pay/:token/checkout",   to: "public/payments#checkout", as: :public_payment_checkout
   # Webhook Stripe (payment_intent.succeeded) — non authentifié, signature vérifiée.
   # Distinct de /api/v1/stripe/webhook (checkout.session.completed, flux site externe).
@@ -3380,6 +3384,7 @@ end
       get "my/academy/ideas", to: "my_academy_ideas#index"
       get "my/academy/ideas/sorting", to: "my_academy_ideas#sorting"
       get "my/academy/ideas/:id", to: "my_academy_ideas#show", constraints: { id: /\d+/ }
+      get "my/academy/ideas/:id/interest", to: "my_academy_ideas#interest", constraints: { id: /\d+/ }
       get "my/academy/promo-codes", to: "my_academy_promo_codes#index"
       # 2026-12-09 : v2 : « Bons-cadeaux » de l'Academy (lentille `academio`).
       get "my/academy/gift-vouchers", to: "my_academy_gift_vouchers#index"

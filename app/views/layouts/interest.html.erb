@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta property="og:title" content="<%= @test.question %>">
+    <meta property="og:description" content="<%= t("interest_test.public.organised_if") %>">
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/my-semisto.svg" type="image/svg+xml">
+    <meta name="theme-color" content="#f6f2ea">
+    <%= stylesheet_link_tag "lato", "interest" %>
+  </head>
+  <body class="interest">
+    <main>
+      <p class="interest-brand"><span aria-hidden="true">S</span>Semisto Academy</p>
+      <%= yield %>
+    </main>
+  </body>
+</html>

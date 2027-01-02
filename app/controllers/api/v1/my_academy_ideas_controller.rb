@@ -10,7 +10,7 @@ module Api
       # `q` searches titles, notes, category and tags; `theme` keeps one theme. Both
       # only narrow the reserve.
       def index
-        notes = Current.hub.idea_notes.kept.includes(:owner, :training_type, :training_location)
+        notes = Current.hub.idea_notes.kept.includes(:owner, :training_type, :training_location, interest_test: :answers)
                        .with_rich_text_notes.with_rich_text_audience.with_rich_text_takeaways.order(updated_at: :desc).to_a
         q = params[:q].to_s.strip
         theme = IdeaNote::THEMES.find { |t| t == params[:theme] }
@@ -25,6 +25,11 @@ module Api
       def show
         idea = Current.hub.idea_notes.find(params[:id])
         render json: AcademyIdeaResource.new(AcademyIdeaResource::Page.new(idea: idea, sessions: sessions_of([ idea ]).fetch(idea.id, []))).serialize
+      end
+
+      # Its interest test, and what the answers say.
+      def interest
+        render json: AcademyIdeaInterestResource.new(Current.hub.idea_notes.find(params[:id])).serialize
       end
 
       def sorting

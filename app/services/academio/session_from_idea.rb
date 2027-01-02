@@ -6,8 +6,9 @@ module Academio
   class SessionFromIdea
     attr_reader :idea, :form
 
-    def initialize(idea, days:, start_workflow: true, training_type_id: nil)
+    def initialize(idea, days:, start_workflow: true, training_type_id: nil, announce: false)
       @idea = idea
+      @announce = announce
       @form = NewSession.for_type(idea.hub, type_for(training_type_id))
       @form.days = days
       @form.start_workflow = start_workflow
@@ -54,7 +55,7 @@ module Academio
     end
 
     def complete(project)
-      attributes = { idea_note: idea }
+      attributes = { idea_note: idea, announce_to_interested: @announce == true && idea.interest_test.present? }
       attributes[:price_estimate] = PriceEstimate.for_idea(idea).identify_lines.to_h if idea.price_estimate.present?
       attributes[:description] = public_text if public_text.present?
       project.update!(attributes)
