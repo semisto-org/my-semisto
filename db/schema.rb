@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_02_090000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1526,7 +1526,23 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_090000) do
     t.jsonb "tags", default: [], null: false
     t.string "title", null: false
     t.datetime "updated_at", null: false
+    t.string "stage", default: "reserve", null: false
+    t.string "theme"
+    t.string "period", default: "", null: false
+    t.string "facilitators_note", default: "", null: false
+    t.integer "duration_days", default: 1, null: false
+    t.integer "max_participants"
+    t.jsonb "program", default: [], null: false
+    t.jsonb "facilitator_ids", default: [], null: false
+    t.jsonb "price_estimate"
+    t.bigint "owner_id"
+    t.bigint "training_type_id"
+    t.bigint "training_location_id"
+    t.index ["hub_id", "stage"], name: "index_idea_notes_on_hub_id_and_stage"
     t.index ["hub_id"], name: "index_idea_notes_on_hub_id"
+    t.index ["owner_id"], name: "index_idea_notes_on_owner_id"
+    t.index ["training_location_id"], name: "index_idea_notes_on_training_location_id"
+    t.index ["training_type_id"], name: "index_idea_notes_on_training_type_id"
   end
 
   create_table "impersonation_sessions", force: :cascade do |t|
@@ -3743,6 +3759,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_090000) do
     t.boolean "installments_allowed", default: false, null: false
     t.boolean "program_shared", default: false, null: false
     t.bigint "terranova_map_id"
+    t.bigint "idea_note_id"
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["demo"], name: "index_projects_on_demo", where: "demo"
     t.index ["design_on_hold_since"], name: "index_projects_on_design_on_hold_since", where: "(design_on_hold_since IS NOT NULL)"
@@ -3752,6 +3769,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_090000) do
     t.index ["hub_id", "terranova_map_id"], name: "index_projects_on_hub_id_and_terranova_map_id", unique: true, where: "(terranova_map_id IS NOT NULL)"
     t.index ["hub_id"], name: "index_projects_on_hub_id"
     t.index ["hub_id"], name: "index_projects_single_hq_per_hub", unique: true, where: "((kind)::text = 'hq'::text)"
+    t.index ["idea_note_id"], name: "index_projects_on_idea_note_id"
     t.index ["pole_id"], name: "index_projects_on_pole_id"
     t.index ["training_location_id"], name: "index_projects_on_training_location_id"
     t.index ["training_type_id"], name: "index_projects_on_training_type_id"
@@ -5370,6 +5388,9 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_090000) do
   add_foreign_key "hub_exports", "hubs"
   add_foreign_key "hub_exports", "users", column: "requester_id"
   add_foreign_key "idea_notes", "hubs"
+  add_foreign_key "idea_notes", "training_locations", on_delete: :nullify
+  add_foreign_key "idea_notes", "training_types", on_delete: :nullify
+  add_foreign_key "idea_notes", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "impersonation_sessions", "hubs"
   add_foreign_key "impersonation_sessions", "users", column: "superadmin_id"
   add_foreign_key "impersonation_sessions", "users", column: "target_user_id"
@@ -5648,6 +5669,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_090000) do
   add_foreign_key "project_visits", "users"
   add_foreign_key "projects", "folders"
   add_foreign_key "projects", "hubs"
+  add_foreign_key "projects", "idea_notes", on_delete: :nullify
   add_foreign_key "projects", "poles"
   add_foreign_key "projects", "training_locations"
   add_foreign_key "projects", "training_types"

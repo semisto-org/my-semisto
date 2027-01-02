@@ -16,7 +16,7 @@
   ["/my/academy/experience/repartition", "/my/academy/experience/share-rules"],
   ["/my/academy/idees", "/my/academy/ideas"],
   ["/my/academy/idees/:id", "/my/academy/ideas/:id"],
-  ["/my/academy/idees/nouvelle", "/my/academy/ideas/new"],
+  ["/my/academy/idees/nouvelle", "/my/academy/ideas"],
   ["/my/academy/nouvelle", "/my/academy/sessions/new"],
   ["/my/academy/reporting/remplissage", "/my/academy/reporting/occupancy"],
   ["/my/academy/sessions/:id/apercu", "/my/academy/sessions/:id/overview"],

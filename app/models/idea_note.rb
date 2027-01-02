@@ -3,8 +3,13 @@
 # formation/visite (titre, contenu, catégorie, tags) avant de le concrétiser.
 # Hub-scopé (patron TrainingType/TrainingHoliday, ISC-204) — pas un recordable
 # (référentiel, exclu de l'API). Scories Notion non reprises.
+#
+# 2027-01-02 (Michael) : an idea is the card that prepares an activity, seven
+# questions answered one by one (`IdeaCard`). A session is created from it
+# (`Academio::SessionFromIdea`) and the card stays.
 class IdeaNote < ApplicationRecord
   include AccentInsensitive
+  include IdeaCard
 
   belongs_to :hub
   scope_regime :hub # ISC-204
@@ -52,10 +57,22 @@ class IdeaNote < ApplicationRecord
   has_rich_text :notes
 
   # Le texte des notes, pour l'aperçu de la carte.
-  def notes_text = notes.present? ? notes.to_plain_text : content.to_s
+  def notes_text
+    return notes.to_plain_text if notes.present?
+
+    html_content? ? ActionText::Content.new(content).to_plain_text : content.to_s
+  end
+
+  # Some imported notes hold HTML in the plain text column: read as such, never
+  # shown with their tags.
+  def html_content? = content.to_s.match?(%r{<(p|div|br|ul|ol|li|h[1-6]|strong|em|a)\b[^>]*>}i)
 
   # Le HTML des notes, pour l'éditeur et pour la promotion en activité.
-  def notes_html = notes.present? ? notes.body.to_html : self.class.text_as_html(content)
+  def notes_html
+    return notes.body.to_html if notes.present?
+
+    html_content? ? RichHtml.sanitized_html(content) : self.class.text_as_html(content)
+  end
 
   # Le texte brut d'avant Lexxy, en paragraphes : une ligne vide sépare deux
   # paragraphes, un simple retour reste un saut de ligne. Échappé, jamais

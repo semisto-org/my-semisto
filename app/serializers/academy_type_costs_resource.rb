@@ -24,9 +24,7 @@ class AcademyTypeCostsResource
       source: nil,
       distribute: false,
       shared_pot_rate: nil,
-      kinds: PriceEstimate::KINDS.to_h do |k|
-        [ k, { label: I18n.t("price_estimate.kinds.#{k}"), unit: I18n.t("price_estimate.units.#{k}", default: I18n.t("price_estimate.units.other")) } ]
-      end
+      kinds: PriceEstimate.kinds_catalogue
     }
   end
 

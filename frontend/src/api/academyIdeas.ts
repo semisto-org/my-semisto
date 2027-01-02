@@ -1,22 +1,101 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { Tab } from "./academy";
+import type { Calculation, CalculationFields } from "./academyPrice";
 
 // « Idées » (GET /my/academy/ideas) et « Réglages › Codes promo »
 // (GET /my/academy/promo-codes) de l'Academy, réservés à la lentille
 // `academio` (403 `insufficient_scope` sans elle). Les types suivent les
-// entrées OpenAPI des mêmes routes. Les gestes sur une idée passent par les
-// routes qui existent (`DELETE /academio/ideas/{id}`, `POST …/promote`).
+// entrées OpenAPI des mêmes routes. Les gestes sur une idée passent par
+// `/academio/ideas`.
 
-export type Idea = { id: number; title: string; category: string | null; tags: string[]; preview: string | null; edit: string };
+export type Question = "venue" | "period" | "audience" | "takeaways" | "program" | "facilitators" | "price";
+export type Stage = "reserve" | "in_progress" | "launched" | "set_aside";
+export type Theme = { key: string; label: string };
+export type Owner = { id: number; name: string; first_name: string };
+export type IdeaSession = { id: number; name: string; starts_on: string | null; url: string };
+
+// One line of the page: `answered` out of seven, and the question that comes next.
+export type Idea = {
+  id: number;
+  title: string;
+  url: string;
+  preview: string | null;
+  theme: string | null;
+  type: string | null;
+  owner: Owner | null;
+  answered: number;
+  next_question: Question | null;
+};
 
 export type Ideas = {
   tabs: Tab[];
   total: number;
-  filters: { q: string; category: string | null; tag: string | null; categories: string[]; tags: string[] };
+  max_in_progress: number;
+  filters: { q: string; theme: string | null };
   words: string[];
-  actions: { news_item: string; activity: string };
-  ideas: Idea[];
+  themes: (Theme & { count: number })[];
+  reserve_total: number;
+  sorting: { duplicates: number; without_theme: number; set_aside: number };
+  in_progress: Idea[];
+  reserve: Idea[];
+  launched: (Idea & { sessions: IdeaSession[] })[];
+};
+
+export type IdeaToSort = { id: number; title: string; url: string; preview: string | null; answered: number; stage: Stage; tags: string[]; created_at: string };
+export type IdeasSorting = { tabs: Tab[]; themes: Theme[]; duplicates: { ideas: IdeaToSort[] }[]; without_theme: IdeaToSort[]; set_aside: IdeaToSort[] };
+
+export type Moment = { day: number; starts: string | null; ends: string | null; title: string; note: string | null };
+export type Named = { id: number; name: string };
+export type IdeaVenue = Named & { town: string | null; suits: boolean; sessions: number; suggested: boolean };
+
+// The card of one idea: its answers, the lists to answer from, and what a session
+// created now would take from it and from its type. A rich text comes sanitized, with
+// its files (`…_source_html`) when the editor can read it back (`…_editable`).
+export type IdeaCard = {
+  tabs: Tab[];
+  return_to: string;
+  idea: {
+    id: number;
+    title: string;
+    stage: Stage;
+    theme: string | null;
+    tags: string[];
+    duration_days: number;
+    max_participants: number | null;
+    type: Named | null;
+    owner: Owner | null;
+    answered: Question[];
+    missing: Question[];
+    venue: (Named & { town: string | null }) | null;
+    period: string;
+    program: Moment[];
+    facilitators: Named[];
+    facilitators_note: string;
+    price: { price_cents: number; practiced: boolean; participants: number | null; break_even: number | null; net_cents: number | null } | null;
+    audience: string;
+    audience_editable: boolean;
+    audience_source_html: string | null;
+    takeaways: string;
+    takeaways_editable: boolean;
+    takeaways_source_html: string | null;
+    notes: string;
+    notes_editable: boolean;
+    notes_source_html: string | null;
+  };
+  sessions: IdeaSession[];
+  calculation: Calculation;
+  choices: { themes: Theme[]; types: (Named & { color: string | null })[]; people: Named[]; facilitators: Named[]; venues: IdeaVenue[] };
+  session_preview: {
+    facilitators: string[];
+    facilitators_from_type: boolean;
+    places: number | null;
+    price_euros: string | null;
+    price_from_type: boolean;
+    vat_rate: string | null;
+    workflow_steps: number;
+    public_text: boolean;
+  };
 };
 
 export type PromoCode = {
@@ -38,10 +117,18 @@ export type PromoCodes = { tabs: Tab[]; subtabs: Tab[]; actions: { new_item: str
 export function useIdeas(params: URLSearchParams, enabled = true) {
   const query = params.toString();
   return useQuery<Ideas>({
-    queryKey: ["academy", "idees", query],
+    queryKey: ["academy", "ideas", query],
     queryFn: ({ signal }) => api<{ academy_ideas: Ideas }>(`/my/academy/ideas${query ? `?${query}` : ""}`, { signal }).then((r) => r.academy_ideas),
-    // Chercher ou filtrer garde le carnet affiché le temps de lire la suite.
+    // Searching or filtering keeps the page on screen while the next one is read.
     placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+export function useIdeasSorting(enabled = true) {
+  return useQuery<IdeasSorting>({
+    queryKey: ["academy", "ideas", "sorting"],
+    queryFn: ({ signal }) => api<{ academy_ideas_sorting: IdeasSorting }>("/my/academy/ideas/sorting", { signal }).then((r) => r.academy_ideas_sorting),
     enabled,
   });
 }
@@ -54,52 +141,78 @@ export function usePromoCodes(enabled = true) {
   });
 }
 
-export function useDeleteIdea() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (id: number) => api<void>(`/academio/ideas/${id}`, { method: "DELETE" }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["academy", "idees"] }),
-  });
-}
+const ideaKey = (id: number) => ["academy", "idea", id] as const;
 
-// L'idée devient une activité du catalogue (un type d'activité) et quitte le carnet.
-export function usePromoteIdea() {
-  return useMutation({
-    mutationFn: ({ id, name: name }: { id: number; name: string }) =>
-      api<{ activity_type: { id: number; name: string } }>(`/academio/ideas/${id}/promote`, { method: "POST", body: { name: name } }),
-  });
-}
-
-// Le formulaire d'une idée (GET /my/academy/ideas/new ou /:id) : les
-// notes sortent avec leurs fichiers joints (`notes_source_html`) quand l'éditeur
-// sait les relire (`notes_editable`).
-export type IdeaRecord = {
-  tabs: Tab[];
-  return_to: string;
-  categories: string[];
-  notebook_tags: string[];
-  idea: { id: number; title: string; category: string; tags: string[]; notes: string; notes_editable: boolean; notes_source_html: string | null } | null;
-};
-
-export const ideaRecordKey = (id: number | null) => ["academy", "idee", id ?? "new"] as const;
-
-export function useIdeaRecord(id: number | null, enabled = true) {
+export function useIdeaCard(id: number, enabled = true) {
   return useQuery({
-    queryKey: ideaRecordKey(id),
-    queryFn: ({ signal }) => api<{ academy_idea: IdeaRecord }>(`/my/academy/ideas/${id ?? "new"}`, { signal }).then((r) => r.academy_idea),
-    enabled: enabled && (id === null || (Number.isInteger(id) && id > 0)),
+    queryKey: ideaKey(id),
+    queryFn: ({ signal }) => api<{ academy_idea: IdeaCard }>(`/my/academy/ideas/${id}`, { signal }).then((r) => r.academy_idea),
+    enabled: enabled && Number.isInteger(id) && id > 0,
   });
 }
 
-// Ce que POST et PATCH /academio/ideas acceptent (IdeaNote::EDITABLE_ATTRIBUTES) ;
-// `notes` n'est envoyé que si l'éditeur sait les relire.
-export type IdeaWriting = { title: string; category: string; tags: string[]; notes?: string; content?: string };
+// What POST and PATCH /academio/ideas accept: only the keys sent are written.
+export type IdeaWriting = Partial<{
+  title: string;
+  notes: string;
+  tags: string[];
+  stage: Stage;
+  theme: string;
+  period: string;
+  audience: string;
+  takeaways: string;
+  program: Moment[];
+  duration_days: number;
+  facilitator_ids: number[];
+  facilitators_note: string;
+  owner_id: number | null;
+  training_type_id: number | null;
+  training_location_id: number | null;
+  max_participants: number | null;
+  price_estimate: CalculationFields;
+}>;
 
-export function useSaveIdea(id: number | null) {
+// Every gesture on an idea. The screens are read again before the gesture ends, so
+// that what follows it (the next question, the focus) finds the new state.
+export type IdeaGesture =
+  | { gesture: "note"; title: string }
+  | { gesture: "write"; id: number; body: IdeaWriting }
+  | { gesture: "start"; id: number; instead_of?: number }
+  | { gesture: "merge"; id: number; idea_ids: number[] }
+  | { gesture: "delete"; id: number };
+
+export function useIdeaGesture() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: IdeaWriting) =>
-      api<{ idea: { id: number } }>(id === null ? "/academio/ideas" : `/academio/ideas/${id}`, { method: id === null ? "POST" : "PATCH", body: body }),
+    mutationFn: (g: IdeaGesture): Promise<{ idea: { id: number; title: string } } | void> => {
+      switch (g.gesture) {
+        case "note":
+          return api("/academio/ideas", { method: "POST", body: { title: g.title } });
+        case "write":
+          return api(`/academio/ideas/${g.id}`, { method: "PATCH", body: g.body });
+        case "start":
+          return api(`/academio/ideas/${g.id}/start`, { method: "POST", body: g.instead_of ? { instead_of: g.instead_of } : {} });
+        case "merge":
+          return api(`/academio/ideas/${g.id}/merge`, { method: "POST", body: { idea_ids: g.idea_ids } });
+        case "delete":
+          return api(`/academio/ideas/${g.id}`, { method: "DELETE" });
+      }
+    },
+    onSuccess: (_, g) => {
+      if (g.gesture === "delete") {
+        client.removeQueries({ queryKey: ideaKey(g.id) });
+        return client.invalidateQueries({ queryKey: ["academy", "ideas"] });
+      }
+      return client.invalidateQueries({ queryKey: ["academy"] });
+    },
+  });
+}
+
+export function useCreateIdeaSession(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { days: { date: string; starts: string; ends: string }[]; start_workflow: boolean }) =>
+      api<{ session: { id: number; session_id: number | null; url: string } }>(`/academio/ideas/${id}/sessions`, { method: "POST", body }).then((r) => r.session),
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy"] }),
   });
 }

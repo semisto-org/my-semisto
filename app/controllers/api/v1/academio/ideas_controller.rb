@@ -30,6 +30,7 @@ module Api
         def update
           idea = find_idea
           require_readable_body!("notes_not_editable", "notes", params.key?(:notes), idea.notes)
+          %i[audience takeaways].each { |f| require_readable_body!("#{f}_not_editable", f.to_s, params.key?(f), idea.public_send(f)) }
           idea.update!(idea_params(idea))
           render json: { idea: serialize(idea) }
         end
@@ -46,24 +47,69 @@ module Api
           render json: { activity_type: { id: activity.id, name: activity.name, color: activity.color } }, status: :created
         end
 
+        # ── The card of an idea (2027-01-02) ───────────────────────────────────
+        # Work on it now; `instead_of` goes back to the reserve when three are
+        # already in progress. Whoever starts it carries it, unless someone does.
+        def start
+          idea = find_idea
+          idea.start!(by: Current.user, instead_of: params[:instead_of])
+          render json: { idea: serialize(idea) }
+        end
+
+        # Gather the duplicates (`idea_ids`) in this idea: it takes what they say
+        # and it does not, then they leave the notebook.
+        def merge
+          others = Current.hub.idea_notes.find(Array(params[:idea_ids]).compact_blank.map(&:to_i).uniq)
+          idea = find_idea
+          return render_error("nothing_to_merge", :unprocessable_content) if (others - [ idea ]).empty?
+
+          render json: { idea: serialize(idea.absorb!(others)) }
+        end
+
+        # A session is created from the idea, which keeps its card.
+        def create_session
+          rows = params.permit(days: %i[date starts ends])[:days]
+          launch = ActiveModel::Type::Boolean.new.cast(params.fetch(:start_workflow, true))
+          creation = ::Academio::SessionFromIdea.new(find_idea, days: rows, start_workflow: launch, training_type_id: params[:training_type_id])
+          project = creation.save(creator: Current.user)
+          return render_error("invalid", :unprocessable_content, messages: creation.errors.full_messages) unless project
+
+          render json: { session: { id: project.id, session_id: project.training_root&.id, url: ::Academio::ReactLinks.session_or_project(project) } },
+                 status: :created
+        end
+
         private
 
         def find_idea = Current.hub.idea_notes.find(params[:id])
 
         # `tags` : un texte « a, b, c » (comme le formulaire) ou un tableau.
         def idea_params(idea = nil)
-          attributes = params.permit(*IdeaNote::EDITABLE_ATTRIBUTES, tags: [])
-          if attributes[:notes].present?
-            attributes[:notes] = RichBodyWithAttachments.resolve(attributes[:notes].to_s, user: Current.user, hub: Current.hub,
-                                                              existing: RichBodyWithAttachments.sgids_of(idea&.notes))
+          attributes = params.permit(*IdeaNote::EDITABLE_ATTRIBUTES, *IdeaNote::CARD_ATTRIBUTES, tags: [], facilitator_ids: [],
+                                     program: %i[day starts ends title note])
+          %i[notes audience takeaways].each do |field|
+            next if attributes[field].blank?
+
+            attributes[field] = RichBodyWithAttachments.resolve(attributes[field].to_s, user: Current.user, hub: Current.hub,
+                                                                existing: RichBodyWithAttachments.sgids_of(idea&.public_send(field)))
           end
-          attributes
+          if params.key?(:price_estimate)
+            estimate = params[:price_estimate].presence && params.require(:price_estimate)
+                         .permit(:participants, :margin_percent, :practiced_price_euros, :practiced_price_incl_vat_cents,
+                                 lines: %i[kind label per quantity unit_euros unit_cents])
+            attributes[:price_estimate] = estimate && PriceEstimate.from(estimate, vat_rate: PriceEstimate::DEFAULT_VAT).to_h
+          end
+          attributes.to_h
         end
 
         def serialize(idea)
           {
             id: idea.id, title: idea.title, notes: idea.notes_html, content: idea.content, category: idea.category,
-            tags: idea.tags, created_at: idea.created_at, updated_at: idea.updated_at
+            tags: idea.tags, stage: idea.stage, theme: idea.theme, period: idea.period,
+            audience: RichHtml.sanitized_html(idea.audience), takeaways: RichHtml.sanitized_html(idea.takeaways),
+            program: idea.program, duration_days: idea.duration_days, facilitator_ids: idea.facilitator_ids, facilitators_note: idea.facilitators_note,
+            owner_id: idea.owner_id, training_type_id: idea.training_type_id, training_location_id: idea.training_location_id,
+            max_participants: idea.max_participants, price_estimate: (PriceEstimate.for_idea(idea) if idea.price_estimate.present?),
+            answered: idea.answered, missing: idea.missing, created_at: idea.created_at, updated_at: idea.updated_at
           }
         end
       end

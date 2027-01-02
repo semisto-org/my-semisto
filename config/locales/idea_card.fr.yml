@@ -1,0 +1,23 @@
+fr:
+  # The card of an idea of the Academy notebook.
+  idea_card:
+    takeaways_heading: "Ce que tu en retiens"
+    themes:
+      skills: "Savoir-faire"
+      visits: "Visites et voyages"
+      families: "Enfants et familles"
+      professionals: "Pros"
+      gatherings: "Soirées et rencontres"
+    errors:
+      too_many_in_progress: "%{max} idées sont déjà en chantier. Remets-en une en réserve d'abord."
+      owner: "Cette personne ne fait pas partie du hub."
+      training_type: "Ce type d'activité n'existe pas dans ce hub."
+      training_location: "Ce lieu n'est pas dans l'annuaire du hub."
+      facilitators: "Choisis des personnes de l'annuaire du hub."
+      too_many_moments: "Le programme compte %{max} moments au plus."
+      moment_title: "Indique ce qui se passe à chaque moment."
+      moment_title_long: "Un moment se dit en 160 caractères au plus."
+      moment_time: "Une heure du programme n'est pas lisible."
+      moment_order: "La fin d'un moment vient après son début."
+      moment_day: "Le programme compte trop de journées."
+      date_missing: "Indique la date de chaque journée."

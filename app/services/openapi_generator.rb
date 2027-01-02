@@ -4815,27 +4815,30 @@ class OpenapiGenerator
       } },
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille academio).
       "/my/academy/ideas" => { "get" => {
-        "summary" => "The Academy ideas notebook in the current hub, as the v1 /academio/ideas screen reads it. Requires academio (403 insufficient_scope otherwise). " \
-                     "tabs [{key, label, url}], total (all ideas of the hub), filters {q, category, tag, categories, tags} (values in use), words (the searched words, " \
-                     "highlighted by the screen), actions {news_item, activity (React urls; activite has an {id} placeholder for the promoted activity)}, " \
-                     "ideas [{id, title, category, tags, preview (plain text of the notes), edit (React url)}], latest updated first. " \
-                     "Gestures go through DELETE /academio/ideas/{id} and POST /academio/ideas/{id}/promote.",
+        "summary" => "The Academy ideas page of the current hub. Requires academio (403 insufficient_scope otherwise). " \
+                     "tabs [{key, label, url}], total (ideas kept, those set aside excluded), max_in_progress, filters {q, theme}, words (the searched words, " \
+                     "highlighted by the screen), themes [{key, label, count}] (in use in the reserve), reserve_total, sorting {duplicates (groups), without_theme, set_aside}, " \
+                     "in_progress, reserve (the most complete first, narrowed by q and theme) and launched (with sessions [{id, name, starts_on, url}] the caller can open): " \
+                     "[{id, title, url, preview (plain text), theme (label), type, owner {id, name, first_name}, answered (out of 7), next_question}]. " \
+                     "Writes go through /academio/ideas.",
         "parameters" => [
           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
-          { "name" => "category", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
-          { "name" => "tag", "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+          { "name" => "theme", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => IdeaNote::THEMES } }
         ]
       } },
-      "/my/academy/ideas/new" => { "get" => {
-        "summary" => "The form of a new idea of the Academy notebook, for the React screen. Requires academio (403 insufficient_scope otherwise). " \
-                     "tabs, return_to (React url of the notebook), categories and tags_du_carnet (values already in use), idea (null). " \
-                     "Writes go through POST /academio/ideas."
+      "/my/academy/ideas/sorting" => { "get" => {
+        "summary" => "What the ideas notebook needs as sorting. Requires academio. tabs, themes [{key, label}], duplicates [{ideas}] (titles that say the same thing, " \
+                     "the most complete first), without_theme (ideas of the reserve) and set_aside: [{id, title, url, preview, answered, stage, tags, created_at}]. " \
+                     "Nothing is decided here: POST /academio/ideas/{id}/merge gathers duplicates, PATCH /academio/ideas/{id} sets theme or stage."
       } },
       "/my/academy/ideas/{id}" => { "get" => {
-        "summary" => "The form of one idea of the current hub (404 for an idea of another hub). Requires academio. As /my/academy/ideas/new, with " \
-                     "idea {id, title, category, tags, notes (sanitized html), notes_editable (false when the notes hold something other than files), " \
-                     "notes_source_html (the notes with their files as <action-text-attachment sgid>; the legacy plain text of an idea without rich notes, in paragraphs)}. " \
-                     "Writes go through PATCH and DELETE /academio/ideas/{id}; PATCH with notes on notes that are not editable answers 422 notes_not_editable.",
+        "summary" => "The card of one idea of the current hub (404 for an idea of another hub). Requires academio. tabs, return_to, " \
+                     "idea {id, title, stage, theme, tags, duration_days, max_participants, type, owner, answered, missing (among #{IdeaNote::QUESTIONS.join(', ')}), " \
+                     "venue, period, program [{day, starts, ends, title, note}], facilitators, facilitators_note, price {price_cents, practiced, participants, break_even, net_cents}, " \
+                     "audience, takeaways and notes (sanitized html), each with _editable (false when it holds something other than files) and _source_html (with its files as " \
+                     "<action-text-attachment sgid>)}, sessions (created from it, that the caller can open), calculation (as the cost model of a type), " \
+                     "choices {themes, types, people, facilitators, venues [{id, name, town, suits, sessions, suggested}]}, " \
+                     "session_preview (what a session created now would take from the idea and its type). Writes go through PATCH /academio/ideas/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/promo-codes" => { "get" => {

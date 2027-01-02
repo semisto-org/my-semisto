@@ -92,6 +92,7 @@ module Academio
     def workflow_steps_count = training_type ? training_type.workflow_steps.count : 0
 
     # Crée la session. Rend le projet, ou nil (erreurs sur le formulaire).
+    # A block completes the project in the same transaction, before its workflow starts.
     def save(creator:)
       return nil unless valid?
 
@@ -99,6 +100,7 @@ module Academio
       Project.transaction do
         project = create_project!(creator)
         create_class_sessions!(project, creator)
+        yield project if block_given?
       end
       Academio::SessionWorkflow.start!(project) if start_workflow && workflow_steps_count.positive?
       project

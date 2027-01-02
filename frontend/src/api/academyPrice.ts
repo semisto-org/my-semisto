@@ -36,7 +36,7 @@ export type Estimation = {
   participants: number | null;
   margin_percent: number;
   practiced_price_incl_vat_cents?: number;
-  source: "session" | "type" | "blank";
+  source: "session" | "type" | "idea" | "blank";
   vat_rate: number;
   price_incl_vat_cents: number | null;
 };

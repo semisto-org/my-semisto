@@ -80,9 +80,7 @@ class AcademySessionPriceResource
       source: I18n.t("price_estimate.source.#{estimate.source}", type: a.training_type&.name),
       distribute: estimate.source == "session" && a.training_type&.cost_model.present?,
       shared_pot_rate: ApplicationController.helpers.price_estimate_contribution_rate(a)&.to_f,
-      kinds: PriceEstimate::KINDS.to_h do |k|
-        [ k, { label: I18n.t("price_estimate.kinds.#{k}"), unit: I18n.t("price_estimate.units.#{k}", default: I18n.t("price_estimate.units.other")) } ]
-      end
+      kinds: PriceEstimate.kinds_catalogue
     }
   end
 

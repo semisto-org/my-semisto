@@ -88,7 +88,9 @@ import { Registration as AcademyRegistration } from "../pages/academy/Registrati
 import { PromoCodes as AcademyPromoCodes } from "../pages/academy/notebook/PromoCodes";
 import { GiftVouchers as AcademyGiftVouchers } from "../pages/academy/notebook/GiftVouchers";
 import { Ideas as AcademyIdeas } from "../pages/academy/notebook/Ideas";
-import { IdeaPage as AcademyIdeaRecord } from "../pages/academy/notebook/IdeaPage";
+import { IdeaPage as AcademyIdea } from "../pages/academy/notebook/IdeaPage";
+import { CreateSession as AcademyIdeaSession } from "../pages/academy/notebook/CreateSession";
+import { Sorting as AcademyIdeasSorting } from "../pages/academy/notebook/Sorting";
 import { PromoCodePage as AcademyPromoCodeRecord } from "../pages/academy/notebook/PromoCodePage";
 import { Experience as AcademyExperience } from "../pages/academy/Experience";
 import { ExperienceDate as AcademyExperienceDate } from "../pages/academy/ExperienceDate";
@@ -527,8 +529,10 @@ export const routes = [
       { path: "academy/settings/venues", element: <SettingsVenueRedirect /> },
       { path: "academy/settings/venues/:id", element: <SettingsVenueRedirect /> },
       { path: "academy/ideas", element: <AcademyIdeas /> },
-      { path: "academy/ideas/new", element: <AcademyIdeaRecord /> },
-      { path: "academy/ideas/:id", element: <AcademyIdeaRecord /> },
+      { path: "academy/ideas/new", element: <AcademyIdeas /> },
+      { path: "academy/ideas/sorting", element: <AcademyIdeasSorting /> },
+      { path: "academy/ideas/:id", element: <AcademyIdea /> },
+      { path: "academy/ideas/:id/create", element: <AcademyIdeaSession /> },
       { path: "academy/settings/promo-codes", element: <AcademyPromoCodes /> },
       { path: "academy/gift-vouchers", element: <AcademyGiftVouchers /> },
       { path: "academy/settings/promo-codes/new", element: <AcademyPromoCodeRecord /> },
