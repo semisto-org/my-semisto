@@ -46,6 +46,7 @@ class AcademyMailer < ApplicationMailer
     # ou redonne l'IBAN et la communication d'un virement déjà validé.
     @payment_method = participant.form_data.to_h["payment_method"].to_s.presence
     @pending_payment = @participant.payments.where(status: "pending").order(:created_at, :id).last
+    ask_only_the_installment_due(participant.payment_plan) if participant.payment_plan&.self_service?
     @pay_url = Payment.page_url(@pending_payment.pay_token) if @pending_payment&.pay_token.present? && Stripe.configured?
     @my_semisto_url = one_click_url(participant, @activity)
     # Semisto Experience — l'adresse relais pour écrire au formateur.
@@ -197,6 +198,16 @@ class AcademyMailer < ApplicationMailer
   end
 
   private
+
+  # Payée en plusieurs fois au formulaire : le calendrier de l'e-mail annonce déjà
+  # les mensualités à venir. On ne réclame que celle qui est due, avec SON lien ;
+  # avant (2027-01-02), l'e-mail réclamait tout le solde et ouvrait la dernière.
+  def ask_only_the_installment_due(plan)
+    due = plan.next_due_installment
+    due = nil if due&.due_on.present? && due.due_on > Date.current
+    @pending_payment = due&.payment
+    @pending_cents = due ? due.remaining_cents : 0
+  end
 
   def prepare_plan(plan)
     @plan = plan
