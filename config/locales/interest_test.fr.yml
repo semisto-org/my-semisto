@@ -12,6 +12,8 @@ fr:
       long_period: "Une période se dit en %{max} caractères au plus."
       price_kept: "Des personnes ont déjà répondu sur ce prix : il ne change plus."
     public:
+      brand: "Semisto Academy"
+      honeypot: "Ne pas remplir"
       organised_if: "On l'organise si assez de monde en a envie."
       when: "Quand pourrais-tu venir ?"
       several: "Plusieurs réponses possibles"

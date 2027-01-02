@@ -527,6 +527,8 @@ module Api
         "SessionProgramItem" => "a moment of an Academy session's programme: read at /my/academy/sessions/{id}/program, written at /projects/{project_id}/program_items",
         "TrainingHoliday"  => "référentiel hub-scopé — congés scolaires (Paramètres du hub, calendrier global) ; servi par /academio/holidays, en périodes",
         "IdeaNote"         => "référentiel hub-scopé Academio — carnet d'idées ; servi par /academio/ideas (+ promote)",
+        "InterestTest"     => "the public question about an idea (2027-01-02): read at /my/academy/ideas/{id}/interest, written at PUT /academio/ideas/{id}/interest_test",
+        "InterestAnswer"   => "one person's answer to an interest test, born of the public page /interest/:token, never of a token; its e-mail never leaves the server, the rest is read at /my/academy/ideas/{id}/interest",
         "PromoCode"        => "référentiel hub-scopé Academio — codes promo des inscriptions ; servi par /academio/promo_codes (lecture + écriture)",
         "PromoCodeActivity" => "jointure code promo ↔ activité — servie par /academio/promo_codes (activity_ids)",
         "GiftVoucherKind" => "référentiel hub-scopé Academio (2026-12-09) : types de bon-cadeau ; lus par /my/academy/gift-vouchers, écrits par /academio/gift_voucher_kinds",

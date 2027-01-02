@@ -8,12 +8,11 @@
     <meta property="og:description" content="<%= t("interest_test.public.organised_if") %>">
     <%= csp_meta_tag %>
     <link rel="icon" href="/my-semisto.svg" type="image/svg+xml">
-    <meta name="theme-color" content="#f6f2ea">
     <%= stylesheet_link_tag "lato", "interest" %>
   </head>
   <body class="interest">
     <main>
-      <p class="interest-brand"><span aria-hidden="true">S</span>Semisto Academy</p>
+      <p class="interest-brand"><span aria-hidden="true">S</span><%= t("interest_test.public.brand") %></p>
       <%= yield %>
     </main>
   </body>
