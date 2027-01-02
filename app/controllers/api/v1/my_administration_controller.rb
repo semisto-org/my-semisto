@@ -171,7 +171,7 @@ module Api
         expense = current_hub.expenses.find(params[:id])
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless EXPENSE_FIELDS.include?(field)
-        ::Administratio::RecordField.new(expense, hub: current_hub).apply_all!(field, params[:value])
+        ::Administratio::RecordField.new(expense, hub: current_hub, targets: allocation_targets).apply_all!(field, params[:value])
         render json: { row: ::Administratio::ExpensesView.single_row(expense.reload) }
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record, field: field)
@@ -234,6 +234,7 @@ module Api
         current_hub.contacts.find(attrs["supplier_contact_id"]) if attrs["supplier_contact_id"].present?
         current_hub.structures.find(attrs["structure_id"]) if attrs["structure_id"].present?
         attrs["pole_ids"] = current_hub.poles.where(id: attrs["pole_ids"].compact_blank).pluck(:id) if attrs.key?("pole_ids")
+        allocation_targets.resolve!(attrs["allocations_attributes"])
         notes_as_html!(attrs, expense)
         attrs
       end

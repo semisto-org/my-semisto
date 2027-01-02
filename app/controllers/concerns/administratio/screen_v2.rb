@@ -15,6 +15,11 @@ module Administratio::ScreenV2
     ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: structure, year: year).framed
   end
 
+  # What a piece is split on (« Ventiler sur »), for a choice the screen sends.
+  def allocation_targets
+    @allocation_targets ||= ::Administratio::AllocationTargets.new(hub: current_hub, user: Current.user)
+  end
+
   # Les notes se saisissent en texte simple dans le tiroir : un paragraphe
   # par bloc, les retours à la ligne gardés.
   def text_as_html(text)

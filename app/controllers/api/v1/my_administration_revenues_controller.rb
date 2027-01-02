@@ -86,7 +86,7 @@ module Api
         revenue = find
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless FIELDS.include?(field)
-        ::Administratio::RecordField.new(revenue, hub: current_hub).apply_all!(field, params[:value])
+        ::Administratio::RecordField.new(revenue, hub: current_hub, targets: allocation_targets).apply_all!(field, params[:value])
         render json: { row: ::Administratio::RevenuesView.single_row(revenue.reload) }
       rescue ActiveRecord::RecordInvalid => e
         record_refusal(e.record, field: field)
@@ -115,6 +115,7 @@ module Api
         current_hub.contacts.find(attrs["contact_id"]) if attrs["contact_id"].present?
         current_hub.structures.find(attrs["structure_id"]) if attrs["structure_id"].present?
         current_hub.poles.find(attrs["pole_id"]) if attrs["pole_id"].present?
+        allocation_targets.resolve!(attrs["allocations_attributes"])
         notes_as_html!(attrs, revenue)
         attrs
       end

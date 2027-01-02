@@ -39,10 +39,25 @@ module Api
         } }
       end
 
+      # « Ventiler sur »: the Academy activities and the design projects, all at
+      # once; the screen searches in them.
+      def allocation_targets = render(json: { allocation_targets: targets.as_json })
+
+      # Says which project of the hub a map of Terranova is the accounts of.
+      def link_map
+        project = current_hub.projects.find_by!(id: params[:project_id], kind: "design")
+        targets.link!(params[:map_id], project)
+        render json: { allocation_targets: targets.as_json }
+      end
+
       def projects
         allocated = params[:allocated].presence_in(::Administratio::SearchedChoices::ALLOCATIONS.keys)
         render json: { groups: ::Administratio::SearchedChoices.projects(current_hub, params[:q], allocated: allocated) }
       end
+
+      private
+
+      def targets = ::Administratio::AllocationTargets.new(hub: current_hub, user: Current.user)
     end
   end
 end

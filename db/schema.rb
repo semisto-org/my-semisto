@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_180000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -3742,12 +3742,14 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_180000) do
     t.jsonb "price_estimate", default: {}, null: false
     t.boolean "installments_allowed", default: false, null: false
     t.boolean "program_shared", default: false, null: false
+    t.bigint "terranova_map_id"
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["demo"], name: "index_projects_on_demo", where: "demo"
     t.index ["design_on_hold_since"], name: "index_projects_on_design_on_hold_since", where: "(design_on_hold_since IS NOT NULL)"
     t.index ["design_outcome"], name: "index_projects_on_design_outcome", where: "(design_outcome IS NOT NULL)"
     t.index ["folder_id"], name: "index_projects_on_folder_id"
     t.index ["hub_id", "status"], name: "index_projects_on_hub_id_and_status"
+    t.index ["hub_id", "terranova_map_id"], name: "index_projects_on_hub_id_and_terranova_map_id", unique: true, where: "(terranova_map_id IS NOT NULL)"
     t.index ["hub_id"], name: "index_projects_on_hub_id"
     t.index ["hub_id"], name: "index_projects_single_hq_per_hub", unique: true, where: "((kind)::text = 'hq'::text)"
     t.index ["pole_id"], name: "index_projects_on_pole_id"

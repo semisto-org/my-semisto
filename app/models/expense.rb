@@ -63,7 +63,7 @@ class Expense < ApplicationRecord
   MULTI_RATE = "multi".freeze
   has_many :allocated_projects, through: :allocations, source: :project
   accepts_nested_attributes_for :allocations, allow_destroy: true,
-    reject_if: ->(attrs) { attrs["project_id"].blank? && attrs["_destroy"].blank? }
+    reject_if: ->(attrs) { attrs["project_id"].blank? && attrs["project"].blank? && attrs["_destroy"].blank? }
   # Mouvement de caisse généré si la dépense est payée en espèces (nettoyé à la main).
   belongs_to :cash_transaction, class_name: "Transaction", optional: true
   # Revers du rapprochement (#404) : depuis 2026-07-23 une pièce peut être soldée

@@ -3210,6 +3210,8 @@ end
       get "my/administration/contacts", to: "my_administration_choices#contacts"
       get "my/administration/budget_lines", to: "my_administration_choices#budget_lines"
       post "my/administration/contacts", to: "my_administration_choices#create_contact"
+      get "my/administration/allocation_targets", to: "my_administration_choices#allocation_targets"
+      put "my/administration/allocation_targets/:map_id", to: "my_administration_choices#link_map", constraints: { map_id: /\d+/ }
       get "my/administration/projects", to: "my_administration_choices#projects"
       # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
       get "my/administration/cash", to: "my_administration#cash_register"

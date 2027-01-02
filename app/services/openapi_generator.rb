@@ -2810,6 +2810,18 @@ class OpenapiGenerator
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
                              "properties" => { "filters" => { "type" => "object", "additionalProperties" => { "type" => "string" } } } } } } }
         } },
+      "/my/administration/allocation_targets" => { "get" => {
+        "summary" => "« Ventiler sur »: what an expense or a revenue of the current hub can be split on. Requires administratio. allocation_targets {from_terranova, " \
+                     "groups [{key (academy|design|past_activities|former_projects), label, options [{key, label, detail (first day, activities), also (another name it answers to)}]}]}. " \
+                     "key goes as allocations_attributes[].project_id: a project id, or map:<id> for a map of Semisto Terranova without a project here yet (born with the piece). " \
+                     "from_terranova false: the hub is not linked to Terranova, or it does not answer."
+      } },
+      "/my/administration/allocation_targets/{map_id}" => { "put" => {
+        "summary" => "Say which design project of the current hub a map of Semisto Terranova is the accounts of, when its name does not: query project_id. " \
+                     "Requires administratio. Returns allocation_targets; 404 for a map that is not one of the hub's team, or a project that is not a design project of this hub.",
+        "parameters" => [ { "name" => "map_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "project_id", "in" => "query", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/administration/projects" => { "get" => {
         "summary" => "Search the projects of the current hub for a Projet field, grouped by project type then sorted by name, accents folded (v1 shared/_project_field " \
                      "group_by: :kind). Requires administratio. groups [{label, options [{key, label}]}]. Active non-template projects; ventiles=depenses|revenues: " \

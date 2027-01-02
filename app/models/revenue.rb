@@ -50,7 +50,7 @@ belongs_to :project, optional: true
 has_many :allocations, class_name: "RevenueAllocation", dependent: :destroy, inverse_of: :revenue
 has_many :allocated_projects, through: :allocations, source: :project
 accepts_nested_attributes_for :allocations, allow_destroy: true,
-  reject_if: ->(attrs) { attrs["project_id"].blank? && attrs["_destroy"].blank? }
+  reject_if: ->(attrs) { attrs["project_id"].blank? && attrs["project"].blank? && attrs["_destroy"].blank? }
   belongs_to :cash_transaction, class_name: "Transaction", optional: true
   belongs_to :shop_sale, class_name: "Shop::Sale", optional: true # comptoir 8.3b — recette générée par une vente
   # Revers du rapprochement (#404) : depuis 2026-07-23 une pièce peut être soldée

@@ -8,8 +8,9 @@
 class Administratio::RecordField
   AMOUNTS = %w[amount_excl_vat total_incl_vat].freeze
 
-  def initialize(record, hub:)
-    @record, @hub = record, hub
+  # `targets`: what the screen's choices stand for (`Administratio::AllocationTargets`).
+  def initialize(record, hub:, targets: nil)
+    @record, @hub, @targets = record, hub, targets
   end
 
   attr_reader :record
@@ -48,10 +49,10 @@ class Administratio::RecordField
   def project!(raw)
     allocations = record.allocations.to_a
     refuse!(:project_id, I18n.t("administratio.liste.en_ligne.plusieurs_projets")) if allocations.size > 1
-    project = raw.presence && @hub.projects.find(raw)
+    project = raw.presence && (@targets ? @targets.project(raw) : @hub.projects.find(raw))
     attributes = if project.nil? then allocations.map { |a| { id: a.id, _destroy: "1" } }
-    elsif allocations.first then [ { id: allocations.first.id, project_id: project.id } ]
-    else [ { project_id: project.id, amount_cents: [ record.amount_excl_vat_cents.to_i, 0 ].max } ]
+    elsif allocations.first then [ { id: allocations.first.id, project: project } ]
+    else [ { project: project, amount_cents: [ record.amount_excl_vat_cents.to_i, 0 ].max } ]
     end
     record.update!(allocations_attributes: attributes)
   end

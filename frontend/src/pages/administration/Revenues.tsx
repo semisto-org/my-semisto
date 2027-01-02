@@ -2,7 +2,6 @@ import { useId } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   searchContacts,
-  searchProjects,
   saveRevenueField,
   euros,
   deleteRevenue,
@@ -14,6 +13,7 @@ import {
   type RevenueList,
   type RevenueOptions,
 } from "../../api/administration";
+import { searchTargets } from "../../api/allocationTargets";
 import { button as buttonClass, focus, AppLink } from "../academy/AcademyLayout";
 import { AdministrationFrame, useAdministrationLens } from "./AdministrationLayout";
 import { RevenueForm } from "./RevenueForm";
@@ -196,8 +196,8 @@ function definitions(list: RevenueList, params: URLSearchParams, cell: Cells<Rev
       }),
     },
     project: {
-      render: editable("project", "project_id", (d) => d.project.join(", "), (d) => d.field_values.project_id ?? "", { type: "recherche", search: (q, signal) => searchProjects(q, signal), empty: "Aucun projet" }, {
-        frozen: (d) => (d.field_values.several_projects ? "plusieurs projets : se répartit depuis la fiche" : null),
+      render: editable("project", "project_id", (d) => d.project.join(", "), (d) => d.field_values.project_id ?? "", { type: "recherche", search: searchTargets, empty: "Aucun" }, {
+        frozen: (d) => (d.field_values.several_projects ? "plusieurs lignes : se répartit depuis la fiche" : null),
         label: (d) => (d.field_values.project_id ? (d.project[0] ?? null) : null),
       }),
     },
@@ -445,7 +445,7 @@ function RecordView({
           </div>
           {record.allocation.length > 0 && (
             <div className="col-span-2">
-              <dt className={dt}>Ventilation par projet</dt>
+              <dt className={dt}>Ventilée sur</dt>
               <dd className="m-0">{record.allocation.map((v) => `${v.project ?? "Projet retiré"} : ${euros(v.amount_cents)}`).join(" · ")}</dd>
             </div>
           )}
